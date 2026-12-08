@@ -10,9 +10,11 @@
 //!
 //! **Parsing.** `feature` is parsed by the cucumber-rs `gherkin` crate, so the spec and the
 //! issue contract share one grammar. The authored text is stored; [`validate`] returns the
-//! derived `{key, name, given[], when[], then[], verify}` form. `Scenario Outline` is expanded
-//! at parse time: one scenario per example row, with `<column>` placeholders substituted in the
-//! name and the steps, and the row's cells appended to the name (`"name [cell, cell]"`) so
+//! derived `{key, name, given[], when[], then[], verify, steps[]}` form, where `steps` keeps each
+//! step's resolved kind, text, docstring and data table in authored order. `Scenario Outline` is
+//! expanded at parse time: one scenario per example row, with `<column>` placeholders substituted
+//! in the name and the steps' text, and the row's cells appended to the name
+//! (`"name [cell, cell]"`) so
 //! every row has a distinct key. The key is the slug of the expanded scenario name and is
 //! stable for the life of the spec; a duplicate key is refused because evidence could not name
 //! one scenario unambiguously.
@@ -53,6 +55,21 @@ pub struct WorkPackageSpecIn {
     pub dor: Value,
 }
 
+/// One parsed step with the structure Gherkin attaches to it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScenarioStep {
+    /// The resolved step type: `given`, `when` or `then` (an `And`/`But` keeps its context).
+    pub kind: String,
+    /// The step text, outline placeholders substituted.
+    pub text: String,
+    /// The step's docstring, when it carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub docstring: Option<String>,
+    /// The step's data table rows (first row = header), when it carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table: Option<Vec<Vec<String>>>,
+}
+
 /// One parsed acceptance scenario.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Scenario {
@@ -68,6 +85,9 @@ pub struct Scenario {
     pub then: Vec<String>,
     /// The id named by the scenario's `@verify=<id>` tag.
     pub verify: String,
+    /// The scenario's steps in order, each with its docstring and data table.
+    #[serde(default)]
+    pub steps: Vec<ScenarioStep>,
 }
 
 /// One derived Definition-of-Done row: exactly one per scenario.
@@ -300,14 +320,13 @@ pub fn dod(scenarios: &[Scenario], evidence: &[Value]) -> Vec<DodRow> {
 /// A draft scenario before the key, the clause checks and the verification tag are applied.
 struct Draft {
     name: String,
-    given: Vec<String>,
-    when: Vec<String>,
-    then: Vec<String>,
+    steps: Vec<ScenarioStep>,
     verify: String,
 }
 
 /// Expand one parsed scenario: a plain scenario yields one, an outline yields one per example
-/// row with `<column>` placeholders substituted in the name and every step.
+/// row with `<column>` placeholders substituted in the name, every step's text, and each step's
+/// docstring and data-table cells.
 fn expand(raw: &gherkin::Scenario) -> Result<Vec<Scenario>, SpecError> {
     let verify = verify_id(&raw.tags).ok_or_else(|| {
         SpecError::ScenarioInvalid(format!(
@@ -315,16 +334,14 @@ fn expand(raw: &gherkin::Scenario) -> Result<Vec<Scenario>, SpecError> {
             raw.name.trim()
         ))
     })?;
-    let (given, when, then) = steps(raw);
+    let steps = steps(raw);
     let name = raw.name.trim();
 
     let mut drafts = Vec::new();
     if raw.examples.is_empty() {
         drafts.push(Draft {
             name: name.to_owned(),
-            given,
-            when,
-            then,
+            steps,
             verify,
         });
     } else {
@@ -356,17 +373,25 @@ fn expand(raw: &gherkin::Scenario) -> Result<Vec<Scenario>, SpecError> {
                         substitute(name, headers, cells),
                         cells.join(", ")
                     ),
-                    given: given
+                    steps: steps
                         .iter()
-                        .map(|step| substitute(step, headers, cells))
-                        .collect(),
-                    when: when
-                        .iter()
-                        .map(|step| substitute(step, headers, cells))
-                        .collect(),
-                    then: then
-                        .iter()
-                        .map(|step| substitute(step, headers, cells))
+                        .map(|step| ScenarioStep {
+                            kind: step.kind.clone(),
+                            text: substitute(&step.text, headers, cells),
+                            docstring: step
+                                .docstring
+                                .as_ref()
+                                .map(|docstring| substitute(docstring, headers, cells)),
+                            table: step.table.as_ref().map(|rows| {
+                                rows.iter()
+                                    .map(|row| {
+                                        row.iter()
+                                            .map(|cell| substitute(cell, headers, cells))
+                                            .collect::<Vec<String>>()
+                                    })
+                                    .collect::<Vec<Vec<String>>>()
+                            }),
+                        })
                         .collect(),
                     verify: verify.clone(),
                 });
@@ -384,7 +409,10 @@ fn finish(draft: Draft) -> Result<Scenario, SpecError> {
             "a scenario needs a name".to_owned(),
         ));
     }
-    if draft.given.is_empty() || draft.when.is_empty() || draft.then.is_empty() {
+    let given = texts(&draft.steps, "given");
+    let when = texts(&draft.steps, "when");
+    let then = texts(&draft.steps, "then");
+    if given.is_empty() || when.is_empty() || then.is_empty() {
         return Err(SpecError::ScenarioInvalid(format!(
             "scenario '{}' needs Given, When and Then",
             draft.name
@@ -393,27 +421,39 @@ fn finish(draft: Draft) -> Result<Scenario, SpecError> {
     Ok(Scenario {
         key,
         name: draft.name,
-        given: draft.given,
-        when: draft.when,
-        then: draft.then,
+        given,
+        when,
+        then,
         verify: draft.verify,
+        steps: draft.steps,
     })
 }
 
-/// The scenario's steps, grouped by the type each `And`/`But` resolves to.
-fn steps(raw: &gherkin::Scenario) -> (Vec<String>, Vec<String>, Vec<String>) {
-    let mut given = Vec::new();
-    let mut when = Vec::new();
-    let mut then = Vec::new();
-    for step in &raw.steps {
-        let value = step.value.trim().to_owned();
-        match step.ty {
-            StepType::Given => given.push(value),
-            StepType::When => when.push(value),
-            StepType::Then => then.push(value),
-        }
-    }
-    (given, when, then)
+/// The texts of one resolved step kind, in order.
+fn texts(steps: &[ScenarioStep], kind: &str) -> Vec<String> {
+    steps
+        .iter()
+        .filter(|step| step.kind == kind)
+        .map(|step| step.text.clone())
+        .collect()
+}
+
+/// The scenario's steps in order, each with the type its `And`/`But` resolves to.
+fn steps(raw: &gherkin::Scenario) -> Vec<ScenarioStep> {
+    raw.steps
+        .iter()
+        .map(|step| ScenarioStep {
+            kind: match step.ty {
+                StepType::Given => "given",
+                StepType::When => "when",
+                StepType::Then => "then",
+            }
+            .to_owned(),
+            text: step.value.trim().to_owned(),
+            docstring: step.docstring.clone(),
+            table: step.table.as_ref().map(|table| table.rows.clone()),
+        })
+        .collect()
 }
 
 /// The id of the first non-blank `@verify=<id>` tag; `None` when the scenario has none.

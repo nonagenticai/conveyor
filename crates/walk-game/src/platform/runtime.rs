@@ -367,6 +367,41 @@ pub async fn get_json(path: &str) -> Result<Value, problem::Problem> {
     }
 }
 
+/// Downloads one job artefact through the authenticated host fetch and hands the blob to the
+/// browser (the walk holds no raw-byte read of its own). Only the outcome is returned: a 200 is
+/// the browser's saved file, and a refusal is the mapped problem, verbatim (a 503 unconfigured
+/// store included).
+pub async fn download_artefact(path: &str, name: &str) -> Result<(), problem::Problem> {
+    let headers = json_headers(&[("accept", "*/*")]);
+    let mut map = serde_json::Map::new();
+    for (header, value) in &headers {
+        map.insert(header.clone(), Value::String(value.clone()));
+    }
+    let spec = json!({
+        "path": path,
+        "headers": map,
+        "name": name,
+    });
+    let value = call_async("download", &[JsValue::from_str(&spec.to_string())])
+        .await
+        .map_err(bridge_problem)?;
+    let value = envelope(value).map_err(bridge_problem)?;
+    let status = value.get("status").and_then(Value::as_u64).unwrap_or(0) as u16;
+    if (200..300).contains(&status) && value.get("saved").and_then(Value::as_bool) == Some(true) {
+        return Ok(());
+    }
+    let body = value.get("body").and_then(Value::as_str).unwrap_or("");
+    Err(problem::Problem::from_body(status, body))
+}
+
+fn bridge_problem(message: String) -> problem::Problem {
+    problem::Problem {
+        status: 0,
+        detail: message,
+        ..Default::default()
+    }
+}
+
 /// Whether the session's manifest grants an action.
 pub fn granted(name: &str) -> bool {
     with(|rt| rt.manifest.iter().any(|entry| entry.name == name))

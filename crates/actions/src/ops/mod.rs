@@ -50,6 +50,7 @@ use crate::invoke::ActionError;
 pub mod host;
 pub mod incidents;
 pub mod reads;
+pub mod stack;
 pub mod writes;
 
 /// The service key the refusals name.

@@ -91,8 +91,23 @@ fn no_handler_calls_a_service_directly() {
     //     digest and the live-check `GET`. The close handler owns the timeout and maps every
     //     failure; the credential is a caller-named tenant secret held only in the client. Added
     //     2026-12-07.
+    //   * `captions.rs` — #1819 U1's `media.captions`: the transcription call is one leg of a
+    //     composition whose other legs (the shot-window mapping, the blank-text refusal, the
+    //     SRT/VTT serialisation and the stored export) are local and transactional, which no
+    //     `HandlerRef::External` passthrough can express. Same shape as `produce.rs`; the
+    //     transport opens the tenant's sealed `licence.token`, owns its own 600 s timeout and maps
+    //     the host's licence refusal itself. Added 2026-12-07.
+    //   * `stack.rs` — #1444's `ops.dependency_health`: the destination is DATA on the
+    //     `dependency_registry` row (kind `http|tcp`, endpoint, health_path), so no
+    //     `HandlerRef::External` (a compiled `&'static str` route) can carry it. Same shape as
+    //     `toolkits/probe.rs`: the transport owns its own 2 s timeout, reads no body and sends no
+    //     credential; the row is deployment data, never caller-supplied. Added 2026-12-07.
+    //   * `video.rs` — #1725 S10's `media.generate_video`: the submit → poll → result legs are a
+    //     composition whose local half (the bounded poll, the stored clip) no passthrough can
+    //     express. Same shape as `captions.rs`; the transport opens the tenant's sealed
+    //     `licence.token`, owns its own timeout and maps the host's refusal itself. Added 2026-12-07.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 14] = [
+    const ALLOWED: [&str; 16] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -105,9 +120,9 @@ fn no_handler_calls_a_service_directly() {
         "probe.rs",
         "convert.rs",
         "tool_authoring.rs",
-        // #1764's closure-receipt transport: a registry v2 HEAD for the manifest digest.
+        "stack.rs",
         "registry.rs",
-        // M5T S10: the video submit → poll → result transport.
+        "captions.rs",
         "video.rs",
     ];
 

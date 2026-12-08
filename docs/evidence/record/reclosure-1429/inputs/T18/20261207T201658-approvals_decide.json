@@ -1,0 +1,6 @@
+{
+ "approval_id": "01a25226-f92b-7799-8e0e-2ecc7fec2ea1",
+ "decision": "approve",
+ "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+ "note": "Approve the destructive close of T18 after the re-certification against merged PR #1782."
+}

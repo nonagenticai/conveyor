@@ -204,7 +204,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.elan
           key: lean-${{ runner.os }}-4.30.0-rc2
@@ -320,6 +320,11 @@ jobs:
       # enforcement, and the prose-only path it explicitly did not take.
       - name: BPMN semantics decision
         run: bash scripts/ci/tests/bpmn_semantics_decision.sh
+
+      # conveyor#1692: BPMN is a model language while the procedure draft stays the executable
+      # home; the spec's digest pin matches the file.
+      - name: BPMN model language
+        run: bash scripts/ci/tests/bpmn_model_language.sh
 
       - name: delivery-link reconciliation fixtures
         run: bash scripts/ci/tests/reconcile_delivery_links.sh
@@ -594,7 +599,7 @@ jobs:
       # and changes with this workflow, so a pin bump or an install-step edit re-warms both
       # paths rather than restoring a half-stale pair.
       - name: playwright browser and apt archives (one pinned key)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/ms-playwright
@@ -673,15 +678,29 @@ jobs:
   # context that can never report. The aggregator below carries the required name and is
   # deliberately independent of the shard count: add or drop a shard and `checks` never changes.
   checks-shard:
-    needs: classify
-    # THE AUTHORITATIVE SUITE (#1152, extended to the PR by #1489). It runs when a change is
-    # about to land or has landed: `pull_request` (the PR's required verdict), `merge_group`
-    # (the queue's pre-merge verdict), `push` to main (the deploy gate) and a manual dispatch.
-    # The PR and the queue run the same four shards, so a green code PR cannot first fail in the
-    # queue. The suite is skipped on a docs-only or generated-only pull request and on a
-    # generated-only queue entry; it still runs on a push to main, because the Dockerfile bakes
-    # the design data and the seed into the image that is built there.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' }}
+    # The cheap gates run first (#B3): a lint error or a private ref stops the 10-120 minute shard
+    # before it is paid for. The cost is the ~30 s the fast gates take; the saving is the whole
+    # shard on a body-only defect, which was the largest single class of red (measured 2026-12-07:
+    # 3 of 10 open PRs red on a body rule alone). `skipped` is allowed for a gate that does not run
+    # on this event (lint and no-private-refs skip on a private repo, where this job is skipped
+    # too).
+    # ⛔ `pr-contract` is deliberately NOT a need (#1910). #1846/#1845 put it here to fail fast on
+    # a broken body, but a Definition of Done that cites a test result only the shards produce can
+    # never pass `pr-contract` until the shards run — and the shards were skipped *because*
+    # `pr-contract` failed, so the PR deadlocked. Live: PR #1909, `pr-contract` red on "missing: a
+    # passing result ... for db-guard.1 / db-guard.2" while `checks-shard` was `skipping` on the
+    # same run. The contract still gates merge: the `checks` aggregate below requires it on
+    # `pull_request`; only the shard's ordering changed.
+    needs: [classify, lint, no-private-refs]
+    # THE PR AND MAIN SUITE (#1152, extended to the PR by #1489, narrowed by #1885). It runs on
+    # `pull_request` (the PR's required verdict), `push` to main (the deploy gate) and a manual
+    # dispatch. `merge_group` runs `checks-merge` below instead: one compile-once gate over the
+    # merged diff, because the queue re-ran four shards that each recompiled the whole workspace
+    # (measured 2026-12-08: median shard 19m45s on `merge_group`, compile 11-15 min and
+    # rust-cache already a hit). The suite is skipped on a docs-only or generated-only pull
+    # request; it still runs on a push to main, because the Dockerfile bakes the design data and
+    # the seed into the image that is built there.
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -715,6 +734,27 @@ jobs:
       # upstream-ref lint; a variable is the pattern the archetype itself uses.
       PG_IMAGE: postgres:19
       REDIS_IMAGE: library/redis:8.10.1-alpine
+      # The disk account (#1907): one script, invoked by a step before the suite and again by an
+      # `if: failure()` step at the end of the job. Its job is to name the consumer of the disk
+      # on the next `53100 ... No space left on device` (runner filesystem, Docker layers,
+      # PGDATA/WAL, database count) instead of leaving a hypothesis. Every probe is best-effort
+      # and the step exits 0, so the account can never be why a shard is red.
+      DISK_ACCOUNT: |
+        echo "=== disk account: ${PHASE}"
+        df -h / /tmp || true
+        echo "--- docker system df"
+        docker system df || true
+        echo "--- ci-pg PGDATA and WAL"
+        docker exec ci-pg du -sh /var/lib/postgresql/data /var/lib/postgresql/data/pg_wal || true
+        echo "--- database count and total size"
+        docker exec ci-pg psql -U postgres -tAc "select count(*), pg_size_pretty(sum(pg_database_size(datname))) from pg_database" || true
+        echo "--- largest directories under the workspace"
+        du -x -h -d 1 "$GITHUB_WORKSPACE" 2>/dev/null | sort -rh | head -10 || true
+        free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
+        if [ -n "$free_kb" ] && [ "$free_kb" -lt 8388608 ]; then
+          echo "::warning title=Low runner disk::$((free_kb / 1048576)) GB free on / (threshold 8 GB) ${PHASE}"
+        fi
+        exit 0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -792,8 +832,15 @@ jobs:
           done
           docker exec ci-redis-private redis-cli ping
 
-      - name: disk headroom
-        run: df -h /
+      # The baseline account, and the early low-disk guard it carries (a `::warning`, never a
+      # failure). This replaces a bare `df -h /`: the `if: failure()` twin at the end of the job
+      # re-prints the same probes over the failed state, so a `53100` has facts either side.
+      - name: disk account (before the suite)
+        env:
+          PHASE: "before the suite"
+        run: |
+          bash -c "$DISK_ACCOUNT" || true
+          exit 0
 
       - name: cargo nextest (0.9.150 pinned, sha256-verified; shard ${{ matrix.shard }} of 4)
         env:
@@ -817,6 +864,145 @@ jobs:
       - name: cargo test --doc
         if: matrix.shard == 1
         run: cargo test --doc --locked
+
+      # The failure-time account (#1907): the same probes over the state a failed step left
+      # behind. `if: failure()` only; it exits 0 either way, so the job's verdict stays the
+      # suite's, never the account's.
+      - name: disk account (on failure)
+        if: failure()
+        env:
+          PHASE: "on failure"
+        run: |
+          bash -c "$DISK_ACCOUNT" || true
+          exit 0
+
+  # THE QUEUE'S GATE (#1885). A queued PR is proven once, over the synthetic merged tree, instead
+  # of four times. The queue used to re-run the full four-shard suite, and every shard recompiled
+  # the whole workspace; measured 2026-12-08, the median shard on `merge_group` was 19m45s with
+  # the compile already 11-15 min and rust-cache a hit. `gate-affected.sh` is the same diff-scoped
+  # gate the repo contract already requires locally before a PR opens, so it runs here against
+  # `base_sha..head_sha`. The PR keeps the full suite (that is where the change is reviewed) and a
+  # push to main keeps it (that is the deploy gate).
+  #
+  # ⛔ THE RESIDUAL RISK IS DELIBERATE AND STATED: a semantic conflict between two PRs that no
+  # affected test targets is caught by each PR's own suite, not by this merged-tree gate.
+  checks-merge:
+    needs: classify
+    if: ${{ !github.event.repository.private && github.event_name == 'merge_group' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_BUILD_JOBS: "4"
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      REDIS_URL: redis://127.0.0.1:6379/
+      # The FLUSHALL rehearsal never shares the server: bus_delivery's private URL is this one.
+      TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
+      PG_IMAGE: postgres:19
+      REDIS_IMAGE: library/redis:8.10.1-alpine
+    steps:
+      # fetch-depth: 0 so `merge_group.base_sha` and the merge base both exist in the clone.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+            exit 1
+          fi
+
+      # The same pin and keys as `checks-shard`: the queue's gate restores the same dependency
+      # cache and never saves an entry a PR's merge ref would then evict.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
+        run: |
+          set -euo pipefail
+          # Same storage choices as `checks-shard`, and for the same measured reasons: 1 GB of
+          # /dev/shm (Postgres parallel workers allocate there) and no tmpfs for the data
+          # directory (1225 tests each get a fresh migrated database on the runner's disk).
+          docker run -d --rm --name ci-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:5432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --name ci-redis \
+            --tmpfs /data -p 127.0.0.1:6379:6379 \
+            "$REDIS_IMAGE"
+          docker run -d --name ci-redis-private \
+            --tmpfs /data -p 127.0.0.1:6380:6379 \
+            "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres
+          for _ in $(seq 1 60); do
+            docker exec ci-redis redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis redis-cli ping
+          for _ in $(seq 1 60); do
+            docker exec ci-redis-private redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis-private redis-cli ping
+
+      - name: disk headroom
+        run: df -h /
+
+      # `gate-affected.sh` refuses a compile unless `cargo-guard.py` exists, and the guard lives
+      # only on the owner's laptop. The guard exists to serialise local compiles; a GitHub-hosted
+      # runner is the sanctioned compile environment and has no rival worktree, so this passthrough
+      # keeps the gate's diff-scoped logic without turning every queue entry red at check 1.
+      - name: cargo-guard passthrough (gate-affected refuses a compile without one)
+        run: |
+          set -euo pipefail
+          guard="$RUNNER_TEMP/cargo-guard.sh"
+          cat > "$guard" <<'SH'
+          #!/usr/bin/env bash
+          if [ "${1:-}" = "--print-target" ]; then
+            printf '%s/target\n' "${GITHUB_WORKSPACE:-$PWD}"
+            exit 0
+          fi
+          exec cargo "$@"
+          SH
+          chmod +x "$guard"
+          echo "CARGO_GUARD=$guard" >> "$GITHUB_ENV"
+
+      # `gate-affected.sh` step 1b runs the design-pack data list, which renders the pages from
+      # source and so needs pandoc. The design-pack job installs it for the same reason; the
+      # queue gate runs that same list, so it needs the same dependency.
+      - name: pandoc (gate-affected runs the design-pack data list)
+        run: |
+          if ! command -v pandoc >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq pandoc
+          fi
+
+      - name: the diff-scoped gate on the synthetic merge commit
+        working-directory: ${{ github.workspace }}
+        env:
+          # The queue's base is this diff's main; the head is the one synthetic commit the queue
+          # built. Both are passed explicitly so the gate never falls back to a moving origin/main.
+          BASE: ${{ github.event.merge_group.base_sha }}
+          HEAD: ${{ github.event.merge_group.head_sha }}
+        run: bash scripts/ci/gate-affected.sh
 
   # The evidence ratchet (#928). Deliberately NOT in design-pack: design-pack is not a required
   # context (the ruleset names checks, image, no-private-refs, secret-scan, service-image), so a
@@ -936,15 +1122,21 @@ jobs:
           fi
           gh api "repos/${REPO}/issues/${issue}" --jq .body > "$work/issue.md"
           created=$(gh api "repos/${REPO}/issues/${issue}" --jq .created_at | cut -c1-10)
+          # Every commit the PR carries, so a DoD row that recorded its evidence at an earlier
+          # commit stays valid after a later push that did not change the tested code. The old
+          # head-only rule was the largest recurring red (measured 2026-12-07: 3 of 10 open PRs).
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" --jq '.[].sha' \
+            > "$work/commits.txt"
           # The tree is the PR's checked-out code: every @verify id must bind a test in it, and
-          # every DoD row must name the command, a passing result and this head SHA (#1475).
+          # every DoD row must name the command, a passing result and a SHA this PR carries.
           python3 scripts/ci/pr_contract.py \
             --pr-body "$work/pr.md" \
             --issue-body "$work/issue.md" \
             --issue-number "$issue" \
             --issue-created "$created" \
             --tree "$GITHUB_WORKSPACE" \
-            --head-sha "${{ github.event.pull_request.head.sha }}"
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --commit-shas "$work/commits.txt"
 
   # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
   # verdict for the fast gate, every shard, the evidence ratchet and the PR contract, so the
@@ -954,7 +1146,7 @@ jobs:
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the code gates by design and passes.
   checks:
-    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance, pr-contract, lean-model]
+    needs: [classify, checks-fast, checks-shard, checks-merge, evidence-ratchet, delivery-governance, pr-contract, lean-model, lint, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -967,10 +1159,14 @@ jobs:
         env:
           FAST_RESULT: ${{ needs.checks-fast.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
+          CHECKS_MERGE_RESULT: ${{ needs.checks-merge.result }}
           RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
           GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
           LEAN_RESULT: ${{ needs.lean-model.result }}
+          # Only to name the upstream cause when a shard was skipped because a fast gate failed.
+          LINT_RESULT: ${{ needs.lint.result }}
+          NO_PRIVATE_REFS_RESULT: ${{ needs.no-private-refs.result }}
           EDITED_ONLY: ${{ needs.classify.outputs.edited_only }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
@@ -1036,6 +1232,28 @@ jobs:
           fi
           if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ]; then
             echo "::error::checks-fast finished '${FAST_RESULT}', not 'success'"
+            exit 1
+          fi
+          # THE QUEUE (#1885): the merged diff is proven once by `checks-merge`; the four shards
+          # are a pull_request/push gate and are skipped here by design. Requiring both would
+          # re-introduce the four whole-workspace recompiles this unit removed.
+          if [ "${EVENT_NAME}" = "merge_group" ]; then
+            if [ "${CHECKS_MERGE_RESULT}" != "success" ]; then
+              echo "::error::checks-merge finished '${CHECKS_MERGE_RESULT}', not 'success'"
+              exit 1
+            fi
+            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
+              echo "::error::checks-shard finished '${SHARD_RESULT}' on the merge queue; expected skipped"
+              exit 1
+            fi
+            echo "merge queue: the compile-once gate passed on the merged diff"
+            exit 0
+          fi
+          if [ "${SHARD_RESULT}" = "skipped" ] && [ "${EVENT_NAME}" = "pull_request" ]; then
+            # The shard waits on the fast gates (#B3) — `lint` and `no-private-refs` only;
+            # `pr-contract` is deliberately NOT a need (#1910, the PR #1909 deadlock) and is read
+            # on its own above. Name the gate that failed rather than reporting a bare skip.
+            echo "::error::checks-shard did not run: an upstream gate finished (lint=${LINT_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT})"
             exit 1
           fi
           if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then

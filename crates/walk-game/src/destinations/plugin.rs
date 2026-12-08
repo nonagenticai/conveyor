@@ -40,7 +40,15 @@ impl Plugin for DestinationsPlugin {
             )
             .add_systems(
                 Update,
-                (route_sync, screen::sync, submit, stream_frames, escape).chain(),
+                (
+                    route_sync,
+                    screen::sync,
+                    submit,
+                    stream_frames,
+                    escape,
+                    screen::paint_outcomes,
+                )
+                    .chain(),
             );
     }
 }

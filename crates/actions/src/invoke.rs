@@ -925,7 +925,11 @@ pub(crate) fn bearer_from_secret(bytes: Vec<u8>) -> Option<String> {
 /// same 401/402/503 from any other service is its own credential/outage answer and keeps the
 /// generic mapping. A 503 carrying no licence marker (a host that has not loaded its model, a
 /// restart) is the host's outage, not the tenant's licence.
-fn licence_refusal_marker(auth: Option<&str>, status: u16, body: &[u8]) -> Option<&'static str> {
+pub(crate) fn licence_refusal_marker(
+    auth: Option<&str>,
+    status: u16,
+    body: &[u8],
+) -> Option<&'static str> {
     if auth != Some(crate::integrations::audio::LICENCE_TOKEN_SECRET) {
         return None;
     }

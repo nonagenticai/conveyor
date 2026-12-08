@@ -1,4 +1,4 @@
--- 0151_tenant_service_endpoint.sql — conveyor#1725 P6 (M5T): the per-tenant service endpoint
+-- 0156_tenant_service_endpoint.sql — conveyor#1725 P6 (M5T): the per-tenant service endpoint
 -- registry, the expand half.
 --
 -- One row per (tenant, service): the destination the engine calls for that service, resolved
@@ -15,7 +15,7 @@
 -- Expand: the inference row is copied as service 'inference', and the single-purpose table is
 -- renamed aside behind a compatibility view of its old name, so a pod of the prior release still
 -- reading `tenant_inference_endpoint` during the rollout sees the same row. No dual-write: the
--- view is read-compatible only; 0152 removes it and the retired table.
+-- view is read-compatible only; 0157 removes it and the retired table.
 --
 -- ⚠️ The copy runs BEFORE RLS is enabled on purpose. The schema owner is subject to FORCE RLS and
 -- a migration session carries no tenant GUC, so a copy after the policy would insert zero rows or
@@ -43,7 +43,7 @@ CREATE TABLE tenant_service_endpoint (
 -- The SOURCE table is FORCE RLS too, and a migration session carries no tenant GUC: without
 -- lifting FORCE the SELECT below reads zero rows and the copy silently loses every destination.
 -- NO FORCE lets the owning migration role bypass the still-enabled policy; the whole migration is
--- one transaction, and 0151 drops this table.
+-- one transaction, and 0157 drops this table.
 ALTER TABLE tenant_inference_endpoint NO FORCE ROW LEVEL SECURITY;
 
 -- The one existing destination moves under the general key. A legacy `http://` row fails the new

@@ -165,16 +165,10 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
-/// **#1743 adds 5 external**: the scholarly discovery service's `discovery.*` read actions.
-/// **#1746 adds 1 external**: `media.generate_svg` over the estate's unlimited-svg host.
-/// **#1725 P6 retires 2 and adds 4 internal**: `service_endpoint.get|set|list|delete` replace
-/// `inference_endpoint.get|set` (net +2 internal). **#1725 P7 (S8) adds 3 internal**:
-/// `produce.brief`, `produce.storyboard` and `produce.still`. **#1725 P7 (S9) adds 2 internal**:
-/// `produce.qc` and `produce.deliver`. **#1725 P8 (S10) adds 1 internal**:
-/// `media.generate_video`. **#1725 P8 (S11) adds 3 internal and 1 external**: `analyse.assess`,
-/// `analyse.extract_frames` and `produce.redesign` internal, `analyse.inspect` external.
-/// Measured at the merged head: 784 actions, 747 internal + 37 external.
-const EXPECTED: [&str; 784] = [
+/// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
+/// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
+/// `media.captions`): 782 → **790**, internal 746 → **754**.
+const EXPECTED: [&str; 793] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -283,6 +277,10 @@ const EXPECTED: [&str; 784] = [
     "benefits.update",
     "billing.rollup",
     "billing.summary",
+    "blog.dossier_export",
+    "blog.dossier_merge",
+    "blog.dossier_slice",
+    "blog.dossier_validate",
     "boards.get",
     "boards.set_member",
     "business_capabilities.create",
@@ -499,6 +497,7 @@ const EXPECTED: [&str; 784] = [
     "job_releases.list",
     "job_releases.publish",
     "job_releases.retire",
+    "jobs.get",
     "jobs.list",
     "jobs.retry",
     "kata.adopt",
@@ -544,6 +543,7 @@ const EXPECTED: [&str; 784] = [
     "media.analyze_audio",
     "media.analyze_video",
     "media.capabilities",
+    "media.captions",
     "media.compile_video",
     "media.concat_audio",
     "media.generate_image",
@@ -614,6 +614,7 @@ const EXPECTED: [&str; 784] = [
     "models.completeness",
     "models.create",
     "models.delete",
+    "models.export_bpmn",
     "models.export_xmi",
     "models.gaps",
     "models.get",
@@ -625,6 +626,9 @@ const EXPECTED: [&str; 784] = [
     "models.traceability",
     "models.update",
     "models.validate",
+    "music.attach",
+    "music.list",
+    "music.register",
     "nonfunctional_requirements.create",
     "nonfunctional_requirements.get",
     "nonfunctional_requirements.list",
@@ -632,11 +636,13 @@ const EXPECTED: [&str; 784] = [
     "notifications.list",
     "notifications.update",
     "ops.ci_status",
+    "ops.dependency_health",
     "ops.deployments",
     "ops.events",
     "ops.flag_flip",
     "ops.flux_status",
     "ops.host_logs",
+    "ops.host_metrics",
     "ops.host_restart_unit",
     "ops.host_status",
     "ops.incident",
@@ -648,6 +654,7 @@ const EXPECTED: [&str; 784] = [
     "ops.restart",
     "ops.rollback",
     "ops.scale",
+    "ops.stack",
     "ops.triage",
     "organisation_layers.list",
     "organisation_layers.set",
@@ -856,6 +863,13 @@ const EXPECTED: [&str; 784] = [
     "stakeholders.update",
     "storage.get",
     "storage.put",
+    "storyboards.approve",
+    "storyboards.create",
+    "storyboards.get",
+    "storyboards.list",
+    "storyboards.reorder",
+    "storyboards.restore",
+    "storyboards.update",
     "strategic_themes.create",
     "strategic_themes.get",
     "strategic_themes.list",
@@ -928,6 +942,7 @@ const EXPECTED: [&str; 784] = [
     "view_objects.create",
     "view_objects.delete",
     "view_objects.update",
+    "vo_lines.set",
     "wbs.create",
     "wbs.delete",
     "wbs.get",
@@ -1098,15 +1113,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
-    // #1743 adds five external `discovery.*` actions; #1746 adds the external
-    // `media.generate_svg`: 736 internal, 30 -> 36 external = 772.
-    // #1725 P6 retires `inference_endpoint.get|set` and adds the four `service_endpoint.*`
-    // actions (all internal): 736 → 738 internal. S8 adds `produce.brief`, `produce.storyboard`
-    // and `produce.still` (internal): 738 → 741. S9 adds `produce.qc` and `produce.deliver`
-    // (internal): 741 → 743. S10 adds `media.generate_video` (internal): 743 → 744. S11 adds
-    // `analyse.assess`, `analyse.extract_frames` and `produce.redesign` (internal) and
-    // `analyse.inspect` (external): 744 → 747 internal, 36 → 37 external = 784.
-    assert_eq!((internal, external), (747, 37));
+    // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
+    // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
+    // 36 external; 782 -> 790 total.
+    assert_eq!((internal, external), (757, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

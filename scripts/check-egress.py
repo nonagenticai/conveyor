@@ -37,6 +37,10 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/invoke.rs": "engine",
     "crates/actions/src/produce/compose.rs": "declared transport: the production family's one model transport",
     "crates/actions/src/integrations/video.rs": "declared transport: the video submit/poll/result transport",
+    # The captions composition (#1819): the ASR call is one leg beside the shot-window mapping,
+    # the blank-text refusal and the stored export, which no `HandlerRef::External` passthrough
+    # can express; the transport owns its own timeout and error mapping.
+    "crates/actions/src/captions.rs": "declared transport: captions composition",
     "crates/actions/src/tool_authoring.rs": "declared transport: tool authoring probes",
     "crates/actions/src/toolkits/probe.rs": "declared transport: toolkit probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",
@@ -69,6 +73,9 @@ ALLOW: dict[str, str] = {
     # Operations probes (read-only CI and health queries).
     "crates/ops/src/ci.rs": "declared transport: ops probe",
     "crates/ops/src/lib.rs": "declared transport: ops probe",
+    # #1444: the dependency health probe — http GET / tcp connect, 2 s timeout, destinations
+    # from dependency_registry rows (never caller-supplied).
+    "crates/actions/src/ops/stack.rs": "declared transport: ops dependency health probe",
     # The runner's cluster control-plane client.
     "crates/runner/src/cluster.rs": "declared transport: runner cluster",
     # Each app under apps/ is its own deployable service with its own clients; they are not

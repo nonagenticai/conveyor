@@ -8,7 +8,11 @@
 #   6. a cycle bounded with standardLoopCharacteristics/loopMaximum passes;
 #   7. a schema-invalid element is refused by the official schema, naming the element;
 #   8. the ratchet fails when a finding class grows and holds when it does not;
-#   9. the authored population holds its committed baseline.
+#   9. the authored population holds its committed baseline;
+#  10. conveyor#1692's exported shape — a message flow in its own collaboration — passes the
+#      official schema;
+#  11. the same flow inside the process is refused by the schema (tMessageFlow is not a
+#      flowElement).
 # No network, no git state: the schema is vendored under vendor/bpmn20/xsd/.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -118,6 +122,22 @@ if [ "$CODE" -eq 0 ] && grep -q "baseline held" "$tmp/population.txt"; then
   ok "bv.9 the authored population holds its committed baseline"
 else
   bad "bv.9 the authored population grew past its baseline: $(cat "$tmp/population.txt")"
+fi
+
+# ── bv.10 (conveyor#1692) — an exported message flow lives in a collaboration ───────────
+run "$tmp/export-collaboration.txt" --source "$F/model_export_collaboration.bpmn"
+if [ "$CODE" -eq 0 ] && grep -q "0 finding(s)" "$tmp/export-collaboration.txt"; then
+  ok "bv.10 an exported model's message flow sits in a collaboration and passes the schema"
+else
+  bad "bv.10 the exported shape did not validate: $(cat "$tmp/export-collaboration.txt")"
+fi
+
+# ── bv.11 — the same flow inside the process is refused by the official schema ──────────
+run "$tmp/message-in-process.txt" --source "$F/message_flow_in_process.bpmn"
+if [ "$CODE" -ne 0 ] && grep -q "messageFlow" "$tmp/message-in-process.txt"; then
+  ok "bv.11 a message flow inside a process is refused by the official schema, naming it"
+else
+  bad "bv.11 the illegal placement was not refused: $(cat "$tmp/message-in-process.txt")"
 fi
 
 if [ "$fail" -ne 0 ]; then
