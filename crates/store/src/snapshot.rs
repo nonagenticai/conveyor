@@ -1927,9 +1927,12 @@ fn stream_matrix(
     })
 }
 
-/// `msp.tranche_reconciliation`: one entry per tranche, sorted by number. The review is the
-/// latest one; `authorised` is true only when its decision is `continue`. A closed project in a
-/// tranche with no such decision is a flag, not a correction — the snapshot reports it.
+/// `msp.tranche_reconciliation`: one entry per tranche, sorted by number. A tranche is
+/// `authorised` when its own row links the review that authorised it; the latest review's
+/// `continue` is the fallback for seed-era rows that carry no link. A closed project in a
+/// tranche with no authorisation is a flag, not a correction — the snapshot reports it.
+/// The final tranche's own review decides `close` (the programme's end), which is not an
+/// unauthorisation: reading it as one flagged every completed programme.
 fn tranche_reconciliation(tranches: &Value, reviews: &Value, projects: &Value) -> Value {
     let mut latest_review: HashMap<&str, &Value> = HashMap::new();
     for review in reviews.as_array().map(Vec::as_slice).unwrap_or_default() {
@@ -1963,10 +1966,13 @@ fn tranche_reconciliation(tranches: &Value, reviews: &Value, projects: &Value) -
                 .and_then(Value::as_str)
                 .unwrap_or_default();
             let review = latest_review.get(id).copied();
-            let authorised = review
-                .and_then(|review| review.get("decision"))
-                .and_then(Value::as_str)
-                == Some("continue");
+            let authorised = tranche
+                .get("authorisation_review_id")
+                .is_some_and(|value| !value.is_null())
+                || review
+                    .and_then(|review| review.get("decision"))
+                    .and_then(Value::as_str)
+                    == Some("continue");
             let mut total = 0u64;
             let mut active = 0u64;
             let mut closed = 0u64;
