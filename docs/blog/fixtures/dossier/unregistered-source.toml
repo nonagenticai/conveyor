@@ -1,0 +1,11 @@
+# The source id does not resolve in sources.toml.
+[meta]
+slug = "b04-unregistered-source"
+
+[[source]]
+id = "not-a-source"
+
+[[source.claim]]
+text = "An unregistered source is not a citation."
+chapters = "ch. 1"
+pages = "p. 1"

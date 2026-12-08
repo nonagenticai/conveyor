@@ -1,0 +1,13 @@
+# B04.3: the quote is sixteen words; the cap is fifteen.
+[meta]
+slug = "b04-long-quote"
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "A quote may not exceed fifteen consecutive words."
+chapters = "ch. 8"
+pages = "pp. 66–67"
+quote = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+page = 66

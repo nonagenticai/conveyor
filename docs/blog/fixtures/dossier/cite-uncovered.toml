@@ -1,0 +1,11 @@
+# B04.4: the article cites a source the dossier does not claim.
+[meta]
+slug = "b04-cite-uncovered"
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "Goldratt defines throughput as the rate at which the system generates money through sales."
+chapters = "ch. 8"
+pages = "pp. 66–67"
