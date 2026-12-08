@@ -5,7 +5,7 @@
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
-    "GET /api/cards/{id}": "231d316ee85ee7dade6cfe8c8eeb133c9f8738cd206e9fef6c378fa810aa0867",
+    "GET /api/cards/{id}": "fcd71833b17b4d65b18dc86856e24bcbb2881c4cbeef3c69bd7478534ea2bce9",
     "GET /api/cards/{id}/comments": "a172dc8f7572482b26d2d1140223f1078052faa6ba726681f2448d53429745ec",
     "GET /api/copilot/actions": "24ea67e79efc4ad7076268cf451d6a2b100c7170fd49611654f6286dbdb6c2a5",
     "GET /api/copilot/conversations/{id}/turns": "24f9db6613af94313f5c3a2dbca2ea7de5d47b25a8d143cc2176e90cd288628e",
