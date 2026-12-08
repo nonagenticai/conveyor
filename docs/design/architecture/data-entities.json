@@ -3654,6 +3654,84 @@
       ]
     },
     {
+      "table": "storyboard",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "storyboard_asset",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "storyboard_panel",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "storyboard",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "storyboard_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "storyboard_scene",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "storyboard_scene",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "storyboard",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "storyboard_vo_line",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "storyboard_panel",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "strategic_theme",
       "context": "delivery",
       "created_in": "0147_safe_portfolio_governance.sql",
