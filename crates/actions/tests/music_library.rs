@@ -140,6 +140,7 @@ async fn seed_run(pg: &support::Pg, seeded: &support::Seeded, key: &str) -> Uuid
     run.id
 }
 
+// @verify=music-library-1
 /// P1.1 — registration records the asset, the attestation and the acting user; the library is
 /// listed only for the owning tenant.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -184,6 +185,7 @@ async fn register_requires_attestation() {
     );
 }
 
+// @verify=music-library-2
 /// P1.2 — an empty attestation is a typed 422 that names the field, and nothing is written.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn register_without_attestation_refused() {
@@ -224,6 +226,7 @@ async fn register_without_attestation_refused() {
     assert_eq!(count.0, 0, "the refused registration must not write a row");
 }
 
+// @verify=music-library-3
 /// P2.1 — the attach records the track id and the attestation that authorised it, attributed to
 /// the acting user.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -296,6 +299,7 @@ async fn attach_records_provenance() {
     );
 }
 
+// @verify=music-library-4
 /// P2.2 — dev-b cannot attach dev-a's track: the foreign id reads as absent, and dev-b's run
 /// carries no bed afterwards.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
