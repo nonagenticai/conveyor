@@ -9,6 +9,7 @@ pub mod artifact;
 pub mod decks;
 pub mod design;
 pub mod record;
+pub mod reviews;
 pub mod shell;
 pub mod transcribe;
 pub mod video;

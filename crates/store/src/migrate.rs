@@ -660,6 +660,9 @@ mod tests {
                 // conveyor#1692: BPMN 2.0 becomes the model layer's third language
                 // (0153_bpmn_model_language.sql, renumbered above main's 0152_dependency_registry.sql).
                 (153, "bpmn model language".to_owned()),
+                // conveyor#1821 (W2V gap U3): the needs-review queue — one open item per
+                // (tenant, run) and the once-only 24-hour reminder stamp (0154_review_item.sql).
+                (154, "review item".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

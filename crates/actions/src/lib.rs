@@ -130,6 +130,9 @@ pub mod rbac;
 pub mod registry;
 // S04 P1: one tenant-aware resolution model for compiled and approved imported actions.
 pub mod resolve;
+// T15 (#1821, W2V gap U3): the needs-review queue — request, inbox, dismiss and the
+// once-only 24-hour reminder over the `review_item` store.
+pub mod review;
 // T1 (SPEC_V2 §5, §8.2, §8.3): the plan spine and the MSP rows.
 pub mod spec;
 pub mod spine;
