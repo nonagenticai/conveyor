@@ -68,7 +68,8 @@ async fn migrate_creates_the_python_schema() {
             "missing {table}: {tables:?}"
         );
     }
-    assert_eq!(applied(&database.pool).await, 1);
+    // 0001 baseline + 0002 data-only backfill.
+    assert_eq!(applied(&database.pool).await, 2);
 }
 
 #[tokio::test]
@@ -76,7 +77,7 @@ async fn migrate_is_idempotent() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("first migrate");
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 1);
+    assert_eq!(applied(&database.pool).await, 2);
 }
 
 #[tokio::test]
@@ -85,14 +86,15 @@ async fn baseline_stamps_a_python_shaped_database_without_ddl() {
     python_shaped(&database).await;
 
     let stamped = db::baseline(&database.pool).await.expect("baseline");
-    assert_eq!(stamped, 1);
+    // `baseline` stamps every embedded migration: the baseline and the data-only backfill.
+    assert_eq!(stamped, 2);
     // A run after the stamp is a no-op: the ledger already carries the baseline.
     let stamped_again = db::baseline(&database.pool).await.expect("second baseline");
     assert_eq!(stamped_again, 0);
     db::migrate(&database.pool)
         .await
         .expect("migrate after baseline");
-    assert_eq!(applied(&database.pool).await, 1);
+    assert_eq!(applied(&database.pool).await, 2);
 }
 
 #[tokio::test]

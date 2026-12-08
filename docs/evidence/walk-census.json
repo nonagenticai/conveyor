@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 61,
-    "actions": 808,
-    "attrs": 766,
+    "routes": 63,
+    "actions": 811,
+    "attrs": 769,
     "manual": 42
   },
   "provenance": {
-    "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "6101efbd34b87f1175467de7e2dcb06ff220b0f40cc08000e48b730e83ba1f66",
-    "actions_json_sha256": "550d38615455c129b5f75a3dc960edc0fa10a7ff95a1d16c9da20b31cef822a6",
+    "app_sha256": "04cb16ca7b0cfe483208028aaf4f26dee02c27338beccdf4646223745abb0f47",
+    "actions_sha256": "316ff81a7142d4d827ee698d1d0bcbb9ba8107d4fdeacb8f2f6592ee753b7816",
+    "actions_json_sha256": "091e710804d10bb13a746d943e1e426a1cc3c356611b9e0ddf4003eb7230c734",
     "scope_map_entries": 80
   },
   "routes": [
@@ -551,6 +551,24 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/settings.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/studio",
+      "walk": "/studio",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15",
+      "spec": "e2e/studio.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/studio/:tool",
+      "walk": "/studio/:tool",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15",
+      "spec": "e2e/studio.spec.ts",
       "status": "absent"
     },
     {
@@ -7759,6 +7777,21 @@
       "status": "absent"
     },
     {
+      "name": "ops.dependency_health",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "ops.deployments",
       "source": "attr",
       "kind": "internal",
@@ -7829,6 +7862,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.host_metrics",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -7999,6 +8047,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "ops:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.stack",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
       ],
       "metadata_complete": true,
       "status": "absent"

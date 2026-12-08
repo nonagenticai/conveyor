@@ -38,21 +38,21 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 61 routes / 808 actions. The report accounts
+# 3. The frozen census reproduces the measured set: 63 routes / 811 actions. The report accounts
 #    for every row, and every action carries exactly one class.
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 s = d["summary"]
-assert s["actions"] == 808, s
-assert s["routes"] == 61, s
+assert s["actions"] == 811, s
+assert s["routes"] == 63, s
 assert s["control"] + s["gate"] + s["palette"] + s["machine_only"] == s["actions"], s
 assert s["unclassified"] == 0, s
 classes = {"control", "gate", "palette", "machine-only"}
 assert all(row["reach"] in classes for row in d["actions"]), "an action has no class"
 assert all(row["class"] in {"nav", "detail", "missing-nav"} for row in d["routes"]), \
     "a route has no class"
-print("ok: 61 routes / 808 actions, every row classed")
+print("ok: 63 routes / 811 actions, every row classed")
 '; then
   ok "the report classes the whole census"
 else

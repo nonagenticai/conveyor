@@ -458,6 +458,20 @@
       "owner": "S3"
     },
     {
+      "route": "/studio",
+      "walk": "/studio",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
+    },
+    {
+      "route": "/studio/:tool",
+      "walk": "/studio/:tool",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
+    },
+    {
       "route": "/tools",
       "walk": "/tools",
       "room": "organisation",

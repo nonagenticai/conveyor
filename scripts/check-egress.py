@@ -78,6 +78,9 @@ ALLOW: dict[str, str] = {
     # Operations probes (read-only CI and health queries).
     "crates/ops/src/ci.rs": "declared transport: ops probe",
     "crates/ops/src/lib.rs": "declared transport: ops probe",
+    # #1444: the dependency health probe — http GET / tcp connect, 2 s timeout, destinations
+    # from dependency_registry rows (never caller-supplied).
+    "crates/actions/src/ops/stack.rs": "declared transport: ops dependency health probe",
     # The runner's cluster control-plane client.
     "crates/runner/src/cluster.rs": "declared transport: runner cluster",
     # Each app under apps/ is its own deployable service with its own clients; they are not

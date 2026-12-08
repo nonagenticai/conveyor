@@ -192,6 +192,18 @@ pub async fn is_platform_admin(db: &PgPool, user_id: Uuid) -> Result<bool, sqlx:
         .await
 }
 
+/// The transaction half of [`is_platform_admin`], for a handler that already holds the
+/// invocation's connection (the two-tier reads, #1444 D78). Same query, same table.
+pub async fn is_platform_admin_tx(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM platform_admin WHERE user_id = $1)")
+        .bind(user_id)
+        .fetch_one(&mut *conn)
+        .await
+}
+
 /// Grant the platform role. Idempotent: granting twice is one row.
 pub async fn grant_platform_admin(
     db: &PgPool,

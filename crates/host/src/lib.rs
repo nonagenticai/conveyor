@@ -4,12 +4,13 @@
 //! One transport for the `ops.host_*` family: an SSH session to a host's forced-command agent.
 //! The **client holds no host credential in the sense that matters** — the key it uses is pinned
 //! in the host's `authorized_keys` to `restrict,command="/usr/local/bin/conveyor-host-agent"`, so
-//! the only thing the key can do is ask the agent one of three verbs. It cannot open a shell, run
+//! the only thing the key can do is ask the agent one of four verbs. It cannot open a shell, run
 //! a program or forward a port.
 //!
 //! **The destination comes from the registry, never from a caller.** [`HostTarget`] is built from
 //! the `host_registry` row the action looked up; no input ever carries an address, a user or a
-//! command. The three methods take a unit name and nothing else.
+//! command. The four methods take a unit name and nothing else, except [`Client::metrics`], which
+//! reads the host itself and takes no unit.
 //!
 //! **The host key is pinned from the row.** Before every call the client writes the row's
 //! `host_key` into a `known_hosts` file under the state directory and passes
@@ -193,6 +194,11 @@ impl Client {
     /// `restart <unit>` — restart and read the state back, in one agent call.
     pub async fn restart(&self, target: &HostTarget, unit: &str) -> Result<Value, HostError> {
         self.call(target, &["restart", unit]).await
+    }
+
+    /// `metrics` — the host's CPU load, memory and root-filesystem usage, in one fixed call.
+    pub async fn metrics(&self, target: &HostTarget) -> Result<Value, HostError> {
+        self.call(target, &["metrics"]).await
     }
 
     /// The argv the session runs, exposed so a test can assert the shape without a host.
