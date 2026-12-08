@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-07",
-    "git_sha": "e76813ff05d1be28ce67ca64f632e6e1c23ffb66",
+    "date": "2026-12-08",
+    "git_sha": "a3e004acf0e778824d37250fbdc41698000b1f45",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -456,6 +456,20 @@
       "room": "utilities",
       "view": "Roles",
       "owner": "S3"
+    },
+    {
+      "route": "/studio",
+      "walk": "/studio",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
+    },
+    {
+      "route": "/studio/:tool",
+      "walk": "/studio/:tool",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
     },
     {
       "route": "/tools",

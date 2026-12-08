@@ -228,6 +228,8 @@ fn the_lean4_toolkit_carries_its_2026_12_07_receipts() {
 /// `discovery.search` carried the engine's request id.
 ///
 /// @verify=discovery-toolkit-published
+/// @verify=discovery-publish-receipt-read
+/// @verify=discovery-publish-receipt-is-raw
 #[test]
 fn the_discovery_toolkit_is_published_with_its_dated_receipts() {
     let day = live_dir().join("2026-12-07");
@@ -263,6 +265,32 @@ fn the_discovery_toolkit_is_published_with_its_dated_receipts() {
             .and_then(serde_json::Value::as_array)
             .is_some_and(|results| !results.is_empty()),
         "the recorded search returned no works: {call}"
+    );
+
+    // The publication is proved by the receipt, not by the seed's own claim: the
+    // pre-merge publish recorded `draft`, and the post-merge one (2026-12-07, the
+    // deployed image carrying the published seed) records the row as published.
+    // The receipt is the engine's own `toolkits.publish` response, unmodified.
+    let publish = read_json(&day.join("14-publish-discovery.json"));
+    assert!(
+        publish
+            .get("request_id")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the publish receipt carries no engine request id: {publish}"
+    );
+    let row = publish
+        .get("output")
+        .and_then(|output| output.get("toolkits"))
+        .and_then(serde_json::Value::as_array)
+        .expect("the publish receipt carries the toolkit rows")
+        .iter()
+        .find(|row| row.get("key").and_then(serde_json::Value::as_str) == Some("discovery"))
+        .expect("the publish receipt names the discovery toolkit");
+    assert_eq!(
+        row.get("status").and_then(serde_json::Value::as_str),
+        Some("published"),
+        "the publish receipt does not show the toolkit published: {row}"
     );
 
     let discovery = manifests()

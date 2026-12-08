@@ -634,21 +634,57 @@ async fn projects_close_request(
     }
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, input.delegation_ref).await?;
     let since = crate::programme::reopened_at(&project);
+    let mut superseded_gate: Option<Uuid> = None;
     if let Some((gate_id, status)) =
         crate::pm::latest_gate_tx(&mut *tx, ctx.tenant, project.id, "closure", since).await?
     {
-        return Err(ActionError::new(
-            409,
-            "closure_already_requested",
-            format!(
-                "the closure gate {gate_id} is {status}; decide it and close, do not request a \
-                 second"
-            ),
-        ));
+        // A pending gate, or an approved gate that already carries the human approve the close
+        // guard reads, blocks a second request. An approved gate decided only by a delegated
+        // rule/agent act is the pre-#1460 deadlock: `projects.close` refuses
+        // `closure_human_decision_required`, and the decision writer refuses a non-pending
+        // gate, so a superseding request is the one recovery path (#1830).
+        let decisions =
+            store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[gate_id])
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "projects.close_request: read the closure decisions");
+                    ActionError::internal()
+                })?;
+        let human = decisions
+            .iter()
+            .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
+        if status != "approved" || human {
+            return Err(ActionError::new(
+                409,
+                "closure_already_requested",
+                format!(
+                    "the closure gate {gate_id} is {status}{}; decide it and close, do not \
+                     request a second",
+                    if human {
+                        " and carries a human decision"
+                    } else {
+                        ""
+                    }
+                ),
+            ));
+        }
+        superseded_gate = Some(gate_id);
     }
+    // The key is unique per tenant + kind. A superseding request does not change the project's
+    // version, so the version alone would collide with the asset the superseded gate cites; the
+    // superseded gate id makes each supersession's asset distinct (#1830).
+    let closure_key = match superseded_gate {
+        Some(gate_id) => format!(
+            "{}-CLOSURE-{}-{}",
+            project.key,
+            project.version,
+            gate_id.simple()
+        ),
+        None => format!("{}-CLOSURE-{}", project.key, project.version),
+    };
     let mut closure = NewAsset::new(
         AssetKind::Closure,
-        format!("{}-CLOSURE-{}", project.key, project.version),
+        closure_key,
         format!("Closure — {}", project.name),
     );
     closure.body = input.closure;
