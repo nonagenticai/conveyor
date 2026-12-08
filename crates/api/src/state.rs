@@ -31,6 +31,9 @@ pub struct AppState {
     /// The live standards record (#1022): the publisher's rolling ref, held for 30 s, serving the
     /// pack's `design/data/standards.{json,js}`.
     pub record: std::sync::Arc<crate::record::RecordCache>,
+    /// The readiness action-surface sweep, warmed at startup and refreshed off the probe path
+    /// (#1918), so a slow sweep cannot time the 1 s readiness probe out of the load balancer.
+    pub readiness: std::sync::Arc<crate::routes::health::ReadinessCache>,
     pub metrics: Metrics,
 }
 
@@ -51,6 +54,10 @@ impl AppState {
         for warning in warnings {
             tracing::warn!(%warning, "external service not configured");
         }
+        // Warm the readiness sweep before the process serves: the first probe then answers from
+        // the cache, and a slow or failing sweep cannot delay the pod's Ready transition (#1918).
+        let readiness = std::sync::Arc::new(crate::routes::health::ReadinessCache::new());
+        readiness.store(crate::routes::health::action_surface(&pool).await);
         Ok(Self {
             pool,
             listen,
@@ -60,6 +67,7 @@ impl AppState {
             design: std::sync::Arc::new(crate::design::DesignCache::new()),
             issues: std::sync::Arc::new(crate::issues::IssuesCache::new()),
             record: std::sync::Arc::new(crate::record::RecordCache::new()),
+            readiness,
             metrics: Metrics::install(),
         })
     }
