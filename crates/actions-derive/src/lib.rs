@@ -275,6 +275,11 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         ("scope", "lessons:read") => "LessonsRead",
         // #1388 (U9). The incident desk's read: the tenant queue and the runbook set.
         ("scope", "ops:read") => "OpsRead",
+        // M5V (#1749). The studio's three scopes: the timeline write is the two human roles
+        // and proposing is the machine role, exactly as `Scope::granted_to` maps them.
+        ("scope", "studio:read") => "StudioRead",
+        ("scope", "studio:write") => "StudioWrite",
+        ("scope", "studio:propose") => "StudioPropose",
         (kind, other) => {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),

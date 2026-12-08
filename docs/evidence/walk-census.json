@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-07",
-    "git_sha": "5af659510b1859d322086573d0ac5dcf03e3cb7e",
+    "date": "2026-12-08",
+    "git_sha": "28449e8ec64bd560aa1725886e035eed28bb17c6",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,15 +11,15 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 766,
-    "attrs": 730,
+    "actions": 770,
+    "attrs": 734,
     "manual": 36
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "8143a8f2853c4c74e60a5b7f7f8c8295daaf32be81699f9598d399b418a90a23",
-    "actions_json_sha256": "919adfce9877066f4419d0f92ea7000fb8046738ae2d541eab95e5840e22397a",
-    "scope_map_entries": 80
+    "actions_sha256": "3cc57fa8cf25cc841351054f336a27a2f7b4a8922b75a8a5a0b93e07f7b97742",
+    "actions_json_sha256": "895404220521f7ad4bfdd18e839a5c2298d4015dce752dd4f29bad9375cf48a5",
+    "scope_map_entries": 83
   },
   "routes": [
     {
@@ -10547,6 +10547,66 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.project_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.project_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.timeline_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.timeline_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:read"
       ],
       "metadata_complete": true,
       "status": "absent"

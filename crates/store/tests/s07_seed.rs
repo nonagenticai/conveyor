@@ -33,8 +33,9 @@ async fn the_catalogue_seed_imports_every_exported_row_and_is_idempotent() {
     // `meeting_action`: 77 -> 79. T13 (#778) adds `tool_request`: 79 -> 80.
     // v1-p57-1 (#958) adds `procedure_intake`, the card an SOP intake opens: 80 -> 81.
     // #1329 adds the `bpmn_gateway` gate a converted BPMN gateway names: 46 -> 47.
+    // #1749 (M5V) adds `video_project`, the studio's project type: 81 -> 82.
     assert_eq!(export.entries.len(), 47, "the export's catalogue entries");
-    assert_eq!(export.card_types.len(), 81, "the export's card types");
+    assert_eq!(export.card_types.len(), 82, "the export's card types");
     // #1612 adds `improvement` and `operations`, the two capability codes the live role
     // definitions name: 18 -> 20.
     assert_eq!(

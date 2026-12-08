@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "8c42f637f6474cd912929d9641681d99b75798f5fa3b064824c610bada9d8034",
+    "GET /api/actions": "6b63c55bde261e6a76ea5aa8dc8968716e2023eea3e4bbb15c732e15f2770490",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -691,6 +691,10 @@
     "POST /api/actions/strategic_themes.get/invocations": "481855053c0b4c606d88261b56d4f4c32e99b21869343fceeb56da8064298b89",
     "POST /api/actions/strategic_themes.list/invocations": "f7e52b4596273a1919966abff4446a76609d7f5f82a5c8291e08736087bd5878",
     "POST /api/actions/strategic_themes.update/invocations": "e0ccf2dfdd2310c82ffd36c8a5e022ccb9c338b0586a6fd7b68d3d705d2de7c0",
+    "POST /api/actions/studio.project_create/invocations": "ff9479e2bfcb2eab951fc90194dae5964b05e462227a594b92b0666593ed746e",
+    "POST /api/actions/studio.project_get/invocations": "bb6939589bd7ddc44abb07d084e8a2670c81b17f434266346911fc7847ccdd81",
+    "POST /api/actions/studio.timeline_create/invocations": "ae8da060d6df34b1a273b9ae95eb04c2c97d6fda8d5e371d1ef52937e244f540",
+    "POST /api/actions/studio.timeline_get/invocations": "0d02f5a8fbaaba57082bd3b370367e492995bc1ea35200fef181884ee7b7df16",
     "POST /api/actions/task_lists.create/invocations": "8454d09770bd52c3946bca7bb35c05c3fef8ceb208c33fa739c03c0ca3238c0d",
     "POST /api/actions/task_lists.delete/invocations": "f78b4dda959bc731cd2f80fb4a630529aaf1ebeaca9c475cfa727faa53bfcb60",
     "POST /api/actions/task_lists.update/invocations": "22da90a5dbaa50276b75fcdc974b126b7c09cd06f12dc95de94da08d2acc8e1d",
