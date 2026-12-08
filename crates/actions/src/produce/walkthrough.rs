@@ -908,7 +908,7 @@ async fn store_artefact(
             tracing::error!(%error, %job_id, step, "walkthrough: read the job's attempt");
             ActionError::internal()
         })?
-        .ok_or_else(|| ActionError::internal())?;
+        .ok_or_else(ActionError::internal)?;
     let artefacts = store::runner::artefacts(pool, ctx.tenant, run.id)
         .await
         .map_err(|error| {
