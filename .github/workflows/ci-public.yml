@@ -678,13 +678,20 @@ jobs:
   # context that can never report. The aggregator below carries the required name and is
   # deliberately independent of the shard count: add or drop a shard and `checks` never changes.
   checks-shard:
-    # The cheap gates run first (#B3): a broken PR body, a lint error or a private ref stops the
-    # 10-120 minute shard before it is paid for. The cost is the ~30 s the fast gates take; the
-    # saving is the whole shard on a body-only defect, which was the largest single class of red
-    # (measured 2026-12-07: 3 of 10 open PRs red on a body rule alone). `skipped` is allowed for a
-    # gate that does not run on this event (pr-contract is pull_request-only; lint and
-    # no-private-refs skip on a private repo, where this job is skipped too).
-    needs: [classify, pr-contract, lint, no-private-refs]
+    # The cheap gates run first (#B3): a lint error or a private ref stops the 10-120 minute shard
+    # before it is paid for. The cost is the ~30 s the fast gates take; the saving is the whole
+    # shard on a body-only defect, which was the largest single class of red (measured 2026-12-07:
+    # 3 of 10 open PRs red on a body rule alone). `skipped` is allowed for a gate that does not run
+    # on this event (lint and no-private-refs skip on a private repo, where this job is skipped
+    # too).
+    # ⛔ `pr-contract` is deliberately NOT a need (#1910). #1846/#1845 put it here to fail fast on
+    # a broken body, but a Definition of Done that cites a test result only the shards produce can
+    # never pass `pr-contract` until the shards run — and the shards were skipped *because*
+    # `pr-contract` failed, so the PR deadlocked. Live: PR #1909, `pr-contract` red on "missing: a
+    # passing result ... for db-guard.1 / db-guard.2" while `checks-shard` was `skipping` on the
+    # same run. The contract still gates merge: the `checks` aggregate below requires it on
+    # `pull_request`; only the shard's ordering changed.
+    needs: [classify, lint, no-private-refs]
     # THE PR AND MAIN SUITE (#1152, extended to the PR by #1489, narrowed by #1885). It runs on
     # `pull_request` (the PR's required verdict), `push` to main (the deploy gate) and a manual
     # dispatch. `merge_group` runs `checks-merge` below instead: one compile-once gate over the
@@ -693,7 +700,7 @@ jobs:
     # rust-cache already a hit). The suite is skipped on a docs-only or generated-only pull
     # request; it still runs on a push to main, because the Dockerfile bakes the design data and
     # the seed into the image that is built there.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && (needs.pr-contract.result == 'success' || needs.pr-contract.result == 'skipped') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -1204,9 +1211,10 @@ jobs:
             exit 0
           fi
           if [ "${SHARD_RESULT}" = "skipped" ] && [ "${EVENT_NAME}" = "pull_request" ]; then
-            # The shard now waits on the fast gates (#B3), so a skip means one of them failed or
-            # was superseded. Name it rather than reporting a bare skip.
-            echo "::error::checks-shard did not run: an upstream gate finished (pr-contract=${PR_CONTRACT_RESULT}, lint=${LINT_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT})"
+            # The shard waits on the fast gates (#B3) — `lint` and `no-private-refs` only;
+            # `pr-contract` is deliberately NOT a need (#1910, the PR #1909 deadlock) and is read
+            # on its own above. Name the gate that failed rather than reporting a bare skip.
+            echo "::error::checks-shard did not run: an upstream gate finished (lint=${LINT_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT})"
             exit 1
           fi
           if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
