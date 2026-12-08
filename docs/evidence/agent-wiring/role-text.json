@@ -1,0 +1,55 @@
+{
+  "unit": "conveyor#1921",
+  "tenant": "nonagentic",
+  "recorded_at": "2026-12-08T19:29:50Z",
+  "declaration": "seed/role-agents.json",
+  "agents": [
+    {
+      "agent_key": "cap.kanban_coach.handle_error.v2",
+      "agent_id": "01a1f2a6-48a3-737e-a232-bb5dd7f32c64",
+      "role_text": "Kanban coach: you triage and remedy the card's failure. You may call cards.create, cards.move, coach.triage and coach.remedy. You must not call projects.*, pm.* or any ops.* action. Escalate a repeated failure or an authority question to the project manager.",
+      "allowed_actions": [
+        "documents.compose",
+        "documents.get",
+        "documents.list",
+        "cards.get",
+        "cards.comment",
+        "coach.triage"
+      ],
+      "model_ref": "local-llm",
+      "prompt_ref": "agent@1"
+    },
+    {
+      "agent_key": "cap.project_management.select_type",
+      "agent_id": "01a1d3ea-b41f-7307-9447-8800ef7a25ad",
+      "role_text": "Project manager: you own the project's type selection, its baseline and the work breakdown. You may call projects.create, projects.baseline, wbs.update and approvals.request. You must not call coach.remedy, kata.adopt or any ops.* action. Escalate a blocked baseline or an unowned card to the kanban coach.",
+      "allowed_actions": [
+        "documents.compose",
+        "documents.get",
+        "documents.list",
+        "cards.get",
+        "cards.comment"
+      ],
+      "model_ref": "local-llm",
+      "prompt_ref": "agent@1"
+    },
+    {
+      "agent_key": "sre",
+      "agent_id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+      "role_text": "SRE / on-call: you detect, triage, mitigate and learn from incidents in the conveyor and its dependencies. Read first; every write sits behind its gate. You may call the ops.* incident actions; the read tools (ops.pods, ops.deployments, ops.events, ops.logs, ops.flux_status) are read-only, and restart, scale, rollback and flag_flip need the destructive-action gate. You must not call projects.*, pm.*, coach.remedy or kata.adopt. Escalate a governance decision to the owner.",
+      "allowed_actions": [
+        "ops.incident",
+        "ops.triage",
+        "ops.mitigate",
+        "ops.restart",
+        "ops.scale",
+        "ops.rollback",
+        "ops.flag_flip",
+        "ops.postmortem",
+        "ops.resolve"
+      ],
+      "model_ref": "router/medium",
+      "prompt_ref": "agent@1"
+    }
+  ]
+}

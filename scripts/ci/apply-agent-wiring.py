@@ -142,7 +142,16 @@ for key, text in sorted(role_text.items()):
             fail(f"{key}: capability_agents.create returned no id: {created}")
     else:
         agent_id = agent["id"]
-        invoke("capability_agents.update", {"agent_id": agent_id, "params": {"role": text}})
+        # The admin CLI has no --if-match flag; the precondition rides in the input as
+        # `_version` (the documented internal-step form, measured on this estate).
+        version = agent.get("version")
+        if version is None:
+            read = invoke("capability_agents.get", {"agent_id": agent_id})
+            version = (read.get("output", read) or {}).get("version")
+        invoke(
+            "capability_agents.update",
+            {"agent_id": agent_id, "_version": version, "params": {"role": text}},
+        )
 
     read = invoke("capability_agents.get", {"agent_id": agent_id})
     out = read.get("output", read)
