@@ -216,6 +216,8 @@ async fn post(app: &Router, path: &str, body: &Value) -> (StatusCode, Value) {
 /// the graph 422 names all three causes the handler can produce.
 ///
 /// @verify=discovery-lock-refusals-per-operation
+/// @verify=discovery-post-graph-refusals-complete
+/// @verify=discovery-snowball-store-error-documented
 #[test]
 fn the_lock_documents_each_operations_own_refusals() {
     let lock = conveyor_research::discovery::contract::lock().expect("the lock parses");
@@ -275,6 +277,40 @@ fn the_lock_documents_each_operations_own_refusals() {
             );
         }
     }
+
+    // The POST graph routes carry the same four causes as their GET forms.
+    for (path, capability) in [
+        ("/api/discovery/papers/references", "references"),
+        ("/api/discovery/papers/citations", "citations"),
+    ] {
+        let text = description(path, "post");
+        for code in [
+            "invalid_identifier",
+            "unknown_source",
+            "source_lacks_graph",
+            "invalid_request",
+        ] {
+            assert!(text.contains(code), "{path} omits {code}: {text}");
+        }
+        assert!(
+            text.contains(capability),
+            "{path} names another capability: {text}"
+        );
+    }
+
+    // The snowball's store failure is a documented 500 naming its code.
+    let snowball = codes("/api/discovery/snowball", "post");
+    assert!(
+        snowball.contains(&"500".to_string()),
+        "the snowball documents its store failure: {snowball:?}"
+    );
+    let store = lock["paths"]["/api/discovery/snowball"]["post"]["responses"]["500"]["description"]
+        .as_str()
+        .expect("a 500 description");
+    assert!(
+        store.contains("store_error"),
+        "the 500 names the store_error code: {store}"
+    );
 }
 
 #[tokio::test]
