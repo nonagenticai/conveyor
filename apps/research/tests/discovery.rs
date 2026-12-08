@@ -298,11 +298,18 @@ fn the_lock_documents_each_operations_own_refusals() {
         );
     }
 
-    // The snowball's store failure is a documented 500.
+    // The snowball's store failure is a documented 500 naming its code.
     let snowball = codes("/api/discovery/snowball", "post");
     assert!(
         snowball.contains(&"500".to_string()),
         "the snowball documents its store failure: {snowball:?}"
+    );
+    let store = lock["paths"]["/api/discovery/snowball"]["post"]["responses"]["500"]["description"]
+        .as_str()
+        .expect("a 500 description");
+    assert!(
+        store.contains("store_error"),
+        "the 500 names the store_error code: {store}"
     );
 }
 
