@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "2cbbe1f08b20e576a8ce0bbd731b72133bfd251ee3d8fa713d8542c9ac6b663a",
+    "GET /api/actions": "9bf481ddd2b384ad4d435f1aee0f162e70496f7e29352c023fd27d81b7574a3c",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -131,6 +131,10 @@
     "POST /api/actions/benefits.update/invocations": "94345defef7ac80b4bd7725b267d5991d6a365e231cd50795f94fd812650880c",
     "POST /api/actions/billing.rollup/invocations": "cbb1d24be5dee94cb002ab112d975a8687335b4560ca80f6439b46b0bac23aa9",
     "POST /api/actions/billing.summary/invocations": "77cfb02604c4c5b20ab1aa21bf292d97283c906596534f5181463f5e7638ab2d",
+    "POST /api/actions/blog.dossier_export/invocations": "d186b0183ed940c5cee9b6c52f3c4d759cd72a5084d576d964a90f48c7b0a930",
+    "POST /api/actions/blog.dossier_merge/invocations": "fe83142f1a84a0216384bbc16d772e290e52a240ac545c96bab1d4f6b4fb1520",
+    "POST /api/actions/blog.dossier_slice/invocations": "4ec0e8956b521a93ca12075490bc31190c3f1c1ca61bb386eee62ffdcd56bc1d",
+    "POST /api/actions/blog.dossier_validate/invocations": "e8d51ca5c1540d8b6aa3a7c49128af3b42293c290e73ccd3ac4117892713f922",
     "POST /api/actions/boards.get/invocations": "1e036af70e8a186779f49b6c44d3357e228d00f7623d0f8e5d63b198beb6d54c",
     "POST /api/actions/boards.set_member/invocations": "07ecc461ab9909db7058e2e3779d8450191b4844363a08d720d124fb7c525b35",
     "POST /api/actions/business_capabilities.create/invocations": "deae1bc74a65d286df6c850c694f1608fb4374531130c592d30f836f2144fdb2",

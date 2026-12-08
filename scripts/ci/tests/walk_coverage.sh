@@ -41,7 +41,8 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 63 routes, 735 attributes + 42 manual = 777.
+# 3. The frozen census reproduces the measured set: 63 routes, 739 attributes + 42 manual = 781
+#    (739 = 735 + #1716's four blog.dossier_* actions on the merged main).
 #    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
 #    covered #1141's four raci.* actions), for #1243's architecture.artifacts_retire, for
 #    #1213's architecture.waivers_list, for #1169's ten collaboration-layer actions, for
@@ -55,23 +56,22 @@ fi
 #    MSP/TOGAF actions, and for #1595's SAFe 6.0 conformance (P2-P9: 48 actions across
 #    levels, work items, PI commitments, portfolio governance, predictability and the
 #    runway) and P8's gate_kinds.list, and for #1682's five manual media_discovery.*
-#    actions, and for #1702's /documents route (the sixty-first route; the document family was
-#    already censused), and for #1692's models.export_bpmn; --freeze is the instrument's
+#    actions, and for #1702's /documents route (the sixty-first route; the document family was already censused); --freeze is the instrument's
 #    own maintenance path, and the drift check fails P6 until the census and the code agree.
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
 assert c["routes"] == 63, c
-assert c["actions"] == 777, c
-assert c["attrs"] == 735, c
+assert c["actions"] == 781, c
+assert c["attrs"] == 739, c
 assert c["manual"] == 42, c
 assert len(d["routes"]) == 63, len(d["routes"])
-assert len(d["actions"]) == 777, len(d["actions"])
+assert len(d["actions"]) == 781, len(d["actions"])
 '; then
-  ok "counts are 63 routes / 777 actions (735 attrs + 42 manual)"
+  ok "counts are 63 routes / 781 actions (739 attrs + 42 manual)"
 else
-  bad "counts are not 63 / 777 (735 + 42)"
+  bad "counts are not 63 / 781 (739 + 42)"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;
