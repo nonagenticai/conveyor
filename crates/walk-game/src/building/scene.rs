@@ -22,8 +22,8 @@ use crate::model::collision::{
 use crate::model::layout::map_floor;
 use crate::model::simulation::{Press, Presses};
 use crate::model::traversal::{
-    LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, STAIR_BOTTOM, STAIR_LEFT,
-    STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, floor_base,
+    LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT,
+    STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, StairLinks, floor_base,
 };
 use crate::world::character::{DemoModel, IgnoreScenePicking};
 use crate::world::travel::Travel;
@@ -171,7 +171,15 @@ pub fn furnish(
         accents: HashMap::new(),
     };
 
-    spawn_shell(parent, &cube, &plane, art, colliders, level);
+    spawn_shell(
+        parent,
+        &cube,
+        &plane,
+        art,
+        colliders,
+        level,
+        &building.stairs,
+    );
     spawn_floor_finish(parent, &cube, art, building, level, &mut palette, materials);
 
     for station in &plan.stations {
@@ -198,7 +206,13 @@ pub fn furnish(
     }
 
     spawn_lift(parent, &cube, art, colliders, level);
-    spawn_stair_landing(parent, &cube, art, colliders, level);
+    spawn_stair_landing(
+        parent,
+        &cube,
+        art,
+        colliders,
+        building.stairs.flight(level, Mouth::Lower).is_some(),
+    );
     if plan.fixtures.cord {
         spawn_cord(parent, &cube, &cylinder, art, colliders);
     }
@@ -235,6 +249,7 @@ fn spawn_shell(
     art: &Art,
     colliders: &mut CollisionMap,
     level: u32,
+    stairs: &StairLinks,
 ) {
     let half_h = ROOM_HEIGHT / 2.0;
     let slab_w = 32.0;
@@ -248,7 +263,7 @@ fn spawn_shell(
         &art.floor,
         -0.25,
         0.5,
-        level + 1 < crate::model::building::LEVELS,
+        stairs.flight(level, Mouth::Upper).is_some(),
     );
 
     // The three painted walls (north, west, east).
@@ -385,7 +400,7 @@ fn spawn_shell(
         &art.ceiling,
         ROOM_HEIGHT + CEILING_THICKNESS / 2.0,
         CEILING_THICKNESS,
-        level > 0,
+        stairs.flight(level, Mouth::Lower).is_some(),
     );
     for z in [-6.2_f32, -1.2, 3.8] {
         cube_at(
@@ -996,7 +1011,7 @@ fn spawn_stair_landing(
     cube: &Handle<Mesh>,
     art: &Art,
     colliders: &mut CollisionMap,
-    level: u32,
+    has_north_flight: bool,
 ) {
     let width = STAIR_RIGHT - STAIR_LEFT;
     let mid_x = (STAIR_LEFT + STAIR_RIGHT) / 2.0;
@@ -1026,8 +1041,8 @@ fn spawn_stair_landing(
             cube_at(parent, cube, &art.mullion, x, 0.52, z, 0.05, 1.04, 0.05);
         }
     }
-    if level == 0 {
-        // The top storey has no flight approached from its north landing.
+    if !has_north_flight {
+        // Close off a north landing without a flight.
         solid(colliders, mid_x, STAIR_BOTTOM, width, 0.12);
         cube_at(
             parent,
@@ -1057,14 +1072,21 @@ fn spawn_stair_landing(
 }
 
 /// Flights live independently of the adjacent furnished floors so a preview can never duplicate them.
-pub(crate) fn spawn_stair_flights(commands: &mut Commands, meshes: &mut Assets<Mesh>, art: &Art) {
+pub(crate) fn spawn_stair_flights(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    art: &Art,
+    stairs: &StairLinks,
+) {
     let cube = meshes.add(Cuboid::new(1.0, 1.0, 1.0));
     let mid_x = (STAIR_LEFT + STAIR_RIGHT) / 2.0;
     let width = STAIR_RIGHT - STAIR_LEFT;
     let run = STAIR_TOP - STAIR_BOTTOM;
     let angle = -crate::model::traversal::STOREY_HEIGHT.atan2(run);
-    for upper in 0..crate::model::building::LEVELS - 1 {
-        let base = floor_base(upper + 1);
+    for flight in
+        (0..crate::model::building::LEVELS).filter_map(|level| stairs.flight(level, Mouth::Upper))
+    {
+        let base = floor_base(flight.lower());
         commands
             .spawn((Transform::from_xyz(0.0, base, 0.0), Visibility::default()))
             .with_children(|flight| {

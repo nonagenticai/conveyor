@@ -9804,9 +9804,14 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.1",
+ "walk-stairs",
  "wasm-bindgen",
  "wasm-bindgen-futures",
 ]
+
+[[package]]
+name = "walk-stairs"
+version = "0.1.0"
 
 [[package]]
 name = "walk-world"
@@ -9818,6 +9823,7 @@ dependencies = [
  "console_error_panic_hook",
  "serde",
  "serde_json",
+ "walk-stairs",
  "wasm-bindgen",
 ]
 

@@ -58,6 +58,7 @@ async function walkUntil(page: Page, key: string, reached: (state: WalkState) =>
 }
 
 // @verify=BEVY-TICK.3 Both signed-out scenarios below exercise the packaged controller.
+// @verify=WALK-STAIR-ADAPTER.2
 test("@verify=WALK-DEMO.2 the published game walks down the stairwell and physically rides the lift back", async ({ page }, testInfo) => {
   test.setTimeout(85_000);
   const errors: string[] = [];

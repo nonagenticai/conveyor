@@ -11,6 +11,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::traversal::StairLinks;
+
 /// The embedded building data (the crate's `data/building.json`).
 pub const BUILDING_JSON: &str = include_str!("../../data/building.json");
 
@@ -83,12 +85,17 @@ pub struct Building {
     pub zones: Vec<Zone>,
     /// The seeded rooms, in the mock's insertion order (the order that assigns agents).
     pub rooms: Vec<Room>,
+    #[serde(skip)]
+    pub stairs: StairLinks,
 }
 
 impl Building {
     /// Parses the embedded building. Panics only on a malformed file, which the tests catch.
     pub fn load() -> Self {
-        serde_json::from_str(BUILDING_JSON).expect("the embedded building.json parses")
+        let mut building: Self =
+            serde_json::from_str(BUILDING_JSON).expect("the embedded building.json parses");
+        building.stairs = StairLinks::load(&building.levels);
+        building
     }
 
     /// The level with this index.

@@ -9,7 +9,7 @@ use crate::model::collision::{COLLEAGUE_RADIUS, CharacterBody, CollisionMap};
 use crate::model::layout::map_floor;
 use crate::model::locomotion::{GroundMotion, GroundStep};
 use crate::model::simulation::{Press, PressOutcome, Presses};
-use crate::model::traversal::{STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP};
+use crate::model::traversal::{Mouth, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP};
 use crate::ui::render::KeyboardCapture;
 
 use super::travel::{LiftPhase, Travel, near_lift};
@@ -95,6 +95,7 @@ pub(super) fn move_avatar(
     input: Res<GroundInput>,
     colliders: Res<CollisionMap>,
     active: Res<ActiveFloor>,
+    building: Res<BuildingData>,
     mut travel: ResMut<Travel>,
     pending: Res<PendingFloor>,
     mut arrival: ResMut<PhysicalArrival>,
@@ -119,6 +120,7 @@ pub(super) fn move_avatar(
             colliders: &colliders,
             characters: &input.characters,
             floor: active.level,
+            stairs: &building.0.stairs,
             intent: input.intent,
             running: input.running,
             lift_doors,
@@ -271,7 +273,11 @@ pub(super) fn interact(
         return;
     }
     if (STAIR_LEFT..=STAIR_RIGHT).contains(&p.x)
-        && ((p.z - STAIR_TOP).abs() < 1.35 || (p.z - STAIR_BOTTOM).abs() < 1.35)
+        && [(STAIR_TOP, Mouth::Upper), (STAIR_BOTTOM, Mouth::Lower)]
+            .into_iter()
+            .any(|(z, mouth)| {
+                (p.z - z).abs() < 1.35 && building.0.stairs.flight(active.level, mouth).is_some()
+            })
     {
         prompt.set_hint("Stairs  ·  Walk through the landing");
         return;
