@@ -100,27 +100,27 @@ The chain, each step measured (the first refusals were `422 licence_unavailable`
 4. The per-tenant `licence.sync` schedule added (`schedules.upsert`, `*/5 * * * *`) → the local
    `app_licence(conveyor)` row `active`, checked `2026-12-07T23:35:19Z`.
 
-### P1.2 — PARTIAL (live, 2026-12-07T23:5xZ), with the exact refusals
+### P1.2 — PROVEN (live, 2026-12-08T06:5xZ), and the defect it exposed
 
-One session over `/mcp` as the machine principal `licence:f16c77ba-…` (protocol 2025-06-18):
+The decision leg completed once #1859's provisioner landed (deployed pod `83c3edbca5`, which
+carries #1863) and the licence principal was converged to kind `agent`
+(`machine-principal ensure --kind agent` → `{"created":false,"kind":"agent","subject":"licence:f16c77ba-…"}`):
 
-| Call | Result |
-|---|---|
-| `initialize` | 200, session minted |
-| `tools/list` | 200 — **48 tools** (the imported operations) |
-| `projects.create` | 200 — project `01a252e0-47d3-7248-b885-cb51c98a2d8b` |
-| `approvals.request` | 200 — approval `01a252e0-9335-7305-8b3c-ca83519f1be8`, pending |
-| `approvals.decide` | **refused 409 `conflict`** — "the requester cannot decide their own gate" |
-| `approvals.list` | the gate is still pending, `decisions: []` — no `decided_by_kind` recorded |
-| `projects.close` | **refused 403 `approval_required`** — an approved `project/…/close` approval must be named |
-| `projects.get` after both | status `active` — **no mutation** |
-| cross-tenant `projects.get` (another tenant's row) | **refused 404 `not_found`** — "no project in this tenant", no mutation |
+| Step | Actor | Result |
+|---|---|---|
+| `projects.create` | the tenant admin via the admin CLI (service actor) | project `01a25412-4503-7dfc-bb9a-1ac1163e1df5` |
+| `approvals.request` (gate `projects.close`, target `project/<id>/close`) | the same admin | approval `01a25412-67d0-757e-9eb4-bab84a7eb820`, pending, requester `01a252d3-52ad-…` |
+| `approvals.decide` over `/mcp` | the **licence principal, kind agent** | first `403 human_only_gate` (the default gate demands a person); after `approval_policies.set` (`projects.close` → agent, quorum 1): **approved** |
+| decision read-back (SQL under the tenant RLS GUC) | — | **`decided_by_kind='agent'`**, `approver_id=01a252d8-2183-…` (the licence principal), decision approve, `via={"channel":"mcp"}`; requester and approver ids differ |
+| `projects.close` naming the approved gate | the admin | project status **closed** (re-read) |
 
-The cross-tenant half of the scenario is proven. The attribution half needs a **second deciding
-principal** (or the policy rows the local `mcp_agent.rs` test seeds via SQL): the engine's
-separation of duties refuses the requester's own decision, and no machine-decidable policy row
-exists on the demo tenant. That is the remaining live step for `release-proof-p1.2`; the decision
-was correctly refused, never forced.
+The earlier session's half stands too: the `/mcp` session opens (48 tools) and the cross-tenant
+read refuses `404 not_found` with no mutation.
+
+**Defect exposed (its own unit):** `approvals.list` answers **500** when a decision's approver is a
+machine principal — `error occurred while decoding column "approver_email": unexpected null; try
+decoding as an Option` (`crates/actions/src/control/approvals.rs` view projection). The decision
+itself is recorded correctly (read via SQL); only the list/decision projection crashes.
 
 ## Gate
 
@@ -133,16 +133,17 @@ was correctly refused, never forced.
 |---|---|---|---|
 | `release-proof-p2.1` | the tables above: run `47927749576`, `acceptance.py --sha a58a3489 --branch main --skip-commands`, the deployed OIDC run | contexts+probes PASS; 6470 nextest + 5 doctests; 3 passed (1.2m) — all at `a58a3489` | `a58a3489` |
 | `release-proof-p1.1` | the mcp-import call above | **200 — ops 48, invalid 0, skipped 0** (the chain in the P1 section) | deployed `a58a3489` |
-| `release-proof-p1.2` | the `/mcp` session table above | **PARTIAL**: session + 48 tools + project + gate requested + cross-tenant refusal (404, no mutation); the decision refused 409 (self-decision) and close refused 403 — a second deciding principal is the remaining step | deployed `a58a3489` |
+| `release-proof-p1.2` | the P1.2 table above: request (CLI) → decide (agent over `/mcp`) → close; plus the cross-tenant refusal | **PROVEN**: `decided_by_kind='agent'` with the licence principal, requester ≠ approver, `via={"channel":"mcp"}`, project closed; cross-tenant read refused 404 with no mutation; `approvals.list` 500 (NULL approver_email) recorded as its own defect | deployed `83c3edbca5` |
 
 ## Residuals
 
-- **P1.2 waits on a second deciding principal** for the gate (the requester/decider separation is
-  the engine's own rule); the cross-tenant refusal and the no-mutation reads are already proven.
-- The `acceptance.py` pagination fix is its own unit (#1850, PR #1854) — not on this lane; the
-  daily acceptance schedule reds on commits with >100 check runs until it merges.
+- **`approvals.list` 500s on an agent decision** (NULL `approver_email` decoded as non-nullable) —
+  a real defect surfaced by this proof; it has its own unit (#1877) and a code fix waiting.
+- The `acceptance.py` pagination fix is its own unit (#1850, merged `bc7b597f72`) — not on this lane.
 - The licensing membership for pre-089 tenants is #1851 (measured queries there); the demo tenant
   was backfilled live this session.
+- The gate's policy row (`approval_policies.set` for `projects.close`) is a live demo-tenant
+  setting this session created to let the agent decide; the default remains human-only.
 - The **study-figures freshness step** in `acceptance.yml` is red on the schedule (separate
   observed failure, 2026-12-07T19:46Z) — not this unit's subject, recorded for its owner.
 - The agent-platform template `conveyor_mcp` v1 and system `conveyor-1` (tenant Demo Retail)
