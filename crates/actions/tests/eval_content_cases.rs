@@ -562,11 +562,12 @@ async fn per_step_climb_requires_prediction_and_refuses_flat_streak() {
     assert_eq!(body["output"]["status"], "planned");
     approve_plan(&running).await;
 
-    // A baseline (all resolved) and a v2 run (none resolved) so compare has a real delta.
-    // `eval_run_variant_check` admits only `baseline` or `v<N>`, and `v1` belongs to the climb's
-    // own round 1 (`eval_run_variant_unique`), so the contrast run is `v2`.
+    // A baseline (all resolved) and a contrast run (none resolved) so compare has a real delta.
+    // `eval_run_variant_check` admits only `baseline` or `v<N>`, and `next_variant_tx` names a
+    // new round `MAX(vN)+1` over every run of the eval — so the contrast run is seeded as `v0`
+    // and the climb's own round 1 is still assigned `v1`, which the assertion below reads.
     let baseline = seed_run(&pg, seeded.tenant, &eval_id, &version_id, "baseline", 1.0).await;
-    let contrast = seed_run(&pg, seeded.tenant, &eval_id, &version_id, "v2", 0.0).await;
+    let contrast = seed_run(&pg, seeded.tenant, &eval_id, &version_id, "v0", 0.0).await;
 
     // ── (a) a content round with NO prediction is refused ──
     let (status, body) = running
