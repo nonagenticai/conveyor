@@ -59,6 +59,8 @@ extern crate self as conveyor_store;
 
 pub mod actions;
 pub mod andon;
+// #1822 U4: timecoded annotations on run stages.
+pub mod annotations;
 pub mod approval;
 pub mod async_invocation;
 // T9 (SPEC_V2 §8.1, §10.3, D63): the TOGAF ADM store — the artefact repository, the tailored

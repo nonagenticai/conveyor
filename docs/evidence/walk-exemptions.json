@@ -749,6 +749,27 @@
       "reason": "web-first: the studio's programme tranche surface; the walk's portfolio wing adopts it when the programme destination is next ported",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
+    },
+    {
+      "surface": "annotations.create",
+      "disposition": "exempt",
+      "reason": "web-only: the studio video pane's run-stage annotation affordance (#1822 U4); the walk hosts no run-stage review surface",
+      "signer": "conveyor#1822 delivery author",
+      "expires": "2027-03-08"
+    },
+    {
+      "surface": "annotations.dismiss",
+      "disposition": "exempt",
+      "reason": "web-only: the studio video pane's run-stage annotation affordance (#1822 U4); the walk hosts no run-stage review surface",
+      "signer": "conveyor#1822 delivery author",
+      "expires": "2027-03-08"
+    },
+    {
+      "surface": "annotations.list",
+      "disposition": "exempt",
+      "reason": "web-only: the studio video pane's run-stage annotation affordance (#1822 U4); the walk hosts no run-stage review surface",
+      "signer": "conveyor#1822 delivery author",
+      "expires": "2027-03-08"
     }
   ]
 }

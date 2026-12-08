@@ -6,9 +6,11 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use serde_json::Value;
+use leptos_router::hooks::use_query_map;
+use serde::Deserialize;
+use serde_json::{Value, json};
 
-use crate::api::InvokeOptions;
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::Planned;
 use crate::state::AppCtx;
 
@@ -280,6 +282,280 @@ pub fn VideoPane() -> impl IntoView {
                     </pre>
                 })}
             </section>
+
+            <AnnotationPanel/>
+
+        </section>
+    }
+    .into_any()
+}
+
+/// One annotation as `annotations.list` returns it.
+#[derive(Clone, Debug, Default, Deserialize)]
+struct AnnotationRow {
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    body: String,
+    #[serde(default)]
+    timecode_ms: Option<i64>,
+    #[serde(default)]
+    state: String,
+    #[serde(default)]
+    dismiss_reason: Option<String>,
+}
+
+/// The `annotations.list` output.
+#[derive(Clone, Debug, Default, Deserialize)]
+struct AnnotationList {
+    #[serde(default)]
+    items: Vec<AnnotationRow>,
+}
+
+/// The video result's annotations panel (#1822 U4).
+///
+/// It drives the real `annotations.*` actions on the run stage named by `?step=` (or typed into
+/// the stage field). A role without the actions sees the named Planned state, never a fake row;
+/// an empty list is the named empty state.
+#[component]
+fn AnnotationPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let query = use_query_map();
+    let initial = query.get().get("step").unwrap_or_default();
+    let stage = RwSignal::new(initial);
+    let stage_input = RwSignal::new(stage.get_untracked());
+    let body = RwSignal::new(String::new());
+    let timecode = RwSignal::new(String::new());
+    let reason = RwSignal::new(String::new());
+    let notice = RwSignal::new(Option::<String>::None);
+    let busy = RwSignal::new(false);
+
+    let supported = ctx.has_action("annotations.list")
+        && ctx.has_action("annotations.create")
+        && ctx.has_action("annotations.dismiss");
+    if !supported {
+        return view! {
+            <section class="panel" data-testid="studio-annotations">
+                <Planned
+                    title="Annotations are planned".to_owned()
+                    detail="annotations.create, annotations.list and annotations.dismiss are \
+                            not in this role's manifest; the panel appears when they are granted."
+                        .to_owned()
+                />
+            </section>
+        }
+        .into_any();
+    }
+
+    let list = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let client = ctx.client();
+        let step = stage.get();
+        async move {
+            if step.trim().is_empty() {
+                return Ok::<AnnotationList, ApiError>(AnnotationList::default());
+            }
+            let invocation = client
+                .invoke(
+                    "annotations.list",
+                    json!({ "run_step_id": step }),
+                    InvokeOptions::default(),
+                )
+                .await?;
+            serde_json::from_value(invocation.output)
+                .map_err(|error| ApiError::Network(format!("annotations: {error}")))
+        }
+    });
+
+    let submit = move |_| {
+        let step = stage.get_untracked();
+        if step.trim().is_empty() {
+            notice.set(Some("Load a run stage first.".to_owned()));
+            return;
+        }
+        let text = body.get_untracked();
+        if text.trim().is_empty() {
+            notice.set(Some("Write the annotation first.".to_owned()));
+            return;
+        }
+        let mut input = json!({ "run_step_id": step, "body": text });
+        let raw = timecode.get_untracked();
+        if !raw.trim().is_empty() {
+            let seconds: f64 = match raw.trim().parse() {
+                Ok(seconds) => seconds,
+                Err(_) => {
+                    notice.set(Some("The timecode is seconds, for example 42.5".to_owned()));
+                    return;
+                }
+            };
+            input["timecode_ms"] = json!((seconds * 1000.0).round() as i64);
+        }
+        busy.set(true);
+        notice.set(None);
+        spawn_local(async move {
+            match ctx
+                .invoke("annotations.create", input, InvokeOptions::default())
+                .await
+            {
+                Ok(_) => {
+                    body.set(String::new());
+                    timecode.set(String::new());
+                    list.refetch();
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+            busy.set(false);
+        });
+    };
+
+    view! {
+        <section class="panel" data-testid="studio-annotations">
+            <div class="ph">
+                <span>"Annotations"</span>
+                <span class="muted">"timecoded notes on the run stage"</span>
+            </div>
+            <div class="row">
+                <label class="field">
+                    <span>"Run stage"</span>
+                    <input
+                        class="input"
+                        data-testid="studio-annotations-stage"
+                        prop:value=move || stage_input.get()
+                        on:input=move |ev| stage_input.set(event_target_value(&ev))
+                    />
+                </label>
+                <button
+                    class="btn small"
+                    data-testid="studio-annotations-load"
+                    on:click=move |_| {
+                        stage.set(stage_input.get_untracked());
+                        list.refetch();
+                    }
+                >
+                    "Load"
+                </button>
+            </div>
+            <label class="field">
+                <span>"Annotation"</span>
+                <input
+                    class="input"
+                    data-testid="studio-annotations-body"
+                    prop:value=move || body.get()
+                    on:input=move |ev| body.set(event_target_value(&ev))
+                />
+            </label>
+            <label class="field">
+                <span>"Timecode (seconds)"</span>
+                <input
+                    class="input"
+                    data-testid="studio-annotations-timecode"
+                    prop:value=move || timecode.get()
+                    on:input=move |ev| timecode.set(event_target_value(&ev))
+                />
+            </label>
+            <label class="field">
+                <span>"Dismissal reason"</span>
+                <input
+                    class="input"
+                    data-testid="studio-annotations-reason"
+                    prop:value=move || reason.get()
+                    on:input=move |ev| reason.set(event_target_value(&ev))
+                />
+            </label>
+            <button
+                class="btn"
+                data-testid="studio-annotations-add"
+                disabled=move || busy.get()
+                on:click=submit
+            >
+                "Add annotation"
+            </button>
+            {move || notice.get().map(|message| view! {
+                <p class="notice" role="alert" data-testid="studio-annotations-notice">
+                    {message}
+                </p>
+            })}
+            {move || match list.get() {
+                None => view! { <p class="muted">"Reading the annotations…"</p> }.into_any(),
+                Some(Err(error)) => view! {
+                    <p class="notice" role="alert">"annotations.list refused: "{error.to_string()}</p>
+                }
+                .into_any(),
+                Some(Ok(annotations)) => {
+                    if annotations.items.is_empty() {
+                        view! {
+                            <p class="muted" data-testid="studio-annotations-empty">
+                                "No annotations on this stage."
+                            </p>
+                        }
+                        .into_any()
+                    } else {
+                        view! {
+                            <ul class="list" data-testid="studio-annotations-list">
+                                {annotations
+                                    .items
+                                    .into_iter()
+                                    .map(|annotation| {
+                                        let id = annotation.id.clone();
+                                        let open = annotation.state == "open";
+                                        let when = annotation
+                                            .timecode_ms
+                                            .map(|ms| format!("{:.1}s", ms as f64 / 1000.0))
+                                            .unwrap_or_else(|| "no timecode".to_owned());
+                                        let dismiss = move |_| {
+                                            let id = id.clone();
+                                            let why = reason.get_untracked();
+                                            if why.trim().is_empty() {
+                                                notice
+                                                    .set(
+                                                        Some(
+                                                            "A dismissal needs a reason.".to_owned(),
+                                                        ),
+                                                    );
+                                                return;
+                                            }
+                                            busy.set(true);
+                                            notice.set(None);
+                                            spawn_local(async move {
+                                                match ctx
+                                                    .invoke(
+                                                        "annotations.dismiss",
+                                                        json!({ "id": id, "reason": why }),
+                                                        InvokeOptions::default(),
+                                                    )
+                                                    .await
+                                                {
+                                                    Ok(_) => list.refetch(),
+                                                    Err(error) => {
+                                                        notice.set(Some(error.to_string()))
+                                                    }
+                                                }
+                                                busy.set(false);
+                                            });
+                                        };
+                                        view! {
+                                            <li data-testid="studio-annotation">
+                                                <span class="mono">{when}</span>
+                                                " "
+                                                {annotation.body.clone()}
+                                                " "
+                                                <span class="muted">{annotation.state.clone()}</span>
+                                                {open
+                                                    .then(|| view! {
+                                                        <button class="btn small" on:click=dismiss>
+                                                            "Dismiss"
+                                                        </button>
+                                                    })}
+                                            </li>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </ul>
+                        }
+                        .into_any()
+                    }
+                }
+            }}
         </section>
     }
     .into_any()

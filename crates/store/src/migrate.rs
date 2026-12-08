@@ -660,6 +660,10 @@ mod tests {
                 // conveyor#1692: BPMN 2.0 becomes the model layer's third language
                 // (0153_bpmn_model_language.sql, renumbered above main's 0152_dependency_registry.sql).
                 (153, "bpmn model language".to_owned()),
+                // #1822 U4: timecoded annotations on run stages — the author, the optional
+                // millisecond timecode and the open -> applied | dismissed lifecycle
+                // (0154_run_annotation.sql).
+                (154, "run annotation".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

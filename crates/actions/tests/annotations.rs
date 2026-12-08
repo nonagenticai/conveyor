@@ -1,0 +1,393 @@
+//! #1822 U4 — timecoded annotations on run stages, through the action surface.
+//!
+//! `cargo test -p conveyor-actions --test annotations`.
+//!
+//! @verify=annotation-1 `create_list_tenant_scoped`: an annotation created on a video stage
+//! returns its id, author, stage and open state, and lists against that stage.
+//! @verify=annotation-2 `create_list_tenant_scoped`: another tenant lists nothing for that stage
+//! and a direct read of its id is refused.
+//! @verify=annotation-3 `update_body`: the author's edit returns the new body with the original
+//! `created_at`; a non-author is refused.
+//! @verify=annotation-4 `timecode_validation`: a timecode inside the run's probed 90 s duration
+//! is stored and returned.
+//! @verify=annotation-5 `timecode_validation`: an out-of-range timecode, an unprobed video stage
+//! and a timecode on a non-video stage are each refused by name.
+//! @verify=annotation-6 `lifecycle_transitions`: an open annotation applies with a resolution
+//! reference, and a second apply is refused.
+//! @verify=annotation-7 `lifecycle_transitions`: a dismissal requires a reason and is terminal;
+//! a later apply is refused.
+//! @verify=annotation-8 `studio_video_panel` (web e2e): the video pane lists and dismisses one.
+
+mod support;
+
+use conveyor_auth::Role;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+/// The action surface as one actor in one tenant; returns the status and the whole body.
+async fn invoke_as(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    actor_id: Uuid,
+    action: &str,
+    input: Value,
+) -> (u16, Value) {
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        tenant,
+        conveyor_actions::InvokeRequest {
+            credential_alias: None,
+            action: action.to_owned(),
+            input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id,
+            actor_kind: "user".to_owned(),
+            role: Role::Admin,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Role,
+            request_id: Some(format!("rid-{action}")),
+            trace_id: None,
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None,
+        },
+    )
+    .await
+    .expect("the action surface answers");
+    (outcome.status, outcome.body)
+}
+
+/// A 200/201 action call; the output body or a panic naming the refusal.
+async fn call(pg: &support::Pg, seeded: &support::Seeded, action: &str, input: Value) -> Value {
+    let (status, body) = invoke_as(pg, seeded.tenant, seeded.user_id, action, input).await;
+    assert!(matches!(status, 200 | 201), "{action}: {body}");
+    body["output"].clone()
+}
+
+/// The refusals' `errors[].code`, flattened for an assertion that names the rule.
+fn codes(body: &Value) -> String {
+    body.to_string()
+}
+
+struct Fixture {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    video_step: Uuid,
+    text_step: Uuid,
+    unprobed_step: Uuid,
+}
+
+async fn insert_step(
+    pg: &support::Pg,
+    tenant_id: Uuid,
+    run_id: Uuid,
+    position: i32,
+    action: &str,
+    status: &str,
+    output: Value,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(run_id)
+    .bind(position)
+    .bind(action)
+    .bind(status)
+    .bind(output)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert a run step")
+}
+
+async fn insert_run(pg: &support::Pg, tenant_id: Uuid, project_id: Uuid) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'succeeded')
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert a run")
+}
+
+async fn fixture() -> Fixture {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, 'ANNOT', 'Annotations fixture') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert a project");
+    let run = insert_run(&pg, seeded.tenant_id, project).await;
+    let video_step = insert_step(
+        &pg,
+        seeded.tenant_id,
+        run,
+        1,
+        "media.produce_video",
+        "succeeded",
+        json!({}),
+    )
+    .await;
+    insert_step(
+        &pg,
+        seeded.tenant_id,
+        run,
+        2,
+        "media.probe_video",
+        "succeeded",
+        json!({"duration_seconds": 90.0}),
+    )
+    .await;
+    let text_step = insert_step(
+        &pg,
+        seeded.tenant_id,
+        run,
+        3,
+        "documents.compose",
+        "succeeded",
+        json!({}),
+    )
+    .await;
+    // A second run with a video stage but no successful probe: a timecode cannot be validated.
+    let unprobed_run = insert_run(&pg, seeded.tenant_id, project).await;
+    let unprobed_step = insert_step(
+        &pg,
+        seeded.tenant_id,
+        unprobed_run,
+        1,
+        "media.produce_video",
+        "succeeded",
+        json!({}),
+    )
+    .await;
+    Fixture {
+        pg,
+        seeded,
+        video_step,
+        text_step,
+        unprobed_step,
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn create_list_tenant_scoped() {
+    let f = fixture().await;
+    let created = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.create",
+        json!({"run_step_id": f.video_step, "body": "the cut lands too early", "timecode_ms": 42500}),
+    )
+    .await;
+    assert_eq!(created["state"], "open");
+    assert_eq!(created["author_id"], f.seeded.user_id.to_string());
+    assert_eq!(created["run_step_id"], f.video_step.to_string());
+    assert_eq!(created["timecode_ms"], 42500);
+    let id = created["id"].as_str().expect("an id").to_owned();
+
+    let listed = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.list",
+        json!({"run_step_id": f.video_step}),
+    )
+    .await;
+    let ids: Vec<String> = listed["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .filter_map(|row| row["id"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(ids, vec![id.clone()]);
+
+    // A second tenant's list is empty, and a direct read of the id is refused.
+    let other = support::seed(&f.pg, "dev-b", "bob", "Bob").await;
+    let other_list = call(
+        &f.pg,
+        &other,
+        "annotations.list",
+        json!({"run_step_id": f.video_step}),
+    )
+    .await;
+    assert!(
+        other_list["items"].as_array().expect("items").is_empty(),
+        "another tenant must list nothing: {other_list}"
+    );
+    let (status, body) = invoke_as(
+        &f.pg,
+        other.tenant,
+        other.user_id,
+        "annotations.update",
+        json!({"id": id, "body": "cross-tenant edit"}),
+    )
+    .await;
+    assert_eq!(status, 404, "{body}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn update_body() {
+    let f = fixture().await;
+    let created = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.create",
+        json!({"run_step_id": f.video_step, "body": "first note"}),
+    )
+    .await;
+    let id = created["id"].as_str().expect("an id").to_owned();
+    let created_at = created["created_at"].clone();
+    let updated = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.update",
+        json!({"id": id, "body": "a clearer note"}),
+    )
+    .await;
+    assert_eq!(updated["body"], "a clearer note");
+    assert_eq!(updated["created_at"], created_at);
+    assert_eq!(updated["state"], "open");
+
+    // The tenant's other admin is not the author.
+    let reviewer: Uuid =
+        sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:reviewer'")
+            .fetch_one(&f.pg.super_pool)
+            .await
+            .expect("the reviewer fixture");
+    let (status, body) = invoke_as(
+        &f.pg,
+        f.seeded.tenant,
+        reviewer,
+        "annotations.update",
+        json!({"id": id, "body": "not mine to edit"}),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert!(codes(&body).contains("annotation_not_author"), "{body}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn timecode_validation() {
+    let f = fixture().await;
+    let stored = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.create",
+        json!({"run_step_id": f.video_step, "body": "in range", "timecode_ms": 42500}),
+    )
+    .await;
+    assert_eq!(stored["timecode_ms"], 42500);
+
+    let (status, body) = invoke_as(
+        &f.pg,
+        f.seeded.tenant,
+        f.seeded.user_id,
+        "annotations.create",
+        json!({"run_step_id": f.video_step, "body": "past the end", "timecode_ms": 120000}),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(codes(&body).contains("out_of_range"), "{body}");
+
+    let (status, body) = invoke_as(
+        &f.pg,
+        f.seeded.tenant,
+        f.seeded.user_id,
+        "annotations.create",
+        json!({"run_step_id": f.unprobed_step, "body": "no probe", "timecode_ms": 1000}),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(codes(&body).contains("requires_probe"), "{body}");
+
+    let (status, body) = invoke_as(
+        &f.pg,
+        f.seeded.tenant,
+        f.seeded.user_id,
+        "annotations.create",
+        json!({"run_step_id": f.text_step, "body": "not a video", "timecode_ms": 1000}),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(codes(&body).contains("requires_video_stage"), "{body}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn lifecycle_transitions() {
+    let f = fixture().await;
+    let applied = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.create",
+        json!({"run_step_id": f.video_step, "body": "trim the intro"}),
+    )
+    .await;
+    let applied_id = applied["id"].as_str().expect("an id").to_owned();
+    let done = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.apply",
+        json!({"id": applied_id, "resolution_ref": "edit/42"}),
+    )
+    .await;
+    assert_eq!(done["state"], "applied");
+    assert_eq!(done["resolution_ref"], "edit/42");
+    let (status, body) = invoke_as(
+        &f.pg,
+        f.seeded.tenant,
+        f.seeded.user_id,
+        "annotations.apply",
+        json!({"id": applied_id, "resolution_ref": "edit/43"}),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert!(codes(&body).contains("annotation_not_open"), "{body}");
+
+    let dismissed = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.create",
+        json!({"run_step_id": f.video_step, "body": "cut this"}),
+    )
+    .await;
+    let dismissed_id = dismissed["id"].as_str().expect("an id").to_owned();
+    let (status, body) = invoke_as(
+        &f.pg,
+        f.seeded.tenant,
+        f.seeded.user_id,
+        "annotations.dismiss",
+        json!({"id": dismissed_id, "reason": ""}),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(codes(&body).contains("required"), "{body}");
+    let closed = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.dismiss",
+        json!({"id": dismissed_id, "reason": "out of scope for this cut"}),
+    )
+    .await;
+    assert_eq!(closed["state"], "dismissed");
+    assert_eq!(closed["dismiss_reason"], "out of scope for this cut");
+    let (status, body) = invoke_as(
+        &f.pg,
+        f.seeded.tenant,
+        f.seeded.user_id,
+        "annotations.apply",
+        json!({"id": dismissed_id, "resolution_ref": "edit/44"}),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert!(codes(&body).contains("annotation_not_open"), "{body}");
+}
