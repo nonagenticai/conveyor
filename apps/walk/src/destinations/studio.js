@@ -7,6 +7,7 @@
 import { el } from "../dom.js";
 
 // Mirrors apps/web/src/screens/studio/shell.rs `PANES`: slug, label, the actions that open it.
+/** @type {Array<[string, string, string[]]>} */
 const PANES = [
   ["voice", "Voice", ["produce.speech"]],
   ["transcribe", "Transcript", ["media.transcribe"]],
