@@ -216,6 +216,8 @@ async fn post(app: &Router, path: &str, body: &Value) -> (StatusCode, Value) {
 /// the graph 422 names all three causes the handler can produce.
 ///
 /// @verify=discovery-lock-refusals-per-operation
+/// @verify=discovery-post-graph-refusals-complete
+/// @verify=discovery-snowball-store-error-documented
 #[test]
 fn the_lock_documents_each_operations_own_refusals() {
     let lock = conveyor_research::discovery::contract::lock().expect("the lock parses");
