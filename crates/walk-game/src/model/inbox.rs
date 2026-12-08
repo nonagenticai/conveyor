@@ -46,6 +46,48 @@ impl Approval {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
+pub(crate) struct NotificationPage {
+    pub items: Vec<Notification>,
+    pub next_cursor: Option<String>,
+}
+
+/// One delivery row as `notifications.list` answers it (the server's `DeliveryOut`).
+///
+/// The registry carries no per-delivery read acknowledgement: "unread" is the delivery state
+/// itself, and `notifications.list {unread: true}` narrows to the live states (`pending`/`sent`).
+/// [`NotificationPreference`] is the separate channel-preference document `notifications.update`
+/// upserts.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub(crate) struct Notification {
+    pub id: String,
+    pub message_id: String,
+    pub channel_kind: String,
+    pub recipient_ref: String,
+    pub state: String,
+    pub attempts: i32,
+    pub last_error: Option<String>,
+    pub sent_at: Option<String>,
+    pub delivered_at: Option<String>,
+    pub expires_at: Option<String>,
+    pub created_at: String,
+}
+
+impl Notification {
+    /// The server's own unread rule: a delivery the recipient is not known to have received.
+    pub fn is_unread(&self) -> bool {
+        matches!(self.state.as_str(), "pending" | "sent")
+    }
+}
+
+/// One channel preference as `notifications.update` stores it for the calling user.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub(crate) struct NotificationPreference {
+    pub channel_kind: String,
+    pub enabled: bool,
+    pub quiet_hours: Value,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 pub(crate) struct Position {
     pub id: String,
     pub title: String,
@@ -136,6 +178,58 @@ mod tests {
             approval.answer("approve", "  Use the second  ").unwrap(),
             json!({"approval_id":"question", "decision":"approve", "note":"Use the second"})
         );
+    }
+
+    #[test]
+    fn notifications_round_trip_the_live_payloads() {
+        // Captured 2026-12-08 from POST /api/actions/notifications.list/invocations on the
+        // live dev server: the pending row a `messages.send` fan-out leaves, and the delivered
+        // row the delivery worker settles it into.
+        let page: NotificationPage = serde_json::from_value(json!({
+            "items": [{
+                "attempts": 0,
+                "channel_kind": "web",
+                "created_at": "2026-12-08T22:18:18.694315Z",
+                "delivered_at": null,
+                "expires_at": null,
+                "id": "01a257bc-76cd-7ec3-8e2d-416ee009a5b4",
+                "last_error": null,
+                "message_id": "01a257bc-76cb-788f-8c26-18ef23746ab4",
+                "recipient_ref": "01a2575a-11d0-738c-9617-8deb42338927",
+                "sent_at": null,
+                "state": "pending"
+            }],
+            "next_cursor": null
+        }))
+        .unwrap();
+        assert_eq!(page.items.len(), 1);
+        assert!(page.items[0].is_unread());
+        assert_eq!(page.items[0].channel_kind, "web");
+        assert_eq!(page.items[0].attempts, 0);
+        let settled: Notification = serde_json::from_value(json!({
+            "attempts": 1,
+            "channel_kind": "web",
+            "created_at": "2026-12-08T20:31:00.736765Z",
+            "delivered_at": "2026-12-08T20:31:01.699507Z",
+            "expires_at": null,
+            "id": "01a2575a-3a92-7738-9fec-fc945dd2e936",
+            "last_error": null,
+            "message_id": "01a2575a-3a8f-74c7-97a9-ae9288f24db3",
+            "recipient_ref": "01a2575a-11d0-738c-9617-8deb42338927",
+            "sent_at": "2026-12-08T20:31:01.693772Z",
+            "state": "delivered"
+        }))
+        .unwrap();
+        assert!(!settled.is_unread());
+        // The server omits `next_cursor` on the last page; the fixture answers `{items: []}`.
+        let empty: NotificationPage = serde_json::from_value(json!({"items": []})).unwrap();
+        assert!(empty.items.is_empty() && empty.next_cursor.is_none());
+        // Captured from POST /api/actions/notifications.update/invocations on the same server.
+        let preference: NotificationPreference = serde_json::from_value(json!({
+            "channel_kind": "web", "enabled": true, "quiet_hours": {}
+        }))
+        .unwrap();
+        assert!(preference.enabled && preference.quiet_hours == json!({}));
     }
 
     #[test]

@@ -11,7 +11,10 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
 
-use crate::model::inbox::{Approval, ApprovalPage, Note, Notes, Position};
+use crate::model::inbox::{
+    Approval, ApprovalPage, Note, Notes, Notification, NotificationPage, NotificationPreference,
+    Position,
+};
 use crate::platform::runtime;
 use crate::ui::render::Theme;
 use crate::ui::render::focus::UiKey;
@@ -34,6 +37,7 @@ struct Network {
     retry_in: f32,
     refreshing: bool,
     requests: Read<Vec<Approval>>,
+    notifications: Read<Vec<Notification>>,
     messages: Read<Mailbox>,
     sending: bool,
     status: Option<(String, bool)>,
@@ -96,6 +100,30 @@ async fn approvals(session: &Session) -> Result<Vec<Approval>, String> {
         };
         if !seen.insert(next.clone()) {
             return Err("The approval list repeated a page.".into());
+        }
+        cursor = Some(next);
+    }
+}
+
+/// The caller's own delivery rows, newest first — the server's unread rule is the row state,
+/// so the full list is fetched once and [`Notification::is_unread`] counts the live ones.
+async fn notifications(session: &Session) -> Result<Vec<Notification>, String> {
+    let mut items = Vec::new();
+    let mut cursor = None::<String>;
+    let mut seen = BTreeSet::new();
+    loop {
+        let page: NotificationPage = action(
+            session,
+            "notifications.list",
+            json!({"limit": 100, "cursor": cursor}),
+        )
+        .await?;
+        items.extend(page.items);
+        let Some(next) = page.next_cursor else {
+            return Ok(items);
+        };
+        if !seen.insert(next.clone()) {
+            return Err("The notification list repeated a page.".into());
         }
         cursor = Some(next);
     }
@@ -180,6 +208,16 @@ pub(crate) fn poll(time: Res<Time>, stack: Res<ModalStack>) {
                 state.revision += 1;
             }
         });
+        let notifications = notifications(&session).await;
+        if runtime::session_key().as_ref() != Some(&session) {
+            return;
+        }
+        with(|state| {
+            if state.read == read && state.notifications.as_ref() != Some(&notifications) {
+                state.notifications = Some(notifications);
+                state.revision += 1;
+            }
+        });
         let notes = match user {
             Some(user) => messages(&session, &user).await,
             None => Err("The signed-in user has no position identity.".into()),
@@ -207,6 +245,40 @@ pub(crate) fn pending_count() -> usize {
             .and_then(|result| result.as_ref().ok())
             .map_or(0, Vec::len)
     })
+}
+
+/// Deliveries the player is not known to have received — the server's own unread rule
+/// (`pending`/`sent`), counted over the polled list.
+pub(crate) fn unread_count() -> usize {
+    with(|state| {
+        state
+            .notifications
+            .as_ref()
+            .and_then(|result| result.as_ref().ok())
+            .map_or(0, |items| {
+                items.iter().filter(|item| item.is_unread()).count()
+            })
+    })
+}
+
+/// Opening the panel tells the server this player is engaged on the web channel.
+///
+/// `notifications.update` is the server's channel-preference upsert — the registry carries no
+/// per-delivery read acknowledgement, so this is the closest faithful "I am here" write. It is
+/// fire-and-forget: a preference failure is never the inbox's feedback line, and the poll's own
+/// unread count comes from [`notifications`], not from this call.
+fn acknowledge_channel(session: Session) {
+    if !runtime::granted("notifications.update") {
+        return;
+    }
+    spawn_local(async move {
+        let _: Result<NotificationPreference, String> = action(
+            &session,
+            "notifications.update",
+            json!({"channel_kind": "web", "enabled": true}),
+        )
+        .await;
+    });
 }
 
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
@@ -288,6 +360,9 @@ pub(crate) fn toggle(
             });
     }
     with(|state| state.retry_in = 0.0);
+    if let Some(session) = runtime::session_key() {
+        acknowledge_channel(session);
+    }
 }
 
 fn submit(session: Session, name: &'static str, input: Result<Value, &'static str>) {

@@ -376,12 +376,13 @@ pub(crate) fn sync_prompt(
         });
 }
 
-/// Shows pending requests in the HUD without rebuilding its focus group.
+/// Shows pending requests and unread notifications in the HUD without rebuilding its focus
+/// group.
 pub(crate) fn sync_inbox_count(
     buttons: Query<&Children, With<InboxButton>>,
     mut texts: Query<&mut Text>,
 ) {
-    let count = inbox::pending_count();
+    let count = inbox::pending_count() + inbox::unread_count();
     for children in &buttons {
         for &child in children {
             if let Ok(mut text) = texts.get_mut(child) {

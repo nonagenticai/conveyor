@@ -78,8 +78,14 @@ async function fixture(page: Page, writable: boolean) {
     json: { principal, memberships: [tenant], active_tenant: tenant },
   }));
   await page.route("**/api/actions", route => route.fulfill({ json: { actions: [
-    ...["approvals.list", "positions.list", "messages.list"].map(name => ({ name, idempotent: true })),
-    ...(writable ? ["approvals.decide", "messages.post"].map(name => ({ name, idempotent: false })) : []),
+    ...["approvals.list", "positions.list", "messages.list", "notifications.list"].map(name => ({ name, idempotent: true })),
+    ...(writable ? [
+      ...["approvals.decide", "messages.post"].map(name => ({ name, idempotent: false })),
+      // The panel's open fires this channel-preference upsert (the server's idempotent = true);
+      // the fall-through below answers it and it never enters `calls` — the 3-call contract is
+      // the player's own writes only.
+      { name: "notifications.update", idempotent: true },
+    ] : []),
   ] } }));
   await page.route("**/api/actions/*/invocations", async route => {
     const request = route.request();
