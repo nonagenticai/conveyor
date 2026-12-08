@@ -347,7 +347,8 @@ pub async fn board_webhooks(
     params(("id" = Uuid, Path, description = "The card id")),
     responses(
         (status = 200, description = "The card and its satellites"),
-        (status = 404, description = "No such card in this tenant", body = crate::error::ProblemDetail)
+        (status = 404, description = "No such card in this tenant", body = crate::error::ProblemDetail),
+        (status = 409, description = "The stored work-package spec no longer parses", body = crate::error::ProblemDetail)
     )
 )]
 pub async fn card(
@@ -359,10 +360,7 @@ pub async fn card(
     let mut tx = begin(&state, caller.tenant).await?;
     let document = conveyor_actions::board::read::card_view_tx(&mut tx, caller.tenant, id)
         .await
-        .map_err(|error| {
-            tracing::error!(%error, "card view");
-            ApiError::internal("the card could not be read")
-        })?
+        .map_err(ApiError::from_action)?
         .ok_or_else(|| ApiError::not_found("no such card in this tenant"))?;
     tx.commit().await?;
     Ok(Json(serde_json::to_value(document).unwrap_or(Value::Null)))

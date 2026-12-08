@@ -95,3 +95,115 @@ fn duplicate_verify_ids_are_refused() {
         other => panic!("expected a scenario refusal, got {other:?}"),
     }
 }
+
+/// A scenario's steps carry the structure Gherkin attaches to them: the resolved kind and text
+/// in authored order, a Given's docstring and a Then's data table. The actions test carries the
+/// tag; this one proves the domain shape beneath it.
+#[test]
+fn a_scenarios_steps_carry_their_docstring_and_data_table() {
+    let scenarios = validate(&spec(
+        r#"Feature: structured steps
+  @verify=SPEC.2
+  Scenario: a reviewed scenario reads back as written
+    Given a card with a spec
+      """
+      the authored docstring
+      """
+    When the spec is read
+    Then the step carries its table
+      | column | value |
+      | kind   | then  |
+    And the arrays are unchanged
+"#,
+    ))
+    .expect("the feature is valid");
+
+    let steps = &scenarios[0].steps;
+    assert_eq!(steps.len(), 4, "{steps:?}");
+
+    assert_eq!(steps[0].kind, "given");
+    assert_eq!(steps[0].text, "a card with a spec");
+    assert_eq!(
+        steps[0].docstring.as_deref().map(str::trim),
+        Some("the authored docstring"),
+        "the Given's docstring travels: {:?}",
+        steps[0]
+    );
+    assert!(steps[0].table.is_none());
+
+    assert_eq!(steps[1].kind, "when");
+    assert_eq!(steps[1].text, "the spec is read");
+    assert!(steps[1].docstring.is_none());
+    assert!(steps[1].table.is_none());
+
+    assert_eq!(steps[2].kind, "then");
+    assert_eq!(steps[2].text, "the step carries its table");
+    assert_eq!(
+        steps[2].table,
+        Some(vec![
+            vec!["column".to_owned(), "value".to_owned()],
+            vec!["kind".to_owned(), "then".to_owned()],
+        ]),
+        "the Then's data table travels with its header row"
+    );
+    assert!(steps[2].docstring.is_none());
+
+    // `And` resolves to the preceding `Then` and keeps its context.
+    assert_eq!(steps[3].kind, "then");
+    assert_eq!(steps[3].text, "the arrays are unchanged");
+
+    // Regression: the given/when/then text arrays are unchanged by the structured steps.
+    assert_eq!(scenarios[0].given, vec!["a card with a spec".to_owned()]);
+    assert_eq!(scenarios[0].when, vec!["the spec is read".to_owned()]);
+    assert_eq!(
+        scenarios[0].then,
+        vec![
+            "the step carries its table".to_owned(),
+            "the arrays are unchanged".to_owned(),
+        ]
+    );
+}
+
+/// A `Scenario Outline`'s example substitution reaches the structure too: a docstring and a data
+/// table cell carrying `<columns>` are expanded with the step text, so an example never reads
+/// back with a placeholder the plain text has already resolved.
+#[test]
+fn an_outlines_docstring_and_table_are_expanded_with_its_examples() {
+    let scenarios = validate(&spec(
+        r#"Feature: expanded structure
+  @verify=SPEC.3
+  Scenario Outline: the structure follows the example
+    Given a card named <name>
+      """
+      the docstring for <name>
+      """
+    When the spec is read
+    Then the table says <name>
+      | who  | <name> |
+      | role | <role> |
+
+    Examples:
+      | name | role |
+      | Ana  | lead |
+"#,
+    ))
+    .expect("the outline is valid");
+
+    assert_eq!(scenarios.len(), 1);
+    let steps = &scenarios[0].steps;
+    assert_eq!(steps[0].text, "a card named Ana");
+    assert_eq!(
+        steps[0].docstring.as_deref().map(str::trim),
+        Some("the docstring for Ana"),
+        "{:?}",
+        steps[0]
+    );
+    assert_eq!(steps[1].text, "the spec is read");
+    assert_eq!(
+        steps[2].table,
+        Some(vec![
+            vec!["who".to_owned(), "Ana".to_owned()],
+            vec!["role".to_owned(), "lead".to_owned()],
+        ])
+    );
+}

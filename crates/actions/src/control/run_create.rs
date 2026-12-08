@@ -395,7 +395,8 @@ pub(crate) async fn card_plan_tx(
     work_package_plan_tx(conn, tenant, card_id, Some(&known), action).await
 }
 
-/// Parse a stored spec's scenarios; a spec that no longer validates is an internal error.
+/// Parse a stored spec's scenarios; a spec that no longer validates is the typed `409`
+/// [`crate::board::work_package_specs::unsupported_stored_spec`] (conveyor#1694).
 fn parse_stored_spec(
     record: &store::work_package_spec::WorkPackageSpecRecord,
 ) -> Result<Vec<conveyor_domain::work_package_spec::Scenario>, ActionError> {
@@ -407,12 +408,7 @@ fn parse_stored_spec(
         dor: record.dor.clone(),
     };
     conveyor_domain::work_package_spec::validate(&input).map_err(|error| {
-        tracing::error!(
-            card_id = %record.card_id,
-            %error,
-            "a stored work-package spec no longer validates"
-        );
-        ActionError::internal()
+        crate::board::work_package_specs::unsupported_stored_spec(record.card_id, &error)
     })
 }
 
