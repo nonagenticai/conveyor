@@ -165,7 +165,11 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
-const EXPECTED: [&str; 783] = [
+/// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
+/// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
+/// `media.captions`): 782 → **790**, internal 746 → **754**. **#1693 adds 1 internal**:
+/// `verify.command`: 790 → **791**, internal 754 → **755**.
+const EXPECTED: [&str; 791] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -845,6 +849,13 @@ const EXPECTED: [&str; 783] = [
     "stakeholders.update",
     "storage.get",
     "storage.put",
+    "storyboards.approve",
+    "storyboards.create",
+    "storyboards.get",
+    "storyboards.list",
+    "storyboards.reorder",
+    "storyboards.restore",
+    "storyboards.update",
     "strategic_themes.create",
     "strategic_themes.get",
     "strategic_themes.list",
@@ -918,6 +929,7 @@ const EXPECTED: [&str; 783] = [
     "view_objects.create",
     "view_objects.delete",
     "view_objects.update",
+    "vo_lines.set",
     "wbs.create",
     "wbs.delete",
     "wbs.get",
@@ -1088,7 +1100,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
-    assert_eq!((internal, external), (747, 36));
+    // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
+    // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
+    // 36 external; 782 -> 790 total. #1693 adds the internal `verify.command`: 754 -> 755
+    // internal, 36 external; 790 -> 791 total.
+    assert_eq!((internal, external), (755, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
