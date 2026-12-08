@@ -13,6 +13,8 @@
 #       closed solo project are history and not listed; a group without solo rows says "no
 #       in-flight solo project", never a 0 count; an empty snapshot renders its empty line.
 #
+#   @verify=portfolio-board-pack  the rendered portfolio view carries the board; the assertion is
+#       check-v2.cjs section 13, run by the design-pack job.
 #   @verify=portfolio-board-live  the served pack carries the board after the design-pack publish
 #       (deployment-gated; the live receipt is recorded on the issue).
 #
