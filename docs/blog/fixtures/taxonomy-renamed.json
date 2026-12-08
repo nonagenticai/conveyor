@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "updated": "2026-12-06",
+  "note": "Single source for the blog's labels. The filter UI, the card chips and scripts/blog_check.py all read this file. Changing a label here changes the contract; do not fork the vocabulary in an article.",
+  "beats": {
+    "note": "The seven argument beats every article carries, in order. Detected by <section id=...>.",
+    "order": [
+      "claim",
+      "classical",
+      "transfer",
+      "mechanism",
+      "evidence",
+      "frontier",
+      "action"
+    ],
+    "labels": {
+      "claim": "The claim",
+      "classical": "What the classical account says",
+      "transfer": "What transfers, and what does not",
+      "mechanism": "What conveyor actually does",
+      "evidence": "The evidence",
+      "frontier": "What is still unproven",
+      "action": "What you can do next"
+    }
+  },
+  "series": {
+    "origins": {
+      "label": "Origins",
+      "question": "What did the classical framework say, and why does it survive translation to AI work?",
+      "chip": "#B5432B",
+      "words": [
+        1400,
+        2200
+      ],
+      "cadence": "by concept"
+    },
+    "development": {
+      "label": "Development",
+      "question": "What shipped, what broke, what was measured — this week?",
+      "chip": "#1C1E19",
+      "words": [
+        600,
+        1000
+      ],
+      "cadence": "weekly"
+    },
+    "progress": {
+      "label": "Progress report",
+      "question": "Where is the programme against its plan, tranche and dependency graph?",
+      "chip": "#6F7F52",
+      "words": [
+        1000,
+        1600
+      ],
+      "cadence": "monthly"
+    },
+    "lessons": {
+      "label": "Lessons learned",
+      "question": "What did we get wrong, and what is the general rule now?",
+      "chip": "#8E3320",
+      "words": [
+        800,
+        1300
+      ],
+      "cadence": "on event"
+    },
+    "research": {
+      "label": "Research",
+      "question": "What did we learn about the hypothesis itself — which research question moved, and in which direction?",
+      "chip": "#D9552F",
+      "words": [
+        1000,
+        1800
+      ],
+      "cadence": "on evidence"
+    }
+  },
+  "audience": {
+    "leader": {
+      "label": "For leaders",
+      "definition": "Owns budget, risk or a portfolio. Needs the decision, the cost and the failure mode, not the mechanism."
+    },
+    "consultant": {
+      "label": "For consultants",
+      "definition": "Advises organisations on method. Needs the mapping between a known framework and this one, including where the mapping breaks."
+    },
+    "technical": {
+      "label": "For technical readers",
+      "definition": "Builds, operates or audits systems. Needs the mechanism, the artefact and the measured behaviour."
+    }
+  },
+  "evidence": {
+    "hypothesis": {
+      "label": "Hypothesis",
+      "definition": "Argued from theory and design intent. No measurement yet. The article must name the falsifier."
+    },
+    "demonstrated": {
+      "label": "Demonstrated",
+      "definition": "Observed in a real run, at least once, with a dated artefact. Not yet repeated or quantified."
+    },
+    "measured": {
+      "label": "Measured",
+      "definition": "Quantified on a stated population with a stated method, and reproducible from the artefact given."
+    }
+  },
+  "stance": {
+    "supports": {
+      "label": "Supports",
+      "definition": "The evidence in this article is consistent with the research question's hypothesis."
+    },
+    "complicates": {
+      "label": "Complicates",
+      "definition": "Partly supports and partly undercuts; the boundary is the point of the article."
+    },
+    "refutes": {
+      "label": "Refutes",
+      "definition": "The evidence contradicts the hypothesis. Refutations are published, not shelved."
+    },
+    "context": {
+      "label": "Context",
+      "definition": "Supplies background the question needs without moving its status."
+    }
+  },
+  "relevance": {
+    "primary": {
+      "label": "Primary",
+      "definition": "The role would act differently after reading this."
+    },
+    "secondary": {
+      "label": "Secondary",
+      "definition": "The role needs it to understand a decision made by someone else."
+    },
+    "context": {
+      "label": "Context",
+      "definition": "Useful background; no decision changes."
+    }
+  },
+  "topics": {
+    "wip": {
+      "label": "Work in progress",
+      "definition": "Units started and not finished. In this corpus WIP is a limit to be enforced, not a queue to be optimised."
+    },
+    "cadence": {
+      "label": "Cadence",
+      "definition": "The fixed rhythm at which work is reviewed and commitments are made (weekly, per tranche)."
+    },
+    "standard-work": {
+      "label": "Standard work",
+      "definition": "A specified, repeatable sequence with defined inputs, outputs and checks — the thing an SOP becomes when it is executable."
+    },
+    "visual-management": {
+      "label": "Visual management",
+      "definition": "Making the state of work visible without asking anyone: boards, snapshots, gemba walks over live data."
+    },
+    "gates-and-approvals": {
+      "label": "Gates and approvals",
+      "definition": "The points where work may not proceed without an explicit decision by a named authority."
+    },
+    "determinism": {
+      "label": "Determinism",
+      "definition": "Same inputs and same rules produce the same path through the process; model calls are confined to narrow judgments that do not choose the route."
+    },
+    "error-correction": {
+      "label": "Error correction",
+      "definition": "The process's ability to detect a defect at the gate that should have caught it, and to stop rather than proceed."
+    },
+    "knowledge-and-competence": {
+      "label": "Knowledge and competence",
+      "definition": "Whether what the organisation learns lives in its process (transferable, auditable) or in a model's weights (not either)."
+    },
+    "kaizen": {
+      "label": "Kaizen",
+      "definition": "Continuous improvement by the people doing the work, in small increments, as a standing practice rather than a project."
+    },
+    "finance": {
+      "label": "Finance",
+      "definition": "Throughput accounting: throughput, inventory and operating expense as the three measures, and the refusal to optimise a local cost."
+    },
+    "programme-management": {
+      "label": "Programme management",
+      "definition": "Coordinating a set of related projects toward a benefit, through governance, tranches and dependency management — the MSP/SAFe layer."
+    },
+    "architecture": {
+      "label": "Architecture",
+      "definition": "The deliberate structure of the enterprise and its systems, and the description of it that decisions are made against (TOGAF, ArchiMate)."
+    },
+    "portfolio": {
+      "label": "Portfolio",
+      "definition": "The set of programmes and the decisions about which to fund, sequence and stop."
+    },
+    "cost-of-change": {
+      "label": "Cost of change",
+      "definition": "What it costs to alter a decision after it is made — the constraint that determines whether a process can be iterative at all."
+    },
+    "measurement": {
+      "label": "Measurement",
+      "definition": "What is counted, over what population, by what method — including the measures deliberately not used because they invite gaming."
+    },
+    "ai-inference": {
+      "label": "AI inference",
+      "definition": "The model call itself: routing, prompt contract, token budget, and what the surrounding process may and may not delegate to it."
+    },
+    "platform": {
+      "label": "Platform",
+      "definition": "The software layer that holds the process: state, ledger, scheduling, and the interfaces between them."
+    },
+    "flow-throughput": {
+      "label": "Throughput",
+      "definition": "Completed units per period — the only measure that moves the organisation's goal, as opposed to local busyness."
+    }
+  }
+}

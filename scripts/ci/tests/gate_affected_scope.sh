@@ -100,10 +100,14 @@ printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m head
 
+# Every gate invocation drops an inherited BASE/HEAD. The gate reads them from the environment
+# (gate-affected.sh:34-35), and the sandbox repo builds its own history — so a value set by the
+# caller (CI's checks-merge exports the merge_group base/head SHAs) would be applied to THESE
+# fixtures and check 1a would refuse on a branch the sandbox never had (#1885).
 run_gate() { # $1 = the affected closure the stub returns
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/test-invocations"
-  ( cd "$REPO" && PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+  ( cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       TEST_DATABASE_URL="postgres://fixture/db" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
@@ -111,7 +115,7 @@ run_gate() { # $1 = the affected closure the stub returns
 run_gate_no_db() { # as run_gate, with no test Postgres in the environment
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/test-invocations"
-  ( cd "$REPO" && PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+  ( cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
@@ -194,7 +198,7 @@ grep -q 'check 2b: no Rust package is affected' "$SB/out.log" \
 # 4. the edited script's own self-test stays green (#1744).
 # @verify=GATEAFFECTED.3
 rm -f "$SB/affected.txt"
-if ( cd "$REPO" && PATH="$BIN:$PATH" bash scripts/ci/gate-affected.sh --self-test ) \
+if ( cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" bash scripts/ci/gate-affected.sh --self-test ) \
     > "$SB/selftest.log" 2>&1; then
   ok "the gate script's self-test passes"
   grep -q 'gate-affected self-test: passed=[0-9][0-9]* failed=0' "$SB/selftest.log" \
