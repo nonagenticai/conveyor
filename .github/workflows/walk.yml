@@ -84,7 +84,7 @@ jobs:
           # #1675 re-audit: proposal D (narrow the walk trigger to dependency-free changes) is
           # reverted. A manifest/lock/Dockerfile change can alter the walk build, so it runs the
           # suite; gate integrity beats the 49-minute cost. Do not re-narrow this line.
-          if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
+          if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/ci/tests/walk_grounding\.sh$|scripts/ci/walk-grounding-check\.py$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
             echo "walk=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -111,6 +111,16 @@ jobs:
           python3 scripts/build-walk-coverage.py --check --game
           python3 scripts/build-walk-coverage.py --self-test
           bash scripts/ci/tests/walk_coverage.sh
+      - name: Every route is grounded in an executable scenario
+        # The census is this branch's population; the walk-live record is main's last measured
+        # one. Both runs are strict: a route in either with no scenario fails. The fetch is the
+        # walk job's recipe; this job only runs on the public repository.
+        run: |
+          set -euo pipefail
+          git fetch -q origin refs/heads/walk-live:refs/heads/walk-live
+          python3 -I scripts/ci/walk-grounding-check.py --routes --record docs/evidence/walk-census.json
+          python3 -I scripts/ci/walk-grounding-check.py --routes --record walk-live:docs/evidence/walk-coverage.json
+          bash scripts/ci/tests/walk_grounding.sh
 
   publish:
     # The coverage is a build output of main, never a branch artefact: one writer, one rolling
