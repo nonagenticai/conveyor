@@ -91,6 +91,17 @@ fn no_handler_calls_a_service_directly() {
     //     the composite web capture also stores a content-addressed document. Same shape as
     //     `ingest.rs`/`produce.rs`; every call has a bounded deadline and a typed absence. Added
     //     2026-12-07.
+    //   * `registry.rs` — #1764's closure-receipt transport: a registry v2 `HEAD` for the manifest
+    //     digest and the live-check `GET`. The close handler owns the timeout and maps every
+    //     failure; the credential is a caller-named tenant secret held only in the client. Added
+    //     2026-12-07.
+    //   * `verify.rs` — #1719's `blog.verify_retrieval`: a second run after the merge that reads
+    //     the merged tree at the merge SHA through the GitHub transport, fires the knowledge
+    //     resync, re-queries the run and asks the site chat the article's question. No
+    //     `HandlerRef::External` passthrough can carry the sequenced fire-and-stop state machine
+    //     or its typed `UNVERIFIED` outcomes; the transport opens the tenant's sealed bearer,
+    //     never an input value, and bounds every site call at 20 s. Same shape as
+    //     `research_evidence.rs`. Added 2026-12-08.
     //   * `captions.rs` — #1819 U1's `media.captions`: the transcription call is one leg of a
     //     composition whose other legs (the shot-window mapping, the blank-text refusal, the
     //     SRT/VTT serialisation and the stored export) are local and transactional, which no
@@ -103,7 +114,7 @@ fn no_handler_calls_a_service_directly() {
     //     `HandlerRef::External` (a compiled `&'static str` route) can carry it. Same shape as
     //     `toolkits/probe.rs`: the transport owns its own 2 s timeout, reads no body and sends no
     //     credential; the row is deployment data, never caller-supplied. Added 2026-12-07.
-    const ALLOWED: [&str; 16] = [
+    const ALLOWED: [&str; 17] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -117,6 +128,7 @@ fn no_handler_calls_a_service_directly() {
         "convert.rs",
         "tool_authoring.rs",
         "research_evidence.rs",
+        "verify.rs",
         "stack.rs",
         "registry.rs",
         "captions.rs",
@@ -239,9 +251,11 @@ fn every_external_action_declares_its_services_path_prefix() {
     // are internal reads now, so no external path reaches those services. SPEC §12 T11's
     // reconciliation re-adds billing as a **Rust shim** destination (`billing_shim`), never the
     // Python billing service directly (owner decision 2026-11-24).
-    const PREFIXES: [(&str, &str); 13] = [
+    const PREFIXES: [(&str, &str); 15] = [
         ("fixtures", ""),
         ("image_gen", ""),
+        // #1746: the SVG host mounts its one route bare — POST /api/svg on the service root.
+        ("unlimited_svg", ""),
         ("coding", "/api"),
         ("strata_rag", "/api"),
         ("inference", "/api"),
@@ -259,6 +273,9 @@ fn every_external_action_declares_its_services_path_prefix() {
         // #1673: the media binary mounts /api/search, /api/collections, /api/score and
         // /api/search/sources (apps/research/src/media/mod.rs).
         ("media_discovery", "/api"),
+        // #1743: the discovery binary mounts /api/discovery/sources, /search, /papers/* and
+        // /snowball (apps/research/src/discovery/router.rs).
+        ("discovery", "/api"),
     ];
 
     let mut seen: BTreeSet<&str> = BTreeSet::new();
