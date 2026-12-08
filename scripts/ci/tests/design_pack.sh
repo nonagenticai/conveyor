@@ -60,5 +60,29 @@ chk "the data list names the register guard self-test (#1451)" \
 chk "the data list names the register guard (#1451)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-record-asset-authoring-untracked.sh')" "1"
 
+# #1895 @verify=dp-par.1 — the surfaces list runs concurrently under the bounded scheduler and
+# every command is reported. Four synthetic checks that each sleep 2s finish in well under the
+# 8s a serial loop would take, and each prints its own `==> [Ns] command` line.
+par_start=$SECONDS
+par_out="$(DESIGN_PACK_JOBS=4 DESIGN_PACK_LIB_ONLY=1 bash -c 'source scripts/ci/design-pack.sh; run_parallel_list probe "sleep 2; echo ran-one" "sleep 2; echo ran-two" "sleep 2; echo ran-three" "sleep 2; echo ran-four"' 2>&1)"
+par_rc=$?
+par_el=$((SECONDS - par_start))
+chk "dp-par.1 every surface command is reported" \
+  "$(printf '%s\n' "$par_out" | grep -cE '^==> \[[0-9]+s\] sleep 2; echo ran-(one|two|three|four)$' || true)" "4"
+chk "dp-par.1 the parallel run exits zero when all pass" "$par_rc" "0"
+chk "dp-par.1 four workers finish four 2s checks concurrently (<6s)" \
+  "$([ "$par_el" -lt 6 ] && echo yes || echo no)" "yes"
+
+# #1895 @verify=dp-par.2 — one failing surface does not stop the others; the failure is
+# reported and the run exits non-zero (drain-and-report, never fail-fast).
+par_bad_rc=0
+par_bad="$(DESIGN_PACK_JOBS=2 DESIGN_PACK_LIB_ONLY=1 bash -c 'source scripts/ci/design-pack.sh; run_parallel_list probe "echo keep-one" "false" "echo keep-two"' 2>&1)" || par_bad_rc=$?
+chk "dp-par.2 the other checks still run after a failure" \
+  "$(printf '%s\n' "$par_bad" | grep -cE '^keep-(one|two)$' || true)" "2"
+chk "dp-par.2 the failing check prints its FAILED timing line" \
+  "$(printf '%s\n' "$par_bad" | grep -cE '^==> \[[0-9]+s\] false \(FAILED\)$' || true)" "1"
+chk "dp-par.2 the failure is reported and the run exits non-zero" \
+  "$([ "$par_bad_rc" -ne 0 ] && printf '%s\n' "$par_bad" | grep -qF 'design-pack: FAILED (probe) — false' && echo yes || echo no)" "yes"
+
 echo "design_pack test: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]
