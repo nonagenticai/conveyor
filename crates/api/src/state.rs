@@ -57,7 +57,13 @@ impl AppState {
         // Warm the readiness sweep before the process serves: the first probe then answers from
         // the cache, and a slow or failing sweep cannot delay the pod's Ready transition (#1918).
         let readiness = std::sync::Arc::new(crate::routes::health::ReadinessCache::new());
-        readiness.store(crate::routes::health::action_surface(&pool).await);
+        let fingerprint = crate::routes::health::action_registry_fingerprint(&pool)
+            .await
+            .unwrap_or_default();
+        readiness.store(
+            fingerprint,
+            crate::routes::health::action_surface(&pool).await,
+        );
         Ok(Self {
             pool,
             listen,

@@ -47,14 +47,7 @@ async fn dev_state(db: &common::TestDb) -> AppState {
         design: Default::default(),
         issues: Default::default(),
         record: Default::default(),
-        // The readiness sweep is warmed here (the literal state bypasses `AppState::connect`),
-        // so the health route answers 200 as a serving process would (#1918).
-        readiness: {
-            let readiness =
-                std::sync::Arc::new(conveyor_api::routes::health::ReadinessCache::new());
-            readiness.store(Ok(()));
-            readiness
-        },
+        readiness: Default::default(),
         metrics: Metrics::install(),
     }
 }

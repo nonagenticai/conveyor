@@ -24,11 +24,22 @@ use crate::state::AppState;
 /// off the request path, so its cost can never pull the service from the load balancer.
 pub const READINESS_TTL: Duration = Duration::from_secs(30);
 
-/// The action-surface sweep's result, cached per process.
+/// The action-surface sweep's result, cached per process and keyed by the registry fingerprint.
+///
+/// A cache entry is the answer only while the approved action registry is unchanged: a row
+/// approved, imported or retired moves the fingerprint and the probe re-sweeps, so a surface
+/// that goes bad at runtime is still reported NotReady (#1465's contract).
 #[derive(Debug, Default)]
 pub struct ReadinessCache {
-    inner: Mutex<Option<(Instant, Result<(), String>)>>,
+    inner: Mutex<Option<CachedSweep>>,
     refreshing: AtomicBool,
+}
+
+#[derive(Clone, Debug)]
+struct CachedSweep {
+    fingerprint: String,
+    at: Instant,
+    result: Result<(), String>,
 }
 
 impl ReadinessCache {
@@ -37,38 +48,64 @@ impl ReadinessCache {
         Self::default()
     }
 
-    /// Record a completed sweep.
-    pub fn store(&self, result: Result<(), String>) {
-        self.store_at(Instant::now(), result);
+    /// Record a completed sweep for a registry fingerprint.
+    pub fn store(&self, fingerprint: String, result: Result<(), String>) {
+        self.store_at(fingerprint, Instant::now(), result);
     }
 
     /// Record a sweep at a chosen instant (the test seam for the TTL boundary).
     #[doc(hidden)]
-    pub fn store_at(&self, at: Instant, result: Result<(), String>) {
+    pub fn store_at(&self, fingerprint: String, at: Instant, result: Result<(), String>) {
         if let Ok(mut guard) = self.inner.lock() {
-            *guard = Some((at, result));
+            *guard = Some(CachedSweep {
+                fingerprint,
+                at,
+                result,
+            });
         }
     }
 
-    /// The cached result while it is younger than [`READINESS_TTL`].
-    pub fn fresh(&self) -> Option<Result<(), String>> {
-        self.fresh_at(Instant::now(), READINESS_TTL)
+    /// The cached result while the registry fingerprint matches and it is younger than the TTL.
+    pub fn fresh(&self, fingerprint: &str) -> Option<Result<(), String>> {
+        self.fresh_at(fingerprint, Instant::now(), READINESS_TTL)
     }
 
-    /// The cached result when younger than `ttl` at `now` (the test seam).
+    /// The cached result when it matches `fingerprint` and is younger than `ttl` at `now`.
     #[doc(hidden)]
-    pub fn fresh_at(&self, now: Instant, ttl: Duration) -> Option<Result<(), String>> {
+    pub fn fresh_at(
+        &self,
+        fingerprint: &str,
+        now: Instant,
+        ttl: Duration,
+    ) -> Option<Result<(), String>> {
         let guard = self.inner.lock().ok()?;
         match guard.as_ref() {
-            Some((at, result)) if now.saturating_duration_since(*at) < ttl => Some(result.clone()),
+            Some(cached)
+                if cached.fingerprint == fingerprint
+                    && now.saturating_duration_since(cached.at) < ttl =>
+            {
+                Some(cached.result.clone())
+            }
             _ => None,
         }
+    }
+
+    /// Whether the cached sweep belongs to this registry fingerprint (fresh or not).
+    pub fn matches(&self, fingerprint: &str) -> bool {
+        self.inner
+            .lock()
+            .map(|guard| {
+                guard
+                    .as_ref()
+                    .is_some_and(|cached| cached.fingerprint == fingerprint)
+            })
+            .unwrap_or(false)
     }
 
     /// The last result regardless of age — the answer while a refresh runs.
     pub fn last(&self) -> Option<Result<(), String>> {
         let guard = self.inner.lock().ok()?;
-        guard.as_ref().map(|(_, result)| result.clone())
+        guard.as_ref().map(|cached| cached.result.clone())
     }
 
     /// Claim the single refresh slot: true for exactly one caller per stale window.
@@ -80,6 +117,36 @@ impl ReadinessCache {
     pub fn end_refresh(&self) {
         self.refreshing.store(false, Ordering::SeqCst);
     }
+}
+
+/// A cheap change signal for the approved action registry.
+///
+/// The probe compares this with the cached sweep's fingerprint: an unchanged registry answers
+/// from the cache; a changed one re-runs the sweep before answering, so a row that goes bad at
+/// runtime is NotReady at the next probe. The query is an aggregate over a small table and
+/// never reads a snapshot document.
+pub(crate) async fn action_registry_fingerprint(pool: &sqlx::PgPool) -> Result<String, String> {
+    // The table is FORCE RLS: a pooled read without the tenant GUC sees no rows at all, so the
+    // fingerprint is taken per active tenant in the same scoped transaction the sweep uses.
+    let tenants = conveyor_store::tenants::active_ids(pool)
+        .await
+        .map_err(|error| error.to_string())?;
+    let mut parts = Vec::with_capacity(tenants.len());
+    for tenant in tenants {
+        let mut tx = conveyor_store::begin_scoped(pool, tenant)
+            .await
+            .map_err(|error| error.to_string())?;
+        let row: Result<(String,), sqlx::Error> = sqlx::query_as(
+            "SELECT count(*)::text || ':' || coalesce(max(approved_at)::text, '') \
+               FROM action_registry WHERE approved_at IS NOT NULL",
+        )
+        .fetch_one(&mut *tx)
+        .await;
+        let _ = tx.rollback().await;
+        let (fingerprint,) = row.map_err(|error| error.to_string())?;
+        parts.push(format!("{}={}", tenant.as_uuid(), fingerprint));
+    }
+    Ok(parts.join(";"))
 }
 
 /// The health document.
@@ -134,26 +201,44 @@ pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiErr
         tracing::warn!(error = %error, "readiness probe failed");
         return Err(ApiError::service_unavailable("database is not ready"));
     }
-    if let Some(result) = state.readiness.fresh() {
+    let fingerprint = match action_registry_fingerprint(&state.pool).await {
+        Ok(fingerprint) => fingerprint,
+        Err(error) => {
+            tracing::warn!(error = %error, "readiness: the action registry is not readable");
+            return Err(ApiError::service_unavailable(
+                "the action registry is not readable",
+            ));
+        }
+    };
+    if let Some(result) = state.readiness.fresh(&fingerprint) {
         return answer(result);
     }
-    // A stale entry refreshes off the request path: the spawned sweep runs to completion even
-    // when the probe's 1 s budget expires, and exactly one caller claims the refresh slot.
-    if state.readiness.begin_refresh() {
-        let pool = state.pool.clone();
-        let readiness = std::sync::Arc::clone(&state.readiness);
-        tokio::spawn(async move {
-            let result = action_surface(&pool).await;
-            readiness.store(result);
-            readiness.end_refresh();
-        });
+    if state.readiness.matches(&fingerprint) {
+        // The registry is unchanged and only the TTL lapsed: refresh off the request path and
+        // answer with the last result, so the probe's budget never waits on the sweep. The
+        // spawned sweep runs to completion even when the probe times out, and exactly one
+        // caller claims the refresh slot.
+        if state.readiness.begin_refresh() {
+            let pool = state.pool.clone();
+            let readiness = std::sync::Arc::clone(&state.readiness);
+            tokio::spawn(async move {
+                let result = action_surface(&pool).await;
+                readiness.store(fingerprint, result);
+                readiness.end_refresh();
+            });
+        }
+        return match state.readiness.last() {
+            Some(result) => answer(result),
+            None => Err(ApiError::service_unavailable(
+                "the action surface has not been verified yet",
+            )),
+        };
     }
-    match state.readiness.last() {
-        Some(result) => answer(result),
-        None => Err(ApiError::service_unavailable(
-            "the action surface has not been verified yet",
-        )),
-    }
+    // The registry changed (a row approved, imported or retired): re-sweep now, so a surface
+    // that can no longer resolve is NotReady at this probe rather than one TTL later.
+    let result = action_surface(&state.pool).await;
+    state.readiness.store(fingerprint, result.clone());
+    answer(result)
 }
 
 /// The probe's answer for a sweep result: 200 when the surface resolved, 503 with the detail.
