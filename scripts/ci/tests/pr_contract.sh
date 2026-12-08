@@ -583,6 +583,108 @@ else
   bad "the pr-contract job does not read the live PR body from the API"
 fi
 
+# T1/T2 — a `.cjs` design-pack proof under docs/design/scripts binds its id; the same id in a
+# non-test file does not (#1930, live case #1916).
+design_issue="$tmp/design-issue.md"
+cat >"$design_issue" <<'EOF'
+## Goal
+One design-pack scenario, bound by its executed proof.
+
+## User story
+As a maintainer, I want the browser proof checked, so that the gate is evidenced.
+
+## Parts and acceptance criteria
+
+### P1 — the surface
+
+@verify=cjs-binding.1
+Scenario: the proof binds
+  Given a tree with an executed proof
+  When the contract runs
+  Then the id binds
+
+## Definition of ready
+- [x] **Independent** — one script under docs/design/scripts
+- [x] **Negotiable** — the outcome is fixed; the tag placement is settled at delivery
+- [x] **Valuable** — the gate is evidenced without a fabricated tag
+- [x] **Estimable** — baseline main@28449e8e and one script
+- [x] **Small** — one script, one PR
+- [x] **Testable** — the fixture matrix runs the binding
+
+## Definition of done
+| Scenario | Evidence at completion | Verify: |
+|---|---|---|
+| cjs-binding.1 | to fill | `bash scripts/ci/tests/pr_contract.sh` |
+EOF
+
+design_pr="$tmp/design-pr.md"
+cat >"$design_pr" <<'EOF'
+Closes #1930
+
+## User story
+As a maintainer, I want the browser proof checked, so that the gate is evidenced.
+
+## Acceptance criteria
+
+```gherkin
+@verify=cjs-binding.1
+Scenario: the proof binds
+  Given a tree with an executed proof
+  When the contract runs
+  Then the id binds
+```
+
+## Definition of ready
+- [x] **Independent** — one script under docs/design/scripts, no blocked-by
+- [x] **Negotiable** — the outcome is fixed; the tag placement is settled at delivery
+- [x] **Valuable** — the gate is evidenced without a fabricated tag
+- [x] **Estimable** — baseline main@28449e8e and one script
+- [x] **Small** — one script, one PR
+- [x] **Testable** — the fixture matrix runs the binding
+
+## Definition of done
+| Scenario | Command / test | Result | SHA |
+|---|---|---|---|
+| cjs-binding.1 | `node docs/design/scripts/check-foo.cjs` | pass | abc1234 |
+EOF
+
+tree="$tmp/tree"
+mkdir -p "$tree/docs/design/scripts"
+printf '%s\n' '// @verify=cjs-binding.1' >"$tree/docs/design/scripts/check-foo.cjs"
+if out=$($P --pr-body "$design_pr" --issue-body "$design_issue" --issue-number 1930 \
+        --issue-created 2026-12-02 --tree "$tree" --head-sha abc1234 2>&1); then
+  ok "T1 an executed .cjs design proof binds its id"
+else
+  bad "T1 the executed .cjs proof was refused: $out"
+fi
+
+prose_tree="$tmp/prose-tree"
+mkdir -p "$prose_tree/docs/design/scripts"
+printf '%s\n' 'the proof mentions @verify=cjs-binding.1 in prose' >"$prose_tree/docs/design/scripts/notes.txt"
+rc=0
+out=$($P --pr-body "$design_pr" --issue-body "$design_issue" --issue-number 1930 \
+        --issue-created 2026-12-02 --tree "$prose_tree" --head-sha abc1234 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"cjs-binding.1"* ]]; then
+  ok "T2 a prose mention in a non-test file is still not a binding"
+else
+  bad "T2 expected exit 1 naming cjs-binding.1, got exit $rc: $out"
+fi
+
+# T3 — a tag inside a proof's fixture STRING is data, not a declaration: check-console.cjs carries
+# `@verify=SPEC.1` in its own fixtures, and counting it would make SPEC.1 ambiguous with
+# crates/store/tests/snapshot_scope.rs.
+fixture_tree="$tmp/fixture-tree"
+mkdir -p "$fixture_tree/docs/design/scripts"
+printf '%s\n' 'const spec = "@verify=cjs-binding.1";' >"$fixture_tree/docs/design/scripts/check-bar.cjs"
+rc=0
+out=$($P --pr-body "$design_pr" --issue-body "$design_issue" --issue-number 1930 \
+        --issue-created 2026-12-02 --tree "$fixture_tree" --head-sha abc1234 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"cjs-binding.1"* ]]; then
+  ok "T3 a tag inside a proof's fixture string is not a declaration"
+else
+  bad "T3 expected exit 1 naming cjs-binding.1, got exit $rc: $out"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "pr_contract: FAILED"
   exit 1
