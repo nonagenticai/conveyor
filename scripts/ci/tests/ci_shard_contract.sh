@@ -287,6 +287,9 @@ for job, name, private, docs, gen, edited, event, expected in CASES:
         # PR it is `skipped`, which the condition allows; lint and no-private-refs run on every
         # event the shard runs on.
         "needs.pr-contract.result": "success" if event == "pull_request" else "skipped",
+        # #1893: the shards run from the archive `checks-build` produced, so they select only on
+        # its success. On the queue both build and shards are skipped by design.
+        "needs.checks-build.result": "skipped" if event == "merge_group" else "success",
         "needs.lint.result": "success",
         "needs.no-private-refs.result": "success",
     }
@@ -330,7 +333,9 @@ run_case() {
 
 BASE=(
   FAST_RESULT=success
+  BUILD_RESULT=success
   SHARD_RESULT=skipped
+  DOC_RESULT=success
   CHECKS_MERGE_RESULT=skipped
   RATCHET_RESULT=success
   GOVERNANCE_RESULT=success
@@ -358,7 +363,8 @@ run_case 1 "a docs-only PR still fails a red ratchet" "evidence-ratchet" \
   "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped RATCHET_RESULT=failure
 # #1885: the queue's verdict is `checks-merge`; the shards are skipped there by design.
 run_case 0 "a merge_group with checks-merge successful is green" "merge queue" \
-  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
+  BUILD_RESULT=skipped DOC_RESULT=skipped
 run_case 1 "a merge_group whose checks-merge was skipped is red" "checks-merge" \
   "${BASE[@]}" EVENT_NAME=merge_group PR_CONTRACT_RESULT=skipped
 run_case 1 "a merge_group whose checks-merge failed is red" "checks-merge" \
@@ -381,6 +387,95 @@ run_case 1 "a body edit whose contract broke is red" "pr-contract" \
   SHARD_RESULT=skipped RATCHET_RESULT=skipped GOVERNANCE_RESULT=skipped LEAN_RESULT=skipped
 run_case 0 "a superseded need cancelled is not a verdict" "" \
   "${BASE[@]}" RATCHET_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled
+# #1893: the archive build and the doctest job are part of the non-queue verdict.
+run_case 1 "a PR whose archive build failed is red" "checks-build" \
+  "${BASE[@]}" BUILD_RESULT=failure
+run_case 1 "a PR whose archive build was skipped names the upstream gate" "checks-build" \
+  "${BASE[@]}" BUILD_RESULT=skipped
+run_case 1 "a PR whose doctest job failed is red" "checks-doc" \
+  "${BASE[@]}" DOC_RESULT=failure
+run_case 1 "a push whose doctest job was skipped is red" "checks-doc" \
+  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped DOC_RESULT=skipped
+
+# ── the compile-once archive and the doctest job (#1893) ────────────────────────────────────
+# @verify=shard8.1
+# @verify=shard8.2
+if python3 - "$WF" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+problems = []
+
+
+def job_block(name):
+    starts = [i for i, line in enumerate(lines) if line.strip() == f"{name}:"]
+    if len(starts) != 1:
+        problems.append(f"expected one `{name}:` job, found {len(starts)}")
+        return []
+    end = next(
+        (
+            i
+            for i in range(starts[0] + 1, len(lines))
+            if re.match(r"^  (?:[A-Za-z0-9_-]+:\s*$|#)", lines[i])
+        ),
+        len(lines),
+    )
+    return lines[starts[0]:end]
+
+
+build = job_block("checks-build")
+shard = job_block("checks-shard")
+doc = job_block("checks-doc")
+if not build or not shard or not doc:
+    print("FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+
+
+def has(block, needle, label):
+    if not any(needle in line for line in block):
+        problems.append(f"{label}: no line contains {needle!r}")
+
+
+# shard8.1: one archive is built and eight shards consume it.
+has(build, "nextest archive", "checks-build")
+has(build, "uses: actions/upload-artifact@", "checks-build")
+has(build, "retention-days: 1", "checks-build")
+has(build, "runs-on: ubuntu-latest", "checks-build")
+has(build, "timeout-minutes: 60", "checks-build")
+has(shard, "uses: actions/download-artifact@", "checks-shard")
+has(shard, "--archive-file", "checks-shard")
+has(shard, "--workspace-remap", "checks-shard")
+has(shard, "count:${SHARD}/8", "checks-shard")
+has(shard, "shard: [1, 2, 3, 4, 5, 6, 7, 8]", "checks-shard")
+# No shard compiles the workspace or runs doctests any more.
+command_lines = [line for line in shard if not line.strip().startswith("#")]
+for forbidden in ("cargo nextest archive", "nextest run --no-tests=fail --color never --locked", "cargo test --doc"):
+    if any(forbidden in line for line in command_lines):
+        problems.append(f"checks-shard still contains {forbidden!r}")
+
+# shard8.2: doctests own a job and that job runs them.
+has(doc, "cargo test --doc --locked", "checks-doc")
+has(doc, "TEST_DATABASE_URL", "checks-doc")
+has(doc, "REDIS_URL", "checks-doc")
+
+# Both artifact actions are pinned by a full 40-hex SHA with a version comment.
+for block, action in ((build, "upload-artifact"), (shard, "download-artifact")):
+    pins = [line for line in block if f"uses: actions/{action}@" in line]
+    if len(pins) != 1 or not re.search(r"@[0-9a-f]{40} # v\d", pins[0]):
+        problems.append(f"{action} is not pinned by one full 40-hex SHA with a version comment: {pins}")
+
+if problems:
+    print("FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+print("ok: one archive, eight shards, and a separate doctest job")
+PY
+then
+  ok "the archive is built once, eight shards consume it, doctests own a job (shard8.1/shard8.2)"
+else
+  bad "the compile-once archive / doctest job fixture (shard8.1/shard8.2) -- see the FAIL lines above"
+fi
 
 if [ "$fail" -ne 0 ]; then
   echo "ci_shard_contract: FAILED"

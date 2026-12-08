@@ -677,6 +677,71 @@ jobs:
   # `checks`. Renaming this job to `checks` and leaving the matrix would make every PR wait on a
   # context that can never report. The aggregator below carries the required name and is
   # deliberately independent of the shard count: add or drop a shard and `checks` never changes.
+  # ONE COMPILE, EIGHT SHARDS (#1893). Every shard used to compile the whole workspace itself
+  # (measured 2026-12-08: 11-15 min of a median 19m45s shard, rust-cache already a hit). This job
+  # builds the test binaries once with `cargo nextest archive` and publishes them as a one-day
+  # artifact; the eight `checks-shard` jobs below only download and run a partition of that same
+  # archive, so the compile is paid once per run instead of once per shard.
+  checks-build:
+    # The same cheap-gate ordering as `checks-shard` (#B3): a broken PR body, a lint error or a
+    # private ref stops the compile before it is paid for.
+    needs: [classify, pr-contract, lint, no-private-refs]
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && (needs.pr-contract.result == 'success' || needs.pr-contract.result == 'skipped') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
+    # GitHub-hosted only, for the same measured reason as `checks-shard` below (the estate ARC pool
+    # was 1.8x slower and queued; reverted 2026-12-01). When an org-hosted larger runner is
+    # provisioned, THIS is the one line to change — and only to an org-hosted larger label, never
+    # to a self-hosted `-8-core` or other ARC label.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_BUILD_JOBS: "4"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+            exit 1
+          fi
+
+      # The same cache keys as `checks-shard` restored before, so this job inherits the dependency
+      # cache the shards warmed. It caches DEPENDENCIES only; the workspace crates are compiled here.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      - name: cargo nextest archive (0.9.150 pinned, sha256-verified)
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/nextest.tgz" \
+            "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
+          echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
+          "$RUNNER_TEMP/cargo-nextest" nextest archive --locked \
+            --archive-file "$RUNNER_TEMP/nextest.tar.zst"
+
+      - name: upload the test archive for the eight shards
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nextest-archive
+          path: ${{ runner.temp }}/nextest.tar.zst
+          retention-days: 1
+          if-no-files-found: error
+
   checks-shard:
     # The cheap gates run first (#B3): a broken PR body, a lint error or a private ref stops the
     # 10-120 minute shard before it is paid for. The cost is the ~30 s the fast gates take; the
@@ -684,34 +749,33 @@ jobs:
     # (measured 2026-12-07: 3 of 10 open PRs red on a body rule alone). `skipped` is allowed for a
     # gate that does not run on this event (pr-contract is pull_request-only; lint and
     # no-private-refs skip on a private repo, where this job is skipped too).
-    needs: [classify, pr-contract, lint, no-private-refs]
-    # THE PR AND MAIN SUITE (#1152, extended to the PR by #1489, narrowed by #1885). It runs on
-    # `pull_request` (the PR's required verdict), `push` to main (the deploy gate) and a manual
-    # dispatch. `merge_group` runs `checks-merge` below instead: one compile-once gate over the
-    # merged diff, because the queue re-ran four shards that each recompiled the whole workspace
-    # (measured 2026-12-08: median shard 19m45s on `merge_group`, compile 11-15 min and
-    # rust-cache already a hit). The suite is skipped on a docs-only or generated-only pull
-    # request; it still runs on a push to main, because the Dockerfile bakes the design data and
-    # the seed into the image that is built there.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && (needs.pr-contract.result == 'success' || needs.pr-contract.result == 'skipped') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
+    needs: [classify, checks-build, pr-contract, lint, no-private-refs]
+    # THE PR AND MAIN SUITE (#1152, extended to the PR by #1489, narrowed by #1885, split from the
+    # build by #1893). It runs on `pull_request` (the PR's required verdict), `push` to main (the
+    # deploy gate) and a manual dispatch, after `checks-build` has compiled the workspace once.
+    # `merge_group` runs `checks-merge` below instead: one compile-once gate over the merged diff,
+    # because the queue re-ran four shards that each recompiled the whole workspace (measured
+    # 2026-12-08: median shard 19m45s on `merge_group`, compile 11-15 min and rust-cache already a
+    # hit). The suite is skipped on a docs-only or generated-only pull request; it still runs on a
+    # push to main, because the Dockerfile bakes the design data and the seed into the image that
+    # is built there.
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && needs.checks-build.result == 'success' && (needs.pr-contract.result == 'success' || needs.pr-contract.result == 'skipped') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
     # were at most 50 s.
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    # FOUR SHARDS (#1268). The shard wall is compile + tests: every shard compiles the whole
-    # workspace (a fixed cost it cannot avoid — rust-cache restores dependencies, not the
-    # workspace's own crates) and `--partition count:N/4` divides the test cases evenly. Measured
-    # 2026-12-02: a two-shard job was 24.3 min = 10.9 min compile + 12.2 min tests (run
-    # 46828299402), so a fourth of the tests buys ~9 min. The shards run on GitHub-hosted runners
-    # in parallel; the required `checks` context is the aggregator below, deliberately independent
-    # of the shard count. The static checks (fmt, clippy, doctests, the audit, the contract
-    # fixtures) live in `checks-fast`.
+    # EIGHT SHARDS (#1268, widened by #1893). The compile left this job: `checks-build` publishes
+    # one `cargo nextest archive`, and `--partition count:N/8` splits the same test cases over
+    # eight runners, so a shard now pays only its download plus its tests. Eight fits the org's
+    # 60-job ceiling (measured peak 32). The required `checks` context is the aggregator below,
+    # deliberately independent of the shard count. The static checks (fmt, clippy, the audit, the
+    # contract fixtures) live in `checks-fast`; doctests run in `checks-doc`.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       # Four jobs and four test threads match the four CPUs of a GitHub-hosted runner, and are
@@ -744,21 +808,14 @@ jobs:
             exit 1
           fi
 
-      # `swatinem/rust-cache`, not `actions/cache`. The registry-only step this replaces carried
-      # the comment "the target directory is multi-gigabyte and would thrash the 10 GB cache
-      # budget" — true of a raw `target/` copy, and beside the point. rust-cache prunes to its own
-      # budget and caches DEPENDENCIES rather than the workspace's own crates, which is where the
-      # 700 s went. `shared-key` is shared by both shards so they write ONE entry instead of two
-      # half-entries competing for the same budget.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # No rust-cache and no build here: `checks-build` compiled the workspace once and uploaded
+      # the test binaries. This job downloads them and runs its partition against the checkout,
+      # which `--workspace-remap` points the archive's paths at.
+      - name: download the test archive built once by checks-build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          prefix-key: v1-rust
-          shared-key: checks
-          cache-all-crates: "false"
-          cache-on-failure: "false"
-          # A PR's merge ref cannot share an entry with main; saving one there only evicts main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          env-vars: CARGO_PROFILE_DEV_DEBUG
+          name: nextest-archive
+          path: ${{ runner.temp }}
 
       - name: start Postgres 18 and Redis (the archetype's postgres_image / redis_image)
         run: |
@@ -807,7 +864,7 @@ jobs:
       - name: disk headroom
         run: df -h /
 
-      - name: cargo nextest (0.9.150 pinned, sha256-verified; shard ${{ matrix.shard }} of 4)
+      - name: cargo nextest (0.9.150 pinned, sha256-verified; shard ${{ matrix.shard }} of 8)
         env:
           # Through the environment, not interpolated into the script: `run:` text built from an
           # expression is zizmor's template-injection finding, and this workflow's own `lint` job
@@ -819,15 +876,95 @@ jobs:
             "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
           echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
-          # `count:M/N` partitions by TEST CASE, so every shard does real work; `--no-tests=fail`
-          # keeps a shard that selected nothing visible as a red rather than a silent pass.
-          "$RUNNER_TEMP/cargo-nextest" nextest run --no-tests=fail --color never --locked \
-            --partition "count:${SHARD}/4"
+          # The archive built once by `checks-build`; `--workspace-remap` points its recorded
+          # source paths at this checkout. `count:M/N` partitions by TEST CASE, so every shard
+          # does real work; `--no-tests=fail` keeps a shard that selected nothing visible as a
+          # red rather than a silent pass.
+          "$RUNNER_TEMP/cargo-nextest" nextest run \
+            --archive-file "$RUNNER_TEMP/nextest.tar.zst" \
+            --workspace-remap "$GITHUB_WORKSPACE" \
+            --no-tests=fail --color never \
+            --partition "count:${SHARD}/8"
 
-      # Doctests are invisible to nextest, so they cannot be partitioned: shard 1 owns them.
-      # They run here, not in `checks-fast`, because they need the Postgres/Redis above.
-      - name: cargo test --doc
-        if: matrix.shard == 1
+  # DOCTESTS (#1893). Rustdoc doctests are not test binaries: `cargo nextest archive` cannot carry
+  # them, so they own a job with the same services and cache instead of riding on shard 1. They
+  # also need the workspace compiled here, which is why this job restores rust-cache itself.
+  checks-doc:
+    needs: [classify, pr-contract, lint, no-private-refs]
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && (needs.pr-contract.result == 'success' || needs.pr-contract.result == 'skipped') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
+    # GitHub-hosted only, for the same measured reason as `checks-shard` below. When an org-hosted
+    # larger runner is provisioned, THIS is the one line to change — never a self-hosted
+    # `-8-core` or other ARC label.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_BUILD_JOBS: "4"
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      REDIS_URL: redis://127.0.0.1:6379/
+      TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
+      PG_IMAGE: postgres:19
+      REDIS_IMAGE: library/redis:8.10.1-alpine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+            exit 1
+          fi
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      - name: start Postgres 19 and Redis for the doctests
+        run: |
+          set -euo pipefail
+          docker run -d --rm --name ci-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:5432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --name ci-redis \
+            --tmpfs /data -p 127.0.0.1:6379:6379 \
+            "$REDIS_IMAGE"
+          docker run -d --name ci-redis-private \
+            --tmpfs /data -p 127.0.0.1:6380:6379 \
+            "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres
+          for _ in $(seq 1 60); do
+            docker exec ci-redis redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis redis-cli ping
+          for _ in $(seq 1 60); do
+            docker exec ci-redis-private redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis-private redis-cli ping
+
+      - name: disk headroom
+        run: df -h /
+
+      - name: cargo test --doc (doctests cannot run from a nextest archive)
         run: cargo test --doc --locked
 
   # THE QUEUE'S GATE (#1885). A queued PR is proven once, over the synthetic merged tree, instead
@@ -1100,7 +1237,7 @@ jobs:
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the code gates by design and passes.
   checks:
-    needs: [classify, checks-fast, checks-shard, checks-merge, evidence-ratchet, delivery-governance, pr-contract, lean-model, lint, no-private-refs]
+    needs: [classify, checks-fast, checks-build, checks-shard, checks-doc, checks-merge, evidence-ratchet, delivery-governance, pr-contract, lean-model, lint, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1112,7 +1249,9 @@ jobs:
       - name: the gates for this event passed
         env:
           FAST_RESULT: ${{ needs.checks-fast.result }}
+          BUILD_RESULT: ${{ needs.checks-build.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
+          DOC_RESULT: ${{ needs.checks-doc.result }}
           CHECKS_MERGE_RESULT: ${{ needs.checks-merge.result }}
           RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
           GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
@@ -1188,9 +1327,10 @@ jobs:
             echo "::error::checks-fast finished '${FAST_RESULT}', not 'success'"
             exit 1
           fi
-          # THE QUEUE (#1885): the merged diff is proven once by `checks-merge`; the four shards
-          # are a pull_request/push gate and are skipped here by design. Requiring both would
-          # re-introduce the four whole-workspace recompiles this unit removed.
+          # THE QUEUE (#1885): the merged diff is proven once by `checks-merge`; the shards, the
+          # archive build (#1893) and the doctest job (#1893) are a pull_request/push gate and are
+          # skipped here by design. Requiring them would re-introduce the whole-workspace
+          # recompiles this unit removed. The `checks-merge` rule itself is unchanged.
           if [ "${EVENT_NAME}" = "merge_group" ]; then
             if [ "${CHECKS_MERGE_RESULT}" != "success" ]; then
               echo "::error::checks-merge finished '${CHECKS_MERGE_RESULT}', not 'success'"
@@ -1200,9 +1340,32 @@ jobs:
               echo "::error::checks-shard finished '${SHARD_RESULT}' on the merge queue; expected skipped"
               exit 1
             fi
+            if [ "${BUILD_RESULT}" != "skipped" ] && [ "${BUILD_RESULT}" != "success" ] && [ "${BUILD_RESULT}" != "cancelled" ]; then
+              echo "::error::checks-build finished '${BUILD_RESULT}' on the merge queue; expected skipped"
+              exit 1
+            fi
+            if [ "${DOC_RESULT}" != "skipped" ] && [ "${DOC_RESULT}" != "success" ] && [ "${DOC_RESULT}" != "cancelled" ]; then
+              echo "::error::checks-doc finished '${DOC_RESULT}' on the merge queue; expected skipped"
+              exit 1
+            fi
             echo "merge queue: the compile-once gate passed on the merged diff"
             exit 0
           fi
+          # #1893: on every non-queue event the archive build and the doctest job are part of the
+          # code gate. A skip on a PR means an upstream fast gate stopped them; a skip on a push
+          # is red — the deploy gate must have really run them.
+          for entry in "checks-build=${BUILD_RESULT}" "checks-doc=${DOC_RESULT}"; do
+            name=${entry%%=*}
+            result=${entry#*=}
+            if [ "${result}" = "skipped" ] && [ "${EVENT_NAME}" = "pull_request" ]; then
+              echo "::error::${name} did not run: an upstream gate finished (pr-contract=${PR_CONTRACT_RESULT}, lint=${LINT_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT})"
+              exit 1
+            fi
+            if [ "${result}" != "success" ] && [ "${result}" != "cancelled" ]; then
+              echo "::error::${name} finished '${result}', not 'success'"
+              exit 1
+            fi
+          done
           if [ "${SHARD_RESULT}" = "skipped" ] && [ "${EVENT_NAME}" = "pull_request" ]; then
             # The shard now waits on the fast gates (#B3), so a skip means one of them failed or
             # was superseded. Name it rather than reporting a bare skip.
