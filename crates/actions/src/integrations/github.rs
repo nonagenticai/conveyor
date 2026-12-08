@@ -176,6 +176,30 @@ pub struct PullStatus {
     pub html_url: String,
 }
 
+/// One pull request in any state, as the blog claim check reads it (B02, #1714).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PullSearchRow {
+    /// The PR number.
+    pub number: u64,
+    /// `open` or `closed` (a merged PR is `closed`).
+    pub state: String,
+    /// The title.
+    pub title: String,
+    /// The head branch name.
+    pub head_ref: String,
+    /// The body, when GitHub carries one.
+    pub body: Option<String>,
+}
+
+/// One commit message from the commits search (B02, #1714).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CommitMessage {
+    /// The commit SHA.
+    pub sha: String,
+    /// The full commit message.
+    pub message: String,
+}
+
 /// One file's bytes at a pinned reference (`GET /repos/{o}/{r}/contents/{path}?ref=`).
 ///
 /// The read-only counterpart of [`GitHub::create_blob`]: it never writes and it never resolves a
@@ -465,46 +489,6 @@ impl GitHub {
             .collect())
     }
 
-    /// The bytes of one blob, by its git SHA.
-    ///
-    /// B07's `blog.publish` reads the base `docs/blog/BACKLOG.md` through it to apply a row edit
-    /// without re-uploading the whole file from a caller that never saw it.
-    pub async fn blob(&self, repo: &RepoRef, sha: &str) -> Result<Vec<u8>, GitHubError> {
-        if sha.is_empty() || sha.contains('/') {
-            return Err(GitHubError::Protocol(
-                "a blob sha is a non-empty path segment".to_owned(),
-            ));
-        }
-        let value = self
-            .send(
-                self.request(
-                    Method::GET,
-                    &format!("/repos/{}/{}/git/blobs/{}", repo.owner, repo.name, sha),
-                ),
-                "blob",
-            )
-            .await?;
-        let content = value
-            .get("content")
-            .and_then(Value::as_str)
-            .ok_or_else(|| GitHubError::Protocol("the blob has no content".to_owned()))?;
-        // GitHub answers base64 for both `base64` and (by default) unspecified encodings.
-        let encoding = value
-            .get("encoding")
-            .and_then(Value::as_str)
-            .unwrap_or("base64");
-        if encoding != "base64" {
-            return Err(GitHubError::Protocol(format!(
-                "the blob encoding {encoding:?} is not base64"
-            )));
-        }
-        base64::engine::general_purpose::STANDARD
-            .decode(content.as_bytes())
-            .map_err(|error| {
-                GitHubError::Protocol(format!("the blob content is not base64: {error}"))
-            })
-    }
-
     /// Upload one blob and return its SHA.
     pub async fn create_blob(&self, repo: &RepoRef, bytes: &[u8]) -> Result<String, GitHubError> {
         let body = json!({
@@ -783,6 +767,140 @@ impl GitHub {
             .ok_or_else(|| GitHubError::Protocol("the compare answer has no status".to_owned()))
     }
 
+    /// Every branch of the repository (B02's claim check, #1714).
+    ///
+    /// One page of 100. A slug worth claiming is a published article's branch, not one of a
+    /// thousand long-lived refs; a truncation here can only weaken a *positive* claim, never
+    /// manufacture `unclaimed` (the other three signals still have to be readable).
+    pub async fn branches(&self, repo: &RepoRef) -> Result<Vec<String>, GitHubError> {
+        let value = self
+            .send(
+                self.request(
+                    Method::GET,
+                    &format!("/repos/{}/{}/branches?per_page=100", repo.owner, repo.name),
+                ),
+                "branches",
+            )
+            .await?;
+        #[derive(serde::Deserialize)]
+        struct Row {
+            name: String,
+        }
+        let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the branch list is not readable: {error}"))
+        })?;
+        Ok(rows.into_iter().map(|row| row.name).collect())
+    }
+
+    /// Every pull request in any state (B02's claim check, #1714).
+    ///
+    /// `state=all` is what the commissioner's `gh pr list --state all` reads; one page of 100
+    /// is enough to find an adopted article's PR.
+    pub async fn pulls_all(&self, repo: &RepoRef) -> Result<Vec<PullSearchRow>, GitHubError> {
+        let value = self
+            .send(
+                self.request(
+                    Method::GET,
+                    &format!(
+                        "/repos/{}/{}/pulls?state=all&per_page=100",
+                        repo.owner, repo.name
+                    ),
+                ),
+                "pull requests",
+            )
+            .await?;
+        #[derive(Default, serde::Deserialize)]
+        struct Head {
+            #[serde(rename = "ref", default)]
+            ref_name: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Row {
+            number: u64,
+            state: String,
+            #[serde(default)]
+            title: String,
+            #[serde(default)]
+            body: Option<String>,
+            #[serde(default)]
+            head: Head,
+        }
+        let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the pull list is not readable: {error}"))
+        })?;
+        Ok(rows
+            .into_iter()
+            .map(|row| PullSearchRow {
+                number: row.number,
+                state: row.state,
+                title: row.title,
+                head_ref: row.head.ref_name,
+                body: row.body,
+            })
+            .collect())
+    }
+
+    /// Commit messages matching `query` in `repo` (B02's claim check, #1714).
+    ///
+    /// The search API is repository-scoped; the caller passes the slug it greps for. A search
+    /// that returns nothing is an empty list, distinct from an unreadable response (which is an
+    /// error and makes the claim verdict `unknown`).
+    pub async fn search_commits(
+        &self,
+        repo: &RepoRef,
+        query: &str,
+    ) -> Result<Vec<CommitMessage>, GitHubError> {
+        let q = format!("repo:{}/{} {}", repo.owner, repo.name, query.trim());
+        let value = self
+            .send(
+                self.request(
+                    Method::GET,
+                    &format!("/search/commits?q={}&per_page=100", encode_component(&q)),
+                ),
+                "commit search",
+            )
+            .await?;
+        #[derive(serde::Deserialize)]
+        struct Commit {
+            #[serde(default)]
+            message: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Row {
+            sha: String,
+            commit: Commit,
+        }
+        #[derive(serde::Deserialize)]
+        struct Page {
+            #[serde(default)]
+            items: Vec<Row>,
+        }
+        let page: Page = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the commit search is not readable: {error}"))
+        })?;
+        Ok(page
+            .items
+            .into_iter()
+            .map(|row| CommitMessage {
+                sha: row.sha,
+                message: row.commit.message,
+            })
+            .collect())
+    }
+
+    /// The blobs of a reference's tree, recursively (B02's path signal, #1714).
+    ///
+    /// A branch is resolved to its commit first, so the caller never matches a moving ref.
+    pub async fn tree_at(
+        &self,
+        repo: &RepoRef,
+        reference: &str,
+    ) -> Result<Vec<TreeEntry>, GitHubError> {
+        let commit = self.commit_sha(repo, reference).await?;
+        let tree = self.commit_tree(repo, &commit).await?;
+        self.tree(repo, &tree).await
+    }
+
     /// One file's bytes at a pinned reference: `GET /repos/{o}/{r}/contents/{path}?ref=<ref>`.
     ///
     /// A read-only method for `research.repo_read` (B03, #1715); it never reuses the write path.
@@ -843,7 +961,21 @@ impl GitHub {
     }
 
     /// One git blob by SHA: `GET /repos/{o}/{r}/git/blobs/{sha}`.
+    ///
+    /// Serves both read callers. B03's [`GitHub::file_at`] reaches it when a Contents-API file is
+    /// over its 1 MB inline cap (`encoding: "none"`): the caller then reads the blob by the SHA
+    /// the entry carries, still pinned to the ref it asked for. B07's `blog.publish` reads the
+    /// base `docs/blog/BACKLOG.md` through it to apply a row edit, and `blog.verify_retrieval`
+    /// reads the merged `dist/sitemap.xml`. GitHub line-wraps the base64, so every whitespace
+    /// character is stripped before decode; a non-base64 encoding is refused rather than decoded
+    /// as empty bytes. The caller derives the digest it needs from the returned bytes (the git
+    /// blob SHA-1 is in `FileAt.sha`; B03's evidence hashes the content with sha256).
     pub async fn blob(&self, repo: &RepoRef, sha: &str) -> Result<Vec<u8>, GitHubError> {
+        if sha.is_empty() || sha.contains('/') {
+            return Err(GitHubError::Protocol(
+                "a blob sha is a non-empty path segment".to_owned(),
+            ));
+        }
         let value = self
             .send(
                 self.request(
@@ -858,6 +990,15 @@ impl GitHub {
                 "blob",
             )
             .await?;
+        let encoding = value
+            .get("encoding")
+            .and_then(Value::as_str)
+            .unwrap_or("base64");
+        if encoding != "base64" {
+            return Err(GitHubError::Protocol(format!(
+                "the blob encoding {encoding:?} is not base64"
+            )));
+        }
         let raw: String = value
             .get("content")
             .and_then(Value::as_str)

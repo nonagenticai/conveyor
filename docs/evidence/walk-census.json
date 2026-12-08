@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-08",
-    "git_sha": "c4bf46a70d2ec2e6bafb96d176bbc0da0440bb73",
+    "git_sha": "1324141adae580d2862e5efd7bfd9cf298c4cceb",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 806,
-    "attrs": 764,
+    "actions": 808,
+    "attrs": 766,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "ef3dc114c4b17d8d4cbea38d87316cbbfe09cc7c9167f848a3c606e9dadb9c01",
-    "actions_json_sha256": "98e85958f3232cea80ff2d9d9a0e15870652584070cf34fb25f8ecfdbf6a851f",
+    "actions_sha256": "df7885bec525240b8e235f06b40f76d4200625ef0cc24348b154973422fb0bfb",
+    "actions_json_sha256": "550d38615455c129b5f75a3dc960edc0fa10a7ff95a1d16c9da20b31cef822a6",
     "scope_map_entries": 80
   },
   "routes": [
@@ -2203,6 +2203,21 @@
       "status": "absent"
     },
     {
+      "name": "blog.commission_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.contract_check",
       "source": "attr",
       "kind": "internal",
@@ -2453,6 +2468,23 @@
       "timeout_ms": 30000,
       "scopes": [
         "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.start",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:write",
+        "processes:write",
+        "projects:write"
       ],
       "metadata_complete": true,
       "status": "absent"
