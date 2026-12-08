@@ -1,0 +1,20 @@
+# The invalid fixture: a primary claim with no chapter, a quote over the 15-word cap, and an
+# artefact with no date. `scripts/research.py check_dossier` and `blog.dossier_validate` must
+# both refuse it.
+
+[meta]
+slug = "invalid-fixture"
+title = "Invalid fixture"
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "A claim that names no chapter and carries a quotation over the cap."
+pages = "pp. 66-67"
+quote = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+page = 66
+
+[[artefact]]
+claim = "An undated artefact."
+ref = "crates/store/src/metrics.rs"

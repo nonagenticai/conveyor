@@ -241,6 +241,99 @@ async fn models_export_xmi(
     }))
 }
 
+// ── models.export_bpmn ───────────────────────────────────────────────────────────────────
+
+/// Export a model as BPMN 2.0 XML.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ModelExportBpmnIn {
+    /// The model to export.
+    pub model_id: Uuid,
+}
+
+/// The BPMN 2.0 document and everything the export could not carry.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ModelExportBpmnOut {
+    /// The model.
+    pub model_id: String,
+    /// `bpmn`.
+    pub language: String,
+    /// SHA-256 of `xml`.
+    pub content_sha256: String,
+    /// Constructs the export could not carry. Never silently dropped.
+    pub unsupported: Vec<UnsupportedOut>,
+    /// The XML document.
+    pub xml: String,
+}
+
+/// Split the codec's `"{construct}|{id}|{reason}"` notes into the shared wire shape.
+///
+/// A note without the separators is surfaced whole rather than dropped.
+fn bpmn_unsupported_out(items: Vec<String>) -> Vec<UnsupportedOut> {
+    items
+        .into_iter()
+        .map(|item| {
+            if let Some((construct, rest)) = item.split_once('|')
+                && let Some((id, reason)) = rest.split_once('|')
+            {
+                UnsupportedOut {
+                    construct: construct.to_owned(),
+                    id: id.to_owned(),
+                    reason: reason.to_owned(),
+                }
+            } else {
+                UnsupportedOut {
+                    construct: "construct".to_owned(),
+                    id: String::new(),
+                    reason: item,
+                }
+            }
+        })
+        .collect()
+}
+
+/// Serialise a model as BPMN 2.0 XML.
+#[crate::action(
+    name = "models.export_bpmn",
+    version = 1,
+    kind = "internal",
+    scopes = ["model:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn models_export_bpmn(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ModelExportBpmnIn,
+) -> Result<HandlerOutput<ModelExportBpmnOut>, ActionError> {
+    let model = load_snapshot_tx(&mut *tx, ctx.tenant, input.model_id)
+        .await
+        .map_err(|error| model_error(error, ctx.action))?;
+    let document = conveyor_render::bpmn::export_bpmn(&model).map_err(render_error)?;
+    let digest = conveyor_render::sha256_hex(document.xml.as_bytes());
+    let unsupported = bpmn_unsupported_out(document.unsupported);
+    let skipped = unsupported.len();
+
+    emit_model_event(
+        &mut *tx,
+        &ctx,
+        MODEL_EXPORTED,
+        input.model_id,
+        json!({"format": "bpmn", "language": model.model.language, "unsupported": skipped}),
+    )
+    .await?;
+
+    Ok(HandlerOutput::ok(ModelExportBpmnOut {
+        model_id: input.model_id.to_string(),
+        language: model.model.language.clone(),
+        content_sha256: digest,
+        unsupported,
+        xml: document.xml,
+    }))
+}
+
 // ── models.import_xmi ─────────────────────────────────────────────────────────────────────
 
 /// Import a model from XMI.
@@ -513,6 +606,11 @@ fn render_error(error: conveyor_render::RenderError) -> ActionError {
             field: "xml".to_owned(),
             code: "invalid_document".to_owned(),
             detail,
+        }]),
+        RenderError::BpmnLanguage { language } => invalid_fields(vec![FieldError {
+            field: "model_id".to_owned(),
+            code: "wrong_language".to_owned(),
+            detail: format!("a {language} model is not exported as BPMN 2.0"),
         }]),
         other => {
             tracing::error!(%other, "rendering failed");

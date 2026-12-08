@@ -19,7 +19,8 @@ test("a created programme renders from the live read", async ({ page, request })
   await invoke(request, "programmes.create", { name });
 
   await page.goto("/programme");
-  await expect(page.getByRole("heading", { name: "Programme" })).toBeVisible();
+  // `exact` matters: the page also renders the "Programme definition" section heading.
+  await expect(page.getByRole("heading", { name: "Programme", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name })).toBeVisible();
   await expect(page.getByText("No programmes in this tenant yet.")).toHaveCount(0);
 });

@@ -576,6 +576,18 @@ pub async fn closable_project(
     running: &super::Running,
     seeded: &super::Seeded,
 ) -> String {
+    closable_project_with_delegation(pg, running, seeded)
+        .await
+        .0
+}
+
+/// [`closable_project`] returning the delegation the fixture created, so a test that needs a
+/// second close request does not create P0 twice.
+pub async fn closable_project_with_delegation(
+    pg: &super::Pg,
+    running: &super::Running,
+    seeded: &super::Seeded,
+) -> (String, String) {
     let delegation = super::delegation_ref(running, TOKEN).await;
     let project = programme_project(pg, running, seeded).await;
     charter(running, &project).await;
@@ -586,7 +598,7 @@ pub async fn closable_project(
     satisfy_closure_completeness(pg, seeded, &project).await;
     let gate = close_request(running, &project, &delegation).await;
     approve(running, &gate).await;
-    project
+    (project, delegation)
 }
 
 /// An approved closure decision over an approved closure asset, written directly. A standalone

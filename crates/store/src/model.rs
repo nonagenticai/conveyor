@@ -42,10 +42,10 @@ use crate::version_of;
 /// The `revision.entity_type` every model revision carries.
 pub const MODEL_ENTITY_TYPE: &str = "model";
 
-/// The two legal `model.language` values (0009's CHECK).
-pub const LANGUAGES: [&str; 2] = ["archimate", "uml"];
+/// The three legal `model.language` values (0153's CHECK: 0009's two plus BPMN 2.0).
+pub const LANGUAGES: [&str; 3] = ["archimate", "uml", "bpmn"];
 
-/// True when `language` is a column value 0009 accepts.
+/// True when `language` is a column value 0153 accepts.
 pub fn is_language(language: &str) -> bool {
     LANGUAGES.contains(&language)
 }

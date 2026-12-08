@@ -57,6 +57,9 @@ struct Ctx {
     /// objects and two published revisions are built once before the loop and never
     /// re-pointed, so each read executes twice against one unchanged graph.
     model_id: String,
+    /// A second, BPMN model with one start event, one task and one sequence flow: the stable
+    /// graph `models.export_bpmn` reads from both transports.
+    bpmn_model_id: String,
     /// The stable model's elements: `serving` joins `[0]` and `[1]`, and `models.impact`
     /// walks from `[0]`.
     element_ids: Vec<String>,
@@ -4580,6 +4583,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
     let alice = serde_json::to_value(ctx.alice_user).expect("uuid");
     let mut out = vec![
         // BEGIN registry-gen: generated samples — replace with a curated sample
+        plain("blog.dossier_export", json!({}), None),
+        plain("blog.dossier_merge", json!({}), None),
+        plain("blog.dossier_slice", json!({}), None),
+        plain("blog.dossier_validate", json!({}), None),
         plain("business_capabilities.create", json!({}), None),
         plain("business_capabilities.get", json!({}), None),
         plain("business_capabilities.list", json!({}), None),
@@ -4610,6 +4617,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("nonfunctional_requirements.get", json!({}), None),
         plain("nonfunctional_requirements.list", json!({}), None),
         plain("nonfunctional_requirements.update", json!({}), None),
+        plain("ops.dependency_health", json!({}), None),
+        plain("ops.host_metrics", json!({}), None),
+        plain("ops.stack", json!({}), None),
         plain("pi_confidence_votes.cast", json!({}), None),
         plain("pi_confidence_votes.list", json!({}), None),
         plain("pi_objectives.create", json!({}), None),
@@ -6269,16 +6279,22 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             json!({"model_id": ctx.model_id}),
             None,
         ),
-        // The three exchange actions (S08 Part B2). `render` and `export_xmi` are pure reads of
-        // the stable model, like the four tools above. `import_xmi` creates a model, so it runs
-        // through the idempotency replay path: the second transport replays the first one's
-        // response rather than creating a second model.
+        // The four exchange actions (S08 Part B2; #1692 A5 adds the BPMN export). `render`,
+        // `export_xmi` and `export_bpmn` are pure reads of a stable model, like the four tools
+        // above. `import_xmi` creates a model, so it runs through the idempotency replay path:
+        // the second transport replays the first one's response rather than creating a second
+        // model.
         plain(
             "models.render",
             json!({"model_id": ctx.model_id, "format": "svg"}),
             None,
         ),
         plain("models.export_xmi", json!({"model_id": ctx.model_id}), None),
+        plain(
+            "models.export_bpmn",
+            json!({"model_id": ctx.bpmn_model_id}),
+            None,
+        ),
         {
             let mut sample = plain("models.import_xmi", json!({}), None);
             sample.input = Box::new(|_: &Ctx| json!({"xml": IMPORTED_XMI}));
@@ -8622,6 +8638,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 | "models.completeness"
                 | "models.render"
                 | "models.export_xmi"
+                | "models.export_bpmn"
                 | "model_elements.list"
                 | "model_relationships.list"
                 | "model_views.list"
@@ -9789,6 +9806,9 @@ struct ModelFixture {
     view_id: String,
     object_ids: Vec<String>,
     revision_ids: Vec<String>,
+    /// A second, BPMN model: one start event, one task and one sequence flow — the stable
+    /// graph `models.export_bpmn` reads from both transports.
+    bpmn_model_id: String,
 }
 
 /// Invoke one fixture action as alice and return its `output`, asserting it was created.
@@ -9803,6 +9823,51 @@ async fn fixture_output(
         .await;
     assert_eq!(status, 201, "{action}: {body}");
     body["output"].clone()
+}
+
+/// Build a second, BPMN 2.0 model with one start event, one task and one sequence flow: the
+/// stable graph `models.export_bpmn` reads from both transports (conveyor#1692 A5).
+async fn bpmn_fixture(running: &support::Running, project_id: &str) -> String {
+    let model = fixture_output(
+        running,
+        "models.create",
+        json!({
+            "project_id": project_id,
+            "title": "Parity BPMN model",
+            "language": "bpmn",
+            "language_version": "2.0",
+        }),
+        None,
+    )
+    .await;
+    let model_id = model["id"].as_str().expect("model id").to_owned();
+    let start = fixture_output(
+        running,
+        "model_elements.create",
+        json!({"model_id": model_id, "kind": "start_event", "name": "Order received"}),
+        None,
+    )
+    .await;
+    let task = fixture_output(
+        running,
+        "model_elements.create",
+        json!({"model_id": model_id, "kind": "task", "name": "Check stock"}),
+        None,
+    )
+    .await;
+    fixture_output(
+        running,
+        "model_relationships.create",
+        json!({
+            "model_id": model_id,
+            "kind": "sequence_flow",
+            "source_id": start["id"],
+            "target_id": task["id"],
+        }),
+        None,
+    )
+    .await;
+    model_id
 }
 
 /// Build one ArchiMate model with three elements, a relationship, a view with two drawn
@@ -9920,6 +9985,8 @@ async fn model_fixture(running: &support::Running, project_id: &str) -> ModelFix
     )
     .await;
 
+    let bpmn_model_id = bpmn_fixture(running, project_id).await;
+
     ModelFixture {
         model_id,
         element_ids,
@@ -9935,6 +10002,7 @@ async fn model_fixture(running: &support::Running, project_id: &str) -> ModelFix
                 .expect("revision id")
                 .to_owned(),
         ],
+        bpmn_model_id,
     }
 }
 
@@ -10403,6 +10471,7 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         anchor_card,
         stub_base: stub.base.clone(),
         model_id: model.model_id,
+        bpmn_model_id: model.bpmn_model_id,
         element_ids: model.element_ids,
         view_id: model.view_id,
         object_ids: model.object_ids,

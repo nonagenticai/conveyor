@@ -1882,7 +1882,7 @@ window.CONVEYOR_DELIVERY = (function () {
         ? `<b class="pb-count">${totals.open} open · ${totals.done} done · ${totals.archived} archived</b>${
             pending ? `<span class="pb-note">not loaded</span>` : ""
           }`
-        : `<span class="pb-note">no board in the snapshot</span>`;
+        : `<span class="pb-note">no boards in the snapshot</span>`;
   }
 
   function projectGroupHtml(project, read, loaded) {

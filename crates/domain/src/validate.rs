@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::model::{ModelSnapshot, SnapshotElement};
-use crate::profile::{Layer, Profile, RelationshipRule};
+use crate::profile::{Language, Layer, Profile, RelationshipRule};
 
 /// How a finding should be read. `Error` means the model is not publishable as-is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,6 +56,20 @@ pub enum FindingCode {
     GovernedAssetMissing,
     /// An element's name has drifted from the governed asset's title.
     GovernedAssetTitleMismatch,
+    /// A BPMN sequence or message flow names an element the model does not hold.
+    /// conveyor#1577 rule `unresolved_endpoint`.
+    UnresolvedEndpoint,
+    /// A BPMN end event has no incoming sequence flow. conveyor#1577 rule `dead_end_event`.
+    DeadEndEvent,
+    /// A BPMN flow node has no sequence-flow path from any start event. conveyor#1577 rule
+    /// `unreachable_node`.
+    UnreachableNode,
+    /// A BPMN sequence-flow cycle has no `loop_maximum` bound on a task or sub-process.
+    /// conveyor#1577 rule `unbounded_loop`.
+    UnboundedLoop,
+    /// A BPMN exclusive, inclusive or event-based gateway offers two outgoing flows with the
+    /// same outcome name. conveyor#1577 rule `duplicate_outcome_name`.
+    DuplicateOutcomeName,
 }
 
 impl FindingCode {
@@ -73,6 +87,11 @@ impl FindingCode {
             FindingCode::DanglingViewObject => "dangling_view_object",
             FindingCode::GovernedAssetMissing => "governed_asset_missing",
             FindingCode::GovernedAssetTitleMismatch => "governed_asset_title_mismatch",
+            FindingCode::UnresolvedEndpoint => "unresolved_endpoint",
+            FindingCode::DeadEndEvent => "dead_end_event",
+            FindingCode::UnreachableNode => "unreachable_node",
+            FindingCode::UnboundedLoop => "unbounded_loop",
+            FindingCode::DuplicateOutcomeName => "duplicate_outcome_name",
         }
     }
 }
@@ -129,6 +148,9 @@ pub fn check(
     check_elements(snapshot, profile, assets, &by_id, &layer_of, &mut findings);
     check_relationships(snapshot, profile, &by_id, &layer_of, &mut findings);
     check_views(snapshot, profile, &mut findings);
+    if profile.language == Language::Bpmn {
+        check_bpmn_flows(snapshot, &by_id, &mut findings);
+    }
 
     // Deterministic output: two runs over the same graph produce the same document.
     findings.sort_by(|a, b| {
@@ -448,6 +470,318 @@ fn check_views(snapshot: &ModelSnapshot, profile: &Profile, findings: &mut Vec<F
                     });
                 }
             }
+        }
+    }
+}
+
+/// The element kinds that participate in a BPMN flow graph. Pools and lanes are containers,
+/// not flow nodes.
+const FLOW_NODE_KINDS: &[&str] = &[
+    "task",
+    "sub_process",
+    "exclusive_gateway",
+    "inclusive_gateway",
+    "parallel_gateway",
+    "event_based_gateway",
+    "start_event",
+    "end_event",
+    "intermediate_catch_event",
+    "intermediate_throw_event",
+];
+
+/// The gateway kinds whose outgoing flows are mutually exclusive outcomes.
+const OUTCOME_GATEWAY_KINDS: &[&str] = &[
+    "exclusive_gateway",
+    "inclusive_gateway",
+    "event_based_gateway",
+];
+
+fn is_flow_node(kind: &str) -> bool {
+    FLOW_NODE_KINDS.contains(&kind)
+}
+
+/// conveyor#1577's flow-legality rules: they need the whole graph in view, so they are
+/// findings rather than write-time refusals. A BPMN 2.0 gateway may omit its default flow, so
+/// an unnamed outgoing flow is deliberately not a finding.
+fn check_bpmn_flows(
+    snapshot: &ModelSnapshot,
+    by_id: &BTreeMap<Uuid, &SnapshotElement>,
+    findings: &mut Vec<Finding>,
+) {
+    // The sequence-flow graph over flow nodes whose ends both resolve. `by_id` is a BTreeMap,
+    // so every traversal and report below runs in id order.
+    let mut edges: BTreeMap<Uuid, BTreeSet<Uuid>> = BTreeMap::new();
+    for element in by_id.values() {
+        if is_flow_node(&element.kind) {
+            edges.entry(element.id).or_default();
+        }
+    }
+    for relationship in &snapshot.relationships {
+        if relationship.kind != "sequence_flow" {
+            continue;
+        }
+        let (Some(source), Some(target)) = (
+            by_id.get(&relationship.source_id),
+            by_id.get(&relationship.target_id),
+        ) else {
+            continue;
+        };
+        if is_flow_node(&source.kind) && is_flow_node(&target.kind) {
+            edges.entry(source.id).or_default().insert(target.id);
+        }
+    }
+
+    check_unresolved_endpoints(snapshot, by_id, findings);
+    check_dead_end_events(by_id, &edges, findings);
+    check_unreachable_nodes(by_id, &edges, findings);
+    check_unbounded_loops(by_id, &edges, findings);
+    check_duplicate_outcome_names(snapshot, by_id, findings);
+}
+
+/// A sequence or message flow whose source or target is not an element in this snapshot is
+/// `unresolved_endpoint`, one finding per bad end.
+fn check_unresolved_endpoints(
+    snapshot: &ModelSnapshot,
+    by_id: &BTreeMap<Uuid, &SnapshotElement>,
+    findings: &mut Vec<Finding>,
+) {
+    for relationship in &snapshot.relationships {
+        if relationship.kind != "sequence_flow" && relationship.kind != "message_flow" {
+            continue;
+        }
+        for (field, end) in [
+            ("source_id", relationship.source_id),
+            ("target_id", relationship.target_id),
+        ] {
+            if by_id.contains_key(&end) {
+                continue;
+            }
+            findings.push(Finding {
+                code: FindingCode::UnresolvedEndpoint,
+                severity: Severity::Error,
+                element_id: None,
+                relationship_id: Some(relationship.id),
+                pointer: format!("/relationships/{}/{field}", relationship.id),
+                message: format!(
+                    "{} {field} {end} is not an element in this model",
+                    relationship.kind
+                ),
+            });
+        }
+    }
+}
+
+/// An end event that no sequence flow enters is a `dead_end_event`.
+fn check_dead_end_events(
+    by_id: &BTreeMap<Uuid, &SnapshotElement>,
+    edges: &BTreeMap<Uuid, BTreeSet<Uuid>>,
+    findings: &mut Vec<Finding>,
+) {
+    let mut entered: BTreeSet<Uuid> = BTreeSet::new();
+    for targets in edges.values() {
+        entered.extend(targets.iter().copied());
+    }
+    for element in by_id.values() {
+        if element.kind == "end_event" && !entered.contains(&element.id) {
+            findings.push(Finding {
+                code: FindingCode::DeadEndEvent,
+                severity: Severity::Error,
+                element_id: Some(element.id),
+                relationship_id: None,
+                pointer: format!("/elements/{}/kind", element.id),
+                message: "end event has no incoming sequence flow".to_owned(),
+            });
+        }
+    }
+}
+
+/// Every flow node that no start event can sequence-reach is `unreachable_node`. Start and end
+/// events are the exceptions: a start has no predecessor by definition, and a dead end event is
+/// the `dead_end_event` rule's finding.
+fn check_unreachable_nodes(
+    by_id: &BTreeMap<Uuid, &SnapshotElement>,
+    edges: &BTreeMap<Uuid, BTreeSet<Uuid>>,
+    findings: &mut Vec<Finding>,
+) {
+    let mut reached: BTreeSet<Uuid> = BTreeSet::new();
+    let mut stack: Vec<Uuid> = by_id
+        .values()
+        .filter(|element| element.kind == "start_event")
+        .map(|element| element.id)
+        .collect();
+    while let Some(id) = stack.pop() {
+        if !reached.insert(id) {
+            continue;
+        }
+        if let Some(targets) = edges.get(&id) {
+            stack.extend(targets.iter().copied());
+        }
+    }
+
+    for element in by_id.values() {
+        if !is_flow_node(&element.kind)
+            || element.kind == "start_event"
+            || element.kind == "end_event"
+            || reached.contains(&element.id)
+        {
+            continue;
+        }
+        findings.push(Finding {
+            code: FindingCode::UnreachableNode,
+            severity: Severity::Error,
+            element_id: Some(element.id),
+            relationship_id: None,
+            pointer: format!("/elements/{}/kind", element.id),
+            message: format!(
+                "{} {:?} has no sequence-flow path from any start event",
+                element.kind, element.name
+            ),
+        });
+    }
+}
+
+/// A sequence-flow cycle is `unbounded_loop` unless one of its tasks or sub-processes carries
+/// `meta.loop_maximum` as an integer >= 1. One finding per cycle, on its lowest element id.
+fn check_unbounded_loops(
+    by_id: &BTreeMap<Uuid, &SnapshotElement>,
+    edges: &BTreeMap<Uuid, BTreeSet<Uuid>>,
+    findings: &mut Vec<Finding>,
+) {
+    // Kosaraju: the DFS finishing order of the flow graph, then one component per root in
+    // reverse finishing order over the transposed graph. Both passes are iterative so a deep
+    // chain cannot overflow the stack.
+    let mut finish_order: Vec<Uuid> = Vec::with_capacity(edges.len());
+    let mut visited: BTreeSet<Uuid> = BTreeSet::new();
+    for root in edges.keys().copied() {
+        if visited.contains(&root) {
+            continue;
+        }
+        let mut stack: Vec<(Uuid, bool)> = vec![(root, false)];
+        while let Some((node, expanded)) = stack.pop() {
+            if expanded {
+                finish_order.push(node);
+                continue;
+            }
+            if !visited.insert(node) {
+                continue;
+            }
+            stack.push((node, true));
+            if let Some(targets) = edges.get(&node) {
+                for target in targets.iter().rev() {
+                    if !visited.contains(target) {
+                        stack.push((*target, false));
+                    }
+                }
+            }
+        }
+    }
+
+    let mut incoming: BTreeMap<Uuid, BTreeSet<Uuid>> = BTreeMap::new();
+    for node in edges.keys() {
+        incoming.entry(*node).or_default();
+    }
+    for (source, targets) in edges {
+        for target in targets {
+            incoming.entry(*target).or_default().insert(*source);
+        }
+    }
+
+    let mut assigned: BTreeSet<Uuid> = BTreeSet::new();
+    for root in finish_order.iter().rev().copied() {
+        if !assigned.insert(root) {
+            continue;
+        }
+        let mut component: BTreeSet<Uuid> = BTreeSet::from([root]);
+        let mut stack = vec![root];
+        while let Some(node) = stack.pop() {
+            let Some(sources) = incoming.get(&node) else {
+                continue;
+            };
+            for source in sources {
+                if assigned.insert(*source) {
+                    component.insert(*source);
+                    stack.push(*source);
+                }
+            }
+        }
+
+        let has_self_loop = |id: &Uuid| edges.get(id).is_some_and(|targets| targets.contains(id));
+        let is_cycle = component.len() > 1 || component.iter().any(has_self_loop);
+        if !is_cycle {
+            continue;
+        }
+        let bounded = component.iter().any(|id| {
+            let element = by_id[id];
+            matches!(element.kind.as_str(), "task" | "sub_process")
+                && element
+                    .meta
+                    .get("loop_maximum")
+                    .and_then(serde_json::Value::as_u64)
+                    .is_some_and(|maximum| maximum >= 1)
+        });
+        if bounded {
+            continue;
+        }
+        let lowest = *component.iter().next().expect("component is non-empty");
+        findings.push(Finding {
+            code: FindingCode::UnboundedLoop,
+            severity: Severity::Error,
+            element_id: Some(lowest),
+            relationship_id: None,
+            pointer: format!("/elements/{lowest}/kind"),
+            message: format!(
+                "{} flow node(s) form a sequence-flow cycle with no loop_maximum bound",
+                component.len()
+            ),
+        });
+    }
+}
+
+/// Two outgoing flows of one exclusive, inclusive or event-based gateway that share a
+/// non-blank `meta.name` are `duplicate_outcome_name`; each flow after the first (by
+/// relationship id) gets one finding.
+fn check_duplicate_outcome_names(
+    snapshot: &ModelSnapshot,
+    by_id: &BTreeMap<Uuid, &SnapshotElement>,
+    findings: &mut Vec<Finding>,
+) {
+    for gateway in by_id.values() {
+        if !OUTCOME_GATEWAY_KINDS.contains(&gateway.kind.as_str()) {
+            continue;
+        }
+        let mut outcomes: Vec<(&str, Uuid)> = snapshot
+            .relationships
+            .iter()
+            .filter(|relationship| {
+                relationship.kind == "sequence_flow" && relationship.source_id == gateway.id
+            })
+            .filter_map(|relationship| {
+                let name = relationship
+                    .meta
+                    .get("name")
+                    .and_then(serde_json::Value::as_str)?
+                    .trim();
+                (!name.is_empty()).then_some((name, relationship.id))
+            })
+            .collect();
+        outcomes.sort_unstable_by_key(|(_, id)| *id);
+
+        let mut seen: BTreeSet<&str> = BTreeSet::new();
+        for (name, flow_id) in outcomes {
+            if seen.insert(name) {
+                continue;
+            }
+            findings.push(Finding {
+                code: FindingCode::DuplicateOutcomeName,
+                severity: Severity::Error,
+                element_id: None,
+                relationship_id: Some(flow_id),
+                pointer: format!("/relationships/{flow_id}/meta/name"),
+                message: format!(
+                    "gateway {} already offers an outgoing flow named {name:?}",
+                    gateway.id
+                ),
+            });
         }
     }
 }

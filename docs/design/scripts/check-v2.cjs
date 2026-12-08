@@ -2837,15 +2837,15 @@ const controlStaleFixture = {
     const pbProgrammeHead = page.locator(
       `#portfolio-board .pb-programme[data-programme="${PFB_PROG}"] .pb-programme-head`,
     );
-    const pbHeadText = (await pbProgrammeHead.allInnerTexts()).join(" ");
+    const pbHeadCounts = (await pbProgrammeHead.locator(".pb-count").allInnerTexts()).join(" ");
     check(
       (await pbProgrammeHead.count()) === 1 &&
-        /\b3\b/.test(pbHeadText) &&
-        /\b2\b/.test(pbHeadText) &&
-        /\b1\b/.test(pbHeadText) &&
-        /open/i.test(pbHeadText) &&
-        /done/i.test(pbHeadText) &&
-        /archived/i.test(pbHeadText),
+        /\b3\b/.test(pbHeadCounts) &&
+        /\b2\b/.test(pbHeadCounts) &&
+        /\b1\b/.test(pbHeadCounts) &&
+        /open/i.test(pbHeadCounts) &&
+        /done/i.test(pbHeadCounts) &&
+        /archived/i.test(pbHeadCounts),
       "the programme head badge sums its boarded members' open, done and archived cards",
     );
 
