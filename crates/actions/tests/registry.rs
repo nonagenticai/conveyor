@@ -165,7 +165,7 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
-const EXPECTED: [&str; 785] = [
+const EXPECTED: [&str; 786] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -539,6 +539,7 @@ const EXPECTED: [&str; 785] = [
     "media.analyze_audio",
     "media.analyze_video",
     "media.capabilities",
+    "media.captions",
     "media.compile_video",
     "media.concat_audio",
     "media.generate_image",
@@ -1091,8 +1092,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1821 (T15, W2V U3) adds four internal review-inbox actions — `review.request|inbox|
-    // dismiss|remind`: 745 -> 749 internal; external stays 36; 785 total.
-    assert_eq!((internal, external), (749, 36));
+    // dismiss|remind`: 745 -> 750 internal; external stays 36; 786 total.
+    assert_eq!((internal, external), (750, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

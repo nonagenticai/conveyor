@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 63,
-    "actions": 785,
-    "attrs": 743,
+    "actions": 782,
+    "attrs": 740,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "04cb16ca7b0cfe483208028aaf4f26dee02c27338beccdf4646223745abb0f47",
-    "actions_sha256": "c4c8995ebb0d88136769696112608e7682266ce500ab50a3d11c3502d218acb9",
-    "actions_json_sha256": "58fc720d193707149e3a78e0468fe0258675cc3555e9a9f34b7543ecbbc92aad",
+    "actions_sha256": "943b9729db1928a472cb0dbac9d4ab75410c61c1f84dd202e267d8a3d63414fa",
+    "actions_json_sha256": "3567284ee5993dc5bbfeb0136bc66e70ef76bf26de52597581069877a21df1b4",
     "scope_map_entries": 80
   },
   "routes": [
@@ -6160,6 +6160,21 @@
       "status": "absent"
     },
     {
+      "name": "media.captions",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 600000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "media.compile_video",
       "source": "attr",
       "kind": "internal",
@@ -10158,66 +10173,6 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "review.dismiss",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "runs:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "review.inbox",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "runs:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "review.remind",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "runs:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "review.request",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "runs:write"
       ],
       "metadata_complete": true,
       "status": "absent"

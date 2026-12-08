@@ -36,6 +36,10 @@ ALLOW: dict[str, str] = {
     # idempotency and audit (docs/plans/slices/S09-documents-integrations.md, property f).
     "crates/actions/src/invoke.rs": "engine",
     "crates/actions/src/produce.rs": "declared transport: streaming producer",
+    # The captions composition (#1819): the ASR call is one leg beside the shot-window mapping,
+    # the blank-text refusal and the stored export, which no `HandlerRef::External` passthrough
+    # can express; the transport owns its own timeout and error mapping.
+    "crates/actions/src/captions.rs": "declared transport: captions composition",
     "crates/actions/src/tool_authoring.rs": "declared transport: tool authoring probes",
     "crates/actions/src/toolkits/probe.rs": "declared transport: toolkit probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",

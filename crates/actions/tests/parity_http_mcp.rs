@@ -4648,6 +4648,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("features.list", json!({}), None),
         plain("features.update", json!({}), None),
         plain("gate_kinds.list", json!({}), None),
+        plain("media.captions", json!({}), None),
         plain("media_discovery.collection_create", json!({}), None),
         plain("media_discovery.collections", json!({}), None),
         plain("media_discovery.score", json!({}), None),
