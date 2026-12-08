@@ -1272,8 +1272,6 @@ def delivery_document(snapshot: dict, corpus: dict) -> dict:
     }
 
 
-def render(snapshot_path: pathlib.Path, out: pathlib.Path) -> dict:
-
 def render(
     snapshot_path: pathlib.Path,
     out: pathlib.Path,
@@ -2087,7 +2085,6 @@ def self_test() -> int:
         else:
             raise AssertionError(f"expected SystemExit naming {needle!r}")
 
-    import tempfile
 
     waivers = parse_waivers(
         {
