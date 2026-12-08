@@ -1630,6 +1630,7 @@ destinations below and rehomes the operator navigation around them.
 | **Improve** | `/improve` (V1: `/evals/improvement`) | coach triage, the kata queue and six Gets, lessons, adoption | T4, T5 | `improve.spec.ts` |
 | **Operations** | `/operations` | incidents, on-call, runbooks, dry-run and gated writes, postmortems, andon | T7 | `operations.spec.ts` |
 | **Tools** | `/tools` | toolkit versions, bindings and grants, effect ceilings, the call ledger, probes, BYO, authoring, the MinIO adapter, credential profiles | T13–T15 | `tools.spec.ts` |
+| **Content studio** | `/studio` | the content tool bench: speech, transcription, unauthenticated browser recording, site redesign (when the M5T estate lands), deck rendering and the media executor monitor, each with its real artefact | T15 | `studio.spec.ts` |
 
 The route cell is the measurement contract: the first path is the V2 route, a `V1:` path is the
 ancestor it extends. `scripts/build-v2-coverage.py` reads this table, `apps/web/src/app.rs` and
@@ -1642,7 +1643,7 @@ One `Router` in `apps/web/src/app.rs`, one sidebar, one top bar. The nav groups 
 trimmed to the destinations that exist: **Portfolio & plan** (Today, Portfolio, Meetings,
 Programme, Projects, Outputs, Plan, Validation, Execution, Decisions, Runs), **Organisation** (Organisation,
 Org chart, RACI, Jobs, Agents, Tools, Project types), **Procedures & authoring** (Procedures, Capabilities,
-Authoring), **Govern & design** (Assurance, Requirements, Principles, Models, Architecture
+Authoring, Content studio), **Govern & design** (Assurance, Requirements, Principles, Models, Architecture
 capability, System architecture, Documents), **Knowledge & memory** (Knowledge design, Sources,
 Memory), **Measure & improve** (Improve, Evals, Benchmarks, Hillclimb, Usage, Metering),
 **Operations**. A nav item appears only when the signed-in principal holds the scope for at least

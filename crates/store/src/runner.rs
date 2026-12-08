@@ -341,6 +341,23 @@ pub async fn insert_artefact(
     })
 }
 
+/// Every artefact recorded for the job's latest executed attempt, by name.
+///
+/// A job with no attempt row yet (still queued, or never dispatched) has produced nothing and
+/// returns an empty vector. Whether the *job* exists in the tenant is the caller's own check: a
+/// route must answer 404 for an unknown job, but `[]` for a known one with no artefacts, and this
+/// function only knows about runs.
+pub async fn artefacts_for_job(
+    pool: &PgPool,
+    tenant: TenantId,
+    job_id: Uuid,
+) -> Result<Vec<ArtefactRow>, sqlx::Error> {
+    let Some(run) = latest(pool, tenant, job_id).await? else {
+        return Ok(Vec::new());
+    };
+    artefacts(pool, tenant, run.id).await
+}
+
 /// Every artefact recorded for an attempt, by name.
 pub async fn artefacts(
     pool: &PgPool,

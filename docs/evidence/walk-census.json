@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 61,
-    "actions": 777,
-    "attrs": 735,
+    "routes": 63,
+    "actions": 776,
+    "attrs": 734,
     "manual": 42
   },
   "provenance": {
-    "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "453f2ca8be4adf8897c017009dfa33b2c8ef6eff99ae0b4e58f20fd257020988",
-    "actions_json_sha256": "f1252a5b84559db5e6201cf75a4e01a4e380fa4edce6ce8ee73b03e16dec1f1b",
+    "app_sha256": "04cb16ca7b0cfe483208028aaf4f26dee02c27338beccdf4646223745abb0f47",
+    "actions_sha256": "e101cd102c1356cf493519e98ba01a6b8f90507ff3be7c3ebfd0632011393d7d",
+    "actions_json_sha256": "b30a903c88f41e5830d27f808ac9d9005eb8d7743d5432106908d1131b72f831",
     "scope_map_entries": 80
   },
   "routes": [
@@ -551,6 +551,24 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/settings.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/studio",
+      "walk": "/studio",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15",
+      "spec": "e2e/studio.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/studio/:tool",
+      "walk": "/studio/:tool",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15",
+      "spec": "e2e/studio.spec.ts",
       "status": "absent"
     },
     {
@@ -7106,21 +7124,6 @@
       "timeout_ms": 30000,
       "scopes": [
         "model:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "models.export_bpmn",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "model:read"
       ],
       "metadata_complete": true,
       "status": "absent"

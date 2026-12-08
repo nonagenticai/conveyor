@@ -178,6 +178,12 @@ struct Raw {
     etag: Option<String>,
 }
 
+/// A raw-byte response: the run-artefact route serves bytes with their stored content type.
+pub struct Bytes {
+    pub content_type: String,
+    pub bytes: Vec<u8>,
+}
+
 impl Client {
     pub async fn get(&self, path: &str) -> Result<Value, ApiError> {
         let raw = self.send("GET", path, None, &[]).await?;
@@ -276,6 +282,38 @@ impl Client {
         })
     }
 
+    /// `GET path` as raw bytes and their content type.
+    ///
+    /// The run-artefact route serves bytes, not JSON, and it is fenced by the same credential as
+    /// every other call. A bare `<audio src>` would carry only a cookie; the app's own credential
+    /// is a bearer in memory (ADR 0001), so the viewer fetches through this client and renders a
+    /// blob URL instead.
+    pub async fn get_bytes(&self, path: &str) -> Result<Bytes, ApiError> {
+        let response = self.request("GET", path, None, &[]).await?;
+        let status = response.status();
+        if !(200..300).contains(&status) {
+            let text = JsFuture::from(response.text().map_err(js)?)
+                .await
+                .map_err(js)?;
+            let text = text.as_string().unwrap_or_default();
+            return Err(problem(status, &text));
+        }
+        let content_type = response
+            .headers()
+            .get("content-type")
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| "application/octet-stream".to_owned());
+        let buffer = JsFuture::from(response.array_buffer().map_err(js)?)
+            .await
+            .map_err(js)?;
+        let bytes = js_sys::Uint8Array::new(&buffer).to_vec();
+        Ok(Bytes {
+            content_type,
+            bytes,
+        })
+    }
+
     /// `POST /api/actions/{name}/invocations`, keeping the problem document's `request_id`
     /// and `errors` at **every** status.
     ///
@@ -339,6 +377,23 @@ impl Client {
         body: Option<String>,
         extra: &[(&str, String)],
     ) -> Result<Raw, ApiError> {
+        let response = self.request(method, path, body, extra).await?;
+        let status = response.status();
+        let text = JsFuture::from(response.text().map_err(js)?)
+            .await
+            .map_err(js)?;
+        let text = text.as_string().unwrap_or_default();
+        let etag = response.headers().get("etag").ok().flatten();
+        Ok(Raw { status, text, etag })
+    }
+
+    async fn request(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<String>,
+        extra: &[(&str, String)],
+    ) -> Result<Response, ApiError> {
         let window = web_sys::window().ok_or_else(|| ApiError::Network("no window".into()))?;
         let headers = Headers::new().map_err(js)?;
         headers.set("accept", "application/json").map_err(js)?;
@@ -367,16 +422,9 @@ impl Client {
         let response = JsFuture::from(window.fetch_with_request(&request))
             .await
             .map_err(js)?;
-        let response: Response = response
+        response
             .dyn_into()
-            .map_err(|_| ApiError::Network("fetch did not return a Response".into()))?;
-        let status = response.status();
-        let text = JsFuture::from(response.text().map_err(js)?)
-            .await
-            .map_err(js)?;
-        let text = text.as_string().unwrap_or_default();
-        let etag = response.headers().get("etag").ok().flatten();
-        Ok(Raw { status, text, etag })
+            .map_err(|_| ApiError::Network("fetch did not return a Response".into()))
     }
 }
 
