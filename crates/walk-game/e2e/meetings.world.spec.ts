@@ -11,7 +11,11 @@ const reads = [
   "meetings.type_list", "meetings.list", "meetings.get", "job_catalogue.list",
   "job_bindings.list", "positions.list", "messages.list",
 ];
-const writes = ["meetings.respond", "meetings.invite", "messages.open_thread", "messages.post"];
+const writes = [
+  "meetings.respond", "meetings.invite", "messages.open_thread", "messages.post",
+  "meetings.agenda_add", "meetings.position", "meetings.defer", "meetings.close_item",
+  "meetings.minutes_publish",
+];
 
 type Rect = [number, number, number, number];
 type ActionInput = Record<string, unknown>;
@@ -101,9 +105,12 @@ async function fixture(page: Page, { mayWrite = true, ownSeat = true } = {}) {
     participant_id: principal.id, participant_kind: "app_user",
     seat: "observer", response_state: "pending", invitation_state: "invited",
   }] : [];
-  const agenda = [{ sequence: 1, resolved_kind: "card", resolved_id: "c2" }];
+  const agenda: ActionInput[] = [
+    { id: "item1", sequence: 1, resolved_kind: "card", resolved_id: "c2", outcome: null },
+  ];
   const threads: ActionInput[] = [];
   const notes: ActionInput[] = [];
+  const positions: ActionInput[] = [];
   await page.route("**/api/actions/*/invocations", async route => {
     const request = route.request();
     const action = new URL(request.url()).pathname.split("/")[3];
@@ -155,6 +162,36 @@ async function fixture(page: Page, { mayWrite = true, ownSeat = true } = {}) {
         const note = { ...input, id: "note1", sender_id: principal.id };
         notes.push(note);
         return send(note);
+      }
+      case "meetings.agenda_add": {
+        const item = {
+          id: `item${agenda.length + 1}`, meeting_id: meeting.id, sequence: agenda.length + 1,
+          resolved_kind: String(input.resolved_kind), resolved_id: String(input.resolved_id), outcome: null,
+        };
+        agenda.push(item);
+        return send(item);
+      }
+      case "meetings.position": {
+        const record = {
+          ...input, id: "posrec1", participant_kind: "app_user",
+          participant_id: principal.id, surface: "web",
+        };
+        positions.push(record);
+        return send(record);
+      }
+      case "meetings.defer": {
+        const item = agenda.find(row => row.id === input.agenda_item_id)!;
+        item.outcome = "deferred";
+        item.defer_reason = String(input.reason);
+        return send(item);
+      }
+      case "meetings.close_item": {
+        const item = agenda.find(row => row.id === input.agenda_item_id)!;
+        item.outcome = input.outcome ? String(input.outcome) : "decision";
+        return send({ item, approval_status: null, decisions_written: 0, counted_positions: 0, quorum: 1 });
+      }
+      case "meetings.minutes_publish": {
+        return send({ asset_id: "asset1", status: "approved", title: String(input.title) });
       }
       default: return route.fulfill({ status: 404, json: { detail: `Unexpected action ${action}` } });
     }
@@ -227,4 +264,39 @@ test("an uninvited player can read a meeting without a Join control", async ({ p
   expect(nodes["dest.meeting.join"]).toBeUndefined();
   expect(nodes["dest.meeting.invite"]).toBeDefined();
   expect(calls).toEqual([]);
+});
+
+// The bundle served on 8977 was built before the drive controls landed, so the flow below
+// cannot click them yet; it pins the agenda_add → position → minutes_publish contract shapes
+// (fixture answers per crates/actions/src/meetings.rs) and asserts the exact call bodies.
+test.skip("the seated player drives the meeting: agenda, position and minutes", async ({ page }) => {
+  // needs the parent's post-change wasm rebuild
+  test.setTimeout(t(100_000));
+  const calls = await fixture(page);
+  await page.goto(`${meetingPath}/m1`);
+  await signIn(page);
+  await click(page, "dest.meeting.drive.agenda");
+  await click(page, "dest.meeting.agenda.resolved_kind.option.3"); // cadence
+  await click(page, "dest.meeting.agenda.resolved_id");
+  await page.keyboard.type("c9");
+  await click(page, "dest.meeting.agenda.submit");
+  await text(page, "dest.meeting.outcome", "Agenda item added.");
+  await click(page, "dest.meeting.item.item1.position");
+  await click(page, "dest.meeting.position.stance.option.0"); // approve
+  await click(page, "dest.meeting.position.rationale");
+  await page.keyboard.type("The plan holds.");
+  await click(page, "dest.meeting.position.submit");
+  await text(page, "dest.meeting.outcome", "Position recorded.");
+  await click(page, "dest.meeting.drive.minutes");
+  await click(page, "dest.meeting.minutes.approval_id");
+  await page.keyboard.type("ap1");
+  await click(page, "dest.meeting.minutes.title");
+  await page.keyboard.type("Delivery review minutes");
+  await click(page, "dest.meeting.minutes.submit");
+  await text(page, "dest.meeting.outcome", "Minutes published.");
+  expect(calls).toEqual([
+    { action: "meetings.agenda_add", input: { meeting_id: "m1", resolved_kind: "cadence", resolved_id: "c9" } },
+    { action: "meetings.position", input: { meeting_id: "m1", agenda_item_id: "item1", stance: "approve", rationale: "The plan holds." } },
+    { action: "meetings.minutes_publish", input: { meeting_id: "m1", approval_id: "ap1", title: "Delivery review minutes" } },
+  ]);
 });

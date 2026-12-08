@@ -27,6 +27,18 @@ struct Context {
     card: String,
 }
 
+/// Which drive control's form sheet the room currently shows; `None` shows only the buttons.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) enum Drive {
+    #[default]
+    None,
+    Agenda,
+    Position(String),
+    Defer(String),
+    Close(String),
+    Minutes,
+}
+
 #[derive(Clone, Debug, Default)]
 pub(super) struct Room {
     context: Option<Context>,
@@ -43,6 +55,7 @@ pub(super) struct Room {
     pub pending: bool,
     pub outcome: Option<String>,
     pub draft: String,
+    pub drive: Drive,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -408,6 +421,130 @@ pub(super) fn post(object: Value) {
         with(|room| room.draft.clear());
         load_notes(&thread.id);
     });
+}
+
+/// Opens one drive control's form sheet (the panel swaps the button for the form).
+pub(super) fn set_drive(drive: Drive) {
+    with(|room| room.drive = drive);
+    state::touch();
+}
+
+fn refusal(message: &'static str) {
+    with(|room| room.outcome = Some(message.into()));
+    state::touch();
+}
+
+/// A drive write landed: close the sheet and re-read the room the write moved.
+fn drive_done(_: Value) {
+    with(|room| room.drive = Drive::None);
+    state::refetch();
+}
+
+pub(super) fn agenda_add(object: Value) {
+    let kind = object
+        .get("resolved_kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let resolved = object
+        .get("resolved_id")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let Some(input) = detail().and_then(|detail| {
+        runtime::with(|rt| detail.agenda_add(rt.principal_id(), kind, resolved))
+    }) else {
+        refusal("This meeting takes no agenda item right now.");
+        return;
+    };
+    write(
+        "meetings.agenda_add",
+        input,
+        "Agenda item added.",
+        drive_done,
+    );
+}
+
+pub(super) fn take_position(object: Value) {
+    let Some(item) = with(|room| match &room.drive {
+        Drive::Position(id) => Some(id.clone()),
+        _ => None,
+    }) else {
+        return;
+    };
+    let stance = object
+        .get("stance")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let rationale = object
+        .get("rationale")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let Some(input) = detail().and_then(|detail| {
+        runtime::with(|rt| detail.position(rt.principal_id(), &item, stance, rationale))
+    }) else {
+        refusal("Your seat cannot take this position right now.");
+        return;
+    };
+    write("meetings.position", input, "Position recorded.", drive_done);
+}
+
+pub(super) fn defer_item(object: Value) {
+    let Some(item) = with(|room| match &room.drive {
+        Drive::Defer(id) => Some(id.clone()),
+        _ => None,
+    }) else {
+        return;
+    };
+    let reason = object
+        .get("reason")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let Some(input) = detail()
+        .and_then(|detail| runtime::with(|rt| detail.defer(rt.principal_id(), &item, reason)))
+    else {
+        refusal("This item cannot be deferred right now.");
+        return;
+    };
+    write("meetings.defer", input, "Item deferred.", drive_done);
+}
+
+pub(super) fn close_item(object: Value) {
+    let Some(item) = with(|room| match &room.drive {
+        Drive::Close(id) => Some(id.clone()),
+        _ => None,
+    }) else {
+        return;
+    };
+    let outcome = object.get("outcome").and_then(Value::as_str);
+    let Some(input) = detail().and_then(|detail| {
+        runtime::with(|rt| detail.close_item(rt.principal_id(), &item, outcome))
+    }) else {
+        refusal("This item cannot be closed right now.");
+        return;
+    };
+    write("meetings.close_item", input, "Item closed.", drive_done);
+}
+
+pub(super) fn publish_minutes(object: Value) {
+    let approval = object
+        .get("approval_id")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let title = object
+        .get("title")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let Some(input) = detail().and_then(|detail| {
+        runtime::with(|rt| detail.minutes_publish(rt.principal_id(), approval, title))
+    }) else {
+        refusal("The minutes need the chair's approval id and a title.");
+        return;
+    };
+    write(
+        "meetings.minutes_publish",
+        input,
+        "Minutes published.",
+        drive_done,
+    );
 }
 
 fn write(

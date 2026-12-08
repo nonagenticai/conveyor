@@ -6,8 +6,8 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use serde_json::Value;
 
-use super::session::{self, Load, Room};
-use super::{Detail, INVITATION_SEATS, Note};
+use super::session::{self, Drive, Load, Room};
+use super::{Detail, INVITATION_SEATS, ITEM_OUTCOMES, Note, RESOLVED_KINDS, STANCES};
 use crate::destinations::{screens, state};
 use crate::platform::runtime;
 use crate::ui::render::focus::UiKey;
@@ -18,6 +18,11 @@ use crate::ui::schema::{FieldKind, FieldSpec};
 use crate::ui::tokens::Tokens;
 
 const NOTE_FORM: &str = "dest.meeting.note";
+const AGENDA_FORM: &str = "dest.meeting.agenda";
+const POSITION_FORM: &str = "dest.meeting.position";
+const DEFER_FORM: &str = "dest.meeting.defer";
+const CLOSE_FORM: &str = "dest.meeting.close";
+const MINUTES_FORM: &str = "dest.meeting.minutes";
 
 pub(in crate::destinations) fn reset() {
     session::reset();
@@ -34,6 +39,21 @@ pub(in crate::destinations) fn refresh() {
 pub(in crate::destinations) fn submit(forms: &mut Forms) {
     if let Some(object) = forms.take_submitted(NOTE_FORM) {
         session::post(object);
+    }
+    if let Some(object) = forms.take_submitted(AGENDA_FORM) {
+        session::agenda_add(object);
+    }
+    if let Some(object) = forms.take_submitted(POSITION_FORM) {
+        session::take_position(object);
+    }
+    if let Some(object) = forms.take_submitted(DEFER_FORM) {
+        session::defer_item(object);
+    }
+    if let Some(object) = forms.take_submitted(CLOSE_FORM) {
+        session::close_item(object);
+    }
+    if let Some(object) = forms.take_submitted(MINUTES_FORM) {
+        session::publish_minutes(object);
     }
 }
 
@@ -171,6 +191,15 @@ pub(in crate::destinations) fn spawn_room(
         principal.as_deref(),
     );
     agenda(commands, parent, tokens, &detail);
+    driving(
+        commands,
+        parent,
+        tokens,
+        forms,
+        &detail,
+        &room,
+        principal.as_deref(),
+    );
     conversation(commands, parent, tokens, forms, &room, principal.as_deref());
 }
 
@@ -441,6 +470,205 @@ fn agenda(commands: &mut Commands, parent: Entity, tokens: &Tokens, detail: &Det
                 row.outcome.as_deref().unwrap_or("open")
             ),
         );
+    }
+}
+
+/// The seat holder's controls for driving the meeting itself: agenda, positions, deferrals,
+/// closures and minutes. A control appears only when the manifest grants its action and the
+/// player holds a seat; the room's own state (live, open items) narrows it further.
+fn driving(
+    commands: &mut Commands,
+    parent: Entity,
+    tokens: &Tokens,
+    forms: &mut Forms,
+    detail: &Detail,
+    room: &Room,
+    principal: Option<&str>,
+) {
+    if room.pending || detail.own_seat(principal).is_none() {
+        return;
+    }
+    let live = detail.is_live();
+    let agenda_open =
+        runtime::granted("meetings.agenda_add") && detail.meeting.accepts_attendance();
+    let item_drive = live
+        && ["meetings.position", "meetings.defer", "meetings.close_item"]
+            .into_iter()
+            .any(runtime::granted);
+    let minutes = runtime::granted("meetings.minutes_publish") && detail.takes_minutes();
+    if !(agenda_open || item_drive || minutes) {
+        return;
+    }
+    style::spawn_line(
+        commands,
+        parent,
+        tokens,
+        TextRole::Label,
+        "Drive the meeting",
+    );
+    if agenda_open {
+        if room.drive == Drive::Agenda {
+            let mut kind = FieldSpec::text("resolved_kind", "Source kind", true);
+            kind.kind = FieldKind::Enum {
+                options: RESOLVED_KINDS
+                    .iter()
+                    .map(|value| (*value).to_string())
+                    .collect(),
+            };
+            let resolved = FieldSpec::text("resolved_id", "Source id", true);
+            form::spawn_form(
+                commands,
+                parent,
+                tokens,
+                forms,
+                FormSpec {
+                    key: AGENDA_FORM,
+                    fields: vec![kind, resolved],
+                    submit: "Add agenda item".into(),
+                    notify: false,
+                    initial: BTreeMap::new(),
+                },
+            );
+        } else {
+            action(
+                commands,
+                parent,
+                tokens,
+                "dest.meeting.drive.agenda",
+                "Add agenda item",
+                || session::set_drive(Drive::Agenda),
+            );
+        }
+    }
+    for item in detail.open_items() {
+        let id = item.id.clone();
+        let label = format!("item {}", item.sequence);
+        if runtime::granted("meetings.position") && live {
+            if matches!(&room.drive, Drive::Position(selected) if selected == &id) {
+                let mut stance = FieldSpec::text("stance", "Stance", true);
+                stance.kind = FieldKind::Enum {
+                    options: STANCES.iter().map(|value| (*value).to_string()).collect(),
+                };
+                let rationale = FieldSpec::text("rationale", "Rationale", false);
+                form::spawn_form(
+                    commands,
+                    parent,
+                    tokens,
+                    forms,
+                    FormSpec {
+                        key: POSITION_FORM,
+                        fields: vec![stance, rationale],
+                        submit: "Take position".into(),
+                        notify: false,
+                        initial: BTreeMap::new(),
+                    },
+                );
+            } else {
+                let selected = id.clone();
+                action(
+                    commands,
+                    parent,
+                    tokens,
+                    format!("dest.meeting.item.{id}.position"),
+                    format!("Take position on {label}"),
+                    move || session::set_drive(Drive::Position(selected.clone())),
+                );
+            }
+        }
+        if runtime::granted("meetings.defer") && live {
+            if matches!(&room.drive, Drive::Defer(selected) if selected == &id) {
+                let reason = FieldSpec::text("reason", "Reason", true);
+                form::spawn_form(
+                    commands,
+                    parent,
+                    tokens,
+                    forms,
+                    FormSpec {
+                        key: DEFER_FORM,
+                        fields: vec![reason],
+                        submit: "Defer item".into(),
+                        notify: false,
+                        initial: BTreeMap::new(),
+                    },
+                );
+            } else {
+                let selected = id.clone();
+                action(
+                    commands,
+                    parent,
+                    tokens,
+                    format!("dest.meeting.item.{id}.defer"),
+                    format!("Defer {label}"),
+                    move || session::set_drive(Drive::Defer(selected.clone())),
+                );
+            }
+        }
+        if runtime::granted("meetings.close_item") && live {
+            if matches!(&room.drive, Drive::Close(selected) if selected == &id) {
+                let mut outcome = FieldSpec::text(
+                    "outcome",
+                    "Outcome (empty decides from the positions)",
+                    false,
+                );
+                outcome.kind = FieldKind::Enum {
+                    options: ITEM_OUTCOMES
+                        .iter()
+                        .map(|value| (*value).to_string())
+                        .collect(),
+                };
+                form::spawn_form(
+                    commands,
+                    parent,
+                    tokens,
+                    forms,
+                    FormSpec {
+                        key: CLOSE_FORM,
+                        fields: vec![outcome],
+                        submit: "Close item".into(),
+                        notify: false,
+                        initial: BTreeMap::new(),
+                    },
+                );
+            } else {
+                let selected = id.clone();
+                action(
+                    commands,
+                    parent,
+                    tokens,
+                    format!("dest.meeting.item.{id}.close"),
+                    format!("Close {label}"),
+                    move || session::set_drive(Drive::Close(selected.clone())),
+                );
+            }
+        }
+    }
+    if minutes {
+        if room.drive == Drive::Minutes {
+            let approval = FieldSpec::text("approval_id", "Chair's approval id", true);
+            let title = FieldSpec::text("title", "Title", true);
+            form::spawn_form(
+                commands,
+                parent,
+                tokens,
+                forms,
+                FormSpec {
+                    key: MINUTES_FORM,
+                    fields: vec![approval, title],
+                    submit: "Publish minutes".into(),
+                    notify: false,
+                    initial: BTreeMap::new(),
+                },
+            );
+        } else {
+            action(
+                commands,
+                parent,
+                tokens,
+                "dest.meeting.drive.minutes",
+                "Publish minutes",
+                || session::set_drive(Drive::Minutes),
+            );
+        }
     }
 }
 
