@@ -477,6 +477,178 @@ async fn a_call_falls_back_to_a_published_workflow() {
     assert_eq!(judge["decision"], json!("accept"), "{judge}");
 }
 
+/// A `delivery` card type and the matrix row that lets it move `active → done` — the same setup
+/// `work_package_step_declaration.rs` uses; a work-package card is what records a run plan.
+async fn seed_delivery_card_type(pg: &support::Pg, seeded: &support::Seeded) {
+    sqlx::query(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'delivery', 'Delivery')
+         ON CONFLICT (tenant_id, code) DO NOTHING",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the delivery card type");
+    sqlx::query(
+        "UPDATE catalogue_entry
+            SET meta = jsonb_set(meta, '{matrix,delivery}',
+                                 '{\"intake\": [\"active\"], \"active\": [\"done\"]}'::jsonb)
+          WHERE tenant_id = $1 AND kind = 'project_type' AND code = 'delivery'",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the delivery matrix");
+    conveyor_actions::board::matrix::clear_cache_for(seeded.tenant);
+}
+
+/// A `delivery` (work-package) card on the project's active lane.
+async fn create_delivery_card(running: &support::Running, board: &str, lane: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": board,
+                "list_id": lane,
+                "name": format!("Call declaration card {}", Uuid::now_v7().simple()),
+                "card_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    text(output(&body), "id")
+}
+
+/// The two-scenario spec whose plan the parent run (and therefore its child) inherits.
+const DECLARATION_FEATURE: &str = r#"Feature: the work package
+
+  @verify=V1
+  Scenario: the first part
+    Given a work package
+    When the first part is executed
+    Then the first scenario passes
+
+  @verify=V2
+  Scenario: the second part
+    Given a work package
+    When the second part is executed
+    Then the second scenario passes
+"#;
+
+async fn put_declaration_spec(running: &support::Running, card: &str) {
+    let (status, body) = running
+        .invoke(
+            "cards.spec_put",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "story_persona": "a delivery team",
+                "story_action": "the child to declare only keys the parent plan carries",
+                "story_benefit": "a child run cannot widen what the root ran",
+                "feature": DECLARATION_FEATURE,
+                "dor": {
+                    "independent": {"met": true, "evidence": "no blocked-by link"},
+                    "negotiable": {"met": true, "evidence": "outcome fixed; approach settled at delivery"},
+                    "valuable": {"met": true, "evidence": "the story's so-that names the benefit"},
+                    "estimable": {"met": true, "evidence": "baseline and every file are named"},
+                    "small": {"met": true, "evidence": "one work package, one run"},
+                    "testable": {"met": true, "evidence": "every scenario carries @verify"},
+                },
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+}
+
+/// A workflow child started by a process `call` is a run too: it inherits the parent's plan, so a
+/// declaration outside that plan is refused before the child row exists. The `@verify` id itself
+/// binds one test file (the declaration suite); this is the process-call arm's proof.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_call_into_a_workflow_refuses_an_out_of_plan_declaration() {
+    let (pg, running, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_delivery_card(&running, &board, &lane).await;
+    put_declaration_spec(&running, &card).await;
+    let sop = publish_sop(&running, "callwf.decl", "always").await;
+
+    let (status, body) = running
+        .invoke(
+            "workflows.create",
+            TOKEN,
+            json!({
+                "key": "callwf-decl-child",
+                "title": "Child declaration",
+                "definition": {
+                    "schema": 1,
+                    "nodes": [{
+                        "id": "start",
+                        "kind": "action",
+                        "action": "cards.get",
+                        "input_template": {"id": "{{card.id}}"},
+                        "scenario_keys": ["outside-the-plan"],
+                    }],
+                    "edges": [],
+                },
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let workflow = text(output(&body), "workflow_id");
+    let (status, body) = running
+        .invoke(
+            "workflows.publish",
+            TOKEN,
+            json!({"workflow_id": workflow}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let parent = create_process(
+        &running,
+        "callwf-decl-parent",
+        json!([{
+            "kind": "call",
+            "child_process_key": "callwf-decl-child",
+            "procedure_id": sop,
+            "input_template": {"id": "{{card.id}}"},
+        }]),
+    )
+    .await;
+    publish(&running, &parent).await;
+    let run = start(&running, &card, "callwf-decl-parent").await;
+
+    execute(&pg, &seeded, &run, 1, 1).await;
+    let (status, _input, _out, error, _judge) = step_row(&pg, &seeded, &run, 1, 1).await;
+    assert_eq!(status, "failed", "{error:?}");
+    let error = error.unwrap_or_default();
+    assert!(
+        error.contains("work_package_scenario_unknown"),
+        "the refusal names the typed code: {error}"
+    );
+    assert!(
+        error.contains("outside-the-plan"),
+        "the refusal names the key: {error}"
+    );
+    assert!(
+        children(&pg, &seeded, &run).await.is_empty(),
+        "a refused declaration writes no child run"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_call_step_resolves_a_catalogue_workflow() {
     // The workflow this call resolves is NOT created through the API: it is the row
@@ -913,12 +1085,29 @@ async fn start_workflow(
     board: &str,
     card: &str,
 ) -> String {
+    start_workflow_with_inputs(running, pg, workflow, board, card, json!({})).await
+}
+
+/// Start the workflow on the card with the given run inputs.
+async fn start_workflow_with_inputs(
+    running: &support::Running,
+    pg: &support::Pg,
+    workflow: &str,
+    board: &str,
+    card: &str,
+    inputs: serde_json::Value,
+) -> String {
     let project = board_project(pg, board).await;
     let (status, body) = running
         .invoke(
             "workflow_runs.start",
             TOKEN,
-            json!({"workflow_id": workflow, "project_id": project, "card_id": card}),
+            json!({
+                "workflow_id": workflow,
+                "project_id": project,
+                "card_id": card,
+                "inputs": inputs,
+            }),
             None,
             None,
             None,
@@ -926,6 +1115,54 @@ async fn start_workflow(
         .await;
     assert_eq!(status, 201, "{body}");
     text(output(&body), "id")
+}
+
+/// A published one-node workflow whose procedure node carries an explicit retry policy.
+async fn published_procedure_workflow_retrying(
+    running: &support::Running,
+    key: &str,
+    child: &str,
+    on_error: &str,
+    max_attempts: i32,
+) -> String {
+    let (status, body) = running
+        .invoke(
+            "workflows.create",
+            TOKEN,
+            json!({
+                "key": key,
+                "title": "Workflow procedure child with a retry policy",
+                "definition": {
+                    "schema": 1,
+                    "nodes": [{
+                        "id": "child",
+                        "kind": "procedure",
+                        "procedure_key": child,
+                        "on_error": on_error,
+                        "max_attempts": max_attempts,
+                    }],
+                    "edges": [],
+                },
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = text(output(&body), "workflow_id");
+    let (status, body) = running
+        .invoke(
+            "workflows.publish",
+            TOKEN,
+            json!({"workflow_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    id
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -985,6 +1222,118 @@ async fn a_workflow_procedure_node_starts_a_child_under_the_parent() {
     );
     workflow_tick(&pg, &seeded, &run).await;
     assert_eq!(run_status(&pg, &seeded, &run).await, "succeeded");
+}
+
+/// runtime-edge.1 — a failed procedure child is retried under the same parent run and step.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_failed_workflow_procedure_child_is_retried_under_the_same_parent() {
+    let (pg, running, seeded) = fixture().await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    failing_child_process(&running, "wfretry-child").await;
+    let workflow = published_procedure_workflow_retrying(
+        &running,
+        "wfretry-flow",
+        "wfretry-child",
+        "retry",
+        2,
+    )
+    .await;
+    let run = start_workflow_with_inputs(&running, &pg, &workflow, &board, &card, json!({})).await;
+
+    // The first tick starts attempt 1's child and parks the step on it.
+    workflow_tick(&pg, &seeded, &run).await;
+    let kids = children(&pg, &seeded, &run).await;
+    assert_eq!(kids.len(), 1, "attempt 1 started one child");
+    let first = kids[0].0;
+    execute(&pg, &seeded, &first.to_string(), 1, 1).await;
+    assert_eq!(
+        run_status(&pg, &seeded, &first.to_string()).await,
+        "failed",
+        "the child process failed its step"
+    );
+
+    // The poll records attempt 1 failed; the retry starts attempt 2 under the same parent.
+    workflow_tick(&pg, &seeded, &run).await;
+    let kids = children(&pg, &seeded, &run).await;
+    assert_eq!(kids.len(), 2, "the retry started a second child");
+    let parent = Some(Uuid::parse_str(&run).expect("run id"));
+    assert!(
+        kids.iter()
+            .all(|(_, _, parent_run, _, _)| *parent_run == parent),
+        "both attempts are children of the same parent run: {kids:?}"
+    );
+    let (status, _input, _output, error, _judge) = step_row(&pg, &seeded, &run, 1, 1).await;
+    assert_eq!(status, "failed", "attempt 1 is recorded failed");
+    assert!(
+        error.unwrap_or_default().contains("procedure_failed"),
+        "the failed attempt names its child's failure"
+    );
+    let (status, _input, output, _error, _judge) = step_row(&pg, &seeded, &run, 1, 2).await;
+    assert_eq!(status, "running", "attempt 2 is parked on its own child");
+    assert_eq!(
+        output["child_run_id"],
+        json!(kids[1].0.to_string()),
+        "the trace records attempt 2's child"
+    );
+    assert_eq!(
+        run_status(&pg, &seeded, &run).await,
+        "running",
+        "a retried child has not failed the parent"
+    );
+}
+
+/// runtime-edge.2 — the nesting refusal is permanent, named, and survives the trace replay.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_nesting_refusal_is_permanent_and_names_the_limit() {
+    let (pg, running, seeded) = fixture().await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    child_process(&running, "wfnest-child").await;
+    // `on_error: retry` with a second attempt: the refusal must still be permanent.
+    let workflow =
+        published_procedure_workflow_retrying(&running, "wfnest-flow", "wfnest-child", "retry", 2)
+            .await;
+    let run = start_workflow_with_inputs(
+        &running,
+        &pg,
+        &workflow,
+        &board,
+        &card,
+        json!({"_workflow_depth": 3}),
+    )
+    .await;
+
+    workflow_tick(&pg, &seeded, &run).await;
+
+    let (status, _input, _output, error, _judge) = step_row(&pg, &seeded, &run, 1, 1).await;
+    assert_eq!(status, "failed", "the refused node is recorded failed");
+    let error = error.expect("the refusal is recorded on the step");
+    assert!(
+        error.contains("workflow.nesting"),
+        "the refusal names its class: {error}"
+    );
+    assert!(
+        error.contains("(3)"),
+        "the refusal names the limit: {error}"
+    );
+    assert_eq!(run_status(&pg, &seeded, &run).await, "failed");
+    assert!(
+        children(&pg, &seeded, &run).await.is_empty(),
+        "no child is started at the limit"
+    );
+    let attempts: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2 AND position = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&run).expect("run id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the attempt count");
+    assert_eq!(
+        attempts, 1,
+        "on_error: retry cannot schedule a second attempt against the limit"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

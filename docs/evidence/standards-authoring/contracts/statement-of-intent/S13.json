@@ -1,0 +1,14 @@
+{
+  "subject": "S13",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S13",
+  "body": {
+    "Intended use": "S13 makes the conveyor execute processes, not n8n graphs: an ordered list of steps (agent, computed, gate, call), each with a SOP whose judge accepts, rejects with a reason, or waits on a laya outage, plus a run tree and the care-bus. The DAG is retained only as the tool-sequence engine, and the 348 old flows are re-authored or absorbed with no `delta:` row.",
+    "Ownership": "S13 is the owning programme project (issues #17) and was built; the owner ruling of 2026-11-09 retains `crates/workflow` as the tool-sequence executor and deletes only the hook seam. The system capabilities PM, coach and kata are fixed; the 280 processes are the default catalogue, tenant-overridable.",
+    "Measures of effectiveness": "`docs/plans/slices/S13-n8n-engine.md` §7: the process limb passes with a gate parked and resumed and the coach child on the parent's card; the judge proves accept, reject→rerun with the reason, two rejects → BLOCKED, and an outage wait; the run tree refuses a second root, allows a child, refuses depth 4 and cascades cancel; the bus proves duplicate delivery one outcome, re-delivery after `FLUSHALL`, and a dead-letter; `seed/processes/manifest.yaml` has exactly 280 processes; `parity/n8n-dispositions.tsv` has 348 rows and no `delta:`. Targets include `process_step`, `project_start`, `computed_set`, `judge`, `process_tree`, `bus_delivery`, `n8n_migration`, `agent_run_resolved`, `call_step`, `process_catalogue`, `capability_readiness`, `upstream_tokens`."
+  },
+  "sources": [
+    "docs/plans/slices/S13-n8n-engine.md"
+  ]
+}

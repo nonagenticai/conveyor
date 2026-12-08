@@ -1,0 +1,14 @@
+{
+  "subject": "S11",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S11",
+  "body": {
+    "Intended use": "S11 makes a published procedure drive one card: an ordered sequence of steps, each a registry action with a resolved input template and an optional approval gate, run as a `run` plus one immutable `run_step` per attempt. The 280 card-type × list flows become vocabulary data plus a few procedures, not flows.",
+    "Ownership": "S11 is the owning programme project (issues #15) and was built; the 2026-11-09 amendment renames the sequence to a process and makes a procedure the SOP attached to a step. `procedures:write` is held by owner/admin/member and by the machine-only `kata_executor`; publish validates against the live manifest, the gate catalogue and a legal template.",
+    "Measures of effectiveness": "`docs/plans/slices/S11-procedures.md` §7: author→publish→execute yields three succeeded `run_step` rows with non-empty input/output, a succeeded run and one approval; an unresolved `{{run.inputs.nope}}` is 422 `procedure.template_unresolved`; an unknown action makes publish 422 `procedure.action_unknown`; a retry appends an attempt while the earlier position keeps one row. Gate targets include `process_step`, `process_start`, `process_cancel`, and the publish path freezes a `revision` while flipping the previous published row to retired."
+  },
+  "sources": [
+    "docs/plans/slices/S11-procedures.md"
+  ]
+}

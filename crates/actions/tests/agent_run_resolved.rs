@@ -587,6 +587,46 @@ impl ToolStub {
     }
 }
 
+/// One published toolkit and one published tool inside it; returns the toolkit id.
+#[allow(clippy::too_many_arguments)]
+async fn seed_published_toolkit(
+    conn: &mut sqlx::PgConnection,
+    tenant: conveyor_domain::TenantId,
+    toolkit_key: &str,
+    tool_key: &str,
+    handler_action: &str,
+    effect: &str,
+    input_schema: Value,
+) -> Uuid {
+    let toolkit_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, owner, status,
+                              auth_adapter)
+         VALUES ($1, $2, 1, $3, $4, 'platform', 'published', 'none') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_key)
+    .bind(format!("{toolkit_key} toolkit"))
+    .bind(toolkit_key)
+    .fetch_one(&mut *conn)
+    .await
+    .expect("insert the toolkit");
+    let _tool_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
+                           handler_action, status)
+         VALUES ($1, $2, $3, $4, $5, 30, $6, 'published') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_id)
+    .bind(tool_key)
+    .bind(&input_schema)
+    .bind(effect)
+    .bind(handler_action)
+    .fetch_one(&mut *conn)
+    .await
+    .expect("insert the tool");
+    toolkit_id
+}
+
 /// One published toolkit, one published tool and a run-scoped binding.
 #[allow(clippy::too_many_arguments)]
 async fn seed_bound_tool(
@@ -603,32 +643,16 @@ async fn seed_bound_tool(
     let mut tx = begin_scoped(&pg.owner, tenant)
         .await
         .expect("a scoped write");
-    let toolkit_id: Uuid = sqlx::query_scalar(
-        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, owner, status,
-                              auth_adapter)
-         VALUES ($1, $2, 1, $3, $4, 'platform', 'published', 'none') RETURNING id",
+    let toolkit_id = seed_published_toolkit(
+        &mut tx,
+        tenant,
+        toolkit_key,
+        tool_key,
+        handler_action,
+        effect,
+        input_schema,
     )
-    .bind(tenant.as_uuid())
-    .bind(toolkit_key)
-    .bind(format!("{toolkit_key} toolkit"))
-    .bind(toolkit_key)
-    .fetch_one(&mut *tx)
-    .await
-    .expect("insert the toolkit");
-    let _tool_id: Uuid = sqlx::query_scalar(
-        "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
-                           handler_action, status)
-         VALUES ($1, $2, $3, $4, $5, 30, $6, 'published') RETURNING id",
-    )
-    .bind(tenant.as_uuid())
-    .bind(toolkit_id)
-    .bind(tool_key)
-    .bind(&input_schema)
-    .bind(effect)
-    .bind(handler_action)
-    .fetch_one(&mut *tx)
-    .await
-    .expect("insert the tool");
+    .await;
     sqlx::query(
         "INSERT INTO tool_binding (tenant_id, run_id, toolkit_id, effect_ceiling, enabled)
          VALUES ($1, $2, $3, $4, true)",
@@ -640,6 +664,48 @@ async fn seed_bound_tool(
     .execute(&mut *tx)
     .await
     .expect("insert the binding");
+    tx.commit().await.expect("commit the tool fixture");
+}
+
+/// The same fixture with the AGENT as the binding's target (#1606): a project-kind run names no
+/// job binding, so the agent is the durable target such a run can reach.
+#[allow(clippy::too_many_arguments)]
+async fn seed_agent_bound_tool(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    agent_id: Uuid,
+    toolkit_key: &str,
+    tool_key: &str,
+    handler_action: &str,
+    effect: &str,
+    ceiling: &str,
+    input_schema: Value,
+) {
+    let mut tx = begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("a scoped write");
+    let toolkit_id = seed_published_toolkit(
+        &mut tx,
+        tenant,
+        toolkit_key,
+        tool_key,
+        handler_action,
+        effect,
+        input_schema,
+    )
+    .await;
+    sqlx::query(
+        "INSERT INTO tool_binding
+             (tenant_id, capability_agent_id, toolkit_id, effect_ceiling, enabled)
+         VALUES ($1, $2, $3, $4, true)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(agent_id)
+    .bind(toolkit_id)
+    .bind(ceiling)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the agent binding");
     tx.commit().await.expect("commit the tool fixture");
 }
 
@@ -761,6 +827,142 @@ async fn bound_tools_reach_the_model() {
     assert_eq!(rows[0].toolkit_key, "fixtures");
     assert_eq!(rows[0].tool_key, "fixtures.echo");
     assert_eq!(rows[0].status, "ok");
+}
+
+/// @verify=AGLW.1.1
+///
+/// The grant targets the AGENT, not the run. The run carries no `job_binding_id` — the shape of
+/// 663 of 665 live runs — so before 0138 no grant could reach it and `tools.call` projected an
+/// empty surface.
+#[tokio::test]
+async fn an_agent_targeted_binding_reaches_a_project_run() {
+    let (pg, seeded, running) = fixture().await;
+    let _router = ROUTER.lock().await;
+    let (base, bodies) = stub_router_with_a_tool_call().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    let tool_stub = ToolStub::start().await;
+    support::set_env(support::STUB_ENV, &tool_stub.base);
+
+    let (_capability, agent) = seed_executor_with(&pg, &seeded, &["tools.call"]).await;
+    let workflow = published_agent_workflow(&running).await;
+    let project = project(&running).await;
+    let run = start_workflow_run(&running, &project, &workflow, Some(agent)).await;
+    seed_agent_bound_tool(
+        &pg,
+        seeded.tenant,
+        agent,
+        "fixtures",
+        "echo",
+        "fixtures.echo",
+        "read",
+        "read",
+        echo_schema(),
+    )
+    .await;
+
+    drive(&pg, &seeded, &run).await;
+    assert_eq!(run_status(&pg, &seeded, &run).await, "succeeded");
+
+    {
+        let bodies = bodies.lock().expect("bodies");
+        assert_eq!(bodies.len(), 2, "one tool turn, then the answer");
+        let tools = bodies[0]["tools"]
+            .as_array()
+            .unwrap_or_else(|| panic!("the agent-bound surface is sent: {}", bodies[0]));
+        assert_eq!(tools.len(), 1, "only the agent-bound tool: {tools:?}");
+        assert_eq!(tools[0]["function"]["name"], "fixtures_echo");
+    }
+
+    assert_eq!(tool_stub.hits(), 1, "the destination was called once");
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+    let rows = tool::calls_for_run(
+        &mut tx,
+        seeded.tenant,
+        Uuid::parse_str(&run).expect("run uuid"),
+    )
+    .await
+    .expect("read the ledger");
+    tx.commit().await.expect("commit");
+    assert_eq!(rows.len(), 1, "one ledgered tool call");
+    assert_eq!(rows[0].toolkit_key, "fixtures");
+    assert_eq!(rows[0].tool_key, "fixtures.echo");
+    assert_eq!(rows[0].status, "ok");
+}
+
+/// A project-kind run — the kind 663 of 665 live runs carry — resolves the same agent grant.
+///
+/// The `@verify=AGLW.1.1` proof above drives a workflow-kind run (the harness that can execute a
+/// step); the broker does not branch on kind, so this pins the project-kind half at the
+/// resolver: the run row itself names the agent, `run_context` reads it, and `bound_tools`
+/// returns the grant on a run that carries no job binding.
+#[tokio::test]
+async fn a_project_kind_run_resolves_the_agent_grant() {
+    let (pg, seeded, running) = fixture().await;
+    let (_capability, agent) = seed_executor_with(&pg, &seeded, &["tools.call"]).await;
+    let project = project(&running).await;
+    seed_agent_bound_tool(
+        &pg,
+        seeded.tenant,
+        agent,
+        "fixtures",
+        "echo",
+        "fixtures.echo",
+        "read",
+        "read",
+        echo_schema(),
+    )
+    .await;
+
+    let run_id = {
+        let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+        let run = conveyor_store::run::insert_run_tx(
+            &mut tx,
+            seeded.tenant,
+            &conveyor_store::run::NewRun {
+                card_id: None,
+                project_id: Uuid::parse_str(&project).expect("project id"),
+                attempt: 1,
+                correlation_id: None,
+                process_id: None,
+                inputs: json!({}),
+                capability_id: None,
+                capability_agent_id: Some(agent),
+                parent_run_id: None,
+                step_id: None,
+                workflow_step_id: None,
+                depth: 0,
+                process_version: 1,
+                kind: conveyor_store::run::RunKind::Project,
+                job_binding_id: None,
+                release_hash: None,
+            },
+        )
+        .await
+        .expect("insert the project-kind run");
+        tx.commit().await.expect("commit");
+        run.id
+    };
+
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+    let context = tool::run_context(&mut tx, seeded.tenant, run_id)
+        .await
+        .expect("read the run context")
+        .expect("the run exists");
+    assert_eq!(context.capability_agent_id, Some(agent));
+    assert_eq!(
+        context.job_binding_id, None,
+        "the shape of 663 of 665 live runs"
+    );
+    let tools = tool::bound_tools(&mut tx, seeded.tenant, &context)
+        .await
+        .expect("resolve the agent's tools");
+    tx.commit().await.expect("commit");
+    assert_eq!(tools.len(), 1, "the agent grant reaches a project-kind run");
+    assert_eq!(tools[0].toolkit_key, "fixtures");
+    assert_eq!(
+        tools[0].tool_key, "echo",
+        "the resolved tool is the toolkit's operation key"
+    );
 }
 
 #[tokio::test]
@@ -983,4 +1185,169 @@ async fn a_run_with_no_compiled_prompt_is_refused_at_start() {
         .await
         .expect("count the runs");
     assert_eq!(runs, 0, "a refused start writes no run row");
+}
+
+// ── #1606 P6: the agent is a principal ───────────────────────────────────────────────────────
+
+/// @verify=AGLW.6.1
+///
+/// The action's create path mints the agent's `app_user` (subject `agent:<tenant>:<key>`, kind
+/// `agent`). The catalogue seeder mints too, and the migration backfills the installed estate.
+#[tokio::test]
+async fn create_mints_the_agent_principal() {
+    let (pg, seeded, running) = fixture().await;
+    let capability_id = {
+        let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO capability (tenant_id, code, label, status)
+             VALUES ($1, 'cap.principal', 'Principal', 'active') RETURNING id",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the capability");
+        tx.commit().await.expect("commit");
+        id
+    };
+    let (status, body) = running
+        .invoke(
+            "capability_agents.create",
+            "dev:alice",
+            json!({
+                "capability_id": capability_id,
+                "key": "agent.principal",
+                "model_ref": "resolved-model",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let subject = format!("agent:{}:agent.principal", seeded.tenant.as_uuid());
+    let principal: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = $1 AND kind = 'agent'")
+            .bind(&subject)
+            .fetch_optional(&pg.super_pool)
+            .await
+            .expect("read the principal");
+    assert!(
+        principal.is_some(),
+        "the create path mints the agent principal {subject}"
+    );
+}
+
+/// @verify=AGLW.6.2
+///
+/// The loop's model call is an `action_invocation`; it carries the agent's own principal, never
+/// the tenant's first admin human.
+#[tokio::test]
+async fn agent_actions_are_attributed_to_the_agent_principal() {
+    let (pg, seeded, running) = fixture().await;
+    let _router = ROUTER.lock().await;
+    let (base, _models, _bodies) = stub_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    let (_capability, agent) = seed_executor_with(&pg, &seeded, &["workflows.list"]).await;
+    // The fixture inserts the row raw; mint the principal the create path would have minted.
+    let principal = {
+        let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+        let id =
+            conveyor_store::identity::ensure_agent_principal_tx(&mut tx, seeded.tenant, "agent")
+                .await
+                .expect("mint the principal");
+        tx.commit().await.expect("commit");
+        id
+    };
+    let admin: Uuid = sqlx::query_scalar(
+        "SELECT user_id FROM membership WHERE tenant_id = $1
+          ORDER BY (role = 'admin') DESC, created_at, id LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the tenant's first member");
+    assert_ne!(principal, admin, "the agent is not the borrowed human");
+
+    let workflow = published_agent_workflow(&running).await;
+    let project = project(&running).await;
+    let run = start_workflow_run(&running, &project, &workflow, Some(agent)).await;
+    drive(&pg, &seeded, &run).await;
+    assert_eq!(run_status(&pg, &seeded, &run).await, "succeeded");
+
+    let actor: Uuid = sqlx::query_scalar(
+        "SELECT actor_id FROM action_invocation
+          WHERE tenant_id = $1 AND trace_id = $2 AND action = 'inference.chat'
+          ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("run:{run}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the model call's invocation");
+    assert_eq!(
+        actor, principal,
+        "the agent's model call is attributed to the agent's principal"
+    );
+}
+
+/// @verify=B08.7 — the agent step's `run_step` row records the exact model and prompt hash the
+/// inference ledger (`inference_call`) recorded for the call the real `agent::drive` producer made.
+///
+/// The pair is not fabricated: `execute_node` drives `agent::drive`, which sends `model_ref` and
+/// the compiled `prompt_sha256` on the model call and returns them on `AgentRunOut`; the executor
+/// lifts them onto the step row. Here both rows are read back from the database and compared.
+#[tokio::test]
+async fn the_agent_step_row_records_the_model_and_prompt_hash_the_ledger_saw() {
+    let (pg, seeded, running) = fixture().await;
+    let _router = ROUTER.lock().await;
+    let (base, models, _bodies) = stub_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    let (_capability, agent) = seed_executor(&pg, &seeded).await;
+    let workflow = published_agent_workflow(&running).await;
+    let project = project(&running).await;
+    let run = start_workflow_run(&running, &project, &workflow, Some(agent)).await;
+    drive(&pg, &seeded, &run).await;
+    assert_eq!(run_status(&pg, &seeded, &run).await, "succeeded");
+
+    let run_id = Uuid::parse_str(&run).expect("run id");
+    // The ledger row the real producer wrote for the model call it made.
+    let (call_model, call_sha): (String, Option<String>) = sqlx::query_as(
+        "SELECT model, prompt_sha256 FROM inference_call
+          WHERE tenant_id = $1 AND run_id = $2 ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the inference ledger row the producer wrote");
+    // The step row's provenance pin.
+    let (row_sha, row_model): (Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT prompt_sha256, model_ref FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 ORDER BY position DESC, attempt DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the step row");
+
+    assert!(
+        row_sha.as_deref().is_some_and(|sha| sha.len() == 64),
+        "the agent step records a compiled-prompt hash: {row_sha:?}"
+    );
+    assert_eq!(
+        row_sha, call_sha,
+        "the step's prompt hash is byte-for-byte the ledger's"
+    );
+    assert_eq!(
+        row_model.as_deref(),
+        Some(call_model.as_str()),
+        "the step's model is the ledger's"
+    );
+    assert_eq!(row_model.as_deref(), Some("resolved-model"));
+    // The stub was asked for exactly the model the ledger and the row name.
+    assert_eq!(
+        models.lock().expect("models").as_slice(),
+        ["resolved-model"]
+    );
 }

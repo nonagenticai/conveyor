@@ -16,6 +16,8 @@ crate-type = ["cdylib", "rlib"]
 # The look-asset test hashes the committed bake against its manifest; `sha2` is already a
 # workspace dependency (the action registry uses it), so this adds no resolution.
 sha2 = { workspace = true }
+bevy_app = { version = "=0.20.1", default-features = false, features = ["std"] }
+bevy_time = { version = "=0.20.1", default-features = false, features = ["std"] }
 
 [dependencies]
 # The building data and the status snapshot: serde derives and JSON are the model's own
@@ -29,6 +31,7 @@ serde_json = { workspace = true }
 # (measured: bevy run 46918324835). `default-features = false` keeps this entry from adding
 # features bevy did not enable; bevy's own `std`/`bevy_reflect` features set the real set.
 bevy_ecs = { version = "=0.20.1", default-features = false }
+bevy_math = { version = "=0.20.1", default-features = false, features = ["std"] }
 
 # The renderer is wasm-only (ECS §2): the native simulation build never links it, and the
 # native half of this crate is `model`. Exact pin; the feature set was resolved against the
@@ -80,6 +83,7 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   # is the cost of trading generated 256 px patterns for CC0 photographic PBR. The character's
   # glb still ships no texture (its stripe map stays stripped).
   "jpeg",
+  "png", # Alpha masks on the character hair and detail meshes.
   "bevy_image",
   "bevy_text",
   "bevy_ui",

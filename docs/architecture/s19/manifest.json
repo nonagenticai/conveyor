@@ -5,7 +5,7 @@
   "order": 10,
   "sources": [
     "docs/plans/slices/S19-eval-builder.md",
-    "docs/plans/asset-authoring.md",
+    "the live register",
     "docs/SPEC_V2.md § 3 D25, § 5.2, § 5.7, § 6, § 8 S19"
   ],
   "models": [

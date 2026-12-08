@@ -11,6 +11,7 @@ use bevy::prelude::*;
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
+use crate::model::collision::COLLEAGUE_RADIUS;
 use crate::world::{ActiveFloor, BuildingData, FloorRoot};
 
 use super::StationKind;
@@ -35,6 +36,15 @@ struct Row<'a> {
 }
 
 #[derive(Serialize)]
+struct Person<'a> {
+    name: &'a str,
+    room: &'a str,
+    x: f32,
+    z: f32,
+    radius: f32,
+}
+
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Snapshot<'a> {
     floor: u32,
@@ -47,6 +57,7 @@ struct Snapshot<'a> {
     fixtures: BTreeMap<&'static str, bool>,
     /// The figures the renderer spawned on this floor (one per station).
     figures: usize,
+    people: Vec<Person<'a>>,
 }
 
 /// The latest inventory, as JSON (`{}` before the first furnished floor).
@@ -67,9 +78,9 @@ pub(crate) fn publish(
     building: Res<BuildingData>,
     active: Res<ActiveFloor>,
     roots: Query<&FloorRoot>,
-    stations: Query<&StationMarker>,
-    fixtures: Query<&FixtureMarker>,
-    figures: Query<&FigureMarker>,
+    stations: Query<(&StationMarker, &ChildOf)>,
+    fixtures: Query<(&FixtureMarker, &ChildOf)>,
+    figures: Query<(&FigureMarker, &Transform)>,
 ) {
     if roots.is_empty() {
         return;
@@ -79,7 +90,12 @@ pub(crate) fn publish(
     };
     let rows: Vec<Row> = stations
         .iter()
-        .map(|station| Row {
+        .filter(|(_, parent)| {
+            roots
+                .get(parent.parent())
+                .is_ok_and(|root| root.level == active.level)
+        })
+        .map(|(station, _)| Row {
             room: &station.room,
             kind: station.kind,
             label: &station.label,
@@ -93,7 +109,7 @@ pub(crate) fn publish(
         .into_iter()
         .map(|kind| (kind.code(), 0))
         .collect();
-    for station in &stations {
+    for station in &rows {
         if let Some(count) = counts.get_mut(station.kind) {
             *count += 1;
         }
@@ -102,11 +118,26 @@ pub(crate) fn publish(
         [("lift", false), ("stairs", false), ("cord", false)]
             .into_iter()
             .collect();
-    for fixture in &fixtures {
-        if let Some(on) = present.get_mut(fixture.kind) {
+    for (fixture, parent) in &fixtures {
+        if roots
+            .get(parent.parent())
+            .is_ok_and(|root| root.level == active.level)
+            && let Some(on) = present.get_mut(fixture.kind)
+        {
             *on = true;
         }
     }
+    let people: Vec<_> = figures
+        .iter()
+        .filter(|(figure, _)| figure.level == active.level)
+        .map(|(figure, transform)| Person {
+            name: figure.name,
+            room: &figure.room,
+            x: transform.translation.x,
+            z: transform.translation.z,
+            radius: COLLEAGUE_RADIUS,
+        })
+        .collect();
     let snapshot = Snapshot {
         floor: active.level,
         code: &floor.code,
@@ -116,7 +147,8 @@ pub(crate) fn publish(
         stations: rows,
         counts,
         fixtures: present,
-        figures: figures.iter().count(),
+        figures: people.len(),
+        people,
     };
     let json = serde_json::to_string(&snapshot).unwrap_or_default();
     INVENTORY.with(|inventory| *inventory.borrow_mut() = json);

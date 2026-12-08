@@ -320,6 +320,21 @@ export async function render(ctx) {
     renderPresencePanel();
   }
 
+  /**
+   * Refresh the projection and, when a run is selected, its line — in that order. The action
+   * sheet's `onDone` and the stream pointer both call this: a presence read must land before the
+   * line renders, or a cancelled run keeps its stale `working · lease until` text and no later
+   * pointer arrives to correct it.
+   * @param {string|null} id
+   */
+  async function refreshPresenceAndRun(id) {
+    await loadPresence();
+    if (!id) return;
+    await loadRun(id).catch((error) =>
+      detail.replaceChildren(ctx.shell.problemPanel(error)),
+    );
+  }
+
   /** @returns {Promise<number|null>} */
   async function loadThreshold() {
     if (!ctx.hasAction("tenants.get")) return null;
@@ -338,11 +353,10 @@ export async function render(ctx) {
       subscribePresence(ctx, section, topic, {
         onState: (state) => streamState.note(state),
         onRefresh: (runId) => {
-          void loadPresence();
           if (selectedRunId && (runId === "" || runId === selectedRunId)) {
-            void loadRun(selectedRunId).catch((error) =>
-              detail.replaceChildren(ctx.shell.problemPanel(error)),
-            );
+            void refreshPresenceAndRun(selectedRunId);
+          } else {
+            void loadPresence();
           }
         },
       });
@@ -409,7 +423,7 @@ export async function render(ctx) {
                   ctx.shell.openAction("runs.cancel", {
                     title: "Stop run",
                     initial: { id },
-                    onDone: () => loadRun(id),
+                    onDone: () => void refreshPresenceAndRun(id),
                   }),
               })
             : null,
@@ -424,7 +438,7 @@ export async function render(ctx) {
                   ctx.shell.openAction("runs.nudge", {
                     title: "Nudge run",
                     initial: nudgeInitial(id),
-                    onDone: () => loadRun(id),
+                    onDone: () => void refreshPresenceAndRun(id),
                   }),
               })
             : null,

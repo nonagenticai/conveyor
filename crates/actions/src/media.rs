@@ -26,11 +26,11 @@
 //! row, so a call after the job has finished starts a new job; `idempotent = true` declares exactly
 //! the live-window coalescing that is implemented.
 
-use conveyor_domain::runner::{Input, Output};
+use conveyor_domain::runner::{Input, JobEnvelope, Output};
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -67,6 +67,10 @@ pub const PRODUCE_VIDEO: &str = "media.produce_video";
 pub const RECORD_BROWSER: &str = "media.record_browser";
 /// A native Gherkin feature executed against one page.
 pub const RUN_GHERKIN: &str = "media.run_gherkin";
+/// The fixed report `media.run_gherkin` writes. A failed scenario fails the job; the runner
+/// uploads the report even then (it is the failure's durable detail), so the artefact alone is not
+/// the verdict — a succeeded attempt carrying it means every selected scenario passed.
+pub const GHERKIN_REPORT: &str = "report.json";
 
 /// Every kind this module publishes, in the order the group's evidence names them.
 pub const KINDS: [&str; 11] = [
@@ -92,12 +96,23 @@ pub const KINDS: [&str; 11] = [
 /// it (the probe reads the registry, not this list).
 pub const GENERATE_IMAGE: &str = "media.generate_image";
 
+/// `media.generate_svg` — the SVG host's one capability, served directly like the image host's
+/// (#1746). No executor envelope, no job row: the engine calls the host and stores the SVG.
+pub const GENERATE_SVG: &str = "media.generate_svg";
+
 /// The capability kinds [`KINDS`] does not cover: declared here so the probe's test can name them.
 ///
 /// `media.transcribe` joins `media.generate_image`: both are served directly by an external model
 /// host rather than by an executor job, and both spend the tenant's money instead of writing the
-/// store alone (#173).
-pub const DIRECT_KINDS: [&str; 2] = [GENERATE_IMAGE, "media.transcribe"];
+/// store alone (#173). `media.generate_svg` is the third (#1746). `media.captions` is the fourth
+/// (#1819): the engine calls the ASR host, maps its segments onto the shot windows and stores the
+/// export — again no executor envelope and no job row.
+pub const DIRECT_KINDS: [&str; 4] = [
+    GENERATE_IMAGE,
+    "media.transcribe",
+    GENERATE_SVG,
+    crate::captions::ACTION,
+];
 
 /// The kinds that produce an artefact. The other four only measure.
 pub const WRITE_KINDS: [&str; 7] = [
@@ -118,6 +133,11 @@ const OCR_PSM: [u32; 6] = [3, 6, 7, 11, 12, 13];
 
 /// The languages the OCR image installs.
 const OCR_LANGS: [&str; 1] = ["eng"];
+
+/// The runner input name the run's attached music bed is downloaded to
+/// (`<work_dir>/inputs/music`). Reserved: a caller-named `music` document is refused, because
+/// the bed is resolved from the tenant's attachment, never from a caller-named file.
+const MUSIC_INPUT: &str = "music";
 
 fn invalid(field: &str, detail: impl Into<String>) -> ActionError {
     ActionError::invalid_input(vec![FieldError {
@@ -176,17 +196,20 @@ fn require_media_source(field: &str, value: &str) -> Result<(), ActionError> {
 /// compress/record kinds were captured with; a kind that can exceed it must say so here.
 const MAX_ARTEFACT_BYTES: i64 = 256 * 1024 * 1024;
 
-/// The job envelope the runner dispatch reads: the params, the documents, the closed output set.
+/// The typed envelope the runner dispatch reads: the params, the inputs and the closed output set.
 ///
-/// `Instruction.inputs` and `Instruction.outputs` are the only way bytes cross the pod boundary
-/// (`apps/server/src/runner_dispatch.rs::instruction_for` reads exactly these two keys), and the
-/// executor uploads ONLY a declared name (`apps/media/src/common/runner.rs`). An action that
-/// emitted neither produced a job that could not read a file and could not persist one.
-fn job_payload(params: Value, inputs: Vec<Input>, outputs: Vec<Output>) -> Value {
-    if inputs.is_empty() && outputs.is_empty() {
-        return json!({ "params": params });
+/// `JobEnvelope` is the SAME type `apps/server/src/runner_dispatch.rs::instruction_for`
+/// deserializes, so a key cannot be written here and ignored there (the #185 defect: `params` went
+/// out, `inputs`/`outputs` never did). The byte lists are always serialized, empty included, so the
+/// dispatcher sees a declared empty set rather than an absent key.
+fn job_payload(params: Value, inputs: Vec<Input>, outputs: Vec<Output>) -> JobEnvelope {
+    JobEnvelope {
+        params: Some(params),
+        inputs,
+        outputs,
+        limits: None,
+        correlation_id: None,
     }
-    json!({ "params": params, "inputs": inputs, "outputs": outputs })
 }
 
 /// Resolve the caller's `documents` map into `runner/v1` inputs.
@@ -309,15 +332,21 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
                 content_type: "video/mp4",
             }]
         }
+        // browser/gherkin.rs writes the per-scenario report to `report.json`; a failing scenario
+        // now fails the job, so this fixed file is the run's durable verdict. The per-scenario
+        // screenshots/traces stay undeclared: their names are not enumerable up front and they
+        // are optional debug files.
+        RUN_GHERKIN => vec![Declared {
+            name: GHERKIN_REPORT.to_owned(),
+            content_type: "application/json",
+        }],
         // ⛔ NOT DECLARED, with the reason, because a silent `[]` is how an artefact goes missing:
         //
         // `media.thumbnail` and `media.concat_audio` write under `{namespace}/` (thumbnail.rs:88,
         // concat.rs:173) and `POST /api/jobs/{id}/outputs/{name}` is ONE path segment, so no route
-        // can carry that name. `media.run_gherkin` names its artefacts per scenario
-        // (gherkin.rs:159), which no up-front closed set can enumerate. `media.probe_video`,
-        // `media.analyze_video`, `media.analyze_audio` and `media.ocr` write no artefact at all —
-        // their answer IS the result document. Flattening the first two is a follow-up unit; see
-        // the deviation table in #185.
+        // can carry that name. `media.probe_video`, `media.analyze_video`, `media.analyze_audio`
+        // and `media.ocr` write no artefact at all — their answer IS the result document.
+        // Flattening the first two is a follow-up unit; see the deviation table in #185.
         _ => Vec::new(),
     }
 }
@@ -343,7 +372,10 @@ async fn enqueue_job(
             max_bytes: MAX_ARTEFACT_BYTES,
         })
         .collect();
-    let payload = job_payload(params, inputs, outputs);
+    let payload = serde_json::to_value(job_payload(params, inputs, outputs)).map_err(|error| {
+        tracing::error!(%error, kind, "media: the job payload does not serialise");
+        ActionError::internal()
+    })?;
     let encoded = serde_json::to_vec(&payload).map_err(|error| {
         tracing::error!(%error, kind, "media: the job payload does not serialise");
         ActionError::internal()
@@ -636,6 +668,11 @@ pub struct CompileVideoIn {
     /// inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The run whose attached attested music bed this compile carries. The bed is resolved from
+    /// the tenant's attachment for this run, never from a caller-named file, so the id is read
+    /// by the action and never echoed into the executor params.
+    #[serde(default, skip_serializing)]
+    pub run_id: Option<Uuid>,
     /// The shots to join, in timeline order; at least one.
     pub shots: Vec<CompileShotIn>,
     /// The master cadence; snapped to the executor's legal set. Defaults to 30.
@@ -1102,8 +1139,18 @@ pub struct RunGherkinIn {
     /// inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
-    /// The Gherkin feature document.
-    pub feature: String,
+    /// The card whose stored work-package spec supplies the feature and the scenario. Input-only:
+    /// the resolved feature is what the executor receives, never the card id.
+    #[serde(default, skip_serializing)]
+    pub card_id: Option<Uuid>,
+    /// The scenario to run when `card_id` is supplied, cited by its scenario key or its
+    /// `@verify` id. Resolution replaces it with the scenario's own name — the string the
+    /// executor filters on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario: Option<String>,
+    /// The Gherkin feature document, when a card does not supply it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feature: Option<String>,
     /// The page under test: a `file://` document, or an `http(s)` URL with `allow_network`.
     pub target_url: String,
     /// Per-scenario ceiling in milliseconds (1000–600000); absent means the executor's default.
@@ -1124,8 +1171,81 @@ pub struct RunGherkinIn {
 }
 
 impl RunGherkinIn {
+    /// Resolve a card-supplied feature and scenario into the request the executor receives.
+    ///
+    /// Exactly one source is allowed: a raw `feature`, or a `card_id` + `scenario` naming a
+    /// scenario of that card's stored spec. The card mode resolves the citation (key or
+    /// `@verify` id) to the scenario's own name, which is what the executor filters on, and
+    /// fails with `work_package_scenario_unknown` before anything is enqueued — no browser
+    /// session opens for a scenario the card does not declare.
+    async fn resolve(
+        &mut self,
+        tx: &mut PgConnection,
+        tenant: conveyor_domain::TenantId,
+    ) -> Result<(), ActionError> {
+        let feature = self.feature.clone();
+        let card_id = self.card_id;
+        let scenario = self.scenario.clone();
+        match (feature.as_deref(), card_id, scenario.as_deref()) {
+            (Some(_), None, None) => Ok(()),
+            (None, Some(card_id), Some(cited)) => {
+                let spec = store::work_package_spec::get_tx(&mut *tx, tenant, card_id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, %card_id, "media.run_gherkin: read the spec");
+                        ActionError::internal()
+                    })?
+                    .ok_or_else(|| {
+                        ActionError::new(
+                            422,
+                            "work_package_scenario_unknown",
+                            "media.run_gherkin names a card with no work-package spec",
+                        )
+                    })?;
+                let scenarios = conveyor_domain::work_package_spec::validate(
+                    &conveyor_domain::work_package_spec::WorkPackageSpecIn {
+                        story_persona: spec.story_persona.clone(),
+                        story_action: spec.story_action.clone(),
+                        story_benefit: spec.story_benefit.clone(),
+                        feature: spec.feature.clone(),
+                        dor: spec.dor.clone(),
+                    },
+                )
+                .map_err(|error| {
+                    crate::board::work_package_specs::unsupported_stored_spec(spec.card_id, &error)
+                })?;
+                let resolved = scenarios
+                    .iter()
+                    .find(|candidate| candidate.key == cited || candidate.verify == cited)
+                    .ok_or_else(|| {
+                        ActionError::new(
+                            422,
+                            "work_package_scenario_unknown",
+                            format!(
+                                "scenario {cited:?} is neither a scenario key nor an @verify id \
+                                 of the card's spec"
+                            ),
+                        )
+                    })?;
+                // The executor's grammar is a closed plain Feature/Scenario document: it refuses
+                // `Scenario Outline` by name, while the domain validator accepts and expands
+                // outlines. Send the selected scenario as its own plain document — the expanded
+                // steps, the same name the selector matches, and the @verify tag for provenance —
+                // so a valid §5.8 spec cannot enqueue a job that can never run.
+                self.feature =
+                    Some(conveyor_domain::work_package_spec::selected_scenario_feature(resolved));
+                self.scenario = Some(resolved.name.clone());
+                Ok(())
+            }
+            _ => Err(invalid(
+                "feature",
+                "name a raw feature, or a card_id with the scenario it should run — never a mix",
+            )),
+        }
+    }
+
     fn params(self) -> Result<Value, ActionError> {
-        if self.feature.trim().is_empty() {
+        if self.feature.as_deref().unwrap_or("").trim().is_empty() {
             return Err(invalid("feature", "must contain at least one scenario"));
         }
         let remote =
@@ -1211,8 +1331,50 @@ async fn media_compile_video(
     ctx: HandlerCtx,
     input: CompileVideoIn,
 ) -> Result<MediaJobOut, ActionError> {
-    let documents = input.documents.clone();
-    enqueue_job(tx, &ctx, COMPILE_VIDEO, input.params()?, documents).await
+    // Read before `params()` consumes the input; both fields are skipped in serialisation, so
+    // neither reaches the executor's params.
+    let run_id = input.run_id;
+    let mut documents = input.documents.clone();
+    let mut params = input.params()?;
+    // The name is reserved unconditionally: the bed's input is the one document slot this
+    // action creates itself, and a caller document of the same name would either collide with
+    // it or ride along unused. Refusing it always makes the rule a property of the action, not
+    // of whether this particular run happens to carry a bed.
+    if documents
+        .as_ref()
+        .is_some_and(|documents| documents.contains_key(MUSIC_INPUT))
+    {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "documents".to_owned(),
+            code: "reserved".to_owned(),
+            detail: format!(
+                "`{MUSIC_INPUT}` is reserved for the run's attached music bed; name the \
+                 document something else"
+            ),
+        }]));
+    }
+    if let Some(run_id) = run_id {
+        let attached = store::music::music_attachment_for_run_tx(&mut *tx, ctx.tenant, run_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %run_id, "media: read the run's attached music bed");
+                ActionError::internal()
+            })?;
+        if let Some((_, track)) = attached {
+            documents
+                .get_or_insert_with(Default::default)
+                .insert(MUSIC_INPUT.to_owned(), track.document_id);
+            params
+                .as_object_mut()
+                .ok_or_else(ActionError::internal)?
+                .insert(
+                    MUSIC_INPUT.to_owned(),
+                    serde_json::json!({ "url": format!("inputs/{MUSIC_INPUT}") }),
+                );
+        }
+    }
+    let documents = documents.filter(|documents| !documents.is_empty());
+    enqueue_job(tx, &ctx, COMPILE_VIDEO, params, documents).await
 }
 
 /// Extract poster candidates from a video.
@@ -1398,8 +1560,9 @@ async fn media_record_browser(
 async fn media_run_gherkin(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: RunGherkinIn,
+    mut input: RunGherkinIn,
 ) -> Result<MediaJobOut, ActionError> {
+    input.resolve(tx, ctx.tenant).await?;
     let documents = input.documents.clone();
     enqueue_job(tx, &ctx, RUN_GHERKIN, input.params()?, documents).await
 }
@@ -1409,6 +1572,7 @@ mod tests {
     use super::*;
     use crate::spec::Effect;
     use conveyor_auth::Role;
+    use serde_json::json;
 
     fn spec(name: &str) -> &'static crate::spec::ActionSpec {
         crate::registry::registry()
@@ -1540,6 +1704,7 @@ mod tests {
     fn compile_refuses_an_empty_shot_list() {
         let input = CompileVideoIn {
             documents: None,
+            run_id: None,
             shots: Vec::new(),
             cadence: None,
             emit_shot_timeline: None,
@@ -1575,13 +1740,20 @@ mod tests {
 #[cfg(test)]
 mod declared {
     use super::*;
+    use serde_json::json;
 
     /// The kinds that write exactly one artefact, and the ones that write none.
     ///
     /// This table is the decision, so a new kind cannot arrive without someone choosing a side:
     /// `declared_outputs` returns an empty set for anything unlisted, and an artefact that is
     /// written but not declared is silently discarded by the executor.
-    const ONE_ARTEFACT: [&str; 4] = [RENDER_HTML, COMPILE_VIDEO, PRODUCE_VIDEO, RECORD_BROWSER];
+    const ONE_ARTEFACT: [&str; 5] = [
+        RENDER_HTML,
+        COMPILE_VIDEO,
+        PRODUCE_VIDEO,
+        RECORD_BROWSER,
+        RUN_GHERKIN,
+    ];
 
     #[test]
     fn every_kind_is_accounted_for() {
@@ -1603,6 +1775,14 @@ mod declared {
         let png = declared_outputs(RENDER_HTML, &json!({"name": "poster", "format": "png"}));
         assert_eq!(png[0].name, "poster.png");
         assert_eq!(png[0].content_type, "image/png");
+    }
+
+    #[test]
+    fn run_gherkin_names_the_report_the_executor_writes() {
+        let declared = declared_outputs(RUN_GHERKIN, &json!({}));
+        assert_eq!(declared.len(), 1);
+        assert_eq!(declared[0].name, "report.json");
+        assert_eq!(declared[0].content_type, "application/json");
     }
 
     #[test]
@@ -1653,7 +1833,6 @@ mod declared {
             OCR,
             THUMBNAIL,
             CONCAT_AUDIO,
-            RUN_GHERKIN,
         ] {
             assert!(
                 declared_outputs(kind, &json!({})).is_empty(),

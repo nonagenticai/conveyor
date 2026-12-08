@@ -171,6 +171,7 @@ async fn projects_create(
             status: input.programme_id.map(|_| "draft".to_owned()),
             programme_id: input.programme_id,
             portfolio_id: input.portfolio_id,
+            tranche_id: input.tranche_id,
             project_type_code: input.project_type_code,
             phase_code: None,
             owner_user_id: Some(ctx.actor_id),
@@ -183,6 +184,16 @@ async fn projects_create(
         store::project::ProjectStoreError::Parent(parent) => {
             parent_error(parent, "projects.create")
         }
+        store::project::ProjectStoreError::TrancheWithoutProgramme => invalid(
+            "tranche_id",
+            "invalid_value",
+            "a tranche belongs to a programme; name the programme too",
+        ),
+        store::project::ProjectStoreError::TrancheNotInProgramme { .. } => invalid(
+            "tranche_id",
+            "invalid_value",
+            "the tranche is not a tranche of the named programme",
+        ),
         other => {
             if let store::project::ProjectStoreError::Database(database) = &other
                 && database
@@ -623,21 +634,57 @@ async fn projects_close_request(
     }
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, input.delegation_ref).await?;
     let since = crate::programme::reopened_at(&project);
+    let mut superseded_gate: Option<Uuid> = None;
     if let Some((gate_id, status)) =
         crate::pm::latest_gate_tx(&mut *tx, ctx.tenant, project.id, "closure", since).await?
     {
-        return Err(ActionError::new(
-            409,
-            "closure_already_requested",
-            format!(
-                "the closure gate {gate_id} is {status}; decide it and close, do not request a \
-                 second"
-            ),
-        ));
+        // A pending gate, or an approved gate that already carries the human approve the close
+        // guard reads, blocks a second request. An approved gate decided only by a delegated
+        // rule/agent act is the pre-#1460 deadlock: `projects.close` refuses
+        // `closure_human_decision_required`, and the decision writer refuses a non-pending
+        // gate, so a superseding request is the one recovery path (#1830).
+        let decisions =
+            store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[gate_id])
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "projects.close_request: read the closure decisions");
+                    ActionError::internal()
+                })?;
+        let human = decisions
+            .iter()
+            .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
+        if status != "approved" || human {
+            return Err(ActionError::new(
+                409,
+                "closure_already_requested",
+                format!(
+                    "the closure gate {gate_id} is {status}{}; decide it and close, do not \
+                     request a second",
+                    if human {
+                        " and carries a human decision"
+                    } else {
+                        ""
+                    }
+                ),
+            ));
+        }
+        superseded_gate = Some(gate_id);
     }
+    // The key is unique per tenant + kind. A superseding request does not change the project's
+    // version, so the version alone would collide with the asset the superseded gate cites; the
+    // superseded gate id makes each supersession's asset distinct (#1830).
+    let closure_key = match superseded_gate {
+        Some(gate_id) => format!(
+            "{}-CLOSURE-{}-{}",
+            project.key,
+            project.version,
+            gate_id.simple()
+        ),
+        None => format!("{}-CLOSURE-{}", project.key, project.version),
+    };
     let mut closure = NewAsset::new(
         AssetKind::Closure,
-        format!("{}-CLOSURE-{}", project.key, project.version),
+        closure_key,
         format!("Closure — {}", project.name),
     );
     closure.body = input.closure;
@@ -841,6 +888,9 @@ async fn projects_reopen(
 
 /// The `meta` keys the programme owns: the seed writes them, every gate reads them, and only a
 /// programme-level action may change them.
+///
+/// `plateau` is retired (0138): the programme stage is the `project.programme_stage` column. It
+/// stays listed so a general `meta` edit cannot resurrect the key after the migration removed it.
 const PROGRAMME_META_KEYS: [&str; 13] = [
     "tranche",
     "adm_phase",
@@ -1109,6 +1159,9 @@ async fn projects_update(
     if input.repo_url.is_some() {
         changed.push("repo_url");
     }
+    if input.programme_stage.is_some() {
+        changed.push("programme_stage");
+    }
     if input.meta.is_some() {
         changed.push("meta");
     }
@@ -1116,7 +1169,19 @@ async fn projects_update(
         return Err(invalid(
             "name",
             "invalid_value",
-            "nothing to update: supply name, description, project_type_code, repo_url or meta",
+            "nothing to update: supply name, description, project_type_code, repo_url, \
+             programme_stage or meta",
+        ));
+    }
+    // The stage vocabulary is closed (0138): a value outside it would fail the column CHECK as
+    // a 500, so it is a named 422 here.
+    if let Some(stage) = input.programme_stage.as_deref()
+        && !matches!(stage, "definition" | "capability" | "delivery")
+    {
+        return Err(invalid(
+            "programme_stage",
+            "unknown_stage",
+            "programme_stage must be definition, capability or delivery",
         ));
     }
     // Metadata is merged, not replaced: the seed owns keys this action does not (`issues`,
@@ -1139,6 +1204,7 @@ async fn projects_update(
         status: None,
         project_type_code: input.project_type_code,
         repo_url: input.repo_url,
+        programme_stage: input.programme_stage,
         meta,
     };
     let updated = store::project::update_project_tx(
@@ -1212,6 +1278,14 @@ async fn projects_programme_meta(
             "supply at least one programme-owned key",
         ));
     }
+    if extra.contains_key("plateau") {
+        return Err(invalid(
+            "plateau",
+            "meta_key_retired",
+            "the programme stage is the project.programme_stage column; meta.plateau was \
+             removed in 0137",
+        ));
+    }
     if let Some(key) = extra.keys().find(|key| !is_programme_meta(key)) {
         return Err(invalid(
             "meta",
@@ -1240,6 +1314,7 @@ async fn projects_programme_meta(
         status: None,
         project_type_code: None,
         repo_url: None,
+        programme_stage: None,
         meta: Some(merged),
     };
     let updated = store::project::update_project_tx(

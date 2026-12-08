@@ -28,9 +28,14 @@ conveyor-workflow = { path = "../workflow" }
 # `analyse.site` calls the analysis library (ADR 0007 §5). The edge is one-way and the library
 # is pure, so this adds no transport, no connection and no clock to the action surface.
 conveyor-analysis = { path = "../analysis" }
+conveyor-blog = { path = "../blog" }
 # The three exchange actions (S08 B2) call the pure renderer; CONTRACT §1 records the edge.
 conveyor-render = { path = "../render" }
 conveyor-store = { path = "../store" }
+# #1735 P2/P3: the per-case benchmark session's exec transport (Session/ExecOut). The sandbox
+# tools dispatch on the pool through this client; the crate is transport-only and imports no
+# action, so the edge is one-way.
+conveyor-runner = { path = "../runner" }
 base64 = { workspace = true }
 chrono = { workspace = true }
 http = { workspace = true }
@@ -69,7 +74,8 @@ flate2 = "1.1.11"
 [dev-dependencies]
 tar = "0.4.46"
 # #781: the skill allowlist test parses each role playbook's YAML frontmatter.
-serde_yaml = { workspace = true }
+# #1769: parsed as a dynamic value into `serde_json::Value`; the parser is `serde-saphyr`.
+serde-saphyr = { workspace = true }
 # #172's host tests run the client against a stand-in `ssh`, so the harness needs a tempdir for
 # the key, the pinned `known_hosts` and the script itself.
 tempfile = "3.27.0"

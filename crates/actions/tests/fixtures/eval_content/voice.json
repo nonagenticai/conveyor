@@ -1,0 +1,178 @@
+[
+  {
+    "input": "Voice line: 'Come inside, the kettle's on.' Direction: a neighbour inviting a stranger in after a long night; warm but not familiar.",
+    "tags": ["voice", "tone"],
+    "source": "production",
+    "expected": {
+      "verdict": "accept",
+      "tone": "warm",
+      "pace_wpm": 138,
+      "notes": ["the offer is casual; do not lift the final word"]
+    }
+  },
+  {
+    "input": "Voice line: 'We need to move. Now.' Direction: a squad leader on a rooftop; urgent, clipped, no panic.",
+    "tags": ["voice", "pacing"],
+    "source": "production",
+    "expected": {
+      "verdict": "accept",
+      "tone": "urgent",
+      "pace_wpm": 156,
+      "notes": ["a hard stop between the two sentences"]
+    }
+  },
+  {
+    "input": "Voice line: 'I did not take the file.' Direction: a suspect under questioning; the emphasis must land on 'not', not on 'I'.",
+    "tags": ["voice", "emphasis"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "tone": "controlled",
+      "pace_wpm": 126,
+      "notes": ["stress 'not'; an 'I' stress reads as a confession"]
+    }
+  },
+  {
+    "input": "Voice line: 'The magistrate will see you now.' Direction: a clerk reading a name from a list; 'magistrate' must be stressed on the first syllable.",
+    "tags": ["voice", "pronunciation"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "tone": "formal",
+      "pace_wpm": 130,
+      "notes": ["MAG-is-trate, not mag-IS-trate"]
+    }
+  },
+  {
+    "input": "Voice line: 'It's alright. I'm here.' Direction: comforting a child after a nightmare; the emotion must sit under the words, not in a break.",
+    "tags": ["voice", "emotion"],
+    "source": "production",
+    "expected": {
+      "verdict": "accept",
+      "tone": "steady",
+      "pace_wpm": 112,
+      "notes": ["no audible smile; the calm is the point"]
+    }
+  },
+  {
+    "input": "Voice line: '...and then he said...' Direction: a witness recounting a long story; the pause before 'then' must carry a breath, not a beat of silence.",
+    "tags": ["voice", "breath"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "tone": "confiding",
+      "pace_wpm": 142,
+      "notes": ["use the breath to carry the pause; an empty gap reads as a dropped line"]
+    }
+  },
+  {
+    "input": "Voice line: 'Aye, the ferry runs till eight.' Direction: a Scottish harbourmaster answering a tourist; keep the accent light and the vowels open.",
+    "tags": ["voice", "accent"],
+    "source": "production",
+    "expected": {
+      "verdict": "accept",
+      "tone": "matter-of-fact",
+      "pace_wpm": 132,
+      "notes": ["light accent; avoid a caricature on 'aye'"]
+    }
+  },
+  {
+    "input": "Voice line: 'Statistically, the treatment is effective in seventy percent of cases.' Direction: a doctor briefing a family; every consonant must be clear and the number must not be swallowed.",
+    "tags": ["voice", "articulation"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "tone": "measured",
+      "pace_wpm": 118,
+      "notes": ["land 'seventy' whole; do not soften the percentage"]
+    }
+  },
+  {
+    "input": "Voice line: 'You kept the light on for me.' Direction: a daughter to her father at the end of a long estrangement; warm but with an edge of accusation.",
+    "tags": ["voice", "warmth"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "tone": "warm",
+      "pace_wpm": 124,
+      "notes": ["the warmth must not erase the accusation; keep the final consonant dry"]
+    }
+  },
+  {
+    "input": "Voice line: 'Take the second left after the bridge, then the third right.' Direction: a dispatcher giving directions over a radio; clarity above all, no character colour.",
+    "tags": ["voice", "clarity"],
+    "source": "production",
+    "expected": {
+      "verdict": "accept",
+      "tone": "neutral",
+      "pace_wpm": 148,
+      "notes": ["separate each turn of the route; drop the radio colour"]
+    }
+  },
+  {
+    "input": "Voice line: 'We're going to win this.' Direction: a coach before a final; the energy must build from the first word to the last.",
+    "tags": ["voice", "energy"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "tone": "rising",
+      "pace_wpm": 160,
+      "notes": ["start at seven-tenths and peak on 'win', not on 'we're'"]
+    }
+  },
+  {
+    "input": "Voice line: 'No.' Direction: a single refusal after a long negotiation; the timing in the scene is two beats after the offer, not immediate.",
+    "tags": ["voice", "timing"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "tone": "flat",
+      "pace_wpm": 100,
+      "notes": ["hold two beats before the word; the wait is the answer"]
+    }
+  },
+  {
+    "input": "Voice line: 'She sells sea shells by the sea shore.' Direction: a tongue-twister performed by a children's presenter; every s must stay clean and separated.",
+    "tags": ["voice", "sibilance"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "tone": "bright",
+      "pace_wpm": 152,
+      "notes": ["de-ess the repeated s; do not let the line hiss"]
+    }
+  },
+  {
+    "input": "Voice line: 'The board has decided.' Direction: a chairperson closing a meeting; the emphasis must land on 'board', not on 'decided'.",
+    "tags": ["voice", "emphasis"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "tone": "formal",
+      "pace_wpm": 120,
+      "notes": ["stress 'board'; the authority is the body, not the act"]
+    }
+  },
+  {
+    "input": "Voice line: 'Get down!' Direction: a warning across a noisy site; it must cut through at volume without distorting on the plosive.",
+    "tags": ["voice", "volume"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "tone": "urgent",
+      "pace_wpm": 165,
+      "notes": ["pull the plosive back; a clipped 'd' reads as distorted at peak"]
+    }
+  },
+  {
+    "input": "Voice line: 'I'm fine.' Direction: a patient answering a nurse after bad news; the words are calm and the subtext is not.",
+    "tags": ["voice", "subtext"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "tone": "steady",
+      "pace_wpm": 110,
+      "notes": ["leave the second word slightly under-supported; the calm is the lie"]
+    }
+  }
+]

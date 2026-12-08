@@ -13,7 +13,7 @@
       "key": "stk-sponsor",
       "kind": "stakeholder",
       "name": "The sponsoring group",
-      "documentation": "Values the benefit and decides continue, pause or stop at each tranche review (the record's project-context entry; P0 § 7)."
+      "documentation": "Values the benefit and decides continue, pause, stop or close at each tranche review (close only on the last tranche; the record's project-context entry; P0 § 7)."
     },
     {
       "key": "drv-benefits",
@@ -110,6 +110,18 @@
       "kind": "application_component",
       "name": "The console record",
       "documentation": "Stores the definition set on P0 and carries the unit ledger the review reads (the record's project-context entries 2 and 5; P0 § 1, § 5)."
+    },
+    {
+      "key": "bs-definition",
+      "kind": "business_service",
+      "name": "Programme definition",
+      "documentation": "The definition set and the project briefs exposed to the delivery projects (P0 § 3; the record's project-context entries)."
+    },
+    {
+      "key": "bs-governance",
+      "kind": "business_service",
+      "name": "Tranche governance",
+      "documentation": "The tranche review's continue, pause, stop or close decision, exposed to the sponsoring group (P0 § 7; the record's capability entry)."
     }
   ],
   "relationships": [
@@ -189,19 +201,19 @@
       "key": "e-s1",
       "kind": "serving",
       "source": "del-defset",
-      "target": "ba-projects"
+      "target": "bs-definition"
     },
     {
       "key": "e-s2",
       "kind": "serving",
       "source": "del-briefs",
-      "target": "ba-projects"
+      "target": "bs-definition"
     },
     {
       "key": "e-s3",
       "kind": "serving",
       "source": "wp-review",
-      "target": "ba-sponsor"
+      "target": "bs-governance"
     },
     {
       "key": "e-ac1",
@@ -210,10 +222,16 @@
       "target": "del-defset"
     },
     {
-      "key": "e-f1",
-      "kind": "flow",
-      "source": "ac-console",
-      "target": "del-defset"
+      "key": "e-s4",
+      "kind": "serving",
+      "source": "bs-definition",
+      "target": "ba-projects"
+    },
+    {
+      "key": "e-s5",
+      "kind": "serving",
+      "source": "bs-governance",
+      "target": "ba-sponsor"
     }
   ],
   "views": [
@@ -280,8 +298,8 @@
         {
           "element": "asm-licence",
           "bounds": {
-            "x": 40,
-            "y": 200,
+            "x": 1440,
+            "y": 40,
             "w": 220,
             "h": 80
           },
@@ -290,7 +308,7 @@
         {
           "element": "wp-definition",
           "bounds": {
-            "x": 320,
+            "x": 40,
             "y": 200,
             "w": 220,
             "h": 80
@@ -300,7 +318,7 @@
         {
           "element": "del-profiles",
           "bounds": {
-            "x": 600,
+            "x": 320,
             "y": 200,
             "w": 220,
             "h": 80
@@ -310,7 +328,7 @@
         {
           "element": "del-map",
           "bounds": {
-            "x": 880,
+            "x": 600,
             "y": 200,
             "w": 220,
             "h": 80
@@ -369,64 +387,84 @@
           "position": 2
         },
         {
-          "element": "wp-review",
+          "element": "bs-definition",
           "bounds": {
-            "x": 880,
-            "y": 40,
             "w": 220,
-            "h": 80
+            "h": 80,
+            "x": 40,
+            "y": 200
           },
           "position": 3
         },
         {
-          "element": "wp-definition",
+          "element": "bs-governance",
           "bounds": {
-            "x": 1160,
-            "y": 40,
             "w": 220,
-            "h": 80
+            "h": 80,
+            "x": 320,
+            "y": 200
           },
           "position": 4
         },
         {
-          "element": "del-defset",
+          "element": "wp-review",
           "bounds": {
             "x": 40,
-            "y": 200,
+            "y": 360,
             "w": 220,
             "h": 80
           },
           "position": 5
         },
         {
-          "element": "del-briefs",
+          "element": "wp-definition",
           "bounds": {
             "x": 320,
-            "y": 200,
+            "y": 360,
             "w": 220,
             "h": 80
           },
           "position": 6
         },
         {
-          "element": "del-authorisation",
+          "element": "del-defset",
           "bounds": {
             "x": 600,
-            "y": 200,
+            "y": 360,
             "w": 220,
             "h": 80
           },
           "position": 7
         },
         {
-          "element": "ac-console",
+          "element": "del-briefs",
           "bounds": {
             "x": 880,
-            "y": 200,
+            "y": 360,
             "w": 220,
             "h": 80
           },
           "position": 8
+        },
+        {
+          "element": "del-authorisation",
+          "bounds": {
+            "x": 1160,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "ac-console",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
         }
       ],
       "connections": [
@@ -438,8 +476,9 @@
         "e-s1",
         "e-s2",
         "e-s3",
-        "e-ac1",
-        "e-f1"
+        "e-s4",
+        "e-s5",
+        "e-ac1"
       ]
     }
   ]

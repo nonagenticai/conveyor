@@ -592,7 +592,9 @@ window.CONVEYOR_DELIVERY = (function () {
           ? chip(
               "declared",
               `${row.declared.adm_phase || "—"}${
-                row.declared.plateau ? ` · plateau ${row.declared.plateau}` : ""
+                row.declared.programme_stage
+                  ? ` · stage ${row.declared.programme_stage}`
+                  : ""
               }`,
             )
           : chip("declared", "—");
@@ -938,6 +940,8 @@ window.CONVEYOR_DELIVERY = (function () {
         sub: project.key,
         status: project.status || "draft",
         programmeId: project.programme_id || null,
+        // #1778: the membership the snapshot carries; a row that names none stays unassigned.
+        portfolioId: project.portfolio_id || null,
         tranche:
           project.meta && project.meta.tranche != null ? Number(project.meta.tranche) : null,
         type: project.project_type_code || (project.meta || {}).track || null,
@@ -991,6 +995,8 @@ window.CONVEYOR_DELIVERY = (function () {
       sub: `${members.length} project${members.length === 1 ? "" : "s"}`,
       status: programme.status || "active",
       kind: "programme",
+      // #1778: the programme row's portfolio, projected since the snapshot carries it.
+      portfolioId: programme.portfolio_id || null,
       state: completed ? "completed" : "in_progress",
       start,
       end,
@@ -1060,15 +1066,61 @@ window.CONVEYOR_DELIVERY = (function () {
         .sort((a, b) => (b.end ?? b.start) - (a.end ?? a.start)),
     ];
     const portfolio = (progress || {}).portfolio || null;
-    if (!completed.length) return { programmes, standalone, portfolio };
-    const marker = {
-      group: true,
-      section: "history",
-      id: "history-completed",
-      label: "Completed · history",
-      sub: `${completed.length} finished row${completed.length === 1 ? "" : "s"} · observed span`,
+    const history = completed.length
+      ? [
+          {
+            group: true,
+            section: "history",
+            id: "history-completed",
+            label: "Completed · history",
+            sub: `${completed.length} finished row${completed.length === 1 ? "" : "s"} · observed span`,
+          },
+          ...completed,
+        ]
+      : [];
+    // #1778: group the in-flight rows under the portfolio the snapshot names them in. A row that
+    // carries no portfolio stays unassigned rather than being invented into one; a snapshot
+    // published before the projection (no row names a portfolio at all) keeps the flat shape, so
+    // an older pack renders exactly as it did until the next publish carries the field.
+    const grouped = portfolioGroups([...programmes, ...standalone]);
+    return {
+      programmes,
+      standalone: [...standalone, ...history],
+      portfolio,
+      grouped: grouped ? [...grouped, ...history] : null,
     };
-    return { programmes, standalone: [...standalone, marker, ...completed], portfolio };
+  }
+
+  // #1778: the L1 rows grouped by the membership the snapshot carries — programme roll-ups
+  // (`kind: "programme"`) and standalone project rows side by side, an explicit unassigned group
+  // last for rows that name no portfolio.
+  function portfolioGroups(rows) {
+    if (!list(rows).some((row) => row.portfolioId)) return null;
+    const groups = new Map();
+    list(rows).forEach((row) => {
+      const key = row.portfolioId || "";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    });
+    const keys = [...groups.keys()].sort((a, b) =>
+      a === "" ? 1 : b === "" ? -1 : String(a).localeCompare(String(b)),
+    );
+    const out = [];
+    keys.forEach((key) => {
+      const members = groups.get(key);
+      const programmes = members.filter((row) => row.kind === "programme").length;
+      const solo = members.length - programmes;
+      out.push({
+        group: true,
+        id: key ? `portfolio-${key}` : "portfolio-unassigned",
+        label: key ? `Portfolio ${String(key).slice(0, 8)}` : "Unassigned",
+        sub: `${members.length} row${members.length === 1 ? "" : "s"} · ${programmes} programme${
+          programmes === 1 ? "" : "s"
+        } · ${solo} solo project${solo === 1 ? "" : "s"}`,
+      });
+      out.push(...members);
+    });
+    return out;
   }
 
   // L2: one programme's projects (completed included — a programme's history is its own)
@@ -1752,6 +1804,273 @@ window.CONVEYOR_DELIVERY = (function () {
     return `<div class="kanban-wrap">${note}${sections.join("")}</div>`;
   }
 
+  // L2's roll-up board (#1848): the programme's live member projects, grouped by MSP tranche
+  // and then by project, read over the same `work.boards` → `lists` → `cards` rows the L3 board
+  // reads. There is no board row above project level (#1777): the groups are a view, and every
+  // count is a member project's own cards. `work` is the loaded snapshot; a member a lazy read
+  // has not fetched yet (the caller's `loaded: false`) says `not loaded` rather than rendering
+  // a zero. A project with no board is named, never counted.
+  // A test row is not a programme project; the marker and the two pre-marker e2e keys are the
+  // store's own rule (`crates/store/src/snapshot.rs`), so the pack and the board agree.
+  const LEGACY_TEST_PROJECT_KEYS = new Set([
+    "AAA-UI-PROOF-285-2026-11-19T07-3-2",
+    "AAA-UI-PROOF-285-2026-11-19T07-4",
+  ]);
+  function isTestRow(row) {
+    const meta = (row && row.meta) || {};
+    if (meta.test_row === true) return true;
+    return LEGACY_TEST_PROJECT_KEYS.has(String((row && row.key) || ""));
+  }
+
+  // The shared card read (#1848, #1861): a loaded snapshot carries the board and card arrays.
+  // No work is the console's lazy read, not an empty board: the two states must never render as
+  // the same zero.
+  function boardContext(work) {
+    const loaded =
+      Boolean(work) &&
+      typeof work === "object" &&
+      Array.isArray(work.boards) &&
+      Array.isArray(work.cards);
+    const lanes = laneKind(work);
+    const boardsOf = new Map();
+    list((work || {}).boards).forEach((board) => {
+      if (!boardsOf.has(board.project_id)) boardsOf.set(board.project_id, []);
+      boardsOf.get(board.project_id).push(board);
+    });
+    return { loaded, lanes, boardsOf };
+  }
+
+  // One project's cards, exactly the board read: its boards' cards, with archived cards and
+  // the done/archive-lane cards counted apart from the open ones (never dropped).
+  function projectRead(boardsOf, work, lanes) {
+    return (project) => {
+      const boards = boardsOf.get(project.id) || [];
+      const boardIds = new Set(boards.map((board) => board.id));
+      const all = list((work || {}).cards).filter((card) => boardIds.has(card.board_id));
+      return {
+        boards,
+        open: all.filter((card) => !isDone(card, lanes)).sort(byPosition),
+        done: all.filter(
+          (card) => !card.archived_at && ["done", "archive"].includes(lanes.get(card.list_id)),
+        ).length,
+        archived: all.filter((card) => Boolean(card.archived_at)).length,
+      };
+    };
+  }
+
+  // A group's roll-up badge: the counted rows' open/done/archived totals. A row whose board the
+  // console has not fetched yet says `not loaded` rather than counting as a zero, and a group
+  // with no board at all is named, never counted.
+  function countBadge(rows, reads, loaded) {
+    const pending = rows.some((project) => project.loaded === false);
+    const counted = rows
+      .filter((project) => project.loaded !== false)
+      .map((project) => reads.get(project.id))
+      .filter((read) => read && read.boards.length);
+    const totals = counted.reduce(
+      (acc, read) => {
+        acc.open += read.open.length;
+        acc.done += read.done;
+        acc.archived += read.archived;
+        return acc;
+      },
+      { open: 0, done: 0, archived: 0 },
+    );
+    return !loaded || (pending && !counted.length)
+      ? `<span class="pb-note">not loaded</span>`
+      : counted.length
+        ? `<b class="pb-count">${totals.open} open · ${totals.done} done · ${totals.archived} archived</b>${
+            pending ? `<span class="pb-note">not loaded</span>` : ""
+          }`
+        : `<span class="pb-note">no boards in the snapshot</span>`;
+  }
+
+  function projectGroupHtml(project, read, loaded) {
+    const key = project.key || project.id || "";
+    const name = project.key
+      ? `${project.key}${project.name ? ` · ${project.name}` : ""}`
+      : project.name || project.id;
+    const head = `<a class="pb-project-link" href="${esc(
+      `#projects/${project.id}`,
+    )}">${esc(name || "—")}</a>`;
+    // The caller marks a member whose board the signed-in console has not fetched yet
+    // (`loaded: false`); that is unknown work, not an empty board.
+    if (!loaded || project.loaded === false) {
+      return `<div class="pb-project" data-project-key="${esc(
+        key,
+      )}"><header class="pb-project-head">${head}<span class="pb-note">not loaded</span></header></div>`;
+    }
+    if (!read.boards.length) {
+      return `<div class="pb-project" data-project-key="${esc(
+        key,
+      )}"><header class="pb-project-head">${head}<span class="pb-note">no board in the snapshot</span></header></div>`;
+    }
+    const tiles = read.open
+      .slice(0, TILE_CAP)
+      .map(
+        (card) =>
+          `<a class="pb-card" href="${esc(
+            `#projects/${project.id}/wp/${card.id}`,
+          )}">${esc(card.name || card.id)}</a>`,
+      );
+    const more = read.open.length - tiles.length;
+    const cards = tiles.length
+      ? `<div class="pb-cards">${tiles.join("")}${
+          more > 0 ? `<span class="pb-more muted">${more} more</span>` : ""
+        }</div>`
+      : "";
+    return `<div class="pb-project" data-project-key="${esc(
+      key,
+    )}"><header class="pb-project-head">${head}<span class="pb-count">${
+      read.open.length
+    } open · ${read.done} done · ${read.archived} archived</span></header>${cards}</div>`;
+  }
+
+  // The tranche sections a member set groups into: one section per recorded MSP tranche, the
+  // unrecorded tranche last, each project row read over the shared card read.
+  function trancheSections(members, reads, loaded, tranches) {
+    const groups = new Map();
+    members.forEach((project) => {
+      const raw = project.meta && typeof project.meta === "object" ? project.meta.tranche : null;
+      const number = raw == null ? null : Number(raw);
+      const key = Number.isFinite(number) ? String(number) : "—";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(project);
+    });
+    // The unrecorded tranche sorts last, exactly as the L2 tranche rows do.
+    const numbers = [...groups.keys()].sort((a, b) =>
+      a === "—" ? 1 : b === "—" ? -1 : Number(a) - Number(b),
+    );
+    return numbers.map((key) => {
+      const rows = groups.get(key).sort(byKey);
+      const tranche = key === "—" ? null : tranches.get(Number(key)) || null;
+      const label =
+        key === "—"
+          ? "Tranche not recorded"
+          : `Tranche ${key}${tranche && tranche.state ? ` · ${tranche.state}` : ""}`;
+      const count = countBadge(rows, reads, loaded);
+      return `<section class="pb-tranche" data-tranche="${esc(
+        key,
+      )}"><header class="pb-tranche-head"><span class="pb-label">${esc(
+        label,
+      )}</span>${count}</header>${rows
+        .map((project) => projectGroupHtml(project, reads.get(project.id), loaded))
+        .join("")}</section>`;
+    });
+  }
+
+  function programmeBoard(programme, projects, work, msp) {
+    const prog = programme || {};
+    const programmeId = prog.id != null ? prog.id : null;
+    const { loaded, lanes, boardsOf } = boardContext(work);
+    // In flight only (SPEC_V2 §5.1): closed and archived projects are history, and a marked
+    // test row is not a programme project.
+    const members = list(projects).filter(
+      (row) =>
+        row &&
+        programmeId != null &&
+        row.programme_id === programmeId &&
+        ["active", "paused"].includes(String(row.status || "").toLowerCase()) &&
+        !isTestRow(row),
+    );
+    // The tranche join is by number; `scoped` is the same programme rule `programmeArtefacts`
+    // uses, so another programme's tranche never labels this board's group.
+    const tranches = new Map(
+      scoped((msp || {}).tranches, programmeId).map((row) => [Number(row.number), row]),
+    );
+    const readProject = projectRead(boardsOf, work, lanes);
+    const reads = new Map(
+      members.map((project) => [project.id, loaded ? readProject(project) : null]),
+    );
+    const sections = trancheSections(members, reads, loaded, tranches);
+    const body = sections.length
+      ? sections.join("")
+      : `<div class="pb-empty muted">${esc("This programme has no live member project.")}</div>`;
+    return `<div id="programme-board" class="programme-board">${body}</div>`;
+  }
+
+  // L1's portfolio board (#1861): the in-flight programmes and the solo projects, grouped under
+  // the portfolio the snapshot names them in, each programme carrying its own tranche sections
+  // over the same card read. A closed or archived programme is history and not listed (#1778's
+  // in-flight rule); a solo project without a board in the snapshot is a bare fixture, not a row.
+  function portfolioBoard(programmeDoc, projects, work, msp) {
+    const doc = programmeDoc || {};
+    const { loaded, lanes, boardsOf } = boardContext(work);
+    const readProject = projectRead(boardsOf, work, lanes);
+    const live = list(projects).filter(
+      (row) =>
+        row &&
+        ["active", "paused"].includes(String(row.status || "").toLowerCase()) &&
+        !isTestRow(row),
+    );
+    const programmes = list(doc.programme).filter(
+      (row) => row.status !== "closed" && row.status !== "archived",
+    );
+    const membersOf = (programmeId) =>
+      live.filter((row) => programmeId != null && row.programme_id === programmeId);
+    const solo = live.filter(
+      (row) => row.programme_id == null && (boardsOf.get(row.id) || []).length > 0,
+    );
+    const reads = new Map();
+    [...programmes.flatMap((p) => membersOf(p.id)), ...solo].forEach((row) => {
+      if (!reads.has(row.id)) reads.set(row.id, loaded ? readProject(row) : null);
+    });
+    // Portfolio membership is the snapshot's own field (#1778): a row that names none is
+    // unassigned, never invented into a portfolio, and the unassigned group sorts last.
+    const groups = new Map();
+    const groupOf = (key) => {
+      if (!groups.has(key)) groups.set(key, { programmes: [], solo: [] });
+      return groups.get(key);
+    };
+    programmes.forEach((p) => groupOf(p.portfolio_id || "").programmes.push(p));
+    solo.forEach((row) => groupOf(row.portfolio_id || "").solo.push(row));
+    const keys = [...groups.keys()].sort((a, b) =>
+      a === "" ? 1 : b === "" ? -1 : String(a).localeCompare(String(b)),
+    );
+    const sections = keys.map((key) => {
+      const group = groups.get(key);
+      const label = key ? `Portfolio ${String(key).slice(0, 8)}` : "Unassigned";
+      const programmeSections = group.programmes.sort(byKey).map((p) => {
+        const members = membersOf(p.id);
+        const tranches = new Map(
+          scoped((msp || {}).tranches, p.id).map((row) => [Number(row.number), row]),
+        );
+        const tranchesHtml = members.length
+          ? trancheSections(members, reads, loaded, tranches).join("")
+          : `<div class="pb-empty muted">${esc(
+              "This programme has no live member project.",
+            )}</div>`;
+        return `<section class="pb-programme" data-programme="${esc(
+          p.id,
+        )}"><header class="pb-programme-head"><a class="pb-project-link" href="${esc(
+          `#portfolio/${p.id}`,
+        )}">${esc(p.name || p.id)}</a>${countBadge(
+          members,
+          reads,
+          loaded,
+        )}</header>${tranchesHtml}</section>`;
+      });
+      const soloRows = group.solo.sort(byKey);
+      const soloBadge = soloRows.length
+        ? countBadge(soloRows, reads, loaded)
+        : `<span class="pb-note">no in-flight solo project</span>`;
+      const soloSection = `<section class="pb-solo"><header class="pb-solo-head"><span class="pb-label">Solo projects</span>${soloBadge}</header>${soloRows
+        .map((row) => projectGroupHtml(row, reads.get(row.id), loaded))
+        .join("")}</section>`;
+      return `<section class="pb-portfolio" data-portfolio="${esc(
+        key || "unassigned",
+      )}"><header class="pb-portfolio-head"><span class="pb-label">${esc(
+        label,
+      )}</span></header>${programmeSections.join("")}${soloSection}</section>`;
+    });
+    const body = sections.length
+      ? sections.join("")
+      : `<div class="pb-empty muted">${esc(
+          "No in-flight programme or solo project in the snapshot.",
+        )}</div>`;
+    return `<div id="portfolio-board" class="portfolio-board">${body}</div>`;
+  }
+
   function runRows(work, card) {
     const runs = list((work || {}).runs)
       .filter((run) => run.card_id === card.id)
@@ -2289,12 +2608,17 @@ window.CONVEYOR_DELIVERY = (function () {
           row.project.key,
         )}</b> ${row.evidenced}/${row.total} evidenced · ${row.absent} absent</a>`,
     );
-    // #1214 P2: the remainder is a destination, never a dead count. The standards destination
-    // has no project filter, so the most specific existing destination is the full record: every
-    // remaining project's artefacts are rows there, each titled by its subject.
+    // #1522: the remainder is a project-filtered destination, never a dead count. The standards
+    // destination accepts the remaining projects' keys as its fifth route segment (#1522), so the
+    // chip's "+N projects" and the rows it opens are the same set.
     if (rows.length > 12) {
+      const remaining = rows.slice(12);
+      const keys = remaining.map((row) => row.project.key).filter(Boolean);
+      const href = keys.length
+        ? `#standards/${["all", "all", "all", "all", encodeURIComponent(keys.join(","))].join("/")}`
+        : "#standards";
       shown.push(
-        `<a class="rail-chip" href="#standards">+${rows.length - 12} projects · full artefact record</a>`,
+        `<a class="rail-chip" href="${href}">+${rows.length - 12} projects · filtered artefact record</a>`,
       );
     }
     return `<div class="delivery-rail std-rail"><span class="rail-label">Project artefact record</span><div class="rail-chips">${shown.join(
@@ -2591,6 +2915,8 @@ window.CONVEYOR_DELIVERY = (function () {
     ganttTable,
     boardModel,
     kanban,
+    programmeBoard,
+    portfolioBoard,
     packageModel,
     packageBoard,
     unitDetail,

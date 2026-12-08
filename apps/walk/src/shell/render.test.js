@@ -33,6 +33,9 @@ function node(tag = "div") {
       return kid;
     },
     setAttribute() {},
+    querySelector() {
+      return null;
+    },
     querySelectorAll() {
       return [];
     },
@@ -104,4 +107,42 @@ test("a found-less route still writes 'Not found'", async () => {
   await s.renderRoute(null, "/nowhere");
   assert.equal(roots.screen.children.length, 1);
   assert.equal(roots.screen.children[0].className, "not-found");
+});
+
+test("a render with no sheet open still moves focus into the screen", async () => {
+  const s = shell();
+  const view = { element: node("section"), title: "Entrance" };
+  let focused = false;
+  view.element.focus = () => {
+    focused = true;
+  };
+  await s.renderRoute(
+    { row: { load: () => Promise.resolve({ render: () => view }) }, params: {} },
+    "/",
+  );
+  assert.equal(focused, true, "an unobstructed render focuses the destination");
+});
+
+test("a render that resolves after a sheet opens does not steal the sheet's focus", async () => {
+  const s = shell();
+  const slow = deferred();
+  const view = { element: node("section"), title: "Entrance" };
+  let focused = false;
+  view.element.focus = () => {
+    focused = true;
+  };
+  roots["sheet-host"].children.length = 0;
+  try {
+    const nav = s.renderRoute(
+      { row: { load: () => Promise.resolve({ render: () => slow.promise }) }, params: {} },
+      "/",
+    );
+    s.openSheet({ title: "Palette", body: node("div") });
+    slow.settle(view);
+    await nav;
+    assert.equal(roots.screen.contains(view.element), true);
+    assert.equal(focused, false, "the modal sheet keeps focus; the late render must not move it");
+  } finally {
+    roots["sheet-host"].children.length = 0;
+  }
 });

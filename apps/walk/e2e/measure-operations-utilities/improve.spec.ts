@@ -118,6 +118,14 @@ test("the coach queue and the lessons render their rows", async ({ page }) => {
   await expect(page.getByTestId("improve-queue")).toContainText("conveyor_defect");
   await expect(page.getByTestId("improve-queue")).toContainText("retry");
   await expect(page.getByTestId("improve-lessons")).toContainText("pull before assigning");
+  // #1457 P1: the coach and lesson writes are per-row named controls, pre-bound to the record.
+  for (const label of ["Triage", "Remedy", "Escalate"]) {
+    await expect(page.getByTestId("improve-queue").getByRole("button", { name: label })).toBeVisible();
+  }
+  for (const label of ["Review", "Promote"]) {
+    await expect(page.getByTestId("improve-lessons").getByRole("button", { name: label })).toBeVisible();
+  }
+  await expect(page.getByRole("button", { name: "Record an interruption" })).toBeVisible();
 });
 
 test("without coach.list and lessons.list the hints name the reads", async ({ page }) => {

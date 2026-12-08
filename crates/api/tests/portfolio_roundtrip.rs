@@ -317,8 +317,10 @@ fn s08_owns_no_principles_or_decisions_action() {
     // actions under the same prefix, so this count was eight; #305's profile_delete adds the
     // ninth. #462's programmes.refresh extends the programmes family to five (the S08 four plus
     // the seed refresh) — a documented addition, not a resurrection. #511 adds the MSP trio's
-    // take/approve/list, extending the programmes family to eight.
-    assert_eq!(owners["programmes"], 8);
+    // take/approve/list, extending the programmes family to eight. #1592's MSP lane adds the six
+    // stream memberships (stream_create/list/retire, project_assign/unassign, stream_matrix),
+    // extending the programmes family to fourteen.
+    assert_eq!(owners["programmes"], 14);
     assert_eq!(owners["stakeholders"], 9);
     // The S08 registers aggregate migration 0011 removed stays dead. `registers.*` now names
     // T1's one six-kind plan-spine register (create/get/list/update) plus #305's delete — a

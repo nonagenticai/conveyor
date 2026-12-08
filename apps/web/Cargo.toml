@@ -34,6 +34,8 @@ js-sys = { workspace = true }
 web-sys = { workspace = true, features = [
     "AbortController",
     "AbortSignal",
+    "Blob",
+    "BlobPropertyBag",
     "Clipboard",
     "console",
     "Crypto",
@@ -58,6 +60,7 @@ web-sys = { workspace = true, features = [
     "HtmlTextAreaElement",
     "KeyboardEvent",
     "Location",
+    "MediaQueryList",
     "MessageEvent",
     "MouseEvent",
     "Navigator",

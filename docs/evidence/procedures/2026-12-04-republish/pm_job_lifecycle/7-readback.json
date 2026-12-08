@@ -1,0 +1,68 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Charter the project` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Decompose the scope into WBS deliverables with WSJF inputs` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Take the scope baseline` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Baseline change requested?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Record the change request and its approval` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Name an owner for every deliverable` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Change approved?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Route the gate to an approver other than the requester` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Roll back to the approved baseline and re-plan` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Gate approved?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Publish the closure outputs and close on the record` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Refuse the gate and record the reason` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `end-closed` (Project closed) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow-5` is named `change requested`; flow names are not modelled",
+   "sequence flow `flow-to-staffing` is named `baseline frozen`; flow names are not modelled",
+   "the <endEvent> `end-refused` (Gate refused) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow-11` is named `change approved`; flow names are not modelled",
+   "sequence flow `flow-12` is named `roll back the baseline`; flow names are not modelled",
+   "sequence flow `flow-14` is named `gate approved`; flow names are not modelled",
+   "sequence flow `flow-15` is named `gate refused`; flow names are not modelled"
+  ]
+ },
+ "description": "Converted from source 01a2429c-0cbf-7425-9726-017708c02846 by bpmn@1.",
+ "id": "01a2429c-0d6e-778d-a54c-ebb708a522d2",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "pm_job_lifecycle",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a2429c-0cbf-7425-9726-017708c02846",
+ "status": "published",
+ "title": "T3 — PM job lifecycle",
+ "version": 2
+}

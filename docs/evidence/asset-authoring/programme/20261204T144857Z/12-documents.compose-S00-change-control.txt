@@ -1,0 +1,56 @@
+# documents.compose — S00-change-control
+
+at: 2026-12-04T14:49:07.900327+00:00
+
+## input
+
+```json
+{
+ "body": "# Change Control \u2014 S00\n## Change requests\n\n`U5-CHG-S00` 'Retrospective MSP/TOGAF/SAFe rework of S00 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild S00's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`U5-CHG-S00` cites baseline `01a1ff39-8d6e-7270-b2ba-9d235eb28b83` and is accepted\n",
+ "category": "change-control",
+ "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+ "publishable": true,
+ "title": "Change Control \u2014 S00 (Usage inventory \u2192 parity/parity.yaml) (retrospective, issue #1468)",
+ "unit": "S00"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Change Control \u2014 S00\n## Change requests\n\n`U5-CHG-S00` 'Retrospective MSP/TOGAF/SAFe rework of S00 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild S00's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`U5-CHG-S00` cites baseline `01a1ff39-8d6e-7270-b2ba-9d235eb28b83` and is accepted\n",
+ "card_id": null,
+ "category": "change-control",
+ "content_hash": "84e9ad06eec6e390b562f5fee1adc83a7b4d422f6ae3a1c921f76f61729d2b49",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:07.878549Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-ca2b-7550-b994-8b5bd8383484",
+ "kind": "document",
+ "meta": {
+  "category": "change-control",
+  "content_type": "text/markdown",
+  "sha256": "84e9ad06eec6e390b562f5fee1adc83a7b4d422f6ae3a1c921f76f61729d2b49",
+  "size_bytes": 420,
+  "unit": "S00"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:07.878549Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 420,
+ "status": "active",
+ "title": "Change Control \u2014 S00 (Usage inventory \u2192 parity/parity.yaml) (retrospective, issue #1468)",
+ "unit": "S00",
+ "updated_at": "2026-12-04T14:49:07.878549Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

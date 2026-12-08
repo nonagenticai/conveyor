@@ -1,0 +1,79 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Define the eval: the flow, its subject and its intent` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Build the input set as eval cases` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Draw the train/test split, fixed once` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Request the inputs sign-off` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Inputs signed off?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Revise the inputs and re-draw the split` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Choose the metrics and the grader` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Request the grading sign-off` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Grading signed off?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Revise the metrics and the grader` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Run the pilot` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Does the pilot yield complete result rows?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `Record the pilot failure and its class` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 14 `Run the baseline` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 15 `Roll back the eval design?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 16 `Read the report: mean, interval and per-tag breakdown` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `eval_ready` (The eval is defined, signed off and reported) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow_06` is named `not signed off`; flow names are not modelled",
+   "sequence flow `flow_08` is named `signed off`; flow names are not modelled",
+   "sequence flow `flow_11` is named `not signed off`; flow names are not modelled",
+   "sequence flow `flow_13` is named `signed off`; flow names are not modelled",
+   "sequence flow `flow_15` is named `incomplete`; flow names are not modelled",
+   "sequence flow `flow_17` is named `complete`; flow names are not modelled"
+  ]
+ },
+ "description": "Converted from source 01a2429b-84d2-75e4-96bf-8cee463c2b51 by bpmn@1.",
+ "id": "01a2429b-865c-7373-940c-69bdcf14f17d",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "eval_authoring_lifecycle",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a2429b-84d2-75e4-96bf-8cee463c2b51",
+ "status": "published",
+ "title": "S19 — Eval authoring lifecycle",
+ "version": 2
+}

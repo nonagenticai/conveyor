@@ -3,11 +3,12 @@
 # artefact. The checker derives it from the materialised pack at check time, so no merge group,
 # no push and no branch can carry a stale hash row into the queue.
 #
-# This test proves the four acceptance scenarios without a 104 MB pack copy:
+# This test proves the acceptance scenarios without a 104 MB pack copy:
 #   P1.1  a fresh checkout with no ledger builds the ledger and passes
 #   P1.2  a tree that tracks the path is refused by the guard (seeded-index self-test, both ways)
 #   P1.3  a stale written ledger at the default path cannot affect the bare check
 #   P2.1  two `--build --ledger` outputs of the same pack are byte-identical
+#   P2.2  a zero-open ledger's self-test still exercises a ledger control (CA.2)
 #
 # Run: bash scripts/ci/tests/gap_ledger_group_test.sh
 set -euo pipefail
@@ -91,6 +92,25 @@ if python3 -I scripts/check-v2-gap-ledger.py --build --ledger "$tmp/first.json" 
 else
   bad "P2.1 a --build run failed"
   cat "$tmp/first.log" "$tmp/second.log" 2>/dev/null || true
+fi
+
+# P2.2 (CA.2): a healthy zero-open ledger's self-test must still exercise a ledger control. The
+# control is the one the built ledger's row set selects: the fabricated open finding when the
+# ledger carries no open row, the missing-open-finding removal otherwise.
+set +e
+out=$(python3 -I scripts/check-v2-gap-ledger.py --self-test 2>&1)
+rc=$?
+set -e
+open_ids=$(printf '%s\n' "$out" | sed -nE 's/.*open ledger ids ([0-9]+).*/\1/p' | head -1)
+control="missing open finding"
+[ "${open_ids:-1}" = "0" ] && control="fabricated open finding on a zero-open ledger"
+if [ "$rc" = 0 ] \
+  && printf '%s\n' "$out" | grep -qE 'self-test: [1-9][0-9]* negative controls' \
+  && printf '%s\n' "$out" | grep -qF "refused: $control"; then
+  ok "P2.2 (CA.2) the self-test exercised its ledger control at open ledger ids ${open_ids:-unknown}"
+else
+  bad "P2.2 (CA.2) the self-test exercised no ledger control (exit $rc, control '$control')"
+  printf '%s\n' "$out" | tail -8
 fi
 
 echo "gap_ledger_group_test: passed=$pass failed=$fail"

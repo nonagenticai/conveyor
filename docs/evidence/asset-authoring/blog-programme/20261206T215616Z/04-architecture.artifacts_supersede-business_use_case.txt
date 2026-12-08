@@ -1,0 +1,3 @@
+# Supersede BLOG-PROGRAMME — Business use case
+
+Action `architecture.artifacts_supersede` at If-Match 2.

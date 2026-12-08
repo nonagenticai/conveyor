@@ -166,12 +166,18 @@ pub async fn create_chat_completion(
         &request,
         state.config().route_hint_small_max_tokens,
     );
+    // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
+    // an observation row, never change or delay this request.
+    crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
     let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     // Policy routing is resolved AFTER the tenant is final and BEFORE anything can spend.
     let decision =
         match tenant_policy(&state, &identity, &effective, &request, x_provider, hint).await {
             Ok(decision) => decision,
-            Err(refusal) => return refusal.into_response(),
+            Err(refusal) => {
+                crate::metrics::record_unrouted("policy");
+                return refusal.into_response();
+            }
         };
     let hops = decision.as_ref().map(|decision| decision.hops.as_slice());
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
@@ -183,6 +189,7 @@ pub async fn create_chat_completion(
         .reserve(tenant, estimate_tokens(&request))
         .await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
+        crate::metrics::record_unrouted("budget");
         return budget_refusal(&gate).into_response();
     }
     let outcome = state
@@ -551,6 +558,11 @@ async fn record(
         }
     }
 
+    // A refusal taken before dispatch has no attempt and therefore no cost event (the contract is
+    // one event per ATTEMPT); it would otherwise be invisible, so it is counted by reason.
+    if outcome.attempts.is_empty() {
+        crate::metrics::record_unrouted("route");
+    }
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
     for (index, attempt) in outcome.attempts.iter().enumerate() {
         crate::metrics::record_attempt(
@@ -777,6 +789,9 @@ async fn stream_completion(
         &request,
         state.config().route_hint_small_max_tokens,
     );
+    // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
+    // an observation row, never change or delay this request.
+    crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
     let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     let decision = match tenant_policy(
         &state,
@@ -789,7 +804,10 @@ async fn stream_completion(
     .await
     {
         Ok(decision) => decision,
-        Err(refusal) => return refusal.into_response(),
+        Err(refusal) => {
+            crate::metrics::record_unrouted("policy");
+            return refusal.into_response();
+        }
     };
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
     let gate = state
@@ -798,6 +816,7 @@ async fn stream_completion(
         .reserve(tenant, estimate_tokens(&request))
         .await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
+        crate::metrics::record_unrouted("budget");
         return budget_refusal(&gate).into_response();
     }
     // Owned so the response body can keep waiting after the head has been sent.
@@ -1343,6 +1362,11 @@ async fn record_unopened_stream(
         latency,
     );
     write_ledger(state, &row).await;
+    // Same rule as the buffered path: zero attempts = nothing owed and nothing billed, so the
+    // unrouted counter is the only record of this refusal.
+    if attempts.is_empty() {
+        crate::metrics::record_unrouted("route");
+    }
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
     for (index, attempt) in attempts.iter().enumerate() {
         crate::metrics::record_attempt(

@@ -1,0 +1,56 @@
+# documents.compose — T11-delivery-contract
+
+at: 2026-12-04T14:49:45.270571+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 T11\n## Commitments\n\nThe live delivery contract(s): `01a23ac4-ddac-7870-ab0b-5a06df506635` ('Delivery contract \u2014 T11 Metrics, metering and maturity (retrospective, 2026-11-21)', approved 2026-12-03T07:18:43.267725+00:00). They commit T11 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a23ac4-ee92-780e-b789-af636fcb214b` outcome None level 'compliant'; `01a1ff90-4e19-7bcf-acbf-3f29d980572e` outcome None level 'compliant'.\n\n## Approval\n\n`01a23ac4-ddac-7870-ab0b-5a06df506635` approved at 2026-12-03T07:18:43.267725+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 T11\n## Commitments\n\nThe live delivery contract(s): `01a23ac4-ddac-7870-ab0b-5a06df506635` ('Delivery contract \u2014 T11 Metrics, metering and maturity (retrospective, 2026-11-21)', approved 2026-12-03T07:18:43.267725+00:00). They commit T11 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a23ac4-ee92-780e-b789-af636fcb214b` outcome None level 'compliant'; `01a1ff90-4e19-7bcf-acbf-3f29d980572e` outcome None level 'compliant'.\n\n## Approval\n\n`01a23ac4-ddac-7870-ab0b-5a06df506635` approved at 2026-12-03T07:18:43.267725+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "97d4401838fc6b253023d29fa139dfe8c40aa2fb050a2334d4acf9803c4d116c",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:45.242557Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-5c1e-7311-9317-58df36843ad2",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "97d4401838fc6b253023d29fa139dfe8c40aa2fb050a2334d4acf9803c4d116c",
+  "size_bytes": 663,
+  "unit": "T11"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:45.242557Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 663,
+ "status": "active",
+ "title": "Delivery Contract \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11",
+ "updated_at": "2026-12-04T14:49:45.242557Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

@@ -15,7 +15,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::approvals::{Destructive, EvidenceRef, run_destructive_with_evidence};
-use crate::components::{Empty, Planned, StatusPill};
+use crate::components::{Empty, StatusPill};
 use crate::screens::v2_data::{int, rows, text};
 use crate::state::AppCtx;
 
@@ -191,6 +191,14 @@ fn error_text(error: &ApiError) -> String {
     error.to_string()
 }
 
+/// A numeric field as text: the integer or float the action returned, or `—` when absent.
+fn number(row: &Value, key: &str) -> String {
+    match row.get(key) {
+        Some(Value::Number(value)) => value.to_string(),
+        _ => "—".to_owned(),
+    }
+}
+
 /// Invoke one write, surface its outcome and refetch what the panel shows.
 fn run_write(
     ctx: AppCtx,
@@ -238,6 +246,9 @@ pub fn Operations() -> impl IntoView {
     let cluster = RwSignal::new(Option::<Result<(String, Vec<Value>), String>>::None);
     let host_status = RwSignal::new(Option::<Value>::None);
     let host_logs = RwSignal::new(Option::<String>::None);
+    let host_metrics = RwSignal::new(Option::<Result<Value, String>>::None);
+    let dependencies = RwSignal::new(Option::<Result<Value, String>>::None);
+    let stack = RwSignal::new(Option::<Result<Value, String>>::None);
     let andon = RwSignal::new(Option::<Value>::None);
     let incident_queue =
         RwSignal::new(Option::<Result<(Vec<Value>, Option<String>), String>>::None);
@@ -247,15 +258,6 @@ pub fn Operations() -> impl IntoView {
     view! {
         <section class="screen" aria-labelledby="operations-title">
             {move || {
-                if !ctx.has_action("ops.incident") {
-                    return view! {
-                        <Planned
-                            title="Operations is planned".to_owned()
-                            detail="ops.incident is not in this role's manifest; the screen appears when it lands.".to_owned()
-                        />
-                    }
-                    .into_any();
-                }
                 view! {
                     <header class="screen-head">
                         <div>
@@ -283,7 +285,17 @@ pub fn Operations() -> impl IntoView {
                     </div>
                     {move || match tab.get() {
                         Tab::Incidents => incidents_panel(form, ctx, notice, incident_queue, runbooks),
-                        Tab::Cluster => cluster_panel(form, ctx, notice, cluster, host_status, host_logs),
+                        Tab::Cluster => cluster_panel(
+                            form,
+                            ctx,
+                            notice,
+                            cluster,
+                            host_status,
+                            host_logs,
+                            host_metrics,
+                            dependencies,
+                            stack,
+                        ),
                         Tab::Flags => flags_panel(form, ctx, notice),
                         Tab::Andon => andon_panel(form, ctx, notice, andon),
                     }}
@@ -605,9 +617,16 @@ fn incidents_panel(
                 <label class="field"><span>"Title"</span>
                     <input class="inp" prop:value=move || form.title.get()
                         on:input=move |event| form.title.set(input_value(&event))/></label>
-                <div class="filterbar">
-                    <button class="btn primary" on:click=open>"Open the incident"</button>
-                </div>
+                {(ctx.has_action("ops.incident")).then(|| view! {
+                    <div class="filterbar">
+                        <button class="btn primary" on:click=open>"Open the incident"</button>
+                    </div>
+                })}
+                {(!ctx.has_action("ops.incident")).then(|| view! {
+                    <p class="muted" role="note" data-testid="permission-absent">
+                        "ops.incident is not in this role's manifest, so the incident cannot be opened from here."
+                    </p>
+                })}
                 <p class="muted">
                     "These are T7's five writes: they take the ids they operate on. The tenant queue and the published runbook set are the two panels above; on-call has no read in the model yet."
                 </p>
@@ -638,6 +657,52 @@ fn incidents_panel(
     .into_any()
 }
 
+/// The dependency half of `ops.dependency_health` and `ops.stack`: the platform tier's rows,
+/// or the tenant tier's summary line. Shared so the two reads cannot render two shapes.
+fn dependency_view(value: &Value) -> AnyView {
+    let dependencies = value
+        .get("dependencies")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let summary = value.get("summary").cloned();
+    view! {
+        <dl class="kv">
+            <dt>"Tier"</dt><dd>{text(value, "tier")}</dd>
+            <dt>"Checked"</dt><dd class="mono">{text(value, "checked_at")}</dd>
+        </dl>
+        {(!dependencies.is_empty()).then(|| view! {
+            <div class="tablewrap">
+                <table class="table">
+                    <thead><tr><th>"Key"</th><th>"Kind"</th><th>"Status"</th><th>"Checked"</th><th>"Reason"</th></tr></thead>
+                    <tbody>
+                        {dependencies.into_iter().map(|row| view! {
+                            <tr>
+                                <td class="mono">{text(&row, "key")}</td>
+                                <td>{text(&row, "kind")}</td>
+                                <td><StatusPill status=text(&row, "status")/></td>
+                                <td class="mono">{text(&row, "checked_at")}</td>
+                                <td class="muted">{text(&row, "reason")}</td>
+                            </tr>
+                        }).collect_view()}
+                    </tbody>
+                </table>
+            </div>
+        })}
+        {summary.map(|summary| view! {
+            <p class="muted">
+                {format!(
+                    "{} up, {} down of {}",
+                    int(&summary, "up"),
+                    int(&summary, "down"),
+                    int(&summary, "total")
+                )}
+            </p>
+        })}
+    }
+    .into_any()
+}
+
 fn cluster_panel(
     form: Form,
     ctx: AppCtx,
@@ -645,6 +710,9 @@ fn cluster_panel(
     cluster: RwSignal<Option<Result<(String, Vec<Value>), String>>>,
     host_status: RwSignal<Option<Value>>,
     host_logs: RwSignal<Option<String>>,
+    host_metrics: RwSignal<Option<Result<Value, String>>>,
+    dependencies: RwSignal<Option<Result<Value, String>>>,
+    stack: RwSignal<Option<Result<Value, String>>>,
 ) -> AnyView {
     let read_pods = move |_event: web_sys::MouseEvent| {
         let namespace = form.namespace.get().trim().to_owned();
@@ -728,6 +796,56 @@ fn cluster_panel(
             }
         });
     };
+    let read_metrics = move |_event: web_sys::MouseEvent| {
+        let host = form.host.get().trim().to_owned();
+        host_metrics.set(None);
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke(
+                    "ops.host_metrics",
+                    json!({ "host": host }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => host_metrics.set(Some(Ok(invocation.output))),
+                Err(error) => host_metrics.set(Some(Err(format!(
+                    "ops.host_metrics refused: {}",
+                    error_text(&error)
+                )))),
+            }
+        });
+    };
+    let read_dependencies = move |_event: web_sys::MouseEvent| {
+        dependencies.set(None);
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke("ops.dependency_health", json!({}), InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => dependencies.set(Some(Ok(invocation.output))),
+                Err(error) => dependencies.set(Some(Err(format!(
+                    "ops.dependency_health refused: {}",
+                    error_text(&error)
+                )))),
+            }
+        });
+    };
+    let read_stack = move |_event: web_sys::MouseEvent| {
+        stack.set(None);
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke("ops.stack", json!({}), InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => stack.set(Some(Ok(invocation.output))),
+                Err(error) => stack.set(Some(Err(format!(
+                    "ops.stack refused: {}",
+                    error_text(&error)
+                )))),
+            }
+        });
+    };
 
     view! {
         <div class="grid-2" style="margin-top:12px">
@@ -800,6 +918,126 @@ fn cluster_panel(
                 {move || host_logs.get().map(|log| view! {
                     <pre class="log" data-testid="host-logs">{log}</pre>
                 })}
+            </section>
+        </div>
+        <div class="grid-2" style="margin-top:12px">
+            <section class="panel">
+                <div class="ph"><span>"Host metrics"</span><span class="muted">"ops.host_metrics · cpu, memory and disk"</span></div>
+                {if !ctx.has_action("ops.host_metrics") {
+                    Some(view! {
+                        <p class="field-hint" data-testid="host-metrics-gate">
+                            "ops.host_metrics is not in this role's manifest; the metrics appear when a role holding ops:read is assumed."
+                        </p>
+                    })
+                } else { None }}
+                <div class="filterbar">
+                    <button class="btn small" on:click=read_metrics>"Read the metrics"</button>
+                </div>
+                {move || match host_metrics.get() {
+                    None => view! { <p class="muted">"No host metrics read yet in this session."</p> }.into_any(),
+                    Some(Err(error)) => view! {
+                        <div class="panel problem" role="alert"><p>{error}</p></div>
+                    }.into_any(),
+                    Some(Ok(value)) => {
+                        let cpu = value.get("cpu").cloned().unwrap_or(Value::Null);
+                        let memory = value.get("memory").cloned().unwrap_or(Value::Null);
+                        let disk = value.get("disk").cloned().unwrap_or(Value::Null);
+                        let load = format!(
+                            "{} / {} / {}",
+                            number(&cpu, "load_1"),
+                            number(&cpu, "load_5"),
+                            number(&cpu, "load_15")
+                        );
+                        let memory_used = number(&memory, "used_bytes");
+                        let memory_total = number(&memory, "total_bytes");
+                        let disk_available = number(&disk, "available_bytes");
+                        let disk_total = number(&disk, "total_bytes");
+                        view! {
+                            <dl class="kv" data-testid="operations-host-metrics">
+                                <dt>"Host"</dt><dd class="mono">{text(&value, "host")}</dd>
+                                <dt>"Mechanism"</dt><dd>{text(&value, "mechanism")}</dd>
+                                <dt>"CPU load (1 / 5 / 15)"</dt><dd class="mono">{load}</dd>
+                                <dt>"Cores"</dt><dd>{int(&cpu, "cores").to_string()}</dd>
+                                <dt>"Memory used / total (bytes)"</dt><dd class="mono">{format!("{memory_used} / {memory_total}")}</dd>
+                                <dt>"Disk mount"</dt><dd class="mono">{text(&disk, "mount")}</dd>
+                                <dt>"Disk available / total (bytes)"</dt><dd class="mono">{format!("{disk_available} / {disk_total}")}</dd>
+                                <dt>"Captured"</dt><dd class="mono">{number(&value, "captured_at_unix_ms")}</dd>
+                            </dl>
+                        }.into_any()
+                    }
+                }}
+            </section>
+            <section class="panel">
+                <div class="ph"><span>"Dependency health"</span><span class="muted">"ops.dependency_health · the declared tiers"</span></div>
+                {if !ctx.has_action("ops.dependency_health") {
+                    Some(view! {
+                        <p class="field-hint" data-testid="dependency-health-gate">
+                            "ops.dependency_health is not in this role's manifest; the read appears when a role holding ops:read is assumed."
+                        </p>
+                    })
+                } else { None }}
+                <div class="filterbar">
+                    <button class="btn small" on:click=read_dependencies>"Read the dependencies"</button>
+                </div>
+                {move || match dependencies.get() {
+                    None => view! { <p class="muted">"No dependency read yet in this session."</p> }.into_any(),
+                    Some(Err(error)) => view! {
+                        <div class="panel problem" role="alert"><p>{error}</p></div>
+                    }.into_any(),
+                    Some(Ok(value)) => view! {
+                        <div data-testid="operations-dependencies">{dependency_view(&value)}</div>
+                    }.into_any(),
+                }}
+            </section>
+            <section class="panel">
+                <div class="ph"><span>"Whole stack"</span><span class="muted">"ops.stack · app, pods and their dependencies"</span></div>
+                {if !ctx.has_action("ops.stack") {
+                    Some(view! {
+                        <p class="field-hint" data-testid="stack-gate">
+                            "ops.stack is not in this role's manifest; the read appears when a role holding ops:read is assumed."
+                        </p>
+                    })
+                } else { None }}
+                <div class="filterbar">
+                    <button class="btn small" on:click=read_stack>"Read the whole stack"</button>
+                </div>
+                {move || match stack.get() {
+                    None => view! { <p class="muted">"No stack read yet in this session."</p> }.into_any(),
+                    Some(Err(error)) => view! {
+                        <div class="panel problem" role="alert"><p>{error}</p></div>
+                    }.into_any(),
+                    Some(Ok(value)) => {
+                        let app = value.get("app").cloned().unwrap_or(Value::Null);
+                        let pods = value.get("pods").cloned().unwrap_or(Value::Null);
+                        let pod_state = text(&pods, "state");
+                        let pods_label = match pods.get("count").and_then(Value::as_i64) {
+                            Some(count) => format!("{pod_state} ({count})"),
+                            None => pod_state.clone(),
+                        };
+                        let slots = value
+                            .get("dependencies")
+                            .filter(|read| read.is_object())
+                            .cloned();
+                        view! {
+                            <div data-testid="operations-stack">
+                                <dl class="kv">
+                                    <dt>"Tier"</dt><dd>{text(&value, "tier")}</dd>
+                                    <dt>"Checked"</dt><dd class="mono">{text(&value, "checked_at")}</dd>
+                                    <dt>"App"</dt><dd class="mono">{format!("{} {}", text(&app, "name"), text(&app, "version"))}</dd>
+                                    <dt>"App status"</dt><dd><StatusPill status=text(&app, "status")/></dd>
+                                    <dt>"Pods"</dt><dd>{pods_label}</dd>
+                                    {(pod_state != "ok").then(|| view! {
+                                        <dt>"Pods reason"</dt><dd class="muted">{text(&pods, "reason")}</dd>
+                                    })}
+                                </dl>
+                                {slots.map(|slots| view! {
+                                    <p class="muted">"Dependencies"</p>
+                                    {dependency_view(&slots)}
+                                })}
+                            </div>
+                        }.into_any()
+                    }
+                }}
             </section>
         </div>
     }

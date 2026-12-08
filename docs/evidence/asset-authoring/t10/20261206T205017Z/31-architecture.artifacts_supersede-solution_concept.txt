@@ -1,0 +1,3 @@
+# Supersede T10 — SAFe cadence and MSP tranches solution concept
+
+Action `architecture.artifacts_supersede` at If-Match 3.

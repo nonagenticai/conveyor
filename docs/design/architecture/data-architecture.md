@@ -25,6 +25,14 @@ it is a `core` entity, and its foreign-key `relationships`. `scripts/check-data-
 derives the physical half (the table set, the RLS state, the foreign keys) from the migrations and
 refuses any disagreement; the authored half is what the SQL cannot say.
 
+## 1.1 The data family's owner
+
+The data family has one owner: the ArchiMate `data_entity_catalog` in
+`docs/design/architecture/data-entities.json` (the 66 live catalogue rows). The UML `logical_data`
+form is **derived** from that catalogue and is not authored independently; the one live draft
+`logical_data` artefact is retired in favour of it, because a second form would be a second owner
+(conveyor#1578).
+
 ## 2. Data principles
 
 - **P1 — One record database, born-locked.** Every service owns exactly one database and one user.
@@ -243,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-187 tables in 13 bounded contexts; 28 core entities.
+216 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -253,6 +261,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_artifact_link` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_compliance_review` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_contract` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
+| `architecture_iteration` | architecture | force | mutable (updated in place) | `0141_project_stage_iterations.sql` |
+| `architecture_iteration_focus` | architecture | force | mutable (updated in place) | `0141_project_stage_iterations.sql` |
 | `architecture_maturity` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
@@ -274,19 +284,29 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `benchmark_instance` | benchmark | force | append-only (created, never updated) | `0025_s17_benchmark.sql` |
 | `benchmark_run` | benchmark | force | mutable (updated in place) | `0025_s17_benchmark.sql` |
 | `benchmark_suite` | benchmark | force | mutable (updated in place) | `0025_s17_benchmark.sql` |
+| `benefit_dependency` | benefits | force | append-only (created, never updated) | `0136_benefit_plan_structures.sql` |
 | `benefit_link` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `benefit_measurement` | benefits | force | mutable | `0089_benefit_measurement.sql` |
 | `benefit_profile` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `benefit_transition` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
+| `governed_asset_benefit_binding` | benefits | force | append-only (created, never updated) | `0136_benefit_plan_structures.sql` |
+| `business_capability` | delivery | force | mutable (updated in place) | `0145_safe_work_items.sql` |
 | `development_closure` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
 | `development_project` | delivery | force | mutable (updated in place) | `0068_development_project.sql` |
 | `development_step` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
+| `epic` | delivery | force | mutable (updated in place) | `0145_safe_work_items.sql` |
+| `feature` | delivery | force | mutable (updated in place) | `0145_safe_work_items.sql` |
 | `lesson` | delivery | force | mutable (updated in place) | `0056_cadence_tranche.sql` |
+| `nonfunctional_requirement` | delivery | force | mutable (updated in place) | `0148_safe_runway.sql` |
+| `pi_confidence_vote` | delivery | force | mutable (updated in place) | `0146_safe_cadence.sql` |
+| `pi_objective` | delivery | force | mutable (updated in place) | `0146_safe_cadence.sql` |
+| `pi_risk` | delivery | force | mutable (updated in place) | `0146_safe_cadence.sql` |
 | `portfolio` | delivery | force | mutable (updated in place) | `0123_portfolio_hierarchy.sql` |
 | `programme` | delivery | force | mutable (updated in place) | `0002_domain.sql` |
 | `programme_baseline` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_cadence` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_demo_credit` | delivery | force | mutable | `0056_cadence_tranche.sql` |
+| `programme_stream` | delivery | force | mutable (updated in place) | `0140_programme_streams.sql` |
 | `programme_tranche` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_tranche_review` | delivery | force | mutable | `0051_tranche_review.sql` |
 | `project` | delivery | force | mutable (updated in place) | `0002_domain.sql` |
@@ -296,13 +316,21 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `project_repository` | delivery | force | append-only (created, never updated) | `0013_documents.sql` |
 | `project_request` | delivery | force | mutable (updated in place) | `0007_requirements.sql` |
 | `project_stakeholder` | delivery | force | mutable (updated in place) | `0008_s08_portfolio.sql` |
+| `project_stream_membership` | delivery | force | mutable (updated in place) | `0140_programme_streams.sql` |
+| `project_tranche_membership` | delivery | force | mutable (updated in place) | `0140_programme_streams.sql` |
 | `proof` | delivery | force | append-only (created, never updated) | `0076_lean_proof.sql` |
 | `proof_policy` | delivery | force | mutable (updated in place) | `0081_unit_proof_policy.sql` |
+| `record_page` | delivery | force | append-only (created, never updated) | `0133_record_page.sql` |
 | `record_refresh` | delivery | force | mutable | `0126_record_snapshot.sql` |
 | `record_snapshot` | delivery | force | append-only (created, never updated) | `0126_record_snapshot.sql` |
 | `record_state` | delivery | force | mutable (updated in place) | `0126_record_snapshot.sql` |
 | `repository` | delivery | force | mutable (updated in place) | `0013_documents.sql` |
 | `stakeholder_profile` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
+| `strategic_theme` | delivery | force | mutable (updated in place) | `0147_safe_portfolio_governance.sql` |
+| `team` | delivery | force | mutable (updated in place) | `0144_safe_levels.sql` |
+| `tranche_team` | delivery | force | append-only (created, never updated) | `0144_safe_levels.sql` |
+| `value_stream` | delivery | force | mutable (updated in place) | `0144_safe_levels.sql` |
+| `value_stream_budget` | delivery | force | mutable (updated in place) | `0147_safe_portfolio_governance.sql` |
 | `wbs_node` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `work_package_spec` | delivery | force | mutable (updated in place) | `0112_work_package_spec.sql` |
 | `eval` | eval | force | mutable (updated in place) | `0026_s19_eval.sql` |
@@ -348,7 +376,14 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `authoring_intake` | knowledge | force | mutable (updated in place) | `0064_authoring.sql` |
 | `document` | knowledge | force | mutable (updated in place) | `0013_documents.sql` |
 | `knowledge_retrieval` | knowledge | force | append-only (created, never updated) | `0104_knowledge_retrieval_ledger.sql` |
+| `music_attachment` | knowledge | force | mutable (updated in place) | `0155_music_track.sql` |
+| `music_track` | knowledge | force | append-only (created, never updated) | `0155_music_track.sql` |
 | `procedure` | knowledge | force | mutable (updated in place) | `0035_process_tree.sql` |
+| `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_panel` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_scene` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_vo_line` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `app_licence` | licensing | force | mutable (updated in place) | `0001_platform.sql` |
 | `commercial_price` | licensing | none | mutable (updated in place) | `0045_commercial_price.sql` |
 | `andon_state` | operations | force | mutable (updated in place) | `0002_domain.sql` |
@@ -398,7 +433,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `decision_policy` | spine | force | mutable (updated in place) | `0040_organisation.sql` |
 | `decision_policy_refinement` | spine | force | mutable (updated in place) | `0040_organisation.sql` |
 | `delivery` | spine | force | mutable (updated in place) | `0005_control_plane.sql` |
+| `dependency_registry` | spine | none | mutable (updated in place) | `0152_dependency_registry.sql` |
 | `event` | spine | force | mutable (updated in place) | `0001_platform.sql` |
+| `gate_kind` | spine | none | append-only (created, never updated) | `0149_gate_kind.sql` |
 | `gate_refusal` | spine | force | append-only (created, never updated) | `0105_gate_refusal_ledger.sql` |
 | `host_registry` | spine | none | mutable (updated in place) | `0048_host_registry.sql` |
 | `idempotency_key` | spine | force | mutable (updated in place) | `0001_platform.sql` |

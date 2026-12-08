@@ -108,6 +108,19 @@ impl ApiError {
         Self::new(StatusCode::INTERNAL_SERVER_ERROR, "internal_error", detail)
     }
 
+    /// An invoked action's typed refusal, preserving its status and code.
+    ///
+    /// A REST route that reads through the same action code answers the same refusal the action
+    /// endpoint does — a stored spec the validator refuses is `409 work_package_spec_unsupported`
+    /// here too, never a scrubbed `500`.
+    pub fn from_action(error: conveyor_actions::ActionError) -> Self {
+        Self::new(
+            StatusCode::from_u16(error.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            error.code,
+            error.detail,
+        )
+    }
+
     /// Attach field-level validation failures (422).
     pub fn with_errors(mut self, errors: Vec<FieldError>) -> Self {
         self.errors = errors;
@@ -245,5 +258,21 @@ mod tests {
         let error = ApiError::from(sqlx::Error::RowNotFound);
         assert_eq!(error.code(), "internal_error");
         assert!(!format!("{error}").contains("row not found"), "{error}");
+    }
+
+    /// An action's typed refusal keeps its status and code on the REST surface: a stored spec
+    /// the validator refuses is the same `409 work_package_spec_unsupported` the action answers,
+    /// never a scrubbed `500`.
+    #[test]
+    fn an_actions_typed_refusal_keeps_its_status_and_code() {
+        let error = conveyor_actions::ActionError::new(
+            409,
+            "work_package_spec_unsupported",
+            "the stored spec no longer parses",
+        );
+        let mapped = ApiError::from_action(error);
+        assert_eq!(mapped.status, StatusCode::CONFLICT);
+        assert_eq!(mapped.code(), "work_package_spec_unsupported");
+        assert_eq!(mapped.detail, "the stored spec no longer parses");
     }
 }

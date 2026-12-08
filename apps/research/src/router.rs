@@ -1,10 +1,17 @@
 //! The HTTP surface: the six captured operations, plus `/openapi.json` and
 //! `/docs` when `ENABLE_DOCS` is true.
 //!
-//! Browser-only capabilities are refused **by name** with a `422`. Nothing in
-//! the request is silently ignored: a caller asking for Playwright, stealth,
-//! virtual scrolling, a screenshot, a selector wait or a non-`load` wait
-//! condition is told which field cannot be served.
+//! Browser-only and crawl-only capabilities are refused **by name** with a
+//! `422`. Nothing in the request is silently ignored: a caller asking for
+//! Playwright, stealth, virtual scrolling, a screenshot, a selector wait, a
+//! non-`load` wait condition, link following, a crawl depth, an allowed-domain
+//! set, image bytes, a login flow or a rendered viewport is told which field
+//! cannot be served and why.
+//!
+//! Two answers are typed beyond `HTTP_<status>`: an extraction schema that
+//! cannot be honoured is `422 schema_error` (never an empty array), and a body
+//! past the `MAX_RESPONSE_BYTES` cap is `413 payload_too_large` (never buffered
+//! to be measured).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -28,6 +35,7 @@ use crate::links;
 use crate::models::{
     BulkScrapeRequest, BulkScrapeResponse, ErrorDetail, ErrorResponse, ExtractionSchema,
     HealthResponse, ScrapeRequest, ScrapeResponse, ScrapeStatus, ScraperType, WaitUntil,
+    default_max_depth, default_viewport_height, default_viewport_width,
 };
 use crate::schema_extract;
 
@@ -41,6 +49,10 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/scrape/bulk"),
 ];
 
+/// The default response-body cap: 8 MiB. Stated in `contract/README.md`;
+/// `MAX_RESPONSE_BYTES` overrides it.
+pub const DEFAULT_MAX_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
+
 #[derive(Debug, Clone)]
 pub struct Config {
     pub bind_host: String,
@@ -49,6 +61,9 @@ pub struct Config {
     /// Exact hostnames that bypass the SSRF range checks. Parsed from
     /// `SSRF_ALLOWED_HOSTS` (a JSON array, the same name the reference uses).
     pub ssrf_allowed_hosts: Vec<String>,
+    /// Hard cap on a fetched body; a larger body is `413 payload_too_large`.
+    /// Parsed from `MAX_RESPONSE_BYTES`.
+    pub max_response_bytes: usize,
     pub service_name: String,
     pub version: String,
 }
@@ -73,6 +88,11 @@ impl Config {
                     })
                 })
                 .unwrap_or_default(),
+            max_response_bytes: std::env::var("MAX_RESPONSE_BYTES")
+                .ok()
+                .and_then(|value| value.parse::<usize>().ok())
+                .filter(|value| *value > 0)
+                .unwrap_or(DEFAULT_MAX_RESPONSE_BYTES),
             service_name: std::env::var("SERVICE_NAME")
                 .unwrap_or_else(|_| "webscraper-service".to_string()),
             version: std::env::var("SERVICE_VERSION").unwrap_or_else(|_| "1.0.0".to_string()),
@@ -203,15 +223,32 @@ async fn scrape_url(
     if let Some(message) = scrape_refusal(&request) {
         return error_response(StatusCode::UNPROCESSABLE_ENTITY, message);
     }
+    if let Some(schema) = request.extraction_schema.as_ref()
+        && let Err(error) = schema_extract::validate(schema)
+    {
+        return error_code_response(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "schema_error",
+            error.to_string(),
+        );
+    }
 
     let started = Instant::now();
-    let options = ScrapeOptions::from_scrape(&request);
+    let options = ScrapeOptions::from_scrape(&request, &state.config);
     match scrape_one(&request.url, &options, &state.config).await {
         Ok(response) => Json(response).into_response(),
-        Err(FetchError::Blocked(message)) => {
+        Err(ScrapeFailure::Fetch(FetchError::Blocked(message))) => {
             error_response(StatusCode::BAD_REQUEST, format!("url: {message}"))
         }
-        Err(error) => Json(ScrapeResponse::failed(
+        Err(ScrapeFailure::Fetch(FetchError::TooLarge { limit })) => error_code_response(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "payload_too_large",
+            format!("the response body exceeds the {limit}-byte cap (MAX_RESPONSE_BYTES)"),
+        ),
+        Err(ScrapeFailure::Schema(message)) => {
+            error_code_response(StatusCode::UNPROCESSABLE_ENTITY, "schema_error", message)
+        }
+        Err(ScrapeFailure::Fetch(error)) => Json(ScrapeResponse::failed(
             &request.url,
             error.to_string(),
             started.elapsed().as_secs_f64(),
@@ -234,9 +271,25 @@ async fn scrape_bulk(
     if let Some(message) = bulk_refusal(&request) {
         return error_response(StatusCode::UNPROCESSABLE_ENTITY, message);
     }
+    if let Some(schema) = request.extraction_schema.as_ref()
+        && let Err(error) = schema_extract::validate(schema)
+    {
+        return error_code_response(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "schema_error",
+            error.to_string(),
+        );
+    }
 
     let started = Instant::now();
-    let options = ScrapeOptions::from_bulk(&request);
+    let options = ScrapeOptions::from_bulk(&request, &state.config);
+    // `delay` is a politeness interval *between* fetches. It is clamped so a
+    // caller cannot pin a worker for an unbounded time.
+    let delay = if request.delay.is_finite() {
+        request.delay.clamp(0.0, 10.0)
+    } else {
+        0.0
+    };
     // No capacity taken from the request: `urls.len()` is caller-controlled, and sizing an
     // allocation from it is a CodeQL alert on the PR (the same defect #105 fixed in
     // `apps/scientific`). The vector grows as results are pushed, which is bounded by the work
@@ -245,7 +298,10 @@ async fn scrape_bulk(
     let mut completed = 0usize;
     let mut failed = 0usize;
 
-    for url in &request.urls {
+    for (index, url) in request.urls.iter().enumerate() {
+        if index > 0 && delay > 0.0 {
+            tokio::time::sleep(std::time::Duration::from_secs_f64(delay)).await;
+        }
         match scrape_one(url, &options, &state.config).await {
             Ok(response) => {
                 if response.status == ScrapeStatus::Completed {
@@ -285,10 +341,11 @@ struct ScrapeOptions {
     link_query: Option<String>,
     sort_links_by_score: bool,
     extraction_schema: Option<ExtractionSchema>,
+    max_response_bytes: usize,
 }
 
 impl ScrapeOptions {
-    fn from_scrape(request: &ScrapeRequest) -> Self {
+    fn from_scrape(request: &ScrapeRequest, config: &Config) -> Self {
         Self {
             timeout_seconds: request.timeout,
             user_agent: request.user_agent.clone(),
@@ -297,10 +354,11 @@ impl ScrapeOptions {
             link_query: request.link_query.clone(),
             sort_links_by_score: request.sort_links_by_score,
             extraction_schema: request.extraction_schema.clone(),
+            max_response_bytes: config.max_response_bytes,
         }
     }
 
-    fn from_bulk(request: &BulkScrapeRequest) -> Self {
+    fn from_bulk(request: &BulkScrapeRequest, config: &Config) -> Self {
         Self {
             timeout_seconds: request.timeout,
             user_agent: None,
@@ -309,7 +367,31 @@ impl ScrapeOptions {
             link_query: request.link_query.clone(),
             sort_links_by_score: request.sort_links_by_score,
             extraction_schema: request.extraction_schema.clone(),
+            max_response_bytes: config.max_response_bytes,
         }
+    }
+}
+
+/// A scrape that did not produce a document. A fetch failure and a schema
+/// failure answer differently, so they are not collapsed into one string.
+#[derive(Debug)]
+enum ScrapeFailure {
+    Fetch(FetchError),
+    Schema(String),
+}
+
+impl std::fmt::Display for ScrapeFailure {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Fetch(error) => error.fmt(formatter),
+            Self::Schema(message) => write!(formatter, "schema_error: {message}"),
+        }
+    }
+}
+
+impl From<FetchError> for ScrapeFailure {
+    fn from(error: FetchError) -> Self {
+        Self::Fetch(error)
     }
 }
 
@@ -317,7 +399,7 @@ async fn scrape_one(
     url: &str,
     options: &ScrapeOptions,
     config: &Config,
-) -> Result<ScrapeResponse, FetchError> {
+) -> Result<ScrapeResponse, ScrapeFailure> {
     let started = Instant::now();
     let fetch_options = FetchOptions {
         timeout_seconds: options.timeout_seconds,
@@ -325,6 +407,7 @@ async fn scrape_one(
         headers: options.headers.as_ref(),
         cookies: options.cookies.as_ref(),
         allowed_hosts: &config.ssrf_allowed_hosts,
+        max_body_bytes: options.max_response_bytes,
     };
     let page = fetch::fetch_page(url, &fetch_options).await?;
 
@@ -338,10 +421,13 @@ async fn scrape_one(
         options.sort_links_by_score,
     );
     let images = links::extract_images(&document, url);
-    let extracted_data = options
-        .extraction_schema
-        .as_ref()
-        .map(|schema| schema_extract::extract(&page.html_content, schema));
+    let extracted_data = match options.extraction_schema.as_ref() {
+        None => None,
+        Some(schema) => Some(
+            schema_extract::extract(&page.html_content, schema)
+                .map_err(|error| ScrapeFailure::Schema(error.to_string()))?,
+        ),
+    };
 
     Ok(ScrapeResponse {
         url: url.to_string(),
@@ -374,6 +460,33 @@ fn scrape_refusal(request: &ScrapeRequest) -> Option<String> {
         request.wait_for_selector.is_some(),
         request.wait_until,
     )
+    .or_else(|| {
+        if request.auth_config.is_some() {
+            return Some(unsupported(
+                "auth_config",
+                "requires a credential store and a browser login flow that conveyor-research does not provide",
+            ));
+        }
+        if request.download_images {
+            return Some(unsupported(
+                "download_images",
+                "true requires the document store to keep image bytes (tier D-3); not served yet",
+            ));
+        }
+        if request.viewport_width != default_viewport_width() {
+            return Some(unsupported(
+                "viewport_width",
+                "only affects a browser render; conveyor-research has no browser backend",
+            ));
+        }
+        if request.viewport_height != default_viewport_height() {
+            return Some(unsupported(
+                "viewport_height",
+                "only affects a browser render; conveyor-research has no browser backend",
+            ));
+        }
+        None
+    })
 }
 
 fn bulk_refusal(request: &BulkScrapeRequest) -> Option<String> {
@@ -386,6 +499,49 @@ fn bulk_refusal(request: &BulkScrapeRequest) -> Option<String> {
         request.wait_for_selector.is_some(),
         request.wait_until,
     )
+    .or_else(|| {
+        if request.auth_config.is_some() {
+            return Some(unsupported(
+                "auth_config",
+                "requires a credential store and a browser login flow that conveyor-research does not provide",
+            ));
+        }
+        if request.download_images {
+            return Some(unsupported(
+                "download_images",
+                "true requires the document store to keep image bytes (tier D-3); not served yet",
+            ));
+        }
+        if request.follow_links {
+            return Some(unsupported(
+                "follow_links",
+                "true requires a crawl backend (tier C-1); not served yet",
+            ));
+        }
+        if request.max_depth > default_max_depth() {
+            return Some(unsupported(
+                "max_depth",
+                "> 1 requires a crawl backend (tier C-1); not served yet",
+            ));
+        }
+        if request
+            .allowed_domains
+            .as_ref()
+            .is_some_and(|domains| !domains.is_empty())
+        {
+            return Some(unsupported(
+                "allowed_domains",
+                "constrains a crawl (tier C-1); no crawl is served yet, so the constraint cannot be honoured",
+            ));
+        }
+        None
+    })
+}
+
+/// A field the request set that this service cannot honour. The field is named
+/// first so the caller can act on it, and the reason says what is missing.
+fn unsupported(field: &str, reason: &str) -> String {
+    format!("{field}: {reason}")
 }
 
 fn refusal(
@@ -432,11 +588,16 @@ fn refusal(
 }
 
 fn error_response(status: StatusCode, message: String) -> Response {
-    let code = status.as_u16();
+    error_code_response(status, &format!("HTTP_{}", status.as_u16()), message)
+}
+
+/// An error the caller can branch on by name: `schema_error` and
+/// `payload_too_large` are stable codes, not `HTTP_<n>`.
+fn error_code_response(status: StatusCode, code: &str, message: String) -> Response {
     let detail = ErrorDetail {
-        code: format!("HTTP_{code}"),
+        code: code.to_string(),
         message,
-        status: code,
+        status: status.as_u16(),
         request_id: Some(request_id()),
         timestamp: Some(now_iso8601()),
         details: None,
@@ -446,7 +607,7 @@ fn error_response(status: StatusCode, message: String) -> Response {
 
 /// ISO-8601 UTC. No chrono dependency: the contract treats this field as
 /// volatile (the parity test compares presence, not the captured clock value).
-fn now_iso8601() -> String {
+pub(crate) fn now_iso8601() -> String {
     let seconds = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -479,7 +640,7 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
 
 /// A UUIDv7-shaped request id for log correlation. Uniqueness comes from the
 /// millisecond clock plus a process-local counter; it is not a security token.
-fn request_id() -> String {
+pub(crate) fn request_id() -> String {
     static SEQUENCE: AtomicU64 = AtomicU64::new(0);
     let elapsed = SystemTime::now()
         .duration_since(UNIX_EPOCH)

@@ -725,6 +725,20 @@ pub type HandlerFuture<'a> = std::pin::Pin<
 /// An internal handler: `(transaction, context, validated input) -> output`.
 pub type HandlerFn = for<'a> fn(&'a mut sqlx::PgConnection, HandlerCtx, Value) -> HandlerFuture<'a>;
 
+/// A detached handler's future. It borrows **only the pool**, never a transaction: the point of
+/// this kind is that no invocation transaction is held while the work runs (#1735 P3).
+pub type DetachedFuture<'a> = std::pin::Pin<
+    Box<dyn std::future::Future<Output = Result<HandlerOutput, ActionError>> + Send + 'a>,
+>;
+
+/// A detached handler: `(pool, context, validated input) -> output`.
+///
+/// The engine claims the idempotency key in a short transaction, commits it, lets this future run
+/// with the pool, then records the invocation and audit in a second short transaction. Reachable
+/// only with [`crate::invoke::Authority::Internal`]: the benchmark sandbox tools are agent-loop
+/// only, and no HTTP or MCP caller may reach them.
+pub type DetachedFn = for<'a> fn(&'a sqlx::PgPool, HandlerCtx, Value) -> DetachedFuture<'a>;
+
 /// Where the work happens.
 #[derive(Clone)]
 pub enum HandlerRef {
@@ -767,6 +781,11 @@ pub enum HandlerRef {
     /// reviewed registration, never from the call. Reachable only with
     /// [`crate::invoke::Authority::Internal`]; a direct HTTP/MCP caller is refused.
     ToolDestination,
+    /// A handler dispatched on the pool with no invocation transaction held (#1735 P3). The case
+    /// sandbox tools run a Kubernetes exec that can outlive a statement timeout, so their work
+    /// must not sit inside the mutation's transaction. Reachable only with
+    /// [`crate::invoke::Authority::Internal`]; a direct HTTP/MCP caller is refused.
+    Detached(DetachedFn),
 }
 
 impl std::fmt::Debug for HandlerRef {
@@ -782,6 +801,7 @@ impl std::fmt::Debug for HandlerRef {
             Self::Workflow => write!(f, "HandlerRef::Workflow"),
             Self::Broker => write!(f, "HandlerRef::Broker"),
             Self::ToolDestination => write!(f, "HandlerRef::ToolDestination"),
+            Self::Detached(_) => write!(f, "HandlerRef::Detached"),
         }
     }
 }
@@ -883,12 +903,29 @@ pub enum ArtefactEncoding {
     Utf8,
 }
 
-/// How a destructive call's approval target is computed from its input (#282, SPEC_V2 §11.4).
+/// How a destructive call's approval target is computed from its input (#282, SPEC_V2 §11.4),
+/// and the name the action declares for that computation.
 ///
-/// A plain function pointer: the `#[crate::action]` macro wraps the action's own typed target
-/// function, so the spec carries `fn(&Value) -> Result<String, String>` and the invoke boundary
-/// can compute the target for any destructive action without knowing its input type.
-pub type ApprovalTarget = fn(&serde_json::Value) -> Result<String, String>;
+/// The `#[crate::action]` macro wraps the action's own typed target function, so `compute` is a
+/// plain `fn(&Value) -> Result<String, String>` and the invoke boundary can compute the target
+/// for any destructive action without knowing its input type. `name` is the `approval_target`
+/// attribute's value: the computed target depends on an invocation input, so `actions.describe`
+/// — which has no input to compute one from — reports the declared target name instead.
+#[derive(Clone, Copy)]
+pub struct ApprovalTarget {
+    /// The target function's declared name (`approval_target = "<name>"`).
+    pub name: &'static str,
+    /// Computes the canonical target from an invocation's input.
+    pub compute: fn(&serde_json::Value) -> Result<String, String>,
+}
+
+impl std::fmt::Debug for ApprovalTarget {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ApprovalTarget")
+            .field("name", &self.name)
+            .finish_non_exhaustive()
+    }
+}
 
 /// One invocable operation. Exactly §5.1's fields.
 #[derive(Clone, Debug)]

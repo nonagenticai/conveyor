@@ -19,6 +19,7 @@ use crate::spec::FieldError;
 pub mod agents;
 pub mod capabilities;
 pub(crate) mod readiness;
+pub mod usage;
 pub mod views;
 
 pub use views::*;

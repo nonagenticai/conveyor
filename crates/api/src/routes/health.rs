@@ -60,11 +60,42 @@ pub async fn live() -> Json<Health> {
     )
 )]
 pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiError> {
-    match conveyor_store::ping(&state.pool).await {
-        Ok(_) => Ok(Json(Health::ok())),
-        Err(error) => {
-            tracing::warn!(error = %error, "readiness probe failed");
-            Err(ApiError::service_unavailable("database is not ready"))
+    if let Err(error) = conveyor_store::ping(&state.pool).await {
+        tracing::warn!(error = %error, "readiness probe failed");
+        return Err(ApiError::service_unavailable("database is not ready"));
+    }
+    if let Err(detail) = action_surface(&state.pool).await {
+        tracing::warn!(detail = %detail, "readiness: the action surface is not ready");
+        return Err(ApiError::service_unavailable(detail));
+    }
+    Ok(Json(Health::ok()))
+}
+
+/// Every active tenant's approved imported rows resolve.
+///
+/// Discovery skips a malformed approved row and a direct call then fails as malformed; without
+/// this probe that gap is visible only in a log line. One scoped read per active tenant — the
+/// same enumeration the metrics sweep uses — and a tenant with no imported rows costs one empty
+/// query. A compiled name is never a problem: it resolves compiled-first.
+async fn action_surface(pool: &sqlx::PgPool) -> Result<(), String> {
+    let tenants = conveyor_store::tenants::active_ids(pool)
+        .await
+        .map_err(|error| format!("read the active tenants: {error}"))?;
+    for tenant in tenants {
+        let report = conveyor_actions::resolve::imported_report(pool, tenant)
+            .await
+            .map_err(|error| format!("resolve the action surface: {error}"))?;
+        if let Some(problem) = report.problems.first() {
+            let slug = conveyor_store::tenants::slug_by_id(pool, tenant.as_uuid())
+                .await
+                .ok()
+                .flatten()
+                .unwrap_or_else(|| tenant.to_string());
+            return Err(format!(
+                "the action surface is not ready: tenant {slug} action {:?}: {}",
+                problem.name, problem.detail
+            ));
         }
     }
+    Ok(())
 }

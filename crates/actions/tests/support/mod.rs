@@ -12,6 +12,7 @@
 //! dev principals `dev-a`/`alice` and `dev-b`/`bob` **with active app_licence rows** —
 //! because the invocation route is licence-gated (S04 decision 9).
 
+pub mod close;
 pub mod kata;
 pub mod lesson;
 pub mod proof;
@@ -24,7 +25,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use axum::Router;
-use axum::extract::State;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::response::IntoResponse;
 use axum::routing::{any, get, post};
 use conveyor_api::{AppState, Config};
 use conveyor_domain::TenantId;
@@ -289,11 +292,12 @@ pub struct Seeded {
     pub user_id: Uuid,
 }
 
-/// The three §8.3 evidence classes as real programme rows, for a tranche review in a test.
+/// The four §8.3 evidence classes as real programme rows, for a tranche review in a test.
 ///
 /// The review's evidence is citation, not prose: the store resolves every cited id. This
-/// creates an approved management baseline, a benefit profile and a risk row (with its own
-/// fixture project) in the tranche's programme and returns them as the review's evidence.
+/// creates an approved management baseline, a benefit profile, a risk row (with its own fixture
+/// project) and a live delivery contract for that project, and returns them as the review's
+/// evidence — the four classes the process artefact names.
 pub async fn tranche_review_evidence(pg: &Pg, seeded: &Seeded, tranche: Uuid) -> serde_json::Value {
     let programme: Uuid = sqlx::query_scalar(
         "SELECT programme_id FROM programme_tranche WHERE tenant_id = $1 AND id = $2",
@@ -343,10 +347,23 @@ pub async fn tranche_review_evidence(pg: &Pg, seeded: &Seeded, tranche: Uuid) ->
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the risk row");
+    // Blueprint alignment cites the project's live delivery contract (the §8.3 fourth class).
+    let contract: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract
+             (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'delivery_contract', 'g', 'Review evidence contract', 'live')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the delivery contract");
     json!({
         "baselines": [baseline],
         "benefit_status": [benefit],
         "risk_register": [risk],
+        "blueprint_alignment": [contract],
     })
 }
 
@@ -609,6 +626,76 @@ pub async fn approved_gate(
     id
 }
 
+/// A published `tranche-review` document attached to a project in `programme`.
+///
+/// The review's document is required (SPEC_V2 §8.3, conveyor#1460): the row must be
+/// active, published and of the `tranche-review` category, and a project-scoped document must
+/// belong to the reviewed tranche's programme. The fixture creates that project and publishes
+/// the standard's template through the real document actions.
+pub async fn tranche_review_document(running: &Running, login: &str, programme: &str) -> String {
+    let body = conveyor_domain::output_standard::template("tranche-review")
+        .map(|template| template.skeleton)
+        .unwrap_or_else(|| {
+            "# Tranche review\n\n## Evidence\n\nE.\n\n## Benefit status\n\nB.\n\n## Risk and \
+             issue register\n\nR.\n\n## Decision\n\nC.\n"
+                .to_owned()
+        });
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            login,
+            json!({
+                "title": format!("Review pack {}", Uuid::now_v7().simple()),
+                "programme_id": programme,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "create the review project: {created}");
+    let project = created["output"]["id"]
+        .as_str()
+        .expect("the review project id")
+        .to_owned();
+    let (status, composed) = running
+        .invoke(
+            "documents.compose",
+            login,
+            json!({
+                "title": "Tranche review",
+                "project_id": project,
+                "body": body,
+                "category": "tranche-review",
+                "publishable": true,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "compose the review document: {composed}");
+    let id = composed["output"]["id"]
+        .as_str()
+        .expect("the review document id")
+        .to_owned();
+    let version = composed["output"]["version"]
+        .as_i64()
+        .expect("the review document version");
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            login,
+            json!({"id": id, "publish": true}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "publish the review document: {published}");
+    id
+}
+
 /// A published P0 decision document the delegated acts cite (U4).
 ///
 /// The standing delegation is the owner's published decision output under the programme
@@ -817,6 +904,46 @@ pub fn config(pg: &Pg) -> Config {
         _ => None,
     })
     .expect("test config")
+}
+
+/// [`config`] with the GitHub sources pointed at a stub (#1480). The close path refuses without a
+/// token, so the stub config supplies a fake one; the base is the stub's URL.
+pub fn config_with_github(pg: &Pg, github_base: &str) -> Config {
+    let runtime_url = pg.runtime_url.clone();
+    let owner_url = pg.owner_url.clone();
+    let base = github_base.to_owned();
+    Config::from_lookup(move |key| match key {
+        "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(runtime_url.clone()),
+        "DATABASE_MIGRATE_URL" => Some(owner_url.clone()),
+        "CONVEYOR_DEV_AUTH" => Some("1".into()),
+        "BIND_ADDR" => Some("127.0.0.1:0".into()),
+        "APP_KEY" => Some("conveyor".into()),
+        "GITHUB_READ_TOKEN" => Some("test-github-read-token".into()),
+        "CONVEYOR_GITHUB_API_BASE" => Some(base.clone()),
+        _ => None,
+    })
+    .expect("test config")
+}
+
+/// The project's recorded CI step: `Some((run_id, sha))`. A `GitHubStub` registers the run with
+/// the same sha the evidence names, so the receipt resolution and the evidence cannot disagree
+/// (#1480). `None` when the step is not recorded — the close refuses `steps_missing` before it
+/// ever reaches the resolution, and registering nothing is then exactly right.
+pub async fn ci_evidence(
+    pg: &Pg,
+    tenant: TenantId,
+    development_project_id: &str,
+) -> Option<(String, String)> {
+    sqlx::query_as(
+        "SELECT evidence->>'run_id', evidence->>'sha'
+           FROM development_step
+          WHERE tenant_id = $1 AND development_project_id = $2 AND step = 'ci'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(Uuid::parse_str(development_project_id).expect("a development project uuid"))
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("the project's CI step")
 }
 
 /// [`config`] with an image build stamp (#1317): the HTTP door hands `workers.leases` the
@@ -1185,6 +1312,335 @@ impl Stub {
             hits,
             task,
         }
+    }
+}
+
+// ── the GitHub stub (#1480) ───────────────────────────────────────────────────────────────
+
+/// A GitHub API stub for the closure receipt (#1480).
+///
+/// A registered run id answers its conclusion and head; an unregistered one answers `404`, as
+/// GitHub answers a fabricated run. Every compare range answers one fixed status, so a test
+/// chooses `ahead` (an ancestor) or `diverged` (not one) per stub.
+pub struct GitHubStub {
+    /// The API base to put in `CONVEYOR_GITHUB_API_BASE`.
+    pub base: String,
+    runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl GitHubStub {
+    /// Start a stub whose every compare answers `compare_status`
+    /// (`ahead | behind | diverged | identical`).
+    pub async fn start(compare_status: &str) -> GitHubStub {
+        let runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>> =
+            Arc::default();
+        let compare = compare_status.to_owned();
+        let app = Router::new()
+            .route(
+                "/repos/{owner}/{repo}/actions/runs/{run_id}",
+                get({
+                    let runs = runs.clone();
+                    move |Path((_owner, _repo, run_id)): Path<(String, String, String)>| {
+                        let runs = runs.clone();
+                        async move {
+                            let answer = runs.lock().expect("github runs").get(&run_id).cloned();
+                            match answer {
+                                Some((conclusion, head_sha)) => Ok(axum::Json(json!({
+                                    "status": "completed",
+                                    "conclusion": conclusion,
+                                    "head_sha": head_sha,
+                                }))),
+                                None => Err((
+                                    axum::http::StatusCode::NOT_FOUND,
+                                    axum::Json(json!({"message": "Not Found"})),
+                                )),
+                            }
+                        }
+                    }
+                }),
+            )
+            .route(
+                "/repos/{owner}/{repo}/compare/{range}",
+                get({
+                    let compare = compare.clone();
+                    move |Path((_owner, _repo, _range)): Path<(String, String, String)>| {
+                        let compare = compare.clone();
+                        async move { axum::Json(json!({"status": compare})) }
+                    }
+                }),
+            );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind github stub");
+        let addr = listener.local_addr().expect("github stub addr");
+        let task = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        GitHubStub {
+            base: format!("http://{addr}"),
+            runs,
+            task,
+        }
+    }
+
+    /// Register a run id with its conclusion (`success | failure | …`) and head sha.
+    pub fn add_run(&self, run_id: &str, conclusion: &str, head_sha: &str) {
+        self.runs.lock().expect("github runs").insert(
+            run_id.to_owned(),
+            (conclusion.to_owned(), head_sha.to_owned()),
+        );
+    }
+
+    /// The sources a direct `invoke_with_build` caller hands the action.
+    pub fn sources(&self) -> conveyor_actions::sources::IntegrationSources {
+        conveyor_actions::sources::IntegrationSources {
+            github_read_token: Some("test-github-read-token".to_owned()),
+            github_api_base: self.base.clone(),
+        }
+    }
+}
+
+// ── the registry and live-check stubs (#1764) ─────────────────────────────────────────────
+
+/// The project `meta` key the closure receipt reads its sources from (#1764).
+pub const RECEIPT_SOURCES_META: &str = "receipt_sources";
+
+/// A container-registry v2 stub for the closure receipt (#1764).
+///
+/// `HEAD /v2/<repository>/manifests/<reference>` answers `200` with the configured
+/// `Docker-Content-Digest`; anything else answers `404`, as a registry does for an absent
+/// manifest.
+pub struct RegistryStub {
+    /// The base URL to put in the project's `receipt_sources.registry`.
+    pub base: String,
+    /// How many manifest reads the stub answered.
+    pub hits: StubHits,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl RegistryStub {
+    /// Start a stub serving `digest` at `repository:reference`.
+    pub async fn start(repository: &str, reference: &str, digest: &str) -> RegistryStub {
+        let repository = repository.to_owned();
+        let reference = reference.to_owned();
+        let digest = digest.to_owned();
+        let hits = StubHits::default();
+        let handler_hits = hits.clone();
+        let app = Router::new().route(
+            "/v2/{*rest}",
+            any(move |Path(rest): Path<String>| {
+                let repository = repository.clone();
+                let reference = reference.clone();
+                let digest = digest.clone();
+                let hits = handler_hits.clone();
+                async move {
+                    hits.record();
+                    if rest == format!("{repository}/manifests/{reference}") {
+                        (StatusCode::OK, [("docker-content-digest", digest)]).into_response()
+                    } else {
+                        StatusCode::NOT_FOUND.into_response()
+                    }
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind registry stub");
+        let addr = listener.local_addr().expect("registry stub addr");
+        let task = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        RegistryStub {
+            base: format!("http://{addr}"),
+            hits,
+            task,
+        }
+    }
+}
+
+/// A live-check probe stub for the closure receipt (#1764).
+///
+/// `GET /health` answers the configured status with a JSON body naming `digest`.
+pub struct ProbeStub {
+    /// The base URL; [`Self::check_url`] is the URL the evidence records.
+    pub base: String,
+    /// How many live-check probes the stub answered.
+    pub hits: StubHits,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl ProbeStub {
+    /// Start a stub answering `status` with `digest`.
+    pub async fn start(status: u16, digest: &str) -> ProbeStub {
+        Self::serve(
+            status,
+            json!({"digest": digest}).to_string(),
+            "application/json",
+        )
+        .await
+    }
+
+    /// Start a stub answering `status` with a raw `body` and no `Docker-Content-Digest` header.
+    pub async fn start_with_body(status: u16, body: &str) -> ProbeStub {
+        Self::serve(status, body.to_owned(), "text/plain; charset=utf-8").await
+    }
+
+    async fn serve(status: u16, body: String, content_type: &'static str) -> ProbeStub {
+        // The live-check guard refuses loopback, and this stub binds `127.0.0.1:0`. Declare this
+        // process a test: `probe_loopback_allowed` in `crates/actions/src/integrations/registry.rs`
+        // reads it, and the refusal itself is proved by that file's `forbidden_hosts_are_refused`,
+        // which runs in the library's own test binary without it. Link-local (metadata), multicast
+        // and unspecified stay refused even here.
+        set_env("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
+        let hits = StubHits::default();
+        let handler_hits = hits.clone();
+        let app = Router::new().route(
+            "/health",
+            get(move || {
+                let body = body.clone();
+                let hits = handler_hits.clone();
+                async move {
+                    hits.record();
+                    let status =
+                        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+                    let mut headers = axum::http::HeaderMap::new();
+                    headers.insert(
+                        axum::http::header::CONTENT_TYPE,
+                        axum::http::HeaderValue::from_static(content_type),
+                    );
+                    (status, headers, body).into_response()
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind probe stub");
+        let addr = listener.local_addr().expect("probe stub addr");
+        let task = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        ProbeStub {
+            base: format!("http://{addr}"),
+            hits,
+            task,
+        }
+    }
+
+    /// The `check_url` the `live_verify` evidence records.
+    pub fn check_url(&self) -> String {
+        format!("{}/health", self.base)
+    }
+}
+
+/// Point one development project's closure receipt at a registry source and its tenant secret.
+///
+/// The secret is sealed on the runtime role; the coordinates are merged into the chartered
+/// project row's `meta` (never the action input, so the served schema is unchanged).
+pub async fn point_receipt_sources(
+    pg: &Pg,
+    tenant: TenantId,
+    development_project_id: &str,
+    registry_base: &str,
+    repository: &str,
+    reference: &str,
+) -> String {
+    let id = Uuid::parse_str(development_project_id).expect("a development project uuid");
+    let project_id: Uuid = sqlx::query_scalar(
+        "SELECT project_id FROM development_project WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the chartered project");
+    let secret = format!("receipt.registry.{}", Uuid::now_v7().simple());
+    let mut tx = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the receipt secret");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        tenant,
+        &secret,
+        br#"{"token":"test-registry-credential"}"#,
+        "tenant",
+    )
+    .await
+    .expect("seal the registry credential");
+    tx.commit().await.expect("commit the receipt secret");
+    let meta = json!({
+        RECEIPT_SOURCES_META: {
+            "secret": secret,
+            "registry": registry_base,
+            "repository": repository,
+            "reference": reference,
+        }
+    });
+    sqlx::query("UPDATE project SET meta = meta || $3::jsonb WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(meta)
+        .execute(&pg.super_pool)
+        .await
+        .expect("point the project at its receipt sources");
+    secret
+}
+
+/// A happy-path registry and live-check source for one development project.
+pub struct ReceiptStubs {
+    /// The registry the receipt resolves against.
+    pub registry: RegistryStub,
+    /// The live check the receipt re-observes.
+    pub probe: ProbeStub,
+    /// The tenant secret name carrying the registry credential.
+    pub secret: String,
+}
+
+/// Give one development project a registry and probe that serve its recorded deploy digest,
+/// and record the probe's URL as the `live_verify` step's `check_url`.
+///
+/// This is the fixture for tests whose subject is elsewhere (the close path's other rules): the
+/// #1764 sources exist and agree, so they add no refusal of their own.
+pub async fn seed_receipt_sources(
+    pg: &Pg,
+    tenant: TenantId,
+    development_project_id: &str,
+) -> ReceiptStubs {
+    let digest: String = sqlx::query_scalar(
+        "SELECT coalesce(evidence->>'digest', '') FROM development_step
+          WHERE tenant_id = $1 AND development_project_id = $2 AND step = 'deploy'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(Uuid::parse_str(development_project_id).expect("a development project uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the deploy step");
+    let registry = RegistryStub::start("nonagenticai/conveyor", "latest", &digest).await;
+    let probe = ProbeStub::start(200, &digest).await;
+    let secret = point_receipt_sources(
+        pg,
+        tenant,
+        development_project_id,
+        &registry.base,
+        "nonagenticai/conveyor",
+        "latest",
+    )
+    .await;
+    sqlx::query(
+        "UPDATE development_step
+            SET evidence = evidence || $3::jsonb
+          WHERE tenant_id = $1 AND development_project_id = $2 AND step = 'live_verify'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(Uuid::parse_str(development_project_id).expect("a development project uuid"))
+    .bind(json!({"check_url": probe.check_url()}))
+    .execute(&pg.super_pool)
+    .await
+    .expect("record the live check's URL");
+    ReceiptStubs {
+        registry,
+        probe,
+        secret,
     }
 }
 

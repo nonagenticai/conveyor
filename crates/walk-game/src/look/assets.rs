@@ -89,7 +89,7 @@ pub struct LookFonts {
     pub display: Handle<Font>,
 }
 
-/// The palm scene, spawned under each new floor root.
+/// The palm scene shared by the exterior instances.
 #[derive(Resource)]
 pub struct LookModels {
     pub palm: Handle<WorldAsset>,
@@ -165,7 +165,11 @@ fn texture_set(asset_server: &AssetServer, prefix: &str) -> TextureSet {
 }
 
 /// Loads every handle once; the systems in `apply` adopt each as it lands.
-pub fn load(asset_server: Res<AssetServer>, mut commands: Commands) {
+pub fn load(
+    asset_server: Res<AssetServer>,
+    mut commands: Commands,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
     commands.insert_resource(LookTextures {
         floor: Some(texture_set(&asset_server, "terrazzo")),
         plaster: Some(texture_set(&asset_server, "plaster")),
@@ -177,9 +181,9 @@ pub fn load(asset_server: Res<AssetServer>, mut commands: Commands) {
         condensed: asset_server.load("look/fonts/BarlowCondensed-SemiBold.ttf"),
         display: asset_server.load("look/fonts/DMSerifDisplay-Regular.ttf"),
     });
-    commands.insert_resource(LookModels {
-        palm: asset_server.load(GltfAssetLabel::Scene(0).from_asset("look/models/palm.glb")),
-    });
+    let palm = asset_server.load(GltfAssetLabel::Scene(0).from_asset("look/models/palm.glb"));
+    super::apply::spawn_palms(&mut commands, &mut materials, &palm);
+    commands.insert_resource(LookModels { palm });
     commands.insert_resource(LookSky {
         cube: asset_server.load("look/sky/sky.walkcube"),
         adopted: false,

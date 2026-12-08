@@ -26,6 +26,7 @@
   "notation": {
     "uml": {
       "required": true,
+      "reason": "The design names a business use-case diagram for T19F (HLD): the seats and the goals the forum serves; UML 2.5.1 is the notation that renders it.",
       "keys": ["business_use_case"],
       "sources": [
         "docs/plans/T19/architecture-design.md § the meeting lifecycle — the seats and the goals the forum serves",
@@ -34,6 +35,7 @@
     },
     "bpmn": {
       "required": true,
+      "reason": "The design names the decision-forum process flow (SPEC_V2 §6.8): agenda, positions, quorum, decision and minutes; BPMN 2.0 is the notation that renders it.",
       "keys": ["process_flow"],
       "sources": [
         "docs/plans/T19/architecture-design.md § the meeting lifecycle — agenda, positions, quorum, decision, minutes",

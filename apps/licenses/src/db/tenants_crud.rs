@@ -467,6 +467,17 @@ pub async fn create_tenant(
             "invalid budget_currency: {currency:?}"
         )));
     }
+    // The same closed vocabulary `set_tenant_cost_centre` enforces. Checked HERE, before the
+    // transaction: reaching the INSERT would surface `ck_tenants_cost_centre` as a raw database
+    // fault (500) instead of an actionable refusal.
+    if let Some(centre) = new.cost_centre
+        && !COST_CENTRES.contains(&centre)
+    {
+        return Err(TenantWriteError::InvalidCostCentre(format!(
+            "invalid cost_centre: {centre:?} (expected one of {}, or null to clear)",
+            COST_CENTRES.join(", ")
+        )));
+    }
     require_owner_row(pool, new.owner_key).await?;
     let id = Uuid::now_v7();
     let mut tx = pool.begin().await?;

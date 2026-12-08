@@ -21,6 +21,7 @@
 
 use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use conveyor_domain::TenantId;
+use conveyor_domain::benchmark::specgen::test_command;
 use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -66,6 +67,9 @@ pub enum BenchmarkStoreError {
     /// A seed instance id repeated inside one document.
     #[error("seed instance {instance_id:?} appears twice")]
     DuplicateSeedInstance { instance_id: String },
+    /// The instance's eval script carries no extractable test command (a seed defect).
+    #[error("instance {instance_id:?} has no test command between its eval-script markers")]
+    NoTestCommand { instance_id: String },
     /// The outbox refused the event (an invalid event type or topic).
     #[error(transparent)]
     Outbox(#[from] crate::outbox::OutboxError),
@@ -436,6 +440,150 @@ pub async fn grader_instance_tx(
         parser: row.8,
     })
     .ok_or(BenchmarkStoreError::NotFound { what: "instance" })
+}
+
+/// The per-case session's instance projection — the owner's recorded exception (2026-12-06).
+///
+/// A measured agent working in an S18 case session may receive the case's test material —
+/// `test_patch`, `fail_to_pass` and the test command extracted from its eval script (the
+/// `files+test` material). The gold patch and `PASS_TO_PASS` are grader-only: they are not
+/// selected and this struct carries no field for them. The eval script document is likewise
+/// grader-only; it is read only to derive `test_command` and is never returned.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SessionInstance {
+    /// The instance id.
+    pub instance_id: String,
+    /// The repository.
+    pub repo: String,
+    /// The commit the patch is applied to.
+    pub base_commit: String,
+    /// The digest-pinned image.
+    pub image: String,
+    /// The task text.
+    pub problem_statement: String,
+    /// The paths the gold patch touches.
+    pub oracle_files: Vec<String>,
+    /// The test patch — admitted to the case session by the owner's 2026-12-06 exception.
+    pub test_patch: String,
+    /// The tests that must start passing — admitted to the case session.
+    pub fail_to_pass: Vec<String>,
+    /// The test command extracted from the eval script (never the script itself).
+    pub test_command: String,
+}
+
+/// Read one instance's session material: the owner's 2026-12-06 exception, narrowly.
+///
+/// The measured agent may receive `test_patch`, `fail_to_pass` and the test command derived from
+/// `eval_script`. The gold patch, `PASS_TO_PASS` and the eval script document remain grader-only
+/// (CONTRACT §19): none is selected and none is returned. The command is fixed by the stored
+/// script, so a missing or empty marker pair is a seed defect, not an empty command.
+pub async fn session_instance_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    suite_id: Uuid,
+    instance_id: &str,
+) -> Result<SessionInstance, BenchmarkStoreError> {
+    let row = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            String,
+            String,
+            Vec<String>,
+            String,
+            Vec<String>,
+            String,
+        ),
+    >(
+        "SELECT instance_id, repo, base_commit, image, problem_statement, oracle_files,
+                test_patch, fail_to_pass, eval_script
+           FROM benchmark_instance
+          WHERE tenant_id = $1 AND suite_id = $2 AND instance_id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(suite_id)
+    .bind(instance_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(row) = row else {
+        return Err(BenchmarkStoreError::NotFound { what: "instance" });
+    };
+    let (
+        found_id,
+        repo,
+        base_commit,
+        image,
+        problem_statement,
+        oracle_files,
+        test_patch,
+        fail_to_pass,
+        eval_script,
+    ) = row;
+    let command = test_command(&eval_script).ok_or_else(|| BenchmarkStoreError::NoTestCommand {
+        instance_id: found_id.clone(),
+    })?;
+    Ok(SessionInstance {
+        instance_id: found_id,
+        repo,
+        base_commit,
+        image,
+        problem_statement,
+        oracle_files,
+        test_patch,
+        fail_to_pass,
+        test_command: command,
+    })
+}
+
+/// A case's session binding, read by the benchmark sandbox tools (#1735 P3).
+///
+/// The tools never trust a case id from their input: the executor injects the trusted id into the
+/// invocation's usage context, and this projection is the one row it resolves. `session_ref` is
+/// the P2 session Job's name; a case whose session has not started has `None`, which the tools
+/// report as a typed `409 benchmark_session_not_ready`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SessionCase {
+    /// The `benchmark_case` row.
+    pub case_id: Uuid,
+    /// The run the case belongs to — the tools verify it equals the invocation's `usage.run_id`.
+    pub benchmark_run_id: Uuid,
+    /// The suite the run measures, needed for the instance's test material.
+    pub suite_id: Uuid,
+    /// The instance id.
+    pub instance_id: String,
+    /// The P2 session Job's name, when the producer has started it.
+    pub session_ref: Option<String>,
+}
+
+/// Read one case's session binding. The run join supplies the suite id, so the tools need one
+/// read, not three, after the case id is verified against the invocation's trusted run.
+pub async fn session_case_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    case_id: Uuid,
+) -> Result<SessionCase, BenchmarkStoreError> {
+    let row = sqlx::query_as::<_, (Uuid, Uuid, Uuid, String, Option<String>)>(
+        "SELECT c.id, c.benchmark_run_id, r.suite_id, c.instance_id, c.session_ref
+           FROM benchmark_case c
+           JOIN benchmark_run r ON r.tenant_id = c.tenant_id AND r.id = c.benchmark_run_id
+          WHERE c.tenant_id = $1 AND c.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(case_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((case_id, benchmark_run_id, suite_id, instance_id, session_ref)) = row else {
+        return Err(BenchmarkStoreError::NotFound { what: "case" });
+    };
+    Ok(SessionCase {
+        case_id,
+        benchmark_run_id,
+        suite_id,
+        instance_id,
+        session_ref,
+    })
 }
 
 /// The public projection of a `benchmark_run` row.
@@ -988,6 +1136,79 @@ pub async fn refund_produce_tx(
 /// How many producer attempts one case gets before the driver gives up on it.
 pub const MAX_PRODUCE_ATTEMPTS: i32 = 3;
 
+/// Attach the started session Job to a case (the attempt-guarded write, #1735 P4).
+///
+/// The guard is the attempt, not just the case: a re-delivered producer that finds a newer
+/// attempt already spent (`attempts <> $4`) must not overwrite the newer attempt's session. The
+/// caller deletes its own session when this returns `false`.
+pub async fn attach_session_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    case_id: Uuid,
+    session_ref: &str,
+    attempt: i32,
+) -> Result<bool, BenchmarkStoreError> {
+    let result = sqlx::query(
+        "UPDATE benchmark_case
+            SET session_ref = $3, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+            AND produce_status = 'pending' AND attempts = $4",
+    )
+    .bind(tenant.as_uuid())
+    .bind(case_id)
+    .bind(session_ref)
+    .bind(attempt)
+    .execute(&mut *conn)
+    .await?;
+    Ok(result.rows_affected() == 1)
+}
+
+/// Clear one case's session binding, but only when it still names `session_ref`.
+///
+/// Guarded by value so a slow producer cannot clear the session a newer attempt just attached.
+/// The producer calls this on every exit path (success, refusal, error); a lost session is never
+/// left as the case's binding.
+pub async fn clear_session_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    case_id: Uuid,
+    session_ref: &str,
+) -> Result<bool, BenchmarkStoreError> {
+    let result = sqlx::query(
+        "UPDATE benchmark_case
+            SET session_ref = NULL, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND session_ref = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(case_id)
+    .bind(session_ref)
+    .execute(&mut *conn)
+    .await?;
+    Ok(result.rows_affected() == 1)
+}
+
+/// Clear every session binding of a run (the cancel and reaper paths, #1735 P4).
+///
+/// A run that is cancelled or whose driver died owns no live session: the refs are cleared in the
+/// same transaction that finishes the run, and the caller deletes the Jobs by the run label.
+/// Returns how many refs were cleared.
+pub async fn clear_session_refs_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<u64, BenchmarkStoreError> {
+    let result = sqlx::query(
+        "UPDATE benchmark_case
+            SET session_ref = NULL, updated_at = now()
+          WHERE tenant_id = $1 AND benchmark_run_id = $2 AND session_ref IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(result.rows_affected())
+}
+
 /// Write what a conveyor run produced for one case (S18 step 1).
 ///
 /// `produce_status` is `ok` when a patch was produced and `no_attempt` when the run was refused
@@ -1045,30 +1266,37 @@ pub async fn set_improvement_tx(
     Ok(result.rows_affected() == 1)
 }
 
-/// A case whose sandbox Job is still running.
+/// A case whose sandbox Job is running, or whose session Job is being produced in (#1735 P4).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunningCase {
     /// The instance id.
     pub instance_id: String,
-    /// The sandbox Job name to poll.
-    pub sandbox_ref: String,
+    /// The sandbox Job name to poll, when the grading Job exists.
+    pub sandbox_ref: Option<String>,
+    /// The session Job name, when a producer is working in the case's session. The case occupies
+    /// one in-flight slot while either ref is set.
+    pub session_ref: Option<String>,
     /// How many attempts have been made.
     pub attempts: i32,
     /// The produced patch, needed to grade the log.
     pub patch: Option<String>,
 }
 
-/// The cases of a run that have a sandbox Job attached and no verdict yet.
+/// The cases of a run that have a sandbox Job or a session Job attached and no verdict yet.
+///
+/// **One slot per case, whatever its ref** (#1735 P4): a case being produced occupies the same
+/// in-flight slot as one being graded, so the driver's concurrency bound counts both.
 pub async fn running_cases_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
 ) -> Result<Vec<RunningCase>, BenchmarkStoreError> {
-    let rows = sqlx::query_as::<_, (String, String, i32, Option<String>)>(
-        "SELECT instance_id, sandbox_ref, attempts, patch
+    let rows = sqlx::query_as::<_, (String, Option<String>, Option<String>, i32, Option<String>)>(
+        "SELECT instance_id, sandbox_ref, session_ref, attempts, patch
            FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
-            AND sandbox_ref IS NOT NULL AND verdict = 'pending'
+            AND (sandbox_ref IS NOT NULL OR session_ref IS NOT NULL)
+            AND verdict = 'pending'
           ORDER BY instance_id",
     )
     .bind(tenant.as_uuid())
@@ -1080,8 +1308,9 @@ pub async fn running_cases_tx(
         .map(|row| RunningCase {
             instance_id: row.0,
             sandbox_ref: row.1,
-            attempts: row.2,
-            patch: row.3,
+            session_ref: row.2,
+            attempts: row.3,
+            patch: row.4,
         })
         .collect())
 }
@@ -1125,36 +1354,60 @@ pub async fn touch_run_tx(
 }
 
 /// Recompute the run counters from its cases (the derived-only rule).
+///
+/// A case is classified once, and the classification decides both the buckets and the
+/// denominator (CONTRACT §19). A `no_attempt` case is **withheld** — never `pending`, never
+/// graded: a broken producer must not publish an outage as a model result. An `infra_error`
+/// verdict is withheld too (an infra fault is never a model failure). Everything else is
+/// graded, including `apply_failed` and `eval_timeout`, so a 50-case run with 21 apply failures
+/// publishes `n_resolved / 32`, never `10 / 11`. `counts.pending` names only a genuinely
+/// ungraded case, so the driver's terminal rule reads it and cannot finish a run while one
+/// remains.
 pub async fn refresh_run_counts_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
 ) -> Result<Run, BenchmarkStoreError> {
-    let rows: Vec<(String, i64)> = sqlx::query_as(
-        "SELECT verdict, count(*)::bigint
+    let rows: Vec<(String, bool, i64)> = sqlx::query_as(
+        "SELECT verdict, (produce_status = 'no_attempt') AS withheld, count(*)::bigint
            FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
-          GROUP BY verdict",
+          GROUP BY verdict, withheld",
     )
     .bind(tenant.as_uuid())
     .bind(run_id)
     .fetch_all(&mut *conn)
     .await?;
     let mut counts = Map::new();
-    for (verdict, n) in &rows {
-        counts.insert(verdict.clone(), json!(n));
+    let mut n: i64 = 0;
+    let mut n_graded: i64 = 0;
+    let mut n_resolved: i64 = 0;
+    let mut n_pending: i64 = 0;
+    let mut n_withheld: i64 = 0;
+    for (verdict, no_attempt, count) in &rows {
+        n += *count;
+        if *no_attempt {
+            // The producer spent its budget: the case is withheld, not an ungraded pending one.
+            n_withheld += *count;
+            let withheld = counts
+                .get("withheld")
+                .and_then(Value::as_i64)
+                .unwrap_or_default();
+            counts.insert("withheld".to_owned(), json!(withheld + *count));
+            continue;
+        }
+        counts.insert(verdict.clone(), json!(count));
+        match verdict.as_str() {
+            "pending" => n_pending += *count,
+            // CONTRACT §19: an infra fault is never published as a model failure.
+            "infra_error" => n_withheld += *count,
+            "resolved" => {
+                n_resolved += *count;
+                n_graded += *count;
+            }
+            _ => n_graded += *count,
+        }
     }
-    let n: i64 = rows.iter().map(|(_, n)| *n).sum();
-    let n_graded: i64 = rows
-        .iter()
-        .filter(|(verdict, _)| verdict == "resolved" || verdict == "unresolved")
-        .map(|(_, n)| *n)
-        .sum();
-    let n_resolved: i64 = rows
-        .iter()
-        .filter(|(verdict, _)| verdict == "resolved")
-        .map(|(_, n)| *n)
-        .sum();
     let n_no_attempt: i64 = sqlx::query_scalar(
         "SELECT count(*)::bigint FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2 AND produce_status = 'no_attempt'",
@@ -1163,6 +1416,11 @@ pub async fn refresh_run_counts_tx(
     .bind(run_id)
     .fetch_one(&mut *conn)
     .await?;
+    debug_assert_eq!(
+        n,
+        n_graded + n_withheld + n_pending,
+        "every case is graded, withheld or pending"
+    );
 
     sqlx::query(
         "UPDATE benchmark_run
@@ -1265,8 +1523,13 @@ pub async fn compare_cases_tx(
              ON b.tenant_id = a.tenant_id AND b.instance_id = a.instance_id
           WHERE a.tenant_id = $1
             AND a.benchmark_run_id = $2 AND b.benchmark_run_id = $3
-            AND a.verdict IN ('resolved','unresolved')
-            AND b.verdict IN ('resolved','unresolved')
+            -- The graded population (CONTRACT §19, #1495): a no_attempt case is withheld and
+            -- an infra_error is not a model failure; apply_failed and eval_timeout are graded
+            -- failures, so a pair is named rather than dropped.
+            AND a.produce_status <> 'no_attempt'
+            AND b.produce_status <> 'no_attempt'
+            AND a.verdict NOT IN ('pending', 'infra_error')
+            AND b.verdict NOT IN ('pending', 'infra_error')
           ORDER BY a.instance_id",
     )
     .bind(tenant.as_uuid())
@@ -1286,7 +1549,11 @@ pub async fn graded_verdicts_tx(
     let rows: Vec<String> = sqlx::query_scalar(
         "SELECT instance_id FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
-            AND verdict IN ('resolved','unresolved')
+            -- The graded population (CONTRACT §19, #1495): a no_attempt case is withheld and an
+            -- infra_error is not a model failure; apply_failed and eval_timeout are graded
+            -- failures, so a comparison names them rather than dropping the pair.
+            AND produce_status <> 'no_attempt'
+            AND verdict NOT IN ('pending', 'infra_error')
           ORDER BY instance_id",
     )
     .bind(tenant.as_uuid())
@@ -1308,7 +1575,11 @@ pub async fn graded_cases_tx(
     let rows: Vec<(String, String)> = sqlx::query_as(
         "SELECT instance_id, verdict FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
-            AND verdict IN ('resolved','unresolved')
+            -- The graded population (CONTRACT §19, #1495): a no_attempt case is withheld and an
+            -- infra_error is not a model failure; apply_failed and eval_timeout are graded
+            -- failures, so a comparison names them rather than dropping the pair.
+            AND produce_status <> 'no_attempt'
+            AND verdict NOT IN ('pending', 'infra_error')
           ORDER BY instance_id",
     )
     .bind(tenant.as_uuid())

@@ -401,6 +401,16 @@ enum MachinePrincipalCommand {
         /// The token file: the `conveyor auth token` cache, or a bare token.
         #[arg(long)]
         token_file: PathBuf,
+        /// The machine principal's kind: `service` (the default on creation) or `agent`.
+        ///
+        /// #1859: `agent` makes an agent-kind licence principal, whose gate decisions record
+        /// `decided_by_kind = 'agent'`. On an existing machine row an explicit kind converges
+        /// it; a person's row is refused either way.
+        #[arg(
+            long,
+            value_parser = clap::builder::PossibleValuesParser::new(["service", "agent"])
+        )]
+        kind: Option<String>,
     },
 }
 
@@ -891,8 +901,9 @@ async fn migrate(
         }
 
         // T0: the organisation spine from the design fixtures — industries, the placed
-        // departments, the five described jobs and the §4.6 drafts, with one compiled
-        // release per job. Idempotent: a second run reports every row as skipped.
+        // departments, the five described jobs, the §4.6 drafts and the nine SAFe roles,
+        // with one compiled release per described job. Idempotent: a second run reports
+        // every row as skipped.
         let organisation = seed::seed_organisation(&pool, tenant.as_deref()).await?;
         for (slug, counts) in organisation {
             tracing::info!(
@@ -1239,17 +1250,28 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
             );
         }
         AdminCommand::MachinePrincipal { command } => match command {
-            MachinePrincipalCommand::Ensure { tenant, token_file } => {
+            MachinePrincipalCommand::Ensure {
+                tenant,
+                token_file,
+                kind,
+            } => {
+                let kind = kind
+                    .as_deref()
+                    .map(admin::machine_principal::MachineKind::parse)
+                    .transpose()
+                    .map_err(RunError::Refused)?;
                 let raw = std::fs::read_to_string(&token_file)?;
                 let token = session::token_from_file(&raw);
-                let ensured = admin::machine_principal::ensure(&pool, &config, &tenant, &token)
-                    .await
-                    .map_err(RunError::Refused)?;
+                let ensured =
+                    admin::machine_principal::ensure(&pool, &config, &tenant, &token, kind)
+                        .await
+                        .map_err(RunError::Refused)?;
                 println!(
                     "{}",
                     serde_json::json!({
                         "subject": ensured.subject,
                         "user_id": ensured.user_id.to_string(),
+                        "kind": ensured.kind,
                         "role": ensured.role,
                         "created": ensured.created,
                     })

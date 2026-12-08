@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Benefits
+
+Action `architecture.artifacts_create` for type benefits_diagram at e/hld. Model 01a24d44-955c-73c5-b3e4-83d90917a867, view 01a24d4c-1fa4-75cb-ba8d-6cc765696ab7, graph f7295527fb47.

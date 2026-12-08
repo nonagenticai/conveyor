@@ -36,6 +36,10 @@ ALLOW: dict[str, str] = {
     # idempotency and audit (docs/plans/slices/S09-documents-integrations.md, property f).
     "crates/actions/src/invoke.rs": "engine",
     "crates/actions/src/produce.rs": "declared transport: streaming producer",
+    # The captions composition (#1819): the ASR call is one leg beside the shot-window mapping,
+    # the blank-text refusal and the stored export, which no `HandlerRef::External` passthrough
+    # can express; the transport owns its own timeout and error mapping.
+    "crates/actions/src/captions.rs": "declared transport: captions composition",
     "crates/actions/src/tool_authoring.rs": "declared transport: tool authoring probes",
     "crates/actions/src/toolkits/probe.rs": "declared transport: toolkit probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",
@@ -50,6 +54,7 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/integrations/imagegen.rs": "declared transport: integration",
     "crates/actions/src/integrations/inference.rs": "declared transport: integration",
     "crates/actions/src/integrations/ingest.rs": "declared transport: integration",
+    "crates/actions/src/integrations/registry.rs": "declared transport: integration (closure receipt)",
     "crates/actions/src/integrations/strata.rs": "declared transport: integration",
     "crates/actions/src/integrations/youtube.rs": "declared transport: integration",
     # Identity-provider and licence calls: Keycloak discovery/JWKS, machine tokens, licence
@@ -67,6 +72,9 @@ ALLOW: dict[str, str] = {
     # Operations probes (read-only CI and health queries).
     "crates/ops/src/ci.rs": "declared transport: ops probe",
     "crates/ops/src/lib.rs": "declared transport: ops probe",
+    # #1444: the dependency health probe — http GET / tcp connect, 2 s timeout, destinations
+    # from dependency_registry rows (never caller-supplied).
+    "crates/actions/src/ops/stack.rs": "declared transport: ops dependency health probe",
     # The runner's cluster control-plane client.
     "crates/runner/src/cluster.rs": "declared transport: runner cluster",
     # Each app under apps/ is its own deployable service with its own clients; they are not
@@ -74,10 +82,27 @@ ALLOW: dict[str, str] = {
     "apps/billing-shim/src/upstream.rs": "service client: billing-shim",
     "apps/inference-router/src/auth.rs": "service client: inference-router",
     "apps/inference-router/src/billing.rs": "service client: inference-router",
+    # The shadow classifier's one outbound call (a detached, timeout-bounded, fail-open
+    # observation of the tool-free population; conveyor#1534).
+    "apps/inference-router/src/laya.rs": "service client: inference-router shadow classifier",
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
     "apps/research/src/fetch.rs": "service client: research",
+    # The discovery service's vendor clients: nine published scholarly APIs, every call
+    # through one shared client with a per-source token-bucket rate limit and circuit
+    # breaker (apps/research/src/discovery/resilience.rs). No caller-supplied URL reaches
+    # them: each base address is deployment configuration, defaulted to a constant.
+    "apps/research/src/discovery/adapters/mod.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/core.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/crossref.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/google_books.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/openalex.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/pubmed.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/semantic_scholar.rs": "service client: research discovery",
+    "apps/research/src/discovery/router.rs": "service client: research discovery",
+    "apps/research/src/media/adapters/mod.rs": "service client: research media",
+    "apps/research/src/media/adapters/youtube.rs": "service client: research media",
     "apps/research/src/media/mod.rs": "service client: research",
     "apps/scientific/src/clients/embeddings.rs": "service client: scientific",
     "apps/scientific/src/clients/inference.rs": "service client: scientific",

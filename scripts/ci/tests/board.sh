@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Fixture matrix for scripts/ci/board.py, plus its command-line contract.
 # No network, no git, no clock: the rule matrix lives in board.py --self-test.
+#
+# The #1776 P3 ids bind here:
+#   @verify=wip-cap-refused   four lanes refuse the claim and name the cap
+#   @verify=wip-cap-override  four lanes + --override-reason admit and print the reason
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -47,6 +51,50 @@ esac
 case "$out" in
   *"contract — a DoD without the scenario's row"*) ok "the missing-DoD-row fixture ran" ;;
   *) bad "the missing-DoD-row fixture did not run" ;;
+esac
+
+# @verify=CLAIM.1
+if [[ "$out" == *"claim block — every value cell is cleared"* && "$out" == *"release fix clears the claim block before removing blocked and adding ready"* ]]; then
+  ok "a released issue leaves no claim block"
+else
+  bad "a released issue did not clear its claim block"
+fi
+
+# @verify=CLAIM.2
+if [[ "$out" == *"ready + Dependencies blocked-by open -> blocked fix"* && "$out" == *"ready+open blocker moves to blocked and names #151"* ]]; then
+  ok "a ready issue with an open blocked-by is blocked and names it"
+else
+  bad "a ready issue with an open blocked-by was not blocked and named"
+fi
+
+# @verify=CLAIM.3
+if python3 - <<'PY'
+import contextlib
+import io
+import json
+import sys
+sys.path.insert(0, "scripts/ci")
+import board
+
+issue = {"number": 1743, "labels": [{"name": "unit"}, {"name": "status:ready"}], "createdAt": "2026-11-20T00:00:00Z", "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Tranche | 0 |\n| Brief | docs/plans/P0-programme-definition.md |\n| ADM phase/plateau | none |\n| Benefits | enabling |\n\nBlocker: #151\n"}
+board.gh = lambda *a: json.dumps(issue)
+board.blocker_states = lambda repo: (lambda n: "open")
+with contextlib.redirect_stdout(io.StringIO()):
+    assert board.check_dor("owner/repo", 1743) == 1
+board.blocker_states = lambda repo: (lambda n: "closed")
+with contextlib.redirect_stdout(io.StringIO()):
+    assert board.check_dor("owner/repo", 1743) == 0
+PY
+then
+  ok "the contract/pickup check reports an open blocker and exits non-zero"
+else
+  bad "the contract/pickup check did not report an open blocker"
+fi
+
+# @verify=CLAIM.4
+case "$out" in
+  *"two live branches for one issue -> report D"*) ok "two live branches for one issue are reported" ;;
+  *) bad "two live branches for one issue were not reported" ;;
 esac
 
 # 2. Determinism: two runs, byte-identical. The fixtures carry a fixed clock, so a difference
@@ -136,6 +184,18 @@ if grep -q 'ref: ${{ github.event.repository.default_branch }}' "$wf"; then
   ok "the pull_request event runs the merged board code"
 else
   bad "the pull_request event does not pin the default branch"
+fi
+
+# 10. #1535: the repair must complete under the merge queue's create-event burst. A serialized
+#     group keeps the running push/issues run and coalesces only the pending slot; cancelling let
+#     the newest throwaway-branch create kill the in-flight repair (measured 2026-12-04
+#     14:38-14:50Z: 37 create runs, 2 issues runs and 1 push run, zero board jobs completed).
+#     @verify=board-run-P1.1
+#     @verify=board-run-P1.2
+if grep -qE '^  group: board$' "$wf" && grep -qE '^  cancel-in-progress: false$' "$wf"; then
+  ok "the board concurrency serializes instead of cancelling its own run"
+else
+  bad "the board concurrency still cancels the in-flight repair"
 fi
 
 exit "$fail"

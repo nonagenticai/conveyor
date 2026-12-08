@@ -106,6 +106,11 @@ pub struct AgentRunIn {
     /// The `run_step` the step executes for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_step_id: Option<Uuid>,
+    /// The trusted benchmark case this step works inside (#1735 P3). The producer sets it on the
+    /// request; `drive` copies it onto every tool invocation's [`UsageContext`]. The model cannot
+    /// name a case: the sandbox tool inputs are closed and carry no case field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub benchmark_case_id: Option<Uuid>,
     /// Agent→agent depth; absent is 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub depth: Option<u8>,
@@ -148,6 +153,7 @@ impl AgentRunIn {
             prompt_sha256: None,
             run_id: self.run_id,
             run_step_id: self.run_step_id,
+            benchmark_case_id: self.benchmark_case_id,
             depth: self.depth,
         }
     }
@@ -191,6 +197,11 @@ pub struct AgentRunOut {
     /// SHA-256 of the compiled system text — the draft's provenance (S21 step 4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_sha256: Option<String>,
+    /// The model ref every call was made against — the other half of the step's provenance pin
+    /// (§B08.7). Carried in the step output so the row writer persists the value the router was
+    /// actually asked for, never a re-resolution of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_ref: Option<String>,
 }
 
 impl From<conveyor_workflow::agent::AgentOutput> for AgentRunOut {
@@ -213,6 +224,7 @@ impl From<conveyor_workflow::agent::AgentOutput> for AgentRunOut {
             prompt_ref: output.prompt_ref,
             prompt_version: None,
             prompt_sha256: None,
+            model_ref: None,
         }
     }
 }
@@ -679,6 +691,16 @@ async fn resolve_bound(
         prompt_ref: effective_prompt,
         run_id: Some(run_id),
         run_step_id,
+        // The producer's trusted case id rides the step input; a bound agent does not own it.
+        benchmark_case_id: match node_input.get("benchmark_case_id") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|error| {
+                config_invalid(format!("benchmark_case_id is not a uuid: {error}"))
+            })?),
+            Some(_) => {
+                return Err(config_invalid("benchmark_case_id must be a uuid string"));
+            }
+        },
         depth: Some(0),
     };
     let mut config = input.into_config();
@@ -813,25 +835,53 @@ pub(crate) async fn drive(
     run: &RunTrace<'_>,
     config: AgentConfig,
 ) -> Result<AgentRunOut, ActionError> {
+    let agent_id = config.capability_agent_id;
+    // #1735 P3: the trusted case id travels on every tool invocation the loop makes, on both
+    // lanes (the broker and a direct registry action).
+    let benchmark_case_id = config.benchmark_case_id;
     let (mut agent, mut plan) = Agent::start(config).map_err(typed)?;
-    // CONTRACT §17: an internal invocation still acts as a real principal. The loop has no user,
-    // so it resolves the tenant's service actor once — the same actor the operator CLI uses — and
-    // every model and tool call carries it. Without this the call runs as the nil uuid, and an
-    // action that records its author fails its foreign key (`documents.compose` →
-    // `document.created_by`, measured live 2026-11-17).
-    let actor_id = store::identity::tenant_actor(pool, tenant)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "agent.run: resolve the tenant actor");
-            ActionError::internal()
-        })?
-        .ok_or_else(|| {
-            ActionError::new(
-                422,
-                "agent.no_actor",
-                "the tenant has no active member for an agent run to act as",
-            )
-        })?;
+    // CONTRACT §17: an internal invocation still acts as a real principal. When the run names an
+    // agent, its own `app_user` is the principal — the agent is never a borrowed human. Only an
+    // agent with no minted principal (installed before the backfill) falls back to the tenant's
+    // service actor. Without an actor the call runs as the nil uuid, and an action that records
+    // its author fails its foreign key (`documents.compose` → `document.created_by`, measured live
+    // 2026-11-17).
+    let agent_actor = match agent_id {
+        Some(agent_id) => store::identity::agent_actor(pool, tenant, agent_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "agent.run: resolve the agent principal");
+                ActionError::internal()
+            })?,
+        None => None,
+    };
+    let actor_id = match agent_actor {
+        Some(id) => id,
+        None => store::identity::tenant_actor(pool, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "agent.run: resolve the tenant actor");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "agent.no_actor",
+                    "the tenant has no active member for an agent run to act as",
+                )
+            })?,
+    };
+    // #1859: the kind the engine records must name the principal `actor_id` resolved above.
+    // `agent_actor` returns the agent's own `app_user` and its query filters `u.kind = 'agent'`,
+    // so when it resolved a row BOTH invocations below — the model call and every tool call the
+    // loop makes — are that agent's own acts and record `agent`, never a separate service
+    // caller's. Only the pre-backfill fallback to the tenant actor keeps the `service`
+    // attribution it had before.
+    let actor_kind = if agent_actor.is_some() {
+        "agent"
+    } else {
+        "service"
+    };
     let started = Instant::now();
     let cap_ms = agent.caps().timeout_ms;
     let allowed: Vec<String> = agent
@@ -917,7 +967,7 @@ pub(crate) async fn drive(
                             .map(|prefix| format!("{prefix}:turn{turn}")),
                         approval_id: None,
                         actor_id,
-                        actor_kind: "service".to_owned(),
+                        actor_kind: actor_kind.to_owned(),
                         role: Role::KataExecutor,
                         policy: Default::default(),
                         authority: Authority::Internal,
@@ -942,6 +992,7 @@ pub(crate) async fn drive(
                             }),
                             prompt_sha256: prompt_sha256.clone(),
                             correlation_id: Some(format!("run:{}", run.run_id)),
+                            benchmark_case_id,
                         }),
                     },
                 );
@@ -986,7 +1037,7 @@ pub(crate) async fn drive(
                                 .map(|prefix| format!("{prefix}:tool{index}")),
                             approval_id: None,
                             actor_id,
-                            actor_kind: "service".to_owned(),
+                            actor_kind: actor_kind.to_owned(),
                             role: Role::KataExecutor,
                             policy: Default::default(),
                             authority: Authority::Internal,
@@ -1007,6 +1058,7 @@ pub(crate) async fn drive(
                                 prompt_version: None,
                                 prompt_sha256: None,
                                 correlation_id: Some(format!("run:{}", run.run_id)),
+                                benchmark_case_id,
                             }),
                         },
                     );
@@ -1058,6 +1110,7 @@ pub(crate) async fn drive(
                 }
                 out.prompt_version = prompt_version.clone();
                 out.prompt_sha256 = prompt_sha256.clone();
+                out.model_ref = Some(agent.model().to_owned());
                 return Ok(out);
             }
             Plan::Failed(error) => return Err(typed(error)),

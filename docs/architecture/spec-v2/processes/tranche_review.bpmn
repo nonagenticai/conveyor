@@ -19,33 +19,37 @@
     <exclusiveGateway id="exit_set_met" name="Exit set met?"/>
     <userTask id="prepare_the_review_document" name="Prepare the review document with the decision blank"/>
     <userTask id="hand_the_review_to_the_sponsoring_group" name="Hand the review to the sponsoring group"/>
-    <userTask id="record_the_review_decision" name="Record continue, pause or stop"/>
+    <userTask id="record_the_review_decision" name="Record continue, pause, stop or close"/>
     <exclusiveGateway id="decision_is_continue" name="Continue?"/>
     <userTask id="authorise_the_next_tranche" name="Authorise the next tranche"/>
-    <userTask id="record_the_pause_or_stop" name="Record the pause or stop"/>
+    <userTask id="record_the_pause_or_stop" name="Record the pause, stop or close (close only on the last tranche)"/>
     <exclusiveGateway id="baseline_change_needed" name="A baseline change is needed?"/>
     <userTask id="raise_the_change_request" name="Raise the change request through change control"/>
     <endEvent id="review_closed" name="Review closed"/>
 
-    <sequenceFlow id="flow_01" sourceRef="tranche_boundary_reached" targetRef="read_the_live_tranche_state"/>
+    <sequenceFlow id="flow_01" sourceRef="tranche_boundary_reached" targetRef="deliveries_authorised"/>
     <sequenceFlow id="flow_02" sourceRef="read_the_live_tranche_state" targetRef="assemble_the_four_evidence_classes"/>
     <sequenceFlow id="flow_03" sourceRef="assemble_the_four_evidence_classes" targetRef="reconcile_declared_authorised_delivered"/>
     <sequenceFlow id="flow_04" sourceRef="reconcile_declared_authorised_delivered" targetRef="every_declared_output_delivered"/>
-    <sequenceFlow id="flow_05" sourceRef="every_declared_output_delivered" targetRef="record_the_gap_as_next_work_item"/>
+    <sequenceFlow id="flow_05" sourceRef="every_declared_output_delivered" targetRef="record_the_gap_as_next_work_item" name="not all delivered"/>
     <sequenceFlow id="flow_06" sourceRef="record_the_gap_as_next_work_item" targetRef="check_the_tranche_exit_set"/>
-    <sequenceFlow id="flow_07" sourceRef="every_declared_output_delivered" targetRef="check_the_tranche_exit_set"/>
+    <sequenceFlow id="flow_07" sourceRef="every_declared_output_delivered" targetRef="check_the_tranche_exit_set" name="every output delivered"/>
     <sequenceFlow id="flow_08" sourceRef="check_the_tranche_exit_set" targetRef="exit_set_met"/>
-    <sequenceFlow id="flow_09" sourceRef="exit_set_met" targetRef="prepare_the_review_document"/>
-    <sequenceFlow id="flow_10" sourceRef="exit_set_met" targetRef="prepare_the_review_document"/>
+    <sequenceFlow id="flow_09" sourceRef="exit_set_met" targetRef="prepare_the_review_document" name="exit set met"/>
+    <sequenceFlow id="flow_10" sourceRef="exit_set_met" targetRef="prepare_the_review_document" name="exit set not met"/>
     <sequenceFlow id="flow_11" sourceRef="prepare_the_review_document" targetRef="hand_the_review_to_the_sponsoring_group"/>
     <sequenceFlow id="flow_12" sourceRef="hand_the_review_to_the_sponsoring_group" targetRef="record_the_review_decision"/>
     <sequenceFlow id="flow_13" sourceRef="record_the_review_decision" targetRef="decision_is_continue"/>
-    <sequenceFlow id="flow_14" sourceRef="decision_is_continue" targetRef="authorise_the_next_tranche"/>
-    <sequenceFlow id="flow_15" sourceRef="decision_is_continue" targetRef="record_the_pause_or_stop"/>
+    <sequenceFlow id="flow_14" sourceRef="decision_is_continue" targetRef="authorise_the_next_tranche" name="continue"/>
+    <sequenceFlow id="flow_15" sourceRef="decision_is_continue" targetRef="record_the_pause_or_stop" name="pause, stop or close"/>
     <sequenceFlow id="flow_16" sourceRef="authorise_the_next_tranche" targetRef="baseline_change_needed"/>
     <sequenceFlow id="flow_17" sourceRef="record_the_pause_or_stop" targetRef="baseline_change_needed"/>
-    <sequenceFlow id="flow_18" sourceRef="baseline_change_needed" targetRef="raise_the_change_request"/>
-    <sequenceFlow id="flow_19" sourceRef="baseline_change_needed" targetRef="review_closed"/>
+    <sequenceFlow id="flow_18" sourceRef="baseline_change_needed" targetRef="raise_the_change_request" name="baseline change needed"/>
+    <sequenceFlow id="flow_19" sourceRef="baseline_change_needed" targetRef="review_closed" name="no baseline change"/>
     <sequenceFlow id="flow_20" sourceRef="raise_the_change_request" targetRef="review_closed"/>
+    <exclusiveGateway id="deliveries_authorised" name="Every delivery authorised?"/>
+    <userTask id="roll_back_the_unauthorised_delivery" name="Roll back the unauthorised delivery and record it"/>
+    <sequenceFlow id="flow_21" sourceRef="deliveries_authorised" targetRef="every_declared_output_delivered" name="authorised"/>
+    <sequenceFlow id="flow_22" sourceRef="deliveries_authorised" targetRef="roll_back_the_unauthorised_delivery" name="not authorised"/>
   </process>
 </definitions>

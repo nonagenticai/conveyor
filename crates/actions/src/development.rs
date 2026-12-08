@@ -34,8 +34,8 @@
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::development::{
-    ApproverKind, AutoMergeConditions, AutoMergeInputs, CiVerdict, JUDGING_SURFACES, Step,
-    auto_merge_in_force, validate_evidence,
+    ApproverKind, AutoMergeConditions, AutoMergeInputs, CiVerdict, JUDGING_SURFACES,
+    RollbackBoundary, Step, auto_merge_in_force, validate_evidence,
 };
 use conveyor_store as store;
 use conveyor_store::approval::ApprovalRecord;
@@ -49,6 +49,11 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::integrations::github::{GitHub, GitHubError, RepoRef};
+use crate::integrations::registry::{
+    ProbeError, Registry, RegistryCredential, RegistryError, probe_live_check,
+};
+
 use crate::control::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
@@ -59,9 +64,90 @@ pub const REVIEW_GATE: &str = "development_projects.review";
 pub const MERGE_GATE: &str = "development_projects.merge_gate";
 /// The deploy gate's name. §9.3: a separate decision from the merge, always a person's.
 pub const DEPLOY_GATE: &str = "development_projects.deploy_gate";
+
+/// The specification's lifecycle vocabulary (§10.4, §12 T6/D34). A `dev.*` response names the
+/// development stage — `review`, `merge`, `deploy` — while the persisted approval row keeps the
+/// store's internal `development_projects.*` key. Only the `dev.*` wrappers map: the
+/// `development_projects.*` responses keep their existing vocabulary, so their consumers see no
+/// change (`conveyor#1553`).
+pub const DEV_REVIEW_STAGE: &str = "review";
+/// The merge stage, in the specification's vocabulary.
+pub const DEV_MERGE_STAGE: &str = "merge";
+/// The deploy stage, in the specification's vocabulary.
+pub const DEV_DEPLOY_STAGE: &str = "deploy";
 /// The `approval.kind` every development gate carries. The decision writer uses it (together
 /// with `meta.development_project_id`) to refuse the implementer.
 pub const GATE_KIND: &str = "development";
+
+/// The ordinary project row's `meta` key naming the closure receipt's sources (#1764).
+///
+/// The owner's decision of 2026-12-07 makes the registry credential a caller-named tenant
+/// secret, never a guessed default. The secret's *name* and the registry manifest the receipt
+/// resolves live on the `project` row the development project charters, so the close input stays
+/// unchanged (and the served action schema is untouched):
+///
+/// ```json
+/// {"receipt_sources": {"secret": "<tenant secret name>", "registry": "https://registry.example",
+///                      "repository": "nonagenticai/conveyor", "reference": "latest"}}
+/// ```
+pub const RECEIPT_SOURCES_META: &str = "receipt_sources";
+
+/// The sources one closure receipt resolves against (#1764).
+struct ReceiptSources {
+    /// The tenant secret holding the registry credential.
+    secret: String,
+    /// The registry v2 base URL.
+    registry: String,
+    /// The repository path inside the registry.
+    repository: String,
+    /// The manifest tag or digest the receipt resolves.
+    reference: String,
+}
+
+/// Read [`RECEIPT_SOURCES_META`] from the chartered project row.
+///
+/// A missing key is a `503`, never a default: the receipt sources are tenant data named at
+/// close, and a guess would certify a source the caller did not name.
+fn receipt_sources(meta: &Value) -> Result<ReceiptSources, ActionError> {
+    let object = meta
+        .get(RECEIPT_SOURCES_META)
+        .filter(|value| value.is_object())
+        .ok_or_else(|| {
+            ActionError::new(
+                503,
+                "receipt_sources_unconfigured",
+                format!(
+                    "the closure receipt cannot be resolved: project meta carries no \
+                     {RECEIPT_SOURCES_META} object naming the tenant secret and the registry \
+                     manifest"
+                ),
+            )
+        })?;
+    let text = |key: &str| {
+        object
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+    };
+    let missing = |key: &str| {
+        ActionError::new(
+            503,
+            "receipt_sources_unconfigured",
+            format!(
+                "the closure receipt cannot be resolved: {RECEIPT_SOURCES_META}.{key} is not \
+                 configured on the project row"
+            ),
+        )
+    };
+    Ok(ReceiptSources {
+        secret: text("secret").ok_or_else(|| missing("secret"))?,
+        registry: text("registry").ok_or_else(|| missing("registry"))?,
+        repository: text("repository").ok_or_else(|| missing("repository"))?,
+        reference: text("reference").ok_or_else(|| missing("reference"))?,
+    })
+}
 
 /// The actions whose `approval_policy` row may carry T6's earned auto-merge terms.
 ///
@@ -527,6 +613,32 @@ async fn load_step(
         .map_err(|error| development_error(error, "development_projects"))
 }
 
+/// The rollback plan's typed boundary (issue #669).
+///
+/// The deploy gate, the rollback action and the domain's evidence validator all read
+/// [`RollbackBoundary::decide`], so the plan has one reader and no caller restates the
+/// `backward_compatible`/`restore_path` rule. A plan that does not declare the boundary is
+/// refused rather than defaulted.
+fn rollback_boundary(plan: &DevelopmentStepRow) -> Result<RollbackBoundary, ActionError> {
+    let backward_compatible = plan
+        .evidence
+        .get("backward_compatible")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "rollback_plan_incomplete",
+                "the rollback plan carries no `backward_compatible` declaration; the schema \
+                 boundary it crosses cannot be decided",
+            )
+        })?;
+    RollbackBoundary::decide(
+        backward_compatible,
+        plan.evidence.get("restore_path").and_then(Value::as_str),
+    )
+    .map_err(|error| ActionError::new(409, "rollback_plan_incomplete", error.to_string()))
+}
+
 fn parse_step(raw: &str) -> Result<Step, ActionError> {
     raw.parse::<Step>()
         .map_err(|error| invalid("step", "invalid_value", error.to_string()))
@@ -943,6 +1055,7 @@ async fn development_projects_charter(
             status: Some("active".to_owned()),
             programme_id: None,
             portfolio_id: None,
+            tranche_id: None,
             project_type_code: Some("development".to_owned()),
             phase_code: None,
             owner_user_id: Some(ctx.actor_id),
@@ -1401,26 +1514,19 @@ async fn development_projects_deploy_gate(
              without a tested rollback is refused",
         ));
     }
-    let restore_path = plan
-        .evidence
-        .get("restore_path")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|path| !path.is_empty());
-    if plan
-        .evidence
-        .get("backward_compatible")
-        .and_then(Value::as_bool)
-        == Some(false)
-        && restore_path.is_none()
-    {
+    // One typed boundary decision (issue #669): a plan that declares the deploy's migrations
+    // non-additive must name the gated restore path, and a plan that declares nothing is
+    // refused rather than defaulted.
+    if let Err(error) = rollback_boundary(&plan) {
         return Err(ActionError::new(
             422,
             "restore_path_missing",
-            "the deploy gate is refused: the rollback plan declares the deploy's migrations \
-             non-additive (`backward_compatible: false`) but names no restore path. A non-additive \
-             migration requires a restore-based rollback through the gated ops path; an \
-             application-only rollback is refused",
+            format!(
+                "the deploy gate is refused: {}. A non-additive migration requires a \
+                 restore-based rollback through the gated ops path; an application-only \
+                 rollback is refused",
+                error.detail
+            ),
         ));
     }
     if plan
@@ -1523,9 +1629,9 @@ async fn development_projects_rollback(
             ),
         ));
     }
-    // The rollback plan is schema-aware (issue #669): a plan that declares the deploy's
-    // migrations non-additive forbids an application-only rollback. The prior release cannot be
-    // trusted against a schema it was not built for; the plan names the restore path instead.
+    // The rollback plan is schema-aware (issue #669): the plan's typed boundary decides
+    // whether the prior release may serve against the newer schema. A schema-incompatible
+    // boundary has no application-only answer; the plan names the restore path instead.
     let plan = load_step(&mut *tx, ctx.tenant, project.id, Step::RollbackPlan)
         .await?
         .ok_or_else(|| {
@@ -1535,17 +1641,7 @@ async fn development_projects_rollback(
                 "a rollback plan exists before the deploy (§9.1 8)",
             )
         })?;
-    if plan
-        .evidence
-        .get("backward_compatible")
-        .and_then(Value::as_bool)
-        == Some(false)
-    {
-        let restore = plan
-            .evidence
-            .get("restore_path")
-            .and_then(Value::as_str)
-            .unwrap_or("the gated ops restore path");
+    if let RollbackBoundary::SchemaRestore { restore_path } = rollback_boundary(&plan)? {
         return Err(ActionError::new(
             409,
             "schema_restore_required",
@@ -1553,7 +1649,7 @@ async fn development_projects_rollback(
                 "the application rollback is refused: the recorded rollback plan declares the \
                  deploy's migrations non-additive, so the prior release cannot serve against the \
                  newer schema. Restore the database to the matching generation through the gated \
-                 ops path and record that as the rollback evidence: {restore}"
+                 ops path and record that as the rollback evidence: {restore_path}"
             ),
         ));
     }
@@ -1807,6 +1903,309 @@ async fn development_projects_close(
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_owned();
+    // #1764 P3 (CRR.5): a closure carries the delivery evidence the rule names or it is refused.
+    // There is no record-only exemption: a project with no run, merge or digest is re-certified
+    // through the merged-PR path, not closed by the record. This is checked before any source is
+    // opened so the refusal names exactly what is missing, not a downstream symptom.
+    let missing_delivery: Vec<&str> = [
+        ("ci_run_id", ci_run_id.as_str()),
+        ("merge_sha", merge_sha.as_str()),
+        ("deployed_digest", deployed_digest),
+    ]
+    .into_iter()
+    .filter(|(_, value)| value.is_empty())
+    .map(|(name, _)| name)
+    .collect();
+    if !missing_delivery.is_empty() {
+        return Err(ActionError::new(
+            409,
+            "delivery_evidence_missing",
+            format!(
+                "the closure receipt is refused: the closure carries no delivery evidence; \
+                 missing {}",
+                missing_delivery.join(", ")
+            ),
+        ));
+    }
+    // #1480 P1: the receipt's run and merge resolve against GitHub, not the evidence strings.
+    // The transport supplies the read token (the HTTP door takes it from its `Config`); an
+    // unconfigured token is refused, never an anonymous call.
+    let ci_sha = ci
+        .evidence
+        .get("sha")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let token = ctx
+        .sources
+        .github_read_token
+        .as_deref()
+        .filter(|token| !token.trim().is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                503,
+                "receipt_sources_unconfigured",
+                "the closure receipt cannot be resolved: GITHUB_READ_TOKEN is not configured \
+                 for this deployment",
+            )
+        })?;
+    let repo = RepoRef::parse(&project.repo)
+        .or_else(|| RepoRef::parse_slug(&project.repo))
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "receipt_repo_invalid",
+                format!(
+                    "the closure receipt is refused: repo {:?} is not owner/name",
+                    project.repo
+                ),
+            )
+        })?;
+    let github = GitHub::with_api(token, &ctx.sources.github_api_base).map_err(|error| {
+        tracing::error!(%error, "build the GitHub client for the closure receipt");
+        ActionError::new(
+            503,
+            "receipt_sources_unconfigured",
+            "the closure receipt cannot be resolved: the GitHub API base is not an http(s) URL",
+        )
+    })?;
+    if ci_run_id.is_empty() || ci_run_id.contains('/') {
+        return Err(ActionError::new(
+            409,
+            "ci_run_unresolved",
+            format!(
+                "the closure receipt is refused: ci_run_id {ci_run_id:?} is not a GitHub run id"
+            ),
+        ));
+    }
+    let run = github
+        .run(&repo, &ci_run_id)
+        .await
+        .map_err(|error| match error {
+            GitHubError::NotFound { .. } => ActionError::new(
+                409,
+                "ci_run_unresolved",
+                format!(
+                    "the closure receipt is refused: ci_run_id {ci_run_id:?} names no GitHub run"
+                ),
+            ),
+            other => {
+                tracing::error!(%other, run_id = %ci_run_id, "resolve the closure's GitHub run");
+                ActionError::new(
+                    503,
+                    "receipt_resolution_unavailable",
+                    format!(
+                        "the closure receipt cannot be resolved: GitHub is unavailable for run \
+                     {ci_run_id}"
+                    ),
+                )
+            }
+        })?;
+    if run.conclusion.as_deref() != Some("success") {
+        return Err(ActionError::new(
+            409,
+            "ci_run_not_success",
+            format!(
+                "the closure receipt is refused: GitHub run {ci_run_id:?} concluded {:?}, not \
+                 success",
+                run.conclusion
+            ),
+        ));
+    }
+    if run.head_sha != ci_sha {
+        return Err(ActionError::new(
+            409,
+            "ci_run_head_mismatch",
+            format!(
+                "the closure receipt is refused: GitHub run {ci_run_id:?} ran at head {:?}, not \
+                 the recorded CI sha {ci_sha:?}",
+                run.head_sha
+            ),
+        ));
+    }
+    let ancestry = github.compare(&repo, &merge_sha, "main").await.map_err(
+        |error| match error {
+            GitHubError::NotFound { .. } => ActionError::new(
+                409,
+                "merge_sha_not_in_main",
+                format!(
+                    "the closure receipt is refused: merge_sha {merge_sha:?} is not a commit \
+                     `main` can compare against"
+                ),
+            ),
+            other => {
+                tracing::error!(
+                    %other,
+                    merge_sha = %merge_sha,
+                    "resolve the closure's merge ancestry"
+                );
+                ActionError::new(
+                    503,
+                    "receipt_resolution_unavailable",
+                    format!(
+                        "the closure receipt cannot be resolved: GitHub is unavailable for merge \
+                         sha {merge_sha}"
+                    ),
+                )
+            }
+        },
+    )?;
+    if !matches!(ancestry.as_str(), "ahead" | "identical") {
+        return Err(ActionError::new(
+            409,
+            "merge_sha_not_in_main",
+            format!(
+                "the closure receipt is refused: merge_sha {merge_sha:?} is not an ancestor of \
+                 main (compare status {ancestry:?})"
+            ),
+        ));
+    }
+    // #1764 P1 (CRR.1/CRR.2): the recorded deployed digest must resolve to the registry's
+    // manifest digest. The sources are tenant data on the chartered project row; a missing one
+    // is a 503, never a guessed default.
+    let chartered = store::project::get_project_tx(&mut *tx, ctx.tenant, project.project_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the closure receipt's project row");
+            ActionError::internal()
+        })?
+        .ok_or_else(ActionError::internal)?;
+    let sources = receipt_sources(&chartered.meta)?;
+    let payload = store::secret::open_named_tx(&mut *tx, ctx.tenant, &sources.secret)
+        .await
+        .map_err(|error| {
+            tracing::error!(
+                %error,
+                secret = %sources.secret,
+                "open the closure receipt's registry credential"
+            );
+            ActionError::new(
+                503,
+                "receipt_sources_unconfigured",
+                format!(
+                    "the closure receipt cannot be resolved: tenant secret {:?} is absent or \
+                     cannot be opened",
+                    sources.secret
+                ),
+            )
+        })?;
+    let credential = RegistryCredential::from_secret(&payload).map_err(|error| {
+        tracing::error!(
+            %error,
+            secret = %sources.secret,
+            "read the closure receipt's registry credential"
+        );
+        ActionError::new(
+            503,
+            "receipt_sources_unconfigured",
+            format!(
+                "the closure receipt cannot be resolved: tenant secret {:?} does not carry a \
+                 usable registry credential",
+                sources.secret
+            ),
+        )
+    })?;
+    let registry = Registry::new(&sources.registry, credential).map_err(|error| {
+        tracing::error!(%error, "build the closure receipt's registry client");
+        ActionError::new(
+            503,
+            "receipt_sources_unconfigured",
+            format!(
+                "the closure receipt cannot be resolved: the registry source {:?} is not an \
+                 http(s) URL",
+                sources.registry
+            ),
+        )
+    })?;
+    let registry_digest = registry
+        .manifest_digest(&sources.repository, &sources.reference)
+        .await
+        .map_err(|error| match error {
+            RegistryError::NotFound { repo, reference } => ActionError::new(
+                409,
+                "digest_not_in_registry",
+                format!(
+                    "the closure receipt is refused: the recorded deployed digest \
+                     {deployed_digest:?} has no manifest at {repo}:{reference}"
+                ),
+            ),
+            RegistryError::Auth => ActionError::new(
+                503,
+                "receipt_sources_unconfigured",
+                format!(
+                    "the closure receipt cannot be resolved: the registry refused the tenant \
+                     secret {:?}",
+                    sources.secret
+                ),
+            ),
+            RegistryError::Unavailable(detail) => {
+                tracing::error!(detail = %detail, "resolve the closure's registry digest");
+                ActionError::new(
+                    503,
+                    "receipt_resolution_unavailable",
+                    format!(
+                        "the closure receipt cannot be resolved: the registry is unavailable \
+                         for {}:{}",
+                        sources.repository, sources.reference
+                    ),
+                )
+            }
+        })?;
+    if registry_digest != deployed_digest {
+        return Err(ActionError::new(
+            409,
+            "digest_not_in_registry",
+            format!(
+                "the closure receipt is refused: the recorded deployed digest \
+                 {deployed_digest:?} is not the registry manifest digest {registry_digest:?} at \
+                 {}:{}",
+                sources.repository, sources.reference
+            ),
+        ));
+    }
+    // #1764 P2 (CRR.3/CRR.4): the live check is observed, not copied. The recorded check_url is
+    // re-observed; a status or digest that cannot be reproduced refuses the closure.
+    let check_url = live
+        .evidence
+        .get("check_url")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "live_check_unreproducible",
+                "the closure receipt is refused: live_verify evidence carries no check_url, so \
+                 the live check cannot be re-observed",
+            )
+        })?;
+    let observation = probe_live_check(check_url, deployed_digest)
+        .await
+        .map_err(|error| {
+            let detail = match error {
+                ProbeError::InvalidUrl(detail) | ProbeError::Unavailable(detail) => detail,
+            };
+            tracing::error!(detail = %detail, "probe the closure's live check");
+            ActionError::new(
+                503,
+                "receipt_resolution_unavailable",
+                format!(
+                    "the closure receipt cannot be resolved: the live check at {check_url:?} \
+                     could not be observed"
+                ),
+            )
+        })?;
+    if observation.status != 200 || observation.digest.as_deref() != Some(deployed_digest) {
+        return Err(ActionError::new(
+            409,
+            "live_check_unreproducible",
+            format!(
+                "the closure receipt is refused: GET {check_url} observed status {} with digest \
+                 {:?}, not the deployed digest {deployed_digest:?}",
+                observation.status, observation.digest
+            ),
+        ));
+    }
     // The schema generation the deploy applied (P3.2: the closure is schema-aware). Older
     // records, written before #669, carry no generation and render `null` honestly.
     let migration_generation = deployed
@@ -1830,6 +2229,16 @@ async fn development_projects_close(
             "decided_at": decision.decided_at,
         },
         "merge": {"approval_id": merge.approval.id, "merge_sha": merge_sha},
+        // #1480 P1: the observed resolution, not the evidence strings it was read from.
+        "receipt_resolution": {
+            "run": {
+                "id": ci_run_id,
+                "head_sha": run.head_sha,
+                "conclusion": run.conclusion,
+                "status": run.status,
+            },
+            "ancestry": {"main": ancestry},
+        },
         "rollback_plan": plan.evidence,
         "deploy": {
             "approval_id": deploy.approval.id,
@@ -1837,6 +2246,15 @@ async fn development_projects_close(
             "migration_generation": migration_generation,
         },
         "live_check": live.evidence,
+        // #1764: the observations this close actually made, not the recorded strings it read.
+        "registry_digest": registry_digest,
+        "serving_digest": observation.digest.clone(),
+        "live_check_observed": {
+            "url": check_url,
+            "status": observation.status,
+            "digest": observation.digest,
+            "checked_at": observation.checked_at,
+        },
         "rollback": rollback.map(|row| row.evidence.clone()),
         "dod": dod,
     });
@@ -2158,4 +2576,143 @@ async fn change_proof_required(
     Ok(HandlerOutput::ok(DevelopmentJudgingChangeOut {
         refused: false,
     }))
+}
+
+// ── the dev.* composition family (#1420) ─────────────────────────────────────────────────
+//
+// §10.4 names the development family `dev.open|implement|verify|merge|release|rollback` as the
+// one that "composes coding/git/CI actions". The composition here is over the project's own
+// store and gate path — one store, one gate path, never a second lifecycle. Owner decision
+// 2026-12-03: the spec stays as written; these actions carry its names.
+
+// ── dev.open ────────────────────────────────────────────────────────────────────────────
+/// `dev.open`, composing `development_projects.charter` (§6.4: one repo, one lane, one issue).
+#[crate::action(
+    name = "dev.open",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_open(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentCharterIn,
+) -> Result<HandlerOutput<DevelopmentProjectOut>, ActionError> {
+    development_projects_charter(tx, ctx, input).await
+}
+
+// ── dev.implement ───────────────────────────────────────────────────────────────────────
+/// `dev.implement`, composing `development_projects.record_step`.
+#[crate::action(
+    name = "dev.implement",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_implement(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentStepIn,
+) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
+    development_projects_record_step(tx, ctx, input).await
+}
+
+// ── dev.verify ──────────────────────────────────────────────────────────────────────────
+/// `dev.verify`, composing `development_projects.review_gate` with the CI verdict evidence.
+#[crate::action(
+    name = "dev.verify",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_verify(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGateIn,
+) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
+    let mut out = development_projects_review_gate(tx, ctx, input).await?;
+    out.value.gate = DEV_REVIEW_STAGE.to_owned();
+    Ok(out)
+}
+
+// ── dev.merge ───────────────────────────────────────────────────────────────────────────
+/// `dev.merge`, composing `development_projects.merge_gate`.
+#[crate::action(
+    name = "dev.merge",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_merge(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGateIn,
+) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
+    let mut out = development_projects_merge_gate(tx, ctx, input).await?;
+    out.value.gate = DEV_MERGE_STAGE.to_owned();
+    Ok(out)
+}
+
+// ── dev.release ─────────────────────────────────────────────────────────────────────────
+/// `dev.release`, composing `development_projects.deploy_gate`.
+#[crate::action(
+    name = "dev.release",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_release(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGateIn,
+) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
+    let mut out = development_projects_deploy_gate(tx, ctx, input).await?;
+    out.value.gate = DEV_DEPLOY_STAGE.to_owned();
+    Ok(out)
+}
+
+// ── dev.rollback ────────────────────────────────────────────────────────────────────────
+/// `dev.rollback`, composing `development_projects.rollback`.
+#[crate::action(
+    name = "dev.rollback",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_rollback(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentRollbackIn,
+) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
+    development_projects_rollback(tx, ctx, input).await
 }

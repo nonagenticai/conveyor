@@ -1,0 +1,39 @@
+{
+  "recorded_at": "2026-12-06T05:33:01Z",
+  "source": "run_step.judge, read live from the conveyor primary (tenant nonagentic)",
+  "note": "The three rejected verdicts and the accepted verdict are equivalent triage/remedy content across two runs. A rejected one-shot coach step cannot be retried: coach.triage refuses coach.already_triaged and coach.remedy refuses coach.not_open on the rerun (#1642). This is the measurement behind moving both coach SOPs to a deterministic checker.",
+  "verdicts": [
+    {
+      "run_id": "01a249cd-47ca-794c-a7c6-8a3e11d25d95",
+      "position": 1,
+      "attempt": 1,
+      "criteria": ["the_triage_names_one_closed_class"],
+      "score": 0.8796,
+      "decision": "accept"
+    },
+    {
+      "run_id": "01a249cd-47ca-794c-a7c6-8a3e11d25d95",
+      "position": 2,
+      "attempt": 1,
+      "criteria": ["the_remedy_comes_from_the_class"],
+      "score": 0.6079,
+      "decision": "reject"
+    },
+    {
+      "run_id": "01a249d0-739b-725c-a2da-0950ca88de97",
+      "position": 1,
+      "attempt": 1,
+      "criteria": ["the_triage_names_one_closed_class"],
+      "score": 0.6093,
+      "decision": "reject"
+    },
+    {
+      "run_id": "01a249d0-739b-725c-a2da-0950ca88de97",
+      "position": 1,
+      "attempt": 2,
+      "criteria": ["the_triage_names_one_closed_class"],
+      "score": 0.1001,
+      "decision": "reject"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Article production
+
+Action `procedures.ingest_process` from processes/blog-article-production.bpmn (e47e50e016f2). The source lands as a governed sop_source asset.

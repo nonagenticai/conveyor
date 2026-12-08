@@ -28,10 +28,12 @@ import json
 import re
 import subprocess
 import sys
+import time
 import tomllib
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Callable
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parent.parent / "acceptance" / "native.toml"
 
@@ -63,6 +65,36 @@ def gh_json(path: str) -> dict | list:
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or f"gh api {path} failed")
     return json.loads(result.stdout)
+
+
+def paginate_check_runs(fetch) -> list[dict]:
+    """Every check run a paged fetch yields, not just the first page.
+
+    The endpoint pages at 100, and a busy commit carries more: the queue's board/alarm/contract
+    contexts land on the merge commit too. Measured 2026-12-08 on the deployed revision
+    `a58a3489`: 127 check runs, with `web-gate`/`walk-gate` beyond page 1 — a single-page read
+    reported both missing and refused a release whose gates were all green.
+    """
+    runs: list[dict] = []
+    page = 1
+    while True:
+        batch = fetch(page)
+        items = batch.get("check_runs") or []
+        runs.extend(items)
+        total = batch.get("total_count")
+        if len(items) < 100:
+            break
+        if isinstance(total, int) and len(runs) >= total:
+            break
+        page += 1
+        if page > 20:
+            raise RuntimeError("check-runs pagination did not terminate")
+    return runs
+
+
+def commit_check_runs(repo: str, sha: str) -> list[dict]:
+    return paginate_check_runs(
+        lambda page: gh_json(f"repos/{repo}/commits/{sha}/check-runs?per_page=100&page={page}"))
 
 
 def required_contexts(repo: str, branch: str) -> set[str]:
@@ -121,13 +153,13 @@ def check_contexts(manifest: dict, repo: str, sha: str) -> bool:
     """Every manifest context is success on the sha; the authority names nothing omitted."""
     passed = True
     try:
-        runs = gh_json(f"repos/{repo}/commits/{sha}/check-runs?per_page=100")
+        checks = commit_check_runs(repo, sha)
         authority = required_contexts(repo, manifest["meta"].get("main_branch", "main"))
     except (RuntimeError, json.JSONDecodeError) as error:
         fail(f"contexts: {error}")
         return False
     by_name: dict[str, list[dict]] = {}
-    for check in runs.get("check_runs") or []:
+    for check in checks:
         by_name.setdefault(check.get("name") or "", []).append(check)
     declared = {row["name"] for row in manifest["contexts"]}
     for row in manifest["contexts"]:
@@ -167,13 +199,39 @@ def fetch_status(url: str, timeout: int = 30) -> tuple[int, str]:
         return 0, str(error.reason)
 
 
-def check_probes(manifest: dict, base_url: str) -> bool:
+PROBE_ATTEMPTS = 3
+PROBE_BACKOFF_SECONDS = 2
+
+
+def check_probes(
+    manifest: dict,
+    base_url: str,
+    fetch: Callable[[str], tuple[int, str]] = fetch_status,
+    attempts: int = PROBE_ATTEMPTS,
+    pause: Callable[[float], None] = time.sleep,
+) -> bool:
+    """Every probe answers an allowed status; a transient no-response/5xx is retried.
+
+    A rolling deploy answers 503 from every surface for a minute or two; retrying briefly keeps
+    that from reddening the release acceptance (measured 2026-12-08, run 47955155671). A
+    persistent failure still fails with the last status, and a non-retryable status (e.g. 404)
+    fails at once.
+    """
     passed = True
     for row in manifest["probes"]:
         path = row["path"]
         expected = int(row["status"])
         allowed = {int(value) for value in row.get("allow", [])} | {expected}
-        status, body = fetch_status(base_url.rstrip("/") + path)
+        url = base_url.rstrip("/") + path
+        status, body = 0, ""
+        for attempt in range(1, attempts + 1):
+            status, body = fetch(url)
+            if status in allowed:
+                break
+            transient = status == 0 or status >= 500
+            if not transient or attempt == attempts:
+                break
+            pause(PROBE_BACKOFF_SECONDS * attempt)
         if status in allowed:
             ok(f"probes: {path} -> {status}")
             continue
@@ -270,6 +328,57 @@ def self_test() -> int:
         "failure" not in context_conclusions({"name": "dco", "conclusions": ["success", "skipped"]}),
         "a declared conclusion set still refuses a failure",
     )
+
+    def paged(pages: dict) -> object:
+        def fetch(page: int) -> dict:
+            if page in pages:
+                return pages[page]
+            return {"total_count": None, "check_runs": []}
+        return fetch
+
+    first_page = {"total_count": 101, "check_runs": [{"name": f"noise-{i}"} for i in range(100)]}
+    second_page = {"total_count": 101, "check_runs": [{"name": "web-gate"}]}
+    runs = paginate_check_runs(paged({1: first_page, 2: second_page}))
+    expect(
+        len(runs) == 101 and any(check.get("name") == "web-gate" for check in runs),
+        "a check run beyond the first page is read, never reported missing",
+    )
+    expect(
+        len(paginate_check_runs(paged({1: {"total_count": 3,
+                                           "check_runs": [{"name": "a"}, {"name": "b"},
+                                                          {"name": "c"}]}}))) == 3,
+        "a short page ends the read",
+    )
+
+    probe_manifest = {"probes": [{"path": "/health", "status": 200}]}
+
+    def probe_fetcher(responses: list[tuple[int, str]]):
+        remaining = list(responses)
+        calls: list[str] = []
+
+        def fetch(url: str) -> tuple[int, str]:
+            calls.append(url)
+            return remaining.pop(0) if remaining else (0, "")
+
+        return fetch, calls
+
+    fetch_recovering, _calls = probe_fetcher([(503, "no healthy upstream"), (200, "ok")])
+    expect(
+        check_probes(probe_manifest, "https://example.test", fetch=fetch_recovering,
+                     pause=lambda _seconds: None),
+        "a transient 503 that recovers is reachable",
+    )
+    fetch_persistent, persistent_calls = probe_fetcher([(503, "no healthy upstream")] * 3)
+    expect(
+        not check_probes(probe_manifest, "https://example.test", fetch=fetch_persistent,
+                         pause=lambda _seconds: None)
+        and len(persistent_calls) == 3,
+        "a persistent 503 is still refused",
+    )
+    fetch_gone, gone_calls = probe_fetcher([(404, "gone")])
+    refused_once = not check_probes(probe_manifest, "https://example.test", fetch=fetch_gone,
+                                    pause=lambda _seconds: None)
+    expect(refused_once and len(gone_calls) == 1, "a 404 is refused without a retry")
     print(f"acceptance self-test: {total - failures}/{total} refusals and readings")
     return 0 if failures == 0 else 1
 

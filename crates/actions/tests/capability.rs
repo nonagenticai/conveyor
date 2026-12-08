@@ -19,8 +19,9 @@ const TOKEN: &str = "dev:alice";
 async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    // `seed_catalogue` is the capability-aware importer (card types, entries, the 17 capabilities
-    // and their relations); the older `seed::catalogue` predates S15 and seeds no capability.
+    // `seed_catalogue` is the capability-aware importer (card types, entries, the capability
+    // vocabulary and its relations); the older `seed::catalogue` predates S15 and seeds no
+    // capability.
     conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
         .await
         .expect("the catalogue seed");
@@ -619,6 +620,87 @@ async fn agent_create_validates_the_spec() {
     )
     .await;
     assert_eq!(status, 404, "{body}");
+}
+
+/// AGEXE.2 — the live sre definition's executor config is creatable under the seeded
+/// `operations` capability and reads back active, with its model, prompt and actions intact.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sre_agent_config_is_creatable() {
+    let (_pg, running, _seeded) = fixture().await;
+    let operations = capability_id(&running, "operations").await;
+
+    // The live sre definition: an internal agent under `operations`, model `router/medium`,
+    // the built-in `agent@1` prompt (an active agent must name one), the definition's 10 x 300 s
+    // limits, and the ops verbs its procedure may invoke.
+    let (status, headers, body) = create_agent(
+        &running,
+        TOKEN,
+        &operations,
+        "sre",
+        json!({
+            "status": "active",
+            "model_ref": "router/medium",
+            "prompt_ref": "agent@1",
+            "allowed_actions": [
+                "ops.incident",
+                "ops.triage",
+                "ops.mitigate",
+                "ops.restart",
+                "ops.scale",
+                "ops.rollback",
+                "ops.flag_flip"
+            ],
+            "max_iterations": 10,
+            "timeout_secs": 300,
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(headers.get("etag").map(String::as_str), Some("\"1\""));
+    let created = output(&body).clone();
+    assert_eq!(text(&created, "capability_id"), operations);
+    assert_eq!(text(&created, "key"), "sre");
+    assert_eq!(text(&created, "status"), "active");
+    assert_eq!(text(&created, "model_ref"), "router/medium");
+    assert_eq!(text(&created, "prompt_ref"), "agent@1");
+    assert_eq!(created["max_iterations"].as_i64(), Some(10));
+    assert_eq!(created["timeout_secs"].as_i64(), Some(300));
+    assert_eq!(
+        created["allowed_actions"]
+            .as_array()
+            .expect("allowed_actions")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>(),
+        vec![
+            "ops.incident",
+            "ops.triage",
+            "ops.mitigate",
+            "ops.restart",
+            "ops.scale",
+            "ops.rollback",
+            "ops.flag_flip"
+        ]
+    );
+
+    // Read it back: the row is active under `operations`, not merely echoed from the write.
+    let id = text(&created, "id");
+    let (status, body) = running
+        .invoke(
+            "capability_agents.get",
+            TOKEN,
+            json!({"agent_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let stored = output(&body);
+    assert_eq!(text(stored, "capability_id"), operations);
+    assert_eq!(text(stored, "status"), "active");
+    assert_eq!(text(stored, "model_ref"), "router/medium");
+    assert_eq!(text(stored, "prompt_ref"), "agent@1");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

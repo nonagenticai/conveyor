@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
 
 // P4.1/P4.2 (issue #1283, plan §7.1 `bevy/ui`): the widget families render and accept input,
 // and the shell reaches every floor and room by keyboard without walking the avatar.
@@ -108,7 +109,9 @@ type Want = {
   hudBackgroundNot?: string;
 };
 
-async function waitUi(page: Page, want: Want, timeout = 20_000): Promise<void> {
+// The default must carry the runner's scale like every other budget in the suite (#1581): the
+// raw 20 s was the only unscaled wait left and it reddened P4.1 on SwiftShader.
+async function waitUi(page: Page, want: Want, timeout = t(20_000)): Promise<void> {
   await page.waitForFunction(
     (want: Want) => {
       const game = window.__walkGame;
@@ -174,7 +177,7 @@ async function waitNode(page: Page, key: string): Promise<void> {
   await page.waitForFunction((key) => {
     const game = window.__walkGame;
     return game !== undefined && game.ui !== undefined && key in game.ui().nodes;
-  }, key, { timeout: 20_000 });
+  }, key, { timeout: t(20_000) });
 }
 
 async function nodeRect(page: Page, key: string): Promise<Rect> {
@@ -188,10 +191,34 @@ async function nodeRect(page: Page, key: string): Promise<Rect> {
 
 /** Clicks the real control at the rectangle the app itself computes for it. */
 async function clickNode(page: Page, key: string): Promise<void> {
-  const rect = await nodeRect(page, key);
+  // Hold until two consecutive reads agree: the panel republishes its rectangles for a frame or
+  // two after a relayout (the P4/P5 lesson, tenant.spec.ts).
+  let rect = await nodeRect(page, key);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.waitForTimeout(80);
+    const next = await nodeRect(page, key);
+    if (next.every((value, index) => value === rect[index])) break;
+    rect = next;
+  }
   const x = rect[0] + rect[2] / 2;
   const y = rect[1] + rect[3] / 2;
-  await page.mouse.move(x, y);
+  // A rect that does not fit the viewport is a coordinate-space defect, never a click to send
+  // (run 47428364105 clicked at x=1280 of a 1280-wide canvas and the event was lost).
+  const canvas = await page.locator("#walk-game-canvas").boundingBox();
+  expect(canvas).not.toBeNull();
+  if (x < 0 || x >= canvas!.width || y < 0 || y >= canvas!.height) {
+    const facts = await page.evaluate(() => ({
+      dpr: window.devicePixelRatio,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    }));
+    throw new Error(
+      `refusing a click outside the canvas: node=${key} rect=${JSON.stringify(rect)} point=(${x},${y}) ` +
+        `canvas=(${canvas!.x},${canvas!.y},${canvas!.width},${canvas!.height}) ` +
+        `dpr=${facts.dpr} inner=(${facts.innerWidth},${facts.innerHeight})`,
+    );
+  }
+  await page.mouse.move(canvas!.x + x, canvas!.y + y);
   await page.waitForTimeout(120);
   await page.mouse.down();
   await page.waitForTimeout(80);
@@ -213,7 +240,7 @@ async function tap(page: Page, key: string): Promise<void> {
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
 test("P4.1 every widget family renders and accepts input", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(t(180_000));
   await openGame(page);
 
   // The palette: Ctrl/Cmd+Shift+P opens it, typing filters, Enter activates, Esc closes.
@@ -304,7 +331,7 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   await waitNode(page, "lab.toast.info");
   await clickNode(page, "lab.toast.info");
   await waitUi(page, { toastText: "a toast from the shell" });
-  await waitUi(page, { toastEmpty: true }, 30_000);
+  await waitUi(page, { toastEmpty: true }, t(30_000));
 
   // A destructive confirmation refuses without the approval id, verbatim, and then confirms.
   // (The Feedback tab's "Open confirm" is the plain, non-destructive confirm; the approval
@@ -340,7 +367,11 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
 });
 
 test("P4.2 every floor and room is reachable by keyboard without walking", async ({ page }) => {
-  test.setTimeout(300_000);
+  // 9 floors and 71 rooms, each reopening the directory: the traversal is cost-bound at
+  // ~1 s/frame (56 rooms took 60 min in run 47428364105) and missed even a 90-min budget on
+  // the software renderer, so it is in the FRAME_BOUND set and runs only in the `frame`
+  // project (default: false); it passes in ~48 s on GPU Chrome. The enforced budget is below.
+  test.setTimeout(t(450_000));
   await openGame(page);
   const start = await state(page);
 

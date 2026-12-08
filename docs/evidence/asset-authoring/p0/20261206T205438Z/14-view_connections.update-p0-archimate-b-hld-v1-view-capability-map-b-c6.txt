@@ -1,0 +1,3 @@
+# b-c6 on P0 — Programme definition capability map
+
+Action `view_connections.update` at If-Match 1 (the source direction).

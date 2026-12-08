@@ -1,0 +1,29 @@
+[
+  {
+    "id": "01a249d6-d2dc-7ff9-8a4a-a81ad49822f2",
+    "run_id": "01a249d6-877a-722c-8cf9-3130a9d53698",
+    "model": "local-llm",
+    "served_model": "local-llm",
+    "latency_ms": 3414,
+    "outcome": "ok",
+    "total_tokens": 2258
+  },
+  {
+    "id": "01a249d7-15cb-7c87-b36e-c0614795ab89",
+    "run_id": "01a249d6-877a-722c-8cf9-3130a9d53698",
+    "model": "local-llm",
+    "served_model": "local-llm",
+    "latency_ms": 14330,
+    "outcome": "ok",
+    "total_tokens": 6249
+  },
+  {
+    "id": "01a249d7-3c13-70ef-9a82-84ada55a3dca",
+    "run_id": "01a249d6-877a-722c-8cf9-3130a9d53698",
+    "model": "local-llm",
+    "served_model": "local-llm",
+    "latency_ms": 7602,
+    "outcome": "ok",
+    "total_tokens": 6895
+  }
+]

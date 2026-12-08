@@ -1,0 +1,3 @@
+# The OMG BPMN 2.0 schemas are vendored byte-for-byte (vendor/bpmn20/README.md). Mark them
+# so `git diff --check` does not read their original whitespace as an error in this tree.
+*.xsd -diff -text

@@ -13,9 +13,11 @@ use conveyor_domain::architecture as vocab;
 use conveyor_store as store;
 use conveyor_store::architecture::{
     ArchitectureRule, ArchitectureStoreError, ArtifactLinkRecord, ArtifactRecord,
-    ArtifactTypeRecord, ContractRecord, EntryRecord, GovernanceBodyRecord, MaturityRecord,
-    NewArtifact, NewBody, NewContract, NewEntry, NewProfile, NewReview, NewWaiver, ProfileRecord,
-    ReviewRecord, SkillRecord, WaiverListRecord, WaiverRecord,
+    ArtifactTypeRecord, ContractRecord, EntryRecord, GovernanceBodyRecord, IterationFocusRecord,
+    IterationRecord, MaturityRecord, NewArtifact, NewBody, NewContract, NewEntry, NewIteration,
+    NewProfile, NewReview, NewWaiver, ProfileRecord, ReviewRecord, SkillRecord, WaiverListRecord,
+    WaiverRecord, clear_iteration_focus_tx, create_iteration_tx, get_iteration_tx,
+    list_iteration_focus_tx, list_iterations_tx, set_iteration_focus_tx,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -96,6 +98,12 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::OutcomeNotOnDeliveryContract => {
                     ActionError::new(409, "architecture_outcome_not_on_delivery_contract", detail)
                 }
+                ArchitectureRule::OutcomeShape { .. } => {
+                    ActionError::new(409, "architecture_outcome_shape", detail)
+                }
+                ArchitectureRule::OutcomeAlreadyRecorded => {
+                    ActionError::new(409, "architecture_outcome_already_recorded", detail)
+                }
                 ArchitectureRule::AssessmentIncomplete { .. } => {
                     invalid("scores", "assessment_incomplete", detail)
                 }
@@ -120,6 +128,12 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ComplianceReviewMissing => {
                     ActionError::new(409, "architecture_review_missing", detail)
                 }
+                ArchitectureRule::ArtifactTypeRequired => {
+                    ActionError::new(409, "architecture_artifact_type_required", detail)
+                }
+                ArchitectureRule::EnactingActionRequired => {
+                    ActionError::new(409, "architecture_enacting_action_required", detail)
+                }
                 ArchitectureRule::ComplianceWaiverMissing => {
                     ActionError::new(409, "architecture_review_non_conformant", detail)
                 }
@@ -131,6 +145,16 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 }
                 ArchitectureRule::KataDeferralNotApproved(_) => {
                     ActionError::new(409, "architecture_kata_deferral_not_approved", detail)
+                }
+                ArchitectureRule::IterationKindUnknown { .. } => {
+                    invalid("kind", "unknown_iteration_kind", detail)
+                }
+                ArchitectureRule::IterationOrdinalInvalid => {
+                    invalid("ordinal", "invalid_value", detail)
+                }
+                ArchitectureRule::FocusUnknown { .. } => invalid("focus", "unknown_focus", detail),
+                ArchitectureRule::MandatoryFocusInformal { .. } => {
+                    invalid("mandatory", "mandatory_informal", detail)
                 }
             }
         }
@@ -471,6 +495,11 @@ pub struct ArtifactUpdateIn {
     /// while an omitted entry is left untouched; omitting the member leaves all entries untouched.
     #[serde(default)]
     pub entries: Option<Vec<ArtifactEntryIn>>,
+    /// Treat `entries` as the artefact's full set: a stored entry the payload does not name is
+    /// deleted. Absent or false keeps the upsert contract above (an omitted entry is left
+    /// untouched); true with no `entries` is a no-op.
+    #[serde(default)]
+    pub replace_entries: Option<bool>,
 }
 
 #[crate::action(
@@ -517,6 +546,7 @@ async fn architecture_artifacts_update(
         contract_id: input.contract_id,
         meta: input.meta,
         entries,
+        replace_entries: input.replace_entries.unwrap_or(false),
     };
     let record = store::architecture::update_artifact_tx(
         &mut *tx,
@@ -1270,6 +1300,277 @@ async fn architecture_profile_tailor(
     Ok(HandlerOutput::ok(profile_out(&record)).with_etag(etag_of(record.version)))
 }
 
+// ── architecture iterations and the focus matrix (#1593) ───────────────────────────────
+
+/// `architecture.iterations_create`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationCreateIn {
+    /// The project the iteration belongs to.
+    pub project_id: Uuid,
+    /// `development | transition | governance` — the guide's iteration kinds.
+    pub kind: String,
+    /// The round number within the kind, from 1.
+    pub ordinal: i32,
+    /// A display title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+}
+
+/// `architecture.iterations_list`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationListIn {
+    /// The project whose iterations are read.
+    pub project_id: Uuid,
+}
+
+/// `architecture.iterations_get`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationIdIn {
+    /// The iteration.
+    pub id: Uuid,
+}
+
+/// `architecture.iterations_focus_set`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationFocusSetIn {
+    /// The iteration.
+    pub iteration_id: Uuid,
+    /// The artefact type whose cell is set.
+    pub artifact_type_id: Uuid,
+    /// `core | light | informal`. A mandatory type cannot be `informal`.
+    pub focus: String,
+}
+
+/// `architecture.iterations_focus_clear`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationFocusClearIn {
+    /// The iteration.
+    pub iteration_id: Uuid,
+    /// The artefact type whose cell is cleared.
+    pub artifact_type_id: Uuid,
+}
+
+/// One architecture iteration.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationOut {
+    /// The row id.
+    pub id: String,
+    /// The project.
+    pub project_id: String,
+    /// `development | transition | governance`.
+    pub kind: String,
+    /// The round number within the kind.
+    pub ordinal: i32,
+    /// A display title.
+    pub title: String,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the iteration was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One artefact type's cell in an iteration's focus matrix.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationFocusCellOut {
+    /// The artefact type.
+    pub artifact_type_id: String,
+    /// The artefact type's stable key.
+    pub artifact_type_key: String,
+    /// `core | light | informal`, or `null` for a blank cell.
+    pub focus: Option<String>,
+    /// Whether the standard marks the type mandatory; the focus cannot turn it informal.
+    pub mandatory: bool,
+}
+
+/// `architecture.iterations_get` — the iteration plus every artefact type's cell.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationDetailOut {
+    /// The iteration.
+    #[serde(flatten)]
+    pub iteration: IterationOut,
+    /// Every artefact type of the tenant's standard, set or blank.
+    pub focus: Vec<IterationFocusCellOut>,
+}
+
+fn iteration_out(record: &IterationRecord) -> IterationOut {
+    IterationOut {
+        id: record.id.to_string(),
+        project_id: record.project_id.to_string(),
+        kind: record.kind.clone(),
+        ordinal: record.ordinal,
+        title: record.title.clone(),
+        version: record.version,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+    }
+}
+
+fn iteration_focus_out(record: &IterationFocusRecord) -> IterationFocusCellOut {
+    IterationFocusCellOut {
+        artifact_type_id: record.artifact_type_id.to_string(),
+        artifact_type_key: record.artifact_type_key.clone(),
+        focus: record.focus.clone(),
+        mandatory: record.mandatory,
+    }
+}
+
+/// Create one architecture iteration.
+#[crate::action(
+    name = "architecture.iterations_create",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_iterations_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IterationCreateIn,
+) -> Result<HandlerOutput<IterationOut>, ActionError> {
+    let record = create_iteration_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewIteration {
+            project_id: input.project_id,
+            kind: input.kind.trim().to_owned(),
+            ordinal: input.ordinal,
+            title: input.title.unwrap_or_default(),
+        },
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::created(iteration_out(&record)).with_etag(etag_of(record.version)))
+}
+
+/// List a project's architecture iterations.
+#[crate::action(
+    name = "architecture.iterations_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_iterations_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IterationListIn,
+) -> Result<Page<IterationOut>, ActionError> {
+    let records = list_iterations_tx(&mut *tx, ctx.tenant, input.project_id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
+    Ok(Page {
+        items: records.iter().map(iteration_out).collect(),
+        next_cursor: None,
+    })
+}
+
+/// Read one iteration and its focus matrix.
+#[crate::action(
+    name = "architecture.iterations_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_iterations_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IterationIdIn,
+) -> Result<HandlerOutput<IterationDetailOut>, ActionError> {
+    let record = get_iteration_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such architecture iteration"))?;
+    let focus = list_iteration_focus_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
+    Ok(HandlerOutput::ok(IterationDetailOut {
+        iteration: iteration_out(&record),
+        focus: focus.iter().map(iteration_focus_out).collect(),
+    })
+    .with_etag(etag_of(record.version)))
+}
+
+/// Set one cell of an iteration's focus matrix.
+#[crate::action(
+    name = "architecture.iterations_focus_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_iterations_focus_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IterationFocusSetIn,
+) -> Result<HandlerOutput<IterationFocusCellOut>, ActionError> {
+    set_iteration_focus_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.iteration_id,
+        input.artifact_type_id,
+        input.focus.trim(),
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    let cell = list_iteration_focus_tx(&mut *tx, ctx.tenant, input.iteration_id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?
+        .into_iter()
+        .find(|cell| cell.artifact_type_id == input.artifact_type_id)
+        .ok_or_else(ActionError::internal)?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::ok(iteration_focus_out(&cell)))
+}
+
+/// Clear one cell of an iteration's focus matrix.
+#[crate::action(
+    name = "architecture.iterations_focus_clear",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_iterations_focus_clear(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IterationFocusClearIn,
+) -> Result<HandlerOutput<()>, ActionError> {
+    clear_iteration_focus_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.iteration_id,
+        input.artifact_type_id,
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::no_content(()))
+}
+
 /// `architecture.contracts_request`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ContractRequestIn {
@@ -1305,6 +1606,8 @@ pub struct ContractOut {
     pub title: String,
     /// The body.
     pub body: Value,
+    /// The `architecture.*` actions the contract declares it enacts.
+    pub enacting_actions: Vec<String>,
     /// draft | live | superseded.
     pub status: String,
     /// The approving gate.
@@ -1333,6 +1636,7 @@ fn contract_out(record: &ContractRecord) -> ContractOut {
         phase_code: record.phase_code.clone(),
         title: record.title.clone(),
         body: record.body.clone(),
+        enacting_actions: record.enacting_actions.clone(),
         status: record.status.clone(),
         approval_id: record.approval_id.map(|id| id.to_string()),
         approved_by: record.approved_by.map(|id| id.to_string()),
@@ -1543,6 +1847,25 @@ async fn architecture_contracts_approve(
             ));
         }
     }
+    // Every declared entry names a registered architecture.* action. The typed column is the
+    // record; the registry is the authority it is checked against; the store refuses an empty
+    // set (conveyor#1575, P3).
+    for enacting in &current.enacting_actions {
+        if !enacting.starts_with("architecture.") {
+            return Err(ActionError::new(
+                422,
+                "architecture_enacting_action_invalid",
+                format!("{enacting} is not an architecture.* action"),
+            ));
+        }
+        if crate::registry::registry().get(enacting).is_none() {
+            return Err(ActionError::new(
+                422,
+                "architecture_enacting_action_unknown",
+                format!("{enacting} is not a registered action"),
+            ));
+        }
+    }
     let expected =
         require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
     let record = store::architecture::approve_contract_tx(
@@ -1614,6 +1937,8 @@ pub struct PhaseAdvanceOut {
     pub artifact_ids: Vec<String>,
     /// The live contract that closed it.
     pub contract_id: Option<String>,
+    /// The compliance review that evidenced the phase, for a review-gated phase (G/H).
+    pub compliance_review_id: Option<String>,
 }
 
 #[crate::action(
@@ -1650,6 +1975,7 @@ async fn architecture_phases_advance(
             .map(ToString::to_string)
             .collect(),
         contract_id: advance.contract_id.map(|id| id.to_string()),
+        compliance_review_id: advance.review_id.map(|id| id.to_string()),
     }))
 }
 
@@ -2354,7 +2680,21 @@ async fn architecture_board_decide(
     // A delegated decision cites the owner's published standing delegation. The reference is
     // validated against the real P0 decision document and copied into the decision's evidence,
     // so `contracts_approve` can prove the board acted under the same delegation it names.
+    //
+    // The delegation is an ACTION INPUT, never only evidence. A caller that puts
+    // `delegation_ref` in `evidence` but not in the action input gets no `approval_decision` row
+    // (the store writes one only for an input-bound delegation), which is the missing-decision
+    // defect #1385 measured on 66 live contracts. Refuse that call shape instead of writing a
+    // decision that silently loses its authority.
     let mut evidence = input.evidence;
+    if input.delegation_ref.is_none() && evidence.get("delegation_ref").is_some() {
+        return Err(ActionError::new(
+            409,
+            "delegation_ref_not_input",
+            "evidence names a delegation the action input does not; pass delegation_ref as the \
+             action input so the decision records the authority it cites",
+        ));
+    }
     if let Some(delegation_ref) = input.delegation_ref {
         crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, delegation_ref).await?;
         let cited = evidence

@@ -31,16 +31,19 @@ use uuid::Uuid;
 /// The name **is** the table: `governed_asset` covers requirements, principles and ADRs (the
 /// asset's `kind` distinguishes them); `card` is a work item; `project` is the programme
 /// project a gate's evidence traces to (T3); `document` is a published `document` row, so the
-/// artefact factory's output can be trace-linked to its project (SPEC_V2 §8.5). `run`, `step`,
-/// `artefact` and `evidence` continue that chain past the card (SPEC_V2 §4.5): a `run` is the
-/// card's execution, a `step` is one `run_step`, an `artefact` is one `runner_artefact` row,
-/// and `evidence` is one governed `tool_call` ledger row. A new end type is a code change
-/// here, never an input.
-pub const END_TYPES: [&str; 8] = [
+/// artefact factory's output can be trace-linked to its project (SPEC_V2 §8.5). `feature` is an
+/// ART work item (an enabler is a feature with `enabler_kind` set) and `architecture_artifact`
+/// is the typed artefact it builds (#1595 P9). `run`, `step`, `artefact` and `evidence`
+/// continue that chain past the card (SPEC_V2 §4.5): a `run` is the card's execution, a `step`
+/// is one `run_step`, an `artefact` is one `runner_artefact` row, and `evidence` is one
+/// governed `tool_call` ledger row. A new end type is a code change here, never an input.
+pub const END_TYPES: [&str; 10] = [
     "governed_asset",
     "card",
     "project",
     "document",
+    "feature",
+    "architecture_artifact",
     "run",
     "step",
     "artefact",
@@ -128,7 +131,7 @@ pub enum TraceLinkStoreError {
     /// An end type outside [`END_TYPES`].
     #[error(
         "unknown trace end type {0:?}: expected one of governed_asset, card, project, document, \
-         run, step, artefact, evidence"
+         feature, architecture_artifact, run, step, artefact, evidence"
     )]
     UnknownType(String),
     /// An edge kind outside [`LINK_KINDS`].
@@ -168,6 +171,8 @@ fn end_table(end_type: &str) -> Option<&'static str> {
         "card" => Some("card"),
         "project" => Some("project"),
         "document" => Some("document"),
+        "feature" => Some("feature"),
+        "architecture_artifact" => Some("architecture_artifact"),
         "run" => Some("run"),
         "step" => Some("run_step"),
         "artefact" => Some("runner_artefact"),

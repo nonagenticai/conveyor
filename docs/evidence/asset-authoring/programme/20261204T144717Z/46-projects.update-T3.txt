@@ -1,0 +1,203 @@
+# projects.update — T3
+
+at: 2026-12-04T14:47:54.659308+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 3 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T07:15:37.026215+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23ac2-1737-7367-a05b-fffe9a42914f",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T3 PM job (retrospective, 2026-11-26)"
+    },
+    {
+     "approved_at": "2026-12-04T05:46:12.157799+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f96-a892-7dbd-ad37-7e342ee1e5f6",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 T3"
+    },
+    {
+     "approved_at": "2026-12-03T07:22:34.649093+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23ac8-66be-702b-91ef-f5b4f619632c",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 T3 PM job (retrospective, 2026-11-26)"
+    },
+    {
+     "id": "01a23ac8-7815-78d3-8110-13a9ba249f76",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T07:22:25.879791+00:00"
+    },
+    {
+     "id": "01a2222d-92b1-79f6-8bda-562ea44260e7",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-28T12:42:21.712189+00:00"
+    },
+    {
+     "id": "01a2221c-78ad-75bf-8fb7-69678a50f6b8",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-28T12:23:40.953211+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1ee73-db2e-76b5-8c92-076f14dc94ec",
+     "kind": "document",
+     "title": "T3 PM job \u2014 evidence"
+    }
+   ],
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T3 (PM job) is closed. The recorded close reason: the retrospective rework of tranche 3 (#526) The delivery was contracted in `01a23ac2-1737-7367-a05b-fffe9a42914f`, `01a23f96-a892-7dbd-ad37-7e342ee1e5f6`, `01a23ac8-66be-702b-91ef-f5b4f619632c`; Phase-G review(s): `01a23ac8-7815-78d3-8110-13a9ba249f76` (compliant), `01a2222d-92b1-79f6-8bda-562ea44260e7` (compliant), `01a2221c-78ad-75bf-8fb7-69678a50f6b8` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-92b6-7cb3-a96a-255fcd361e77",
+   "name": "Board",
+   "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T3 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+  "key": "T3",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 3 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 3 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T07:15:37.026215+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23ac2-1737-7367-a05b-fffe9a42914f",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T3 PM job (retrospective, 2026-11-26)"
+     },
+     {
+      "approved_at": "2026-12-04T05:46:12.157799+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f96-a892-7dbd-ad37-7e342ee1e5f6",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 T3"
+     },
+     {
+      "approved_at": "2026-12-03T07:22:34.649093+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23ac8-66be-702b-91ef-f5b4f619632c",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 T3 PM job (retrospective, 2026-11-26)"
+     },
+     {
+      "id": "01a23ac8-7815-78d3-8110-13a9ba249f76",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T07:22:25.879791+00:00"
+     },
+     {
+      "id": "01a2222d-92b1-79f6-8bda-562ea44260e7",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-28T12:42:21.712189+00:00"
+     },
+     {
+      "id": "01a2221c-78ad-75bf-8fb7-69678a50f6b8",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-28T12:23:40.953211+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1ee73-db2e-76b5-8c92-076f14dc94ec",
+      "kind": "document",
+      "title": "T3 PM job \u2014 evidence"
+     }
+    ],
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T3 (PM job) is closed. The recorded close reason: the retrospective rework of tranche 3 (#526) The delivery was contracted in `01a23ac2-1737-7367-a05b-fffe9a42914f`, `01a23f96-a892-7dbd-ad37-7e342ee1e5f6`, `01a23ac8-66be-702b-91ef-f5b4f619632c`; Phase-G review(s): `01a23ac8-7815-78d3-8110-13a9ba249f76` (compliant), `01a2222d-92b1-79f6-8bda-562ea44260e7` (compliant), `01a2221c-78ad-75bf-8fb7-69678a50f6b8` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T2"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
+   "issues": [
+    74,
+    797
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 3,
+   "viability": "rework"
+  },
+  "name": "PM job",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

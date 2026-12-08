@@ -57,6 +57,9 @@ struct Ctx {
     /// objects and two published revisions are built once before the loop and never
     /// re-pointed, so each read executes twice against one unchanged graph.
     model_id: String,
+    /// A second, BPMN model with one start event, one task and one sequence flow: the stable
+    /// graph `models.export_bpmn` reads from both transports.
+    bpmn_model_id: String,
     /// The stable model's elements: `serving` joins `[0]` and `[1]`, and `models.impact`
     /// walks from `[0]`.
     element_ids: Vec<String>,
@@ -1021,6 +1024,7 @@ async fn seed_programme(pg: &support::Pg, ctx: &Ctx) -> Uuid {
                 status: None,
                 owner_user_id: None,
                 portfolio_id: None,
+                value_stream_id: None,
                 shared_config: serde_json::json!({}),
             },
         )
@@ -2348,7 +2352,12 @@ async fn seed_parity_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
 
 /// Seed the rows the sample's input will name, once per round.
 /// One artefact row for a T9 sample, at version 1. A link needs both ends in one project.
-async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) -> Uuid {
+async fn seed_arch_artifact(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    project: Option<Uuid>,
+    artifact_type_id: Option<Uuid>,
+) -> Uuid {
     scoped(pg, ctx, async move |conn| {
         let entries = [store::architecture::NewEntry {
             axis_a: "parity".to_owned(),
@@ -2361,7 +2370,7 @@ async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) 
             ctx.tenant,
             &store::architecture::NewArtifact {
                 project_id: project,
-                artifact_type_id: None,
+                artifact_type_id,
                 phase_code: "preliminary".to_owned(),
                 plateau: "psa".to_owned(),
                 artifact_kind: "catalog".to_owned(),
@@ -2422,16 +2431,36 @@ async fn seed_arch_approved_artifact(
         )
         .await
         .expect("seed an architecture artefact");
-        store::architecture::approve_artifact_tx(
-            conn,
-            ctx.tenant,
-            created.id,
-            created.version,
-            ctx.alice_user,
-        )
-        .await
-        .expect("approve the seeded artefact")
-        .id
+        if artifact_type_id.is_none() {
+            // A legacy untyped approved row predates conveyor#1575 P2: the store approval now
+            // refuses an untyped artefact, so the pre-gate state is seeded with the same UPDATE
+            // `approve_artifact_tx` runs, without the type gate.
+            sqlx::query(
+                "UPDATE architecture_artifact
+                    SET status = 'approved', reviewer_id = $4, reviewed_at = now(),
+                        version = version + 1, updated_at = now()
+                  WHERE tenant_id = $1 AND id = $2 AND version = $3",
+            )
+            .bind(ctx.tenant.as_uuid())
+            .bind(created.id)
+            .bind(created.version)
+            .bind(ctx.alice_user)
+            .execute(&mut *conn)
+            .await
+            .expect("approve the legacy untyped artefact");
+            created.id
+        } else {
+            store::architecture::approve_artifact_tx(
+                conn,
+                ctx.tenant,
+                created.id,
+                created.version,
+                ctx.alice_user,
+            )
+            .await
+            .expect("approve the seeded artefact")
+            .id
+        }
     })
     .await
 }
@@ -2507,7 +2536,7 @@ async fn seed_arch_contract(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid 
                 kind: "delivery_contract".to_owned(),
                 phase_code: "f".to_owned(),
                 title: format!("Parity contract {}", Uuid::now_v7().simple()),
-                body: json!({}),
+                body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),
                 // The sweep runs actions as alice; a contract she approves must be one she did
                 // not request (#508).
                 requested_by: support::reviewer_id(pg).await,
@@ -3094,7 +3123,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         }
         "cadences.create" => {
             let g = seed_parity_programme(pg, ctx).await;
+            // A PI cadence belongs to a tranche (the ART) since #1595 P4; the sample seeds one.
+            let t = seed_parity_tranche(pg, ctx, g).await;
             ctx.push("cadences.create", g);
+            ctx.push("cadences.create.tranche", t);
         }
         "cadences.list" => {
             let g = seed_parity_programme(pg, ctx).await;
@@ -4305,7 +4337,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         | "architecture.artifacts_update"
         | "architecture.artifacts_approve"
         | "architecture.artifacts_supersede" => {
-            let artifact = seed_arch_artifact(pg, ctx, None).await;
+            // conveyor#1575 P2: approve refuses an untyped artefact, and these samples share
+            // one fixture, so it names the standard type.
+            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            let artifact = seed_arch_artifact(pg, ctx, None, Some(artifact_type)).await;
             ctx.push(sample.name, artifact);
         }
         "architecture.artifacts_retire" => {
@@ -4323,8 +4358,8 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "architecture.artifacts_link" => {
             // A link joins two artefacts of ONE project (#526).
             let project = seed_parity_project(pg, ctx).await;
-            let from = seed_arch_artifact(pg, ctx, Some(project)).await;
-            let to = seed_arch_artifact(pg, ctx, Some(project)).await;
+            let from = seed_arch_artifact(pg, ctx, Some(project), None).await;
+            let to = seed_arch_artifact(pg, ctx, Some(project), None).await;
             ctx.push("architecture.artifacts_link", from);
             ctx.push("architecture.artifacts_link", to);
         }
@@ -4547,6 +4582,89 @@ async fn seed_unlocked_eval_version(pg: &support::Pg, ctx: &Ctx) -> Uuid {
 fn samples(ctx: &Ctx) -> Vec<Sample> {
     let alice = serde_json::to_value(ctx.alice_user).expect("uuid");
     let mut out = vec![
+        // BEGIN registry-gen: generated samples — replace with a curated sample
+        plain("blog.dossier_export", json!({}), None),
+        plain("blog.dossier_merge", json!({}), None),
+        plain("blog.dossier_slice", json!({}), None),
+        plain("blog.dossier_validate", json!({}), None),
+        plain("business_capabilities.create", json!({}), None),
+        plain("business_capabilities.get", json!({}), None),
+        plain("business_capabilities.list", json!({}), None),
+        plain("business_capabilities.update", json!({}), None),
+        plain("cards.remove_feature", json!({}), None),
+        plain("discovery.citations", json!({}), None),
+        plain("discovery.paper", json!({}), None),
+        plain("discovery.references", json!({}), None),
+        plain("discovery.search", json!({}), None),
+        plain("discovery.sources", json!({}), None),
+        plain("epics.create", json!({}), None),
+        plain("epics.get", json!({}), None),
+        plain("epics.list", json!({}), None),
+        plain("epics.transition", json!({}), None),
+        plain("epics.update", json!({}), None),
+        plain("features.create", json!({}), None),
+        plain("features.get", json!({}), None),
+        plain("features.list", json!({}), None),
+        plain("features.update", json!({}), None),
+        plain("gate_kinds.list", json!({}), None),
+        plain("media.captions", json!({}), None),
+        plain("media_discovery.collection_create", json!({}), None),
+        plain("media_discovery.collections", json!({}), None),
+        plain("media_discovery.score", json!({}), None),
+        plain("media_discovery.search", json!({}), None),
+        plain("media_discovery.sources", json!({}), None),
+        plain("metrics.predictability", json!({}), None),
+        plain("music.attach", json!({}), None),
+        plain("music.list", json!({}), None),
+        plain("music.register", json!({}), None),
+        plain("nonfunctional_requirements.create", json!({}), None),
+        plain("nonfunctional_requirements.get", json!({}), None),
+        plain("nonfunctional_requirements.list", json!({}), None),
+        plain("nonfunctional_requirements.update", json!({}), None),
+        plain("ops.dependency_health", json!({}), None),
+        plain("ops.host_metrics", json!({}), None),
+        plain("ops.stack", json!({}), None),
+        plain("pi_confidence_votes.cast", json!({}), None),
+        plain("pi_confidence_votes.list", json!({}), None),
+        plain("pi_objectives.create", json!({}), None),
+        plain("pi_objectives.get", json!({}), None),
+        plain("pi_objectives.list", json!({}), None),
+        plain("pi_objectives.update", json!({}), None),
+        plain("pi_risks.create", json!({}), None),
+        plain("pi_risks.get", json!({}), None),
+        plain("pi_risks.list", json!({}), None),
+        plain("pi_risks.update", json!({}), None),
+        plain("strategic_themes.create", json!({}), None),
+        plain("strategic_themes.get", json!({}), None),
+        plain("strategic_themes.list", json!({}), None),
+        plain("strategic_themes.update", json!({}), None),
+        plain("teams.create", json!({}), None),
+        plain("teams.get", json!({}), None),
+        plain("teams.list", json!({}), None),
+        plain("teams.update", json!({}), None),
+        plain("tranche_teams.add", json!({}), None),
+        plain("tranche_teams.list", json!({}), None),
+        plain("tranche_teams.remove", json!({}), None),
+        plain("value_stream_budgets.create", json!({}), None),
+        plain("value_stream_budgets.get", json!({}), None),
+        plain("value_stream_budgets.list", json!({}), None),
+        plain("value_stream_budgets.update", json!({}), None),
+        plain("value_streams.create", json!({}), None),
+        plain("value_streams.get", json!({}), None),
+        plain("value_streams.list", json!({}), None),
+        plain("value_streams.update", json!({}), None),
+        // END registry-gen
+        // ── #1804: the storyboard panel board ─────────────────────────────────────────────
+        // The empty body is the deterministic 422 boundary for the writes; `storyboards.list`
+        // is an empty page. A curated round-trip sample is the family's own test file.
+        plain("storyboards.create", json!({}), None),
+        plain("storyboards.get", json!({}), None),
+        plain("storyboards.list", json!({}), None),
+        plain("storyboards.update", json!({}), None),
+        plain("storyboards.reorder", json!({}), None),
+        plain("storyboards.approve", json!({}), None),
+        plain("storyboards.restore", json!({}), None),
+        plain("vo_lines.set", json!({}), None),
         // ── RBAC (schema 0028, 2026-11-09) ───────────────────────────────────────────────
         // The policy round-trip. An EMPTY write is deliberate: it still runs the role/scope
         // validation and the delete+insert, and it cannot alter any later sample's authority
@@ -4571,6 +4689,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         expecting(prepared_field("members.remove", "user_id", None), 200),
         plain("actions.list", json!({}), None),
         plain("actions.describe", json!({"name": "me.get"}), None),
+        // The per-record action truth, against the anchor card every board sample shares. A
+        // deterministic read: both transports execute it independently and compare answers.
+        Sample {
+            name: "actions.available",
+            input: Box::new(|ctx: &Ctx| json!({"kind": "card", "id": ctx.anchor_card})),
+            if_match: None,
+            prepare: false,
+            deterministic: true,
+            expect_status: None,
+        },
         plain("me.get", json!({}), None),
         plain("tenants.get", json!({}), None),
         plain(
@@ -5033,8 +5161,23 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             });
             expecting(sample, 409)
         },
+        // ── the dev.* composition family (#1420) ────────────────────────────────────────
+        // Each composes a development_projects path under §10.4's names. The empty body is the
+        // deterministic validation boundary (422) on both transports; the composition itself is
+        // covered by `crates/actions/tests/dev_family.rs`.
+        expecting(plain("dev.open", json!({}), None), 422),
+        expecting(plain("dev.implement", json!({}), None), 422),
+        expecting(plain("dev.verify", json!({}), None), 422),
+        expecting(plain("dev.merge", json!({}), None), 422),
+        expecting(plain("dev.release", json!({}), None), 422),
+        expecting(plain("dev.rollback", json!({}), None), 422),
         plain("departments.create", json!({"name": "engineering"}), None),
         plain("audit.list", json!({"limit": 10}), None),
+        plain(
+            "jobs.get",
+            json!({"id": "00000000-0000-0000-0000-000000000000"}),
+            None,
+        ),
         plain("jobs.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("jobs.retry", json!({}), None);
@@ -5777,6 +5920,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(on_prepared("governed_assets.submit", None), 200),
         expecting(on_prepared("governed_assets.approve", None), 200),
+        // The plan↔profile binding: the empty body is the deterministic schema boundary.
+        expecting(plain("governed_assets.bind_benefit", json!({}), None), 422),
+        expecting(
+            plain("governed_assets.unbind_benefit", json!({}), None),
+            422,
+        ),
         // Deterministic: the tenant's seeded card-type catalogue, read whole.
         plain("card_types.list", json!({}), None),
         plain(
@@ -5889,6 +6038,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample
         },
         plain("programmes.list", json!({"limit": 10}), None),
+        // #1592's stream family: the empty body is the deterministic schema boundary.
+        expecting(plain("programmes.project_assign", json!({}), None), 422),
+        expecting(plain("programmes.project_unassign", json!({}), None), 422),
+        expecting(plain("programmes.stream_create", json!({}), None), 422),
+        expecting(plain("programmes.stream_list", json!({}), None), 422),
+        expecting(plain("programmes.stream_matrix", json!({}), None), 422),
+        expecting(plain("programmes.stream_retire", json!({}), None), 422),
         {
             // The refresh applies the image's seed. The MCP half replays the HTTP half's
             // recorded outcome under the same idempotency key, so the transports compare the
@@ -6138,16 +6294,22 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             json!({"model_id": ctx.model_id}),
             None,
         ),
-        // The three exchange actions (S08 Part B2). `render` and `export_xmi` are pure reads of
-        // the stable model, like the four tools above. `import_xmi` creates a model, so it runs
-        // through the idempotency replay path: the second transport replays the first one's
-        // response rather than creating a second model.
+        // The four exchange actions (S08 Part B2; #1692 A5 adds the BPMN export). `render`,
+        // `export_xmi` and `export_bpmn` are pure reads of a stable model, like the four tools
+        // above. `import_xmi` creates a model, so it runs through the idempotency replay path:
+        // the second transport replays the first one's response rather than creating a second
+        // model.
         plain(
             "models.render",
             json!({"model_id": ctx.model_id, "format": "svg"}),
             None,
         ),
         plain("models.export_xmi", json!({"model_id": ctx.model_id}), None),
+        plain(
+            "models.export_bpmn",
+            json!({"model_id": ctx.bpmn_model_id}),
+            None,
+        ),
         {
             let mut sample = plain("models.import_xmi", json!({}), None);
             sample.input = Box::new(|_: &Ctx| json!({"xml": IMPORTED_XMI}));
@@ -7248,6 +7410,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"agent_id": ctx.capability_agent_id}));
             sample
         },
+        // #1606 P8: the operator report is a pure read of the ledgers, but its `since` bound is
+        // `now - window_days`, so two independent executions differ by microseconds. Like
+        // `tools.usage`, the sample compares an execution with the replayed response.
+        expecting(
+            plain("capability_agents.usage", json!({"window_days": 30}), None),
+            200,
+        ),
         // ── #139 P3.1: the media toolkit ──────────────────────────────────────────────────
         // Each kind enqueues one job and answers `{job_id, kind}`. The dedupe key is the payload
         // hash, so round B joins round A's still-live job and the two bodies compare; there is no
@@ -7378,6 +7547,17 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             503,
         ),
+        // #1746: the same property for the SVG host. The address is resolved BEFORE the document
+        // is opened, so an unset `CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL` is the typed refusal on
+        // both transports and the sample needs no stored image.
+        expecting(
+            plain(
+                "media.generate_svg",
+                json!({"document": "0192f5b0-0000-7000-8000-000000000000"}),
+                None,
+            ),
+            503,
+        ),
         // ── #170/#171/#958: the ops.* cluster verbs (T7) ──────────────────────────────────
         // A cluster verb is a toolkit operation the broker dispatches under a run's binding
         // (#958); a direct HTTP or MCP caller is refused by the shared `invoke` with the SAME
@@ -7451,6 +7631,26 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             403,
         ),
+        // ── #1735 P3: the benchmark sandbox tools ─────────────────────────────────────────
+        // Agent-loop only: the shared `invoke` refuses a direct HTTP or MCP caller with the SAME
+        // typed `403 internal_action` on both transports, before any case read or session exec.
+        expecting(
+            plain(
+                "benchmark_sandbox.read_file",
+                json!({"path": "src/core.py"}),
+                None,
+            ),
+            403,
+        ),
+        expecting(
+            plain(
+                "benchmark_sandbox.edit_file",
+                json!({"path": "src/core.py", "old": "a", "new": "b"}),
+                None,
+            ),
+            403,
+        ),
+        expecting(plain("benchmark_sandbox.run_tests", json!({}), None), 403),
         // ── #78: the incident lifecycle (T7, SPEC_V2 §9.2/§10.4) ──────────────────────────
         // The four card-scoped actions name an incident that does not exist, so both transports
         // answer the SAME `card` 404; `ops.mitigate` names no approval, so its destructive gate
@@ -8076,6 +8276,21 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             });
             expecting(sample, 200)
         },
+        // #1593's iteration family: the empty body is the deterministic schema boundary.
+        expecting(
+            plain("architecture.iterations_create", json!({}), None),
+            422,
+        ),
+        expecting(
+            plain("architecture.iterations_focus_clear", json!({}), None),
+            422,
+        ),
+        expecting(
+            plain("architecture.iterations_focus_set", json!({}), None),
+            422,
+        ),
+        expecting(plain("architecture.iterations_get", json!({}), None), 422),
+        expecting(plain("architecture.iterations_list", json!({}), None), 422),
         {
             let mut sample = plain("architecture.board_open", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| {
@@ -8438,6 +8653,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 | "models.completeness"
                 | "models.render"
                 | "models.export_xmi"
+                | "models.export_bpmn"
                 | "model_elements.list"
                 | "model_relationships.list"
                 | "model_views.list"
@@ -9200,6 +9416,9 @@ fn spine_samples() -> Vec<Sample> {
             });
             expecting(sample, 422)
         },
+        // The benefit-on-benefit edge: the empty body is the deterministic schema boundary.
+        expecting(plain("benefits.dependency_add", json!({}), None), 422),
+        expecting(plain("benefits.dependency_list", json!({}), None), 422),
         {
             let mut sample = on_prepared("benefits.retire", Some("\"1\""));
             sample.input = Box::new(|ctx: &Ctx| {
@@ -9250,6 +9469,9 @@ fn spine_samples() -> Vec<Sample> {
                     "programme_id": ctx.pop("cadences.create"),
                     "kind": "pi",
                     "period": format!("PI-{}", Uuid::now_v7().simple()),
+                    "tranche_id": ctx.pop("cadences.create.tranche"),
+                    "starts_on": "2026-01-05",
+                    "ends_on": "2026-01-16",
                 })
             });
             expecting(sample, 201)
@@ -9599,6 +9821,9 @@ struct ModelFixture {
     view_id: String,
     object_ids: Vec<String>,
     revision_ids: Vec<String>,
+    /// A second, BPMN model: one start event, one task and one sequence flow — the stable
+    /// graph `models.export_bpmn` reads from both transports.
+    bpmn_model_id: String,
 }
 
 /// Invoke one fixture action as alice and return its `output`, asserting it was created.
@@ -9613,6 +9838,51 @@ async fn fixture_output(
         .await;
     assert_eq!(status, 201, "{action}: {body}");
     body["output"].clone()
+}
+
+/// Build a second, BPMN 2.0 model with one start event, one task and one sequence flow: the
+/// stable graph `models.export_bpmn` reads from both transports (conveyor#1692 A5).
+async fn bpmn_fixture(running: &support::Running, project_id: &str) -> String {
+    let model = fixture_output(
+        running,
+        "models.create",
+        json!({
+            "project_id": project_id,
+            "title": "Parity BPMN model",
+            "language": "bpmn",
+            "language_version": "2.0",
+        }),
+        None,
+    )
+    .await;
+    let model_id = model["id"].as_str().expect("model id").to_owned();
+    let start = fixture_output(
+        running,
+        "model_elements.create",
+        json!({"model_id": model_id, "kind": "start_event", "name": "Order received"}),
+        None,
+    )
+    .await;
+    let task = fixture_output(
+        running,
+        "model_elements.create",
+        json!({"model_id": model_id, "kind": "task", "name": "Check stock"}),
+        None,
+    )
+    .await;
+    fixture_output(
+        running,
+        "model_relationships.create",
+        json!({
+            "model_id": model_id,
+            "kind": "sequence_flow",
+            "source_id": start["id"],
+            "target_id": task["id"],
+        }),
+        None,
+    )
+    .await;
+    model_id
 }
 
 /// Build one ArchiMate model with three elements, a relationship, a view with two drawn
@@ -9730,6 +10000,8 @@ async fn model_fixture(running: &support::Running, project_id: &str) -> ModelFix
     )
     .await;
 
+    let bpmn_model_id = bpmn_fixture(running, project_id).await;
+
     ModelFixture {
         model_id,
         element_ids,
@@ -9745,6 +10017,7 @@ async fn model_fixture(running: &support::Running, project_id: &str) -> ModelFix
                 .expect("revision id")
                 .to_owned(),
         ],
+        bpmn_model_id,
     }
 }
 
@@ -10213,6 +10486,7 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         anchor_card,
         stub_base: stub.base.clone(),
         model_id: model.model_id,
+        bpmn_model_id: model.bpmn_model_id,
         element_ids: model.element_ids,
         view_id: model.view_id,
         object_ids: model.object_ids,

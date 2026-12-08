@@ -1,0 +1,64 @@
+# governed_assets.compose — risk_strategy_programme_definition
+
+at: 2026-12-04T14:40:23.943854+00:00
+
+## input
+
+```json
+{
+ "body": "# Risk strategy \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)** (`01a21a15-98f9-708c-8b5c-cb8a937f5956`).\n\n## Risk strategy\n\nThe section derives from the same 17 risk rows recorded in the programme risk register. All are status `open`; fourteen are coded R1\u2013R14 and three are uncoded. Probability is recorded as `H`/`M` on the coded rows and `high` on the uncoded rows.\n\n| Code | Title | Probability | Impact | Severity | Status |\n|---|---|---|---|---|---|\n| \u2014 | V2 acceptance (#88/T12) remains open | high | 5 | high | open |\n| \u2014 | The six benefit baselines are placeholders | high | 4 | high | open |\n| \u2014 | Tranches 5 and 10-13 cannot deliver on proposed projects | high | 4 | medium | open |\n| R1 | Scope vs capacity: 538 packages + 480 artefacts + 13 tranches | H | 5 | high | open |\n| R2 | Record theatre: sections resolve thinly, registers look operated but are not | M | 3 | medium | open |\n| R3 | Instrument self-deception: a check passes by construction | M | 3 | medium | open |\n| R4 | Live transport/pool: SSH forward, branch binary, one writer | M | 3 | medium | open |\n| R5 | Shared binary/target race | M | 3 | medium | open |\n| R6 | Register staleness: allocation from an old snapshot | H | 3 | high | open |\n| R7 | Provenance residual: historical service decisions | M | 5 | medium | open |\n| R8 | Standard completeness: a tailored profile omits a clause | M | 5 | medium | open |\n| R9 | Peers/shared main: overlapping files and pending SPEC edits | H | 3 | high | open |\n| R10 | v1 quality unknown: the verdict may find real work | H | 5 | high | open |\n| R11 | Nullable project_id: a consumer returns zero rows silently | M | 5 | medium | open |\n| R12 | Seed quality: wrong statuses or duplicate ADR ids | M | 5 | medium | open |\n| R13 | Evidence theatre: the plan claims progress it cannot read back | H | 5 | high | open |\n| R14 | CI/agent budget: an agent burst or a probe run | M | 3 | medium | open |\n\n_`\u2014` marks a field the record does not carry._\n\n_Source: msp.json#/register_items_\n",
+ "kind": "risk_strategy",
+ "meta": {
+  "derived_from": [
+   {
+    "category": "programme-strategies",
+    "id": "01a21a15-98f9-708c-8b5c-cb8a937f5956",
+    "kind": "document",
+    "title": "Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "title": "Risk strategy \u2014 programme definition"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Risk strategy \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)** (`01a21a15-98f9-708c-8b5c-cb8a937f5956`).\n\n## Risk strategy\n\nThe section derives from the same 17 risk rows recorded in the programme risk register. All are status `open`; fourteen are coded R1\u2013R14 and three are uncoded. Probability is recorded as `H`/`M` on the coded rows and `high` on the uncoded rows.\n\n| Code | Title | Probability | Impact | Severity | Status |\n|---|---|---|---|---|---|\n| \u2014 | V2 acceptance (#88/T12) remains open | high | 5 | high | open |\n| \u2014 | The six benefit baselines are placeholders | high | 4 | high | open |\n| \u2014 | Tranches 5 and 10-13 cannot deliver on proposed projects | high | 4 | medium | open |\n| R1 | Scope vs capacity: 538 packages + 480 artefacts + 13 tranches | H | 5 | high | open |\n| R2 | Record theatre: sections resolve thinly, registers look operated but are not | M | 3 | medium | open |\n| R3 | Instrument self-deception: a check passes by construction | M | 3 | medium | open |\n| R4 | Live transport/pool: SSH forward, branch binary, one writer | M | 3 | medium | open |\n| R5 | Shared binary/target race | M | 3 | medium | open |\n| R6 | Register staleness: allocation from an old snapshot | H | 3 | high | open |\n| R7 | Provenance residual: historical service decisions | M | 5 | medium | open |\n| R8 | Standard completeness: a tailored profile omits a clause | M | 5 | medium | open |\n| R9 | Peers/shared main: overlapping files and pending SPEC edits | H | 3 | high | open |\n| R10 | v1 quality unknown: the verdict may find real work | H | 5 | high | open |\n| R11 | Nullable project_id: a consumer returns zero rows silently | M | 5 | medium | open |\n| R12 | Seed quality: wrong statuses or duplicate ADR ids | M | 5 | medium | open |\n| R13 | Evidence theatre: the plan claims progress it cannot read back | H | 5 | high | open |\n| R14 | CI/agent budget: an agent burst or a probe run | M | 3 | medium | open |\n\n_`\u2014` marks a field the record does not carry._\n\n_Source: msp.json#/register_items_\n",
+ "created_at": "2026-12-04T14:40:23.933060Z",
+ "id": "01a2417f-cb7f-7f86-b060-9fdaa4cef4c8",
+ "key": "risk_strategy_programme_definition",
+ "kind": "risk_strategy",
+ "lens": {},
+ "links": {},
+ "meta": {
+  "derived_from": [
+   {
+    "category": "programme-strategies",
+    "id": "01a21a15-98f9-708c-8b5c-cb8a937f5956",
+    "kind": "document",
+    "title": "Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Risk strategy \u2014 programme definition",
+ "updated_at": "2026-12-04T14:40:23.933060Z",
+ "version": 1
+}
+```

@@ -28,6 +28,11 @@ function num(row, key) {
   return typeof value === "number" ? String(value) : "—";
 }
 
+/** @param {unknown} value */
+function shortId(value) {
+  return typeof value === "string" && value !== "" ? value.slice(0, 8) : "—";
+}
+
 /** The Gets' `content` is the recorded evidence, a JSON value: shown, never interpreted.
  * @param {any} value */
 function json(value) {
@@ -295,12 +300,54 @@ export async function render(ctx) {
       queueHost.append(
         table(
           "Coach queue",
-          ["State", "Signature", "Triaged", "Remedy"],
+          ["State", "Signature", "Triaged", "Remedy", ""],
           items.map((item) => [
             text(item, "state"),
             text(item, "signature"),
             text(item, "triage_class"),
             item.remedy ? text(item.remedy, "remedy_class") : "—",
+            // #1457 P1: the coach writes are named controls, pre-bound to the interruption.
+            el("span", {},
+              ctx.hasAction("coach.triage")
+                ? el("button", {
+                    class: "button ghost",
+                    type: "button",
+                    text: "Triage",
+                    onClick: () =>
+                      ctx.shell.openAction("coach.triage", {
+                        title: `Triage ${shortId(item?.id)}`,
+                        initial: { interruption_id: item.id },
+                        onDone: loadQueue,
+                      }),
+                  })
+                : "",
+              ctx.hasAction("coach.remedy")
+                ? el("button", {
+                    class: "button ghost",
+                    type: "button",
+                    text: "Remedy",
+                    onClick: () =>
+                      ctx.shell.openAction("coach.remedy", {
+                        title: `Remedy ${shortId(item?.id)}`,
+                        initial: { interruption_id: item.id },
+                        onDone: loadQueue,
+                      }),
+                  })
+                : "",
+              ctx.hasAction("coach.escalate")
+                ? el("button", {
+                    class: "button ghost",
+                    type: "button",
+                    text: "Escalate",
+                    onClick: () =>
+                      ctx.shell.openAction("coach.escalate", {
+                        title: `Escalate ${shortId(item?.id)}`,
+                        initial: { interruption_id: item.id },
+                        onDone: loadQueue,
+                      }),
+                  })
+                : "",
+            ),
           ]),
           "improve-queue",
         ),
@@ -341,12 +388,41 @@ export async function render(ctx) {
       lessonsHost.append(
         table(
           "Lessons",
-          ["Statement", "State", "Independent", "Version"],
+          ["Statement", "State", "Independent", "Version", ""],
           items.map((item) => [
             text(item, "statement"),
             text(item, "state"),
             num(item, "independent_count"),
             num(item, "version"),
+            // #1457 P1: the lesson writes are named controls, pre-bound to the lesson.
+            el("span", {},
+              ctx.hasAction("lessons.review")
+                ? el("button", {
+                    class: "button ghost",
+                    type: "button",
+                    text: "Review",
+                    onClick: () =>
+                      ctx.shell.openAction("lessons.review", {
+                        title: `Review lesson ${shortId(item?.id)}`,
+                        initial: { lesson_id: item.id },
+                        onDone: loadLessons,
+                      }),
+                  })
+                : "",
+              ctx.hasAction("lessons.promote")
+                ? el("button", {
+                    class: "button ghost",
+                    type: "button",
+                    text: "Promote",
+                    onClick: () =>
+                      ctx.shell.openAction("lessons.promote", {
+                        title: `Promote lesson ${shortId(item?.id)}`,
+                        initial: { lesson_id: item.id },
+                        onDone: loadLessons,
+                      }),
+                  })
+                : "",
+            ),
           ]),
           "improve-lessons",
         ),
@@ -368,6 +444,8 @@ export async function render(ctx) {
     );
   }
   if (canPropose) actions.append(button("lessons.propose", "Propose a lesson"));
+  // #1457 P1: an interruption can be recorded by hand; the sheet names the run or the card.
+  if (ctx.hasAction("coach.interrupt")) actions.append(button("coach.interrupt", "Record an interruption"));
   for (const [label, name] of ACTS) {
     if (ctx.hasAction(name)) acts.append(act(name, label));
   }

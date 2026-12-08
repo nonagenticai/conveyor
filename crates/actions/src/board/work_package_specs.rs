@@ -79,6 +79,21 @@ pub struct WorkPackageSpecView {
     pub version: i64,
 }
 
+/// One parsed step with the structure Gherkin attaches to it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScenarioStepOut {
+    /// The resolved step type: `given`, `when` or `then` (an `And`/`But` keeps its context).
+    pub kind: String,
+    /// The step text, outline placeholders substituted.
+    pub text: String,
+    /// The step's docstring, when it carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub docstring: Option<String>,
+    /// The step's data table rows (first row = header), when it carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table: Option<Vec<Vec<String>>>,
+}
+
 /// One parsed acceptance scenario.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ScenarioOut {
@@ -94,6 +109,8 @@ pub struct ScenarioOut {
     pub then: Vec<String>,
     /// The id named by the scenario's `@verify=<id>` tag.
     pub verify: String,
+    /// The scenario's steps in order, each with its docstring and data table.
+    pub steps: Vec<ScenarioStepOut>,
 }
 
 /// One derived Definition-of-Done row: exactly one per scenario.
@@ -105,6 +122,11 @@ pub struct DodRowOut {
     pub verified: bool,
     /// The evidence objects that verify it.
     pub evidence: Vec<Value>,
+    /// How this row's evidence was obtained: `executed` when the gate derived it from a run,
+    /// `asserted` when a person supplied it. Absent on an unverified row — a row with no
+    /// evidence states no source — and on a gate that carried no scenario evidence.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 
 /// `cards.spec_get|spec_put`'s output: the spec, its parsed scenarios and the derived DoD.
@@ -122,6 +144,13 @@ pub struct WorkPackageSpecOut {
     /// this field is what tells a reader why the move passed anyway.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub evidence_waiver: Option<String>,
+    /// How the approved gate's scenario evidence was obtained: `executed` when derived from the
+    /// card's succeeded steps, `asserted` when a person supplied it (a hand-typed list or a
+    /// waiver). This is the override metric's readable fact — an `asserted` DoD is a counted
+    /// override, not an execution — and P4's live probe reads it from the served record. Absent
+    /// when there is no approved gate or the gate carried no scenario evidence.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub evidence_source: Option<String>,
 }
 
 /// One card's work-package spec, with its parsed scenarios and the computed DoD.
@@ -152,8 +181,9 @@ pub(crate) async fn cards_spec_get(
     let meta = gate_meta_tx(&mut *tx, ctx.tenant, record.card_id, "cards.spec_get").await?;
     let evidence = gate_evidence(meta.as_ref());
     let waiver = gate_waiver(meta.as_ref());
+    let source = gate_source(meta.as_ref());
     let rows = verified_dod_tx(&mut *tx, ctx.tenant, record.card_id, &scenarios, &evidence).await?;
-    let out = spec_out(&record, scenarios, rows, waiver);
+    let out = spec_out(&record, scenarios, rows, waiver, source);
     Ok(HandlerOutput::ok(out).with_etag(etag_of(record.version)))
 }
 
@@ -235,8 +265,9 @@ pub(crate) async fn cards_spec_put(
     let meta = gate_meta_tx(&mut *tx, ctx.tenant, saved.card_id, "cards.spec_put").await?;
     let evidence = gate_evidence(meta.as_ref());
     let waiver = gate_waiver(meta.as_ref());
+    let source = gate_source(meta.as_ref());
     let rows = verified_dod_tx(&mut *tx, ctx.tenant, saved.card_id, &scenarios, &evidence).await?;
-    let out = spec_out(&saved, scenarios, rows, waiver);
+    let out = spec_out(&saved, scenarios, rows, waiver, source);
     Ok(HandlerOutput::ok(out).with_etag(etag_of(saved.version)))
 }
 
@@ -260,8 +291,9 @@ pub(crate) async fn card_spec_out_tx(
     let meta = gate_meta_tx(&mut *conn, tenant, record.card_id, "cards.get").await?;
     let evidence = gate_evidence(meta.as_ref());
     let waiver = gate_waiver(meta.as_ref());
+    let source = gate_source(meta.as_ref());
     let rows = verified_dod_tx(&mut *conn, tenant, record.card_id, &scenarios, &evidence).await?;
-    Ok(Some(spec_out(&record, scenarios, rows, waiver)))
+    Ok(Some(spec_out(&record, scenarios, rows, waiver, source)))
 }
 
 /// The stored spec as the wire document returns it.
@@ -289,14 +321,30 @@ fn scenario_out(scenario: &Scenario) -> ScenarioOut {
         when: scenario.when.clone(),
         then: scenario.then.clone(),
         verify: scenario.verify.clone(),
+        steps: scenario
+            .steps
+            .iter()
+            .map(|step| ScenarioStepOut {
+                kind: step.kind.clone(),
+                text: step.text.clone(),
+                docstring: step.docstring.clone(),
+                table: step.table.clone(),
+            })
+            .collect(),
     }
 }
 
-fn dod_out(row: &DodRow) -> DodRowOut {
+fn dod_out(row: &DodRow, source: Option<&str>) -> DodRowOut {
     DodRowOut {
         scenario: row.scenario.clone(),
         verified: row.verified,
         evidence: row.evidence.clone(),
+        // Only a verified row has evidence to source; an unverified row states nothing.
+        source: if row.verified {
+            source.map(ToOwned::to_owned)
+        } else {
+            None
+        },
     }
 }
 
@@ -305,17 +353,42 @@ fn spec_out(
     scenarios: Vec<Scenario>,
     rows: Vec<DodRow>,
     evidence_waiver: Option<String>,
+    evidence_source: Option<String>,
 ) -> WorkPackageSpecOut {
     WorkPackageSpecOut {
         spec: spec_view(record),
         scenarios: scenarios.iter().map(scenario_out).collect(),
-        dod: rows.iter().map(dod_out).collect(),
+        dod: rows
+            .iter()
+            .map(|row| dod_out(row, evidence_source.as_deref()))
+            .collect(),
         evidence_waiver,
+        evidence_source,
     }
 }
 
-/// Re-parse a stored feature. A stored row that no longer validates is corruption, not a caller
-/// error: it was validated when written, so this is a `500` with the row's id in the log.
+/// The typed refusal for a stored spec that no longer validates (conveyor#1694).
+///
+/// A row written before the validator refused a construct (a `Background:` step, say) is not a
+/// caller error and not a `500`: every re-parse of a stored spec answers this one `409`, naming
+/// the card and carrying the validator's own message, so a reader can tell a legacy row from a
+/// corrupt read.
+pub(crate) fn unsupported_stored_spec(card_id: Uuid, error: &SpecError) -> ActionError {
+    tracing::error!(
+        card_id = %card_id,
+        %error,
+        "a stored work-package spec no longer validates"
+    );
+    ActionError::new(
+        409,
+        "work_package_spec_unsupported",
+        format!("the stored work-package spec of card {card_id} no longer validates: {error}"),
+    )
+}
+
+/// Re-parse a stored feature. A row that no longer validates is the typed `409`
+/// [`unsupported_stored_spec`] — the row was validated when written, but a later validator may
+/// refuse it, and that is a refusal about the stored data, never a `500`.
 fn parse_stored(record: &WorkPackageSpecRecord) -> Result<Vec<Scenario>, ActionError> {
     let input = WorkPackageSpecIn {
         story_persona: record.story_persona.clone(),
@@ -324,14 +397,7 @@ fn parse_stored(record: &WorkPackageSpecRecord) -> Result<Vec<Scenario>, ActionE
         feature: record.feature.clone(),
         dor: record.dor.clone(),
     };
-    validate(&input).map_err(|error| {
-        tracing::error!(
-            card_id = %record.card_id,
-            %error,
-            "a stored work-package spec no longer validates"
-        );
-        ActionError::internal()
-    })
+    validate(&input).map_err(|error| unsupported_stored_spec(record.card_id, &error))
 }
 
 /// The approved `card_done` gate's whole `meta`, or `None` when no gate has been approved.
@@ -365,6 +431,17 @@ fn gate_waiver(meta: Option<&Value>) -> Option<String> {
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|reason| !reason.is_empty())
+        .map(ToOwned::to_owned)
+}
+
+/// How the gate's scenario evidence was obtained (`meta.evidence_source`): `executed` when the
+/// derivation produced it from succeeded steps, `asserted` when a person supplied it.
+///
+/// The writer sets exactly those two values, so this reads the stored string as-is; a gate with
+/// no scenario evidence carries none and reports `None` rather than a default.
+fn gate_source(meta: Option<&Value>) -> Option<String> {
+    meta.and_then(|meta| meta.get("evidence_source"))
+        .and_then(Value::as_str)
         .map(ToOwned::to_owned)
 }
 

@@ -261,7 +261,7 @@
       "number": 10,
       "state": "planned",
       "entry": "the tranche 9 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 10 (S12, T5) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "exit": "every project in tranche 10 (S12, T5, T20) meets its acceptance with published evidence, and the review records continue, pause or stop",
       "review_at": null
     },
     {
@@ -284,221 +284,246 @@
       "entry": "the tranche 12 review decides continue; its exit criteria are met",
       "exit": "every project in tranche 13 (T12) meets its acceptance with published evidence, and the review records continue, pause or stop",
       "review_at": null
+    },
+    {
+      "number": 14,
+      "state": "planned",
+      "entry": "the owner authorises the merqi increment; M0 is registered",
+      "exit": "M0's definition set is accepted; M1 and M2 publish their inception outputs; the review records continue, pause or stop",
+      "review_at": null
+    },
+    {
+      "number": 15,
+      "state": "planned",
+      "entry": "the tranche-14 review decides continue",
+      "exit": "M3, M4, M5 and M6 meet their BDD acceptance with published evidence; the review records continue, pause or stop",
+      "review_at": null
+    },
+    {
+      "number": 16,
+      "state": "planned",
+      "entry": "the tranche-15 review decides continue",
+      "exit": "M7 retires the old applications and the remaining w2v services, the drop register is signed, and live probes pass",
+      "review_at": null
     }
   ],
   "projects": {
     "S00": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S01": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S02": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S03": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S04": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S05": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S06": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S06a": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S06b": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S06c": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S06d": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S07": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S08": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S09": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S10": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S11": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S12": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S13": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S14": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S15": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S16": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S17": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S18": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S19": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S20": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "S21": {
       "adm_phase": "G",
-      "plateau": "delivery"
+      "programme_stage": "delivery"
     },
     "T0": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T1": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T2": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T3": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T4": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T5": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T6": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T7": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T8": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T9": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T10": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T11": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T12": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T13": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T14": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T15": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T16": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T17": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "DESIGN-PUBLISH": {
       "adm_phase": "Preliminary",
-      "plateau": "definition"
+      "programme_stage": "definition"
     },
     "P0": {
       "adm_phase": "Preliminary",
-      "plateau": "definition"
+      "programme_stage": "definition"
     },
     "PLATFORM": {
       "adm_phase": "Preliminary",
-      "plateau": "definition"
+      "programme_stage": "definition"
     },
     "SPEC-V2": {
       "adm_phase": "Preliminary",
-      "plateau": "definition"
+      "programme_stage": "definition"
     },
     "T18": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T19": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "T19F": {
       "adm_phase": "G",
-      "plateau": "capability",
-      "closure_deferred_to_tranche": 6
+      "closure_deferred_to_tranche": 6,
+      "programme_stage": "capability"
     },
     "T20": {
       "adm_phase": "G",
-      "plateau": "capability"
+      "programme_stage": "capability"
     },
     "GEMBA-WALK": {
       "adm_phase": "Preliminary",
-      "plateau": "definition"
+      "programme_stage": "definition"
+    },
+    "M0": {
+      "adm_phase": "Preliminary",
+      "programme_stage": "definition"
     }
   }
 }

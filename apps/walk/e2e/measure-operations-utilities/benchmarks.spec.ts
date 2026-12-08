@@ -50,6 +50,10 @@ test("a run's detail renders its score", async ({ page }) => {
   // #1051: the run fixture carries the resolved/graded counts the detail reads.
   await expect(page.getByTestId("benchmark-run")).toContainText("41");
   await expect(page.getByRole("button", { name: "Compare" })).toBeVisible();
+  // #1457 P1: the run lifecycle and its cases are named controls.
+  await expect(page.getByRole("button", { name: "Promote baseline" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel run" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cases" })).toBeVisible();
 });
 
 test("the empty suites is the app's own message", async ({ page }) => {

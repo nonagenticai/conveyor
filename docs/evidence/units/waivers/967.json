@@ -1,0 +1,46 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "compliant",
+  "gaps": [
+    {
+      "details": [
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "t13-baseline-measured"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "t13-soi-live"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "t13-waiver-absent-correct"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "t13-record-consistent"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "t13-gates-green"
+        }
+      ],
+      "kind": "tags",
+      "reason": "no single test carries the tag and no test name matches its scenario; the detailed reasons are in the reconciliation",
+      "tags": [
+        "t13-baseline-measured",
+        "t13-soi-live",
+        "t13-waiver-absent-correct",
+        "t13-record-consistent",
+        "t13-gates-green"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 967
+}

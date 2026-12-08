@@ -4,13 +4,16 @@
 //! one, read `/api/me`, read the role-filtered manifest. Everything after that is a screen.
 
 use leptos::prelude::*;
+use leptos_router::NavigateOptions;
 use leptos_router::components::{A, Route, Router, Routes};
+use leptos_router::hooks::{use_location, use_navigate};
 use leptos_router::path;
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, Manifest};
 use crate::auth;
 use crate::palette::Palette;
+use crate::records::RecordsOverlay;
 use crate::screens::admin::AdminScreen;
 use crate::screens::agents::AgentsScreen;
 use crate::screens::approvals::Approvals;
@@ -21,6 +24,7 @@ use crate::screens::boards::{BoardIndex, BoardScreen};
 use crate::screens::cockpit::Cockpit;
 use crate::screens::copilot::CopilotScreen;
 use crate::screens::decision_inbox::DecisionInboxScreen;
+use crate::screens::documents::DocumentsScreen;
 use crate::screens::evals::{EvalDetail, Evals};
 use crate::screens::execution::ExecutionScreen;
 use crate::screens::feedback::FeedbackScreen;
@@ -45,6 +49,7 @@ use crate::screens::process_map::{ProcessMapDetail, ProcessMapList};
 use crate::screens::processes::{ProcessDetail, ProcessesScreen};
 use crate::screens::project_types::ProjectTypesScreen;
 use crate::screens::prompt_audit::PromptAuditScreen;
+use crate::screens::recipes::RecipesScreen;
 use crate::screens::requirements::{RequirementDetail, RequirementsScreen};
 use crate::screens::roles::Roles;
 use crate::screens::run_detail::RunDetail;
@@ -52,6 +57,8 @@ use crate::screens::runs::RunQueue;
 use crate::screens::search::SearchScreen;
 use crate::screens::sign_in::SignIn;
 use crate::screens::sources::SourcesScreen;
+use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
+use crate::screens::studio::StudioScreen;
 use crate::screens::system_architecture::SystemArchitectureScreen;
 use crate::screens::today::Today;
 use crate::screens::tools::Tools;
@@ -59,6 +66,7 @@ use crate::screens::usage::Usage;
 use crate::screens::v2::{PortfolioScreen, ProgrammeScreen};
 use crate::screens::validation::ValidationScreen;
 use crate::state::AppCtx;
+use crate::status::{DestinationMap, NAV, StatusRail, permitted};
 
 async fn run_boot(ctx: AppCtx) -> Result<(), ApiError> {
     let config = auth::load_config().await;
@@ -134,6 +142,7 @@ fn Fatal(error: ApiError) -> impl IntoView {
 #[component]
 fn Shell() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
+    let nav_open = RwSignal::new(false);
 
     // One switch, not twenty panels: the design's progressive-disclosure mechanism is a root
     // attribute every screen reads, not a per-screen setting.
@@ -151,12 +160,35 @@ fn Shell() -> impl IntoView {
         }
     });
 
+    // The theme is a root attribute too: every studio token flips from it.
+    Effect::new(move |_| {
+        let theme = ctx.theme.get();
+        let root = web_sys::window()
+            .and_then(|window| window.document())
+            .and_then(|document| document.document_element());
+        if let Some(root) = root {
+            match theme {
+                Some(theme) => {
+                    let _ = root.set_attribute("data-theme", &theme);
+                }
+                None => {
+                    let _ = root.remove_attribute("data-theme");
+                }
+            }
+        }
+    });
+
     view! {
         <Router>
-            <div class="app">
-                <TopBar/>
-                <div class="layout">
-                    <Sidebar/>
+            <div class="app" class:nav-open=move || nav_open.get()>
+                <Sidebar/>
+                <div
+                    class="nav-scrim"
+                    hidden=move || !nav_open.get()
+                    on:click=move |_| nav_open.set(false)
+                ></div>
+                <div class="shell">
+                    <TopBar nav_open=nav_open/>
                     <main class="content">
                         <Routes fallback=|| view! { <p class="muted">"No such page."</p> }>
                             <Route path=path!("/") view=Today/>
@@ -178,6 +210,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/search") view=SearchScreen/>
                             <Route path=path!("/measure/usage") view=Usage/>
                             <Route path=path!("/measure/prompt-audit") view=PromptAuditScreen/>
+                            <Route path=path!("/recipes") view=RecipesScreen/>
                             <Route path=path!("/evals/benchmarks") view=Benchmarks/>
                             <Route path=path!("/evals/benchmarks/run/:run_id") view=BenchmarkRunDetail/>
                             <Route path=path!("/evals/improvement") view=Improvement/>
@@ -212,7 +245,12 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/validation") view=ValidationScreen/>
                             <Route path=path!("/metering") view=Metering/>
                             <Route path=path!("/tools") view=Tools/>
+                            <Route path=path!("/storyboards") view=Storyboards/>
+                            <Route path=path!("/storyboards/:id") view=StoryboardReview/>
+                            <Route path=path!("/studio") view=StudioScreen/>
+                            <Route path=path!("/studio/:tool") view=StudioScreen/>
                             <Route path=path!("/design/adm") view=ArchitectureScreen/>
+                            <Route path=path!("/documents") view=DocumentsScreen/>
                             <Route path=path!("/knowledge") view=KnowledgeScreen/>
                             <Route path=path!("/knowledge/sources") view=SourcesScreen/>
                             <Route path=path!("/knowledge/memory") view=MemoryScreen/>
@@ -220,80 +258,98 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/feedback") view=FeedbackScreen/>
                         </Routes>
                     </main>
+                    <footer class="statusbar">
+                        <span>
+                            {move || {
+                                format!(
+                                    "role: {}",
+                                    role_label(&ctx.role().unwrap_or_else(|| "member".to_owned())),
+                                )
+                            }}
+                        </span>
+                        <StatusRail/>
+                        <span class="mono">
+                            {move || {
+                                ctx.active_tenant()
+                                    .map(|tenant| tenant.tenant_id)
+                                    .unwrap_or_default()
+                            }}
+                        </span>
+                        <span class="muted">"Web"</span>
+                    </footer>
                 </div>
                 <Toast/>
                 <Palette/>
+                <RecordsOverlay/>
+                <DestinationMap/>
             </div>
         </Router>
     }
 }
 
 #[component]
-fn TopBar() -> impl IntoView {
+fn TopBar(nav_open: RwSignal<bool>) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
+    let pathname = use_location().pathname;
+    let navigate = use_navigate();
+    let go_home = move |_| navigate("/", NavigateOptions::default());
 
-    let on_tenant = move |event: web_sys::Event| {
-        let tenant = event
-            .target()
-            .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
-            .map(|select| select.value())
-            .unwrap_or_default();
-        if !tenant.is_empty() {
-            ctx.switch_tenant(tenant);
-        }
-    };
     let toggle_advanced = move |_| {
         let next = !ctx.advanced.get_untracked();
         ctx.advanced.set(next);
         crate::state::local_set(crate::state::ADVANCED_KEY, if next { "1" } else { "0" });
     };
+    let toggle_theme = move |_| {
+        let next = if ctx.theme.get_untracked().as_deref() == Some("dark") {
+            "light"
+        } else {
+            "dark"
+        };
+        ctx.theme.set(Some(next.to_owned()));
+        crate::state::local_set(crate::state::THEME_KEY, next);
+    };
 
     view! {
         <header class="topbar">
-            <div class="topbar-in">
-                <A href="/" exact=true>
-                    <span class="brand">
-                        <span class="mark">"C"</span>
-                        <span>"Conveyor"<small>"the work, not the workflow"</small></span>
-                    </span>
-                </A>
-                <div class="spacer"></div>
+            <button
+                class="icon-button mobile-menu"
+                aria-label="Toggle navigation"
+                aria-expanded=move || nav_open.get().to_string()
+                on:click=move |_| nav_open.update(|open| *open = !*open)
+            >
+                "☰"
+            </button>
+            <div class="breadcrumb">
+                <span class="tenant-mark">{move || tenant_mark(&ctx)}</span>
+                <button type="button" on:click=go_home>
+                    {move || {
+                        ctx.active_tenant()
+                            .map(|tenant| tenant.name)
+                            .unwrap_or_default()
+                    }}
+                </button>
+                <span class="slash">"/"</span>
+                <span>{move || destination_label(&pathname.get())}</span>
+            </div>
+            <div class="top-actions">
                 <button
-                    class="btn search-btn"
+                    class="search-button"
+                    aria-label="Search screens, objects and actions"
                     on:click=move |_| ctx.palette_open.set(true)
-                    title="Search screens, objects and actions"
                 >
-                    "Search " <kbd>"⌘K"</kbd>
+                    "Search workspace " <kbd>"⌘ K"</kbd>
+                </button>
+                <button
+                    class="icon-button"
+                    aria-label="Switch color theme"
+                    on:click=toggle_theme
+                >
+                    "◐"
                 </button>
                 {move || ctx.me.get().map(|me| {
-                    let selected = ctx
-                        .tenant
-                        .get()
-                        .or_else(|| me.active_tenant.as_ref().map(|t| t.tenant_id.clone()))
-                        .unwrap_or_default();
+                    let name = me.principal.display_name;
                     view! {
-                        <label class="tenant-switch">
-                            <span class="sr-only">"Active tenant"</span>
-                            <select on:change=on_tenant>
-                                {me.memberships.iter().map(|membership| {
-                                    let id = membership.tenant_id.clone();
-                                    let current = selected.clone();
-                                    let id_for_selected = id.clone();
-                                    let label = format!("{} · {}", membership.name, membership.slug);
-                                    view! {
-                                        <option
-                                            value=id
-                                            selected=move || current == id_for_selected
-                                        >
-                                            {label}
-                                        </option>
-                                    }
-                                }).collect_view()}
-                            </select>
-                        </label>
-                        <span class="who">
-                            {me.principal.display_name}
-                        </span>
+                        <span class="user-avatar who" title=name.clone()>{initials(&name)}</span>
                     }
                 })}
                 <button
@@ -314,163 +370,202 @@ fn TopBar() -> impl IntoView {
 fn Sidebar() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let role = move || ctx.role().unwrap_or_else(|| "member".to_owned());
+
+    let on_tenant = move |event: web_sys::Event| {
+        let tenant = event
+            .target()
+            .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
+            .map(|select| select.value())
+            .unwrap_or_default();
+        if !tenant.is_empty() {
+            ctx.switch_tenant(tenant);
+        }
+    };
+
     view! {
-        <nav class="rail" aria-label="Destinations">
-            <div class="grp">"Portfolio & plan"</div>
-            <ul class="rail-list">
-                <li><A href="/" exact=true><span class="nav-item">"Today"</span></A></li>
-                <li><A href="/portfolio"><span class="nav-item">"Portfolio"</span></A></li>
-                {move || ctx.has_action("programmes.list").then(|| view! {
-                    <li><A href="/programme"><span class="nav-item">"Programme"</span></A></li>
-                })}
-                <li><A href="/boards"><span class="nav-item">"Board"</span></A></li>
-                <li><A href="/runs"><span class="nav-item">"Runs"</span></A></li>
-                {move || ctx.has_action("industries.list").then(|| view! {
-                    <li><A href="/organisation"><span class="nav-item">"Organisation"</span></A></li>
-                })}
-                {move || ctx.has_action("procedures.list").then(|| view! {
-                    <li><A href="/procedures"><span class="nav-item">"Procedures"</span></A></li>
-                })}
-                {move || ctx.has_action("authoring.assets").then(|| view! {
-                    <li><A href="/authoring"><span class="nav-item">"Authoring"</span></A></li>
-                })}
-                {move || ctx.has_action("metrics.flow").then(|| view! {
-                    <li><A href="/improve"><span class="nav-item">"Improve"</span></A></li>
-                })}
-                {move || ctx.has_action("workers.list").then(|| view! {
-                    <li><A href="/operations"><span class="nav-item">"Operations"</span></A></li>
-                })}
-                {move || ctx.has_action("runs.list").then(|| view! {
-                    <li><A href="/execution"><span class="nav-item">"Execution room"</span></A></li>
-                })}
-                {move || ctx.has_action("approvals.list").then(|| view! {
-                    <li><A href="/approvals"><span class="nav-item">"Approvals"</span></A></li>
-                })}
-                {move || ctx.has_action("wbs.list").then(|| view! {
-                    <li><A href="/plan"><span class="nav-item">"Plan"</span></A></li>
-                })}
-                {move || ctx.has_action("meetings.list").then(|| view! {
-                    <li><A href="/meetings"><span class="nav-item">"Meetings"</span></A></li>
-                })}
-            </ul>
-            <div class="grp">"Organisation"</div>
-            <ul class="rail-list">
-                {move || ctx.has_action("jobs.list").then(|| view! {
-                    <li><A href="/organisation"><span class="nav-item">"Organisation"</span></A></li>
-                })}
-                {move || ctx.has_action("positions.chart").then(|| view! {
-                    <li><A href="/organisation/chart"><span class="nav-item">"Org chart"</span></A></li>
-                })}
-                {move || ctx.has_action("raci.matrix").then(|| view! {
-                    <li><A href="/organisation/raci"><span class="nav-item">"RACI"</span></A></li>
-                })}
-                {move || ctx.has_action("tools.list").then(|| view! {
-                    <li><A href="/tools"><span class="nav-item">"Tools"</span></A></li>
-                })}
-                {move || ctx.has_action("members.list").then(|| view! {
-                    <li><A href="/settings/members"><span class="nav-item">"Members"</span></A></li>
-                })}
-                {move || ctx.has_action("roles.policy_get").then(|| view! {
-                    <li><A href="/settings/roles"><span class="nav-item">"Roles & permissions"</span></A></li>
-                })}
-                {move || ctx.has_action("inference_endpoint.set").then(|| view! {
-                    <li><A href="/settings/inference"><span class="nav-item">"Inference endpoint"</span></A></li>
-                })}
-            </ul>
-            <div class="grp">"Procedures & authoring"</div>
-            <ul class="rail-list">
-                {move || ctx.has_action("processes.list").then(|| view! {
-                    <li><A href="/build/processes"><span class="nav-item">"Build"</span></A></li>
-                })}
-                {move || ctx.has_action("process_maps.list").then(|| view! {
-                    <li><A href="/build/process-map"><span class="nav-item">"Process map"</span></A></li>
-                })}
-                {move || ctx.has_action("procedures.list").then(|| view! {
-                    <li><A href="/procedures"><span class="nav-item">"Procedures"</span></A></li>
-                })}
-                {move || ctx.has_action("authoring.assets").then(|| view! {
-                    <li><A href="/authoring"><span class="nav-item">"Authoring"</span></A></li>
-                })}
-            </ul>
-            <div class="grp">"Govern & design"</div>
-            <ul class="rail-list">
-                {move || ctx.has_action("requirements.list").then(|| view! {
-                    <li><A href="/design/requirements"><span class="nav-item">"Requirements"</span></A></li>
-                })}
-                {move || ctx.has_action("models.list").then(|| view! {
-                    <li><A href="/design/models"><span class="nav-item">"Architecture"</span></A></li>
-                })}
-                {move || ctx.has_action("architecture.profile_get").then(|| view! {
-                    <li><A href="/design/adm"><span class="nav-item">"Architecture capability"</span></A></li>
-                })}
-                {move || ctx.has_action("models.list").then(|| view! {
-                    <li><A href="/architecture"><span class="nav-item">"System architecture"</span></A></li>
-                })}
-                {move || ctx.has_action("actions.list").then(|| view! {
-                    <li><A href="/settings/admin"><span class="nav-item">"Admin"</span></A></li>
-                })}
-            </ul>
-            <div class="grp">"Knowledge & memory"</div>
-            <ul class="rail-list">
-                <li><A href="/search"><span class="nav-item">"Search"</span></A></li>
-                {move || ctx.has_action("job_catalogue.list").then(|| view! {
-                    <li><A href="/knowledge"><span class="nav-item">"Knowledge design"</span></A></li>
-                })}
-                {move || ctx.has_action("knowledge.query").then(|| view! {
-                    <li><A href="/knowledge/sources"><span class="nav-item">"Sources & retrieval"</span></A></li>
-                })}
-                {move || ctx.has_action("memory.recall").then(|| view! {
-                    <li><A href="/knowledge/memory"><span class="nav-item">"Memory"</span></A></li>
-                })}
-            </ul>
-            <div class="grp">"Measure & improve"</div>
-            <ul class="rail-list">
-                {move || (ctx.has_action("metrics.usage")
-                    || ctx.has_action("evals.list")
-                    || ctx.has_action("inference_calls.list")).then(|| view! {
-                    <li><A href="/measure"><span class="nav-item">"Measure"</span></A></li>
-                })}
-                {move || (ctx.has_action("coach.triage") || ctx.has_action("kata.open")).then(|| view! {
-                    <li><A href="/improve"><span class="nav-item">"Improve"</span></A></li>
-                })}
-                {move || ctx.has_action("metrics.usage").then(|| view! {
-                    <li><A href="/metering"><span class="nav-item">"Metering"</span></A></li>
-                })}
-                {move || (ctx.has_action("inference_usage.report")
-                    && ctx.has_action("inference_calls.list")).then(|| view! {
-                    <li><A href="/measure/usage"><span class="nav-item">"Usage & cache"</span></A></li>
-                })}
-                {move || ctx.has_action("prompt_audits.list").then(|| view! {
-                    <li><A href="/measure/prompt-audit"><span class="nav-item">"Prompt audit"</span></A></li>
-                })}
-                {move || ctx.has_action("benchmark_suites.list").then(|| view! {
-                    <li><A href="/evals/benchmarks"><span class="nav-item">"Benchmarks"</span></A></li>
-                })}
-                {move || ctx.has_action("benchmark_runs.trend").then(|| view! {
-                    <li><A href="/evals/improvement"><span class="nav-item">"Improvement"</span></A></li>
-                })}
-                {move || ctx.has_action("evals.list").then(|| view! {
-                    <li><A href="/evals"><span class="nav-item">"Evals"</span></A></li>
-                })}
-                <li><A href="/copilot"><span class="nav-item">"Copilot"</span></A></li>
-            </ul>
-            <div class="grp">"Operations"</div>
-            <ul class="rail-list">
-                {move || ctx.has_action("ops.incident").then(|| view! {
-                    <li><A href="/operations"><span class="nav-item">"Operations"</span></A></li>
-                })}
-                {move || ctx.is_super_admin().then(|| view! {
-                    <li><A href="/platform"><span class="nav-item">"Platform"</span></A></li>
-                })}
-                {move || ctx.has_action("feedback.list").then(|| view! {
-                    <li><A href="/feedback"><span class="nav-item">"Feedback"</span></A></li>
-                })}
-            </ul>
-            <div class="rail-foot">
+        <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">"C"</span>
+                <div>
+                    <div class="brand-word">"Conveyor"</div>
+                    <div class="brand-sub">"the work, not the workflow"</div>
+                </div>
+            </div>
+            {move || ctx.me.get().map(|me| {
+                let selected = ctx
+                    .tenant
+                    .get()
+                    .or_else(|| me.active_tenant.as_ref().map(|t| t.tenant_id.clone()))
+                    .unwrap_or_default();
+                view! {
+                    <div class="tenant-switch">
+                        <span class="tenant-mark">{tenant_mark(&ctx)}</span>
+                        <select class="tenant-select" aria-label="Active tenant" on:change=on_tenant>
+                            {me.memberships.iter().map(|membership| {
+                                let id = membership.tenant_id.clone();
+                                let current = selected.clone();
+                                let id_for_selected = id.clone();
+                                let label = format!("{} · {}", membership.name, membership.slug);
+                                view! {
+                                    <option
+                                        value=id
+                                        selected=move || current == id_for_selected
+                                    >
+                                        {label}
+                                    </option>
+                                }
+                            }).collect_view()}
+                        </select>
+                    </div>
+                }
+            })}
+            <nav>
+                {move || NAV
+                    .iter()
+                    .map(|group| {
+                        let items = group
+                            .items
+                            .iter()
+                            .map(|destination| {
+                                permitted(&ctx, destination.gate).then(|| {
+                                    view! {
+                                        <NavLink href=destination.href exact=destination.exact>
+                                            {destination.label}
+                                        </NavLink>
+                                    }
+                                })
+                            })
+                            .collect_view();
+                        view! {
+                            <div class="nav-group">
+                                <div class="nav-label">{group.label}</div>
+                                {items}
+                            </div>
+                        }
+                    })
+                    .collect_view()}
+            </nav>
+            <div class="sidebar-bottom">
                 <span class="muted mono">{move || format!("role: {}", role_label(&role()))}</span>
             </div>
-        </nav>
+        </aside>
     }
+}
+
+/// A destination link. The active state is both the `active` class (what `shell.css` styles)
+/// and the router's own `aria-current="page"`; the class is derived from `use_location` because
+/// `A`'s aria-current reflects its own matching, which this mirrors segment-for-segment.
+#[component]
+fn NavLink(href: &'static str, #[prop(optional)] exact: bool, children: Children) -> impl IntoView {
+    let pathname = use_location().pathname;
+    let class = move || {
+        let path = pathname.get();
+        let active = if exact || href == "/" {
+            path == href
+        } else {
+            path == href || path.starts_with(&format!("{href}/"))
+        };
+        if active {
+            "nav-link active"
+        } else {
+            "nav-link"
+        }
+    };
+    view! {
+        <A href=href exact=exact attr:class=class>
+            {children()}
+        </A>
+    }
+}
+
+/// The breadcrumb and sidebar tenant mark: the active tenant's initial.
+fn tenant_mark(ctx: &AppCtx) -> String {
+    ctx.active_tenant()
+        .and_then(|tenant| tenant.name.chars().next())
+        .map(|character| character.to_uppercase().to_string())
+        .unwrap_or_default()
+}
+
+/// The avatar's initials from a display name ("George Dekker" → "GD").
+fn initials(name: &str) -> String {
+    let mut words = name.split_whitespace();
+    match (words.next(), words.last()) {
+        (Some(first), Some(last)) => format!(
+            "{}{}",
+            first.chars().next().unwrap_or_default().to_uppercase(),
+            last.chars().next().unwrap_or_default().to_uppercase()
+        ),
+        (Some(first), None) => first
+            .chars()
+            .next()
+            .unwrap_or_default()
+            .to_uppercase()
+            .to_string(),
+        (None, _) => String::new(),
+    }
+}
+
+/// The breadcrumb's page label for a route path, drawn from the nav's own vocabulary.
+fn destination_label(path: &str) -> &'static str {
+    const DESTINATIONS: &[(&str, &str)] = &[
+        ("/organisation/chart", "Org chart"),
+        ("/organisation/raci", "RACI"),
+        ("/organisation/positions", "Organisation"),
+        ("/organisation", "Organisation"),
+        ("/settings/members", "Members"),
+        ("/settings/roles", "Roles & permissions"),
+        ("/settings/inference", "Inference endpoint"),
+        ("/settings/admin", "Admin"),
+        ("/design/requirements", "Requirements"),
+        ("/design/models", "Architecture"),
+        ("/design/adm", "Architecture capability"),
+        ("/knowledge/sources", "Sources & retrieval"),
+        ("/knowledge/memory", "Memory"),
+        ("/knowledge", "Knowledge design"),
+        ("/architecture", "System architecture"),
+        ("/build/processes", "Build"),
+        ("/build/process-map", "Process map"),
+        ("/evals/benchmarks", "Benchmarks"),
+        ("/evals/improvement", "Improvement"),
+        ("/evals", "Evals"),
+        ("/measure/usage", "Usage & cache"),
+        ("/measure/prompt-audit", "Prompt audit"),
+        ("/measure", "Measure"),
+        ("/meetings", "Meetings"),
+        ("/procedures", "Procedures"),
+        ("/authoring", "Authoring"),
+        ("/portfolio", "Portfolio"),
+        ("/programme", "Programme"),
+        ("/boards", "Board"),
+        ("/board", "Board"),
+        ("/card", "Card"),
+        ("/runs", "Runs"),
+        ("/approvals", "Approvals"),
+        ("/plan", "Plan"),
+        ("/execution", "Execution room"),
+        ("/operations", "Operations"),
+        ("/platform", "Platform"),
+        ("/feedback", "Feedback"),
+        ("/copilot", "Copilot"),
+        ("/improve", "Improve"),
+        ("/metering", "Metering"),
+        ("/tools", "Tools"),
+        ("/storyboards", "Storyboards"),
+        ("/studio", "Content studio"),
+        ("/search", "Search"),
+        ("/jobs", "Jobs"),
+        ("/agents", "Agents"),
+        ("/decisions", "Decisions"),
+        ("/project-types", "Project types"),
+        ("/validation", "Validation"),
+        ("/", "Today"),
+    ];
+    for &(prefix, label) in DESTINATIONS {
+        if path == prefix || (prefix != "/" && path.starts_with(&format!("{prefix}/"))) {
+            return label;
+        }
+    }
+    "Workspace"
 }
 
 #[component]

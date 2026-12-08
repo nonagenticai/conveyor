@@ -272,6 +272,11 @@ class Project:
             self.bindings.append(binding)
         self.processes = []
         for entry in self.manifest.get("processes") or []:
+            if Path(entry).suffix.lower() != ".json":
+                raise Refusal(
+                    f"{self.dir.name}/manifest.json: the processes list names {entry!r}; a "
+                    f"manifest names the binding JSON, not the source — the binding's `xml` "
+                    f"names the .bpmn")
             path = self.dir / entry
             binding = read_json(path)
             binding["_path"] = path
@@ -575,6 +580,48 @@ def check_model(model: dict, profiles: Profiles) -> list[str]:
     return problems
 
 
+def check_links(binding, project: Project) -> list[str]:
+    """A link's kind and target, and — when it carries `elements` — each named use case.
+
+    A whole-artefact realization link is legal; an `elements` list is the per-use-case form
+    (conveyor#1578). A malformed or dangling element would otherwise pass offline.
+    """
+    name = binding["_path"].name
+    problems: list[str] = []
+    for link in binding.get("links") or []:
+        if link.get("kind") not in LINK_KINDS:
+            problems.append(f"{name}: link kind {link.get('kind')!r} is not one of the four")
+        if link.get("to") == binding.get("artifact_type_key"):
+            problems.append(f"{name}: a link cannot target its own type")
+        target = project.binding_by_type(link.get("to"))
+        if target is None:
+            problems.append(f"{name}: link target {link.get('to')!r} is not in the project")
+            continue
+        if link.get("elements") is None:
+            continue
+        elements = link.get("elements")
+        if (not isinstance(elements, list) or not elements
+                or not all(isinstance(element, str) and element.strip() for element in elements)):
+            problems.append(f"{name}: link elements must be a non-empty list of element keys")
+            continue
+        try:
+            model = project.model_for(target)
+        except Refusal as error:
+            problems.append(str(error))
+            continue
+        known = {
+            element.get("key")
+            for element in model.get("elements") or []
+            if element.get("kind") == "use_case"
+        }
+        for element in elements:
+            if element not in known:
+                problems.append(
+                    f"{name}: link element {element!r} is not a use_case in "
+                    f"{model['_path'].name}")
+    return problems
+
+
 def check_binding(binding, project: Project, profiles: Profiles) -> list[str]:
     name = binding["_path"].name
     problems: list[str] = []
@@ -590,13 +637,7 @@ def check_binding(binding, project: Project, profiles: Profiles) -> list[str]:
         problems.append(f"{name}: artifact_type_key differs from the view's")
     if binding.get("entries_from_view") is False:
         problems.append(f"{name}: entries_from_view must be true (entries are the drawn elements)")
-    for link in binding.get("links") or []:
-        if link.get("kind") not in LINK_KINDS:
-            problems.append(f"{name}: link kind {link.get('kind')!r} is not one of the four")
-        if link.get("to") == binding.get("artifact_type_key"):
-            problems.append(f"{name}: a link cannot target its own type")
-        if project.binding_by_type(link.get("to")) is None:
-            problems.append(f"{name}: link target {link.get('to')!r} is not in the project")
+    problems += check_links(binding, project)
     return problems
 
 
@@ -623,6 +664,7 @@ def check_process(binding, project: Project) -> list[str]:
         problems.append(f"{name}: the diagram carries no <startEvent>")
     if not any(tag in ACTIVITIES for tag in tags):
         problems.append(f"{name}: the diagram carries no activity")
+    problems += check_links(binding, project)
     return problems
 
 
@@ -767,25 +809,43 @@ def payload_sha(payload: dict) -> str:
 
 
 def resume_ingest(live: Live, binding: dict, payload: dict):
-    """The draft a previous run ingested for this exact source, so a re-run publishes THAT id."""
+    """The ingest a previous run made for this exact source, so a re-run publishes THAT id.
+
+    The live procedure/process pair wins over the cumulative journal: a journal is not scoped to
+    a source, and conveyor#1737 measured a 2026-12-02 row whose payload sha matches the close
+    binding while its procedure is now retired — resuming it would publish a retired procedure
+    instead of the live published pair for the same XML. A journal row is returned only while
+    its procedure is still draft or published; a retired or superseded id returns None.
+    """
+    found = resume_live_process(live, binding)
+    if found is not None:
+        return found
     if not live.journal_path.exists():
         return None
     want = payload_sha(payload)
-    found = None
+    row = None
     for line in live.journal_path.read_text(encoding="utf-8").splitlines():
         try:
-            row = json.loads(line)
+            candidate = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if (row.get("action") == "procedures.ingest_process"
-                and row.get("key") == binding["process_key"]
-                and row.get("input_sha256") == want
-                and isinstance(row.get("write"), dict)
-                and row["write"].get("procedure_id")):
-            found = row["write"]
-    if found is not None:
-        return found
-    return resume_live_process(live, binding)
+        if (candidate.get("action") == "procedures.ingest_process"
+                and candidate.get("key") == binding["process_key"]
+                and candidate.get("input_sha256") == want
+                and isinstance(candidate.get("write"), dict)
+                and candidate["write"].get("procedure_id")):
+            row = candidate["write"]
+    if row is None:
+        return None
+    try:
+        procedure = live.read("procedures.get", {"procedure_id": row["procedure_id"]})
+    except Refusal:
+        # A journal row whose procedure no longer resolves is no evidence of a live draft:
+        # fall through to ingest rather than abort the apply on a deleted id.
+        return None
+    if procedure.get("status") not in ("draft", "published"):
+        return None
+    return row
 
 
 def resume_live_process(live: Live, binding: dict):
@@ -841,6 +901,21 @@ def standard_by_key(live: Live) -> dict[str, dict]:
 
 def source_sha(model: dict, binding: dict) -> str:
     return hashlib.sha256((model["_sha256"] + binding["_sha256"]).encode()).hexdigest()
+
+
+def drawn_objects(model: dict, binding: dict) -> int:
+    """The objects the binding's view draws, from the model the source hash pins.
+
+    conveyor#1597: `ensure_artefact` writes one entry per drawn object, so a verified row's
+    entries must number exactly this. No live action returns a view's objects, and the row's
+    `authoring_source_sha256` already ties it to this model, so the source model is the
+    comparator — a partially written row fails verify and is not current on apply.
+    """
+    view = next((v for v in model.get("views") or [] if v.get("key") == binding.get("view")), None)
+    if view is None:
+        raise Refusal(f"binding {binding.get('artifact_type_key')!r} names view "
+                      f"{binding.get('view')!r}, which the model does not declare")
+    return len(view.get("objects") or [])
 
 
 def find_artefact(rows: list, binding: dict):
@@ -913,7 +988,8 @@ def apply_project(key: str, *, approval_id: str | None, project_id: str | None,
         rows = live.read("architecture.artifacts_list", {"project_id": target_project}).get("items", [])
         own = find_artefact(rows, binding)
         if own and own.get("status") == "approved" \
-                and (own.get("meta") or {}).get("authoring_source_sha256") == binding["_sha256"]:
+                and (own.get("meta") or {}).get("authoring_source_sha256") == binding["_sha256"] \
+                and process_artefact_current(live, own, binding):
             print(f"SKIP   process {binding['process_key']}: artefact is current and approved")
             continue
         apply_process(live, binding, target_project, standard, approval_id)
@@ -954,7 +1030,16 @@ def _current(live: Live, rows: list, binding: dict, model: dict) -> bool:
     own = find_artefact(rows, binding)
     if not own or own.get("status") != "approved":
         return False
-    return (own.get("meta") or {}).get("authoring_source_sha256") == source_sha(model, binding)
+    if (own.get("meta") or {}).get("authoring_source_sha256") != source_sha(model, binding):
+        return False
+    # conveyor#1597: the source hash cannot see a row whose entries are short of the objects
+    # its view draws (a partial write, or a truncated read). Such a row is not current, so the
+    # next apply supersedes it and rewrites the entries instead of skipping the model.
+    if binding.get("model"):
+        entries = live.read("architecture.artifacts_entries", {"id": own["id"]}).get("items", [])
+        if len(entries) != drawn_objects(model, binding):
+            return False
+    return True
 
 
 def sync_model(live: Live, model: dict, project_id: str, profiles: Profiles, views: dict) -> dict:
@@ -1038,6 +1123,31 @@ def sync_elements(live: Live, model: dict, model_id: str, profiles: Profiles) ->
     return ids
 
 
+def relationship_update(current: dict, relationship: dict, source_id: str,
+                        target_id: str) -> dict | None:
+    """The update body for one live relationship, or `None` when it already matches.
+
+    `model_relationships.update` used to accept kind/meta only; a source whose direction
+    changed therefore silently kept the live endpoints (conveyor#1587).
+    """
+    payload: dict = {}
+    if current.get("kind") != relationship["kind"]:
+        payload["kind"] = relationship["kind"]
+    if (current.get("meta") or {}) != {"authoring_key": relationship["key"]}:
+        payload["meta"] = {"authoring_key": relationship["key"]}
+    if current.get("source_id") != source_id:
+        payload["source_id"] = source_id
+    if current.get("target_id") != target_id:
+        payload["target_id"] = target_id
+    return {"id": current["id"], **payload} if payload else None
+
+
+def connection_ends(relationship: dict, objects: dict) -> tuple[str, str]:
+    """The object ids a drawn relationship must connect, from its source direction."""
+    return (objects[relationship["source"]]["object_id"],
+            objects[relationship["target"]]["object_id"])
+
+
 def sync_relationships(live: Live, model: dict, model_id: str,
                        element_ids: dict[str, str]) -> dict[str, str]:
     existing = live.read("model_relationships.list", {"model_id": model_id, "limit": 200}).get("items", [])
@@ -1046,13 +1156,14 @@ def sync_relationships(live: Live, model: dict, model_id: str,
     for relationship in model["relationships"]:
         key = relationship["key"]
         wanted = {"authoring_key": key}
+        source_id = element_ids[relationship["source"]]
+        target_id = element_ids[relationship["target"]]
         current = by_key.get(key)
         if current is None:
             written = live.write(
                 "model_relationships.create",
                 {"model_id": model_id, "kind": relationship["kind"],
-                 "source_id": element_ids[relationship["source"]],
-                 "target_id": element_ids[relationship["target"]], "meta": wanted},
+                 "source_id": source_id, "target_id": target_id, "meta": wanted},
                 key=f"{model['authoring_key']}-{key}",
                 header=f"# Relationship {key} ({relationship['kind']})\n\nAction "
                        f"`model_relationships.create` in model {model_id}. Source "
@@ -1061,10 +1172,10 @@ def sync_relationships(live: Live, model: dict, model_id: str,
             ids[key] = written["id"]
         else:
             ids[key] = current["id"]
-            if current.get("kind") != relationship["kind"] or (current.get("meta") or {}) != wanted:
+            payload = relationship_update(current, relationship, source_id, target_id)
+            if payload is not None:
                 live.write(
-                    "model_relationships.update",
-                    {"id": current["id"], "kind": relationship["kind"], "meta": wanted},
+                    "model_relationships.update", payload,
                     key=f"{model['authoring_key']}-{key}",
                     header=f"# Relationship {key}\n\nAction `model_relationships.update` at "
                            f"If-Match {current['version']}.",
@@ -1120,8 +1231,10 @@ def place_view(live: Live, model: dict, model_id: str, view: dict, view_id: str,
             header=f"# {connection_key} on {view['name']}\n\nAction "
                    f"`view_connections.create`{suffix}.",
             read_action="model_views.list", read_input={"model_id": model_id})
-        connections[connection_key] = {"connection_id": drawn["id"],
-                                       "version": drawn.get("version", 1)}
+        connections[connection_key] = {
+            "connection_id": drawn["id"], "version": drawn.get("version", 1),
+            "source_object_id": objects[relationship["source"]]["object_id"],
+            "target_object_id": objects[relationship["target"]]["object_id"]}
 
 
 def resume_partial_view(live: Live, model: dict, model_id: str, view: dict, current: dict,
@@ -1149,11 +1262,53 @@ def resume_partial_view(live: Live, model: dict, model_id: str, view: dict, curr
             "objects": objects, "connections": connections}
 
 
+def sync_connection_ends(live: Live, model: dict, model_id: str, view: dict, record: dict,
+                         relationships_by_key: dict) -> bool:
+    """Re-point a placed view's connectors to the source relationship's current direction.
+
+    The placement sha hashes objects and connection keys, never a relationship's ends, so a
+    flipped source direction is invisible to it. The journal stores the ends it last wrote; an
+    old journal without them is upgraded in one pass, after which a re-apply writes nothing.
+    """
+    objects = record.get("objects") or {}
+    connections = record.get("connections") or {}
+    changed = False
+    for connection_key in view.get("connections") or []:
+        connection = connections.get(connection_key)
+        if connection is None:
+            raise Refusal(f"{model['_path'].name}: view {view['key']!r} has no journal record for "
+                          f"connection {connection_key!r}; a partial view needs the resume path")
+        relationship = relationships_by_key.get(connection_key)
+        if relationship is None:
+            raise Refusal(f"{model['_path'].name}: view {view['key']!r} draws undeclared "
+                          f"relationship {connection_key!r}")
+        source_id, target_id = connection_ends(relationship, objects)
+        if (connection.get("source_object_id") == source_id
+                and connection.get("target_object_id") == target_id):
+            continue
+        written = live.write(
+            "view_connections.update",
+            {"id": connection["connection_id"], "source_object_id": source_id,
+             "target_object_id": target_id},
+            key=f"{model['authoring_key']}-{view['key']}-{connection_key}",
+            header=f"# {connection_key} on {view['name']}\n\nAction "
+                   f"`view_connections.update` at If-Match {connection['version']} "
+                   "(the source direction).",
+            if_match=connection["version"],
+            read_action="model_views.list", read_input={"model_id": model_id})
+        connection["source_object_id"] = source_id
+        connection["target_object_id"] = target_id
+        connection["version"] = written.get("version", connection.get("version", 1) + 1)
+        changed = True
+    return changed
+
+
 def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, str],
                relationship_ids: dict[str, str], views: dict) -> dict[str, str]:
     existing = live.read("model_views.list", {"model_id": model_id, "limit": 200}).get("items", [])
     by_key = {(v.get("meta") or {}).get("authoring_key"): v for v in existing}
     journal = views.setdefault(model["authoring_key"], {})
+    relationships_by_key = {r["key"]: r for r in model["relationships"]}
     ids: dict[str, str] = {}
     for view in model["views"]:
         key = view["key"]
@@ -1164,6 +1319,8 @@ def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, st
             ids[key] = current["id"]
             record = journal.get(key) or {}
             if record.get("placement_sha") == placement_sha(view):
+                changed = sync_connection_ends(live, model, model_id, view, record,
+                                               relationships_by_key)
                 if (current.get("name") != view["name"] or (current.get("meta") or {}) != wanted_meta):
                     live.write("model_views.update",
                                {"id": current["id"], "name": view["name"], "meta": wanted_meta},
@@ -1172,6 +1329,8 @@ def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, st
                                       f"If-Match {current['version']}.",
                                if_match=current["version"],
                                read_action="model_views.list", read_input={"model_id": model_id})
+                if changed:
+                    live.save_views(views)
                 continue
             if record.get("partial") and record.get("view_id") == current["id"]:
                 # conveyor#1384: the journal shows OUR view, partially placed — complete it from
@@ -1459,6 +1618,64 @@ def approve_artefact(live: Live, binding: dict, project_id: str) -> None:
 
 # ── apply: BPMN ─────────────────────────────────────────────────────────────────────────
 
+STEP_CRITERION_PREFIX = "step {position} `"
+STEP_CRITERION_SUFFIX = "` executes and its declared effect holds"
+
+
+def derive_steps(procedure: dict) -> list[dict]:
+    """The steps of a process-less SOP (#1639, #1724).
+
+    `procedures.get` carries no steps, and a human BPMN derives no process. The converter writes
+    one acceptance criterion per step, exactly
+    `step <n> `<action text>` executes and its declared effect holds`. The action text is sliced
+    between the exact prefix (which pins the position) and the exact suffix, so a hand-edited,
+    truncated or reordered list fails closed instead of silently losing a step; backticks inside
+    the action text survive because neither delimiter depends on them.
+    """
+    criteria = procedure.get("acceptance_criteria")
+    if not isinstance(criteria, list) or not criteria:
+        raise Refusal("the process-less SOP carries no acceptance criteria; its steps are unknown")
+    steps = []
+    for index, entry in enumerate(criteria):
+        position = index + 1
+        text = entry.get("criterion") if isinstance(entry, dict) else None
+        prefix = STEP_CRITERION_PREFIX.format(position=position)
+        if (not isinstance(text, str) or not text.startswith(prefix)
+                or not text.endswith(STEP_CRITERION_SUFFIX)
+                or len(text) <= len(prefix) + len(STEP_CRITERION_SUFFIX)):
+            raise Refusal(f"acceptance criterion {position} is not the converter's step sentence: "
+                          f"{text!r}")
+        steps.append({"position": position,
+                      "action_text": text[len(prefix):-len(STEP_CRITERION_SUFFIX)]})
+    return steps
+
+
+def process_artefact_current(live: Live, own: dict, binding: dict) -> bool:
+    """Whether a process artefact's entries are exactly the steps its procedure derives (#1724).
+
+    The source hash alone cannot see a stale entry: the store upserts by (axis_a, axis_b) and a
+    supersede copies the predecessor's rows, so a kind-keyed row a changed source no longer draws
+    survives (measured: T10's head carried 18 entries for 15 steps; #1737's heads carried 30
+    entries for 24 steps). A process-backed head is current only when it would verify against
+    the live process and document — the same checks `verify` runs — because the store's replace
+    mode (#1736) is deployed, so an update can now remove a drifted entry (conveyor#1737). A row
+    with no procedure is not current: nothing can prove its step set.
+    """
+    meta = own.get("meta") or {}
+    if str(meta.get("process_id") or "").strip():
+        return not process_flow_problems(live, binding, own)
+    procedure_id = meta.get("procedure_id")
+    if not procedure_id:
+        return False
+    procedure = live.read("procedures.get", {"procedure_id": procedure_id})
+    try:
+        steps = derive_steps(procedure)
+    except Refusal:
+        return False
+    expected = {(f"step:{step['position']}", step.get("kind") or "computed") for step in steps}
+    entries = live.read("architecture.artifacts_entries", {"id": own["id"]}).get("items", [])
+    return {(entry.get("axis_a"), entry.get("axis_b")) for entry in entries} == expected
+
 
 def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str, dict],
                   approval_id: str | None) -> None:
@@ -1484,16 +1701,26 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
     else:
         print(f"RESUME process {binding['process_key']}: draft procedure {ingested['procedure_id']}")
     procedure_id = ingested["procedure_id"]
-    process_id = ingested["process_id"]
+    # #1639: a human BPMN derives the SOP and no process, so the field is omitted entirely.
+    process_id = ingested.get("process_id")
     asset_id = ingested["source_asset_id"]
     procedure = live.read("procedures.get", {"procedure_id": procedure_id})
     if procedure.get("status") != "published":
-        validated = live.write(
-            "procedures.validate", {"process_id": process_id}, key=binding["process_key"],
-            header=f"# Validate the {binding['process_key']} draft\n\nAction `procedures.validate`.",
-            read_action="procedures.get", read_input=read_input_file({"procedure_id": procedure_id}))
-        if not validated.get("valid"):
-            raise Refusal(f"{binding['process_key']}: the draft does not validate: {validated.get('checks')}")
+        if process_id is None:
+            # `procedures.validate` takes a process_id only (`ValidateIn`, deny_unknown_fields)
+            # and 404s a missing process, so there is nothing to call for a process-less SOP.
+            # The converter's checks ran at ingest; the source review and the human publication
+            # gate carry the draft from here (#1724).
+            print(f"SKIP   validate {binding['process_key']}: the action accepts only a "
+                  f"process_id; the converter's checks ran at ingest and the source review and "
+                  f"publication gate carry")
+        else:
+            validated = live.write(
+                "procedures.validate", {"process_id": process_id}, key=binding["process_key"],
+                header=f"# Validate the {binding['process_key']} draft\n\nAction `procedures.validate`.",
+                read_action="procedures.get", read_input=read_input_file({"procedure_id": procedure_id}))
+            if not validated.get("valid"):
+                raise Refusal(f"{binding['process_key']}: the draft does not validate: {validated.get('checks')}")
         asset = live.read("governed_assets.get", {"id": asset_id})
         if asset.get("status") != "approved":
             reviewed = live.write(
@@ -1527,16 +1754,21 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
             raise Refusal(f"{binding['process_key']}: publish did not read back published: {published}")
     else:
         print(f"SKIP   publish {binding['process_key']}: procedure {procedure_id} is published")
-    process = live.read("processes.get", {"process_id": process_id})
-    steps = process.get("steps") or []
+    if process_id is None:
+        steps = derive_steps(procedure)
+    else:
+        process = live.read("processes.get", {"process_id": process_id})
+        steps = process.get("steps") or []
     body = render_step_table(binding, steps)
     document = live.write(
         "documents.compose",
         {"title": f"{title} — step table", "project_id": project_id, "body": body,
          "category": CATEGORY, "unit": binding["project_key"],
-         "meta": {"authoring_key": binding["authoring_key"], "process_id": process_id,
+         "meta": {"authoring_key": binding["authoring_key"],
                   "source_asset_id": asset_id, "process_key": binding["process_key"],
-                  "converter_version": ingested.get("converter_version")}},
+                  "procedure_id": procedure_id,
+                  "converter_version": ingested.get("converter_version"),
+                  **({"process_id": process_id} if process_id is not None else {})}},
         key=binding["authoring_key"],
         header=f"# {title} — the step table\n\nAction `documents.compose` from the published "
                f"procedure {procedure_id}.",
@@ -1560,18 +1792,65 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
         "viewpoint": "process flow",
         "notation": "BPMN 2.0",
         "renderer": "none",
-        "process_id": process_id,
         "source_asset_id": asset_id,
         "converter_version": ingested.get("converter_version"),
         "process_key": binding["process_key"],
         "procedure_id": procedure_id,
     }
+    if process_id is not None:
+        meta["process_id"] = process_id
     entries = [{"axis_a": f"step:{step['position']}", "axis_b": step.get("kind") or "computed",
                 "value": {"name": step.get("action_text") or f"step {step['position']}",
                           "action_text": step.get("action_text")},
                 "position": step["position"]} for step in steps]
+    create_payload = {
+        "project_id": project_id, "artifact_type_id": type_row["id"],
+        "phase_code": type_row["phase_code"], "plateau": type_row["plateau"],
+        "artifact_kind": type_row["artifact_kind"], "title": binding["title"],
+        "purpose": binding.get("purpose"), "scope": binding.get("scope"),
+        "stakeholders": binding.get("stakeholders"), "document_id": document_id,
+        "meta": meta, "entries": entries}
+    create_header = (f"# {binding['title']}\n\nAction `architecture.artifacts_create` for type "
+                     f"{key} at {type_row['phase_code']}/{type_row['plateau']}. Procedure "
+                     f"{procedure_id}, document {document_id}.")
     rows = live.read("architecture.artifacts_list", {"project_id": project_id}).get("items", [])
     own = find_artefact(rows, binding)
+    if own is not None and process_id is None and own.get("status") != "superseded":
+        # The entry store upserts by (axis_a, axis_b) and never removes a key the payload does
+        # not name, while a supersede copies the predecessor's entries. A predecessor whose step
+        # kinds differ therefore leaks stale kind-keyed rows into the new head (measured: T10's
+        # head carried 18 entries for a 15-step SOP, three of them `gate`). A fresh row carries
+        # exactly the derived set, so it is authored and approved first and the predecessor is
+        # retired against it — the retire action's documented "legacy row against its typed
+        # replacement". A predecessor whose keys are all in the derived set keeps the ordinary
+        # supersede/update path; the process-backed path is untouched.
+        own_entries = live.read("architecture.artifacts_entries", {"id": own["id"]}).get("items", [])
+        derived = {(entry["axis_a"], entry["axis_b"]) for entry in entries}
+        stale = [entry for entry in own_entries
+                 if (entry.get("axis_a"), entry.get("axis_b")) not in derived]
+        if stale:
+            created = live.write(
+                "architecture.artifacts_create", create_payload, key=key, header=create_header,
+                read_action="architecture.artifacts_get", read_id_from_output="id")
+            live.write(
+                "architecture.artifacts_approve", {"id": created["id"]}, key=key,
+                if_match=created.get("version") or 1,
+                header=f"# Approve {binding['title']}\n\nAction `architecture.artifacts_approve` "
+                       f"for the fresh procedure-backed row {created['id']}; it replaces the "
+                       f"predecessor whose entries carry keys this source no longer draws.",
+                read_action="architecture.artifacts_get", read_input={"id": created["id"]})
+            live.write(
+                "architecture.artifacts_retire",
+                {"id": own["id"], "replaced_by_id": created["id"],
+                 "reason": "the procedure-backed replacement carries exactly the steps the "
+                           "process-less SOP derives; the predecessor's entries kept keys this "
+                           "source no longer draws (#1639/#1724)"},
+                key=key, if_match=own["version"],
+                header=f"# Retire {own['title']}\n\nAction `architecture.artifacts_retire` at "
+                       f"If-Match {own['version']}, replaced by the approved row "
+                       f"{created['id']}.",
+                read_action="architecture.artifacts_get", read_input={"id": own["id"]})
+            return
     if own and own.get("status") == "approved":
         target = live.write(
             "architecture.artifacts_supersede", {"id": own["id"]}, key=key,
@@ -1583,24 +1862,19 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
         target = own
     else:
         live.write(
-            "architecture.artifacts_create",
-            {"project_id": project_id, "artifact_type_id": type_row["id"],
-             "phase_code": type_row["phase_code"], "plateau": type_row["plateau"],
-             "artifact_kind": type_row["artifact_kind"], "title": binding["title"],
-             "purpose": binding.get("purpose"), "scope": binding.get("scope"),
-             "stakeholders": binding.get("stakeholders"), "document_id": document_id,
-             "meta": meta, "entries": entries},
-            key=key,
-            header=f"# {binding['title']}\n\nAction `architecture.artifacts_create` for type "
-                   f"{key} at {type_row['phase_code']}/{type_row['plateau']}. Procedure "
-                   f"{procedure_id}, document {document_id}.",
+            "architecture.artifacts_create", create_payload, key=key, header=create_header,
             read_action="architecture.artifacts_get", read_id_from_output="id")
         return
     live.write(
         "architecture.artifacts_update",
+        # The bridge payload is the artefact's full entry set: a predecessor row whose
+        # `axis_b` key the source no longer draws must not survive (measured: #1737's
+        # delivery_unit_lifecycle carried 30 entries for a 24-step process). The flag is
+        # ignored by an engine that predates #1736 and prunes once that rollout lands.
         {"id": target["id"], "title": binding["title"], "purpose": binding.get("purpose"),
          "scope": binding.get("scope"), "stakeholders": binding.get("stakeholders"),
-         "document_id": document_id, "meta": meta, "entries": entries},
+         "document_id": document_id, "meta": meta, "entries": entries,
+         "replace_entries": True},
         key=key,
         header=f"# {binding['title']} — the procedure-backed draft\n\nAction "
                f"`architecture.artifacts_update` at If-Match {target['version']}.",
@@ -1677,6 +1951,82 @@ def type_problems(row: dict, binding: dict, standard: dict) -> list[str]:
     return []
 
 
+def step_alignment_problems(entries: list[dict], steps: list[dict]) -> list[str]:
+    """The entries must be the live steps, in order and by name — not merely the same count.
+
+    conveyor#1461 P2: a kind-keyed row the live source no longer draws must be reported by the
+    step it misaligns, never by its `axis_b` key alone. The count check is exact, and each
+    ordered pair is compared by position and by the entry's `value.name`.
+    """
+    if len(entries) != len(steps):
+        return [f"entries {len(entries)} != steps {len(steps)}"]
+    problems: list[str] = []
+    ordered_entries = sorted(entries, key=lambda entry: entry.get("position") or 0)
+    ordered_steps = sorted(steps, key=lambda step: step.get("position") or 0)
+    for entry, step in zip(ordered_entries, ordered_steps):
+        position = step.get("position")
+        name = (entry.get("value") or {}).get("name")
+        expected_name = step.get("action_text") or f"step {position}"
+        if entry.get("position") != position:
+            problems.append(f"entry position {entry.get('position')} != step position "
+                            f"{position}")
+        if name != expected_name:
+            problems.append(f"entry {entry.get('position')} name {name!r} != step name "
+                            f"{expected_name!r}")
+    return problems
+
+
+def process_flow_problems(live: Live, binding: dict, row: dict) -> list[str]:
+    """The process_flow checks against the live procedure, process and document.
+
+    `verify_binding` and the apply's currency test share this body (conveyor#1737), so a head
+    whose entries drifted from the live process is not current and the next apply repairs it.
+    A row with no procedure_id cannot be proven at all and returns before any
+    `procedures.get` with a null id. A read that refuses is reported as a problem, never raised.
+    """
+    meta = row.get("meta") or {}
+    problems: list[str] = []
+    if meta.get("renderer") != "none":
+        problems.append("meta.renderer must be none")
+    if meta.get("graph_hash"):
+        problems.append("a BPMN artefact must not claim graph_hash")
+    if not str(meta.get("procedure_id") or "").strip():
+        problems.append("meta.procedure_id is empty")
+        return problems
+    try:
+        procedure = live.read("procedures.get", {"procedure_id": meta.get("procedure_id")})
+        if procedure.get("status") != "published":
+            problems.append(f"procedure is {procedure.get('status')!r}, not published")
+        if str(meta.get("process_id") or "").strip():
+            process = live.read("processes.get", {"process_id": meta.get("process_id")})
+            steps = process.get("steps") or []
+        else:
+            # #1639/#1724: a process-less SOP carries its steps as acceptance criteria; a
+            # hand-edited list is a problem to report, never an exception that aborts the run.
+            try:
+                steps = derive_steps(procedure)
+            except Refusal as refusal:
+                problems.append(f"the process-less SOP's steps are not derivable: {refusal}")
+                steps = []
+        entries = live.read("architecture.artifacts_entries",
+                            {"id": row["id"]}).get("items", [])
+        problems += step_alignment_problems(entries, steps)
+        # ...and the published document must be the step table these live steps render.
+        document = live.read("documents.get", {"id": row.get("document_id")})
+        if not document:
+            problems.append("document_id does not resolve")
+        else:
+            if not document.get("published_at"):
+                problems.append("the process document is not published")
+            expected_body = render_step_table(binding, steps)
+            expected_hash = hashlib.sha256(expected_body.encode()).hexdigest()
+            if document.get("content_hash") != expected_hash:
+                problems.append("document content_hash != the rendered step table at the live steps")
+    except Refusal as refusal:
+        problems.append(f"the live row could not be read: {refusal}")
+    return problems
+
+
 def verify_binding(live: Live, binding: dict, project: Project, rows: list,
                    standard: dict) -> list[str]:
     key = binding["artifact_type_key"]
@@ -1713,46 +2063,13 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
         problems.append("entries are empty")
     links = live.read("architecture.artifacts_links", {"id": row["id"]}).get("items", [])
     if key == "process_flow":
-        if meta.get("renderer") != "none":
-            problems.append("meta.renderer must be none")
-        if meta.get("graph_hash"):
-            problems.append("a BPMN artefact must not claim graph_hash")
-        if not str(meta.get("process_id") or "").strip():
-            problems.append("meta.process_id is empty")
-        procedure = live.read("procedures.get", {"procedure_id": meta.get("procedure_id")})
-        if procedure.get("status") != "published":
-            problems.append(f"procedure is {procedure.get('status')!r}, not published")
-        process = live.read("processes.get", {"process_id": meta.get("process_id")})
-        steps = process.get("steps") or []
-        if len(entries) != len(steps):
-            problems.append(f"entries {len(entries)} != steps {len(steps)}")
-        else:
-            # conveyor#1461 P2: the entries must be the live steps, in order and by name —
-            # not merely the same count.
-            ordered_entries = sorted(entries, key=lambda entry: entry.get("position") or 0)
-            ordered_steps = sorted(steps, key=lambda step: step.get("position") or 0)
-            for entry, step in zip(ordered_entries, ordered_steps):
-                position = step.get("position")
-                name = (entry.get("value") or {}).get("name")
-                expected_name = step.get("action_text") or f"step {position}"
-                if entry.get("position") != position:
-                    problems.append(f"entry position {entry.get('position')} != step position "
-                                    f"{position}")
-                if name != expected_name:
-                    problems.append(f"entry {entry.get('position')} name {name!r} != step name "
-                                    f"{expected_name!r}")
-        # ...and the published document must be the step table these live steps render.
-        document = live.read("documents.get", {"id": row.get("document_id")})
-        if not document:
-            problems.append("document_id does not resolve")
-        else:
-            if not document.get("published_at"):
-                problems.append("the process document is not published")
-            expected_body = render_step_table(binding, steps)
-            expected_hash = hashlib.sha256(expected_body.encode()).hexdigest()
-            if document.get("content_hash") != expected_hash:
-                problems.append("document content_hash != the rendered step table at the live steps")
+        problems.extend(process_flow_problems(live, binding, row))
         return problems
+    # conveyor#1597: the entries are one row per drawn object (ensure_artefact). A row whose
+    # entries are short of its view's objects was partially written; it is not approved work.
+    expected_objects = drawn_objects(project.model_for(binding), binding)
+    if len(entries) != expected_objects:
+        problems.append(f"entries {len(entries)} != drawn objects {expected_objects}")
     document = live.read("documents.get", {"id": row.get("document_id")})
     if not document:
         return problems + ["document_id does not resolve"]
@@ -1849,8 +2166,9 @@ def row_backed(row: dict) -> bool:
     """
     meta = row.get("meta") or {}
     if row.get("key") == "process_flow" or meta.get("renderer") == "none":
-        return (meta.get("renderer") == "none" and bool(str(meta.get("process_id") or "").strip())
-                and bool(str(meta.get("procedure_id") or "").strip()) and bool(row.get("entries")))
+        # A process-less SOP has no process_id (#1639); the procedure is the row's anchor.
+        return (meta.get("renderer") == "none" and bool(str(meta.get("procedure_id") or "").strip())
+                and bool(row.get("entries")))
     return (bool(row.get("document_id"))
             and all(str(meta.get(field) or "").strip() for field in MODEL_META)
             and bool(row.get("entries")) and bool(row.get("linked", True)))
@@ -2508,6 +2826,30 @@ def self_test() -> int:
         if not any("duplicate authoring_key" in problem for problem in duplicate):
             print(f"FAIL: a duplicate authoring_key was accepted: {duplicate}", file=sys.stderr)
             return 1
+        # conveyor#1576 — the manifest names the binding JSON, never the .bpmn source; the
+        # binding's `xml` is what points at the BPMN. A direct .bpmn entry is refused with the
+        # rule named, not a JSON parse error.
+        direct = root / "direct"
+        (direct / "processes").mkdir(parents=True)
+        (direct / "processes" / "one.bpmn").write_text(xml)
+        (direct / "manifest.json").write_text(json.dumps({
+            "schema": SCHEMA, "project_key": "DIRECT",
+            "project_id": "00000000-0000-0000-0000-000000000000",
+            "models": [], "artefacts": [], "processes": ["processes/one.bpmn"]}))
+        try:
+            ARCH_ROOT = root
+            try:
+                check_project("DIRECT", profiles)
+            except Refusal as refusal:
+                if "binding JSON" not in str(refusal):
+                    print(f"FAIL: a direct .bpmn entry was refused without the rule: {refusal}",
+                          file=sys.stderr)
+                    return 1
+            else:
+                print("FAIL: a manifest's processes list accepted a .bpmn entry", file=sys.stderr)
+                return 1
+        finally:
+            ARCH_ROOT = original
         # A superseded row keeps its authoring_key; the live row is the head of the chain.
         # Order is deliberately adverse: the superseded row comes first.
         superseded = {"id": "old", "artifact_version": 2, "status": "superseded",
@@ -2551,7 +2893,8 @@ def self_test() -> int:
             def binding_by_type(self, type_key):
                 return None
 
-        fixture_model = {"_sha256": "model-sha", "_path": Path("models/bad.json")}
+        fixture_model = {"_sha256": "model-sha", "_path": Path("models/bad.json"),
+                         "views": [{"key": "v", "objects": [{"element": "a"}]}]}
         fixture_binding = {"artifact_type_key": "solution_concept",
                            "authoring_key": "bad-solution_concept", "model": "models/bad.json",
                            "view": "v", "title": "Bad", "building_block": "ArchiMate 3.2",
@@ -2649,6 +2992,65 @@ def self_test() -> int:
             return 1
         print("  self-test: RV.3 a mis-cited process artefact is caught")
 
+        # conveyor#1597 — verify proves the entries are exactly the drawn objects, and a short
+        # row is not current, so the next apply re-authors it. The source model carries two
+        # objects on the bound view; the pass fixture writes two entries, the short one entry.
+        source_model = {"_sha256": "model-sha-2", "_path": Path("models/bad.json"),
+                        "views": [{"key": "v", "objects": [{"element": "a"}, {"element": "b"}]}]}
+        source_binding = dict(fixture_binding, _sha256="binding-sha-2")
+        source_row = {
+            "id": "a2", "artifact_type_id": "t-solution", "status": "approved",
+            "document_id": "d1",
+            "meta": {"authoring_key": "bad-solution_concept",
+                     "authoring_source_sha256": source_sha(source_model, source_binding),
+                     "viewpoint": "Solution Concept", "building_block": "ArchiMate 3.2",
+                     "model_id": "m", "view_id": "v", "graph_hash": "g",
+                     "render_sha256": "r"}}
+        two_entries = [
+            {"axis_a": "e1", "axis_b": "business_actor", "value": {"name": "A"}, "position": 0},
+            {"axis_a": "e2", "axis_b": "business_actor", "value": {"name": "B"}, "position": 1},
+        ]
+        one_entry = two_entries[:1]
+
+        def entries_live(entries):
+            return StubLive(
+                entries=entries,
+                links=[{"from_artifact_id": "a2", "to_artifact_id": "a3", "kind": "derivation"}],
+                document={"id": "d1", "content_hash": "r", "content_type": "image/svg+xml",
+                          "published_at": "2026-12-04T00:00:00Z"},
+                model={"id": "m", "published_revision_id": "rev",
+                       "latest_validation_run": {"content_hash": "g"}},
+                rendered={"graph_hash": "g", "content_sha256": "r",
+                          "media_type": "image/svg+xml"})
+
+        complete = verify_binding(entries_live(two_entries), source_binding,
+                                  StubProject(source_model), [source_row],
+                                  {"solution_concept": {"id": "t-solution"}})
+        if complete:
+            print(f"FAIL: entries-count-pass the exact entry count did not pass verify: {complete}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: entries-count-pass the exact entry count passes verify")
+
+        short = verify_binding(entries_live(one_entry), source_binding,
+                               StubProject(source_model), [source_row],
+                               {"solution_concept": {"id": "t-solution"}})
+        if not any("entries 1 != drawn objects 2" in problem for problem in short):
+            print(f"FAIL: entries-count-short a short row was not refused: {short}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: entries-count-short one missing entry fails verify")
+
+        live_short = entries_live(one_entry)
+        if _current(live_short, [source_row], source_binding, source_model):
+            print("FAIL: entries-current-drift a short row was current", file=sys.stderr)
+            return 1
+        live_short.responses["architecture.artifacts_entries"]["items"] = two_entries
+        if not _current(live_short, [source_row], source_binding, source_model):
+            print("FAIL: entries-current-drift a restored row was not current", file=sys.stderr)
+            return 1
+        print("  self-test: entries-current-drift a short row is re-authored")
+
         # Coverage classifies by the TYPE's kind, and surfaces what it cannot model.
         standard = [
             {"id": "t-diagram", "key": "solution_concept", "artifact_kind": "diagram"},
@@ -2694,6 +3096,10 @@ def self_test() -> int:
                                                            "procedure_id": "q"}, "entries": [1]}):
             print("FAIL: the BPMN backing predicate refused a procedure-backed row", file=sys.stderr)
             return 1
+        if not row_backed({"key": "process_flow", "meta": {"renderer": "none",
+                                                           "procedure_id": "q"}, "entries": [1]}):
+            print("FAIL: the BPMN backing predicate refused a process-less row", file=sys.stderr)
+            return 1
         if row_backed({"key": "process_flow", "meta": {"renderer": "none", "process_id": "p"},
                        "entries": [1]}):
             print("FAIL: the BPMN backing predicate accepted a row with no procedure_id",
@@ -2714,6 +3120,69 @@ def self_test() -> int:
                              {"solution_concept": {"id": "t-diagram"}}):
             print("FAIL: the type guard accepted a row of a different type", file=sys.stderr)
             return 1
+        # conveyor#1587 EP: a source direction flip is an endpoint update; an unchanged source
+        # produces none, and a placed view's connection follows the relationship.
+        live_relationship = {"id": "r", "kind": "realization", "meta": {"authoring_key": "r01"},
+                             "source_id": "p", "target_id": "c", "version": 3}
+        flipped = relationship_update(
+            live_relationship,
+            {"key": "r01", "kind": "realization", "source": "c", "target": "p"}, "c", "p")
+        if flipped != {"id": "r", "source_id": "c", "target_id": "p"}:
+            print(f"FAIL: EP.1 a flipped direction did not become an endpoint update: {flipped}",
+                  file=sys.stderr)
+            return 1
+        if relationship_update(
+                live_relationship,
+                {"key": "r01", "kind": "realization", "source": "p", "target": "c"},
+                "p", "c") is not None:
+            print("FAIL: EP.1 an unchanged relationship produced an update", file=sys.stderr)
+            return 1
+        kind_only = relationship_update(
+            live_relationship,
+            {"key": "r01", "kind": "influence", "source": "p", "target": "c"}, "p", "c")
+        if kind_only != {"id": "r", "kind": "influence"}:
+            print(f"FAIL: EP.1 a kind-only change carried endpoints: {kind_only}", file=sys.stderr)
+            return 1
+        objects = {"p": {"object_id": "obj-p"}, "c": {"object_id": "obj-c"}}
+        if connection_ends({"source": "c", "target": "p"}, objects) != ("obj-c", "obj-p"):
+            print("FAIL: EP.2 the connection ends did not follow the source direction",
+                  file=sys.stderr)
+            return 1
+
+        class StubLive:
+            def __init__(self):
+                self.writes = []
+
+            def write(self, action, payload, **kwargs):
+                self.writes.append((action, payload, kwargs.get("if_match")))
+                return {"version": (kwargs.get("if_match") or 1) + 1}
+
+        relationship = {"key": "r01", "source": "c", "target": "p"}
+        view = {"key": "view", "name": "View", "connections": ["r01"]}
+        stub_model = {"_path": Path("m.json"), "authoring_key": "m",
+                      "relationships": [relationship]}
+        record = {"objects": objects,
+                  "connections": {"r01": {"connection_id": "c01", "version": 2}}}
+        stub = StubLive()
+        changed = sync_connection_ends(stub, stub_model, "m1", view, record,
+                                       {"r01": relationship})
+        if (not changed or len(stub.writes) != 1
+                or stub.writes[0][0] != "view_connections.update"):
+            print(f"FAIL: EP.2 an old journal was not upgraded once: {stub.writes}",
+                  file=sys.stderr)
+            return 1
+        if (record["connections"]["r01"]["source_object_id"] != "obj-c"
+                or record["connections"]["r01"]["target_object_id"] != "obj-p"):
+            print("FAIL: EP.2 the journal did not record the re-pointed ends", file=sys.stderr)
+            return 1
+        second = StubLive()
+        if sync_connection_ends(second, stub_model, "m1", view, record, {"r01": relationship}):
+            print("FAIL: EP.2 a second sync re-pointed an unchanged connection", file=sys.stderr)
+            return 1
+        if second.writes:
+            print(f"FAIL: EP.2 a second sync wrote: {second.writes}", file=sys.stderr)
+            return 1
+        print("  self-test: EP.1/EP.2 a flipped relationship and its connection re-point once")
         # A UML/BPMN binding type that the manifest does not declare is refused, and so is a
         # declared key with no binding. ArchiMate bindings need no declaration.
         class Stub:
@@ -3004,6 +3473,348 @@ def self_test() -> int:
             print("FAIL: a completed record with a different placement was resumed",
                   file=sys.stderr)
             return 1
+
+    # conveyor#1724 — #1639 derives a procedure and no process for a human BPMN, and omits
+    # `process_id` from the ingest output. The harness must apply that draft: no
+    # `procedures.validate` (the action takes a process_id only), steps from the procedure's
+    # acceptance criteria, no process_id in either meta, and `verify` must accept the row.
+    class ProcesslessLive:
+        def __init__(self, procedure: dict, *, status: str, documents: dict | None = None,
+                     rows: list | None = None, own_entries: list | None = None):
+            self.journal_path = Path(tempfile.mkdtemp()) / "absent.jsonl"
+            self.procedure = {**procedure, "status": status}
+            self.documents = documents or {}
+            self.rows = rows or []
+            self.own_entries = own_entries
+            self.reads: list = []
+            self.writes: list = []
+
+        def read(self, action, payload):
+            self.reads.append((action, payload))
+            if action in ("procedures.list", "processes.list"):
+                return {"items": []}
+            if action == "procedures.get":
+                return self.procedure
+            if action == "governed_assets.get":
+                return {"id": "asset-1", "status": "pending"}
+            if action == "architecture.artifacts_list":
+                return {"items": self.rows}
+            if action == "architecture.artifacts_entries":
+                if self.own_entries is not None and payload.get("id") == "art-0":
+                    return {"items": self.own_entries}
+                return self.documents.get("entries", {"items": []})
+            if action == "architecture.artifacts_links":
+                return self.documents.get("links", {"items": []})
+            if action == "documents.get":
+                return self.documents.get("row", {})
+            raise AssertionError(f"unexpected read {action}")
+
+        def write(self, action, payload, **kwargs):
+            self.writes.append((action, payload))
+            if action == "procedures.ingest_process":
+                # #1639: the field is omitted, not null — the shape #1724 must not index.
+                return {"procedure_id": "proc-2", "source_asset_id": "asset-1",
+                        "converter_version": "bpmn-v2", "steps": 2}
+            if action == "procedures.review_source":
+                return {"status": "approved"}
+            if action == "procedures.publish":
+                return {"status": "published"}
+            if action == "documents.compose":
+                return {"id": "doc-1", "version": 1}
+            if action == "documents.request_publish":
+                return {"id": "doc-1", "version": 2}
+            if action == "documents.publish":
+                return {"id": "doc-1", "version": 3}
+            if action == "architecture.artifacts_create":
+                return {"id": "art-1", "version": 1}
+            if action == "architecture.artifacts_approve":
+                return {"id": payload["id"], "status": "approved", "version": 2}
+            if action == "architecture.artifacts_retire":
+                return {"id": payload["id"], "status": "superseded"}
+            raise AssertionError(f"unexpected write {action}")
+
+    processless_procedure = {
+        "id": "proc-2", "key": "human_sop", "title": "Human SOP",
+        "acceptance_criteria": [
+            {"criterion": "step 1 `Inspect` executes and its declared effect holds"},
+            {"criterion": "step 2 `Release` executes and its declared effect holds"},
+        ],
+    }
+    with tempfile.TemporaryDirectory() as processless_dir:
+        processless_xml = Path(processless_dir) / "human_sop.bpmn"
+        processless_xml.write_text(
+            '<?xml version="1.0"?><definitions '
+            'xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p">'
+            '<startEvent id="s"/><task id="t"/></process></definitions>')
+        processless_binding = {
+            "artifact_type_key": "process_flow", "authoring_key": "human-sop",
+            "process_key": "human_sop", "source_key": "human-sop-v1", "title": "Human SOP",
+            "xml": "processes/human_sop.bpmn", "project_key": "HUMAN",
+            "_path": Path("processes/human_sop.json"), "_xml_path": processless_xml,
+            "_sha256": "processless-source-sha",
+        }
+        processless_live = ProcesslessLive(processless_procedure, status="draft")
+        apply_process(processless_live, processless_binding, "project-h",
+                      {"process_flow": {"id": "t-bpmn", "phase_code": "c", "plateau": "hld",
+                                        "artifact_kind": "diagram"}},
+                      "approval-1")
+        written = [action for action, _payload in processless_live.writes]
+        if "procedures.validate" in written:
+            print("FAIL: SOPNP.1 a process-less SOP called procedures.validate", file=sys.stderr)
+            return 1
+        if any(action == "processes.get" for action, _payload in processless_live.reads):
+            print("FAIL: SOPNP.1 a process-less SOP read processes.get", file=sys.stderr)
+            return 1
+        expected_writes = ["procedures.ingest_process", "procedures.review_source",
+                           "procedures.publish", "documents.compose",
+                           "documents.request_publish", "documents.publish",
+                           "architecture.artifacts_create"]
+        if written != expected_writes:
+            print(f"FAIL: SOPNP.1 the process-less apply wrote {written}", file=sys.stderr)
+            return 1
+        compose = next(payload for action, payload in processless_live.writes
+                       if action == "documents.compose")
+        create = next(payload for action, payload in processless_live.writes
+                      if action == "architecture.artifacts_create")
+        for label, meta in (("document", compose["meta"]), ("artefact", create["meta"])):
+            if "process_id" in meta or meta.get("procedure_id") != "proc-2":
+                print(f"FAIL: SOPNP.1 the {label} meta is not procedure-backed: {meta}",
+                      file=sys.stderr)
+                return 1
+        positions = [(entry["position"], entry["value"]["name"]) for entry in create["entries"]]
+        if positions != [(1, "Inspect"), (2, "Release")]:
+            print(f"FAIL: SOPNP.1 the entries are not the criteria's steps: {positions}",
+                  file=sys.stderr)
+            return 1
+        steps = derive_steps(processless_procedure)
+        body = render_step_table(processless_binding, steps)
+        row = {"id": "art-1", "artifact_type_id": "t-bpmn", "status": "approved",
+               "artifact_version": 1, "document_id": "doc-1", "meta": create["meta"],
+               "entries": create["entries"]}
+        verify_live = ProcesslessLive(
+            processless_procedure, status="published",
+            documents={"entries": {"items": create["entries"]}, "links": {"items": []},
+                       "row": {"id": "doc-1", "published_at": "2026-12-06T00:00:00Z",
+                               "content_hash": hashlib.sha256(body.encode()).hexdigest()}})
+        problems = verify_binding(verify_live, processless_binding, StubProject(None), [row],
+                                  {"process_flow": {"id": "t-bpmn"}})
+        if problems:
+            print(f"FAIL: SOPNP.1 the process-less row did not verify: {problems}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: SOPNP.1 a process-less SOP applies and verifies without a process")
+
+        # A predecessor whose entry keys this source no longer draws (the old process marked
+        # positions 4/8/12 as `gate`; the process-less set is all `computed`). The store's
+        # upsert cannot remove those rows, so the harness authors a fresh row, approves it, and
+        # retires the predecessor against it — never a supersede/update that would keep them.
+        old_row = {"id": "art-0", "artifact_type_id": "t-bpmn", "status": "approved",
+                   "artifact_version": 2, "version": 2, "title": "Human SOP",
+                   "meta": {"authoring_key": "human-sop", "procedure_id": "proc-2"}}
+        stale_live = ProcesslessLive(
+            processless_procedure, status="draft", rows=[old_row],
+            own_entries=[{"axis_a": "step:2", "axis_b": "gate", "position": 2,
+                          "value": {"name": "Release", "action_text": "Release"}}])
+        apply_process(stale_live, processless_binding, "project-h",
+                      {"process_flow": {"id": "t-bpmn", "phase_code": "c", "plateau": "hld",
+                                        "artifact_kind": "diagram"}},
+                      "approval-1")
+        stale_writes = [action for action, _payload in stale_live.writes]
+        expected_stale = ["procedures.ingest_process", "procedures.review_source",
+                          "procedures.publish", "documents.compose",
+                          "documents.request_publish", "documents.publish",
+                          "architecture.artifacts_create", "architecture.artifacts_approve",
+                          "architecture.artifacts_retire"]
+        if stale_writes != expected_stale:
+            print(f"FAIL: SOPNP.2 a stale predecessor took {stale_writes}", file=sys.stderr)
+            return 1
+        retire = next(payload for action, payload in stale_live.writes
+                      if action == "architecture.artifacts_retire")
+        if retire.get("id") != "art-0" or retire.get("replaced_by_id") != "art-1":
+            print(f"FAIL: SOPNP.2 the retire does not name the fresh row: {retire}",
+                  file=sys.stderr)
+            return 1
+        fresh = next(payload for action, payload in stale_live.writes
+                     if action == "architecture.artifacts_create")
+        if len(fresh["entries"]) != 2:
+            print(f"FAIL: SOPNP.2 the fresh row carried {len(fresh['entries'])} entries",
+                  file=sys.stderr)
+            return 1
+        # The currency test the apply's skip reads: an exact-entried head is current, and a head
+        # that kept a key the source no longer draws is not — otherwise the repair never runs.
+        exact_entries = [{"axis_a": "step:1", "axis_b": "computed"},
+                         {"axis_a": "step:2", "axis_b": "computed"}]
+        current_live = ProcesslessLive(processless_procedure, status="published",
+                                       rows=[old_row], own_entries=exact_entries)
+        if not process_artefact_current(current_live, old_row, processless_binding):
+            print("FAIL: SOPNP.2 an exact-entried head was not current", file=sys.stderr)
+            return 1
+        stale_current = ProcesslessLive(
+            processless_procedure, status="published", rows=[old_row],
+            own_entries=[{"axis_a": "step:1", "axis_b": "computed"},
+                         {"axis_a": "step:2", "axis_b": "gate"}])
+        if process_artefact_current(stale_current, old_row, processless_binding):
+            print("FAIL: SOPNP.2 a stale-entried head was current", file=sys.stderr)
+            return 1
+        print("  self-test: SOPNP.2 a stale predecessor is replaced by a fresh "
+              "procedure-backed row")
+
+    # conveyor#1737 — two live SPEC-V2 process artefacts carried stale entries (30 entries for
+    # 24 steps; a close binding pointing at a retired procedure). A process-backed head is
+    # current only when it would verify against the live process and document; and a cumulative
+    # journal row whose procedure is retired must not shadow the live published pair.
+    class StaleProcessLive:
+        """Stands in for the live client: the verify reads and the resume reads, nothing else."""
+
+        def __init__(self, *, procedures: dict, processes: dict, entries: dict,
+                     documents: dict, journal_path: Path, live_procedures=(),
+                     live_processes=(), assets: dict | None = None):
+            self.procedures = procedures
+            self.processes = processes
+            self.entries = entries
+            self.documents = documents
+            self.journal_path = journal_path
+            self.live_procedures = list(live_procedures)
+            self.live_processes = list(live_processes)
+            self.assets = assets or {}
+            self.reads: list = []
+
+        def read(self, action: str, payload: dict):
+            self.reads.append((action, payload))
+            if action == "procedures.get":
+                if payload["procedure_id"] not in self.procedures:
+                    raise Refusal(f"no procedure {payload['procedure_id']} in this tenant")
+                return self.procedures[payload["procedure_id"]]
+            if action == "processes.get":
+                return self.processes[payload["process_id"]]
+            if action == "architecture.artifacts_entries":
+                return {"items": self.entries.get(payload["id"], [])}
+            if action == "documents.get":
+                return self.documents.get(payload.get("id"), {})
+            if action == "procedures.list":
+                return {"items": [p for p in self.live_procedures
+                                  if p.get("status") == payload.get("status")]}
+            if action == "processes.list":
+                return {"items": [p for p in self.live_processes
+                                  if p.get("status") == payload.get("status")]}
+            if action == "governed_assets.get":
+                return self.assets[payload["id"]]
+            raise AssertionError(f"unexpected read {action}")
+
+        def write(self, action: str, payload: dict, **_kwargs):
+            raise AssertionError(f"unexpected write {action}")
+
+    with tempfile.TemporaryDirectory() as stale_dir:
+        stale_root = Path(stale_dir)
+        stale_xml = stale_root / "delivery_unit_lifecycle.bpmn"
+        stale_xml.write_text(
+            '<?xml version="1.0"?><definitions '
+            'xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p">'
+            '<startEvent id="s"/><task id="t"/></process></definitions>')
+        stale_binding = {
+            "artifact_type_key": "process_flow", "authoring_key": "delivery_unit_lifecycle",
+            "process_key": "delivery_unit_lifecycle",
+            "source_key": "delivery_unit_lifecycle-v1", "title": "Delivery unit lifecycle",
+            "xml": "processes/delivery_unit_lifecycle.bpmn", "project_key": "GEMBA",
+            "_path": Path("processes/delivery_unit_lifecycle.json"), "_xml_path": stale_xml,
+            "_sha256": "stale-process-source-sha",
+        }
+        stale_steps = [{"position": 1, "action_text": "Inspect", "kind": "computed"},
+                       {"position": 2, "action_text": "Release", "kind": "computed"}]
+        stale_hash = hashlib.sha256(
+            render_step_table(stale_binding, stale_steps).encode()).hexdigest()
+        exact_entries = [
+            {"axis_a": "step:1", "axis_b": "computed", "position": 1,
+             "value": {"name": "Inspect", "action_text": "Inspect"}},
+            {"axis_a": "step:2", "axis_b": "computed", "position": 2,
+             "value": {"name": "Release", "action_text": "Release"}},
+        ]
+        drifted_entries = exact_entries + [
+            {"axis_a": "step:3", "axis_b": "gate", "position": 3,
+             "value": {"name": "Retired gate", "action_text": "Retired gate"}}]
+        live_procedure = {"id": "proc-live", "key": "delivery_unit_lifecycle",
+                          "status": "published", "source_asset_id": "asset-live"}
+        stale_process = {"id": "process-live", "key": "delivery_unit_lifecycle",
+                         "status": "published", "source_asset_id": "asset-live",
+                         "converter_version": "bpmn-v2", "steps": stale_steps}
+        stale_live = StaleProcessLive(
+            procedures={"proc-live": live_procedure,
+                        "proc-retired": {"id": "proc-retired", "status": "retired"}},
+            processes={"process-live": stale_process},
+            entries={"art-drifted": drifted_entries, "art-exact": exact_entries,
+                     "art-retired": exact_entries},
+            documents={"doc-exact": {"id": "doc-exact", "content_hash": stale_hash,
+                                     "published_at": "2026-12-07T00:00:00Z"}},
+            journal_path=stale_root / "absent.jsonl")
+        drifted_row = {"id": "art-drifted", "document_id": "doc-drifted",
+                       "meta": {"process_id": "process-live", "procedure_id": "proc-live",
+                                "renderer": "none"}}
+        exact_row = {"id": "art-exact", "document_id": "doc-exact",
+                     "meta": {"process_id": "process-live", "procedure_id": "proc-live",
+                              "renderer": "none"}}
+        retired_row = {"id": "art-retired", "document_id": "doc-exact",
+                       "meta": {"process_id": "process-live", "procedure_id": "proc-retired",
+                                "renderer": "none"}}
+        if process_artefact_current(stale_live, drifted_row, stale_binding):
+            print("FAIL: STALEPROC.1 a drifted process head was current", file=sys.stderr)
+            return 1
+        if not process_artefact_current(stale_live, exact_row, stale_binding):
+            print("FAIL: STALEPROC.1 an exact process head was not current", file=sys.stderr)
+            return 1
+        if process_artefact_current(stale_live, retired_row, stale_binding):
+            print("FAIL: STALEPROC.1 a retired procedure was current", file=sys.stderr)
+            return 1
+        print("  self-test: STALEPROC.1 a drifted process head is not current and a matching head is")
+
+        # The 2026-12-02 trap: the close binding's payload sha matches a journal row whose
+        # procedure is now retired. The live published pair must win; with no live pair the
+        # retired row must return None rather than be resumed.
+        stale_payload = {"title": "Delivery unit lifecycle",
+                         "process_key": "delivery_unit_lifecycle"}
+        stale_journal = stale_root / "journal.jsonl"
+        stale_journal.write_text(json.dumps({
+            "action": "procedures.ingest_process", "key": "delivery_unit_lifecycle",
+            "input_sha256": payload_sha(stale_payload),
+            "write": {"procedure_id": "proc-old", "process_id": "process-old",
+                      "source_asset_id": "asset-old"}}) + "\n", encoding="utf-8")
+        xml_sha = hashlib.sha256(stale_xml.read_bytes()).hexdigest()
+        resume_live = StaleProcessLive(
+            procedures={"proc-old": {"id": "proc-old", "status": "retired"},
+                        "proc-live": live_procedure},
+            processes={"process-live": stale_process},
+            entries={}, documents={}, journal_path=stale_journal,
+            live_procedures=[live_procedure], live_processes=[stale_process],
+            assets={"asset-live": {"id": "asset-live", "status": "approved",
+                                   "meta": {"sha256": xml_sha}}})
+        resumed = resume_ingest(resume_live, stale_binding, stale_payload)
+        if not isinstance(resumed, dict) or resumed.get("procedure_id") != "proc-live":
+            print(f"FAIL: STALEPROC.2 the live published pair did not win the resume: {resumed}",
+                  file=sys.stderr)
+            return 1
+        if any(action == "procedures.get" and found.get("procedure_id") == "proc-old"
+               for action, found in resume_live.reads):
+            print("FAIL: STALEPROC.2 the retired journal row was consulted first", file=sys.stderr)
+            return 1
+        no_pair = StaleProcessLive(
+            procedures={"proc-old": {"id": "proc-old", "status": "retired"}},
+            processes={}, entries={}, documents={}, journal_path=stale_journal)
+        if resume_ingest(no_pair, stale_binding, stale_payload) is not None:
+            print("FAIL: STALEPROC.2 a retired journal row was resumed", file=sys.stderr)
+            return 1
+        draft_pair = StaleProcessLive(
+            procedures={"proc-old": {"id": "proc-old", "status": "draft"}},
+            processes={}, entries={}, documents={}, journal_path=stale_journal)
+        draft_resumed = resume_ingest(draft_pair, stale_binding, stale_payload) or {}
+        if draft_resumed.get("procedure_id") != "proc-old":
+            print(f"FAIL: STALEPROC.2 a live journal row was not resumed: {draft_resumed}",
+                  file=sys.stderr)
+            return 1
+        vanished = StaleProcessLive(
+            procedures={}, processes={}, entries={}, documents={}, journal_path=stale_journal)
+        if resume_ingest(vanished, stale_binding, stale_payload) is not None:
+            print("FAIL: STALEPROC.2 a vanished journal procedure was resumed", file=sys.stderr)
+            return 1
+        print("  self-test: STALEPROC.2 a retired journal row does not shadow the live published pair")
     print("self-test: ok")
     return 0
 

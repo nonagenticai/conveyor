@@ -28,7 +28,7 @@ agent:
   key: architecture_refactoring
   role: process_agent
   prompt: agent
-  model: claude-sonnet-5-5
+  model: local-llm
   max_iterations: 12
   timeout_secs: 300
   allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]

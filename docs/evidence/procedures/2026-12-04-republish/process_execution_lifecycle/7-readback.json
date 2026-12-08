@@ -1,0 +1,76 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Load the run, the step and its SOP; write run_step` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Which step kind?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Run the agent task as agent.run with the bound process agent` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Run the registered computed action through the tool agent` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Open the approval for the gate step and park the run` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Start the child run and poll it` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Output or gate outcome ready?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Judge the output against the SOP inspection (laya, eval or checker)` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Verdict?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Rejects below the SOP max_rejects?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Park the step on the outage and re-enqueue it; count no reject` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Re-run the same step kind with the judge's reason added` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `Move the card BLOCKED and start the coach root run` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `step_accepted` (Accepted - the outcome is appended and the next position is enqueued) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `card_blocked` (Blocked - the coach takes over) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `waiting_on_outage` (Waiting - no fail-open and no reject counted) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow_03` is named `agent`; flow names are not modelled",
+   "sequence flow `flow_04` is named `computed`; flow names are not modelled",
+   "sequence flow `flow_05` is named `gate`; flow names are not modelled",
+   "sequence flow `flow_06` is named `call`; flow names are not modelled",
+   "sequence flow `flow_13` is named `accepted`; flow names are not modelled",
+   "sequence flow `flow_14` is named `rejected`; flow names are not modelled",
+   "sequence flow `flow_15` is named `below max_rejects`; flow names are not modelled",
+   "sequence flow `flow_16` is named `same step kind`; flow names are not modelled",
+   "sequence flow `flow_17` is named `max_rejects exhausted`; flow names are not modelled",
+   "sequence flow `flow_18` is named `outage`; flow names are not modelled"
+  ]
+ },
+ "description": "Converted from source 01a2429e-d2b4-7980-a280-9b870a071c0d by bpmn@1.",
+ "id": "01a2429e-d359-7bd6-b41f-227d7aefb4a9",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "process_execution_lifecycle",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a2429e-d2b4-7980-a280-9b870a071c0d",
+ "status": "published",
+ "title": "S13 — Process execution lifecycle",
+ "version": 2
+}

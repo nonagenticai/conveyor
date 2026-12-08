@@ -38,7 +38,7 @@ use crate::tenants;
 pub const PROGRAMME_EXPORT: &str = include_str!("../../../seed/programme.json");
 
 /// The buildout's own MSP definition: the seven benefit profiles, their map, the fourteen tranches
-/// and every project's ADM phase/plateau (`scripts/check-programme-definition.py` validates it).
+/// and every project's ADM phase/programme stage (`scripts/check-programme-definition.py` validates it).
 pub const PROGRAMME_DEFINITION_EXPORT: &str =
     include_str!("../../../seed/programme-definition.json");
 
@@ -76,6 +76,10 @@ pub struct ProjectSeed {
     /// The source repository, when the project has one.
     #[serde(default)]
     pub repo_url: Option<String>,
+    /// The programme stage: `definition`, `capability` or `delivery` (0138). It is a column,
+    /// not a meta key: the stage and the architecture plateau are different vocabularies.
+    #[serde(default)]
+    pub programme_stage: Option<String>,
     /// The project's configuration: `plan`, `track`, `issues`, `depends_on`, …
     pub meta: Value,
 }
@@ -97,7 +101,8 @@ pub struct DefinitionExport {
     pub links: Vec<LinkDefinition>,
     /// The tranches, numbered contiguously from 0.
     pub tranches: Vec<TrancheDefinition>,
-    /// Each project's ADM phase and plateau (merged into the generated project meta).
+    /// Each project's ADM phase and programme stage (the definition mirror; the stage is a
+    /// project column, not a meta key).
     #[serde(default)]
     pub projects: std::collections::BTreeMap<String, ProjectDefinition>,
 }
@@ -163,7 +168,8 @@ pub struct TrancheDefinition {
 #[derive(Debug, Deserialize)]
 pub struct ProjectDefinition {
     pub adm_phase: String,
-    pub plateau: String,
+    /// The programme stage (0138's `project.programme_stage`), not the artefact plateau.
+    pub programme_stage: String,
 }
 
 /// What one seed run did in one tenant.
@@ -270,7 +276,40 @@ async fn seed_export_tx(
         }
     }
     seed_definition(&mut *conn, tenant_id, programme_id, definition, &mut counts).await?;
+    // The projects were upserted before the tranches existed, and a tenant seeded after 0134
+    // never saw that migration's backfill: this is the seed's half of the same link.
+    bind_project_tranches(&mut *conn, tenant_id, programme_id).await?;
     Ok(counts)
+}
+
+/// Link every seeded project to the tranche its `meta.tranche` names.
+///
+/// A project whose `meta.tranche` is not a number, or names no tranche of this programme, keeps
+/// a null `tranche_id` — the same rule the migration's backfill applies to pre-existing rows.
+async fn bind_project_tranches(
+    conn: &mut PgConnection,
+    tenant_id: Uuid,
+    programme_id: Uuid,
+) -> Result<(), SeedError> {
+    sqlx::query(
+        "UPDATE project p
+            SET tranche_id = t.id
+           FROM programme_tranche t
+          WHERE p.tenant_id = $1
+            AND p.programme_id = $2
+            AND t.tenant_id = p.tenant_id
+            AND t.programme_id = p.programme_id
+            AND t.number = CASE
+                 WHEN (p.meta->>'tranche') ~ '^[0-9]+$' THEN (p.meta->>'tranche')::int
+                 ELSE NULL
+               END
+            AND p.tranche_id IS DISTINCT FROM t.id",
+    )
+    .bind(tenant_id)
+    .bind(programme_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 /// Parse the embedded definition. A malformed document is a programming error, never data.
@@ -561,9 +600,9 @@ struct ExistingProject {
     id: Uuid,
     name: String,
     description: String,
-    status: String,
     programme_id: Option<Uuid>,
     repo_url: Option<String>,
+    programme_stage: Option<String>,
     meta: Value,
 }
 
@@ -571,6 +610,11 @@ struct ExistingProject {
 ///
 /// The id is returned on the unchanged path too: the caller's next step (the board) is keyed by
 /// the project, not by whether this run wrote the row.
+///
+/// `status` is creation-only. The project lifecycle is the live register's (`projects.close`,
+/// `projects.reopen`, the gates); the seed's `status` is the bootstrap value for a row it inserts.
+/// An existing row's status is never rewritten: measured 2026-12-04, a refresh would have reset
+/// the live lifecycle to the seed's plan status (projects closed live would have reopened).
 async fn upsert_project(
     conn: &mut PgConnection,
     tenant_id: Uuid,
@@ -579,7 +623,7 @@ async fn upsert_project(
     counts: &mut ProgrammeCounts,
 ) -> Result<Uuid, SeedError> {
     let existing: Option<ExistingProject> = sqlx::query_as(
-        "SELECT id, name, description, status, programme_id, repo_url, meta
+        "SELECT id, name, description, programme_id, repo_url, programme_stage, meta
            FROM project
           WHERE tenant_id = $1 AND key = $2",
     )
@@ -593,9 +637,9 @@ async fn upsert_project(
             let merged = merge_meta(&row.meta, &seed.meta);
             let unchanged = row.name == seed.name
                 && row.description == seed.description
-                && row.status == seed.status
                 && row.programme_id == Some(programme_id)
                 && row.repo_url == seed.repo_url
+                && row.programme_stage == seed.programme_stage
                 && row.meta == merged;
             if unchanged {
                 counts.skipped += 1;
@@ -603,17 +647,18 @@ async fn upsert_project(
             }
             sqlx::query(
                 "UPDATE project
-                    SET name = $3, description = $4, status = $5, programme_id = $6,
-                        repo_url = $7, meta = $8, version = version + 1, updated_at = now()
+                    SET name = $3, description = $4, programme_id = $5,
+                        repo_url = $6, programme_stage = $7, meta = $8,
+                        version = version + 1, updated_at = now()
                   WHERE tenant_id = $1 AND id = $2",
             )
             .bind(tenant_id)
             .bind(row.id)
             .bind(&seed.name)
             .bind(&seed.description)
-            .bind(&seed.status)
             .bind(programme_id)
             .bind(&seed.repo_url)
+            .bind(&seed.programme_stage)
             .bind(&merged)
             .execute(&mut *conn)
             .await?;
@@ -623,8 +668,9 @@ async fn upsert_project(
         None => {
             let id: Uuid = sqlx::query_scalar(
                 "INSERT INTO project
-                    (tenant_id, key, name, description, status, programme_id, repo_url, meta)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                    (tenant_id, key, name, description, status, programme_id, repo_url,
+                     programme_stage, meta)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                  RETURNING id",
             )
             .bind(tenant_id)
@@ -634,6 +680,7 @@ async fn upsert_project(
             .bind(&seed.status)
             .bind(programme_id)
             .bind(&seed.repo_url)
+            .bind(&seed.programme_stage)
             .bind(&seed.meta)
             .fetch_one(&mut *conn)
             .await?;

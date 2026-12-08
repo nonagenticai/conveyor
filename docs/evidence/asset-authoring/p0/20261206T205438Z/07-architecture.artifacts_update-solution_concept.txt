@@ -1,0 +1,3 @@
+# P0 — Programme definition solution concept — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a249ce-0099-7355-a4f9-942342dda91d, graph 7df08bba1d59.

@@ -3,7 +3,7 @@
 # one issue `@verify` row fails and names it; a linked issue created before the contract is
 # skipped, not reddened; a PR that names no unit issue is not applicable; and (#1475) every
 # `@verify` id binds a test in the tree (or a cited successful run) while a DoD row carries a
-# command, a passing result and the PR head SHA.
+# command, a passing result and a SHA the PR carries (its head or any commit on it).
 # No network, no git, no clock: the workflow's live half is the run on the pull request.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -383,6 +383,18 @@ else
   bad "PC.1 expected exit 1 naming CI-x1, got exit $rc: $out"
 fi
 
+# PC.1b — a prose mention of the id is not a binding: only the `@verify` tag binds.
+prose_tree="$tmp/prose-tree"
+mkdir -p "$prose_tree/scripts/ci/tests"
+printf '# CI-x1 is discussed here but no test tags it\n' >"$prose_tree/scripts/ci/tests/test_prose.sh"
+rc=0
+out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$prose_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"CI-x1"* ]]; then
+  ok "PC.1b a prose mention without the @verify tag does not bind"
+else
+  bad "PC.1b expected exit 1 naming CI-x1, got exit $rc: $out"
+fi
+
 bound_tree="$tmp/bound-tree"
 mkdir -p "$bound_tree/scripts/ci/tests"
 printf '# @verify=CI-x1\n' >"$bound_tree/scripts/ci/tests/fixture_ids.sh"
@@ -390,6 +402,18 @@ if out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$bound_tree" 2>&1); then
   ok "PC.2 a bound verify id passes"
 else
   bad "PC.2 a bound verify id was refused: $out"
+fi
+
+# PC.2a — the tag is the binding: a second file that only mentions the id in prose is not an
+# ambiguous binding, so the tagged test alone resolves it.
+tagged_tree="$tmp/tagged-tree"
+mkdir -p "$tagged_tree/scripts/ci/tests"
+printf '# @verify=CI-x1\n' >"$tagged_tree/scripts/ci/tests/test_tagged.sh"
+printf '# CI-x1 is discussed here in prose\n' >"$tagged_tree/scripts/ci/tests/test_prose.sh"
+if out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$tagged_tree" 2>&1); then
+  ok "PC.2a the tagged test resolves the id; a prose mention elsewhere is not ambiguous"
+else
+  bad "PC.2a a tagged id was refused because prose mentioned it: $out"
 fi
 
 # The recorded-run escape hatch: a cited successful run satisfies an unbound id.
@@ -439,10 +463,12 @@ open(sys.argv[2], "w", encoding="utf-8").write(text)
 PY
 rc=0
 out=$(C "$bare_pr" "$pc_issue" 1233 2026-12-02 "$bound_tree" 2>&1) || rc=$?
-if [ "$rc" -eq 1 ] && [[ "$out" == *"CI-x1"* ]]; then
-  ok "PC.3 a bare DoD cell is refused and names the row"
+if [ "$rc" -eq 1 ] && [[ "$out" == *"CI-x1"* ]] \
+    && [[ "$out" == *"a command"* ]] && [[ "$out" == *"a passing result"* ]] \
+    && [[ "$out" == *"the PR head SHA"* ]]; then
+  ok "PC.3 a bare DoD cell is refused and names every missing evidence part"
 else
-  bad "PC.3 expected exit 1 naming CI-x1, got exit $rc: $out"
+  bad "PC.3 expected exit 1 naming CI-x1 and the missing parts, got exit $rc: $out"
 fi
 
 resolvable_pr="$tmp/pc-resolvable-pr.md"
@@ -461,6 +487,75 @@ else
   bad "PC.4 a resolvable row was refused: $out"
 fi
 
+# PC.4b — command and result without the head SHA: the evidence rule table refuses the row and
+# names the missing part, so a row can never pass on a result it did not record at this head.
+no_sha_pr="$tmp/pc-no-sha-pr.md"
+python3 - "$pc_pr" "$no_sha_pr" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+text = text.replace(
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | abc1234 |",
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | deadbee |",
+)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C "$no_sha_pr" "$pc_issue" 1233 2026-12-02 "$bound_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"the PR head SHA"* ]] && [[ "$out" == *"CI-x1"* ]]; then
+  ok "PC.4b a row without the PR head SHA is refused and names it"
+else
+  bad "PC.4b expected exit 1 naming the head SHA and CI-x1, got exit $rc: $out"
+fi
+
+# PC.4c/PC.4d — a DoD row may name ANY commit the PR carries, not only its head.
+# @verify=ci-throughput.1
+# @verify=ci-throughput.2 The evidence
+# records when it was produced; a later push that did not change the tested code must not
+# invalidate it. A SHA outside the PR's commits still fails, so a foreign citation cannot pass.
+C2() {
+  local pr="$1" issue="$2" shas="$3"
+  $P --pr-body "$pr" --issue-body "$issue" --issue-number 1233 \
+    --issue-created 2026-12-02 --tree "$bound_tree" --head-sha abc1234 \
+    --commit-shas "$shas"
+}
+
+commits="$tmp/pc-commits.txt"
+printf 'abc1234\nbeef00100\nc0ffee1\n' >"$commits"
+
+earlier_pr="$tmp/pc-earlier-sha-pr.md"
+python3 - "$pc_pr" "$earlier_pr" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+text = text.replace(
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | abc1234 |",
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | beef0010 |",
+)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+if out=$(C2 "$earlier_pr" "$pc_issue" "$commits" 2>&1); then
+  ok "PC.4c a row naming an earlier commit on the PR passes"
+else
+  bad "PC.4c an earlier-commit row was refused: $out"
+fi
+
+foreign_pr="$tmp/pc-foreign-sha-pr.md"
+python3 - "$pc_pr" "$foreign_pr" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+text = text.replace(
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | abc1234 |",
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | cafef00 |",
+)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C2 "$foreign_pr" "$pc_issue" "$commits" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"the PR head SHA"* ]] && [[ "$out" == *"CI-x1"* ]]; then
+  ok "PC.4d a row naming a SHA outside the PR's commits is refused"
+else
+  bad "PC.4d expected exit 1 naming the SHA gap and CI-x1, got exit $rc: $out"
+fi
+
 # A PR naming no issue (a small fix) is not applicable, not red.
 small_pr="$tmp/small-fix.md"
 cat >"$small_pr" <<'EOF'
@@ -473,6 +568,19 @@ if [ "$rc" -eq 0 ] && [[ "$out" == *"not applicable"* ]]; then
   ok "a PR with no linked issue is not applicable"
 else
   bad "a PR with no linked issue expected exit 0 not applicable, got exit $rc: $out"
+fi
+
+# #1434: the job's body source is the API at job time, never the frozen event payload. The two
+# ids below bind THIS file (exactly one test) for the delivery issue's two scenario ids, so the
+# contract's binding rule is evidenced by a real assertion, not prose.
+# @verify=PRLIVE.1
+# @verify=PRLIVE.2
+workflow=".github/workflows/ci-public.yml"
+if grep -qF 'gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body' "$workflow" \
+  && ! grep -qF 'github.event.pull_request.body' "$workflow"; then
+  ok "the pr-contract job reads the live PR body from the API, not the event payload"
+else
+  bad "the pr-contract job does not read the live PR body from the API"
 fi
 
 if [ "$fail" -ne 0 ]; then

@@ -1,0 +1,95 @@
+# projects.update — S06a
+
+at: 2026-12-04T14:47:26.936543+00:00
+if-match: 9
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "viability verdict \u2014 fold"
+   ],
+   "evidence": [],
+   "evidence_note": "the live record carries no contract or review for this project; the determination records that absence rather than inventing evidence",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S06a (mcp_server signed channel \u2014 both directions) is archived. The record carries no live delivery; contracts on the record: none; reviews: none.",
+   "viability": "fold"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-59ac-7b2d-99c9-6353cab5bf9a",
+   "name": "Board",
+   "project_id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S06a-mcp-server-channel.md",
+  "id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
+  "key": "S06a",
+  "meta": {
+   "adm_phase": "G",
+   "closure_outputs": [],
+   "decision_record": {
+    "alternatives": [
+     "viability verdict \u2014 fold"
+    ],
+    "evidence": [],
+    "evidence_note": "the live record carries no contract or review for this project; the determination records that absence rather than inventing evidence",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S06a (mcp_server signed channel \u2014 both directions) is archived. The record carries no live delivery; contracts on the record: none; reviews: none.",
+    "viability": "fold"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S04"
+    },
+    {
+     "kind": "needs",
+     "to": "S05"
+    },
+    {
+     "kind": "needs",
+     "to": "S06"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief"
+   ],
+   "issues": [],
+   "measured_status": "archived",
+   "plan": "docs/plans/slices/S06a-mcp-server-channel.md",
+   "plan_status": "superseded",
+   "plateau": "delivery",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 6,
+   "viability": "fold"
+  },
+  "name": "mcp_server signed channel \u2014 both directions",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "archived",
+  "version": 10
+ }
+}
+```

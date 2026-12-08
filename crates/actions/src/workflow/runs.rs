@@ -113,6 +113,7 @@ pub fn service_ctx(tenant: TenantId, app_key: &str) -> HandlerCtx {
         approval_id: None,
         usage: None,
         build: crate::build::BuildIdentity::from_env(),
+        sources: crate::sources::IntegrationSources::from_env(),
     }
 }
 
@@ -147,6 +148,11 @@ pub async fn start_published_tx(
             ),
         ));
     }
+    // §5.8 (conveyor#1589): a declaration names each scenario once and never blank — the shape
+    // the database CHECKs enforce at the step write. Run creation is the first door and the only
+    // one that can answer with a typed 4xx before a run exists. Gate nodes declare nothing and
+    // are skipped; a document that does not decode is left to the executor's own refusal.
+    assert_declarations_well_formed(&workflow.definition)?;
 
     let card = match card_id {
         Some(card_id) => {
@@ -264,11 +270,32 @@ pub async fn start_published_tx(
     };
     let run = match parent {
         Some((parent_run_id, _)) => {
+            // §5.8 (conveyor#1589): a child inherits its parent's plan, so its declarations must
+            // fit inside that plan exactly as a root's must. The parent row carries the plan a
+            // child will run under; a refusal rolls this transaction back, before a child row
+            // exists. A parent that records no plan has an empty plan, so any declaration is
+            // outside it; a missing parent row is left to the insert to answer.
+            match store::run::get_run_record_tx(&mut *tx, ctx.tenant, parent_run_id)
+                .await
+                .map_err(|error| crate::control::run_error(error, action))?
+            {
+                Some(parent_run) if parent_run.work_package_spec_version.is_some() => {
+                    assert_declarations_in_plan(&workflow.definition, &parent_run.scenario_keys)?;
+                }
+                Some(_) => assert_declarations_in_plan(&workflow.definition, &[])?,
+                None => {}
+            }
             store::run::insert_child_run_tx(&mut *tx, ctx.tenant, parent_run_id, &new_run)
                 .await
                 .map_err(|error| crate::control::run_error(error, action))?
         }
         None => {
+            // §5.8 (conveyor#1589): a root run with no card records no plan, so its plan is
+            // empty and any declaration is outside it. Refuse before the run row exists; the
+            // step write would refuse it later, untyped and permanently.
+            if card_id.is_none() {
+                assert_declarations_in_plan(&workflow.definition, &[])?;
+            }
             let run = store::run::insert_run_tx(&mut *tx, ctx.tenant, &new_run)
                 .await
                 .map_err(|error| crate::control::run_error(error, action))?;
@@ -279,6 +306,10 @@ pub async fn start_published_tx(
                 let (plan, version) =
                     crate::control::run_create::card_plan_tx(&mut *tx, ctx.tenant, card_id, action)
                         .await?;
+                // §5.8 (conveyor#1589): every declaration the document makes must be inside the
+                // plan this run records. A key outside it could never become a `run_step` row, so
+                // the start refuses before the run is announced or enqueued.
+                assert_declarations_in_plan(&workflow.definition, &plan)?;
                 store::run::set_run_plan_tx(&mut *tx, ctx.tenant, run.id, &plan, version)
                     .await
                     .map_err(|error| crate::control::run_error(error, action))?;
@@ -349,6 +380,83 @@ pub async fn start_by_key_tx(
         None,
     )
     .await
+}
+
+/// Refuse a run whose workflow declares a scenario key its plan does not carry.
+///
+/// The node worker has no typed error surface (`NodeFailure` carries a message and a retry bit
+/// only), so the typed `422 work_package_scenario_unknown` is raised here, at run creation, where
+/// the definition and the card's plan are both known and the caller's transaction can roll back
+/// before a run row exists. A gate declares nothing it verifies and is skipped. A definition that
+/// does not decode is left to the executor's existing refusal: this check only adds the
+/// declaration rule.
+fn assert_declarations_in_plan(definition: &Value, plan: &[String]) -> Result<(), ActionError> {
+    let Ok(bytes) = serde_json::to_vec(definition) else {
+        return Ok(());
+    };
+    let Ok(document) = conveyor_workflow::Definition::decode(&bytes) else {
+        return Ok(());
+    };
+    for node in &document.nodes {
+        if node.kind == conveyor_workflow::NodeKindTag::Gate {
+            continue;
+        }
+        if let Some(key) = node.scenario_keys.iter().find(|key| !plan.contains(key)) {
+            return Err(ActionError::new(
+                422,
+                "work_package_scenario_unknown",
+                format!(
+                    "workflow node {:?} declares scenario key {key:?}, which is outside the \
+                     run's plan",
+                    node.id
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Refuse a declaration that is not a scenario key at all.
+///
+/// The database refuses a blank or repeated `run_step.scenario_keys` entry (migration 0120), but
+/// a CHECK violation reaches the executor only after a run exists and is recorded as a fault. A
+/// malformed document is a caller error and is refused here, by name, before anything is written;
+/// it does not depend on the card's plan, so it runs for a project-scoped run and a child too. A
+/// gate declares nothing it verifies and is skipped; a document that does not decode is left to
+/// the executor's existing refusal.
+fn assert_declarations_well_formed(definition: &Value) -> Result<(), ActionError> {
+    let Ok(bytes) = serde_json::to_vec(definition) else {
+        return Ok(());
+    };
+    let Ok(document) = conveyor_workflow::Definition::decode(&bytes) else {
+        return Ok(());
+    };
+    for node in &document.nodes {
+        if node.kind == conveyor_workflow::NodeKindTag::Gate {
+            continue;
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for key in &node.scenario_keys {
+            if key.trim().is_empty() {
+                return Err(ActionError::new(
+                    422,
+                    "work_package_scenario_invalid",
+                    format!("workflow node {:?} declares a blank scenario key", node.id),
+                ));
+            }
+            if !seen.insert(key.as_str()) {
+                return Err(ActionError::new(
+                    422,
+                    "work_package_scenario_invalid",
+                    format!(
+                        "workflow node {:?} declares scenario key {key:?} more than once",
+                        node.id
+                    ),
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 // ── workflow_runs.get ────────────────────────────────────────────────────────────────────

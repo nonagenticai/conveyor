@@ -1,0 +1,185 @@
+== read: architecture.artifacts_entries ==
+{
+  "items": [
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:1",
+      "axis_b": "computed",
+      "id": "01a24d82-d31f-7da6-a2a0-8da342c1a28e",
+      "position": 1,
+      "value": {
+        "action_text": "Refine and score the backlog: the four WSJF inputs on each deliverable",
+        "name": "Refine and score the backlog: the four WSJF inputs on each deliverable"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:2",
+      "axis_b": "computed",
+      "id": "01a24d82-d33a-75b6-896a-00f6170cb757",
+      "position": 2,
+      "value": {
+        "action_text": "Draft cards in computed-score order within the WIP slots",
+        "name": "Draft cards in computed-score order within the WIP slots"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:3",
+      "axis_b": "computed",
+      "id": "01a24d82-d356-71b1-b2c4-21a971c30320",
+      "position": 3,
+      "value": {
+        "action_text": "Request the PI-plan approval",
+        "name": "Request the PI-plan approval"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:4",
+      "axis_b": "computed",
+      "id": "01a24d82-d372-7cf6-941a-d989afaa6afa",
+      "position": 4,
+      "value": {
+        "action_text": "Plan approved?",
+        "name": "Plan approved?"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:5",
+      "axis_b": "computed",
+      "id": "01a24d82-d391-7104-9e50-356e068ee255",
+      "position": 5,
+      "value": {
+        "action_text": "Revise the plan; nothing materialises",
+        "name": "Revise the plan; nothing materialises"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:6",
+      "axis_b": "computed",
+      "id": "01a24d82-d3ab-7830-8182-87a0864c64ee",
+      "position": 6,
+      "value": {
+        "action_text": "Materialise one card per drafted deliverable",
+        "name": "Materialise one card per drafted deliverable"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:7",
+      "axis_b": "computed",
+      "id": "01a24d82-d3c6-718c-99d7-85bd47951d5b",
+      "position": 7,
+      "value": {
+        "action_text": "Run the system demo: each completed deliverable exhibits typed evidence",
+        "name": "Run the system demo: each completed deliverable exhibits typed evidence"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:8",
+      "axis_b": "computed",
+      "id": "01a24d82-d3e0-7fcf-998a-098751733114",
+      "position": 8,
+      "value": {
+        "action_text": "Typed evidence exhibited?",
+        "name": "Typed evidence exhibited?"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:9",
+      "axis_b": "computed",
+      "id": "01a24d82-d3fa-7abf-8ca2-c26f7cf45d5a",
+      "position": 9,
+      "value": {
+        "action_text": "Withhold the demo credit and return the deliverable",
+        "name": "Withhold the demo credit and return the deliverable"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:10",
+      "axis_b": "computed",
+      "id": "01a24d82-d414-75e2-933f-20bf7b4c8c6c",
+      "position": 10,
+      "value": {
+        "action_text": "Run inspect and adapt; every finding becomes a lesson before close",
+        "name": "Run inspect and adapt; every finding becomes a lesson before close"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:11",
+      "axis_b": "computed",
+      "id": "01a24d82-d42e-7184-821c-08dd5c605bc7",
+      "position": 11,
+      "value": {
+        "action_text": "Prepare the end-of-tranche review with baselines, benefit status and risk evidence",
+        "name": "Prepare the end-of-tranche review with baselines, benefit status and risk evidence"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:12",
+      "axis_b": "computed",
+      "id": "01a24d82-d44b-7065-bff1-6b69358b6901",
+      "position": 12,
+      "value": {
+        "action_text": "Baselines, benefit status and risk evidence present?",
+        "name": "Baselines, benefit status and risk evidence present?"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:13",
+      "axis_b": "computed",
+      "id": "01a24d82-d469-7382-a88f-4ade64fb050b",
+      "position": 13,
+      "value": {
+        "action_text": "Refuse the review and collect the missing evidence",
+        "name": "Refuse the review and collect the missing evidence"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:14",
+      "axis_b": "computed",
+      "id": "01a24d82-d483-77b8-b9a2-2d22705d8e2b",
+      "position": 14,
+      "value": {
+        "action_text": "The sponsoring group decides continue, pause, stop or close (close only on the last tranche)",
+        "name": "The sponsoring group decides continue, pause, stop or close (close only on the last tranche)"
+      },
+      "version": 1
+    },
+    {
+      "artifact_id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+      "axis_a": "step:15",
+      "axis_b": "computed",
+      "id": "01a24d82-d49e-7069-a53c-db900cef8a2a",
+      "position": 15,
+      "value": {
+        "action_text": "Measure the baseline, enact the transition and measure the post-transition",
+        "name": "Measure the baseline, enact the transition and measure the post-transition"
+      },
+      "version": 1
+    }
+  ]
+}

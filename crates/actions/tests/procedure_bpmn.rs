@@ -35,15 +35,20 @@ fn field<'a>(body: &'a Value, name: &str) -> &'a str {
         .unwrap_or_else(|| panic!("{name} is absent from {body}"))
 }
 
-/// A process row's `(kind, action_text)` per step, in position order.
-async fn step_rows(pg: &support::Pg, process_id: &str) -> Vec<(String, Option<String>)> {
-    sqlx::query_as(
-        "SELECT kind, action_text FROM process_step WHERE process_id = $1 ORDER BY position",
-    )
-    .bind(Uuid::parse_str(process_id).expect("process id"))
-    .fetch_all(&pg.super_pool)
-    .await
-    .expect("the step rows")
+/// The derived SOP's acceptance-criteria texts, in order.
+async fn criteria_of(pg: &support::Pg, procedure_id: &str) -> Vec<String> {
+    let criteria: Value =
+        sqlx::query_scalar("SELECT acceptance_criteria FROM procedure WHERE id = $1")
+            .bind(Uuid::parse_str(procedure_id).expect("procedure id"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the derived SOP");
+    criteria
+        .as_array()
+        .unwrap_or_else(|| panic!("criteria is an array: {criteria}"))
+        .iter()
+        .map(|entry| entry["criterion"].as_str().unwrap_or_default().to_owned())
+        .collect()
 }
 
 /// The source of record's `(kind, meta)`.
@@ -105,11 +110,37 @@ async fn a_call_activity_is_a_step_or_refused() {
     let (status, body) = ingest(&running, "call-handling", DIAGRAM).await;
     assert_eq!(status, 201, "{body}");
     assert_eq!(output(&body)["steps"], 2, "{body}");
-    let process_id = field(&body, "process_id").to_owned();
-    let steps = step_rows(&pg, &process_id).await;
-    assert_eq!(steps.len(), 2, "the call activity is a step");
-    assert_eq!(steps[1].0, "computed");
-    assert_eq!(steps[1].1.as_deref(), Some("Call billing"));
+    // The diagram names no executable action, so the SOP is the human contract and no process
+    // is derived; the SOP's criteria still name every activity, including the call activity.
+    assert!(
+        output(&body).get("process_id").is_none(),
+        "a human lifecycle derives no process: {body}"
+    );
+    let procedure_id = field(&body, "procedure_id").to_owned();
+    let criteria = criteria_of(&pg, &procedure_id).await;
+    assert_eq!(
+        criteria.len(),
+        2,
+        "the SOP names both activities: {criteria:?}"
+    );
+    assert_eq!(
+        criteria[1],
+        "step 2 `Call billing` executes and its declared effect holds"
+    );
+
+    // The activities here are generic/automatable, not human tasks: the record must not claim a
+    // human lifecycle (the independent audit's finding).
+    let source_asset_id = field(&body, "source_asset_id").to_owned();
+    let (_, meta) = asset_row(&pg, &source_asset_id).await;
+    let notes = notes_of(&meta);
+    assert!(
+        notes.iter().any(|note| note.contains("no executable step")),
+        "a non-human diagram gets the neutral record: {meta}"
+    );
+    assert!(
+        !notes.iter().any(|note| note.contains("human lifecycle")),
+        "a non-human diagram is not recorded as a human lifecycle: {meta}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -127,10 +158,13 @@ async fn an_unwalkable_graph_is_refused_or_recorded() {
 </definitions>"#;
     let (status, body) = ingest(&running, "orphaned-handling", DIAGRAM).await;
     assert_eq!(status, 201, "the fallback is recorded, not refused: {body}");
-    let process_id = field(&body, "process_id").to_owned();
-    let steps = step_rows(&pg, &process_id).await;
-    let names: Vec<Option<&str>> = steps.iter().map(|(_, text)| text.as_deref()).collect();
-    assert_eq!(names, vec![Some("Orphan"), Some("Reachable")]);
+    let procedure_id = field(&body, "procedure_id").to_owned();
+    let criteria = criteria_of(&pg, &procedure_id).await;
+    let names: Vec<&str> = criteria
+        .iter()
+        .map(|criterion| criterion.split('`').nth(1).unwrap_or_default())
+        .collect();
+    assert_eq!(names, vec!["Orphan", "Reachable"]);
 
     let source_asset_id = field(&body, "source_asset_id").to_owned();
     let (kind, meta) = asset_row(&pg, &source_asset_id).await;
@@ -168,45 +202,54 @@ async fn an_unwalkable_graph_is_refused_or_recorded() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_named_flow_is_not_silently_dropped() {
+async fn a_gateway_flow_names_an_outcome_and_a_step_flow_is_noted() {
     let (pg, _seeded, running) = fixture().await;
-    // A flow's name and condition are not modelled; both losses are recorded against the flow.
+    // #1577: a gateway's flow name/condition names the outcome the run routes on; a non-gateway
+    // flow's name is still a recorded loss.
     const DIAGRAM: &str = r#"<definitions>
   <process id="conditions" name="Conditional">
     <startEvent id="start"/>
     <exclusiveGateway id="gate_1" name="Stock?"/>
     <task id="yes" name="Reserve"/>
     <task id="no" name="Back-order"/>
+    <endEvent id="end" name="Done"/>
     <sequenceFlow id="flow_1" sourceRef="start" targetRef="gate_1"/>
-    <sequenceFlow id="flow_2" name="in stock" sourceRef="gate_1" targetRef="yes">
+    <sequenceFlow id="flow_2" name="yes" sourceRef="gate_1" targetRef="yes">
       <conditionExpression>stock &gt; 0</conditionExpression>
     </sequenceFlow>
-    <sequenceFlow id="flow_3" sourceRef="gate_1" targetRef="no">
-      <conditionExpression>stock = 0</conditionExpression>
-    </sequenceFlow>
+    <sequenceFlow id="flow_3" name="no" sourceRef="gate_1" targetRef="no"/>
+    <sequenceFlow id="flow_4" name="finish" sourceRef="yes" targetRef="end"/>
   </process>
 </definitions>"#;
     let (status, body) = ingest(&running, "conditional-handling", DIAGRAM).await;
     assert_eq!(status, 201, "{body}");
+    // The gateway routing itself is the converter's own contract (`convert::bpmn` tests); a
+    // human-only diagram derives no process, so this ingest's record is the SOP and its notes.
+    assert!(
+        output(&body).get("process_id").is_none(),
+        "a human lifecycle derives no process: {body}"
+    );
+    let procedure_id = field(&body, "procedure_id").to_owned();
+    let criteria = criteria_of(&pg, &procedure_id).await;
+    let names: Vec<&str> = criteria
+        .iter()
+        .map(|criterion| criterion.split('`').nth(1).unwrap_or_default())
+        .collect();
+    assert_eq!(names, vec!["Stock?", "Reserve", "Back-order"]);
+
     let source_asset_id = field(&body, "source_asset_id").to_owned();
     let (_, meta) = asset_row(&pg, &source_asset_id).await;
     let notes = notes_of(&meta);
     assert!(
-        notes.iter().any(|note| note.contains("`flow_2`")
-            && note.contains("`in stock`")
-            && note.contains("flow names are not modelled")),
-        "the flow's name is recorded: {meta}",
-    );
-    assert!(
-        notes.iter().any(|note| note.contains("`flow_2`")
-            && note.contains("stock > 0")
-            && note.contains("conditions are not modelled")),
-        "the escaped condition is recorded as text: {meta}",
-    );
-    assert!(
         notes
             .iter()
-            .any(|note| note.contains("`flow_3`") && note.contains("stock = 0")),
-        "an unnamed flow's condition is still recorded: {meta}",
+            .any(|note| note.contains("`flow_4`") && note.contains("`finish`")),
+        "the step flow's name is recorded: {meta}",
+    );
+    assert!(
+        !notes
+            .iter()
+            .any(|note| note.contains("`flow_2`") || note.contains("`flow_3`")),
+        "the gateway's flows are carried as outcomes, not noted: {meta}",
     );
 }

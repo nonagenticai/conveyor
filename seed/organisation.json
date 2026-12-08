@@ -160,6 +160,15 @@
     { "key": "programme_manager", "title": "Programme manager", "family": "product", "industry": "software", "department": "project office", "status": "draft", "definition": {} },
     { "key": "portfolio_analyst", "title": "Portfolio analyst", "family": "product", "industry": "software", "department": "project office", "status": "draft", "definition": {} },
     { "key": "kata_facilitator", "title": "Kata facilitator", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} },
-    { "key": "measurement_engineer", "title": "Measurement engineer", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} }
+    { "key": "measurement_engineer", "title": "Measurement engineer", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} },
+    { "key": "rte", "title": "Release Train Engineer", "family": "release", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
+    { "key": "product_management", "title": "Product management", "family": "product", "industry": "software", "department": "project office", "status": "draft", "definition": {} },
+    { "key": "business_owner", "title": "Business owner", "family": "product", "industry": "software", "department": "project office", "status": "draft", "definition": {} },
+    { "key": "epic_owner", "title": "Epic owner", "family": "product", "industry": "software", "department": "project office", "status": "draft", "definition": {} },
+    { "key": "system_architect", "title": "System architect", "family": "architecture", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
+    { "key": "lace", "title": "Lean-Agile Center of Excellence", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} },
+    { "key": "scm_coach", "title": "Solution/System coach", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} },
+    { "key": "scrum_master", "title": "Scrum master", "family": "improvement", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
+    { "key": "team_coach", "title": "Team coach", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} }
   ]
 }

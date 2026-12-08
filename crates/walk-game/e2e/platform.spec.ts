@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
 
 // P5 (issue #1283, plan §7.1 `bevy/platform`, F-UI6): the game talks to the server through the
 // thin bridge in `web/platform.js`.
@@ -72,7 +73,7 @@ async function waitForBridge(page: Page): Promise<void> {
       return status === "signed-out" || status === "signed-in" || status === "error";
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -85,35 +86,59 @@ async function waitForKey(page: Page, key: string): Promise<Rect> {
   await page.waitForFunction(
     (name) => window.__walkGame.ui().nodes[name] !== undefined,
     key,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
   return page.evaluate((name) => window.__walkGame.ui().nodes[name], key);
 }
 
+/** Waits for the page to render one more animation frame (the game's own loop drives rAF). */
+async function nextFrame(page: Page): Promise<void> {
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+  );
+}
+
 /** Clicks a keyed control at the rectangle the app publishes for it. */
 async function clickKey(page: Page, key: string): Promise<void> {
-  // The panel rebuilds after every state move, and the LOOK-3 pass makes the rebuild's
-  // layout heavier (a panel header, larger fonts). Wait for the published rectangle to stop
-  // moving before aiming, or the click lands on an entity that is being replaced.
-  let rect = await waitForKey(page, key);
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    await page.waitForTimeout(80);
-    const next = await waitForKey(page, key);
-    if (next[0] === rect[0] && next[1] === rect[1] && next[2] === rect[2] && next[3] === rect[3]) {
-      break;
-    }
-    rect = next;
-  }
-  const [x, y, width, height] = rect as Rect;
+  // The gesture spans rendered frames: Bevy computes the hover map between events, so a move,
+  // a down and an up in one frame never reach the button (measured in P4's ui spec). A genuine
+  // stream event rebuilds the panel; the helpers below re-read the rectangle one frame later,
+  // and `clickKeyUntil` covers a press that a rebuild still swallows.
+  await waitForKey(page, key);
+  await nextFrame(page);
+  const [x, y, width, height] = (await waitForKey(page, key)) as Rect;
   const canvas = await page.locator("#walk-game-canvas").boundingBox();
   expect(canvas).not.toBeNull();
-  // A UI click must span frames: Bevy computes the hover map between events, so a move, a
-  // down and an up in one frame never reach the button (measured in P4's ui spec).
-  await page.mouse.move(canvas!.x + x + width / 2, canvas!.y + y + height / 2);
-  await page.waitForTimeout(160);
+  const cx = canvas!.x + x + width / 2;
+  const cy = canvas!.y + y + height / 2;
+  await page.mouse.move(cx, cy);
+  await nextFrame(page);
+  await page.mouse.move(cx + 1, cy);
+  await nextFrame(page);
   await page.mouse.down();
-  await page.waitForTimeout(160);
+  await nextFrame(page);
   await page.mouse.up();
+  // The dev sign-in navigates (cookie, then a reload); a frame wait after a navigating click
+  // can race the new document's execution context. The caller's next wait re-establishes the
+  // bridge on the new document, so a torn-down context here is pacing, not a failed step.
+  await nextFrame(page).catch(() => undefined);
+}
+
+/**
+ * Clicks a keyed control until the invocation it should send has left. The panel rebuilds on
+ * every SSE frame (`touch()`), so a press and a release that straddle a rebuild are lost —
+ * measured in runs 47540069521 and 47557160816 (frames p50 1.1–1.4 s) at the panel's edit
+ * button. `sent` reads the captured requests, so a retry fires only when the previous click
+ * provably sent nothing: it can never double-invoke the write.
+ */
+async function clickKeyUntil(page: Page, key: string, sent: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await clickKey(page, key);
+    for (let wait = 0; wait < 3; wait += 1) {
+      await nextFrame(page);
+      if (sent()) return;
+    }
+  }
 }
 
 /** Signs in through the panel's own button (the dev cookie, then the reload). */
@@ -129,7 +154,7 @@ async function signIn(page: Page): Promise<void> {
       return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -177,7 +202,7 @@ test("P5.1 the player signs in and the principal loads without persisting a toke
       return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 
   const after = await platform(page);
@@ -223,7 +248,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
   // The primary write: the panel's own button, through the action contract.
   await clickKey(page, "platform.create");
   await page.waitForFunction(() => window.__walkGame.platform().writes === 1, undefined, {
-    timeout: 20_000,
+    timeout: t(20_000),
   });
   const create = captured.find(
     (request) => request.pathname === "/api/actions/decisions.create/invocations",
@@ -234,7 +259,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
   await page.waitForFunction(
     (title) => window.__walkGame.platform().decisions.some((row) => row.title === title),
     input.title,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 
   const created = await platform(page);
@@ -257,10 +282,15 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
   expect(created.decisions.some((row) => row.title === input.title)).toBe(true);
   expect(created.selected!.title).toBe(input.title);
 
-  // The If-Match write: the version the read model holds travels as `if-match`.
-  await clickKey(page, "platform.edit");
+  // The If-Match write: the version the read model holds travels as `if-match`. The stream's
+  // replay frame rebuilds the panel, so the click is repeated only while no invocation left.
+  await clickKeyUntil(
+    page,
+    "platform.edit",
+    () => captured.some((request) => request.pathname === "/api/actions/decisions.update/invocations"),
+  );
   await page.waitForFunction(() => window.__walkGame.platform().writes === 2, undefined, {
-    timeout: 20_000,
+    timeout: t(20_000),
   });
   const edit = captured.find(
     (request) => request.pathname === "/api/actions/decisions.update/invocations",
@@ -275,7 +305,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
         .platform()
         .decisions.some((row) => row.id === id && row.version === 2),
     created.selected!.id,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const updated = await platform(page);
   const row = updated.decisions.find((item) => item.id === created.selected!.id);
@@ -287,6 +317,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
 test("P5.3 the stream updates the screen and history restores the room and sheet", async ({
   page,
 }) => {
+  const captured = capture(page);
   await page.goto("/");
   await signIn(page);
 
@@ -298,7 +329,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
       return bridge.writes === 1 && bridge.sse.open && bridge.sse.frames >= 1;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const subscribed = await platform(page);
   expect(subscribed.sse.topic).toMatch(/^governed_asset:/);
@@ -307,14 +338,18 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
 
   // The topic updates live: the If-Match write emits governed_asset.updated on the stream.
   const frames = subscribed.sse.frames;
-  await clickKey(page, "platform.edit");
+  await clickKeyUntil(
+    page,
+    "platform.edit",
+    () => captured.some((request) => request.pathname === "/api/actions/decisions.update/invocations"),
+  );
   await page.waitForFunction(
     (count) => {
       const bridge = window.__walkGame.platform();
       return bridge.sse.frames > count && bridge.sse.last === "governed_asset.updated";
     },
     frames,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const live = await platform(page);
   expect(live.sse.lastId).not.toBe("");
@@ -367,7 +402,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
   await page.waitForFunction(
     (hash) => location.hash === hash,
     roomHash,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
 
   // One storey down: the sheet closes and the URL follows the floor.
@@ -387,7 +422,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
       return state.selected === selected && state.sheetOpen;
     },
     room,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
   expect(await page.evaluate(() => location.hash)).toBe(roomHash);
   const restored = await platform(page);

@@ -88,8 +88,27 @@ pub struct AssetComposeIn {
     pub meta: Option<Value>,
 }
 
-/// `governed_assets.list` — the family list's filters plus an optional kind.
-///
+/// `governed_assets.bind_benefit` — bind a plan to one benefit profile it schedules.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindAssetBenefitIn {
+    /// The governed asset (the plan).
+    pub governed_asset_id: Uuid,
+    /// The benefit profile the plan schedules.
+    pub benefit_profile_id: Uuid,
+}
+
+/// One plan → benefit-profile binding, as `bind_benefit` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AssetBenefitBindingOut {
+    /// The plan.
+    pub governed_asset_id: String,
+    /// The bound profile.
+    pub benefit_profile_id: String,
+    /// The profile's programme-unique reference.
+    pub reference: String,
+}
+
+/// `governed_assets.list` — the family list's filters plus an optional kind.///
 /// The family lists (`requirements.list`, …) cannot carry a kind filter: their kind is the
 /// declaration's. This one can, and an unknown kind is the same `422 unknown_kind` compose
 /// gives.
@@ -251,6 +270,9 @@ pub struct AssetDetailOut {
     pub asset: AssetOut,
     /// The asset's revisions, newest first.
     pub revisions: Vec<RevisionMetaOut>,
+    /// The benefit profiles this asset schedules (empty for every non-plan kind).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub benefit_profile_ids: Vec<String>,
 }
 
 /// One field-level change in a revision diff. `field` is `"acceptance.<id>"` for a criterion
@@ -283,8 +305,8 @@ pub struct RevisionDiffOut {
 /// `trace_links.create` — both ends, resolved in the caller's tenant.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct TraceLinkCreateIn {
-    /// One of the store's end types: `governed_asset | card | project | document | run | step
-    /// | artefact | evidence`.
+    /// One of the store's end types: `governed_asset | card | project | document | feature |
+    /// architecture_artifact | run | step | artefact | evidence`.
     pub from_type: String,
     /// The id in that end's table.
     pub from_id: Uuid,
@@ -780,4 +802,123 @@ pub struct ConflictOut {
     pub dismissed_at: Option<DateTime<Utc>>,
     /// When the verdict was recorded.
     pub created_at: DateTime<Utc>,
+}
+
+// ── non-functional requirements (SAFe 6.0 runway, #1595 P9) ────────────────────────────
+
+/// `nonfunctional_requirements.create` — exactly one of the three scope ids is required.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct NonfunctionalRequirementCreateIn {
+    /// The key, unique within the tenant.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// What the requirement constrains; empty when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The ISO/IEC 25010 quality attribute.
+    pub quality_attribute: String,
+    /// The measurable target.
+    pub target: String,
+    /// How the target is measured.
+    pub measurement: String,
+    /// The programme scope; exactly one scope id is required.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<Uuid>,
+    /// The project scope; exactly one scope id is required.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+    /// The feature (enabler) scope; exactly one scope id is required.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feature_id: Option<Uuid>,
+    /// `proposed | accepted | retired`; `proposed` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `nonfunctional_requirements.update` — the editable fields. `If-Match` is the precondition;
+/// the scope ids and `key` are identity, not editable fields.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct NonfunctionalRequirementUpdateIn {
+    /// The requirement to edit, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The new display name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The new description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The new quality attribute.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality_attribute: Option<String>,
+    /// The new target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// The new measurement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measurement: Option<String>,
+    /// The new status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The new metadata; absent leaves the column unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `nonfunctional_requirements.list` — the predicates; every field narrows.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct NonfunctionalRequirementListIn {
+    /// Only NFRs scoped to this programme.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<Uuid>,
+    /// Only NFRs scoped to this project.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+    /// Only NFRs scoped to this feature.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feature_id: Option<Uuid>,
+    /// Only this quality attribute.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality_attribute: Option<String>,
+    /// Only this status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+}
+
+/// One non-functional requirement as every `nonfunctional_requirements.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct NonfunctionalRequirementOut {
+    /// The requirement id.
+    pub id: String,
+    /// The programme scope, when it belongs to one.
+    pub programme_id: Option<String>,
+    /// The project scope, when it belongs to one.
+    pub project_id: Option<String>,
+    /// The feature (enabler) scope, when it belongs to one.
+    pub feature_id: Option<String>,
+    /// The key, unique within the tenant.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// What the requirement constrains.
+    pub description: String,
+    /// The ISO/IEC 25010 quality attribute.
+    pub quality_attribute: String,
+    /// The measurable target.
+    pub target: String,
+    /// How the target is measured.
+    pub measurement: String,
+    /// `proposed | accepted | retired`.
+    pub status: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
 }

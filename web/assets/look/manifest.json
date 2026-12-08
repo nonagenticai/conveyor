@@ -18,6 +18,15 @@
     "yawShift": -0.5978,
     "peak": 1.0
   },
+  "grade": {
+    "environment": true,
+    "fog": true,
+    "vignette": true,
+    "chromaticAberration": true,
+    "lensDistortion": true,
+    "bloom": true,
+    "tonemapping": "aces_fitted"
+  },
   "assets": [
     {
       "id": "sky/sky.walkcube",

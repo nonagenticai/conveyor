@@ -12,9 +12,9 @@ The conveyor buildout is delivered as a **programme**, not as one large project:
 organisation that exists to deliver benefits through projects, judged on the improvement operations
 realizes after those projects close. The design has two interlocking bodies of practice:
 
-- **MSP** supplies the programme's definition and its benefit track: the mandate, brief, blueprint,
-  business case, benefits map and profiles, projects dossier, tranches and their reviews, and the
-  measured realization of each benefit (SPEC_V2 §8.3).
+- **Managing Successful Programmes (MSP)** supplies the programme's definition and its benefit
+  track: the mandate, brief, blueprint, business case, benefits map and profiles, projects dossier,
+  tranches and their reviews, and the measured realization of each benefit (SPEC_V2 §8.3).
 - **TOGAF's ADM** supplies the architecture capability: the Preliminary phase, the phase rail A–H,
   the typed artefacts and the contracts that close each phase, compliance and waivers (SPEC_V2
   §8.1).
@@ -81,6 +81,13 @@ benefit or disbenefit → strategic objective — and the dependencies between b
 on capabilities. It answers two questions at every review: which benefit is put at risk when a
 project slips, and which operational area must change its practice before delivery creates value.
 
+Two edges make those questions rows rather than prose. A **benefit-on-benefit dependency** is one
+typed edge per pair (`benefit_dependency`, #1591); the store refuses a cycle in the creating
+transaction with an advisory-locked recursive reach, and the reverse edge is never implied. A
+**realization plan's schedule** is a binding to each profile it covers
+(`governed_asset_benefit_binding`): approving a plan that names no benefit is refused, so the plan
+cannot exist as a schedule for nothing.
+
 The **baseline is measured while the old practice is still observable**. A benefit whose baseline
 was never measured cannot claim an improvement, and a project output is not a benefit. The
 transition record carries the baseline measurement, readiness, enactment, the post-transition
@@ -116,73 +123,75 @@ cannot close while a mandatory artefact is still draft, and a delivery project's
 refused when it has no live architecture contract. Reviews record one compliance level; a waiver
 names its accepting owner and its review date.
 
+The **programme stage a project sits in** (`project.programme_stage`: definition, capability or
+delivery) is a separate, CHECK-constrained field from the **architecture plateau an artefact
+targets** (`psa`, `hld`, `sd`); the free-text `meta.plateau` that carried both meanings is retired
+(0141). An **architecture iteration** records one `core`, `light` or `informal` focus per artefact
+type (`architecture_iteration`, `architecture_iteration_focus`, #1593): a mandatory type cannot be
+`informal`, and the focus is an additional tailoring layer over the mandatory-set phase gate,
+never a substitute for it.
+
 The capability is a **tailored ADM profile** for software delivery, not a claim of TOGAF
 certification or full conformance; what is claimed is testable: the artefacts and gates the
 organisation uses are rows, the process runs, and a deviation is a decision record rather than a
 silent fork.
 
-## 5. The buildout under its own capability — measured 2026-11-24
+## 5. The buildout under its own capability — measured 2026-12-07
 
-The programme does not only describe MSP and TOGAF; it runs under them. Measured on the live
-programme at the stated date:
+The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
+from a fresh, read-only snapshot of the live programme at **2026-12-07T21:22Z**, produced by the
+deployed engine (manifest migration 151, git sha `45278b8ef`; the record's generated stamp is
+2026-12-07T20:09Z). The command, the image and binary digests and the sha256 of the four source
+projections are committed in `docs/evidence/study-snapshot-2026-12-07-3/figures.json`; no count
+below is typed from memory. This re-measure answers the daily freshness check (#1708): the record
+moved after the 09:54Z measure — documents 1,781→1,784, contracts 265→268 (live 148→150), one
+project back to active and two more open issues — and the page now states the measured record.
 
-- **P0's definition set is published** — 27 of 27 outputs, so the tranche-0 review could be taken on
-  evidence.
-- **Tranche 0 is closed and its review decision is `continue`**, authorised by the programme owner
-  on 2026-11-17; tranches 1–13 are planned. Tranche 1's exit set is S02, T1 and T11.
-- **The delivery projects carry published briefs and inception outputs**; the inception gate
-  refuses a build run until a project's analysis and architecture are published.
-- **The benefit profiles are `draft`, with their baselines `not measured`** and a measurement
-  method recorded; the tranche-0 review evidence lists them unmeasured and records that the BCM is
-  unstaffed as a risk. That is the honest state, not a zero. The exception is **B7 Deliberated
-  cross-department decisions** (T19), whose baseline is now a measurement record — zero deliberated
-  decision rows before T19 — with the programme-manager job as its benefit owner. The seed carries
-  **seven** profiles: B1–B6 and B7; the snapshot regenerated with this study exports all seven.
-- **T19 (decision forums) is built and closed at tranche 4** — the plan and programme artefacts
-  landed at #605, the implementation at #606, and the close-out at #650: the five tables, the
-  twelve `meetings.*` actions, the `approval_decision` participant extension, the `/meetings`
-  destination and the participant-hours roll-up are measured present, and the slice's evidence is
-  `docs/plans/T19/evidence.md`. The live gate ran on the deployed revision on 2026-11-24: the
-  human seat decided one agenda item in the web room and one over MCP, both `via='meeting'`, and
-  the meeting closed on its published minutes; the same 15-check gate passes again on the current
-  deployment `7e617673`. The gate exposed and closed two deployment defects in the MCP surface
-  (the public host allowlist and per-session pod affinity), both in `gitops-production`. The
-  published snapshot now carries T19, its board and B7.
-  T19's own TOGAF chain is live and approved: seven typed artefacts
-  (`requirements_catalog`, `stakeholder_map`, `driver_goal_objective`, `solution_concept`,
-  `business_capability_map`, `data_entity_catalog`, `technology_standards`), their links, a live
-  Statement of Architecture Work (`01a20ce0-5183-776c-84bd-327f2301b19b`, board decision
-  `01a20ce0-644d-7340-a696-1af10fa8c61e`), a live phase-F delivery contract
-  (`01a20cea-91bb-77f4-a880-044c90bb5f0e`), a Phase-G compliance review on each contract (level
-  `conformant`), and a published `architecture-artifact` output
-  (`01a20ce4-73e4-7009-9ec7-eb2265e9e84e`); `scripts/t19-governance-chain.py --check` reads all 16
-  assertions back. The approvals were performed by the tenant's `conveyor-approver` seat under the
-  standing delegation, not by the owner personally. `docs/plans/T19/closure-review.md` records the
-  decision; the one remaining T19-labelled audit finding is the programme's tranche-4
-  authorisation (P0), which belongs to the #526 retrospective chain; the `meeting_type` authoring
-  route and the T9/T10 binding are the T19F follow-on (below). The T18 UI lane (#562–#566) is in
-  flight and independent.
-- **T19F (decision-forum governance) is built and active at tranche 6** — the follow-on T19's
-  closure review named. The plan and the MSP/TOGAF/SAFe artefact set are
-  `docs/plans/T19F-meeting-bindings.md` and `docs/plans/T19F/`; **#682/#683/#684** delivered the
-  plan (PR #686), the versioned policy authoring through T17's route, the board sitting and the
-  cadence materialisation (PR #700), and the live proof (PR #711). The close-out (#722) recorded
-  the human `authoring.review` decision by FR Test in the signed-in console and took the live gate
-  to 12/12: the policy v2 is published, the v1-pinned meeting still resolves v1, the sitting
-  decided `via='meeting'` and the cadence materialised once. The project stays `active`: its
-  closure review defers closure to the tranche-6 review, so no unledgered P0 is manufactured.
-  T19's ledgered tranche-4 P0 remains the #526 chain's; the strict conformance remediation is the
-  follow-on unit.
-- **Architecture contracts remain a large open gap, one project smaller.** Twelve delivery
-  projects (T3, T5–T8, T12, T14–T19) had no live contract at the last audit; T19 now carries one,
-  live and board-approved, so the count is eleven. The board's approval is the authority act, and
-  the remaining contract requests are tracked by the #526 programme-rework lane.
+- **The programme carries 55 projects**: 45 closed, 8 active, 1 archived and 1 draft
+  (`BLOG-PROGRAMME`, registered 2026-12-06). 48 are declared at ADM phase G and 6 at Preliminary;
+  the draft blog-programme project carries neither yet. The programme stage is the CHECK-constrained
+  `project.programme_stage` — delivery 26, capability 22, definition 6, and the draft project
+  unset; the 0142 repair removed the last legacy `meta.plateau` keys, so no project carries one.
+- **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
+  `closure-review` closure outputs. 1,784 of 1,784 documents are published.
+- **The 17 live tranches (numbers 0–16) are 14 closed and 3 planned.** Sixteen tranche reviews
+  record 13 `continue`, 1 `pause`, 1 `stop` and the terminal `close`. The committed seed carries
+  the same 17 tranches and 54 projects; the record now carries 55 (the seed plus `BLOG-PROGRAMME`,
+  a draft). This study measures the record, not the seed.
+- **The benefit profiles are live.** Nine profiles (4 active, 3 realized, 2 draft), 12
+  benefits-map links, 22 measurements and 9 transitions; the realization projection reads 4
+  `transitioned`, 1 `baselined` and 4 `realised`. The unmeasured-baseline rule still refuses a
+  claim without a reading; the record now carries both measured baselines and post-transition
+  readings.
+- **268 architecture contracts: 150 live and 118 superseded.** 52 of the 55 projects carry a live
+  contract; M0, S06a and BLOG-PROGRAMME do not. 124 compliance reviews cover 51 of the 150 live contracts, so
+  **99 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
+- **The six-kind register is live**: 154 risks (141 open, 10 archived, 3 mitigated), 134 issues
+  (96 open, 21 accepted, 16 closed, 1 cancelled), 123 benefits, 118 assumptions, 112 dependencies
+  and 69 changes.
+- **One `benefits_realization_plan` is live and approved**
+  (`benefits_realization_plan_programme_definition`), alongside the eight approved strategy assets
+  (the seven governance strategies and the benefits strategy). The 0136 binding table is live; the
+  plan carries **9** plan↔profile bindings, and the approval gate is forward-only — it refuses a
+  **new** approval, never backfills history.
+- **Streams, iterations and benefit dependencies are measured, not assumed.** The stream × tranche
+  matrix (0140) reports **5 streams, 85 cells, 17 tranches and 0 unassigned projects**; the
+  architecture iterations (0141) carry **165** rows with **1,760** focus cells, and the benefit
+  dependency edges (0136) number **4**. The public snapshot now carries all three
+  (`architecture.iterations`, `msp.benefit_dependencies`, `msp.plan_bindings`), so this page, the
+  evidence and the public record read the same rows.
 
-The units that close the gaps are themselves rows in the programme: T11's metrics (merged
-2026-11-19, #404) measure realization; the seed of the buildout's own definition — its benefits,
-map, tranches and per-project ADM phase/plateau — is a pending unit; the board's contract
-approvals are a pending unit; and the closure and retirement gates (#302, #303) make a project's
-close and a profile's retirement evidence-bound.
+The historical decision-forum chains remain live: T19 (decision forums) closed at tranche 4 with
+its TOGAF chain, and `scripts/t19-governance-chain.py --check` reads all 16 assertions; T19F
+(decision-forum governance) is active at tranche 6 under its ledgered closure deferral
+(`docs/plans/T19F-meeting-bindings.md`).
+
+The units that deepened the model are rows in the same programme: #1590 adds the register's
+assurance fields, #1591 the plan kinds, the plan↔profile binding and the benefit dependencies,
+#1592 the streams and the stream × tranche matrix, and #1593 the programme-stage field and the
+iteration focus matrix. #1594 was the first re-measure; #1637, the #1708 first-run re-measure,
+#1755 (after #1710's projections) and #1829 (this one, after the 20:09Z record refresh) followed,
+with the mapping below.
 
 ### 5.1 Decision forums — where MSP, TOGAF and SAFe meet
 
@@ -212,6 +221,29 @@ PI objectives) and `docs/plans/T19/artifact-register.md` (the typed catalogue). 
 (`docs/plans/T19F-meeting-bindings.md` and its artefact set) binds them explicitly: the body names
 its standing type, the cadence row names its forum and materialises one meeting, and a policy
 change is a reviewed authoring release.
+
+### 5.2 The guide mapped to the record
+
+The 2016 workshop guide is the input-only source (it is not committed to this public repository);
+this table makes each of its sections auditable to the row, kind or action that implements it. The
+slide groups are the guide's own.
+
+| Guide section (slides) | Conveyor row, kind or action | Migration / unit |
+|---|---|---|
+| Mandate (2–8) | `governed_asset(kind='mandate')`; `governed_assets.compose\|submit\|approve`; the management, governance and boundary baselines | 0044 |
+| Identification and the brief (9–30) | `programme_brief`; `stakeholder_profile`; `job_catalogue` positions; `governance_body` | 0044, 0054 |
+| Definition: benefits and the map (31–40) | `benefit_profile`, `benefit_link`; `benefits.*`; `project`, `wbs_node`, `projects_dossier` | 0044 |
+| Governance pairs: a strategy **and** a plan (41–48) | the eight `*_strategy` kinds and the six `*_plan` kinds | 0044, 0136 (#1591) |
+| Plan → profile binding (41) | `governed_asset_benefit_binding`; `governed_assets.bind_benefit\|unbind_benefit`; approval refuses an unbound realization plan | 0136 (#1591) |
+| Benefit → benefit dependency (37–38) | `benefit_dependency`; `benefits.dependency_add\|dependency_list`, with the transactional cycle check | 0136 (#1591) |
+| Risk and issue registers (43–44) | `project_register_item`; the risk/issue assurance fields; `registers.*` | 0044, 0135 (#1590) |
+| Workstreams × tranches (21) | `programme_stream`, `project_stream_membership`, `project_tranche_membership`; `programmes.stream_*`, `programmes.project_assign\|project_unassign`, `programmes.stream_matrix` | 0140 (#1592) |
+| Project stage vs artefact plateau (21–22) | `project.programme_stage` (definition, capability, delivery) vs `artifact_type.plateau` and `architecture_artifact.plateau` (psa, hld, sd) | 0141 (#1593) |
+| Architecture iterations (22) | `architecture_iteration`, `architecture_iteration_focus`; `architecture.iterations_*`; a mandatory type cannot be `informal` | 0141 (#1593) |
+| Manage a tranche (52) | `programme_tranche`, `programme_tranche_review`; `tranches.review\|authorise` | 0044, 0051 |
+| Deliver the capability (53–54) | `architecture_contract`, `architecture_compliance_review`; `architecture.contracts_*`, `architecture.phases_advance` | 0054 |
+| Realize benefits in operations (55–56) | `benefit_transition`, `benefit_measurement`; `benefits.measure\|transition_upsert\|retire` | 0089, 0092 |
+
 
 ## 6. The measurement and refusal discipline
 
@@ -263,8 +295,10 @@ metamodel, a portfolio optimiser, a schedule solver or a benefit-forecasting mod
 replace the charging system: `billing_service` remains the charging authority, and the conveyor's
 reconciliation compares its own derived figures with that roll-up and opens an incident on a
 difference; the transport and its TLS policy belong to the platform's external-action path. And it
-does not claim that the programme's own benefits are yet realized: at the measured date their
-baselines are unmeasured, which is exactly what a benefits discipline is supposed to make visible.
+does not claim that every programme benefit is yet realized: the 2026-12-07 record reads 4
+`realised`, 4 `transitioned` and 1 `baselined` profiles, and a transitioned benefit is not promoted
+to realized without a post-transition reading — exactly what a benefits discipline is supposed to
+make visible.
 
 ## 8. References
 
@@ -276,6 +310,8 @@ baselines are unmeasured, which is exactly what a benefits discipline is suppose
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
+- `docs/evidence/study-snapshot-2026-12-07-3/` — the measured figures behind §5, the command, the
+  deployed image and binary digests, and the sha256 of the source projections.
 - The units that built the layer: #216 (the rigour layer), #81/T9 (the ADM capability), #82/T10
   (tranches and benefits), #84/T11 (metrics, metering and maturity), #302 (closure gate), #303
-  (retirement path).
+  (retirement path), and the deepening units #1590–#1594.

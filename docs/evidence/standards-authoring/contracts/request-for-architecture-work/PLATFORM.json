@@ -1,0 +1,14 @@
+{
+  "subject": "PLATFORM",
+  "kind": "request_for_architecture",
+  "phase_code": "a",
+  "title": "Request for Architecture Work — PLATFORM",
+  "body": {
+    "Purpose": "The plan audits the Rust development process and proposes four ordered improvements — trustworthy feedback with no unnecessary heavy runs, effective caches and predictable resource use, cheaper integration-test build and database setup, and a simpler merge path after the full suite is reliable — because the measured CI path is failing the work: run 42680838271 took about 102.2 minutes, 75.1 of them before the heavy Rust job started, and a 40-run snapshot held 25 cancelled runs, 13 failures and no successes. It is a proposal; no hook, workflow, repository setting or cluster resource was changed during the audit. The request is for the architecture work that would implement and measure that sequence.",
+    "Scope": "The work covers four steps with split owners: shared CI changes in `gitops-production`, caller rules and developer commands in `conveyor`, and repository process and settings plus the shared deployment workflow for the merge path. It deliberately keeps the intended test coverage, doctests, tenant isolation, privilege checks, migration coverage and deployment gating unchanged; it rejects raising timeouts as a fix, blanket linker or nightly-compiler claims, and silently removing gates to obtain a faster result. The audit's own limits are recorded: cluster API access timed out, branch-protection endpoints returned 403, the runner limits are desired GitOps configuration rather than verified live capacity, and no merged PR allowed post-merge latency to be measured.",
+    "Decision": "The decision requested is authorisation of the proposed implementation sequence against the plan's acceptance targets: commit hooks warm p95 under 5 seconds with no full Rust build or Docker startup; documentation-only PR feedback within 2 minutes; heavy-runner queue p95 under 2 minutes; warm full Rust validation initially under 15 minutes, tightened from measured compile and execution costs; every full run reporting phase durations and cache effectiveness; and an external termination record when a runner is lost. The targets are proposed budgets, not predicted speedups, and correctness must stay unchanged: intended test coverage, doctests, tenant isolation, privilege checks, migration coverage and deployment gating."
+  },
+  "sources": [
+    "docs/plans/development-process-speed.md"
+  ]
+}

@@ -15,17 +15,24 @@ use bevy::pbr::{DistanceFog, FogFalloff};
 use bevy::post_process::bloom::Bloom;
 use bevy::post_process::effect_stack::{ChromaticAberration, LensDistortion, Vignette};
 use bevy::prelude::*;
-use bevy::world_serialization::WorldAssetRoot;
 
 use crate::building::materials::Art;
 use crate::building::scene;
-use crate::model::collision::CollisionMap;
+use crate::model::collision::{AVATAR_RADIUS, CollisionMap};
 use crate::model::sky::SUN_EULER;
+use crate::model::traversal::{
+    LIFT_DOOR, LIFT_X, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, stairwell,
+};
 
 use super::{
-    ActiveFloor, Avatar, Boom, BuildingData, FloorRoot, LookStats, PendingFloor, Selection,
-    camera::boom_transform, environment,
+    ActiveFloor, Avatar, Boom, BuildingData, FloorCollision, FloorRoot, LookStats, PendingFloor,
+    Selection, WorldPrompt,
+    camera::boom_transform,
+    character::{DemoModel, IgnoreScenePicking},
+    environment,
+    travel::{LiftPhase, Travel},
 };
+pub use crate::model::traversal::floor_base;
 
 /// The storey the game opens on: O1, Teams & work packages (the mock's richest floor).
 pub const START_LEVEL: u32 = 5;
@@ -37,14 +44,6 @@ pub const START_LEVEL: u32 = 5;
 /// Measured 2026-12-03: pinning this to 0.0, which reads like "no exposure compensation", is
 /// 2^9.7 ≈ 830× brighter and washes the whole frame to white. `Exposure::default()` is not zero.
 pub const EXPOSURE_EV100: f32 = bevy::camera::Exposure::EV100_BLENDER;
-
-/// The vertical distance between storeys in the world.
-pub const STOREY_HEIGHT: f32 = 3.6;
-
-/// The world y of a storey's slab top. Level 8 (B3) is the bottom at y = 0.
-pub fn floor_base(level: u32) -> f32 {
-    (crate::model::building::LEVELS - 1 - level) as f32 * STOREY_HEIGHT
-}
 
 /// Builds the material library once, before any floor is furnished.
 pub(crate) fn build_art(
@@ -66,7 +65,6 @@ pub(crate) fn setup(
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut images: ResMut<Assets<Image>>,
     art: Res<Art>,
-    character: Res<super::character::Character>,
     building: Res<BuildingData>,
     active: Res<ActiveFloor>,
     boom: Res<Boom>,
@@ -125,10 +123,11 @@ pub(crate) fn setup(
     let avatar_start = Vec3::new(-3.0, floor_base(active.level), 4.2);
     commands.spawn((
         Avatar,
-        Transform::from_translation(avatar_start),
+        Transform::from_translation(avatar_start)
+            .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
         Visibility::default(),
-        // The glTF world spawns as a child of the avatar; it appears once the asset loads.
-        WorldAssetRoot(character.scene.clone()),
+        IgnoreScenePicking,
+        DemoModel::Sam,
     ));
 
     commands.spawn((
@@ -187,12 +186,12 @@ pub(crate) fn setup(
         boom_transform(avatar_start, &boom),
     ));
 
+    scene::spawn_stair_flights(&mut commands, meshes.as_mut(), &art);
     spawn_floor(
         &mut commands,
         &mut meshes,
         &mut materials,
         &art,
-        &character.scene,
         &building.0,
         active.level,
         colliders.as_mut(),
@@ -201,13 +200,11 @@ pub(crate) fn setup(
 }
 
 /// Builds one floor under a fresh `FloorRoot` and fills the collision map with its solids.
-#[allow(clippy::too_many_arguments)]
 pub fn spawn_floor(
     commands: &mut Commands,
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<StandardMaterial>,
     art: &Art,
-    character: &Handle<bevy::world_serialization::WorldAsset>,
     building: &crate::model::building::Building,
     level: u32,
     colliders: &mut CollisionMap,
@@ -221,10 +218,11 @@ pub fn spawn_floor(
         ))
         .id();
     commands.entity(root).with_children(|parent| {
-        scene::furnish(
-            parent, meshes, materials, art, character, building, level, colliders,
-        );
+        scene::furnish(parent, meshes, materials, art, building, level, colliders);
     });
+    commands
+        .entity(root)
+        .insert(FloorCollision(colliders.clone()));
     root
 }
 
@@ -233,7 +231,7 @@ pub fn spawn_floor(
 // A Bevy system's parameters are its dependencies; a 10-parameter system is normal here and
 // splitting it would just move the same resources into a SystemParam struct for no benefit.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn apply_floor_change(
+pub(super) fn apply_floor_change(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
@@ -241,41 +239,118 @@ pub(crate) fn apply_floor_change(
     building: Res<BuildingData>,
     mut active: ResMut<ActiveFloor>,
     mut pending: ResMut<PendingFloor>,
+    mut arrival: ResMut<super::PhysicalArrival>,
     mut selection: ResMut<Selection>,
     mut colliders: ResMut<CollisionMap>,
     mut look: ResMut<LookStats>,
-    character: Res<super::character::Character>,
-    boom: Res<Boom>,
-    roots: Query<Entity, With<FloorRoot>>,
-    mut avatar: Query<&mut Transform, (With<Avatar>, Without<Camera3d>)>,
-    mut camera: Query<&mut Transform, (With<Camera3d>, Without<Avatar>)>,
+    roots: Query<(Entity, &FloorRoot, &FloorCollision)>,
+    mut travel: ResMut<Travel>,
+    mut motion: ResMut<super::input::Motion>,
+    mut prompt: ResMut<WorldPrompt>,
+    mut avatar: Query<&mut Transform, With<Avatar>>,
 ) {
-    let Some(target) = pending.0.take() else {
-        return;
-    };
-    if target == active.level || target >= crate::model::building::LEVELS {
+    let levels = crate::model::building::LEVELS;
+    let physical = arrival.target.take();
+    if let Some(target) = physical
+        .or_else(|| pending.0.take())
+        .filter(|target| *target < levels && *target != active.level)
+    {
+        motion.ground = Default::default();
+        if physical.is_none() {
+            travel.reset();
+        }
+        active.level = target;
+        selection.room = None;
+        *prompt = WorldPrompt::default();
+        if let Some((_, _, previous)) = roots.iter().find(|(_, root, _)| root.level == target) {
+            *colliders = previous.0.clone();
+        } else {
+            spawn_floor(
+                &mut commands,
+                &mut meshes,
+                &mut materials,
+                &art,
+                &building.0,
+                target,
+                colliders.as_mut(),
+            );
+        }
+        for (root, floor, _) in &roots {
+            if floor.level != target {
+                commands.entity(root).despawn();
+            }
+        }
+        look.colliders = colliders.len();
+        if let Ok(mut avatar) = avatar.single_mut() {
+            avatar.translation.y = floor_base(target);
+            if physical.is_none() {
+                let position = avatar.translation;
+                let occupied =
+                    crate::building::plan_floor(&building.0, target).is_some_and(|floor| {
+                        floor.stations.iter().any(|station| {
+                            scene::colleague_body(station).overlaps(
+                                position.x,
+                                position.z,
+                                AVATAR_RADIUS,
+                            )
+                        })
+                    });
+                let unsafe_landing = stairwell().expand(0.35).contains(position.x, position.z)
+                    || crate::model::traversal::inside_lift(position.x, position.z)
+                    || occupied
+                    || colliders
+                        .solids
+                        .iter()
+                        .any(|solid| solid.expand(0.33).contains(position.x, position.z));
+                if unsafe_landing {
+                    avatar.translation.x = -3.0;
+                    avatar.translation.z = 4.2;
+                }
+            }
+        }
         return;
     }
-    for root in &roots {
-        commands.entity(root).despawn();
-    }
-    active.level = target;
-    selection.room = None;
-    if let Ok(mut avatar) = avatar.single_mut() {
-        avatar.translation.y = floor_base(target);
-        if let Ok(mut camera) = camera.single_mut() {
-            *camera = boom_transform(avatar.translation, &boom);
+
+    // Load the other interior only while the player can see it through the stairwell.
+    let preview = travel
+        .stairs
+        .map(|flight| flight.other(active.level))
+        .or_else(|| {
+            let p = avatar.single().ok()?.translation;
+            if !(STAIR_LEFT - 0.6..=STAIR_RIGHT + 0.6).contains(&p.x) {
+                return None;
+            }
+            if (p.z - STAIR_TOP).abs() < 1.40 && active.level + 1 < levels {
+                Some(active.level + 1)
+            } else if (p.z - STAIR_BOTTOM).abs() < 1.40 && active.level > 0 {
+                Some(active.level - 1)
+            } else {
+                None
+            }
+        })
+        .or_else(|| {
+            (travel.lift.phase == LiftPhase::Riding
+                && avatar.single().is_ok_and(|avatar| {
+                    (avatar.translation.x - LIFT_X).abs() < 1.4 && avatar.translation.z < LIFT_DOOR
+                }))
+            .then_some(travel.lift.target)
+        });
+    for (entity, floor, _) in &roots {
+        if floor.level != active.level && Some(floor.level) != preview {
+            commands.entity(entity).despawn();
         }
     }
-    spawn_floor(
-        &mut commands,
-        &mut meshes,
-        &mut materials,
-        &art,
-        &character.scene,
-        &building.0,
-        target,
-        colliders.as_mut(),
-    );
-    look.colliders = colliders.len();
+    if let Some(target) =
+        preview.filter(|target| !roots.iter().any(|(_, floor, _)| floor.level == *target))
+    {
+        spawn_floor(
+            &mut commands,
+            &mut meshes,
+            &mut materials,
+            &art,
+            &building.0,
+            target,
+            &mut CollisionMap::default(),
+        );
+    }
 }

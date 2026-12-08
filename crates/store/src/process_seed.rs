@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! The **default process catalogue** (`seed/processes/**`, SPEC D29/D30): parse, validate, apply.
 //!
-//! The catalogue is *content*, not behaviour: the 280-process default (70 card types × the four
+//! The catalogue is *content*, not behaviour: the 284-process default (71 card types × the four
 //! list stages) plus the named `cap.*`/`ask_fr`/`kata.open` processes. A tenant may override or
 //! design its own (D29), so the loader never revisits a key that is already published — it only
 //! fills the gaps a fresh tenant has.
@@ -96,9 +96,6 @@ pub struct AgentSpec {
     pub prompt: Option<String>,
     /// The model registry reference.
     pub model: String,
-    /// The toolset the executor may use (`text[]`; empty today).
-    #[serde(default)]
-    pub toolset: Vec<String>,
     /// The steps the executor may invoke.
     #[serde(default)]
     pub allowed_actions: Vec<String>,
@@ -338,7 +335,7 @@ pub struct ProcessCatalogue {
 ///
 /// Every validation error names the `file` it came from and, where the violation is inside a
 /// process, the `process` key and the `step` position — a message that says only "bad YAML" sends
-/// its reader back to a 280-file haystack.
+/// its reader back to a 284-file haystack.
 #[derive(Debug, thiserror::Error)]
 pub enum ProcessSeedError {
     /// The file is not valid YAML, or does not match the documented schema.
@@ -348,7 +345,7 @@ pub enum ProcessSeedError {
         file: String,
         /// The YAML error.
         #[source]
-        source: serde_yaml::Error,
+        source: Box<serde_saphyr::Error>,
     },
 
     /// An embedded file is not UTF-8 (a build-time constant, so this is a packaging error).
@@ -997,9 +994,9 @@ fn step_shape_detail(step: &StepSpec) -> Option<String> {
 /// proves the refusal with a document it supplies rather than by writing into `seed/`.
 pub fn parse_type_file(file: &str, yaml: &str) -> Result<TypeFile, ProcessSeedError> {
     let document: Document =
-        serde_yaml::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
+        serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
-            source,
+            source: Box::new(source),
         })?;
     let card_type =
         document
@@ -1037,9 +1034,9 @@ pub fn parse_type_file(file: &str, yaml: &str) -> Result<TypeFile, ProcessSeedEr
 /// and a process may name its own `capability`.
 pub fn parse_named_file(file: &str, yaml: &str) -> Result<NamedFile, ProcessSeedError> {
     let document: Document =
-        serde_yaml::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
+        serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
-            source,
+            source: Box::new(source),
         })?;
     let agents = agents_of(&document);
     for agent in &agents {
@@ -1069,9 +1066,9 @@ pub fn parse_named_file(file: &str, yaml: &str) -> Result<NamedFile, ProcessSeed
 /// facts to resolve against.
 pub fn parse_maps_file(file: &str, yaml: &str) -> Result<Vec<MapSpec>, ProcessSeedError> {
     let document: MapsDocument =
-        serde_yaml::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
+        serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
-            source,
+            source: Box::new(source),
         })?;
     if document.version != 1 {
         return Err(ProcessSeedError::UnsupportedMapsVersion {
@@ -1100,9 +1097,9 @@ pub fn parse_maps_file(file: &str, yaml: &str) -> Result<Vec<MapSpec>, ProcessSe
 /// layer runs with the registry facts; the store never loosens them, it simply cannot see them.
 pub fn parse_workflows_file(file: &str, yaml: &str) -> Result<Vec<WorkflowSpec>, ProcessSeedError> {
     let document: WorkflowsDocument =
-        serde_yaml::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
+        serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
-            source,
+            source: Box::new(source),
         })?;
     if document.version != 1 {
         return Err(ProcessSeedError::UnsupportedWorkflowsVersion {
@@ -1334,7 +1331,7 @@ fn path_of(path: &std::path::Path) -> String {
 
 // ── apply ────────────────────────────────────────────────────────────────────────────────────
 
-/// The rows resolved during one [`apply_all`], cached so a 280-process catalogue does not issue a
+/// The rows resolved during one [`apply_all`], cached so a 284-process catalogue does not issue a
 /// look-up per step.
 struct State {
     /// The card-type labels from `seed/catalogue.json`.
@@ -1433,7 +1430,7 @@ pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, Pr
 
 /// Apply ONE embedded type file to one tenant.
 ///
-/// The shared dev fixture needs the start card's process without importing the whole 280;
+/// The shared dev fixture needs the start card's process without importing the whole 284;
 /// `seed::catalogue` (this crate) calls this for `project_start_request_analysis`. The file is
 /// found by its declared `card_type`, so a caller never names a path.
 pub async fn apply_type(
@@ -1563,15 +1560,14 @@ async fn ensure_agents(
                     })?;
                 let capability_id =
                     capability_id(conn, tenant, context.file, capability, state).await?;
-                // Raw SQL, not `capability::create_agent_tx`: the seed writes `role`,
-                // `process_key` and `toolset` from the file, which that constructor does not
-                // take. The parent capability is resolved in scope above (CONTRACT §2).
+                // Raw SQL, not `capability::create_agent_tx`: the seed writes `role` and
+                // `process_key` from the file, which that constructor does not take. The parent
+                // capability is resolved in scope above (CONTRACT §2).
                 let id: Uuid = sqlx::query_scalar(
                     "INSERT INTO capability_agent
                          (tenant_id, capability_id, key, status, model_ref, prompt_ref, params,
-                          allowed_actions, max_iterations, timeout_secs, role, process_key,
-                          toolset)
-                     VALUES ($1, $2, $3, 'active', $4, $5, '{}'::jsonb, $6, $7, $8, $9, $10, $11)
+                          allowed_actions, max_iterations, timeout_secs, role, process_key)
+                     VALUES ($1, $2, $3, 'active', $4, $5, '{}'::jsonb, $6, $7, $8, $9, $10)
                      RETURNING id",
                 )
                 .bind(tenant.as_uuid())
@@ -1584,13 +1580,16 @@ async fn ensure_agents(
                 .bind(agent.timeout_secs)
                 .bind(&agent.role)
                 .bind(agent.process_key())
-                .bind(&agent.toolset)
                 .fetch_one(&mut *conn)
                 .await?;
                 state.counts.agents += 1;
                 id
             }
         };
+        // Mint on BOTH branches, not only the INSERT: a re-install after an `app_user` deletion
+        // must heal the existing agent's principal, or it silently falls back to the tenant
+        // actor (the 0138 backfill covers the estate once, not every later repair).
+        crate::identity::ensure_agent_principal_tx(conn, tenant, &agent.key).await?;
         state.agents.insert(agent.key.clone(), id);
     }
     Ok(())
@@ -1839,7 +1838,7 @@ async fn apply_process(
         process: process.key.clone(),
         source,
     })?;
-    process::insert_steps_tx(conn, tenant, draft.id, &inputs)
+    process::insert_steps_tx(conn, tenant, draft.id, &inputs, None)
         .await
         .map_err(|source| ProcessSeedError::Process {
             file: context.file.to_owned(),

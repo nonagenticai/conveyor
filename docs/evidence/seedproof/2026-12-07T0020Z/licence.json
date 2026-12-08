@@ -1,0 +1,12 @@
+{
+ "tenant_name": "seedproof2-conveyor",
+ "tenant_id": "01a24d26-8a01-71d6-80d5-8cb00a3fbe6a",
+ "licence_id": "0ea783fd-6f80-4bcd-b619-171ee693296e",
+ "plan": "standard",
+ "mint_expires_at": "2026-12-07T00:11:35Z",
+ "cleanup": {
+  "licence_revoked": true,
+  "tenant_archived": true,
+  "tenant_erased": false
+ }
+}

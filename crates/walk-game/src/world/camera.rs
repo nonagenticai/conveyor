@@ -1,78 +1,116 @@
-//! The third-person boom camera: it orbits the avatar, follows it, and never leaves the room.
-//!
-//! The boom is clipped against the interior box: when the orbit or the zoom would push the
-//! camera through a wall, the ceiling or the floor, the boom shortens along its own line and
-//! the camera still looks at the avatar. That is the camera half of "the room is enclosed".
+//! A shoulder camera with solid avoidance, plus an eye-height first-person view.
 
 use bevy::prelude::*;
 
-use super::scene::STOREY_HEIGHT;
-use super::{Avatar, Boom};
+use crate::model::collision::{AVATAR_RADIUS, CollisionMap};
+use crate::model::locomotion::recover_boom_distance;
+use crate::model::traversal::{LIFT_BACK, LIFT_DOOR, LIFT_WIDTH, LIFT_X, floor_base};
 
-/// The point the camera looks at: the avatar's head.
-const FOCUS_HEIGHT: f32 = 1.32;
+use super::{ActiveFloor, Avatar, Boom, travel::Travel};
 
-/// How far the camera and its aim point sit to the avatar's right: the over-the-shoulder framing
-/// that puts the character left of centre instead of dead in front of the view.
-const SHOULDER: f32 = 0.42;
+const FOCUS_HEIGHT: f32 = 1.45;
+const EYE_HEIGHT: f32 = 1.64;
+const SHOULDER: f32 = 0.38;
+const AVATAR_CLEARANCE: f32 = AVATAR_RADIUS + 0.12;
 
-/// The interior volume the camera may occupy (inside the walls, under the ceiling).
-const ROOM_MIN_X: f32 = -15.4;
-const ROOM_MAX_X: f32 = 15.4;
-const ROOM_MIN_Z: f32 = -8.5;
-const ROOM_MAX_Z: f32 = 12.1;
-const ROOM_MIN_Y: f32 = 0.55;
-const ROOM_MAX_Y: f32 = 3.2;
-
-/// The camera transform for a boom around an avatar standing at `avatar`.
 pub fn boom_transform(avatar: Vec3, boom: &Boom) -> Transform {
-    let focus = avatar + Vec3::new(0.0, FOCUS_HEIGHT, 0.0);
-    let offset = Quat::from_euler(EulerRot::YXZ, boom.yaw, -boom.pitch, 0.0)
-        * Vec3::new(0.0, 0.0, boom.distance);
-    // The shoulder shift moves the camera and its aim together, so the avatar reads left of
-    // centre and the aisle ahead stays visible instead of being filled by the character's back.
-    let right = Quat::from_rotation_y(boom.yaw) * Vec3::X * SHOULDER;
-    let t = clip_boom(avatar, focus, offset);
-    Transform::from_translation(focus + right + offset * t).looking_at(focus + right, Vec3::Y)
+    let rotation = Quat::from_euler(EulerRot::YXZ, boom.yaw, -boom.pitch, 0.0);
+    if boom.first_person {
+        return Transform::from_translation(avatar + Vec3::Y * EYE_HEIGHT).with_rotation(rotation);
+    }
+    let focus = avatar + Vec3::Y * FOCUS_HEIGHT;
+    let shoulder = Quat::from_rotation_y(boom.yaw) * Vec3::X * SHOULDER;
+    Transform::from_translation(focus + shoulder + rotation * Vec3::Z * boom.distance)
+        .looking_at(focus + shoulder, Vec3::Y)
 }
 
-/// The largest fraction of the boom that keeps the camera inside the room.
-///
-/// The camera box is the storey's interior, but the avatar and focus are world positions; the
-/// vertical comparison is therefore taken relative to the storey's slab, which sits at an exact
-/// multiple of the storey height. (Measured defect: comparing world y against the local box
-/// collapsed the boom to its 0.12 floor on every floor above B3.)
-fn clip_boom(avatar: Vec3, focus: Vec3, offset: Vec3) -> f32 {
-    let base = (avatar.y / STOREY_HEIGHT).round() * STOREY_HEIGHT;
-    let mut t = 1.0_f32;
-    let axis = |f: f32, o: f32, min: f32, max: f32, t: &mut f32| {
-        if o > 1e-4 {
-            *t = t.min((max - f) / o);
-        } else if o < -1e-4 {
-            *t = t.min((min - f) / o);
-        }
-    };
-    axis(focus.x, offset.x, ROOM_MIN_X, ROOM_MAX_X, &mut t);
-    axis(focus.y - base, offset.y, ROOM_MIN_Y, ROOM_MAX_Y, &mut t);
-    axis(focus.z, offset.z, ROOM_MIN_Z, ROOM_MAX_Z, &mut t);
-    t.clamp(0.12, 1.0)
-}
-
-/// Follows the avatar, smoothing the boom's position between frames.
 pub(super) fn follow_camera(
     time: Res<Time>,
     boom: Res<Boom>,
-    avatar: Query<&Transform, (With<Avatar>, Without<Camera3d>)>,
+    (active, travel): (Res<ActiveFloor>, Res<Travel>),
+    colliders: Res<CollisionMap>,
+    mut shown_reach: Local<Option<f32>>,
+    mut avatar: Query<(&Transform, &mut Visibility), (With<Avatar>, Without<Camera3d>)>,
     mut camera: Query<&mut Transform, (With<Camera3d>, Without<Avatar>)>,
 ) {
-    let Ok(avatar) = avatar.single() else {
+    let Ok((avatar, mut visibility)) = avatar.single_mut() else {
         return;
     };
     let Ok(mut camera) = camera.single_mut() else {
         return;
     };
-    let desired = boom_transform(avatar.translation, &boom);
-    let t = 1.0 - (-12.0 * time.delta_secs()).exp();
-    camera.translation = camera.translation.lerp(desired.translation, t);
-    camera.rotation = camera.rotation.slerp(desired.rotation, t);
+    let mut desired = boom_transform(avatar.translation, &boom);
+    if boom.first_person {
+        visibility.set_if_neq(Visibility::Hidden);
+        *shown_reach = None;
+        *camera = desired;
+        return;
+    }
+
+    let shaft = travel.stairs.is_some();
+    let focus = avatar.translation + Vec3::Y * if shaft { 1.18 } else { FOCUS_HEIGHT };
+    if shaft {
+        let rotation = Quat::from_euler(EulerRot::YXZ, boom.yaw, -boom.pitch - 0.13, 0.0);
+        desired.translation = focus + rotation * Vec3::Z * boom.distance.min(2.15);
+    }
+    let offset = desired.translation - focus;
+    let in_car = travel
+        .lift
+        .in_use(avatar.translation.x, avatar.translation.z);
+    let mut fraction = 1.0_f32;
+    let mut clip_axis = |start: f32, step: f32, min: f32, max: f32| {
+        if step > 1e-4 {
+            fraction = fraction.min((max - start) / step);
+        } else if step < -1e-4 {
+            fraction = fraction.min((min - start) / step);
+        }
+    };
+    if in_car {
+        clip_axis(
+            focus.x,
+            offset.x,
+            LIFT_X - LIFT_WIDTH / 2.0 + 0.15,
+            LIFT_X + LIFT_WIDTH / 2.0 - 0.15,
+        );
+        clip_axis(focus.z, offset.z, LIFT_BACK + 0.15, LIFT_DOOR - 0.13);
+        clip_axis(FOCUS_HEIGHT, offset.y, 0.36, 2.46);
+    } else {
+        clip_axis(focus.x, offset.x, -15.45, 15.45);
+        clip_axis(focus.z, offset.z, -8.45, 12.06);
+        if !shaft {
+            let base = floor_base(active.level);
+            clip_axis(focus.y - base, offset.y, 0.40, 3.17);
+        }
+    }
+    if !shaft && !in_car {
+        let start = [focus.x, focus.z];
+        let end = [desired.translation.x, desired.translation.z];
+        for solid in &colliders.solids {
+            let expanded = solid.expand(0.13);
+            if !expanded.contains(start[0], start[1])
+                && let Some(hit) = expanded.segment_entry(start, end)
+            {
+                fraction = fraction.min(hit - 0.025);
+            }
+        }
+    }
+    // Interpolate the reach along the newly checked ray. Interpolating from the old
+    // camera position can cut through a desk or door jamb as the avatar turns or moves.
+    let boom_length = offset.length();
+    let clear_reach = boom_length * fraction.clamp(0.0, 1.0);
+    let reach = recover_boom_distance(
+        shown_reach.unwrap_or(clear_reach),
+        clear_reach,
+        time.delta_secs(),
+    );
+    *shown_reach = Some(reach);
+    visibility.set_if_neq(if reach < AVATAR_CLEARANCE {
+        Visibility::Hidden
+    } else {
+        Visibility::Inherited
+    });
+    desired.translation = focus + offset * (reach / boom_length);
+    let shoulder = Quat::from_rotation_y(boom.yaw) * Vec3::X * SHOULDER;
+    desired.look_to(shoulder - offset, Vec3::Y);
+    *camera = desired;
 }

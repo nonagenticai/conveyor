@@ -10,10 +10,12 @@ DENIED in this repo:
   * a head branch that does not match `issue/<n>-<slug>`,
   * a body with no `Closes`/`Fixes`/`Resolves #<n>`.
 
-There is no admission cap. The cap #1111/#1113 added was removed by the owner's decision of
-2026-12-01; `docs/plans/03-DELIVERY.md` § CI budget has always stated the rule this hook now
-enforces alone: there is no lane cap, and queue pressure is made visible, not fenced. A count
-read at create time cannot see whether the queue is healthy, and the cap failed open under races.
+There is no admission cap at PR creation: the WIP cap is checked at claim time
+(`python3 scripts/ci/board.py --claim-check <n>`), not here. The cap #1111/#1113 added was removed
+by the owner's decision of 2026-12-01 and re-introduced at claim time by the owner's direction of
+2026-12-07 (four active lanes, audited `--override-reason`); this hook's admission rule is the
+branch shape and the closing line. A count read at create time cannot see whether the queue is
+healthy, and the cap failed open under races.
 
 ALLOWED: everything else, including PRs in other repos (`-R`), and `--body-file -` (stdin), which
 this hook cannot read without consuming it — fail open, and the protocol still requires the line.

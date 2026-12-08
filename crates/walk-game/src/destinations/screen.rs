@@ -22,7 +22,7 @@ use bevy::ui::GlobalZIndex;
 use bevy::ui_widgets::{Activate, ValueChange};
 
 use crate::destinations::screens::{self, ScreenSpec};
-use crate::destinations::state::{self, DescribeStatus, ReadStatus};
+use crate::destinations::state::{self, ArtefactsStatus, DescribeStatus, ReadStatus};
 use crate::platform::runtime;
 use crate::ui::render::Theme;
 use crate::ui::render::focus::UiKey;
@@ -242,6 +242,14 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, spec: &ScreenSpec, forms: &mu
     if spec.console {
         spawn_console(commands, root, tokens, forms);
     }
+    if spec
+        .planned
+        .iter()
+        .any(|name| !runtime::granted(name.as_str()))
+    {
+        spawn_planned(commands, root, tokens, spec);
+    }
+    spawn_artefacts(commands, root, tokens);
 
     style::spawn_line(
         commands,
@@ -327,7 +335,10 @@ fn spawn_read(
             );
         }
         ReadStatus::Failed(message) => {
-            style::spawn_line(commands, block, tokens, TextRole::Body, message);
+            let line = style::spawn_line(commands, block, tokens, TextRole::Body, message);
+            commands
+                .entity(line)
+                .insert(UiKey::new(format!("dest.read.{index}.problem")));
         }
         ReadStatus::Ready(value) => {
             let rows = screens::rows(&value);
@@ -514,11 +525,13 @@ pub fn paint_outcomes(
 ) {
     let write = state::write_outcome();
     let console = state::console_state().and_then(|form| form.outcome);
+    let artefact = state::download_outcome();
     let board = state::board_action_state().and_then(|action| action.form.outcome);
     for (key, mut text, mut colour, mut node) in &mut lines {
         let value = match key.0.as_str() {
             "dest.write.outcome" => write.clone(),
             "dest.console.outcome" => console.clone(),
+            "dest.artefact.outcome" => artefact.clone(),
             "dest.board.outcome" => board.clone(),
             _ => continue,
         };
@@ -681,4 +694,164 @@ fn spawn_console(commands: &mut Commands, root: Entity, tokens: &Tokens, forms: 
         }
     }
     spawn_outcome_line(commands, section, tokens, "dest.console.outcome");
+}
+
+/// The destination's planned actions: each a name and its gate, never a control. A name the
+/// manifest grants is reachable through the console and is not repeated here.
+fn spawn_planned(commands: &mut Commands, root: Entity, tokens: &Tokens, spec: &ScreenSpec) {
+    let planned: Vec<&String> = spec
+        .planned
+        .iter()
+        .filter(|name| !runtime::granted(name.as_str()))
+        .collect();
+    if planned.is_empty() {
+        return;
+    }
+    let section = commands
+        .spawn(Node {
+            width: Val::Percent(100.0),
+            flex_direction: FlexDirection::Column,
+            row_gap: Val::Px(tokens.space[1]),
+            ..default()
+        })
+        .id();
+    commands.entity(root).add_child(section);
+    style::spawn_line(commands, section, tokens, TextRole::Label, "Planned");
+    style::spawn_line(
+        commands,
+        section,
+        tokens,
+        TextRole::Hint,
+        "Part of this destination's surface, but not available to this role: no control is drawn.",
+    );
+    for name in planned {
+        let slug: String = name
+            .chars()
+            .map(|ch| if ch.is_ascii_alphanumeric() { ch } else { '-' })
+            .collect();
+        let row = commands
+            .spawn((
+                UiKey::new(format!("dest.planned.{slug}")),
+                Node {
+                    width: Val::Percent(100.0),
+                    flex_direction: FlexDirection::Column,
+                    padding: UiRect::axes(Val::Px(tokens.space[1]), Val::Px(tokens.space[0])),
+                    border_radius: BorderRadius::all(Val::Px(6.0)),
+                    ..default()
+                },
+                BackgroundColor(style::color(tokens.field)),
+            ))
+            .id();
+        commands.entity(section).add_child(row);
+        style::spawn_line(
+            commands,
+            row,
+            tokens,
+            TextRole::Value,
+            format!("{name} — planned"),
+        );
+        style::spawn_line(
+            commands,
+            row,
+            tokens,
+            TextRole::Hint,
+            "not available to this role; no control is drawn",
+        );
+    }
+}
+
+/// The job the console produced and its artefact list, read from `GET
+/// /api/jobs/{id}/artefacts`. Each artefact is a name, its content type and size, and an
+/// authenticated download control; a refusal (404 unknown job, 503 unconfigured store) is drawn
+/// verbatim. Nothing is played inline: the Bevy pin enables neither audio nor a video decoder.
+fn spawn_artefacts(commands: &mut Commands, root: Entity, tokens: &Tokens) {
+    let Some(artefacts) = state::artefacts() else {
+        return;
+    };
+    let section = commands
+        .spawn((
+            UiKey::new("dest.artefacts"),
+            Node {
+                width: Val::Percent(100.0),
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(tokens.space[1]),
+                ..default()
+            },
+        ))
+        .id();
+    commands.entity(root).add_child(section);
+    style::spawn_line(
+        commands,
+        section,
+        tokens,
+        TextRole::Label,
+        format!("Job artefacts · {}", artefacts.job_id),
+    );
+    match &artefacts.status {
+        ArtefactsStatus::Loading => {
+            style::spawn_line(
+                commands,
+                section,
+                tokens,
+                TextRole::Hint,
+                "reading the job's artefacts…",
+            );
+        }
+        ArtefactsStatus::Failed(message) => {
+            let line =
+                style::spawn_line(commands, section, tokens, TextRole::Body, message.clone());
+            commands
+                .entity(line)
+                .insert(UiKey::new("dest.artefacts.problem"));
+        }
+        ArtefactsStatus::Ready(rows) => {
+            if rows.is_empty() {
+                style::spawn_line(
+                    commands,
+                    section,
+                    tokens,
+                    TextRole::Hint,
+                    "The job produced no artefacts.",
+                );
+            }
+            for (index, row) in rows.iter().enumerate() {
+                let name = row
+                    .get("name")
+                    .and_then(|value| value.as_str())
+                    .unwrap_or("");
+                let content_type = row
+                    .get("content_type")
+                    .and_then(|value| value.as_str())
+                    .unwrap_or("");
+                let bytes = row
+                    .get("bytes")
+                    .and_then(|value| value.as_i64())
+                    .unwrap_or(0);
+                let line = style::spawn_line(
+                    commands,
+                    section,
+                    tokens,
+                    TextRole::Value,
+                    format!("{name} — {content_type} — {}", screens::human_bytes(bytes)),
+                );
+                commands
+                    .entity(line)
+                    .insert(UiKey::new(format!("dest.artefact.{index}")));
+                let download = button::spawn_button(
+                    commands,
+                    section,
+                    tokens,
+                    &ButtonSpec {
+                        key: format!("dest.artefact.{index}.download"),
+                        label: "Download".to_string(),
+                        kind: ButtonKind::Ghost,
+                    },
+                );
+                commands
+                    .entity(download)
+                    .observe(move |_: On<Activate>| state::download_artefact(index));
+            }
+        }
+    }
+    spawn_outcome_line(commands, section, tokens, "dest.artefact.outcome");
 }

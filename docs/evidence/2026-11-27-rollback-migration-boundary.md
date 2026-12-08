@@ -56,6 +56,17 @@ This run followed the script's procedure by hand — suspend, bare-digest pin wi
 removed, reconcile, verify, re-enrol — and the same pin and revert are the record above. The two
 defects are reported here, not fixed in this unit.
 
+## Re-check (read-only)
+
+The live run is re-read, never re-run. The recorded facts above are re-read with:
+
+    git show 8913abee3 -- docs/evidence/2026-11-27-rollback-migration-boundary.md docs/plans/T6/evidence.md
+
+That command touches the cluster not at all; it resolves the record's own commit. The tolerance
+this run exercised is pinned offline by `cargo test -p conveyor-store --test migrate_tolerance`,
+which reads the same `APPLIED_VERSION_RULES` table the migrator does
+(`crates/domain/src/development.rs`).
+
 ## Scope
 
 No application code changed. The only shared-state changes were the temporary pin and its revert

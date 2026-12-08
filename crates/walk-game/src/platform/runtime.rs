@@ -18,7 +18,7 @@ use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 
-use super::{manifest, pkce, problem, route, session, sse};
+use super::{manifest, pkce, problem, route, session, sse, tenant};
 
 /// The PKCE verifier's sessionStorage key (cleared when the callback is consumed).
 const VERIFIER_KEY: &str = "conveyor.walk.pkce.verifier";
@@ -37,6 +37,9 @@ pub enum Status {
     Booting,
     /// No session: the panel offers sign-in.
     SignedOut,
+    /// `/api/me` answered with several memberships and no active tenant: the panel offers the
+    /// choice, and nothing is loaded until one is named (the server never guesses — #1546).
+    TenantRequired,
     /// `/api/me` answered; the manifest and the read model were loaded.
     SignedIn,
     /// The boot sequence failed; `error` says how.
@@ -49,6 +52,7 @@ impl Status {
         match self {
             Status::Booting => "booting",
             Status::SignedOut => "signed-out",
+            Status::TenantRequired => "tenant-required",
             Status::SignedIn => "signed-in",
             Status::Error => "error",
         }
@@ -87,6 +91,9 @@ pub struct Runtime {
     pub principal: Option<(String, String)>,
     /// The active tenant's slug, for display.
     pub tenant_slug: String,
+    /// Every tenant the principal belongs to (`/api/me`), in the server's order. The chooser
+    /// draws these; a choice must name one of their ids.
+    pub memberships: Vec<tenant::Membership>,
     /// The role-filtered manifest.
     pub manifest: Vec<manifest::ManifestEntry>,
     /// The read model (`decisions.list`).
@@ -360,6 +367,41 @@ pub async fn get_json(path: &str) -> Result<Value, problem::Problem> {
     }
 }
 
+/// Downloads one job artefact through the authenticated host fetch and hands the blob to the
+/// browser (the walk holds no raw-byte read of its own). Only the outcome is returned: a 200 is
+/// the browser's saved file, and a refusal is the mapped problem, verbatim (a 503 unconfigured
+/// store included).
+pub async fn download_artefact(path: &str, name: &str) -> Result<(), problem::Problem> {
+    let headers = json_headers(&[("accept", "*/*")]);
+    let mut map = serde_json::Map::new();
+    for (header, value) in &headers {
+        map.insert(header.clone(), Value::String(value.clone()));
+    }
+    let spec = json!({
+        "path": path,
+        "headers": map,
+        "name": name,
+    });
+    let value = call_async("download", &[JsValue::from_str(&spec.to_string())])
+        .await
+        .map_err(bridge_problem)?;
+    let value = envelope(value).map_err(bridge_problem)?;
+    let status = value.get("status").and_then(Value::as_u64).unwrap_or(0) as u16;
+    if (200..300).contains(&status) && value.get("saved").and_then(Value::as_bool) == Some(true) {
+        return Ok(());
+    }
+    let body = value.get("body").and_then(Value::as_str).unwrap_or("");
+    Err(problem::Problem::from_body(status, body))
+}
+
+fn bridge_problem(message: String) -> problem::Problem {
+    problem::Problem {
+        status: 0,
+        detail: message,
+        ..Default::default()
+    }
+}
+
 /// Whether the session's manifest grants an action.
 pub fn granted(name: &str) -> bool {
     with(|rt| rt.manifest.iter().any(|entry| entry.name == name))
@@ -456,7 +498,11 @@ async fn boot_inner() -> Result<(), String> {
     }
 
     refresh_me().await?;
-    if with(|rt| rt.status) == Status::SignedIn {
+    // A tenant is named before anything tenant-scoped is called: a multi-membership sign-in
+    // stops at the choice instead of sending a manifest request the server must refuse
+    // (measured 400 `active_tenant_required`, #1546).
+    let ready = with(|rt| rt.status == Status::SignedIn && rt.tenant.is_some());
+    if ready {
         load_manifest().await?;
         let _ = refresh_decisions().await;
     }
@@ -580,31 +626,24 @@ async fn refresh_me_with(retried: bool) -> Result<(), String> {
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
-    let memberships: Vec<String> = me
-        .get("memberships")
-        .and_then(Value::as_array)
-        .map(|rows| {
-            rows.iter()
-                .filter_map(|row| {
-                    row.get("tenant_id")
-                        .and_then(Value::as_str)
-                        .map(str::to_string)
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let memberships = tenant::memberships_from(&me);
     let picked = active.is_none() && memberships.len() == 1;
-    let tenant = match active {
-        Some(id) => Some(id),
-        None if memberships.len() == 1 => memberships.first().cloned(),
-        None => None,
-    };
-    let tenant = tenant.or_else(|| with(|rt| rt.tenant.clone()));
+    // The server never guesses a tenant: several memberships and no active tenant is the one
+    // answer this client must not act on until the player names one (#1546, measured 400 on
+    // /api/actions for a 2-membership sign-in).
+    let must_choose = tenant::needs_choice(active.as_deref(), &memberships);
+    let tenant = tenant::choose_active(active.as_deref(), &memberships)
+        .or_else(|| with(|rt| rt.tenant.clone()));
     with(|rt| {
-        rt.status = Status::SignedIn;
+        rt.status = if must_choose && tenant.is_none() {
+            Status::TenantRequired
+        } else {
+            Status::SignedIn
+        };
         rt.principal = Some((display.clone(), subject.clone()));
         rt.tenant = tenant;
         rt.tenant_slug = active_slug;
+        rt.memberships = memberships;
         rt.error = None;
     });
     // The single-membership pick needs a second read so the server's answer names the tenant.
@@ -781,6 +820,31 @@ pub fn create_decision() {
     });
 }
 
+/// The player's tenant choice (#1546): names one of their own memberships and then loads what
+/// the boot withheld. An id outside the caller's rows is ignored — the picker only draws real
+/// rows, and a forged id must never become a request header.
+pub fn choose_tenant(tenant_id: &str) {
+    let Some(membership) = with(|rt| tenant::find(&rt.memberships, tenant_id).cloned()) else {
+        return;
+    };
+    with(|rt| {
+        rt.tenant = Some(membership.id.clone());
+        rt.tenant_slug = membership.slug.clone();
+        rt.status = Status::SignedIn;
+        rt.error = None;
+        rt.problem = None;
+    });
+    touch();
+    spawn_local(async move {
+        if let Err(message) = load_manifest().await {
+            with(|rt| rt.error = Some(message));
+        } else {
+            let _ = refresh_decisions().await;
+        }
+        touch();
+    });
+}
+
 /// The `If-Match` write: `decisions.update` on the record the create produced, at the version
 /// the read model holds. A stale version is refused `412` and shown verbatim.
 pub fn edit_decision() {
@@ -906,6 +970,7 @@ fn on_stream_message(value: JsValue) {
             rt.sse_buffer = rest;
             frames
         });
+        let mut touched = false;
         for frame in frames {
             if frame.event == "stream.live" {
                 continue;
@@ -917,8 +982,16 @@ fn on_stream_message(value: JsValue) {
                     rt.sse_last_id = frame.id.clone();
                 }
             });
+            touched = true;
         }
-        touch();
+        // A keepalive comment (the server pings every 15 s) changes nothing the panel draws.
+        // Rebuilding on it despawns and respawns every control, which swallows a click whose
+        // press and release straddle the rebuild — measured in runs 47540069521, 47557160816
+        // and 47562659981, where the panel's edit click never left an invocation under the
+        // software renderer's ~1–2 s frames.
+        if touched {
+            touch();
+        }
     } else if let Some(error) = message.get("error").and_then(Value::as_str) {
         with(|rt| {
             rt.sse_handle = None;

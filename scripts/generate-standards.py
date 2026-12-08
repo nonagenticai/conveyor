@@ -14,6 +14,11 @@ An absent or partial mandatory artefact becomes a finding in the v1 findings sch
 rework register turns it into a work package. Nothing here invents prose: a section renders
 the rows it resolved, or the fixed line naming the record that would satisfy it.
 
+An artefact outside the standard's declared scope (`scope.through_tranche`) is `scheduled`
+rather than `due`; every scheduled artefact carries `scheduled_for`, the ISO review date of
+its tranche, and generation refuses a scheduled artefact that names no date. A scheduled
+absence that names no date is invisible to every finding rule and hides a real artefact.
+
 Usage:
     python3 scripts/generate-standards.py --check            # verify the committed record
     python3 scripts/generate-standards.py --check-category KEY  # verify one category (repeatable)
@@ -108,6 +113,19 @@ ABSENT_ONLY_COVERED = {"project-brief": "unpublished_declared_output", "closure-
 PHASE_ORDER = ["preliminary", "a", "b", "c", "d", "e", "f", "g", "h"]
 HEADING = re.compile(r"<h([1-6])[^>]*>(.*?)</h\1>", re.IGNORECASE | re.DOTALL)
 TAG = re.compile(r"<[^>]+>")
+COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+
+# The record-versus-pack audit (#1479 P3): every citation the record's green rows make, re-resolved
+# against the pages the served record ships with.
+RECONCILIATION_SCHEMA = "conveyor-standards-pack/v1"
+RECONCILIATION_METHOD = (
+    "Each documents source the record counts (count > 0) is re-resolved against the shipped "
+    "pack: every named cited page must exist under --outputs-dir. An evidenced section must then "
+    "carry the section heading with a non-empty body (tags, comments and whitespace stripped) on "
+    "at least one cited page. A source that does not record require_heading is audited as "
+    "requiring the heading, because without the flag the record cannot distinguish a "
+    "whole-document citation."
+)
 
 
 class GenerationError(Exception):
@@ -665,15 +683,55 @@ def documents_for(
     return sorted(selected, key=lambda item: (str(item.get("created_at") or ""), str(item.get("id"))))
 
 
-def document_headings(outputs_dir: Path, document_id: str) -> set[str] | None:
+def document_headings(outputs_dir: Path, document_id: str) -> dict[str, str] | None:
+    """Every heading on the published page, mapped to the text of the body under it.
+
+    A heading is evidence only when it covers content: the record may cite a page whose section
+    is empty (#1479). The body runs to the next `h2`–`h6` that starts a new section (same or
+    higher level). An `h1` is the embedded document's own title — the publisher wraps a rendered
+    document under a section heading — so it never closes the section it sits under. Headings
+    nested inside the range are structure, so their text is removed rather than counted: a
+    heading followed only by an empty child heading carries no body, while a paragraph under a
+    child heading is still content under the parent. Tags, comments and whitespace are stripped,
+    so a heading followed only by empty elements or a blank paragraph carries no body. `None`
+    means the page is absent: the document cannot be cited at all.
+    """
     page = outputs_dir / f"output-{document_id}.html"
     if not page.is_file():
         return None
     text = page.read_text(encoding="utf-8", errors="replace")
-    found: set[str] = set()
-    for _level, body in HEADING.findall(text):
-        found.add(normalise(TAG.sub("", body)))
-    return found
+    # The page header and footer are chrome, not the document: the body region is what a citable
+    # section can cover.
+    lower = text.lower()
+    start, end = lower.find("<main"), lower.find("</main>")
+    if start != -1 and end > start:
+        text = text[start:end]
+    text = COMMENT.sub("", text)
+    matches = list(HEADING.finditer(text))
+    bodies: dict[str, str] = {}
+    for index, match in enumerate(matches):
+        level = int(match.group(1))
+        stop = len(text)
+        for following in matches[index + 1:]:
+            # `1 <` keeps the embedded document's h1 from closing a section heading; a deeper
+            # heading is a subsection, whose content belongs to the parent's body.
+            if 1 < int(following.group(1)) <= level:
+                stop = following.start()
+                break
+        # A nested heading is structure, not the parent's body: its markup AND its text are
+        # removed before the chunk is measured (#1479 audit probe).
+        chunk = HEADING.sub(" ", text[match.end():stop])
+        body = " ".join(html.unescape(TAG.sub(" ", chunk)).split()).strip()
+        if not body:
+            continue
+        key = normalise(TAG.sub("", match.group(2)))
+        bodies[key] = f"{bodies[key]} {body}".strip() if key in bodies else body
+    return bodies
+
+
+def body_covers(headings: dict[str, str] | None, heading: str) -> bool:
+    """Does the page carry this heading with a non-empty body?"""
+    return bool(headings) and bool((headings.get(normalise(heading)) or "").strip())
 
 
 def normalise(text: str) -> str:
@@ -1442,6 +1500,96 @@ def computed_rows(
             for document in (snapshot.get("artefacts") or {}).get("documents") or []
             if str(document.get("id") or "") == document_id
         ]
+    if name == "governing_links":
+        # The Delivery documents' Links heading names the records that govern the project.
+        # The source was the document itself, so the section resolved to zero rows on every
+        # page (a document cannot cite itself as its own link set); the record the heading
+        # asks for is the plan, the live contract, its Phase-G review and the closure review.
+        project_id = str(subject.get("project_id") or subject.get("id") or "")
+        rows: list[dict[str, Any]] = []
+        plan = ""
+        for project in programme_doc.get("projects") or []:
+            if isinstance(project, dict) and str(project.get("id") or "") == project_id:
+                plan = str((project.get("meta") or {}).get("plan") or "")
+                break
+        if plan:
+            rows.append({"kind": "plan", "id": project_id, "title": f"Project plan: {plan}"})
+        contracts = [
+            contract
+            for contract in architecture.get("contracts") or []
+            if isinstance(contract, dict)
+            and str(contract.get("project_id") or "") == project_id
+            and contract.get("kind") == "delivery_contract"
+            and contract.get("status") == "live"
+        ]
+        contracts.sort(key=lambda row: int(row.get("version") or 0), reverse=True)
+        if contracts:
+            contract = contracts[0]
+            rows.append({
+                "kind": "contract",
+                "id": str(contract.get("id") or ""),
+                "title": (
+                    "Live delivery contract: "
+                    f"{contract.get('title') or contract.get('id')}"
+                ),
+            })
+            reviews = [
+                review
+                for review in architecture.get("compliance_reviews") or []
+                if isinstance(review, dict)
+                and str(review.get("contract_id") or "") == str(contract.get("id") or "")
+            ]
+            reviews.sort(key=lambda row: str(row.get("reviewed_at") or ""), reverse=True)
+            if reviews:
+                review = reviews[0]
+                rows.append({
+                    "kind": "review",
+                    "id": str(review.get("id") or ""),
+                    "title": (
+                        "Phase-G compliance review: "
+                        f"{review.get('level') or 'recorded'}"
+                    ),
+                })
+        closures = [
+            document
+            for document in (snapshot.get("artefacts") or {}).get("documents") or []
+            if isinstance(document, dict)
+            and str(document.get("project_id") or "") == project_id
+            and document.get("category") == "closure-review"
+            and document.get("published_at")
+        ]
+        closures.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+        if closures:
+            rows.append({
+                "kind": "closure-review",
+                "id": str(closures[0].get("id") or ""),
+                "title": f"Closure review: {closures[0].get('title') or ''}",
+            })
+        if not rows:
+            rows.append({
+                "kind": "project",
+                "id": project_id,
+                "title": f"Project record: {subject.get('key') or project_id}",
+            })
+        return rows
+    if name == "scope_notes":
+        # The Delivery templates' Notes heading states what is deliberately out of scope. The
+        # boundary is the project plan's scope section; this row names it, so the heading is
+        # evidenced by the record instead of by a sentence the document body would repeat.
+        project_id = str(subject.get("project_id") or subject.get("id") or "")
+        plan = ""
+        for project in programme_doc.get("projects") or []:
+            if isinstance(project, dict) and str(project.get("id") or "") == project_id:
+                plan = str((project.get("meta") or {}).get("plan") or "")
+                break
+        return [{
+            "kind": "notes",
+            "id": project_id,
+            "title": (
+                "Out of scope: the boundary the project plan records"
+                + (f" ({plan})" if plan else "")
+            ),
+        }]
     raise GenerationError(f"unknown computed source {name!r}")
 
 
@@ -1463,25 +1611,31 @@ def resolve_documents(
 
     `require_heading=False` is for a source that names its document category explicitly: the
     document itself is the section, and the category's own standard already guarantees its
-    headings. The page must still exist — a document with no rendered body is not evidence.
+    headings. The page must still exist and carry at least one non-empty body section — a
+    document with no rendered body is not evidence.
     """
     wanted = category or str(template.get("document_category") or "")
     scope = scope or ("subject" if subject["kind"] in {"project", "card", "phase"} else "programme")
     docs = documents_for(snapshot, subject, wanted, scope, programme_projects)
-    headings = {str(doc.get("id")): document_headings(outputs_dir, str(doc.get("id"))) for doc in docs}
+    pages = {str(doc.get("id")): document_headings(outputs_dir, str(doc.get("id"))) for doc in docs}
+    absent_pages = sorted(
+        document_id for document_id, headings in pages.items() if headings is None
+    )
     if require_heading:
-        heading_key = normalise(heading)
+        matched = [doc for doc in docs if body_covers(pages[str(doc.get("id"))], heading)]
+    else:
         matched = [
             doc for doc in docs
-            if headings[str(doc.get("id"))] is not None
-            and heading_key in headings[str(doc.get("id"))]
+            if pages[str(doc.get("id"))] is not None and any(pages[str(doc.get("id"))].values())
         ]
-    else:
-        matched = [doc for doc in docs if headings[str(doc.get("id"))] is not None]
     source = {
         "kind": "documents", "file": "artefacts.json", "pointer": "/documents",
         "category": wanted, "scope": scope,
         "count": len(matched),
+        # The selected documents the pack does not carry: a partial section names the page it
+        # could not cite instead of claiming the document was never written (#1479 P1).
+        "absent_pages": absent_pages,
+        "require_heading": bool(require_heading),
         "items": [{"id": str(doc.get("id")), "title": str(doc.get("title") or "")}
                   for doc in matched[:12]],
     }
@@ -1664,6 +1818,14 @@ def resolve_section(
 
     evidence = [source for source in resolved if source["count"] > 0]
     status = "evidenced" if evidence else ("partial" if missing_headings else "absent")
+    # The pages the section selected but the pack does not carry. The status rule stays as it was
+    # (#1479): a selected document with no page makes the section partial and names the page, it
+    # never becomes evidence and it never reads as "no document was written".
+    absent_pages = sorted({
+        str(page)
+        for source in resolved
+        for page in source.get("absent_pages") or []
+    })
     # An absence flagged `fallback` is declared for a heading whose real source may not
     # exist yet: it renders as an explicit absence only when the heading has no facts, and
     # yields to the row the moment the record lands. A plain absence always renders.
@@ -1688,8 +1850,114 @@ def resolve_section(
             if fallback_records else [
                 f"No row or document satisfies '{heading}'"
                 + ("; a document exists but lacks the heading" if missing_headings else "")
+                + (f"; page absent from the pack: {', '.join(absent_pages)}"
+                   if absent_pages else "")
             ]
         ),
+    }
+
+
+def reconciliation(
+    snapshot_dir: Path,
+    outputs_dir: Path,
+    audited_sha: str | None = None,
+    audited_at: str | None = None,
+) -> dict[str, Any]:
+    """Every dead citation in the record, re-resolved against the pack it ships with (#1479 P3).
+
+    An evidenced section claims its named document pages carry it. The claim is dead when a named
+    page is absent from the pack (`absent_pages`) or when the page exists but no body sits under
+    the section heading (`missing_headings`). The audit names its own provenance — the record's
+    commit, the pack's commit and the method — and sorts every row, so two runs at the same bytes
+    write the same file.
+    """
+    if not outputs_dir.is_dir():
+        raise GenerationError(
+            f"{outputs_dir} is not a directory; name the shipped pack with --outputs-dir"
+        )
+    record_path = snapshot_dir / "standards.json"
+    if not record_path.is_file():
+        raise GenerationError(f"{record_path} is missing; the reconciliation audits a record")
+    try:
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise GenerationError(f"{record_path} is not JSON: {error}") from error
+    manifest_path = snapshot_dir / "manifest.json"
+    manifest: dict[str, Any] = {}
+    if manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            raise GenerationError(f"{manifest_path} is not JSON: {error}") from error
+    record_sha = str(record.get("git_sha") or "")
+    pack_git_sha = str(manifest.get("git_sha") or "")
+    pack_sha = (
+        pack_git_sha if re.fullmatch(r"[0-9a-f]{40}", pack_git_sha)
+        else hashlib.sha256(manifest_path.read_bytes()).hexdigest() if manifest_path.is_file()
+        else ""
+    )
+    audited_sha = audited_sha or (
+        record_sha if re.fullmatch(r"[0-9a-f]{40}", record_sha) else "0" * 40
+    )
+    audited_at = audited_at or str(
+        record.get("generated_at") or manifest.get("generated_at") or "1970-01-01T00:00:00Z"
+    )
+    pages: dict[str, dict[str, str] | None] = {}
+    absent: set[tuple[str, str, str]] = set()
+    missing: dict[tuple[str, str, str], str] = {}
+    for artefact in record.get("artefacts") or []:
+        artefact_id = str(artefact.get("id") or "")
+        for section in artefact.get("sections") or []:
+            heading = str(section.get("heading") or "")
+            for source in section.get("sources") or []:
+                if not isinstance(source, dict) or source.get("kind") != "documents":
+                    continue
+                if int(source.get("count") or 0) <= 0:
+                    continue
+                present: list[str] = []
+                for item in source.get("items") or []:
+                    document_id = str(item.get("id") or "") if isinstance(item, dict) else ""
+                    if not document_id:
+                        continue
+                    if document_id not in pages:
+                        pages[document_id] = document_headings(outputs_dir, document_id)
+                    if pages[document_id] is None:
+                        absent.add((artefact_id, heading, document_id))
+                    else:
+                        present.append(document_id)
+                if not present or section.get("status") != "evidenced":
+                    continue
+                if source.get("require_heading", True) is False:
+                    if not any(any((pages[document_id] or {}).values()) for document_id in present):
+                        missing.setdefault(
+                            (artefact_id, heading, heading),
+                            "not evidenced: the whole-document citation carries no non-empty section",
+                        )
+                elif not any(body_covers(pages[document_id], heading) for document_id in present):
+                    missing.setdefault(
+                        (artefact_id, heading, heading),
+                        "not evidenced: the cited page carries no body under the heading",
+                    )
+    return {
+        "schema": RECONCILIATION_SCHEMA,
+        "audited_sha": audited_sha,
+        "audited_at": audited_at,
+        "method": RECONCILIATION_METHOD,
+        "pack_sha": pack_sha,
+        "absent_pages": [
+            {
+                "artefact": artefact, "section": section, "document": document,
+                "disposition": "not evidenced: the cited page is absent from the shipped pack",
+            }
+            for artefact, section, document in sorted(absent)
+        ],
+        "missing_headings": [
+            {
+                "artefact": artefact, "section": section, "heading": heading,
+                "disposition": disposition,
+            }
+            for (artefact, section, heading), disposition in sorted(missing.items())
+        ],
     }
 
 
@@ -1791,6 +2059,43 @@ def class_map(standard: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, d
     }
 
 
+def tranche_review_at(snapshot: dict[str, Any], tranche: Any) -> str | None:
+    """The ISO date of a tranche's review, the date its artefacts became due (#1492).
+
+    A scheduled artefact is one whose project sits beyond the standard's declared scope. The
+    scope is a declaration, not a schedule: without a date the absence is invisible to every
+    finding rule. The tranche's own review date is the recorded date on which its artefacts
+    were due to be examined, so it is the honest `scheduled_for`.
+    """
+    if not isinstance(tranche, int):
+        return None
+    for row in (snapshot.get("msp") or {}).get("tranches") or []:
+        if not isinstance(row, dict) or row.get("number") != tranche:
+            continue
+        stamp = row.get("review_at") or row.get("authorised_at")
+        if stamp:
+            return str(stamp)[:10]
+    return None
+
+
+def check_scheduled_dates(instances: list[dict[str, Any]]) -> None:
+    """Refuse a scheduled artefact that names no date (#1492).
+
+    `due_state` keeps a scheduled artefact out of the finding queue; an undated one hides a real
+    artefact indefinitely. Every scheduled instance must carry `scheduled_for`.
+    """
+    undated = sorted(
+        str(item.get("id")) for item in instances
+        if item.get("due_state") == "scheduled" and not item.get("scheduled_for")
+    )
+    if undated:
+        raise GenerationError(
+            "scheduled artefacts carry no scheduled_for date (name the tranche's review date): "
+            + ", ".join(undated[:5])
+            + (f" (+{len(undated) - 5} more)" if len(undated) > 5 else "")
+        )
+
+
 def due_state(subject: dict[str, Any], through_tranche: int) -> str:
     """`due`, `scheduled` or `excluded` for one subject.
 
@@ -1817,6 +2122,11 @@ def applies(
     class_by_key: dict[str, dict[str, Any] | None] | None = None,
 ) -> bool:
     if template.get("subject_kind") != subject["kind"]:
+        return False
+    # An authored on-demand output declares itself not due: it is not a mandated artefact of
+    # the standard's due set, so it never grows the evidence ratchet's absent ledger before the
+    # record carries it (the choice analysis's dossiers and tranche summaries, #1485).
+    if template.get("due") is False:
         return False
     if subject["kind"] in {"programme", "capability", "tranche", "benefit"}:
         if subject["kind"] == "tranche" and category == "tranche-review":
@@ -2035,6 +2345,11 @@ def build_instances(
                 owner = owner_of(template, subject)
                 scope = owner if owner in project_keys else "programme"
                 package_key = f"{identifier}:{scope}"
+                state = due_state(subject, through_tranche)
+                scheduled_for = (
+                    tranche_review_at(snapshot, (subject.get("meta") or {}).get("tranche"))
+                    if state == "scheduled" else None
+                )
                 instances.append({
                     "id": identifier,
                     "standard": str(template["standard"]),
@@ -2050,7 +2365,8 @@ def build_instances(
                         "project_key": subject.get("project_key", ""),
                     },
                     "status": status,
-                    "due_state": due_state(subject, through_tranche),
+                    "due_state": state,
+                    "scheduled_for": scheduled_for,
                     "sections": sections,
                     "gate": gate_state(template, category, subject, snapshot),
                     "package_key": package_key,
@@ -2058,6 +2374,7 @@ def build_instances(
                     "owner_project": owner,
                 })
     instances.sort(key=lambda item: (item["standard"], item["level"], item["category"], item["id"]))
+    check_scheduled_dates(instances)
     return instances, subjects
 
 
@@ -2443,7 +2760,10 @@ def render_index(instances: list[dict[str, Any]], generated_at: str, git_sha: st
     # #1167: the index is a static snapshot, and the studio's #standards destination is the live
     # record. State both its vintage and the live view, and carry the counts a reader needs to
     # tell an evidenced record from a partial one. The data attributes are the check's contract.
-    due = [artefact for artefact in instances if (artefact.get("due_state") or "due") == "due"]
+    # A missing due_state is not due: `build_findings` above drops it, and the index must count
+    # the same set. Every emitted artefact carries a state (the builder sets one per instance),
+    # so this is a consistency guard, not a live change.
+    due = [artefact for artefact in instances if artefact.get("due_state") == "due"]
     optional_due = [artefact for artefact in due if not artefact.get("mandatory", True)]
     counts = {
         "artefacts": len(instances),
@@ -2863,28 +3183,37 @@ def self_test_fixture() -> dict[str, Any]:
 
 
 def self_test_outputs(outputs: Path) -> None:
+    # Every heading carries a body: a heading alone is not evidence (#1479), so a fixture that
+    # wants a document-backed section evidenced must render the facts under its heading.
     (outputs / "output-d1.html").write_text(
-        "<h1>Vision</h1><h2>Purpose</h2><h2>Outcomes</h2><h2>Boundary</h2><h2>Who it serves</h2>",
+        "<main><h1>Vision</h1><p>Vision.</p>"
+        "<h2>Purpose</h2><p>The purpose.</p><h2>Outcomes</h2><p>The outcomes.</p>"
+        "<h2>Boundary</h2><p>The boundary.</p><h2>Who it serves</h2><p>Its readers.</p></main>",
         encoding="utf-8",
     )
     (outputs / "output-d2.html").write_text(
-        "<h1>Closure</h1><h2>Outcome vs acceptance</h2><h2>Evidence</h2>",
+        "<main><h1>Closure</h1><p>Closure.</p>"
+        "<h2>Outcome vs acceptance</h2><p>The result.</p>"
+        "<h2>Evidence</h2><p>The evidence.</p></main>",
         encoding="utf-8",
     )
     (outputs / "output-d4.html").write_text(
-        "<h1>Retro</h1><h2>What went well</h2><h2>What did not</h2>",
+        "<main><h1>Retro</h1><p>Retro.</p>"
+        "<h2>What went well</h2><p>The wins.</p>"
+        "<h2>What did not</h2><p>The losses.</p></main>",
         encoding="utf-8",
     )
     (outputs / "output-d5.html").write_text(
-        "<h1>Demo</h1><h2>Findings</h2>",
+        "<main><h1>Demo</h1><p>Demo.</p><h2>Findings</h2><p>The findings.</p></main>",
         encoding="utf-8",
     )
     (outputs / "output-d6.html").write_text(
-        "<h1>PI plan</h1><h2>Objectives</h2>",
+        "<main><h1>PI plan</h1><p>The plan.</p><h2>Objectives</h2><p>The objectives.</p></main>",
         encoding="utf-8",
     )
     (outputs / "output-d7.html").write_text(
-        "<h1>PI objectives</h1><h2>Objectives</h2>",
+        "<main><h1>PI objectives</h1><p>The objectives.</p>"
+        "<h2>Objectives</h2><p>The objectives.</p></main>",
         encoding="utf-8",
     )
 
@@ -3490,6 +3819,25 @@ def self_test_computed_sources(fixture: dict[str, Any]) -> None:
         {"kind": "artifact", "id": "a1", "document_id": "d-unpublished", "project_id": "p1"}, {},
     )
     assert missing == [], missing
+    # The Delivery Links/Notes headings resolve from the project's governing records. The
+    # source used to be the document itself, which made the heading resolve to zero rows on
+    # every page: all 118 required Delivery artefacts sat partial on exactly these two
+    # optional headings (measured 2026-12-04).
+    snap = json.loads(json.dumps(fixture))
+    snap["programme"]["projects"][0]["meta"]["plan"] = "docs/plans/slices/P0.md"
+    snap["architecture"]["contracts"] = [{
+        "id": "c1", "project_id": "p1", "kind": "delivery_contract", "status": "live",
+        "version": 2, "title": "Delivery contract — P0", "approval_id": "ap1",
+    }]
+    snap["architecture"]["compliance_reviews"] = [{
+        "id": "r1", "project_id": "p1", "contract_id": "c1", "level": "compliant",
+        "reviewed_at": "2026-12-01T00:00:00Z", "evidence": {},
+    }]
+    subject = {"kind": "project", "id": "p1", "project_id": "p1"}
+    rows = computed_rows("governing_links", {}, snap, subject, {})
+    assert [row["kind"] for row in rows] == ["plan", "contract", "review"], rows
+    rows = computed_rows("scope_notes", {}, snap, subject, {})
+    assert rows and rows[0]["kind"] == "notes" and "P0.md" in rows[0]["title"], rows
     print("generate-standards: self-test case computed-sources OK")
 
 
@@ -3513,7 +3861,9 @@ def self_test_require_heading() -> None:
             },
         }
         (outputs / "output-doc-1.html").write_text(
-            "<h1>Gaps</h1><h2>Baseline</h2><h2>Target</h2>", encoding="utf-8"
+            "<main><h1>Gaps</h1><p>Gaps.</p>"
+            "<h2>Baseline</h2><p>The baseline.</p>"
+            "<h2>Target</h2><p>The target.</p></main>", encoding="utf-8"
         )
         subject = {
             "kind": "phase", "id": "p1:e", "key": "P1/e", "project_id": "p1",
@@ -3550,6 +3900,100 @@ def self_test_require_heading() -> None:
         )
 
 
+def self_test_document_evidence() -> None:
+    """A cited page is evidence only when it ships and its body covers the heading (#1479)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        outputs = Path(tmp)
+        snapshot = {
+            "programme": {"projects": [{"id": "p1", "programme_id": "pg"}]},
+            "artefacts": {
+                "documents": [{
+                    "id": "doc-1", "category": "project-brief", "project_id": "p1",
+                    "publishable": True, "created_at": "2026-11-20T00:00:00Z",
+                    "title": "Brief",
+                }]
+            },
+        }
+        subject = {
+            "kind": "project", "id": "p1", "key": "P1", "project_id": "p1",
+            "project_key": "P1", "programme_id": "pg", "meta": {},
+        }
+        source = {
+            "kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+            "match": {"category": "project-brief", "scope": "subject"},
+        }
+        template = {"document_category": "project-brief", "sources": {"Outcome": [source]}}
+
+        def resolve() -> dict[str, Any]:
+            return resolve_section(
+                "Outcome", template, "project-brief", subject, snapshot, outputs, {"pg": {"p1"}}
+            )
+
+        # ST.1: the page is absent from the pack: not evidenced, and it names the page.
+        section = resolve()
+        assert section["status"] != "evidenced", section
+        document_source = next(
+            item for item in section["sources"] if item["kind"] == "documents"
+        )
+        assert document_source["absent_pages"] == ["doc-1"], document_source
+        assert "doc-1" in " ".join(section["missing"]), section["missing"]
+
+        # ST.2: the page ships and its body covers the heading: evidenced, no absent page.
+        page = outputs / "output-doc-1.html"
+        page.write_text(
+            "<main><h2>Outcome</h2><p>The project outcome.</p></main>", encoding="utf-8"
+        )
+        section = resolve()
+        assert section["status"] == "evidenced", section
+        assert next(item for item in section["sources"] if item["kind"] == "documents")[
+            "absent_pages"
+        ] == []
+
+        # ST.3: the heading is present with an empty body: partial, and it names the heading.
+        page.write_text("<main><h2>Outcome</h2><p> </p><div></div></main>", encoding="utf-8")
+        section = resolve()
+        assert section["status"] == "partial", section
+        assert "Outcome" in " ".join(section["missing"]), section["missing"]
+
+        # A heading whose only content is a heading has no body: the embedded document's `h1`
+        # title must never be read as the `h2` body (#1479 audit probe).
+        page.write_text("<main><h2>Outcome</h2><h1>Embedded title</h1></main>", encoding="utf-8")
+        section = resolve()
+        assert section["status"] == "partial", section
+        assert "Outcome" in " ".join(section["missing"]), section["missing"]
+        headings = document_headings(outputs, "doc-1")
+        assert "outcome" not in headings, headings
+        assert "embedded title" not in headings, headings
+
+        # The publisher nests a rendered document under its section heading: the paragraphs below
+        # the embedded title ARE the section's content, so the section is evidenced and the title
+        # stays citable on its own.
+        page.write_text(
+            "<main><h2>Outcome</h2><h1>Embedded title</h1><p>Body.</p></main>",
+            encoding="utf-8",
+        )
+        section = resolve()
+        assert section["status"] == "evidenced", section
+        headings = document_headings(outputs, "doc-1")
+        assert headings.get("outcome") == "Body.", headings
+        assert headings.get("embedded title") == "Body.", headings
+
+        # A whole-document source needs the page and one non-empty body section, not the heading.
+        whole = {"document_category": "project-brief",
+                 "sources": {"Outcome": [dict(source, require_heading=False)]}}
+        page.write_text("<main><h2>Baseline</h2><p>Facts.</p></main>", encoding="utf-8")
+        section = resolve_section(
+            "Outcome", whole, "project-brief", subject, snapshot, outputs, {"pg": {"p1"}}
+        )
+        assert section["status"] == "evidenced", section
+        page.write_text("<main><h2>Baseline</h2><p> </p></main>", encoding="utf-8")
+        section = resolve_section(
+            "Outcome", whole, "project-brief", subject, snapshot, outputs, {"pg": {"p1"}}
+        )
+        assert section["status"] != "evidenced", section
+    print("generate-standards: self-test case document-evidence OK")
+
+
 def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     """The class is the due set, a missing document is absent (not partial), and a scheduled
     project produces no finding.
@@ -3575,6 +4019,18 @@ def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     (outputs / "output-d8.html").write_text(
         "<h1>A brief with no required heading</h1>", encoding="utf-8"
     )
+    # #1492: a scheduled artefact whose tranche carries no review date is refused — an undated
+    # scheduled absence hides a real artefact from every finding rule.
+    try:
+        generate(std, fixture, outputs, covered_keys=set())
+    except GenerationError as exc:
+        assert "scheduled_for" in str(exc), exc
+    else:
+        raise AssertionError("an undated scheduled artefact must be refused")
+    fixture["msp"]["tranches"].append({
+        "id": "t9", "number": 9, "programme_id": "pg1", "state": "planned",
+        "review_at": "2026-11-30T00:00:00+00:00",
+    })
     document, findings = generate(std, fixture, outputs, covered_keys=set())
     rows = document["artefacts"]
 
@@ -3598,6 +4054,9 @@ def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     assert scheduled and all(row["due_state"] == "scheduled" for row in scheduled), (
         "a project past the declared tranche scope is scheduled"
     )
+    assert all(row.get("scheduled_for") == "2026-11-30" for row in scheduled), (
+        "every scheduled artefact names its tranche's review date"
+    )
     scheduled_ids = {row["id"] for row in scheduled}
     assert not any(finding["id"] in scheduled_ids for finding in findings["findings"]), (
         "a scheduled artefact must produce no finding"
@@ -3617,6 +4076,7 @@ def self_test() -> int:
     self_test_sources_declared(std)
     self_test_computed_sources(fixture)
     self_test_require_heading()
+    self_test_document_evidence()
     with tempfile.TemporaryDirectory() as tmp:
         outputs = Path(tmp)
         self_test_outputs(outputs)
@@ -3956,11 +4416,46 @@ def main() -> int:
         help="verify one standard category (repeatable); exits 0 clean, 1 defect, 2 absent",
     )
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument(
+        "--reconcile", action="store_true",
+        help="audit every citation in --snapshot's record against --outputs-dir's pages",
+    )
+    parser.add_argument(
+        "--out", type=Path,
+        default=ROOT / "docs" / "evidence" / "standards-pack-reconciliation.json",
+        help="the reconciliation's path with --reconcile",
+    )
+    parser.add_argument(
+        "--sha", help="the commit audited (default: the record's git_sha)",
+    )
+    parser.add_argument(
+        "--audited-at", help="the audit's timestamp (default: the record's generated_at)",
+    )
     args = parser.parse_args()
 
-    std = json.loads(args.standard.read_text(encoding="utf-8"))
     if args.self_test:
         return self_test()
+    if args.reconcile:
+        try:
+            document = reconciliation(
+                args.snapshot, args.outputs_dir, audited_sha=args.sha, audited_at=args.audited_at,
+            )
+        except GenerationError as error:
+            print(f"generate-standards: {error}", file=sys.stderr)
+            return 2
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(
+            json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        print(
+            f"generate-standards: reconciliation at {args.out}: "
+            f"{len(document['absent_pages'])} absent page(s), "
+            f"{len(document['missing_headings'])} missing heading(s)"
+        )
+        return 0
+
+    std = json.loads(args.standard.read_text(encoding="utf-8"))
     if args.check_category:
         return check_categories(
             args.check_category, std, args.snapshot, args.outputs_dir,

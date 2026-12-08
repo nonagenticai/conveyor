@@ -14,9 +14,8 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 66,
-    "extend": 9,
-    "new": 1
+    "exists": 69,
+    "extend": 9
   },
   "rows": [
     {
@@ -670,9 +669,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "development",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: dev.* missing (dev.implement, dev.merge, dev.open, dev.release, dev.rollback, dev.verify)"
+        "actions: dev.* found (dev.open, dev.implement, dev.verify…)"
       ]
     },
     {
@@ -684,7 +683,7 @@
       "evidence": [
         "actions: ops.k8s_* absent",
         "actions: ops.git_* absent",
-        "actions: ops.host_* found (ops.host_logs, ops.host_restart_unit, ops.host_status)",
+        "actions: ops.host_* found (ops.host_logs, ops.host_metrics, ops.host_restart_unit…)",
         "actions: ops.* found (ops.incident, ops.triage, ops.mitigate…)"
       ]
     },
@@ -844,6 +843,18 @@
       "note": "V1 /architecture is the system map; the ADM capability at /design/adm and its actions are T9."
     },
     {
+      "id": "destination:Documents",
+      "spec_ref": "§10.5",
+      "kind": "destination",
+      "concept": "Documents",
+      "verdict": "exists",
+      "evidence": [
+        "apps/web/src/app.rs: route '/documents' found",
+        "apps/web/e2e/documents.spec.ts: present",
+        "apps/web/e2e/documents.spec.ts: route '/documents' referenced by a test"
+      ]
+    },
+    {
       "id": "destination:Plan",
       "spec_ref": "§10.5",
       "kind": "destination",
@@ -900,6 +911,18 @@
         "docs/design/v2.js: page 'toolkits' — design reference, not implementation"
       ],
       "note": "V1 /tools is a legacy coding-action catalogue; the tool/toolkit/binding/call rows are T13–T15."
+    },
+    {
+      "id": "destination:Content studio",
+      "spec_ref": "§10.5",
+      "kind": "destination",
+      "concept": "Content studio",
+      "verdict": "exists",
+      "evidence": [
+        "apps/web/src/app.rs: route '/studio' found",
+        "apps/web/e2e/studio.spec.ts: present",
+        "apps/web/e2e/studio.spec.ts: route '/studio' referenced by a test"
+      ]
     }
   ]
 }

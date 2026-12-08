@@ -1,0 +1,14 @@
+{
+  "subject": "T17",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T17",
+  "body": {
+    "Intended use": "T17 generalises the intake pipeline to every tenant asset: chat and documents produce drafts of the organisation, jobs, capabilities, procedures, knowledge packs, project templates, policies and tool requests, through a review queue and a publication gate. Asset creation is dependency-ordered: industry → department → job/capability → procedure → knowledge pack → policies/templates → tools.",
+    "Ownership": "T17 is the owning V2 delivery project; every output is a draft behind a review gate, the authoring job family is ordinary jobs on the two executors, and a chat message or document can never grant a tool, widen an effect ceiling, approve its own artefact or change an approval policy.",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T17 gate: a tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant. The instruments are drafts accepted vs rejected, revisions per artefact and time from intake to first published job; an asset no procedure uses is retired (P10)."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

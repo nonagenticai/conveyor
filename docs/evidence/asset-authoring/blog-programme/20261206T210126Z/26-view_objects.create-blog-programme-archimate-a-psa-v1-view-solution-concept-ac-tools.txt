@@ -1,0 +1,3 @@
+# ac-tools on BLOG-PROGRAMME — Solution concept
+
+Action `view_objects.create`.

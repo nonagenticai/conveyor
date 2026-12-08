@@ -5,7 +5,7 @@
   "order": 7,
   "sources": [
     "docs/plans/slices/S15-capability-knowledge-memory.md",
-    "docs/plans/asset-authoring.md",
+    "the live register",
     "docs/SPEC_V2.md § 3 D20, § 6, § 8 S15"
   ],
   "models": [
