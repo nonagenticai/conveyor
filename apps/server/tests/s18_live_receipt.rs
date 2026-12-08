@@ -169,3 +169,30 @@ fn the_recorded_verdict_is_decisive_and_consistent() {
         other => unreachable!("the verdict {other:?} was checked above"),
     }
 }
+
+/// The record beside the receipt states the full-pairing sensitivity, so the headline's direction
+/// is not hidden: seven baseline-resolved cases are candidate `no_attempt` under CONTRACT §19's
+/// both-graded pairing.
+///
+/// @verify=RECEIPT-PIN.2
+#[test]
+fn the_record_names_the_full_pairing_sensitivity() {
+    const RECORD: &str =
+        include_str!("../../../docs/evidence/2026-12-08-s18-verified50-verdict.md");
+    assert!(
+        RECORD.contains("sensitivity view"),
+        "the record carries no sensitivity paragraph"
+    );
+    assert!(
+        RECORD.contains("12 candidate") && RECORD.contains("7 baseline"),
+        "the full-pairing counts are not stated"
+    );
+    assert!(
+        RECORD.contains("0.36"),
+        "the full-pairing p-value is not stated"
+    );
+    assert!(
+        RECORD.contains("a_only"),
+        "the contract's both-graded comparison is not stated beside it"
+    );
+}
