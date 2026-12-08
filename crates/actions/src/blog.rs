@@ -620,7 +620,7 @@ pub struct ReviewCertifyOut {
     version = 1,
     kind = "internal",
     scopes = ["documents:read", "approvals:write"],
-    idempotent = false,
+    idempotent = true,
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
@@ -658,10 +658,14 @@ async fn blog_review_certify(
             input.verdict.reason.clone()
         };
         let run_id = input.writer_run.trim().parse::<Uuid>().ok();
-        let _ = review_reject(
+        let decided_by = resolve_review_decider_tx(tx, ctx.tenant, run_id, ctx.actor_id).await?;
+        let _ = record_rejection_tx(
             tx,
-            ctx,
-            ReviewRejectIn {
+            ctx.tenant,
+            ctx.action,
+            decided_by,
+            review_decision_kind(&ctx.actor_kind),
+            &ReviewRejectIn {
                 gate: "blog.review".to_owned(),
                 run_id,
                 card_id: None,
@@ -1066,6 +1070,28 @@ async fn review_reject(
     ctx: HandlerCtx,
     input: ReviewRejectIn,
 ) -> Result<ReviewRejectOut, ActionError> {
+    record_rejection_tx(
+        tx,
+        ctx.tenant,
+        ctx.action,
+        ctx.actor_id,
+        review_decision_kind(&ctx.actor_kind),
+        &input,
+    )
+    .await
+}
+
+/// The one review-rejection writer: validate, then record the classified approval and the gate
+/// refusal. Shared by the `review.reject` action and `blog.review_certify`, so a review loop's
+/// `FAIL` is the same ledger row a human gate writes — never a second class counter.
+async fn record_rejection_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    action: &'static str,
+    decided_by: Uuid,
+    decided_by_kind: &str,
+    input: &ReviewRejectIn,
+) -> Result<ReviewRejectOut, ActionError> {
     if input.gate.trim().is_empty() {
         return Err(ActionError::invalid_input(vec![FieldError {
             field: "gate".to_owned(),
@@ -1095,7 +1121,7 @@ async fn review_reject(
     });
     let approval = conveyor_store::approval::record_review_outcome_tx(
         &mut *tx,
-        ctx.tenant,
+        tenant,
         &conveyor_store::approval::NewReviewOutcome {
             run_id: input.run_id,
             card_id: input.card_id,
@@ -1103,34 +1129,67 @@ async fn review_reject(
             gate: input.gate.as_str(),
             status: "rejected",
             meta,
-            decided_by: ctx.actor_id,
-            decided_by_kind: review_decision_kind(&ctx.actor_kind),
+            decided_by,
+            decided_by_kind,
             note: input.reason.as_str(),
         },
     )
     .await
     .map_err(|error| {
-        tracing::error!(%error, action = ctx.action, "review.reject: record the refusal");
+        tracing::error!(%error, action, "review.reject: record the refusal");
         ActionError::internal()
     })?;
     conveyor_store::metrics::record_gate_refusal_tx(
         &mut *tx,
-        ctx.tenant,
+        tenant,
         &input.gate,
         "review.reject",
         &input.reason,
     )
     .await
     .map_err(|error| {
-        tracing::error!(%error, action = ctx.action, "review.reject: record the gate refusal");
+        tracing::error!(%error, action, "review.reject: record the gate refusal");
         ActionError::internal()
     })?;
     Ok(ReviewRejectOut {
         approval_id: approval.id.to_string(),
-        gate: input.gate,
-        checklist_row: input.checklist_row,
+        gate: input.gate.clone(),
+        checklist_row: input.checklist_row.clone(),
         status: "rejected".to_owned(),
     })
+}
+
+/// The `app_user` a recorded rejection is attributed to.
+///
+/// The workflow engine invokes action nodes as a nil service actor, which is not an `app_user`;
+/// a decision needs a real one. The article project's owner (the person who commissioned the
+/// run) is the authority that stands behind the review, so it is preferred. A human/agent caller
+/// whose own id is already valid is used directly when the run names no owner.
+async fn resolve_review_decider_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    run_id: Option<Uuid>,
+    actor: Uuid,
+) -> Result<Uuid, ActionError> {
+    let owner = match run_id {
+        Some(run_id) => sqlx::query_scalar::<_, Option<Uuid>>(
+            "SELECT p.owner_user_id
+               FROM run r
+               JOIN project p ON p.tenant_id = r.tenant_id AND p.id = r.project_id
+              WHERE r.tenant_id = $1 AND r.id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "blog.review_certify: resolve the review decider");
+            ActionError::internal()
+        })?
+        .flatten(),
+        None => None,
+    };
+    Ok(owner.filter(|id| *id != Uuid::nil()).unwrap_or(actor))
 }
 
 /// `review.waive` — an exception granted on a gate, counted as an approval, never an edit.
