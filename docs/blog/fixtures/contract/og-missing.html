@@ -1,0 +1,124 @@
+<!--build
+title: A WIP limit raises completed throughput
+desc: <meta name="description" content="A development note on how a WIP limit raised completed throughput over eight weeks of ledger data, naming the method and the population.">
+claim: A WIP limit raises completed throughput because finishing fewer things at once shortens the feedback loop.
+series: development
+audience: leader
+roles: job-programme-manager:primary, gov-sro:secondary
+topics: throughput, gates-and-approvals
+rqs: RQ-2:complicates
+evidence: demonstrated
+sources: msp-5
+published: 2026-12-01
+updated: 2026-12-02
+og-slug: blog-og-missing
+share-text: A WIP limit raises completed throughput by finishing fewer things at once. Eight weeks of the programme ledger show the method, the population and what still fails. #kanban #throughput
+robots: <meta name="robots" content="index,follow">
+theme: #1C1E19
+fonts: default
+stylesheets: /site.css,/editorial.css
+nav: blog
+footer: blog
+brand-title: nonagentic.ai
+brand-sub: AI-native tools &amp; platforms
+scripts: blog-filter.js
+mode: standard
+-->
+<main id="main">
+  <div class="hero">
+    <div class="wrap hero-inner">
+      <span class="eyebrow"><span class="dot"></span>Development · for leaders</span>
+      <h1>A WIP limit raises completed throughput</h1>
+      <p class="lede measure">A WIP limit raises completed throughput because finishing fewer things at once shortens the feedback loop.</p>
+    </div>
+  </div>
+  <section class="block" id="claim">
+    <div class="wrap">
+      <div class="measure">
+        <h2>Does the claim hold?</h2>
+        <p>A WIP limit raises completed throughput because finishing fewer things at once shortens the feedback loop.</p>
+<p>The ledger records each unit from the first pull request to the gate that accepted it, so the number is completions rather than starts.</p>
+<p>A cap on work in progress is not a target for the queue; it is a rule the process enforces before it releases the next unit.</p>
+      </div>
+    </div>
+  </section>
+  <section class="block" id="classical">
+    <div class="wrap">
+      <div class="measure">
+        <h2>What the classical account says</h2>
+        <p>When the cap is lower than the demand, the oldest item is finished before the newest one is admitted, and the feedback loop shortens.</p>
+<p>The source states the rule and its boundary: <span class="cite">(msp-5, ch. 4, pp. 61–74)</span>.</p>
+<p>We measured the same population for eight consecutive weeks and kept the method fixed so that the comparison would mean something.</p>
+      </div>
+    </div>
+  </section>
+  <section class="block" id="transfer">
+    <div class="wrap">
+      <div class="measure">
+        <h2>What transfers, and what does not</h2>
+        <p>The counter-argument is real: fewer starts can look like less work even when more work is actually finished and accepted.</p>
+<p>The failure mode we did not solve is that a cap rewards small units and quietly punishes a genuinely large one that cannot be split.</p>
+      </div>
+    </div>
+  </section>
+  <section class="block" id="mechanism">
+    <div class="wrap">
+      <div class="measure">
+        <h2>What conveyor actually does</h2>
+        <p>A reviewer who only reads the starts will misread the ledger, so the byline has to say which number the piece is reporting.</p>
+<p>We kept the model call out of the routing decision because a route that the model chooses is a route the audit cannot reproduce.</p>
+      </div>
+    </div>
+  </section>
+  <section class="block" id="evidence">
+    <div class="wrap">
+      <div class="measure">
+        <h2>The evidence</h2>
+        <p>The gate is where a defect that should have been caught is caught, and the cost of catching it later is what the experiment tracks.</p>
+      </div>
+    </div>
+  </section>
+  <section class="block" id="frontier">
+    <div class="wrap">
+      <div class="measure">
+        <h2>What is still unproven</h2>
+        <p>Nothing here is a promise about a system that does not exist; it is a report of what the ledger showed and what it did not show.</p>
+      </div>
+    </div>
+  </section>
+  <section class="block" id="action">
+    <div class="wrap">
+      <div class="measure">
+        <h2>What you can do next</h2>
+        <p>The ledger records each unit from the first pull request to the gate that accepted it, so the number is completions rather than starts.</p>
+<p>When the cap is lower than the demand, the oldest item is finished before the newest one is admitted, and the feedback loop shortens.</p>
+      </div>
+    </div>
+  </section>
+  <section class="block tight" id="questions">
+    <div class="wrap">
+      <div class="measure">
+        <h2>Questions this answers</h2>
+        <dl>
+          <dt>Does a cap on work in progress raise completions?</dt>
+          <dd>The ledger shows more completed units per week under the cap on this population, not fewer.</dd>
+          <dt>What does the piece fail to measure?</dt>
+          <dd>It does not separate the cap from the gate, so the two effects are confounded in this run.</dd>
+          <dt>Which research question does it touch?</dt>
+          <dd>It bears on the question about throughput rising with WIP limits and gates, without settling it.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+<p>The ledger records each unit from the first pull request to the gate that accepted it, so the number is completions rather than starts.</p>
+<p>A cap on work in progress is not a target for the queue; it is a rule the process enforces before it releases the next unit.</p>
+<p>When the cap is lower than the demand, the oldest item is finished before the newest one is admitted, and the feedback loop shortens.</p>
+<p>We measured the same population for eight consecutive weeks and kept the method fixed so that the comparison would mean something.</p>
+<p>The counter-argument is real: fewer starts can look like less work even when more work is actually finished and accepted.</p>
+<p>The failure mode we did not solve is that a cap rewards small units and quietly punishes a genuinely large one that cannot be split.</p>
+<p>A reviewer who only reads the starts will misread the ledger, so the byline has to say which number the piece is reporting.</p>
+<p>We kept the model call out of the routing decision because a route that the model chooses is a route the audit cannot reproduce.</p>
+<p>The gate is where a defect that should have been caught is caught, and the cost of catching it later is what the experiment tracks.</p>
+<p>Nothing here is a promise about a system that does not exist; it is a report of what the ledger showed and what it did not show.</p>
+<p>The ledger records each unit from the first pull request to the gate that accepted it, so the number is completions rather than starts.</p>
+</main>

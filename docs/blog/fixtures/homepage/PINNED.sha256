@@ -1,0 +1,8 @@
+# Homepage contract fixtures pinned to nonagentic_homepage commit e181075b3bc3b1cce6c9fdb9193610d8a51f4afd
+# Files: docs/blog/taxonomy.json->taxonomy-pinned.json, docs/blog/role-map.md, docs/blog/research-questions.md, docs/blog/sources.toml, scripts/build.py
+# Format: <sha256>  <fixture file name>.  Verified by crates/blog/tests/vocabulary.rs.
+295406a98100a89b1a611608211f2930d8c29a5a3c75af24e568e89e778180cf  taxonomy-pinned.json
+93c3b2bcb821c9f8495acd921e9d3606e1ca3fc5ebeb6b84cc785b86600fae82  role-map.md
+c11859ed3acbfcfe8478c98943fa9869c51ba9da723b91c0f10ebcd651cffea8  research-questions.md
+a9718cfc5a42bf0556ad0ccec379eb3a7dd08625703dd20109d19083e602f6d2  sources.toml
+5e473876a6067067baef4ea988321b16ac2eac52c82e6e4056815ca1da50ec44  build.py

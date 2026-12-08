@@ -1,0 +1,24 @@
+# B04 clean: the whole citation contract satisfied.
+[meta]
+slug = "b04-clean"
+title = "A clean dossier"
+series = "origins"
+rqs = ["RQ-1:supports"]
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "Goldratt defines throughput as the rate at which the system generates money through sales."
+chapters = "ch. 8"
+pages = "pp. 66–67"
+quote = "Through sales—not production"
+page = 66
+
+[[artefact]]
+claim = "Every conveyor metric figure is a read-time aggregate over the ledgers."
+ref = "nonagenticai/conveyor crates/store/src/metrics.rs"
+date = "2026-11-28"
+
+[[open_question]]
+text = "The edition of the 30th-anniversary printing is not yet confirmed."

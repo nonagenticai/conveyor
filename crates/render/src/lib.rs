@@ -244,6 +244,24 @@ pub fn svg_to_png(svg: &[u8]) -> Result<Vec<u8>, RenderError> {
     Ok(bytes)
 }
 
+/// Rasterise an SVG document to PNG at an exact pixel size.
+///
+/// The same single `usvg` parse and embedded face set as [`svg_to_png`]; the caller owns the
+/// page size instead of the renderer's 2× scale rule. It exists for a producer whose published
+/// dimensions are a contract — the blog OG card is declared 1200×630 on the page, so the image
+/// must be 1200×630 too.
+pub fn svg_to_png_sized(svg: &[u8], width: u32, height: u32) -> Result<Vec<u8>, RenderError> {
+    let bytes = png::render_sized(svg, width, height)?;
+    if bytes.len() > MAX_RENDER_BYTES {
+        return Err(RenderError::TooLarge {
+            format: "png",
+            bytes: bytes.len(),
+            cap: MAX_RENDER_BYTES,
+        });
+    }
+    Ok(bytes)
+}
+
 /// Convert a sequence of SVG documents into one multi-page PDF, one page per document.
 ///
 /// Page size comes from each document's own `width`/`height`, so a deck's 16:9 pages and a

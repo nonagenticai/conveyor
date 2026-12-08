@@ -1,0 +1,326 @@
+//! B06 (#1718) — the review rung's decision contract (L2), the correction scope and the bound.
+//!
+//! This module is the **pure contract** the editor/fixer/verifier nodes and the workflow obey;
+//! the agent that produces a verdict is a fresh `agent.run` node, but the rules that make a
+//! verdict usable — and that make the writer unable to certify itself — are deterministic here:
+//!
+//! * [`EditorVerdict`] is `PASS | FAIL | UNVERIFIABLE` **with quoted evidence**; a verdict with
+//!   no quote is refused ([`validate_verdict`]); [`Verdict::Unverifiable`] is recorded and never
+//!   converted to `PASS` ([`Verdict::publication_state`]).
+//! * [`apply_fixer`] changes only the failing beat; every other beat is returned byte-identical.
+//! * [`request_verdict`] refuses the authoring run certifying its own draft (independence is run
+//!   identity).
+//! * [`RecheckLoop`] bounds the re-check at [`MAX_ATTEMPTS`] attempts; the third failure is a
+//!   terminal finding naming the last verdict and **no fourth attempt is planned**.
+
+use std::collections::BTreeMap;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// The re-check bound: `blog.check` and the editor together run at most three attempts.
+pub const MAX_ATTEMPTS: u8 = 3;
+
+/// The judgement rows a fresh editor decides (BLOG-SPEC §13).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Row {
+    /// Row 3 — the transfer section names what does not transfer.
+    Transfer,
+    /// Row 6 — the `evidence:` level matches what the piece shows.
+    Evidence,
+    /// Row 12 — the first 40 words answer the title.
+    FirstFortyWords,
+}
+
+impl Row {
+    /// The `BLOG-SPEC` §13 checklist row this judgement maps to (`C3`, `C6` or `C12`).
+    ///
+    /// The editor judges three rows; this is the id a recorded rejection names in
+    /// `approval.meta.checklist_row`, which is what the programme's rework measure groups by.
+    pub fn checklist_row(self) -> &'static str {
+        match self {
+            Self::Transfer => "C3",
+            Self::Evidence => "C6",
+            Self::FirstFortyWords => "C12",
+        }
+    }
+}
+
+/// A fresh editor's verdict.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Verdict {
+    /// The article meets the row.
+    Pass,
+    /// The article does not meet the row.
+    Fail,
+    /// The editor could not decide from the evidence.
+    Unverifiable,
+}
+
+impl Verdict {
+    /// The recorded publication state. `UNVERIFIABLE` is recorded as itself — it is never
+    /// silently converted to `PASS`.
+    pub fn publication_state(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::Fail => "fail",
+            Self::Unverifiable => "unverifiable",
+        }
+    }
+
+    /// True for a verdict that clears the article.
+    pub fn clears(self) -> bool {
+        matches!(self, Self::Pass)
+    }
+}
+
+/// One editor verdict with the quoted evidence it judged.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct EditorVerdict {
+    /// Which judgement row this verdict is about.
+    pub row: Row,
+    /// The verdict.
+    pub verdict: Verdict,
+    /// The exact sentence the editor judged (the transfer sentence, the evidence-bearing sentence,
+    /// or the first 40 words). Required for every verdict.
+    pub quote: String,
+    /// The human reason.
+    pub reason: String,
+}
+
+/// Why a verdict is unusable.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VerdictError {
+    /// A verdict carries no quoted evidence.
+    MissingQuote,
+}
+
+impl std::fmt::Display for VerdictError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::MissingQuote => {
+                write!(
+                    f,
+                    "verdict_requires_quote: a verdict must quote the evidence it judged"
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for VerdictError {}
+
+/// A verdict is usable only when it quotes the evidence it judged.
+pub fn validate_verdict(verdict: &EditorVerdict) -> Result<(), VerdictError> {
+    if verdict.quote.trim().is_empty() {
+        return Err(VerdictError::MissingQuote);
+    }
+    Ok(())
+}
+
+// ── separation of duties ────────────────────────────────────────────────────────────────────
+
+/// Why the L2 judgement was refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CertificationError {
+    /// The verdict was requested within the run that wrote the draft.
+    SameRun,
+}
+
+impl std::fmt::Display for CertificationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::SameRun => write!(
+                f,
+                "self_certification_refused: the authoring run cannot judge its own draft"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for CertificationError {}
+
+/// Request an L2 verdict: the verifier run must differ from the writer run.
+pub fn request_verdict(writer_run: &str, verifier_run: &str) -> Result<(), CertificationError> {
+    if writer_run.trim() == verifier_run.trim() {
+        return Err(CertificationError::SameRun);
+    }
+    Ok(())
+}
+
+// ── the fixer's scope ───────────────────────────────────────────────────────────────────────
+
+/// The article as an ordered set of beats.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArticleSections {
+    /// The beat ids, in order.
+    pub order: Vec<String>,
+    /// Each beat's text.
+    pub beats: BTreeMap<String, String>,
+}
+
+/// What the fixer receives: the failing beat, its replacement and the minimal dossier slice.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct FixerRequest {
+    /// The beat the fix may change.
+    pub failing_beat: String,
+    /// The replacement text for exactly that beat.
+    pub replacement: String,
+    /// The claim ids whose `blog.dossier_slice` the fixer was given (it sees no other evidence).
+    #[serde(default)]
+    pub slice_claim_ids: Vec<String>,
+}
+
+/// Why the fixer was refused.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FixerError {
+    /// The failing beat is not in the article.
+    UnknownBeat(String),
+}
+
+impl std::fmt::Display for FixerError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnknownBeat(beat) => {
+                write!(f, "unknown_beat: '{beat}' is not a beat of the article")
+            }
+        }
+    }
+}
+
+impl std::error::Error for FixerError {}
+
+/// Apply a fix: only the failing beat changes; every other beat is returned byte-identical.
+pub fn apply_fixer(
+    sections: &ArticleSections,
+    request: &FixerRequest,
+) -> Result<ArticleSections, FixerError> {
+    if !sections.beats.contains_key(&request.failing_beat) {
+        return Err(FixerError::UnknownBeat(request.failing_beat.clone()));
+    }
+    let mut next = sections.clone();
+    next.beats
+        .insert(request.failing_beat.clone(), request.replacement.clone());
+    Ok(next)
+}
+
+/// The beat ids whose text changed between two versions (the fixer-scope assertion).
+pub fn changed_beats(before: &ArticleSections, after: &ArticleSections) -> Vec<String> {
+    before
+        .order
+        .iter()
+        .filter(|beat| before.beats.get(*beat) != after.beats.get(*beat))
+        .cloned()
+        .collect()
+}
+
+// ── the bounded re-check ────────────────────────────────────────────────────────────────────
+
+/// The outcome of one check+editor attempt.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Attempt {
+    /// The article still fails; carries the editor's last verdict and a finding message.
+    StillFailing {
+        /// The last verdict.
+        verdict: Verdict,
+        /// The finding the attempt produced.
+        finding: String,
+    },
+    /// The article passes.
+    Passed,
+}
+
+/// What the loop plans next.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Decision {
+    /// Run another check+editor attempt.
+    Recheck,
+    /// The article passed.
+    Passed,
+    /// The attempt budget is spent; stop with a terminal finding naming the last verdict.
+    Terminal {
+        /// The terminal finding.
+        finding: String,
+        /// The last verdict's recorded state.
+        last_verdict: String,
+        /// The attempts made.
+        attempts: u8,
+    },
+}
+
+/// Why a further attempt was refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoopError {
+    /// The attempt budget is already spent.
+    Exhausted,
+}
+
+impl std::fmt::Display for LoopError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Exhausted => write!(f, "recheck_exhausted: no fourth attempt is planned"),
+        }
+    }
+}
+
+impl std::error::Error for LoopError {}
+
+/// A bounded re-check: at most [`MAX_ATTEMPTS`] attempts.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
+pub struct RecheckLoop {
+    attempts: u8,
+    last: Option<Verdict>,
+    passed: bool,
+}
+
+impl RecheckLoop {
+    /// A fresh loop.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The attempts made so far.
+    pub fn attempts(&self) -> u8 {
+        self.attempts
+    }
+
+    /// Record one attempt's outcome. Refused once the budget is spent.
+    pub fn record(&mut self, attempt: Attempt) -> Result<(), LoopError> {
+        if self.passed || self.attempts >= MAX_ATTEMPTS {
+            return Err(LoopError::Exhausted);
+        }
+        match attempt {
+            Attempt::Passed => {
+                self.passed = true;
+                self.attempts += 1;
+            }
+            Attempt::StillFailing { verdict, .. } => {
+                self.last = Some(verdict);
+                self.attempts += 1;
+            }
+        }
+        Ok(())
+    }
+
+    /// What the loop plans next.
+    pub fn decision(&self) -> Decision {
+        if self.passed {
+            return Decision::Passed;
+        }
+        if self.attempts >= MAX_ATTEMPTS {
+            let last = self.last.unwrap_or(Verdict::Unverifiable);
+            return Decision::Terminal {
+                finding: format!(
+                    "the article still fails after {MAX_ATTEMPTS} attempts; the last verdict was {}",
+                    last.publication_state()
+                ),
+                last_verdict: last.publication_state().to_string(),
+                attempts: self.attempts,
+            };
+        }
+        Decision::Recheck
+    }
+}
