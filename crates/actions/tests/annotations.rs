@@ -16,7 +16,8 @@
 //! reference, and a second apply is refused.
 //! @verify=annotation-7 `lifecycle_transitions`: a dismissal requires a reason and is terminal;
 //! a later apply is refused.
-//! @verify=annotation-8 `studio_video_panel` (web e2e): the video pane lists and dismisses one.
+//! annotation-8 is the web e2e in `apps/web/e2e/studio.spec.ts`, which tags it; this file binds
+//! the seven action-surface scenarios above and no eighth tag.
 
 mod support;
 
