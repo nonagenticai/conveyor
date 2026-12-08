@@ -16,7 +16,7 @@ use super::{decks, design, music, record, reviews, transcribe, video, voice};
 /// than one action (recording, video) opens on ANY of them — the tab, the overview row and the
 /// pane itself must agree, or a role holding only the alternate kind sees "unavailable" over a
 /// working deep link.
-pub const PANES: [(&str, &str, &[&str]); 7] = [
+pub const PANES: [(&str, &str, &[&str]); 8] = [
     ("voice", "Voice", &["produce.speech"]),
     ("transcribe", "Transcript", &["media.transcribe"]),
     (
