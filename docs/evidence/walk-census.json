@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-08",
-    "git_sha": "bc7b597f720160cb5d73339c94ba1dbab9c13a15",
+    "git_sha": "a3e004acf0e778824d37250fbdc41698000b1f45",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -17,7 +17,7 @@
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "df7885bec525240b8e235f06b40f76d4200625ef0cc24348b154973422fb0bfb",
+    "actions_sha256": "6101efbd34b87f1175467de7e2dcb06ff220b0f40cc08000e48b730e83ba1f66",
     "actions_json_sha256": "550d38615455c129b5f75a3dc960edc0fa10a7ff95a1d16c9da20b31cef822a6",
     "scope_map_entries": 80
   },
@@ -2401,12 +2401,13 @@
       "name": "blog.review_certify",
       "source": "attr",
       "kind": "internal",
-      "effect": "read",
+      "effect": "write",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
       "scopes": [
+        "approvals:write",
         "documents:read"
       ],
       "metadata_complete": true,
