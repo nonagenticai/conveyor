@@ -939,6 +939,16 @@ jobs:
           chmod +x "$guard"
           echo "CARGO_GUARD=$guard" >> "$GITHUB_ENV"
 
+      # `gate-affected.sh` step 1b runs `scripts/ci/design-pack.sh --data`, which renders the
+      # pages from source and so needs pandoc. The design-pack job installs it for the same
+      # reason; the queue gate runs the same data list, so it needs the same dependency.
+      - name: pandoc (gate-affected runs the design-pack data list)
+        run: |
+          if ! command -v pandoc >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq pandoc
+          fi
+
       - name: the diff-scoped gate on the synthetic merge commit
         working-directory: ${{ github.workspace }}
         env:
