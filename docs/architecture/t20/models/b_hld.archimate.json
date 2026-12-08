@@ -1,0 +1,50 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T20",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t20-archimate-b-hld-v1",
+  "title": "T20 — Command structure capability map (B / HLD)",
+  "description": "The seven capabilities the command structure provides: command structure, authority resolution, accountable assignment, structured collaboration, recorded messaging, computed work surface and accountable benefit ownership. Source: docs/plans/T20/architecture-design.md §Context and §B1; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-t20", "kind": "capability", "name": "The command structure", "documentation": "The one position graph and the capabilities that read and govern it (Context, A4)."},
+    {"key": "cap-command", "kind": "capability", "name": "Command structure", "documentation": "A seat with a parent, an authority set and a holder; the four charts are projections of the one graph (D70, D71)."},
+    {"key": "cap-authority", "kind": "capability", "name": "Authority resolution", "documentation": "The precheck resolver and positions.escalate_for; a grant withholds, never adds (D73, D76)."},
+    {"key": "cap-raci", "kind": "capability", "name": "Accountable assignment", "documentation": "raci.matrix over the five subject kinds; exactly one A per subject; the sole-holder exception is visible (D72)."},
+    {"key": "cap-collab", "kind": "capability", "name": "Structured collaboration", "documentation": "consultation, review, handoff and co-assignment requests; a handoff is still a card."},
+    {"key": "cap-messaging", "kind": "capability", "name": "Recorded messaging", "documentation": "message_thread and message; a thread resolves into a card or an approval, never a decision (D75)."},
+    {"key": "cap-queues", "kind": "capability", "name": "Computed work surface", "documentation": "position_queue, working_set and team_queue over card, run and lease; no stored surface."},
+    {"key": "cap-benefits", "kind": "capability", "name": "Accountable benefit ownership", "documentation": "benefits.accountable_seat resolves the A over the project (else programme), else the change chain's approve seat."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-t20", "target": "cap-command"},
+    {"key": "c-02", "kind": "composition", "source": "cap-t20", "target": "cap-authority"},
+    {"key": "c-03", "kind": "composition", "source": "cap-t20", "target": "cap-raci"},
+    {"key": "c-04", "kind": "composition", "source": "cap-t20", "target": "cap-collab"},
+    {"key": "c-05", "kind": "composition", "source": "cap-t20", "target": "cap-messaging"},
+    {"key": "c-06", "kind": "composition", "source": "cap-t20", "target": "cap-queues"},
+    {"key": "c-07", "kind": "composition", "source": "cap-t20", "target": "cap-benefits"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T20 — Command structure capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-t20", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-command", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-authority", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-raci", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-collab", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-messaging", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-queues", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-benefits", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 7}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07"]
+    }
+  ]
+}

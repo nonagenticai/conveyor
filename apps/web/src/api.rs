@@ -276,6 +276,62 @@ impl Client {
         })
     }
 
+    /// `POST /api/actions/{name}/invocations`, keeping the problem document's `request_id`
+    /// and `errors` at **every** status.
+    ///
+    /// The shared [`problem`] classifier drops a 4xx problem's request id; the toolkit call
+    /// form must show a refusal exactly as the engine answered it (issue #1730 P2), so any
+    /// non-2xx here is reported as [`ApiError::Server`] with the id retained and the field
+    /// errors folded into the sentence.
+    #[allow(dead_code)]
+    pub async fn invoke_refusal(&self, name: &str, input: Value) -> Result<Invocation, ApiError> {
+        let body = serde_json::json!({ "input": input }).to_string();
+        let headers = [("content-type", "application/json".to_owned())];
+        let path = format!("/api/actions/{name}/invocations");
+        let raw = self.send("POST", &path, Some(body), &headers).await?;
+        if !(200..300).contains(&raw.status) {
+            let problem: Problem = serde_json::from_str(&raw.text).unwrap_or_default();
+            let mut detail = problem
+                .detail
+                .clone()
+                .or_else(|| problem.title.clone())
+                .unwrap_or_else(|| format!("HTTP {}", raw.status));
+            if let Some(kind) = problem.kind.as_deref() {
+                if !detail.ends_with(kind) {
+                    detail.push_str(&format!(" [{kind}]"));
+                }
+            }
+            for error in &problem.errors {
+                detail.push_str(&format!(
+                    " · {}: {} [{}]",
+                    error.field, error.detail, error.code
+                ));
+            }
+            return Err(ApiError::Server {
+                status: raw.status,
+                detail,
+                request_id: problem.request_id,
+            });
+        }
+        if raw.text.trim().is_empty() {
+            return Ok(Invocation {
+                output: Value::Null,
+                etag: raw.etag,
+                ..Invocation::default()
+            });
+        }
+        let envelope: Value = parse_json(&raw.text)?;
+        Ok(Invocation {
+            output: envelope.get("output").cloned().unwrap_or(Value::Null),
+            request_id: envelope
+                .get("request_id")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            duration_ms: envelope.get("duration_ms").and_then(Value::as_f64),
+            etag: raw.etag,
+        })
+    }
+
     async fn send(
         &self,
         method: &str,
