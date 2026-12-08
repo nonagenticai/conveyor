@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-07",
-    "git_sha": "9afaf9f285c16addf7377094aecdf1a4af90802a",
+    "date": "2026-12-08",
+    "git_sha": "a3e004acf0e778824d37250fbdc41698000b1f45",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 61,
-    "actions": 773,
-    "attrs": 731,
+    "routes": 63,
+    "actions": 777,
+    "attrs": 735,
     "manual": 42
   },
   "provenance": {
-    "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "940499449684a661de481a5129c01bce06527f3e3c481ce5e27cac8a49c366c0",
-    "actions_json_sha256": "c0b3c63140af78108ef8bd3366446c1c423b768b87aa59bf908d6a586b15486e",
+    "app_sha256": "04cb16ca7b0cfe483208028aaf4f26dee02c27338beccdf4646223745abb0f47",
+    "actions_sha256": "81d48763317af74996628213f60f1d2db99d9327c4a50573993d5b3212a91ada",
+    "actions_json_sha256": "f1252a5b84559db5e6201cf75a4e01a4e380fa4edce6ce8ee73b03e16dec1f1b",
     "scope_map_entries": 80
   },
   "routes": [
@@ -551,6 +551,24 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/settings.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/studio",
+      "walk": "/studio",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15",
+      "spec": "e2e/studio.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/studio/:tool",
+      "walk": "/studio/:tool",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15",
+      "spec": "e2e/studio.spec.ts",
       "status": "absent"
     },
     {
@@ -7111,6 +7129,21 @@
       "status": "absent"
     },
     {
+      "name": "models.export_bpmn",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "model:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "models.export_xmi",
       "source": "attr",
       "kind": "internal",
@@ -7381,6 +7414,21 @@
       "status": "absent"
     },
     {
+      "name": "ops.dependency_health",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "ops.deployments",
       "source": "attr",
       "kind": "internal",
@@ -7451,6 +7499,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.host_metrics",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -7621,6 +7684,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "ops:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.stack",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
       ],
       "metadata_complete": true,
       "status": "absent"

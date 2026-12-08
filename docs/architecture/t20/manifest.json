@@ -1,0 +1,44 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T20",
+  "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+  "order": 53,
+  "sources": [
+    "docs/plans/T20/architecture-design.md §Context — the command structure: a seat with a parent, an authority set and a holder; two chains over one graph; four chart projections; a RACI assignment surface; structured collaboration and recorded messaging; three computed queues; a computed escalation",
+    "docs/plans/T20/architecture-design.md §A4 — the solution concept: position, position_authority, position_delegation, raci_assignment, collaboration_request and message_thread + message, the chain_of_command read, the three queues, the precheck resolver, escalate_for, benefits.accountable_seat and the approval as the only decision",
+    "docs/plans/T20/architecture-design.md §C1–C6 — the seven table-shaped stores, the scope and parent rules, the authority resolver, the RACI refusals, collaboration and messaging, the queues and the four chart projections",
+    "the record's approved solution_concept row 01a25031-ca55-7cf3-b474-c57522374436 and its thirteen entries (docs/evidence/t20/gov/artifact-solution_concept.md)",
+    "the record's approved business_capability_map row 01a25034-d3c5-7b7d-bd0e-b6331fd116b7 and its seven entries (docs/evidence/t20/gov/artifact-business_capability_map.md)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: the stakeholder map records concerns, influence and engagement only, and the two approved diagram keys are the ArchiMate solution concept and capability map. No business_use_case or application_use_case row exists.",
+      "sources": [
+        "docs/plans/T20/architecture-design.md §A3 — the stakeholder map is a concern/influence/interest/engagement matrix, not goals and use cases",
+        "docs/plans/T20/architecture-design.md §A4 — the solution concept is a command-structure graph of seats, stores and reads",
+        "the record's approved diagram keys: solution_concept and business_capability_map, both ArchiMate"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design carries no business process of its own: collaboration and messaging are structured requests and recorded threads, and the three queues are computed reads over card, run and lease. No process diagram row exists and none is owed.",
+      "sources": [
+        "docs/plans/T20/architecture-design.md §C5 — collaboration, messaging and the queues are stores and computed reads, not a process flow",
+        "docs/plans/T20/architecture-design.md §B1 — the action families are contracts, not a process model",
+        "the record's approved diagram keys: solution_concept and business_capability_map, both ArchiMate"
+      ]
+    }
+  }
+}

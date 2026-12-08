@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DRAFT ONLY. Not ingested, not reviewed, not published. The human review gate
+  (procedures.review_source) has not been passed and no approver has signed.
+  Subject: the operator's run in the Content studio (/studio/:tool).
+  Source of behaviour: apps/web/src/screens/studio/{shell,voice,transcribe,record,design,decks,video,artifact}.rs.
+  Every pane's action, the four result shapes (document, typed output, direct bytes,
+  job id), the client-side validation gate, the bounded poll and every honest end state.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://nonagentic.ai/studio">
+  <process id="studio-tool-run" name="Content studio tool run" isExecutable="false">
+    <laneSet id="lanes">
+      <lane id="lane-operator" name="Operator">
+        <flowNodeRef>start</flowNodeRef>
+        <flowNodeRef>choose-pane</flowNodeRef>
+        <flowNodeRef>submit-input</flowNodeRef>
+        <flowNodeRef>play-artefact</flowNodeRef>
+        <flowNodeRef>end-done</flowNodeRef>
+      </lane>
+      <lane id="lane-shell" name="Studio shell (web UI)">
+        <flowNodeRef>g-granted</flowNodeRef>
+        <flowNodeRef>show-unavailable</flowNodeRef>
+        <flowNodeRef>end-unavailable</flowNodeRef>
+        <flowNodeRef>g-valid</flowNodeRef>
+        <flowNodeRef>show-invalid</flowNodeRef>
+        <flowNodeRef>end-invalid</flowNodeRef>
+        <flowNodeRef>g-refused</flowNodeRef>
+        <flowNodeRef>show-refusal</flowNodeRef>
+        <flowNodeRef>end-refused</flowNodeRef>
+        <flowNodeRef>g-result</flowNodeRef>
+        <flowNodeRef>show-no-result</flowNodeRef>
+        <flowNodeRef>end-no-result</flowNodeRef>
+        <flowNodeRef>g-document-id</flowNodeRef>
+        <flowNodeRef>show-no-document</flowNodeRef>
+        <flowNodeRef>end-no-document</flowNodeRef>
+        <flowNodeRef>render-document</flowNodeRef>
+        <flowNodeRef>end-document</flowNodeRef>
+        <flowNodeRef>render-redesign</flowNodeRef>
+        <flowNodeRef>end-redesign</flowNodeRef>
+        <flowNodeRef>render-direct-bytes</flowNodeRef>
+        <flowNodeRef>end-direct</flowNodeRef>
+        <flowNodeRef>poll-jobs</flowNodeRef>
+        <flowNodeRef>g-terminal</flowNodeRef>
+        <flowNodeRef>g-succeeded</flowNodeRef>
+        <flowNodeRef>show-failure</flowNodeRef>
+        <flowNodeRef>end-failed</flowNodeRef>
+        <flowNodeRef>g-has-artefact</flowNodeRef>
+        <flowNodeRef>show-no-artefact</flowNodeRef>
+        <flowNodeRef>end-no-artefact</flowNodeRef>
+      </lane>
+      <lane id="lane-api" name="Conveyor API and job queue">
+        <flowNodeRef>invoke-action</flowNodeRef>
+        <flowNodeRef>read-document</flowNodeRef>
+        <flowNodeRef>list-artefacts</flowNodeRef>
+      </lane>
+      <lane id="lane-worker" name="Job worker">
+        <flowNodeRef>execute-job</flowNodeRef>
+      </lane>
+    </laneSet>
+
+    <startEvent id="start" name="Operator opens /studio/:tool" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="choose-pane" />
+
+    <userTask id="choose-pane" name="Choose a studio pane" />
+    <sequenceFlow id="f2" sourceRef="choose-pane" targetRef="g-granted" />
+
+    <exclusiveGateway id="g-granted" name="Is the pane's action in the role manifest?" />
+    <sequenceFlow id="f3" name="not granted" sourceRef="g-granted" targetRef="show-unavailable" />
+    <sequenceFlow id="f4" name="granted" sourceRef="g-granted" targetRef="submit-input" />
+
+    <task id="show-unavailable" name="Show the pane as unavailable and name the absent action" />
+    <sequenceFlow id="f5" sourceRef="show-unavailable" targetRef="end-unavailable" />
+    <endEvent id="end-unavailable" name="Run ends: the action is absent from this role's manifest" />
+
+    <userTask id="submit-input" name="Enter the pane's input and submit it" />
+    <sequenceFlow id="f6" sourceRef="submit-input" targetRef="g-valid" />
+
+    <exclusiveGateway id="g-valid" name="Is the pane's client-side input valid? (numeric speed, chosen document, brief of 8+ characters, http(s) URL, non-empty Gherkin, parsed deck or media JSON)" />
+    <sequenceFlow id="f7" name="invalid" sourceRef="g-valid" targetRef="show-invalid" />
+    <sequenceFlow id="f8" name="valid" sourceRef="g-valid" targetRef="invoke-action" />
+
+    <task id="show-invalid" name="Show the client-side validation notice and do not invoke the action" />
+    <sequenceFlow id="f9" sourceRef="show-invalid" targetRef="end-invalid" />
+    <endEvent id="end-invalid" name="Run ends: the input was refused before any action ran" />
+
+    <serviceTask id="invoke-action" name="Invoke the pane's registered action" />
+    <sequenceFlow id="f10" sourceRef="invoke-action" targetRef="g-refused" />
+
+    <exclusiveGateway id="g-refused" name="Action refused or service unconfigured?" />
+    <sequenceFlow id="f11" name="refused" sourceRef="g-refused" targetRef="show-refusal" />
+    <sequenceFlow id="f12" name="accepted" sourceRef="g-refused" targetRef="g-result" />
+
+    <task id="show-refusal" name="Show the server's refusal or unconfigured service verbatim" />
+    <sequenceFlow id="f13" sourceRef="show-refusal" targetRef="end-refused" />
+    <endEvent id="end-refused" name="Run ends: refusal or unconfigured service shown honestly" />
+
+    <exclusiveGateway id="g-result" name="Which result did the action return? (document, typed output, direct bytes, job id, unexpected output)" />
+    <sequenceFlow id="f14" name="document" sourceRef="g-result" targetRef="g-document-id" />
+    <sequenceFlow id="f15" name="typed output" sourceRef="g-result" targetRef="render-redesign" />
+    <sequenceFlow id="f16" name="direct bytes" sourceRef="g-result" targetRef="render-direct-bytes" />
+    <sequenceFlow id="f17" name="job id" sourceRef="g-result" targetRef="execute-job" />
+    <sequenceFlow id="f18" name="unexpected output" sourceRef="g-result" targetRef="show-no-result" />
+
+    <exclusiveGateway id="g-document-id" name="Did the output carry document.id?" />
+    <sequenceFlow id="f19" name="missing" sourceRef="g-document-id" targetRef="show-no-document" />
+    <sequenceFlow id="f20" name="present" sourceRef="g-document-id" targetRef="read-document" />
+
+    <task id="show-no-document" name="Show that the action returned no stored document" />
+    <sequenceFlow id="f21" sourceRef="show-no-document" targetRef="end-no-document" />
+    <endEvent id="end-no-document" name="Run ends: a document action returned no document id, stated honestly" />
+
+    <serviceTask id="read-document" name="Read the document through documents.get or documents.download" />
+    <sequenceFlow id="f22" sourceRef="read-document" targetRef="render-document" />
+
+    <task id="render-document" name="Render the inline body, playable audio, or a save link for the document" />
+    <sequenceFlow id="f23" sourceRef="render-document" targetRef="end-document" />
+    <endEvent id="end-document" name="Run ends: the stored document is shown, played or linked" />
+
+    <task id="render-redesign" name="Render the typed redesign: title, summary and ordered changes (an empty change list is stated)" />
+    <sequenceFlow id="f24" sourceRef="render-redesign" targetRef="end-redesign" />
+    <endEvent id="end-redesign" name="Run ends: the typed redesign output is shown" />
+
+    <task id="render-direct-bytes" name="Preview the deck PDF or offer each rendered format for download, with its hash" />
+    <sequenceFlow id="f25" sourceRef="render-direct-bytes" targetRef="end-direct" />
+    <endEvent id="end-direct" name="Run ends: the direct-bytes artefact is previewed or downloaded" />
+
+    <task id="show-no-result" name="Show that the action returned no job id or an unexpected output; nothing was queued" />
+    <sequenceFlow id="f26" sourceRef="show-no-result" targetRef="end-no-result" />
+    <endEvent id="end-no-result" name="Run ends: an accepted call produced no usable result, stated honestly" />
+
+    <serviceTask id="execute-job" name="Execute the queued media job and record its run artefacts" />
+    <sequenceFlow id="f27" sourceRef="execute-job" targetRef="poll-jobs" />
+
+    <serviceTask id="poll-jobs" name="Follow jobs.list for the job (bounded: 30 polls, 2 s apart)">
+      <standardLoopCharacteristics loopMaximum="30" />
+    </serviceTask>
+    <sequenceFlow id="f28" sourceRef="poll-jobs" targetRef="g-terminal" />
+
+    <exclusiveGateway id="g-terminal" name="Is the job in a terminal state?" />
+    <sequenceFlow id="f29" name="running" sourceRef="g-terminal" targetRef="poll-jobs" />
+    <sequenceFlow id="f30" name="terminal" sourceRef="g-terminal" targetRef="g-succeeded" />
+
+    <exclusiveGateway id="g-succeeded" name="Did the job succeed?" />
+    <sequenceFlow id="f31" name="failed" sourceRef="g-succeeded" targetRef="show-failure" />
+    <sequenceFlow id="f32" name="succeeded" sourceRef="g-succeeded" targetRef="list-artefacts" />
+
+    <task id="show-failure" name="Show the failed or dead status and its last_error" />
+    <sequenceFlow id="f33" sourceRef="show-failure" targetRef="end-failed" />
+    <endEvent id="end-failed" name="Run ends: the failed job and its error are shown" />
+
+    <serviceTask id="list-artefacts" name="List GET /api/jobs/{job_id}/artefacts" />
+    <sequenceFlow id="f34" sourceRef="list-artefacts" targetRef="g-has-artefact" />
+
+    <exclusiveGateway id="g-has-artefact" name="Does the list carry a run artefact?" />
+    <sequenceFlow id="f35" name="no artefact" sourceRef="g-has-artefact" targetRef="show-no-artefact" />
+    <sequenceFlow id="f36" name="artefacts" sourceRef="g-has-artefact" targetRef="play-artefact" />
+
+    <task id="show-no-artefact" name="Show that the job succeeded with no run artefact (a probe answers in its result)" />
+    <sequenceFlow id="f37" sourceRef="show-no-artefact" targetRef="end-no-artefact" />
+    <endEvent id="end-no-artefact" name="Run ends: success with no artefact stated" />
+
+    <userTask id="play-artefact" name="Play or link each artefact at its same-origin URL" />
+    <sequenceFlow id="f38" sourceRef="play-artefact" targetRef="end-done" />
+    <endEvent id="end-done" name="Run ends: the artefact is played or linked" />
+  </process>
+</definitions>

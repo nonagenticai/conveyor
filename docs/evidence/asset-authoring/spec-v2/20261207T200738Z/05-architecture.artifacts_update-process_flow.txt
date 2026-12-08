@@ -1,0 +1,3 @@
+# SPEC-V2 — Delivery-unit lifecycle — the procedure-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1.

@@ -42,12 +42,13 @@ use super::render;
 /// the #1237 merge, where this lane's §5.8 public-record edit met main's walk-coverage, D78
 /// and #1244 spec edits, and again at the #1169 merge (§4.7/§10.3, the U4 data layer), and at
 /// the #1595 lane merge (the SAFe 6.0 pin: §8.2 rewritten to the tranche-as-ART model, §8.6,
-/// D79), and at the #1694 read-model change (§5.8: the ordered step structure, outline
-/// substitution and the stored-spec refusal code). The Lean
+/// D79), and at the studio lane (§10.5, the Content studio destination and its nav group), and at
+/// the #1694 read-model change (§5.8: the ordered step structure, outline substitution and the
+/// stored-spec refusal code). The Lean
 /// model (`DeliveryModel.lean`) is unchanged,
 /// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
 /// remain valid against the model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "3669713a4a689a445aba755350dc313655d97e4e23dd2864929fc0b20c39ee5d";
+pub const SPEC_V2_SHA256: &str = "66bb99a8777f8bd0be470400f57f6e135c5ae1898f97cb0d085ba8e5f11588b7";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
