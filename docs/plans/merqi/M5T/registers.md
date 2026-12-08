@@ -49,13 +49,13 @@ and the plan's risk list.
 | ID | Issue | Raised | Owner | Status |
 |---|---|---|---|---|
 | I-M5T-01 | #1725 must carry the unit contract and pass `board.py --contract` and `--dor`; not re-run in this session | 2026-12-06 | programme-manager | open — the acceptance is the two board commands at exit 0 |
-| I-M5T-02 | the M5T delivery contract is not live | 2026-12-06 | programme-architect | closed — delivery contract `01a25038-232f-7a77-8011-d7aef90d4267` live and approved 2026-12-07 by `conveyor-approver` under the standing delegation |
+| I-M5T-02 | the M5T delivery contract is not live | 2026-12-06 | programme-architect | closed — delivery contract `01a25038-232f-7a77-8011-d7aef90d4267` live and approved 2026-12-07 by `conveyor-approver` under the standing delegation; superseded 2026-12-08 by `01a25730-263d-7575-965f-363c6d85a716` under CR-M5T-006 (I-M5T-08) |
 | I-M5T-03 | the platform prerequisite (licence tuples, ingress forward rules, route registry) is not applied | 2026-12-06 | platform owner | closed — the change sets merged (gitops #5600/#5601, license-authz #20) and the live proof passes at 2026-12-07: health 200, TTS POST 200, ASR POST 200 after asr_backend#9 |
 | I-M5T-04 | no external video provider is designated for a live leg | 2026-12-06 | owner | blocked — the owner decision; the stub contract test proceeds independently |
 | I-M5T-05 | M5T is not yet in the seed programme rows or the live `development_projects` record | 2026-12-06 | programme-manager | closed — seed 55 projects / 56 created / 54 boards; live `development_project` `01a24d64-a627-7d4b-a092-2e45aa35fc85` (P4) |
 | I-M5T-06 | no pull request exists for the unit | 2026-12-06 | programme-manager | expected — one PR at P9, `Closes #1725` |
 | I-M5T-07 | the approved SoAW and delivery-contract bodies cite the pre-renumber migration numbers (0150/0151); the lane files and documents are corrected to 0151/0152 | 2026-12-07 | owner | closed — the owner accepted the renumbering as an implementation-level change (CR-M5T-005, 2026-12-07); no new contract version |
-| I-M5T-08 | the second migration renumber (0151/0152 → 0156/0157) changes what the approved contract bodies cite | 2026-12-07 | owner | decided (owner, 2026-12-07): a new contract version is opened and the Board re-approves before the S14 PR (CR-M5T-006) |
+| I-M5T-08 | the second migration renumber (0151/0152 → 0156/0157) changes what the approved contract bodies cite | 2026-12-07 | owner | closed — delivery contract `01a25730-263d-7575-965f-363c6d85a716` (approval `01a25730-52e1-7c57-8f6e-ee6ad66d5f07`) approved 2026-12-08 by `conveyor-approver` under the standing delegation; it supersedes `01a25038-232f-7a77-8011-d7aef90d4267` (CR-M5T-006) |
 
 ## Assumptions
 
@@ -75,7 +75,7 @@ and the plan's risk list.
 |---|---|---|---|---|
 | D-M5T-01 | the platform prerequisite: licence tuples for `/tts/` and `/asr/`, the ingress forward rules, the route registry rows | blocked-by (external) | platform owner | closed — compliance F11 met at S13; I-M5T-03: change sets merged, live proof 2026-12-07 (health 200, TTS POST 200, ASR POST 200) |
 | D-M5T-02 | the conveyor-tenant licence mint (app `conveyor`) | blocked-by (external) | platform owner | closed — compliance F11 met at S13: TTS/ASR POST 200 with the conveyor-tenant token; licence `5e09439c-a817-4aad-965e-4ce7eb1b653b` active (I-M5T-03) |
-| D-M5T-03 | the live, approved M5T delivery contract | blocked-by (governance) | Architecture Board / owner | closed — compliance F15; I-M5T-02: delivery contract `01a25038-232f-7a77-8011-d7aef90d4267` live and approved 2026-12-07 by `conveyor-approver` |
+| D-M5T-03 | the live, approved M5T delivery contract | blocked-by (governance) | Architecture Board / owner | closed — compliance F15; the live contract is `01a25730-263d-7575-965f-363c6d85a716` (approval `01a25730-52e1-7c57-8f6e-ee6ad66d5f07`, approved 2026-12-08), superseding `01a25038-232f-7a77-8011-d7aef90d4267` |
 | D-M5T-04 | M2, the live platform contract | related — gates M5A–M5C only, not M5T | programme-architect | open |
 | D-M5T-05 | #1290, the programme parent and tranche 15 | related | programme-manager | open (parent) |
 | D-M5T-06 | migrations head 0149, the expand/contract starting point | delivered at the baseline | delivery sessions | delivered |
