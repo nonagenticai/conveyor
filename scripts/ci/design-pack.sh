@@ -328,6 +328,97 @@ run_list() {
   echo "==> [$((SECONDS - start))s] $label list complete ($# command(s))"
 }
 
+# run_parallel_list — bounded concurrent scheduler for INDEPENDENT checks (the surfaces list,
+# #1895). The DATA list stays on the serial `run_list`: several of its commands write shared
+# outputs ($RUNNER_TEMP/conformance, the docs/design/data snapshot), so two workers would race.
+# The eight surface checkers are read-only against the prebuilt pack, so they may run together.
+#
+# Measured from the 10m35s design-pack job: 310 s of the 501 s of command time is the serial
+# surfaces phase, critical path check-v2 at 123 s. Requirements this keeps:
+#   * DESIGN_PACK_JOBS bounds the pool (default 4). A value below 1 is a named error, never a
+#     silent fallback — a typo must not quietly turn the surfaces back into a 310 s serial phase.
+#   * drain-and-report: every command runs even when one fails; each command's output and exit
+#     status are captured and printed in list order, the failures are printed together at the
+#     end, and the function returns 1 if any failed (it never stops at the first failure).
+#   * the per-command `==> [Ns] command` / `==> [Ns] command (FAILED)` lines match `timed`, so
+#     the log keeps the shape the cap test and a killed-job triage already read.
+#   * a per-command summary (status + elapsed) closes the audit.
+run_parallel_list() {
+  local label="$1"; shift
+  local -a cmds=("$@")
+  local n=${#cmds[@]}
+  local jobs="${DESIGN_PACK_JOBS:-4}"
+  case "$jobs" in ''|*[!0-9]*) echo "design-pack: DESIGN_PACK_JOBS must be a positive integer (got '$jobs')" >&2; exit 2 ;; esac
+  if [ "$jobs" -lt 1 ]; then echo "design-pack: DESIGN_PACK_JOBS must be >= 1 (got '$jobs')" >&2; exit 2; fi
+  local tmpdir; tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-par.XXXXXX")"
+  local start=$SECONDS active=0 i=0
+  local -a pids=()
+
+  # launch IDX — one worker in its own subshell; output and status go to files keyed by index.
+  launch() {
+    local idx="$1"
+    (
+      c="${cmds[$idx]}"; s=$SECONDS; rc=0; e=0
+      echo "==> $c"
+      bash -c "$c" || rc=$?
+      e=$((SECONDS - s))
+      if [ "$rc" -eq 0 ]; then echo "==> [${e}s] $c"; else echo "==> [${e}s] $c (FAILED)"; fi
+      printf '%s\n' "$rc" >"$tmpdir/rc.$idx"
+      printf '%s\n' "$e" >"$tmpdir/el.$idx"
+    ) >"$tmpdir/out.$idx" 2>&1 &
+    pids+=("$!")
+    active=$((active + 1))
+  }
+
+  # wait_one — free one slot. `wait -n` (bash >= 4.3, the CI runner and m4) frees the FIRST to
+  # finish, so a fast check never waits behind the 123s critical path; bash 3.2 falls back to
+  # waiting on the oldest tracked child, which still holds the bound.
+  wait_one() {
+    if [ "${BASH_VERSINFO[0]}" -gt 4 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -ge 3 ]; }; then
+      wait -n 2>/dev/null || true
+    else
+      wait "${pids[0]}" 2>/dev/null || true
+      pids=("${pids[@]:1}")
+    fi
+    active=$((active - 1))
+  }
+
+  while [ "$i" -lt "$n" ]; do
+    if [ "$active" -ge "$jobs" ]; then wait_one; fi
+    launch "$i"; i=$((i + 1))
+  done
+  while [ "$active" -gt 0 ]; do wait_one; done
+
+  # Replay each command's captured output in list order (auditable, never interleaved), then a
+  # compact summary, then the consolidated failure block last.
+  local -a failed=()
+  for ((i = 0; i < n; i++)); do
+    cat "$tmpdir/out.$i"
+    if [ "$(cat "$tmpdir/rc.$i" 2>/dev/null || printf '1')" -ne 0 ]; then failed+=("$i"); fi
+  done
+  echo "==> ${label} summary: ${n} command(s), ${jobs} worker(s), $((SECONDS - start))s wall"
+  for ((i = 0; i < n; i++)); do
+    local rc el status
+    rc="$(cat "$tmpdir/rc.$i" 2>/dev/null || printf '1')"
+    el="$(cat "$tmpdir/el.$i" 2>/dev/null || printf '?')"
+    if [ "$rc" -eq 0 ]; then status="ok"; else status="FAILED"; fi
+    printf '==>   %-6s [%ss] %s\n' "$status" "$el" "${cmds[$i]}"
+  done
+  if [ "${#failed[@]}" -ne 0 ]; then
+    for i in "${failed[@]}"; do
+      printf 'design-pack: FAILED (%s) — %s\n' "$label" "${cmds[$i]}" >&2
+    done
+    echo "design-pack: ${#failed[@]} ${label} check(s) failed (PARALLEL)" >&2
+    rm -rf "$tmpdir"
+    return 1
+  fi
+  rm -rf "$tmpdir"
+  # The list's own elapsed time, matching run_list's completion line so a killed job still
+  # names the phase.
+  echo "==> [$((SECONDS - start))s] ${label} list complete (${n} command(s), ${jobs} worker(s))"
+  return 0
+}
+
 build_pack() {
   [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
   bash scripts/ci/build-design-pack.sh
@@ -353,7 +444,7 @@ case "$MODE" in
       echo "design-pack: NOTE — surfaces NOT run locally: npm install --prefix \"\$PWD\" --no-save --no-package-lock playwright@1.62.1 && npx playwright install chromium; CI runs them."
       exit 0
     fi
-    run_list surfaces "${SURFACES[@]}"
+    run_parallel_list surfaces "${SURFACES[@]}"
     echo "design-pack: surfaces OK"
     ;;
   self-test)

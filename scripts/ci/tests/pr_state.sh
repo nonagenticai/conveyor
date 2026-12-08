@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Fixture matrix for scripts/ci/pr_state.py. A fake `gh` on PATH serves recorded JSON, so this
+# runs offline (no network, no auth, no clock) and proves the four measured refusal classes:
+#   pr-state.1  every visible check green, the code-scanning rule's CodeQL still pending
+#   pr-state.2  a ruleset-required context has no check run on the head (ABSENT)
+#               plus an armed PR with no queue entry, and a queued PR (position/state)
+# Shape follows scripts/ci/tests/pr_contract.sh: mktemp, ok/bad, one fixture per case.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+P="python3 scripts/ci/pr_state.py"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+fail=0
+
+ok() { echo "ok: $1"; }
+bad() { echo "FAIL: $1"; fail=1; }
+
+mkdir -p "$tmp/bin"
+cat >"$tmp/bin/gh" <<'FAKE'
+#!/usr/bin/env bash
+# Recorded responses keyed by call shape. Anything else is a test defect, not a silent pass.
+args="$*"
+case "$args" in
+  "pr view "*) cat "$FIXTURE_DIR/pr_view.json" ;;
+  "api graphql "*) cat "$FIXTURE_DIR/graphql.json" ;;
+  "api repos/"*"/rulesets/"*) cat "$FIXTURE_DIR/ruleset.json" ;;
+  "api repos/"*"/rulesets") cat "$FIXTURE_DIR/rulesets.json" ;;
+  "api repos/"*"/commits/"*"/check-runs"*) cat "$FIXTURE_DIR/check_runs.json" ;;
+  "api repos/"*"/compare/"*) cat "$FIXTURE_DIR/compare.json" ;;
+  *) echo "fake gh: unsupported call: $args" >&2; exit 99 ;;
+esac
+FAKE
+chmod +x "$tmp/bin/gh"
+export PATH="$tmp/bin:$PATH"
+
+# fixture DIR CODEQL_STATUS CODEQL_CONCLUSION INCLUDE_CHECKS GRAPHQL_PR AUTO_MERGE
+# The required set is the live shape: `checks`, `lint`, `dco`, plus the CodeQL code-scanning rule.
+fixture() {
+  local dir="$1" cql_status="$2" cql_conclusion="$3" include_checks="$4" gql_pr="$5" auto="$6"
+  mkdir -p "$dir"
+  cat >"$dir/rulesets.json" <<'EOF'
+[{"id":9001,"name":"main","target":"branch"},{"id":9002,"name":"machine refs","target":"branch"}]
+EOF
+  cat >"$dir/ruleset.json" <<'EOF'
+{"id":9001,"name":"main","rules":[
+ {"type":"non_fast_forward"},
+ {"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"checks"},{"context":"lint"},{"context":"dco"}]}},
+ {"type":"code_scanning","parameters":{"code_scanning_tools":[{"tool":"CodeQL","alerts_threshold":"errors","security_alerts_threshold":"high_or_higher"}]}},
+ {"type":"merge_queue","parameters":{}}
+]}
+EOF
+  cat >"$dir/compare.json" <<'EOF'
+{"status":"diverged","ahead_by":2,"behind_by":1}
+EOF
+  cat >"$dir/pr_view.json" <<EOF
+{"number":42,"state":"OPEN","mergeStateStatus":"BLOCKED","mergeable":"MERGEABLE","headRefOid":"aaa111","headRefName":"issue/42-x","baseRefName":"main","url":"https://github.com/nonagenticai/conveyor/pull/42","title":"fixture PR","autoMergeRequest":$auto}
+EOF
+  cat >"$dir/graphql.json" <<EOF
+{"data":{"repository":{"pullRequest":{"id":"PR_x","mergeQueueEntry":$gql_pr}}}}
+EOF
+  local extra=""
+  if [ "$include_checks" = 1 ]; then
+    extra='{"id":3,"name":"checks","status":"completed","conclusion":"success","html_url":""},'
+  fi
+  cat >"$dir/check_runs.json" <<EOF
+{"total_count":4,"check_runs":[
+ {"id":1,"name":"lint","status":"completed","conclusion":"success","html_url":""},
+ {"id":2,"name":"dco","status":"completed","conclusion":"success","html_url":""},
+ $extra{"id":4,"name":"CodeQL","status":"$cql_status","conclusion":$cql_conclusion,"html_url":""}
+]}
+EOF
+}
+
+check() { # NAME FIXTURE EXPR  (EXPR is python over `r`)
+  local name="$1" dir="$2" expr="$3" out rc=0
+  out=$(FIXTURE_DIR="$dir" $P 42 --repo nonagenticai/conveyor --json 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ]; then bad "$name: reporter exited $rc: $out"; return; fi
+  if OUT="$out" python3 -c "
+import json, os, sys
+r = json.loads(os.environ['OUT'])
+sys.exit(0 if ($expr) else 1)
+" 2>/dev/null; then ok "$name"; else bad "$name (expr: $expr)"; fi
+}
+
+human() { # NAME FIXTURE GREP
+  local name="$1" dir="$2" needle="$3" out
+  if out=$(FIXTURE_DIR="$dir" $P 42 --repo nonagenticai/conveyor 2>&1) && grep -qF -- "$needle" <<<"$out"; then
+    ok "$name"
+  else
+    bad "$name (no '$needle')"
+  fi
+}
+
+# @verify=pr-state.1
+# Every visible check green, CodeQL still pending (the invisible blocker).
+d="$tmp/codeql-pending"
+fixture "$d" "in_progress" "null" 1 'null' 'null'
+check "pr-state.1 all required contexts PASS and CodeQL pending is the blocker" "$d" \
+  'r["required_contexts"] and all(c["state"] == "PASS" for c in r["required_contexts"]) and r["code_scanning"]["state"] == "pending" and r["verdict"] == "blocked" and any("code scanning" in b and "CodeQL" in b for b in r["blockers"])'
+human "pr-state.1 the human report names the code-scanning blocker" "$d" "code scanning: CodeQL — pending"
+
+# @verify=pr-state.2
+# The ruleset requires `checks` and the head has no such check run.
+d="$tmp/missing-context"
+fixture "$d" "completed" '"success"' 0 'null' 'null'
+check "pr-state.2 a missing required context reads ABSENT and blocks" "$d" \
+  'any(c["context"] == "checks" and c["state"] == "ABSENT" for c in r["required_contexts"]) and any("checks" in b and "ABSENT" in b for b in r["blockers"]) and r["verdict"] == "blocked"'
+human "pr-state.2 the human report prints ABSENT checks" "$d" "ABSENT   checks"
+
+# armed, no queue entry.
+d="$tmp/armed-no-queue"
+fixture "$d" "completed" '"success"' 1 'null' '{"enabledAt":"2026-12-08T07:38:02Z","enabledBy":{"login":"app/nonagenticai-claude"}}'
+check "an armed PR with no queue entry reports armed and not queued" "$d" \
+  'r["auto_merge"]["armed"] is True and r["merge_queue"]["queued"] is False and r["verdict"] == "ready"'
+human "the human report warns that armed is not an entry" "$d" "NOT QUEUED"
+
+# queued.
+d="$tmp/queued"
+fixture "$d" "completed" '"success"' 1 '{"position":2,"state":"AWAITING_CHECKS","enqueuedAt":"2026-12-08T00:00:00Z"}' 'null'
+check "a queued PR reports position and state" "$d" \
+  'r["merge_queue"]["queued"] is True and r["merge_queue"]["position"] == 2 and r["merge_queue"]["state"] == "AWAITING_CHECKS" and r["verdict"] == "queued"'
+human "the human report shows the queue position" "$d" "merge queue: position 2"
+
+# --gate is opt-in: non-zero only when a blocker is named.
+d="$tmp/missing-context"
+if FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --gate >/dev/null 2>&1; then
+  bad "--gate exits 0 on a blocked PR"
+else
+  ok "--gate exits 1 on a blocked PR"
+fi
+d="$tmp/queued"
+if FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --gate >/dev/null 2>&1; then
+  ok "--gate exits 0 on a ready/queued PR"
+else
+  bad "--gate exits non-zero on a ready/queued PR"
+fi
+if FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor >/dev/null 2>&1; then
+  ok "no --gate always exits 0"
+else
+  bad "the default mode exited non-zero"
+fi
+
+if [ "$fail" -ne 0 ]; then echo "pr_state fixture matrix FAILED"; exit 1; fi
+echo "pr_state fixture matrix passed"

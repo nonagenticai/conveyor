@@ -105,6 +105,15 @@ table has one row per `@verify` at the PR head; the DoD is not done until every 
    **Gate:** `<exact command>` → <exit/result at this sha>
    ```
 
+## A stuck PR — one read-only command first
+
+`python3 scripts/ci/pr_state.py <pr>` prints mergeability, auto-merge, the GraphQL merge-queue
+entry, every `main`-ruleset required context with `ABSENT` marked, the ruleset's CodeQL check, and
+divergence from `main`, and names the blockers (`--json` for machines, `--gate` for an exit code).
+The enqueue refusal classes, `--auto` with no queue entry, pushing an enqueued branch
+(dequeue → push → re-enqueue), `UNMERGEABLE` entries, generated-file conflict regeneration and the
+body-edit stale-payload trap are in `.claude/skills/queue-operations/SKILL.md`.
+
 ## Blockers — enqueue and leave
 
 Every blocker class becomes an owned, dated record: a register row (`kind='issue'`) when the
