@@ -1064,6 +1064,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Measured 2026-12-08: this job died 20 minutes into the diff-scoped gate with no log, the
+      # same runner-disk signature the shards and the archive hit. The gate starts Postgres and
+      # runs the diff's tests on the same root volume as the compile; reclaim before either.
+      - name: reclaim runner disk before the gate
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby
+          sudo docker image prune -af || true
+          df -h /
+
       - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
         run: |
           set -euo pipefail
