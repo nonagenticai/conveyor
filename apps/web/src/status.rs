@@ -150,6 +150,7 @@ pub const NAV: &[Group] = &[
                 Gate::Any(&[
                     "produce.speech",
                     "media.transcribe",
+                    "media.captions",
                     "music.register",
                     "music.list",
                     "music.attach",

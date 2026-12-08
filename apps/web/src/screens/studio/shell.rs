@@ -10,15 +10,16 @@ use leptos_router::hooks::use_params_map;
 use crate::components::Planned;
 use crate::state::AppCtx;
 
-use super::{decks, design, music, record, transcribe, video, voice};
+use super::{captions, decks, design, music, record, transcribe, video, voice};
 
 /// One pane: the URL slug, the label and the actions that can open it. A pane that accepts more
 /// than one action (recording, video) opens on ANY of them — the tab, the overview row and the
 /// pane itself must agree, or a role holding only the alternate kind sees "unavailable" over a
 /// working deep link.
-pub const PANES: [(&str, &str, &[&str]); 7] = [
+pub const PANES: [(&str, &str, &[&str]); 8] = [
     ("voice", "Voice", &["produce.speech"]),
     ("transcribe", "Transcript", &["media.transcribe"]),
+    ("captions", "Captions", &["media.captions"]),
     (
         "music",
         "Music",
@@ -61,7 +62,7 @@ pub fn StudioScreen() -> impl IntoView {
                 <div>
                     <h1 id="studio-title">"Content studio"</h1>
                     <p class="muted">
-                        "One bench over the content actions: speech, transcription, music, browser recording, site redesign, decks and video. Every pane runs the registered action and shows its real output; an absent action or an unconfigured service is named, never simulated."
+                        "One bench over the content actions: speech, transcription, captions, music, browser recording, site redesign, decks and video. Every pane runs the registered action and shows its real output; an absent action or an unconfigured service is named, never simulated."
                     </p>
                 </div>
             </header>
@@ -69,7 +70,7 @@ pub fn StudioScreen() -> impl IntoView {
                 view! {
                     <Planned
                         title="The content studio is not in this role's manifest".to_owned()
-                        detail="None of produce.speech, media.transcribe, music.register, media.record_browser, produce.redesign, decks.render or media.produce_video is granted to this role. The panes appear when one of them is.".to_owned()
+                        detail="None of produce.speech, media.transcribe, media.captions, music.register, media.record_browser, produce.redesign, decks.render or media.produce_video is granted to this role. The panes appear when one of them is.".to_owned()
                     />
                 }.into_any()
             } else {
@@ -96,6 +97,7 @@ pub fn StudioScreen() -> impl IntoView {
                         "" => view! { <StudioOverview/> }.into_any(),
                         "voice" => view! { <voice::VoicePane/> }.into_any(),
                         "transcribe" => view! { <transcribe::TranscribePane/> }.into_any(),
+                        "captions" => view! { <captions::CaptionsPane/> }.into_any(),
                         "music" => view! { <music::MusicPane/> }.into_any(),
                         "record" => view! { <record::RecordPane/> }.into_any(),
                         "design" => view! { <design::DesignPane/> }.into_any(),
@@ -104,7 +106,7 @@ pub fn StudioScreen() -> impl IntoView {
                         other => view! {
                             <Planned
                                 title=format!("No pane {other:?}")
-                                detail="The Studio has voice, transcribe, music, record, design, decks and video panes.".to_owned()
+                                detail="The Studio has voice, transcribe, captions, music, record, design, decks and video panes.".to_owned()
                             />
                         }.into_any(),
                     }}

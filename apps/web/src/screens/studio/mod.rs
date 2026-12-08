@@ -1,11 +1,12 @@
 //! Studio — the content tool bench (conveyor#<N>).
 //!
 //! One route family over the actions the content estate already registers: speech, transcription,
-//! browser recording, site redesign, deck rendering and the media executor kinds. The panes add
-//! no action and no fixture row; a pane whose action is not in the caller's manifest renders its
-//! planned state and names the action, and every server refusal is shown verbatim.
+//! captions, browser recording, site redesign, deck rendering and the media executor kinds. The
+//! panes add no action and no fixture row; a pane whose action is not in the caller's manifest
+//! renders its planned state and names the action, and every server refusal is shown verbatim.
 
 pub mod artifact;
+pub mod captions;
 pub mod decks;
 pub mod design;
 pub mod music;
