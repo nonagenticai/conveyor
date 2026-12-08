@@ -368,10 +368,11 @@ def self_test() -> int:
                      pause=lambda _seconds: None),
         "a transient 503 that recovers is reachable",
     )
-    fetch_persistent, _calls = probe_fetcher([(503, "no healthy upstream")] * 3)
+    fetch_persistent, persistent_calls = probe_fetcher([(503, "no healthy upstream")] * 3)
     expect(
         not check_probes(probe_manifest, "https://example.test", fetch=fetch_persistent,
-                         pause=lambda _seconds: None),
+                         pause=lambda _seconds: None)
+        and len(persistent_calls) == 3,
         "a persistent 503 is still refused",
     )
     fetch_gone, gone_calls = probe_fetcher([(404, "gone")])

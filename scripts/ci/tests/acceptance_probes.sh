@@ -18,14 +18,14 @@ else
 fi
 
 # @verify=ACCPROBE.1
-if grep -qF "a transient 503 that recovers is reachable" <<<"$out"; then
+if grep -qF "acceptance self-test: ok — a transient 503 that recovers is reachable" <<<"$out"; then
   ok "a transient 503 that recovers is reachable"
 else
   bad "a transient 503 that recovers must be reachable"
 fi
 
 # @verify=ACCPROBE.2
-if grep -qF "a persistent 503 is still refused" <<<"$out"; then
+if grep -qF "acceptance self-test: ok — a persistent 503 is still refused" <<<"$out"; then
   ok "a persistent 503 is still refused"
 else
   bad "a persistent 503 must still be refused"
