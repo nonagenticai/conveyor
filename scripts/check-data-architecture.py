@@ -103,6 +103,9 @@ CONTEXT_OVERRIDES = {
     "governed_asset_benefit_binding": "benefits",
     # #1444: the estate dependency registry is a platform fact like host_registry, not work data.
     "dependency_registry": "spine",
+    # #1821: the needs-review queue a run enters belongs to the work context; it is not a `run_`
+    # child table, so no prefix rule sees it.
+    "review_item": "work",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`
