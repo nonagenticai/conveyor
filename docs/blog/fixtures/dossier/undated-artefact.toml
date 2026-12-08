@@ -1,0 +1,7 @@
+# B04.3: the artefact carries no observation date.
+[meta]
+slug = "b04-undated-artefact"
+
+[[artefact]]
+claim = "Every conveyor metric figure is a read-time aggregate over the ledgers."
+ref = "nonagenticai/conveyor crates/store/src/metrics.rs"
