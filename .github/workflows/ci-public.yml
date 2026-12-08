@@ -241,6 +241,10 @@ jobs:
     timeout-minutes: 30
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
+      # The test profile inherits `dev`; pin it too so a restored cached dev artefact cannot
+      # reintroduce debug info into the link step (measured 2026-12-08 on #1868: the ~14 GB
+      # ubuntu-latest disk failed the link with "No space left on device" / "ld signal 7").
+      CARGO_PROFILE_TEST_DEBUG: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -601,9 +605,13 @@ jobs:
       - name: playwright browser and apt archives (one pinned key)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
+          # Cache only the .debs. `sudo apt` (from `npx playwright install --with-deps`) writes
+          # lock and partial/ under ~/apt-archives as root, while the post-job save runs tar as
+          # runner, so caching the bare directory fails "apt-archives/lock: Cannot open:
+          # Permission denied". The *.deb glob matches neither.
           path: |
             ~/.cache/ms-playwright
-            ~/apt-archives
+            ~/apt-archives/*.deb
           key: ${{ runner.os }}-playwright-apt-1.62.1-${{ hashFiles('.github/workflows/ci-public.yml') }}
       - name: install playwright (pinned) and chromium
         run: |
@@ -707,7 +715,9 @@ jobs:
         run: |
           set -euo pipefail
           df -h /
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+            /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
+            /usr/share/miniconda /usr/local/aws
           sudo docker image prune -af || true
           df -h /
 
@@ -797,6 +807,10 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
+      # The test profile inherits `dev`; pin it too so a restored cached dev artefact cannot
+      # reintroduce debug info into the link step (measured 2026-12-08 on #1868: the ~14 GB
+      # ubuntu-latest disk failed the link with "No space left on device" / "ld signal 7").
+      CARGO_PROFILE_TEST_DEBUG: "0"
       # Four jobs and four test threads match the four CPUs of a GitHub-hosted runner, and are
       # the config the suite has been measured at.
       CARGO_BUILD_JOBS: "4"
@@ -840,7 +854,9 @@ jobs:
         run: |
           set -euo pipefail
           df -h /
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+            /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
+            /usr/share/miniconda /usr/local/aws
           sudo docker image prune -af || true
           df -h /
 
@@ -1071,7 +1087,9 @@ jobs:
         run: |
           set -euo pipefail
           df -h /
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+            /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
+            /usr/share/miniconda /usr/local/aws
           sudo docker image prune -af || true
           df -h /
 
