@@ -7,7 +7,6 @@
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
 
-use conveyor_api::routes::health::READINESS_TTL;
 use serde_json::Value;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -38,25 +37,12 @@ async fn readiness_resolves_the_tenant_action_surface() {
     .await
     .expect("insert the malformed approved row");
 
-    // The action-surface sweep is cached for READINESS_TTL (#1918), and this row was written
-    // out of band, so no request can invalidate the cached answer. Poll through the cache
-    // window: three TTLs leave room for the stale sweep to lapse, the off-path refresh to run,
-    // and a later probe to observe it.
-    let deadline = std::time::Instant::now() + READINESS_TTL * 3;
-    let mut response = reqwest::get(format!("{}/health/ready", running.base()))
+    let response = reqwest::get(format!("{}/health/ready", running.base()))
         .await
         .expect("the readiness probe");
-    while response.status() != reqwest::StatusCode::SERVICE_UNAVAILABLE
-        && std::time::Instant::now() < deadline
-    {
-        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        response = reqwest::get(format!("{}/health/ready", running.base()))
-            .await
-            .expect("the readiness probe");
-    }
     assert_eq!(
         response.status(),
-        reqwest::StatusCode::SERVICE_UNAVAILABLE,
+        503,
         "a tenant surface that cannot resolve is not ready"
     );
     let body: Value = response.json().await.expect("the problem document");
