@@ -108,6 +108,44 @@ async fn a_rule_only_approved_closure_gate_is_superseded() {
         "the returned gate is the latest"
     );
     assert_eq!(latest.1, "pending", "the superseding gate is pending");
+
+    // The superseding gate must cite a NEW draft closure asset, not the approved asset the
+    // superseded gate names — otherwise the close guard would read the old evidence.
+    let new_asset: String = sqlx::query_scalar(
+        "SELECT meta->>'closure_asset_id' FROM approval WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(latest.0)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the superseding gate cites a closure asset");
+    let old_asset: String = sqlx::query_scalar(
+        "SELECT meta->>'closure_asset_id' FROM approval
+          WHERE tenant_id = $1 AND project_id = $2 AND gate = 'closure' AND id <> $3
+          ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .bind(latest.0)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the superseded gate cites its own closure asset");
+    assert_ne!(
+        new_asset, old_asset,
+        "the superseding gate cites the new closure asset"
+    );
+    let new_status: String = sqlx::query_scalar(
+        "SELECT status FROM governed_asset WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&new_asset)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the new closure asset");
+    assert_eq!(
+        new_status, "draft",
+        "a superseding request writes a new draft closure asset"
+    );
 }
 
 /// @verify=SUPERSEDE.2
