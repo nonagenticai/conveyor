@@ -8,14 +8,14 @@ import { t } from "./timeouts";
 // `invoke_action` with the action's `actions.describe` schema, a job the console produces has its
 // run artefacts listed with an authenticated download, and every honest gate is drawn:
 //
-//   @verify=P1.2 a signed-in role granted produce.speech opens /studio, the console lists it,
+//   @verify=walk-studio-2 a signed-in role granted produce.speech opens /studio, the console lists it,
 //                renders its describe schema and submits through invoke_action
-//   @verify=P2.1 a job's artefacts are listed with their content type and size, each with an
+//   @verify=walk-studio-3 a job's artefacts are listed with their content type and size, each with an
 //                authenticated download
-//   @verify=P2.2 a 404 (unknown job) and a 503 (unconfigured store) are shown verbatim
-//   @verify=P3.1 an ungranted action is a planned state naming the action, with no control and
+//   @verify=walk-studio-4 a 404 (unknown job) and a 503 (unconfigured store) are shown verbatim
+//   @verify=walk-studio-5 an ungranted action is a planned state naming the action, with no control and
 //                no request
-//   @verify=P3.2 a server refusal is shown verbatim, never replaced with a client success
+//   @verify=walk-studio-6 a server refusal is shown verbatim, never replaced with a client success
 //
 // The suite runs against the real conveyor server behind the host's `/api` proxy
 // (`e2e/server.mjs` → WALK_API, default 127.0.0.1:8951), exactly as the destinations spec does.

@@ -3,6 +3,8 @@
 # @verify=w2v-ui-2 — the unbound draft is the recorded refusal, not a silent pass.
 # @verify=w2v-ui-3 — both determinations carry required:false with a reason and resolving sources.
 # @verify=w2v-ui-4 — the Leptos consuming unit is named by the artefact set (#1823).
+# @verify=walk-studio-7 — the model carries the game studio artefact panel element.
+# @verify=walk-studio-8 — the artefact set's checks pass with the recorded draft refusal.
 # @verify=w2v-ui-5 — the Bevy consuming unit is named by the artefact set (#1824), and the
 #   component view carries this unit's game studio artefact panel element.
 #
