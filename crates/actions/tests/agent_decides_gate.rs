@@ -146,7 +146,7 @@ async fn seed_executor(pg: &support::Pg, seeded: &support::Seeded) -> (Uuid, Uui
     tx.commit().await.expect("commit");
     // Mint the agent's own principal through the store's one mint, not a raw INSERT.
     let mut conn = pg.owner.acquire().await.expect("owner connection");
-    conveyor_store::identity::ensure_agent_principal_tx(&mut *conn, seeded.tenant, AGENT_KEY)
+    conveyor_store::identity::ensure_agent_principal_tx(&mut conn, seeded.tenant, AGENT_KEY)
         .await
         .expect("mint the agent principal");
     (agent_id, capability_id)
