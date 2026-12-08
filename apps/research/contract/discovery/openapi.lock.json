@@ -287,7 +287,7 @@
             "description": "the request does not carry application/json"
           },
           "422": {
-            "description": "the identifier is not recognised (invalid_identifier), or the body is malformed or carries an unknown member (invalid_request)"
+            "description": "the identifier is not recognised (invalid_identifier), or the body carries an unknown member or omits a required one (invalid_request)"
           },
           "404": {
             "description": "no source knows the identifier (not_found)"
@@ -343,7 +343,7 @@
             "description": "the request does not carry application/json"
           },
           "422": {
-            "description": "a named source lacks references (source_lacks_graph), or the body is malformed or carries an unknown member (invalid_request)"
+            "description": "the identifier is not recognised (invalid_identifier), a named source is unknown (unknown_source), a named source lacks references (source_lacks_graph), or the body carries an unknown member or omits a required one (invalid_request)"
           }
         }
       }
@@ -396,7 +396,7 @@
             "description": "the request does not carry application/json"
           },
           "422": {
-            "description": "a named source lacks citations (source_lacks_graph), or the body is malformed or carries an unknown member (invalid_request)"
+            "description": "the identifier is not recognised (invalid_identifier), a named source is unknown (unknown_source), a named source lacks citations (source_lacks_graph), or the body carries an unknown member or omits a required one (invalid_request)"
           }
         }
       }
@@ -452,6 +452,9 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "the graph store failed (store_error)"
           },
           "503": {
             "description": "the graph store is not configured: code store_unconfigured"
