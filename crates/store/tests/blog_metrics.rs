@@ -311,7 +311,7 @@ fn rq_status_requires_published_article() {
         id: "RQ-1".to_owned(),
         status: "answered".to_owned(),
         article: Some("the-article".to_owned()),
-        evidence: vec!["@verify=B05.1".to_owned()],
+        evidence: vec!["B05.1".to_owned()],
     }];
     let change = |publish_pr: bool, published: Vec<&str>, head: Vec<RqEntry>| RqChange {
         register_ref: "d8bb574".to_owned(),
