@@ -1,0 +1,10 @@
+{
+  "id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+  "closure": "# Closure — PLATFORM (2026-12-08)\n\nPLATFORM closes on its published closure review `01a223c0-f5c4-770b-a138-9f0aa69597c1` (active since 2026-11-28). The charter gate is approved, the scope, schedule and cost baselines are approved, the WBS carries an accepted deliverable, and the risk, issue, assumption and dependency registers are live. The live delivery contract carries a compliant Phase-G review, the project's tranche is closed, its declared closure output is published, and it owns no open P0 finding.\n\nDecision: close PLATFORM. The closure gate is decided by the designated human approver, distinct from the requester; the destructive close gate is the guard's decision.",
+  "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+  "evidence": [
+    {"id": "01a223c0-f5c4-770b-a138-9f0aa69597c1", "kind": "document"},
+    {"id": "01a1fdd8-cff3-7cd9-9535-26fed3d5836b", "kind": "baseline"}
+  ],
+  "reason": "PLATFORM closes with its published closure review"
+}
