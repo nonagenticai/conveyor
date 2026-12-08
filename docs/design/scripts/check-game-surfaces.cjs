@@ -216,8 +216,18 @@ async function state(page) {
     await submitWall(page, "move", { id: "WP-105", to: "1" });
     const after = (await state(page)).jobs.find((j) => j.id === "WP-105").stage;
     assert.equal(after, 0, "the unready card moved");
+    // The refusal is written by mutate() after its IndexedDB transaction resolves, so a fixed
+    // sleep can read an empty toast on a loaded shard. Wait for the rule, then assert it whole.
+    const refusal = /Definition of Ready is unmet|422 work_package_dor_unmet/;
+    await page
+      .waitForFunction(
+        (source) => new RegExp(source).test(document.querySelector("#toast")?.textContent || ""),
+        refusal.source,
+        { timeout: 5000 },
+      )
+      .catch(() => {});
     const toast = await page.evaluate(() => document.querySelector("#toast")?.textContent || "");
-    assert.match(toast, /Definition of Ready is unmet|422 work_package_dor_unmet/, "the refusal did not name the rule");
+    assert.match(toast, refusal, "the refusal did not name the rule");
   });
 
   await passes("P3.3", "Done with an unevidenced scenario is done_unproven", async () => {
