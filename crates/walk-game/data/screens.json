@@ -2906,6 +2906,21 @@
           ]
         }
       ]
+    },
+    {
+      "path": "/studio",
+      "title": "Content studio",
+      "lede": "The w2v content tool bench: the six panes and their grant state; the console runs any action the role holds.",
+      "level": 2,
+      "note": "The web app's /studio is the same bench; this destination opens it from the procedures floor, and the pane forms are the action console's.",
+      "console": true
+    },
+    {
+      "path": "/studio/:tool",
+      "title": "Content studio pane",
+      "lede": "One pane of the content studio, opened by its slug.",
+      "level": 2,
+      "note": "The per-pane view; the console runs the granted action and shows the server's refusal verbatim."
     }
   ]
 }

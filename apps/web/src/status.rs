@@ -139,6 +139,22 @@ pub const NAV: &[Group] = &[
             ),
             gated("Procedures", "/procedures", Gate::Action("procedures.list")),
             gated("Authoring", "/authoring", Gate::Action("authoring.assets")),
+            gated(
+                "Content studio",
+                "/studio",
+                Gate::Any(&[
+                    "produce.speech",
+                    "media.transcribe",
+                    "media.record_browser",
+                    "media.run_gherkin",
+                    "produce.redesign",
+                    "decks.render",
+                    "media.produce_video",
+                    "media.compile_video",
+                    "media.thumbnail",
+                    "media.probe_video",
+                ]),
+            ),
         ],
     },
     Group {
