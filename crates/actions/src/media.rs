@@ -134,6 +134,11 @@ const OCR_PSM: [u32; 6] = [3, 6, 7, 11, 12, 13];
 /// The languages the OCR image installs.
 const OCR_LANGS: [&str; 1] = ["eng"];
 
+/// The runner input name the run's attached music bed is downloaded to
+/// (`<work_dir>/inputs/music`). Reserved: a caller-named `music` document is refused, because
+/// the bed is resolved from the tenant's attachment, never from a caller-named file.
+const MUSIC_INPUT: &str = "music";
+
 fn invalid(field: &str, detail: impl Into<String>) -> ActionError {
     ActionError::invalid_input(vec![FieldError {
         field: field.to_owned(),
@@ -663,6 +668,11 @@ pub struct CompileVideoIn {
     /// inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The run whose attached attested music bed this compile carries. The bed is resolved from
+    /// the tenant's attachment for this run, never from a caller-named file, so the id is read
+    /// by the action and never echoed into the executor params.
+    #[serde(default, skip_serializing)]
+    pub run_id: Option<Uuid>,
     /// The shots to join, in timeline order; at least one.
     pub shots: Vec<CompileShotIn>,
     /// The master cadence; snapped to the executor's legal set. Defaults to 30.
@@ -1321,8 +1331,48 @@ async fn media_compile_video(
     ctx: HandlerCtx,
     input: CompileVideoIn,
 ) -> Result<MediaJobOut, ActionError> {
-    let documents = input.documents.clone();
-    enqueue_job(tx, &ctx, COMPILE_VIDEO, input.params()?, documents).await
+    // Read before `params()` consumes the input; both fields are skipped in serialisation, so
+    // neither reaches the executor's params.
+    let run_id = input.run_id;
+    let mut documents = input.documents.clone();
+    let mut params = input.params()?;
+    if let Some(run_id) = run_id {
+        let attached = store::music::music_attachment_for_run_tx(&mut *tx, ctx.tenant, run_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %run_id, "media: read the run's attached music bed");
+                ActionError::internal()
+            })?;
+        if let Some((_, track)) = attached {
+            // The name is the bed's alone: a caller document of the same name would collide
+            // with the attachment's input, so it is refused before anything is written.
+            if documents
+                .as_ref()
+                .is_some_and(|documents| documents.contains_key(MUSIC_INPUT))
+            {
+                return Err(ActionError::invalid_input(vec![FieldError {
+                    field: "documents".to_owned(),
+                    code: "reserved".to_owned(),
+                    detail: format!(
+                        "`{MUSIC_INPUT}` is reserved for the run's attached music bed; name \
+                         the document something else"
+                    ),
+                }]));
+            }
+            documents
+                .get_or_insert_with(Default::default)
+                .insert(MUSIC_INPUT.to_owned(), track.document_id);
+            params
+                .as_object_mut()
+                .ok_or_else(ActionError::internal)?
+                .insert(
+                    MUSIC_INPUT.to_owned(),
+                    serde_json::json!({ "url": format!("inputs/{MUSIC_INPUT}") }),
+                );
+        }
+    }
+    let documents = documents.filter(|documents| !documents.is_empty());
+    enqueue_job(tx, &ctx, COMPILE_VIDEO, params, documents).await
 }
 
 /// Extract poster candidates from a video.
@@ -1652,6 +1702,7 @@ mod tests {
     fn compile_refuses_an_empty_shot_list() {
         let input = CompileVideoIn {
             documents: None,
+            run_id: None,
             shots: Vec::new(),
             cadence: None,
             emit_shot_timeline: None,
