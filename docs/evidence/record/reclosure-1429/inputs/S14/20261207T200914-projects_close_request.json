@@ -1,0 +1,15 @@
+{
+ "id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+ "closure": "# Closure \u2014 S14 (re-closure, 2026-12-07)\n\nS14 re-closes on the merged closure review `docs/evidence/standards-authoring/closure-review/S14.md`, merged by PR #1782 (merge commit af1468728b65b4f2cb915b8b1ef349dc0d6e1db9, CI run 47806612094 on head f17a4d2). The project was reopened after the record-only closure cycle so that the closure gate cites the merged review and its run as typed evidence.\n\nDecision (from the merged review): Close the S14 rework project. The independent-deployment code, harness, native map and deployment shapes are present; the live cutover evidence is not claimed and the absent receipts are recorded as open items for the release acceptance. The project's rework closure is separate from the go-live decision, which remains the plan's V4 receipt and timed rollback drill.\n\nThe delivered aggregate, contracts and Phase-G review are unchanged and live; the rework register carries no open package for S14 (0 measured 2026-12-07).",
+ "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+ "evidence": [
+  {
+   "id": "01a23fc5-7def-7493-855f-39ca6f38a600",
+   "kind": "document"
+  },
+  {
+   "id": "01a22b9c-a430-7509-81d8-42714d4fe5f2",
+   "kind": "baseline"
+  }
+ ]
+}

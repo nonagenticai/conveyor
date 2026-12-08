@@ -1,0 +1,20 @@
+{
+ "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+ "gate": "projects.close",
+ "kind": "action",
+ "action": "projects.close",
+ "input": {
+  "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f"
+ },
+ "proposed_input": {
+  "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+  "reason": "re-certify T19F on the merged review (PR #1782)"
+ },
+ "description": "Close T19F after the re-certification against merged PR #1782",
+ "evidence": [
+  {
+   "kind": "governed_asset",
+   "id": "01a25227-8b0a-761e-bafa-f40b8a900f01"
+  }
+ ]
+}
