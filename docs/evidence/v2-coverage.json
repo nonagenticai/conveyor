@@ -14,7 +14,7 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 68,
+    "exists": 69,
     "extend": 9
   },
   "rows": [
@@ -911,6 +911,18 @@
         "docs/design/v2.js: page 'toolkits' — design reference, not implementation"
       ],
       "note": "V1 /tools is a legacy coding-action catalogue; the tool/toolkit/binding/call rows are T13–T15."
+    },
+    {
+      "id": "destination:Content studio",
+      "spec_ref": "§10.5",
+      "kind": "destination",
+      "concept": "Content studio",
+      "verdict": "exists",
+      "evidence": [
+        "apps/web/src/app.rs: route '/studio' found",
+        "apps/web/e2e/studio.spec.ts: present",
+        "apps/web/e2e/studio.spec.ts: route '/studio' referenced by a test"
+      ]
     }
   ]
 }

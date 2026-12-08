@@ -1,0 +1,96 @@
+import { expect, test } from "@playwright/test";
+
+// The Studio destination (conveyor#1814): the plan gate when no pane action is granted, the
+// six-pane overview, the transcript pane's documents.list read, and the refusal panel.
+// The pane submit forms are the console's; the walk proves the destination and its read.
+
+type Json = { output: unknown };
+
+function json(route: any, body: unknown) {
+  return route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ output: body } satisfies Json),
+  });
+}
+
+// apps/web/src/screens/studio/shell.rs `PANES` — every action that opens a pane.
+const PANE_ACTIONS = [
+  "produce.speech",
+  "media.transcribe",
+  "media.record_browser",
+  "media.run_gherkin",
+  "produce.redesign",
+  "decks.render",
+  "media.produce_video",
+  "media.compile_video",
+  "media.thumbnail",
+  "media.probe_video",
+];
+
+/** Keep exactly the pane actions named in `keep` in the role-filtered manifest. */
+async function grant(page: any, keep: string[]) {
+  await page.route(/\/api\/actions$/, async (route: any) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter(
+      (entry: any) => !PANE_ACTIONS.includes(entry.name) || keep.includes(entry.name),
+    );
+    for (const name of keep) {
+      if (!body.actions.some((entry: any) => entry.name === name)) body.actions.push({ name });
+    }
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+}
+
+const DOC = {
+  id: "00000000-0000-4000-8000-000000000181",
+  title: "Field notes",
+  kind: "document",
+  content_type: "audio/wav",
+  status: "draft",
+};
+
+test("without any pane action the studio is the plan gate naming them", async ({ page }) => {
+  await grant(page, []);
+  await page.goto("/studio");
+  await expect(
+    page.getByRole("heading", { name: "The content studio is not in this role's manifest" }),
+  ).toBeVisible();
+  await expect(page.getByText(/produce\.speech, media\.transcribe/)).toBeVisible();
+});
+
+test("the overview lists the six panes and marks the ungranted ones unavailable", async ({ page }) => {
+  await grant(page, ["produce.speech", "media.transcribe"]);
+  await page.goto("/studio");
+  const overview = page.getByTestId("studio-overview");
+  await expect(overview).toContainText("Voice");
+  await expect(overview).toContainText("produce.speech");
+  await expect(page.getByTestId("studio-tab-voice")).toBeVisible();
+  await expect(page.getByTestId("studio-tab-decks")).toContainText("Decks (unavailable)");
+});
+
+test("transcribe reads documents.list and renders the selector; a refusal is shown verbatim", async ({
+  page,
+}) => {
+  await grant(page, ["media.transcribe", "documents.list"]);
+  await page.route("**/api/actions/documents.list/invocations", async (route: any) => {
+    const body = route.request().postDataJSON() as { input?: { page?: { limit?: number } } };
+    expect(body.input?.page?.limit).toBe(100);
+    return json(route, { items: [DOC], next_cursor: null });
+  });
+  await page.goto("/studio/transcribe");
+  await expect(page.getByTestId("studio-transcribe-document")).toContainText("Field notes");
+
+  await page.unroute("**/api/actions/documents.list/invocations");
+  await page.route("**/api/actions/documents.list/invocations", (route: any) =>
+    route.fulfill({
+      status: 403,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ code: "forbidden", detail: "documents.list is not granted" }),
+    }),
+  );
+  await page.goto("/studio/transcribe");
+  await expect(page.getByRole("alert")).toContainText("forbidden");
+  await expect(page.getByRole("alert")).toContainText("documents.list is not granted");
+});
