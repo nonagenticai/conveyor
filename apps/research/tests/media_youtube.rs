@@ -6,8 +6,11 @@
 
 mod common;
 
+use std::collections::HashMap;
+
 use axum::body::Body;
-use axum::http::{Request, StatusCode};
+use axum::extract::Query;
+use axum::http::{HeaderMap, Request, StatusCode};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
@@ -18,6 +21,26 @@ const SEARCH_FIXTURE: &str = include_str!("fixtures/youtube/search.json");
 const VIDEOS_FIXTURE: &str = include_str!("fixtures/youtube/videos.json");
 const TENANT: &str = "00000000-0000-7000-8000-000000000001";
 const OTHER_TENANT: &str = "00000000-0000-7000-8000-000000000002";
+
+/// The bearer the token endpoint mints and the adapter must send.
+const ACCESS_TOKEN: &str = "test-access-token";
+/// The query every success scenario sends, and the limit it asks for.
+const EXPECTED_QUERY: &str = "rust programming language";
+const EXPECTED_MAX_RESULTS: &str = "5";
+
+/// D2: what the adapter's `search.list` request must carry. The stub refuses anything else, so a
+/// dropped bearer or a wrong `q`/`maxResults`/`type` fails the test instead of passing against a
+/// stub that ignores its input.
+fn search_request_is_expected(headers: &HeaderMap, params: &HashMap<String, String>) -> bool {
+    let bearer = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok());
+    bearer == Some("Bearer test-access-token")
+        && params.get("part").map(String::as_str) == Some("snippet")
+        && params.get("type").map(String::as_str) == Some("video")
+        && params.get("q").map(String::as_str) == Some(EXPECTED_QUERY)
+        && params.get("maxResults").map(String::as_str) == Some(EXPECTED_MAX_RESULTS)
+}
 
 /// A config with the OAuth trio set and the API base pointed at the stub.
 fn configured(base: &str, token_url: &str) -> Config {
@@ -245,6 +268,79 @@ async fn an_upstream_error_lands_in_sources_failed() {
     assert_eq!(body["total"], json!(0));
 }
 
+// ── @verify=media-youtube-malformed-200 ──────────────────────────────────────────────────────
+#[tokio::test]
+async fn a_malformed_two_hundred_lands_in_sources_failed() {
+    let db = migrated().await;
+    let base = format!("{}/malformed", upstream());
+    let config = configured(&base, &format!("{}/token", upstream()));
+    let app = app(config, Some(db.pool.clone()));
+
+    let response = app
+        .oneshot(search_request("rust programming language"))
+        .await
+        .expect("the app answers");
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = body_json(response).await;
+    assert_eq!(body["sources_queried"], json!(["youtube"]));
+    assert_eq!(
+        body["sources_failed"],
+        json!(["youtube"]),
+        "a 200 with an unexpected body is a source failure, never an empty success"
+    );
+    assert_eq!(body["results"], json!([]));
+    assert_eq!(body["total"], json!(0));
+}
+
+// ── @verify=media-youtube-request-params ─────────────────────────────────────────────────────
+#[tokio::test]
+async fn the_stub_rejects_a_request_that_drops_the_bearer_or_parameters() {
+    let base = upstream();
+    let client = reqwest::Client::new();
+    let good = format!(
+        "{base}/youtube/v3/search?part=snippet&type=video&maxResults={EXPECTED_MAX_RESULTS}&q=rust%20programming%20language"
+    );
+
+    let accepted = client
+        .get(good.as_str())
+        .bearer_auth(ACCESS_TOKEN)
+        .send()
+        .await
+        .expect("the stub answers");
+    assert_eq!(
+        accepted.status(),
+        StatusCode::OK,
+        "the guard accepts the request the adapter must send"
+    );
+
+    let no_bearer = client
+        .get(good.as_str())
+        .send()
+        .await
+        .expect("the stub answers");
+    assert_eq!(
+        no_bearer.status(),
+        StatusCode::BAD_REQUEST,
+        "a request without the bearer is rejected"
+    );
+
+    let wrong_query = format!(
+        "{base}/youtube/v3/search?part=snippet&type=video&maxResults={EXPECTED_MAX_RESULTS}&q=something%20else"
+    );
+    let wrong = client
+        .get(wrong_query.as_str())
+        .bearer_auth(ACCESS_TOKEN)
+        .send()
+        .await
+        .expect("the stub answers");
+    assert_eq!(
+        wrong.status(),
+        StatusCode::BAD_REQUEST,
+        "a request with the wrong q is rejected"
+    );
+}
+
 // ── the local upstream ────────────────────────────────────────────────────────────────────────
 //
 // `upstream()` is `http://127.0.0.1:<port>`; the failure base appends `/fail`. The token endpoint
@@ -267,6 +363,10 @@ fn start_stub() -> String {
                 .route("/token", axum::routing::post(token))
                 .route("/youtube/v3/search", axum::routing::get(search_ok))
                 .route("/youtube/v3/videos", axum::routing::get(videos_ok))
+                .route(
+                    "/malformed/youtube/v3/search",
+                    axum::routing::get(search_malformed),
+                )
                 .route("/fail/youtube/v3/search", axum::routing::get(search_fail))
                 .route("/fail/youtube/v3/videos", axum::routing::get(videos_fail));
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -284,18 +384,50 @@ fn start_stub() -> String {
 
 async fn token() -> axum::Json<Value> {
     axum::Json(json!({
-        "access_token": "test-access-token",
+        "access_token": ACCESS_TOKEN,
         "expires_in": 3600,
         "token_type": "Bearer"
     }))
 }
 
-async fn search_ok() -> axum::Json<Value> {
-    axum::Json(serde_json::from_str(SEARCH_FIXTURE).expect("the search fixture is JSON"))
+/// The guarded search answer: a request that drops the bearer or mis-sends a parameter is a
+/// `400`, so the adapter's success scenarios only pass when it sends exactly what it must.
+async fn search_ok(
+    headers: HeaderMap,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<axum::Json<Value>, (StatusCode, axum::Json<Value>)> {
+    if !search_request_is_expected(&headers, &params) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            axum::Json(json!({
+                "error": {
+                    "code": 400,
+                    "message": "the adapter's search request dropped the bearer or a parameter",
+                    "received": params,
+                }
+            })),
+        ));
+    }
+    Ok(axum::Json(
+        serde_json::from_str(SEARCH_FIXTURE).expect("the search fixture is JSON"),
+    ))
 }
 
-async fn videos_ok() -> axum::Json<Value> {
-    axum::Json(serde_json::from_str(VIDEOS_FIXTURE).expect("the videos fixture is JSON"))
+/// A `200` whose body is not a `searchListResponse`: the adapter must fail, not return `[]`.
+async fn search_malformed() -> axum::Json<Value> {
+    axum::Json(json!({"error": {"code": 200, "message": "unexpected answer"}}))
+}
+
+async fn videos_ok(headers: HeaderMap) -> Result<axum::Json<Value>, StatusCode> {
+    let bearer = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok());
+    if bearer != Some("Bearer test-access-token") {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    Ok(axum::Json(
+        serde_json::from_str(VIDEOS_FIXTURE).expect("the videos fixture is JSON"),
+    ))
 }
 
 async fn search_fail() -> (StatusCode, axum::Json<Value>) {

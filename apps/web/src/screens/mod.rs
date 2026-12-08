@@ -42,6 +42,8 @@ pub mod runs;
 pub mod search;
 pub mod sign_in;
 pub mod sources;
+pub mod storyboard_review;
+pub mod studio;
 pub mod system_architecture;
 pub mod today;
 pub mod tools;

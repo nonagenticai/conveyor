@@ -44,6 +44,7 @@ type SpecRead = {
   spec: { story_benefit: string; version: number };
 };
 
+// @verify=SPECDRAFT.1
 test("the work-package spec renders, edits and refuses an unevidenced done", async ({
   page,
   request,

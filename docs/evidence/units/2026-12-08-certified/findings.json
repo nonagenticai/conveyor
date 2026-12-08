@@ -1,0 +1,139 @@
+{
+  "corpus_sha256": "4cf952ccc7ea79b964b334183049c19af1866bce7159d6d656ee7145ae26ff11",
+  "counts": {
+    "branch-live": 0,
+    "closure-open": 0,
+    "issue-unreadable": 0,
+    "multi-lane": 9,
+    "non-unit-dor": 0,
+    "orphan-pr": 1,
+    "unit-dor-verify": 2
+  },
+  "findings": [
+    {
+      "class": "multi-lane",
+      "detail": "3 claim branch(es) and 2 linked PR(s) for one unit",
+      "failed_rules": [
+        "oneBranch",
+        "onePull"
+      ],
+      "issue_number": 12,
+      "key": "nonagenticai/conveyor#12"
+    },
+    {
+      "class": "unit-dor-verify",
+      "detail": "a unit issue whose Parts section lacks a `Verify:` line on a part",
+      "failed_rules": [
+        "verifyParts"
+      ],
+      "issue_number": 1429,
+      "key": "nonagenticai/conveyor#1429"
+    },
+    {
+      "class": "multi-lane",
+      "detail": "2 claim branch(es) and 2 linked PR(s) for one unit",
+      "failed_rules": [
+        "oneBranch",
+        "onePull"
+      ],
+      "issue_number": 1475,
+      "key": "nonagenticai/conveyor#1475"
+    },
+    {
+      "class": "multi-lane",
+      "detail": "2 claim branch(es) and 1 linked PR(s) for one unit",
+      "failed_rules": [
+        "oneBranch"
+      ],
+      "issue_number": 1720,
+      "key": "nonagenticai/conveyor#1720"
+    },
+    {
+      "class": "multi-lane",
+      "detail": "1 claim branch(es) and 2 linked PR(s) for one unit",
+      "failed_rules": [
+        "onePull"
+      ],
+      "issue_number": 185,
+      "key": "nonagenticai/conveyor#185"
+    },
+    {
+      "class": "unit-dor-verify",
+      "detail": "a unit issue whose Parts section lacks a `Verify:` line on a part",
+      "failed_rules": [
+        "verifyParts"
+      ],
+      "issue_number": 1895,
+      "key": "nonagenticai/conveyor#1895"
+    },
+    {
+      "class": "multi-lane",
+      "detail": "2 claim branch(es) and 2 linked PR(s) for one unit",
+      "failed_rules": [
+        "oneBranch",
+        "onePull"
+      ],
+      "issue_number": 190,
+      "key": "nonagenticai/conveyor#190"
+    },
+    {
+      "class": "multi-lane",
+      "detail": "2 claim branch(es) and 2 linked PR(s) for one unit",
+      "failed_rules": [
+        "oneBranch",
+        "onePull"
+      ],
+      "issue_number": 212,
+      "key": "nonagenticai/conveyor#212"
+    },
+    {
+      "class": "multi-lane",
+      "detail": "2 claim branch(es) and 2 linked PR(s) for one unit",
+      "failed_rules": [
+        "oneBranch",
+        "onePull"
+      ],
+      "issue_number": 319,
+      "key": "nonagenticai/conveyor#319"
+    },
+    {
+      "class": "multi-lane",
+      "detail": "2 claim branch(es) and 2 linked PR(s) for one unit",
+      "failed_rules": [
+        "oneBranch",
+        "onePull"
+      ],
+      "issue_number": 669,
+      "key": "nonagenticai/conveyor#669"
+    },
+    {
+      "class": "multi-lane",
+      "detail": "2 claim branch(es) and 2 linked PR(s) for one unit",
+      "failed_rules": [
+        "oneBranch",
+        "onePull"
+      ],
+      "issue_number": 81,
+      "key": "nonagenticai/conveyor#81"
+    },
+    {
+      "class": "orphan-pr",
+      "detail": "a merged PR with no closing issue",
+      "failed_rules": [
+        "closesKeyword",
+        "mergeComplete",
+        "storyShape",
+        "verifyParts"
+      ],
+      "issue_number": null,
+      "key": "nonagenticai/conveyor#pr-1800",
+      "subkind": "no-issue"
+    }
+  ],
+  "kind": "unit_findings",
+  "model_sha256": "c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44",
+  "orphan_subkinds": {
+    "no-issue": 1
+  },
+  "spec_sha256": "9e09ca552c2a5af96ba713f72fe1b44333510dba3fb22d685fb5473eeb8daefc"
+}

@@ -36,6 +36,9 @@ pub enum InspectionKind {
     Eval,
     /// A deterministic rule with no model call.
     Checker,
+    /// A registered conveyor action decides (conveyor#1720, B08.8). The name is validated
+    /// against the registry at publish, never at run time.
+    Action,
 }
 
 impl InspectionKind {
@@ -45,6 +48,7 @@ impl InspectionKind {
             Self::Laya => "laya",
             Self::Eval => "eval",
             Self::Checker => "checker",
+            Self::Action => "action",
         }
     }
 
@@ -54,6 +58,7 @@ impl InspectionKind {
             "laya" => Some(Self::Laya),
             "eval" => Some(Self::Eval),
             "checker" => Some(Self::Checker),
+            "action" => Some(Self::Action),
             _ => None,
         }
     }
@@ -135,6 +140,17 @@ pub enum Inspection {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_rejects: Option<u32>,
     },
+    /// A registered conveyor action judges the output (conveyor#1720, B08.8).
+    ///
+    /// The action is invoked with the step output and answers `{"accepted": bool, "detail": …}`.
+    /// The name is validated against the live registry at publish, so an unregistered action is
+    /// a refusal there rather than a step that can never decide at run time.
+    Action {
+        /// The registry action name, e.g. `blog.check`.
+        action: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_rejects: Option<u32>,
+    },
 }
 
 impl Inspection {
@@ -144,6 +160,7 @@ impl Inspection {
             Self::Laya { .. } => InspectionKind::Laya,
             Self::Eval { .. } => InspectionKind::Eval,
             Self::Checker { .. } => InspectionKind::Checker,
+            Self::Action { .. } => InspectionKind::Action,
         }
     }
 
@@ -152,7 +169,8 @@ impl Inspection {
         match self {
             Self::Laya { max_rejects, .. }
             | Self::Eval { max_rejects, .. }
-            | Self::Checker { max_rejects, .. } => max_rejects.unwrap_or(DEFAULT_MAX_REJECTS),
+            | Self::Checker { max_rejects, .. }
+            | Self::Action { max_rejects, .. } => max_rejects.unwrap_or(DEFAULT_MAX_REJECTS),
         }
     }
 
@@ -161,7 +179,7 @@ impl Inspection {
         match self {
             Self::Laya { threshold, .. } => *threshold,
             Self::Eval { threshold, .. } => Some(*threshold),
-            Self::Checker { .. } => None,
+            Self::Checker { .. } | Self::Action { .. } => None,
         }
     }
 }
@@ -218,6 +236,15 @@ pub fn validate_inspection(raw: &Value) -> Result<Inspection, SopError> {
         && !(0.0..=1.0).contains(&threshold)
     {
         return Err(SopError::BadThreshold);
+    }
+    // §B08.8: a malformed action name is a publication fault, not a run-time one. Whether the
+    // name is *registered* is checked where the registry lives (`crates/actions`), at publish.
+    if let Inspection::Action { action, .. } = &inspection
+        && (action.trim().is_empty() || action.contains(char::is_whitespace))
+    {
+        return Err(SopError::BadInspection(format!(
+            "action {action:?} is not a registry action name"
+        )));
     }
     Ok(inspection)
 }

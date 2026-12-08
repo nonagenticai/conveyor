@@ -650,6 +650,23 @@ mod tests {
                 // #1735 P1: the benchmark case session's ref on the measured case; the comment
                 // records the owner's 2026-12-06 test-material exception (0150_benchmark_case_session.sql).
                 (150, "benchmark case session".to_owned()),
+                // #1720 B08.7: the nullable (prompt_sha256, model_ref) provenance pair on an
+                // agent step; in-flight runs stay NULL, never backfilled (0151_run_step_provenance.sql).
+                (151, "run step provenance".to_owned()),
+                // #1444 P2: the estate's dependency/endpoint health registry — a platform fact
+                // with no tenant_id, no RLS and no seeded rows (0152_dependency_registry.sql;
+                // renumbered from 0151 when main's run_step_provenance took that version).
+                (152, "dependency registry".to_owned()),
+                // conveyor#1692: BPMN 2.0 becomes the model layer's third language
+                // (0153_bpmn_model_language.sql, renumbered above main's 0152_dependency_registry.sql).
+                (153, "bpmn model language".to_owned()),
+                // #1804: the versioned storyboard panel board, its tenant-scoped assets, scenes,
+                // panels and byte-exact voice-over lines (0154_storyboard.sql; renumbered above
+                // main's 0152/0153).
+                (154, "storyboard".to_owned()),
+                // conveyor#1820 U2: the tenant music library and the run's one attached bed
+                // (0155_music_track.sql).
+                (155, "music track".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

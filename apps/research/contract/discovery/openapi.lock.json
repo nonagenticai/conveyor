@@ -89,6 +89,12 @@
               }
             }
           },
+          "400": {
+            "description": "the body is not valid JSON (invalid_request)"
+          },
+          "415": {
+            "description": "the request does not carry application/json"
+          },
           "422": {
             "description": "invalid request, or an unknown source named",
             "content": {
@@ -180,8 +186,11 @@
               }
             }
           },
+          "400": {
+            "description": "the query is malformed (invalid_request)"
+          },
           "422": {
-            "description": "a named source lacks references: code source_lacks_graph"
+            "description": "the identifier is not recognised (invalid_identifier), a named source lacks references (source_lacks_graph), or a named source is unknown (unknown_source)"
           }
         }
       }
@@ -230,8 +239,11 @@
               }
             }
           },
+          "400": {
+            "description": "the query is malformed (invalid_request)"
+          },
           "422": {
-            "description": "a named source lacks citations: code source_lacks_graph"
+            "description": "the identifier is not recognised (invalid_identifier), a named source lacks citations (source_lacks_graph), or a named source is unknown (unknown_source)"
           }
         }
       }
@@ -268,8 +280,17 @@
               }
             }
           },
+          "400": {
+            "description": "the body is not valid JSON (invalid_request)"
+          },
+          "415": {
+            "description": "the request does not carry application/json"
+          },
           "422": {
-            "description": "the identifier is not recognised: code invalid_identifier"
+            "description": "the identifier is not recognised (invalid_identifier), or the body carries an unknown member or omits a required one (invalid_request)"
+          },
+          "404": {
+            "description": "no source knows the identifier (not_found)"
           }
         }
       }
@@ -315,8 +336,14 @@
               }
             }
           },
+          "400": {
+            "description": "the body is not valid JSON (invalid_request)"
+          },
+          "415": {
+            "description": "the request does not carry application/json"
+          },
           "422": {
-            "description": "a named source lacks references: code source_lacks_graph"
+            "description": "the identifier is not recognised (invalid_identifier), a named source is unknown (unknown_source), a named source lacks references (source_lacks_graph), or the body carries an unknown member or omits a required one (invalid_request)"
           }
         }
       }
@@ -362,8 +389,14 @@
               }
             }
           },
+          "400": {
+            "description": "the body is not valid JSON (invalid_request)"
+          },
+          "415": {
+            "description": "the request does not carry application/json"
+          },
           "422": {
-            "description": "a named source lacks citations: code source_lacks_graph"
+            "description": "the identifier is not recognised (invalid_identifier), a named source is unknown (unknown_source), a named source lacks citations (source_lacks_graph), or the body carries an unknown member or omits a required one (invalid_request)"
           }
         }
       }
@@ -404,6 +437,12 @@
               }
             }
           },
+          "400": {
+            "description": "the body is not valid JSON (invalid_request)"
+          },
+          "415": {
+            "description": "the request does not carry application/json"
+          },
           "422": {
             "description": "invalid seed, direction, depth above 3, limit above 500, or an unknown/incapable source",
             "content": {
@@ -413,6 +452,9 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "the graph store failed (store_error)"
           },
           "503": {
             "description": "the graph store is not configured: code store_unconfigured"

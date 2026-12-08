@@ -197,6 +197,11 @@ pub struct AgentRunOut {
     /// SHA-256 of the compiled system text — the draft's provenance (S21 step 4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_sha256: Option<String>,
+    /// The model ref every call was made against — the other half of the step's provenance pin
+    /// (§B08.7). Carried in the step output so the row writer persists the value the router was
+    /// actually asked for, never a re-resolution of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_ref: Option<String>,
 }
 
 impl From<conveyor_workflow::agent::AgentOutput> for AgentRunOut {
@@ -219,6 +224,7 @@ impl From<conveyor_workflow::agent::AgentOutput> for AgentRunOut {
             prompt_ref: output.prompt_ref,
             prompt_version: None,
             prompt_sha256: None,
+            model_ref: None,
         }
     }
 }
@@ -865,6 +871,17 @@ pub(crate) async fn drive(
                 )
             })?,
     };
+    // #1859: the kind the engine records must name the principal `actor_id` resolved above.
+    // `agent_actor` returns the agent's own `app_user` and its query filters `u.kind = 'agent'`,
+    // so when it resolved a row BOTH invocations below — the model call and every tool call the
+    // loop makes — are that agent's own acts and record `agent`, never a separate service
+    // caller's. Only the pre-backfill fallback to the tenant actor keeps the `service`
+    // attribution it had before.
+    let actor_kind = if agent_actor.is_some() {
+        "agent"
+    } else {
+        "service"
+    };
     let started = Instant::now();
     let cap_ms = agent.caps().timeout_ms;
     let allowed: Vec<String> = agent
@@ -950,7 +967,7 @@ pub(crate) async fn drive(
                             .map(|prefix| format!("{prefix}:turn{turn}")),
                         approval_id: None,
                         actor_id,
-                        actor_kind: "service".to_owned(),
+                        actor_kind: actor_kind.to_owned(),
                         role: Role::KataExecutor,
                         policy: Default::default(),
                         authority: Authority::Internal,
@@ -1020,7 +1037,7 @@ pub(crate) async fn drive(
                                 .map(|prefix| format!("{prefix}:tool{index}")),
                             approval_id: None,
                             actor_id,
-                            actor_kind: "service".to_owned(),
+                            actor_kind: actor_kind.to_owned(),
                             role: Role::KataExecutor,
                             policy: Default::default(),
                             authority: Authority::Internal,
@@ -1093,6 +1110,7 @@ pub(crate) async fn drive(
                 }
                 out.prompt_version = prompt_version.clone();
                 out.prompt_sha256 = prompt_sha256.clone();
+                out.model_ref = Some(agent.model().to_owned());
                 return Ok(out);
             }
             Plan::Failed(error) => return Err(typed(error)),

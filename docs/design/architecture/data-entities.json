@@ -18,6 +18,7 @@
   "tenancy_allowlist": {
     "app_user": "global identity row; the tenant scope is carried by membership",
     "commercial_price": "global commercial price list; shared by every tenant",
+    "dependency_registry": "estate dependency registry; a platform fact, never tenant data",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "host_registry": "estate host registry; operator documentation, never tenant data",
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
@@ -1283,6 +1284,16 @@
       ]
     },
     {
+      "table": "dependency_registry",
+      "context": "spine",
+      "created_in": "0152_dependency_registry.sql",
+      "tenancy": "none",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
       "table": "development_closure",
       "context": "delivery",
       "created_in": "0068_development_project.sql",
@@ -2444,6 +2455,56 @@
       "relationships": [
         {
           "to": "model",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "music_attachment",
+      "context": "knowledge",
+      "created_in": "0155_music_track.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "music_track",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "music_track",
+      "context": "knowledge",
+      "created_in": "0155_music_track.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
           "kind": "foreign_key"
         }
       ]
@@ -3619,6 +3680,84 @@
         },
         {
           "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "storyboard",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "storyboard_asset",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "storyboard_panel",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "storyboard",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "storyboard_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "storyboard_scene",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "storyboard_scene",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "storyboard",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "storyboard_vo_line",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "storyboard_panel",
           "kind": "foreign_key"
         }
       ]

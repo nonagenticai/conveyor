@@ -29,6 +29,7 @@ pub mod benchmark;
 // #1735 P3: the benchmark sandbox tools — read/edit/run_tests in the per-case session, dispatched
 // through the detached handler with no invocation transaction held.
 pub mod benchmark_sandbox;
+pub mod blog;
 pub mod board;
 // T13 (SPEC_V2 §11.3): the tool broker — resolve, gate, validate, dispatch and ledger one call.
 pub mod broker;
@@ -82,6 +83,8 @@ pub mod development;
 pub mod knowledge;
 pub mod lock;
 pub mod mcp;
+// #1819 U1: `media.captions` — the ASR host's verbose_json mapped to a shot-local SRT/VTT export.
+mod captions;
 // #139 P3.1: the media group's toolkit — one action per capability kind, plus the probe.
 pub mod media;
 // #1802 P4: the narration mux — one ffmpeg job joining a stored video and its narration.
@@ -95,6 +98,8 @@ pub mod meetings;
 // versioned threshold configuration and the programme's MSP/governance metrics.
 pub mod metrics;
 pub mod model;
+// conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
+pub mod music;
 pub mod openapi;
 // T7 (#170): the cluster operations read family — `ops.pods|deployments|events|logs|flux_status|
 // ci_status`, served by the `conveyor-ops` client.
@@ -134,6 +139,8 @@ pub mod resolve;
 // T1 (SPEC_V2 §5, §8.2, §8.3): the plan spine and the MSP rows.
 pub mod spec;
 pub mod spine;
+// #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.
+pub mod storyboard;
 // T13 (SPEC_V2 §11.10): the job object-storage adapter — tenant-prefixed, hashed, capped.
 pub mod storage;
 pub mod storage_actions;

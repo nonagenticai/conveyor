@@ -335,6 +335,17 @@ permission. Adoption is:
 it does not mutate anything. If the original session returns, it joins the branch — the branch's
 HEAD is the arbiter and the latest `<!-- handoff -->` comment is the state.
 
+### Supersede — the record for a unit that cannot pass retroactively
+
+Some completed units carry historical facts (two PRs, three or four CI runs) that no later work
+can change; a replacement delivery is the only path. `scripts/proof/superseded.json` pairs each
+such original with its replacement, a date, a reason and evidence. The collector retires the
+original from the certified population only when the replacement is completed, passes the model
+and is not itself superseded; a stale entry, an unknown unit, a failing or chained replacement, or
+a cycle in the map fails closed. Facts are never rewritten: the original's observed facts and
+refusal remain in `units.json` and are printed in the report's supersede table. Each entry is
+owner-approved; a session prepares the evidence and never retires a unit on its own.
+
 ## The console — a front door, not a second protocol
 
 The operator console at `conveyor.nonagentic.ai/design` runs the programme's day-to-day surfaces

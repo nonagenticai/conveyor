@@ -165,7 +165,12 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
-const EXPECTED: [&str; 776] = [
+/// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
+/// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
+/// `media.captions`): 782 → **790**, internal 746 → **754**.
+/// **#1802 adds 4 internal**: `produce.walkthrough`, `media.mux_video`, `media.generate_deck`
+/// and `youtube.consent_url`. The counts below are re-derived from the registry source.
+const EXPECTED: [&str; 797] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -271,6 +276,10 @@ const EXPECTED: [&str; 776] = [
     "benefits.update",
     "billing.rollup",
     "billing.summary",
+    "blog.dossier_export",
+    "blog.dossier_merge",
+    "blog.dossier_slice",
+    "blog.dossier_validate",
     "boards.get",
     "boards.set_member",
     "business_capabilities.create",
@@ -489,6 +498,7 @@ const EXPECTED: [&str; 776] = [
     "job_releases.list",
     "job_releases.publish",
     "job_releases.retire",
+    "jobs.get",
     "jobs.list",
     "jobs.retry",
     "kata.adopt",
@@ -534,6 +544,7 @@ const EXPECTED: [&str; 776] = [
     "media.analyze_audio",
     "media.analyze_video",
     "media.capabilities",
+    "media.captions",
     "media.compile_video",
     "media.concat_audio",
     "media.generate_deck",
@@ -605,6 +616,7 @@ const EXPECTED: [&str; 776] = [
     "models.completeness",
     "models.create",
     "models.delete",
+    "models.export_bpmn",
     "models.export_xmi",
     "models.gaps",
     "models.get",
@@ -616,6 +628,9 @@ const EXPECTED: [&str; 776] = [
     "models.traceability",
     "models.update",
     "models.validate",
+    "music.attach",
+    "music.list",
+    "music.register",
     "nonfunctional_requirements.create",
     "nonfunctional_requirements.get",
     "nonfunctional_requirements.list",
@@ -623,11 +638,13 @@ const EXPECTED: [&str; 776] = [
     "notifications.list",
     "notifications.update",
     "ops.ci_status",
+    "ops.dependency_health",
     "ops.deployments",
     "ops.events",
     "ops.flag_flip",
     "ops.flux_status",
     "ops.host_logs",
+    "ops.host_metrics",
     "ops.host_restart_unit",
     "ops.host_status",
     "ops.incident",
@@ -639,6 +656,7 @@ const EXPECTED: [&str; 776] = [
     "ops.restart",
     "ops.rollback",
     "ops.scale",
+    "ops.stack",
     "ops.triage",
     "organisation_layers.list",
     "organisation_layers.set",
@@ -838,6 +856,13 @@ const EXPECTED: [&str; 776] = [
     "stakeholders.update",
     "storage.get",
     "storage.put",
+    "storyboards.approve",
+    "storyboards.create",
+    "storyboards.get",
+    "storyboards.list",
+    "storyboards.reorder",
+    "storyboards.restore",
+    "storyboards.update",
     "strategic_themes.create",
     "strategic_themes.get",
     "strategic_themes.list",
@@ -910,6 +935,7 @@ const EXPECTED: [&str; 776] = [
     "view_objects.create",
     "view_objects.delete",
     "view_objects.update",
+    "vo_lines.set",
     "wbs.create",
     "wbs.delete",
     "wbs.get",
@@ -1081,11 +1107,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
+    // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
+    // on top of main's nine internal ops/models/blog/captions actions.
     // #1802 adds four internal actions — `produce.walkthrough` (the detached one-run composer),
     // `media.mux_video` (the narration mux), `media.generate_deck` (the persisted PPTX) and
-    // `youtube.consent_url` (the declared consent URL): 736 -> 740 internal. The external count
-    // is 36 at this head (the video and registry transports landed by other lanes); 776 total.
-    assert_eq!((internal, external), (740, 36));
+    // `youtube.consent_url` (the declared consent URL). The tuple is re-derived from source.
+    assert_eq!((internal, external), (761, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

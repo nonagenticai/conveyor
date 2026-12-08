@@ -2906,6 +2906,49 @@
           ]
         }
       ]
+    },
+    {
+      "path": "/storyboards",
+      "title": "Storyboards",
+      "lede": "The tenant's storyboard boards: the ordered scene/panel set, its versions and the reviewer's panel approvals.",
+      "level": 3,
+      "note": "console-only: the walk renders no storyboard board; the review screen (apps/web/src/screens/storyboard_review.rs) and its e2e are the assertion today",
+      "reads": []
+    },
+    {
+      "path": "/storyboards/:id",
+      "title": "Storyboard review",
+      "lede": "One board version: the ordered panels, the per-line voice-over with speeds, the audition and the reviewer's feedback.",
+      "level": 3,
+      "note": "console-only: the walk renders no storyboard board; the review screen (apps/web/src/screens/storyboard_review.rs) and its e2e are the assertion today",
+      "reads": []
+    },
+    {
+      "path": "/studio",
+      "title": "Content studio",
+      "lede": "The w2v content tool bench: the six panes and their grant state; the console runs any action the role holds.",
+      "level": 2,
+      "note": "The web app's /studio is the same bench; this destination opens it from the procedures floor, and the pane forms are the action console's.",
+      "console": true,
+      "planned": [
+        "produce.speech",
+        "media.transcribe",
+        "media.record_browser",
+        "media.run_gherkin",
+        "produce.redesign",
+        "decks.render",
+        "media.produce_video",
+        "media.compile_video",
+        "media.thumbnail",
+        "media.probe_video"
+      ]
+    },
+    {
+      "path": "/studio/:tool",
+      "title": "Content studio pane",
+      "lede": "One pane of the content studio, opened by its slug.",
+      "level": 2,
+      "note": "The per-pane view; the console runs the granted action and shows the server's refusal verbatim."
     }
   ]
 }

@@ -270,6 +270,27 @@ pub fn checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     }
 }
 
+/// The verdict an action-backed judge's answer document carries (§B08.8).
+///
+/// The action answers `{"accepted": bool, "detail": …}`. A document without a readable `accepted`
+/// boolean is [`JudgeError::Unreadable`] — an outage the executor parks, never a default reject.
+pub fn action_verdict(answer: &Value) -> Result<Verdict, JudgeError> {
+    let accepted = answer
+        .get("accepted")
+        .and_then(Value::as_bool)
+        .ok_or(JudgeError::Unreadable)?;
+    Ok(Verdict {
+        accepted,
+        score: None,
+        reason: answer
+            .get("detail")
+            .and_then(Value::as_str)
+            .unwrap_or("the action judge's verdict")
+            .to_owned(),
+        raw: answer.clone(),
+    })
+}
+
 /// Which judge an inspection names, and what the executor needs to call it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum JudgeKind {
@@ -290,6 +311,11 @@ pub enum JudgeKind {
         /// The rule.
         rule: CheckerRule,
     },
+    /// A registered conveyor action decides (§B08.8).
+    Action {
+        /// The registry action name, validated at publish.
+        action: String,
+    },
 }
 
 /// Read the typed judge out of an SOP's `inspection`.
@@ -309,6 +335,9 @@ pub fn judge_of(inspection: &Inspection) -> JudgeKind {
             threshold: *threshold,
         },
         Inspection::Checker { rule, .. } => JudgeKind::Checker { rule: *rule },
+        Inspection::Action { action, .. } => JudgeKind::Action {
+            action: action.clone(),
+        },
     }
 }
 

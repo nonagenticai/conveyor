@@ -40,6 +40,13 @@ const SVC_SUBJECT: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_0
 const LICENCE: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_000c);
 const LICENCE2: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_000d);
 const DEP_LICENCE: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_000e);
+const AGENT_APP: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_000f);
+const CONVEYOR_APP: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_0010);
+const CONVEYOR_PLAN: Uuid = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_0011);
+
+/// The data-only backfill migration (#1851), applied after the fixtures exist.
+const BACKFILL: &str =
+    include_str!("../migrations/0002_backfill_agent_bundle_conveyor_licence.sql");
 
 fn state(pool: sqlx::PgPool) -> AppState {
     AppState::new(
@@ -582,4 +589,63 @@ async fn a_cross_owner_reaches_a_foreign_tenant() {
     let (status, body) = mint(&app(&db, cross_owner), &mint_path(TENANT, "app=demo")).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     assert_eq!(body["license_id"], LICENCE.to_string());
+}
+
+/// @verify=BUNDLEMINT.1 — a tenant that predates ensure holds only the `agent` bundle; the backfill
+/// gives it the conveyor dependency licence, and the mint resolves conveyor through the bundle's
+/// `app_requires` closure.
+#[tokio::test]
+async fn a_tenant_holding_the_agent_bundle_mints_a_conveyor_token_after_the_backfill() {
+    let db = seeded().await;
+
+    sqlx::query(
+        "INSERT INTO app (id, key, name, created_at)
+         VALUES ($1, 'agent', 'Agent', now()), ($2, 'conveyor', 'Conveyor', now())",
+    )
+    .bind(AGENT_APP)
+    .bind(CONVEYOR_APP)
+    .execute(&db.pool)
+    .await
+    .expect("apps");
+    sqlx::query(
+        "INSERT INTO plan (id, app_id, code, name, created_at)
+         VALUES ($1, $2, 'standard', 'Standard', now())",
+    )
+    .bind(CONVEYOR_PLAN)
+    .bind(CONVEYOR_APP)
+    .execute(&db.pool)
+    .await
+    .expect("conveyor standard plan");
+
+    hold(&db, TENANT, BUNDLE, "agent").await;
+    bundle_app(&db, BUNDLE, AGENT_APP).await;
+    requires(&db, AGENT_APP, CONVEYOR_APP).await;
+
+    // The backlog: no ensure-minted conveyor licence yet. The migration supplies it.
+    sqlx::raw_sql(BACKFILL)
+        .execute(&db.pool)
+        .await
+        .expect("apply the backfill migration");
+
+    let (status, body) = mint(
+        &app(&db, minter()),
+        &mint_path(TENANT, "app=conveyor&bundle=agent"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    assert_eq!(body["app"], "conveyor");
+    assert_eq!(body["bundle"], "agent");
+    assert_eq!(body["tenant_id"], TENANT.to_string());
+
+    let license_id =
+        Uuid::parse_str(body["license_id"].as_str().expect("license_id")).expect("uuid");
+    let (app_key, licence_status): (String, String) = sqlx::query_as(
+        "SELECT a.key, l.status FROM license l JOIN app a ON a.id = l.app_id WHERE l.id = $1",
+    )
+    .bind(license_id)
+    .fetch_one(&db.pool)
+    .await
+    .expect("read the minted licence");
+    assert_eq!(app_key, "conveyor");
+    assert_eq!(licence_status, "active");
 }

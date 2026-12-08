@@ -901,7 +901,7 @@ async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> O
 /// A tenant's BYO credential is stored raw; a token written from the licences API is the JSON
 /// envelope `{"token": "...", "expires_at": "...", "source": "licences"}`. Both are one value to
 /// the service, so the engine accepts either shape and never guesses at a third.
-fn bearer_from_secret(bytes: Vec<u8>) -> Option<String> {
+pub(crate) fn bearer_from_secret(bytes: Vec<u8>) -> Option<String> {
     let text = String::from_utf8(bytes).ok()?;
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -929,7 +929,11 @@ fn bearer_from_secret(bytes: Vec<u8>) -> Option<String> {
 /// same 401/402/503 from any other service is its own credential/outage answer and keeps the
 /// generic mapping. A 503 carrying no licence marker (a host that has not loaded its model, a
 /// restart) is the host's outage, not the tenant's licence.
-fn licence_refusal_marker(auth: Option<&str>, status: u16, body: &[u8]) -> Option<&'static str> {
+pub(crate) fn licence_refusal_marker(
+    auth: Option<&str>,
+    status: u16,
+    body: &[u8],
+) -> Option<&'static str> {
     if auth != Some(crate::integrations::audio::LICENCE_TOKEN_SECRET) {
         return None;
     }

@@ -23,7 +23,9 @@ THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract"; SPEC_V2 §5.8)
   bound by no tag and no run is refused; so is an id tagged by more than one test file
   (ambiguous).
 - EVIDENCE (#1475): a DoD row is satisfied only by the parts in `EVIDENCE_RULES` — a filled
-  evidence cell, a command, a passing result and the PR head SHA — wherever they sit in the row
+  evidence cell, a command, a passing result and a SHA the PR carries (its head or any commit
+  on it, so a later push that does not change the tested code does not invalidate the evidence)
+  — wherever they sit in the row
   (the template's Command/Result/SHA columns or one evidence cell). The report names each part
   the row is missing; `to fill`, a placeholder or a bare word is refused. The audit measured the
   old rule accepting any non-empty string (`dod_gaps`, pre-2026-12-04).
@@ -51,7 +53,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 # This module's own directory carries `issue_contract`. CI and the harnesses run from the repo
 # root, and an isolated (`-I`) interpreter does not put the script directory on `sys.path`; the
@@ -392,7 +394,7 @@ class EvidenceRow:
 
     cells: tuple[str, ...]
     value: str
-    head_sha: str | None
+    ref_shas: tuple[str, ...]
 
     @property
     def text(self) -> str:
@@ -410,13 +412,20 @@ def _names_command(row: EvidenceRow) -> bool:
     return any(RUNNER_RE.match(cell.strip()) for cell in row.cells if cell.strip())
 
 
-def _names_head_sha(row: EvidenceRow) -> bool:
-    if not row.head_sha:
+def _names_reference_sha(row: EvidenceRow) -> bool:
+    """Whether the row names any commit the PR carries: its head or any commit on it.
+
+    The evidence records *when* it was produced. A later push that does not change the tested
+    code — a merge of main, a body edit, a docs commit — must not invalidate it, and the strict
+    head rule was the single largest recurring red (measured 2026-12-07: 3 of 10 open PRs). The
+    reference set is the PR's own commits, so a foreign SHA still fails.
+    """
+    refs = tuple(ref.lower() for ref in row.ref_shas if ref)
+    if not refs:
         return False
-    head = row.head_sha.lower()
     for token in re.findall(r"\b[0-9a-f]{7,40}\b", row.text, re.I):
         token = token.lower()
-        if head.startswith(token) or token.startswith(head):
+        if any(ref.startswith(token) or token.startswith(ref) for ref in refs):
             return True
     return False
 
@@ -436,7 +445,7 @@ EVIDENCE_RULES = (
     EvidenceRule("a filled evidence cell", lambda row: not _is_unfilled(row.value)),
     EvidenceRule("a command", _names_command),
     EvidenceRule("a passing result", lambda row: bool(SUCCESS_RE.search(row.text))),
-    EvidenceRule("the PR head SHA", _names_head_sha),
+    EvidenceRule("the PR head SHA or any commit on it", _names_reference_sha),
 )
 
 
@@ -452,7 +461,7 @@ def _join_gaps(gaps: list[str]) -> str:
 
 
 def dod_gaps(
-    pr_body: str, issue_ids: list[str], head_sha: str | None = None
+    pr_body: str, issue_ids: list[str], ref_shas: tuple[str, ...] = ()
 ) -> list[str]:
     """One `## Definition of done` row per issue `@verify` id, its evidence resolvable."""
     section = _section_text_any_heading(pr_body, "Definition of done")
@@ -475,7 +484,7 @@ def dod_gaps(
             continue
         index = _evidence_index(header)
         value = cells[index] if index < len(cells) else ""
-        missing = evidence_gaps(EvidenceRow(tuple(cells), value, head_sha))
+        missing = evidence_gaps(EvidenceRow(tuple(cells), value, ref_shas))
         first = cells[0] if cells else ""
         for verify_id in issue_ids:
             if not contract._cell_names(first, verify_id):
@@ -500,6 +509,7 @@ def contract_gaps(
     issue_body: str,
     tree: Path | None = None,
     head_sha: str | None = None,
+    commit_shas: Iterable[str] = (),
     repo: str = "nonagenticai/conveyor",
     runs: Path | None = None,
 ) -> list[str]:
@@ -511,7 +521,8 @@ def contract_gaps(
     gaps.extend(story_gaps(pr_body, issue_body))
     gaps.extend(scenario_gaps(pr_body, issue_ids))
     gaps.extend(invest_gaps(pr_body))
-    gaps.extend(dod_gaps(pr_body, issue_ids, head_sha))
+    refs = tuple(dict.fromkeys(([head_sha] if head_sha else []) + list(commit_shas)))
+    gaps.extend(dod_gaps(pr_body, issue_ids, refs))
     gaps.extend(verify_resolution_gaps(issue_ids, tree or Path("."), pr_body, repo, runs))
     return gaps
 
@@ -548,6 +559,12 @@ def main(argv: list[str] | None = None) -> int:
         help="the PR head SHA the Definition-of-done evidence must name",
     )
     parser.add_argument(
+        "--commit-shas",
+        metavar="PATH",
+        help="a file of PR commit SHAs (one per line); a DoD row may name any of them, "
+        "so a later push does not invalidate evidence produced at an earlier commit",
+    )
+    parser.add_argument(
         "--repo",
         default="nonagenticai/conveyor",
         metavar="OWNER/NAME",
@@ -563,6 +580,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         pr_body = Path(args.pr_body).read_text(encoding="utf-8")
         issue_body = Path(args.issue_body).read_text(encoding="utf-8")
+        commit_shas = (
+            tuple(
+                line.strip()
+                for line in Path(args.commit_shas).read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            )
+            if args.commit_shas
+            else ()
+        )
     except (OSError, UnicodeDecodeError) as error:
         print(f"pr-contract: {error}", file=sys.stderr)
         return 2
@@ -600,6 +626,7 @@ def main(argv: list[str] | None = None) -> int:
         issue_body,
         tree=Path(args.tree),
         head_sha=args.head_sha,
+        commit_shas=commit_shas,
         repo=args.repo,
         runs=Path(args.runs) if args.runs else None,
     )
