@@ -1,43 +1,148 @@
-//! The S18 live verdict receipt is the acceptance artefact (conveyor#1687): it must exist, carry
-//! each `@verify` id, the two run ids, the deployed revision, the counts and a decisive (keep or
-//! revert) verdict. A receipt that lost a field fails here before the PR.
+//! The S18 live receipt is issue #1687's acceptance artefact: one 50-case capability-arm run at a
+//! deployed revision carrying #638, compared against baseline `01a23348`, with a decisive
+//! keep-or-revert verdict recorded. This test binds `@verify=S18LIVE-P1.1` and
+//! `@verify=S18LIVE-P2.1` to the committed receipt, so a receipt that loses its identity, its
+//! 50 cases or its decisive verdict fails here first.
+//!
+//! Field names mirror the real code: `RunView` and `CompareView` in
+//! `crates/actions/src/benchmark/mod.rs` (lines 168 and 262) are the shapes of
+//! `benchmark_runs.get` and `benchmark_runs.compare`; `verdict.improvement_verdict` is
+//! `RunView::improvement_verdict` (`keep | revert | inconclusive`).
 
-use std::fs;
-use std::path::PathBuf;
+use serde_json::Value;
 
-fn receipt() -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../docs/evidence/2026-12-06-s18-verified50-verdict.md");
-    fs::read_to_string(&path).unwrap_or_else(|error| {
-        panic!(
-            "the S18 live receipt {} is unreadable: {error}",
-            path.display()
-        )
-    })
+const RECEIPT: &str = include_str!("../../docs/evidence/s18-live-verified50-2026-12-08.json");
+
+/// The fixed identity of the measured suite — `verified50-v1`.
+const SUITE: &str = "01a1d039-0d04-7568-98ab-457e1d84fab0";
+/// The committed direct-arm baseline the candidate is compared against.
+const BASELINE_RUN_ID: &str = "01a23348-2362-7934-98c8-2f6effe96480";
+/// The candidate's predictions label — the capability arm at the tools repair.
+const LABEL: &str = "conveyor-verified50-tools-2026-12-08+failing-test";
+/// The suite carries exactly 50 instances.
+const N_CASES: i64 = 50;
+
+fn receipt() -> Value {
+    serde_json::from_str(RECEIPT)
+        .unwrap_or_else(|error| panic!("the S18 live receipt is not valid JSON: {error}"))
 }
 
+fn cell<'a>(receipt: &'a Value, pointer: &str) -> &'a Value {
+    receipt
+        .pointer(pointer)
+        .unwrap_or_else(|| panic!("the receipt lost {pointer}"))
+}
+
+fn text<'a>(receipt: &'a Value, pointer: &str) -> &'a str {
+    let value = cell(receipt, pointer);
+    value
+        .as_str()
+        .unwrap_or_else(|| panic!("{pointer} is not a string: {value}"))
+}
+
+fn number(receipt: &Value, pointer: &str) -> f64 {
+    let value = cell(receipt, pointer);
+    value
+        .as_f64()
+        .unwrap_or_else(|| panic!("{pointer} is not a number (null = not yet measured): {value}"))
+}
+
+/// The candidate run measured the full `verified50-v1` suite at a recorded status, against the
+/// named baseline — the fixed identity the issue's P1 rests on.
+///
+/// @verify=S18LIVE-P1.1
 #[test]
-fn every_scenario_id_names_its_live_row() {
-    let text = receipt();
-    for id in ["S18LIVE-P1.1", "S18LIVE-P2.1"] {
-        assert!(text.contains(id), "the receipt lost the scenario {id}");
-    }
-    for needle in [
-        "01a24c72-4c5b-754a-87ba-93a581003b2d", // the candidate run
-        "01a23348-2362-7934-98c8-2f6effe96480", // the committed baseline
-        "336d20e5",                             // the deployed git revision
-        "verified50-v1",                        // the suite
-        "n_graded",                             // the counts the verdict rests on
-    ] {
-        assert!(text.contains(needle), "the receipt lost {needle}");
-    }
-    // The verdict is decisive: keep or revert, never inconclusive.
-    assert!(
-        text.contains("verdict: keep") || text.contains("verdict: revert"),
-        "the receipt does not record a decisive verdict"
+fn the_fifty_case_receipt_is_the_measured_run() {
+    let receipt = receipt();
+
+    assert_eq!(
+        text(&receipt, "/suite"),
+        SUITE,
+        "the receipt names the wrong suite"
     );
-    assert!(
-        !text.contains("verdict: inconclusive"),
-        "the receipt records an inconclusive verdict"
+    assert_eq!(
+        text(&receipt, "/baseline_run_id"),
+        BASELINE_RUN_ID,
+        "the receipt names the wrong baseline run"
     );
+    assert_eq!(
+        text(&receipt, "/run/label"),
+        LABEL,
+        "the receipt names the wrong candidate label"
+    );
+
+    let n_cases = number(&receipt, "/run/n_cases");
+    assert_eq!(
+        n_cases, N_CASES as f64,
+        "the candidate run does not cover all {N_CASES} instances"
+    );
+
+    let status = cell(&receipt, "/run/status");
+    assert!(
+        status.as_str().is_some_and(|status| !status.is_empty()),
+        "/run/status is null — the receipt records no terminal run status: {status}"
+    );
+
+    let counts = cell(&receipt, "/run/counts");
+    let histogram = counts.as_object().unwrap_or_else(|| {
+        panic!(
+            "/run/counts is null or not an object — the receipt has not been filled in: {counts}"
+        )
+    });
+    let mut total = 0_i64;
+    for (verdict, count) in histogram {
+        let count = count.as_i64().unwrap_or_else(|| {
+            panic!("/run/counts/{verdict} is not an integer (null = not yet measured): {count}")
+        });
+        total += count;
+    }
+    assert_eq!(
+        total, N_CASES,
+        "the run's case counts do not sum to the {N_CASES}-case suite: {histogram:?}"
+    );
+}
+
+/// The recorded comparison is decisive and its direction agrees with the verdict: a = the
+/// candidate run, b = the baseline. `keep` requires the candidate to resolve more cases the
+/// baseline missed (`a_only > b_only`); `revert` requires the opposite.
+///
+/// @verify=S18LIVE-P2.1
+#[test]
+fn the_recorded_verdict_is_decisive_and_consistent() {
+    let receipt = receipt();
+
+    let comparable = cell(&receipt, "/compare/comparable");
+    assert_eq!(
+        comparable,
+        &Value::Bool(true),
+        "the comparison is not recorded as comparable: {comparable}"
+    );
+
+    let p_value = number(&receipt, "/compare/p_value");
+    assert!(
+        p_value < 0.05,
+        "p_value {p_value} is not below 0.05 — the verdict is not decisive"
+    );
+
+    let verdict = text(&receipt, "/verdict/improvement_verdict");
+    assert!(
+        matches!(verdict, "keep" | "revert"),
+        "the improvement verdict is {verdict:?}, not keep or revert"
+    );
+
+    let a_only = number(&receipt, "/compare/a_only");
+    let b_only = number(&receipt, "/compare/b_only");
+    match verdict {
+        "keep" => assert!(
+            a_only > b_only,
+            "keep is claimed but a_only ({a_only}) is not above b_only ({b_only}) \
+             (a = candidate, b = baseline)"
+        ),
+        "revert" => assert!(
+            b_only > a_only,
+            "revert is claimed but b_only ({b_only}) is not above a_only ({a_only}) \
+             (a = candidate, b = baseline)"
+        ),
+        other => unreachable!("the verdict {other:?} was checked above"),
+    }
 }
