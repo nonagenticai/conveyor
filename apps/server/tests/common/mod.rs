@@ -235,7 +235,7 @@ impl TestDb {
         let admin = PgPool::connect(&server.base)
             .await
             .expect("connect to the shared test postgres server");
-        let name = format!(
+        let mut name = format!(
             "conveyor_t_{}_{}_{}",
             std::process::id(),
             std::time::SystemTime::now()
@@ -244,6 +244,12 @@ impl TestDb {
                 .as_nanos(),
             uuid::Uuid::now_v7().simple()
         );
+        // PostgreSQL truncates an identifier to 63 bytes (NAMEDATALEN - 1) without an error. With
+        // a five-digit pid this generator exceeds that, so CREATE DATABASE silently created the
+        // shortened name while the handle kept the full string: a catalog probe for the full name
+        // reported "absent" and db-guard.2 failed at apps/server/tests/db_guard.rs. Fit the name
+        // here so CREATE, the guard's DROP and the probe all name the same database.
+        name.truncate(63);
         sqlx::query(AssertSqlSafe(format!("CREATE DATABASE \"{name}\"")))
             .execute(&admin)
             .await
