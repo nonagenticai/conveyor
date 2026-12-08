@@ -585,6 +585,8 @@ fi
 
 # T1/T2 — a `.cjs` design-pack proof under docs/design/scripts binds its id; the same id in a
 # non-test file does not (#1930, live case #1916).
+# @verify=cjs-binding.1 the executed .cjs design proof binds its id
+# @verify=cjs-binding.2 the prose mention in a non-test file is not a binding
 design_issue="$tmp/design-issue.md"
 cat >"$design_issue" <<'EOF'
 ## Goal
