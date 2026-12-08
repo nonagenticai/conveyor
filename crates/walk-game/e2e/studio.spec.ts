@@ -421,6 +421,9 @@ test("a job's artefacts are listed with their type and size", async ({ page }) =
     { timeout: t(30_000) },
   );
   const listed = (await readDestinations(page)).artefacts;
+  // The panel is rebuilt on the Update after the state flips; wait for its first control before
+  // reading the node set, or the assertion races the rebuild.
+  await waitForKey(page, "dest.artefact.0.download");
   expect(listed?.job_id).toBe(job);
   expect(listed?.items.map((item) => item.name)).toEqual([
     "clip.mp4",
