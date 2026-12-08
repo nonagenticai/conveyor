@@ -30,7 +30,7 @@ and the plan's risk list.
 | R-M5T-06 | no local video service exists; the live video leg cannot be proven | solution-architect | medium | tenant-supplied external provider; the live leg recorded blocked until a provider is designated | the register row and the contract; the owner decision |
 | R-M5T-07 | the video stub is read as a live capability | quality-manager | low | the contract test names the stub; the live leg is blocked in the contract, the review and the issue DoD | every closure and tranche review |
 | R-M5T-08 | an external video provider's credentials or egress are not available when a live leg is wanted | platform owner | medium | tenant registers URL plus sealed token; the provider decision is the owner's, not a build claim | the owner decision; the live proof |
-| R-M5T-09 | the rolling migration 0151/0152 breaks the two-replica plus `migrate` rollout | delivery sessions | low | compatibility view for the window only; no dual-write; no early drop | the migration ledger and `--check-lock`; the P6 gate |
+| R-M5T-09 | the rolling migration 0156/0157 breaks the two-replica plus `migrate` rollout | delivery sessions | low | compatibility view for the window only; no dual-write; no early drop | the migration ledger and `--check-lock`; the P6 gate |
 | R-M5T-10 | a new action's mirrors drift (OpenAPI, MCP, manifest, served-spec lock, design data, counts, provenance) | delivery sessions | low | the full mirror set in the same commit as every action | registry count/name, parity, served-spec lock and coverage gates |
 | R-M5T-11 | one action reaches two destinations; metering and credential choice become ambiguous | solution-architect | low | one catalogue row = one destination; `produce.asset` is retired and its phases bind to the existing scraper and media actions (CR-M5T-004) | the catalogue review; the registry test |
 | R-M5T-12 | a blueprint gap is hidden as complete | quality-manager | low | `unresolved.json` empty, or every remaining row explicit out-of-v1 with an owner decision | the manifest test; the P8 gate |
@@ -55,6 +55,7 @@ and the plan's risk list.
 | I-M5T-05 | M5T is not yet in the seed programme rows or the live `development_projects` record | 2026-12-06 | programme-manager | closed — seed 55 projects / 56 created / 54 boards; live `development_project` `01a24d64-a627-7d4b-a092-2e45aa35fc85` (P4) |
 | I-M5T-06 | no pull request exists for the unit | 2026-12-06 | programme-manager | expected — one PR at P9, `Closes #1725` |
 | I-M5T-07 | the approved SoAW and delivery-contract bodies cite the pre-renumber migration numbers (0150/0151); the lane files and documents are corrected to 0151/0152 | 2026-12-07 | owner | closed — the owner accepted the renumbering as an implementation-level change (CR-M5T-005, 2026-12-07); no new contract version |
+| I-M5T-08 | the second migration renumber (0151/0152 → 0156/0157) changes what the approved contract bodies cite | 2026-12-07 | owner | decided (owner, 2026-12-07): a new contract version is opened and the Board re-approves before the S14 PR (CR-M5T-006) |
 
 ## Assumptions
 
@@ -72,9 +73,9 @@ and the plan's risk list.
 
 | ID | Dependency | Type | Owner | Status |
 |---|---|---|---|---|
-| D-M5T-01 | the platform prerequisite: licence tuples for `/tts/` and `/asr/`, the ingress forward rules, the route registry rows | blocked-by (external) | platform owner | open |
-| D-M5T-02 | the conveyor-tenant licence mint (app `conveyor`) | blocked-by (external) | platform owner | open |
-| D-M5T-03 | the live, approved M5T delivery contract | blocked-by (governance) | Architecture Board / owner | pending |
+| D-M5T-01 | the platform prerequisite: licence tuples for `/tts/` and `/asr/`, the ingress forward rules, the route registry rows | blocked-by (external) | platform owner | closed — compliance F11 met at S13; I-M5T-03: change sets merged, live proof 2026-12-07 (health 200, TTS POST 200, ASR POST 200) |
+| D-M5T-02 | the conveyor-tenant licence mint (app `conveyor`) | blocked-by (external) | platform owner | closed — compliance F11 met at S13: TTS/ASR POST 200 with the conveyor-tenant token; licence `5e09439c-a817-4aad-965e-4ce7eb1b653b` active (I-M5T-03) |
+| D-M5T-03 | the live, approved M5T delivery contract | blocked-by (governance) | Architecture Board / owner | closed — compliance F15; I-M5T-02: delivery contract `01a25038-232f-7a77-8011-d7aef90d4267` live and approved 2026-12-07 by `conveyor-approver` |
 | D-M5T-04 | M2, the live platform contract | related — gates M5A–M5C only, not M5T | programme-architect | open |
 | D-M5T-05 | #1290, the programme parent and tranche 15 | related | programme-manager | open (parent) |
 | D-M5T-06 | migrations head 0149, the expand/contract starting point | delivered at the baseline | delivery sessions | delivered |
@@ -98,7 +99,7 @@ candidate baselines.
 | C-M5T-02 | D7's video exclusion amended in part: `video_gen` registrable and `media.generate_video` delivered | M5T-ADR-003 | 2026-12-06 |
 | C-M5T-03 | D6's implementation gate superseded in part, for M5T only; M5A–M5C remain gated by M2 | D10; M5T-ADR-001 | 2026-12-06 |
 | C-M5T-04 | the unit contract rewrite: the old docs-only P1–P4 is superseded by the nine-part work package | #1725; S0 | 2026-12-06 |
-| C-M5T-05 | baseline v1 (this set) | pending the Board/owner approval | pending |
+| C-M5T-05 | baseline v1 (this set) | approved (owner, 2026-12-07) — `baseline.md` v1, CR-M5T-003 | 2026-12-07 |
 | C-M5T-06 | the platform prerequisite is recorded as an external dependency, not absorbed into the conveyor diff | M5T-ADR-002 | 2026-12-06 |
 
 ## Decisions

@@ -182,7 +182,7 @@ commit. Every other new file is a declaration and must stay `reqwest::`-free.
 
 ## 5. Per-tenant service endpoint registry
 
-**Schema.** Migrations **0150 (expand)** and **0151 (contract)** follow the current head 0149.
+**Schema.** Migrations **0151 (expand)** and **0152 (contract)** follow the merged head 0150.
 
 ```
 tenant_service_endpoint(
@@ -201,7 +201,7 @@ tenant_service_endpoint(
   environment, never by a tenant row.
 - RLS enabled **and forced**, policy `tenant_isolation` on `app.current_tenant`, matching the
   estate's other tenant tables.
-- 0150 creates the table, **copies** the existing inference-endpoint rows (service `inference`),
+- 0151 creates the table, **copies** the existing inference-endpoint rows (service `inference`),
   and creates a compatibility view over the retired single-purpose table so a rolling deploy
   (two replicas plus the migrate init container) never reads an empty destination.
 - 0152 drops the compatibility view and the retired table. **No dual-write** and no second secret

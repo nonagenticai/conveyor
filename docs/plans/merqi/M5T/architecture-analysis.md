@@ -76,7 +76,7 @@ The reuse decisions that follow:
 
 | Option | Shape | Cost | Verdict |
 |---|---|---|---|
-| **A — generic `tenant_service_endpoint` with expand/contract (recommended)** | one row per `(tenant, service)`; migrations 0150 expand (copy inference rows, compatibility view) and 0151 contract; one sealed-token path reused | two migrations; a rolling window with a compatibility view | **chosen** — generalises the proven inference precedent without a second store |
+| **A — generic `tenant_service_endpoint` with expand/contract (recommended)** | one row per `(tenant, service)`; migrations 0151 expand (copy inference rows, compatibility view) and 0152 contract; one sealed-token path reused | two migrations; a rolling window with a compatibility view | **chosen** — generalises the proven inference precedent without a second store |
 | B — add a URL field to each toolkit | destination stored with the toolkit binding | a write on a data file that is not tenant-scoped; credentials have no home | rejected — wrong ownership boundary and no RLS story |
 | C — one table per service | `tenant_tts_endpoint`, `tenant_asr_endpoint`, and so on | five tables, five stores, five policies, count drift | rejected — the generic table is the same shape with one policy |
 
