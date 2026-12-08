@@ -33,6 +33,20 @@ pub enum Row {
     FirstFortyWords,
 }
 
+impl Row {
+    /// The `BLOG-SPEC` §13 checklist row this judgement maps to (`C3`, `C6` or `C12`).
+    ///
+    /// The editor judges three rows; this is the id a recorded rejection names in
+    /// `approval.meta.checklist_row`, which is what the programme's rework measure groups by.
+    pub fn checklist_row(self) -> &'static str {
+        match self {
+            Self::Transfer => "C3",
+            Self::Evidence => "C6",
+            Self::FirstFortyWords => "C12",
+        }
+    }
+}
+
 /// A fresh editor's verdict.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

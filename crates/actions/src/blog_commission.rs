@@ -26,6 +26,8 @@ use crate::invoke::{ActionError, HandlerCtx};
 pub const HOMEPAGE_REPO: &str = "nonagenticai/nonagentic_homepage";
 /// The register the duplicate-subject rule is read from.
 pub const BACKLOG_PATH: &str = "docs/blog/BACKLOG.md";
+/// The pinned taxonomy a commission's audience and word target are validated against.
+pub const TAXONOMY_PATH: &str = "docs/blog/taxonomy.json";
 /// The pinned-ref default when the caller names none (open question 4's repository variable is
 /// advanced by B01's synced snapshot; `main` is the register's live ref today).
 pub const DEFAULT_SOURCE_REF: &str = "main";

@@ -20,6 +20,9 @@ use serde_json::{Value, json};
 #[derive(Clone, Default)]
 struct Answers {
     backlog: String,
+    /// The pinned `docs/blog/taxonomy.json` a brief's audience and word target are validated
+    /// against. Empty means the file is not served and the read fails closed.
+    taxonomy: String,
     branches: Vec<String>,
     prs: Vec<PullAnswer>,
     commits: Vec<CommitAnswer>,
@@ -77,6 +80,12 @@ impl BlogStub {
     /// Replace the register body.
     pub fn set_backlog(&self, markdown: impl Into<String>) -> &Self {
         self.answers.lock().expect("stub").backlog = markdown.into();
+        self
+    }
+
+    /// Serve the pinned taxonomy at `docs/blog/taxonomy.json`.
+    pub fn set_taxonomy(&self, json: impl Into<String>) -> &Self {
+        self.answers.lock().expect("stub").taxonomy = json.into();
         self
     }
 
@@ -166,6 +175,20 @@ async fn handler(
                 "type": "file",
                 "path": "docs/blog/BACKLOG.md",
                 "sha": "backlog-blob",
+                "encoding": "base64",
+                "content": content,
+            })
+        }
+        "/repos/nonagenticai/nonagentic_homepage/contents/docs/blog/taxonomy.json" => {
+            if fail("taxonomy") {
+                return server_error();
+            }
+            let content =
+                base64::engine::general_purpose::STANDARD.encode(answers.taxonomy.as_bytes());
+            json!({
+                "type": "file",
+                "path": "docs/blog/taxonomy.json",
+                "sha": "taxonomy-blob",
                 "encoding": "base64",
                 "content": content,
             })

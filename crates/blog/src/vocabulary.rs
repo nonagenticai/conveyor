@@ -55,6 +55,21 @@ pub struct Taxonomy {
     pub topics: BTreeSet<String>,
 }
 
+impl Taxonomy {
+    /// Whether `audience` names a taxonomy audience id (`leader`, `consultant`, `technical`).
+    ///
+    /// This is the set the manifest's `audience:` field and a commission's `audience` are checked
+    /// against; an id outside it is an unknown label, never a new one.
+    pub fn knows_audience(&self, audience: &str) -> bool {
+        self.audience.contains(audience)
+    }
+
+    /// The `[min, max]` word band `series` selects, or `None` when the series is not defined.
+    pub fn word_band(&self, series: &str) -> Option<[u64; 2]> {
+        self.series.get(series).copied()
+    }
+}
+
 /// The parsed vocabulary and the sha256 of each source file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Vocabulary {
@@ -144,7 +159,11 @@ pub fn load_vocabulary(input: &VocabularyInput) -> Result<Vocabulary, LoadError>
     })
 }
 
-fn parse_taxonomy(text: &str) -> Result<Taxonomy, LoadError> {
+/// Parse `docs/blog/taxonomy.json` into the [`Taxonomy`] the checker reads.
+///
+/// Public so a producer that needs only the vocabulary's ids and word bands (a commission's
+/// audience and word target) validates against the same pinned taxonomy instead of forking it.
+pub fn parse_taxonomy(text: &str) -> Result<Taxonomy, LoadError> {
     let value: serde_json::Value = serde_json::from_str(text)
         .map_err(|error| LoadError::invalid("taxonomy.json", format!("not valid JSON: {error}")))?;
     let object = value

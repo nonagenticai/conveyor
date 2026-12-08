@@ -45,10 +45,11 @@ use crate::blog_commission::{
     self, BACKLOG_PATH, DEFAULT_SOURCE_REF, VERDICT_CLAIMED, VERDICT_DUPLICATE, VERDICT_UNCLAIMED,
     VERDICT_UNKNOWN,
 };
+use crate::integrations::github::GitHub;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::process::runs::process_runs_start;
 use crate::process::views::ProcessRunStartIn;
-use crate::spec::HandlerOutput;
+use crate::spec::{FieldError, HandlerOutput};
 
 /// The card type every commissioned article carries.
 pub const BLOG_CARD_TYPE: &str = "blog_article";
@@ -87,6 +88,15 @@ pub struct BriefIn {
     /// Why this row now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub why_now: Option<String>,
+    /// The audience the piece serves — one of the taxonomy's audience ids (`leader`,
+    /// `consultant`, `technical`). B05's `Commission` authors from this; it is checked against
+    /// the pinned `docs/blog/taxonomy.json`, never a forked copy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audience: Option<String>,
+    /// The target word count. It must sit inside the band the row's `series` selects in the
+    /// pinned taxonomy; an out-of-band target is refused before anything is written.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub word_target: Option<u32>,
 }
 
 /// `blog.start` input.
@@ -336,8 +346,102 @@ fn build_brief(
         "artefacts": input.brief.as_ref().map(|brief| brief.artefacts.clone()).unwrap_or_default(),
         "dependency": dependency,
         "why_now": input.brief.as_ref().and_then(|brief| brief.why_now.clone()).unwrap_or_default(),
+        // B05 authors from these; the brief carries them so the commission is not re-derived.
+        "audience": input.brief.as_ref().and_then(|brief| brief.audience.clone()),
+        "word_target": input.brief.as_ref().and_then(|brief| brief.word_target),
         "claim_batches": claim_batches,
     })
+}
+
+/// Read the pinned taxonomy the brief's audience and word target are validated against.
+///
+/// The taxonomy is homepage data read at the same `source_ref` as the register; it is never
+/// vendored. An unreadable or malformed taxonomy refuses the start (fail closed) rather than
+/// passing a brief the action could not check.
+async fn read_taxonomy(
+    github: &GitHub,
+    reference: &str,
+) -> Result<conveyor_blog::Taxonomy, ActionError> {
+    let file = github
+        .file_at(
+            &blog_commission::homepage(),
+            blog_commission::TAXONOMY_PATH,
+            Some(reference),
+        )
+        .await
+        .map_err(|error| {
+            ActionError::new(
+                422,
+                "blog.unknown",
+                format!(
+                    "{} could not be read: {error}",
+                    blog_commission::TAXONOMY_PATH
+                ),
+            )
+        })?;
+    let text = String::from_utf8(file.content).map_err(|_| {
+        ActionError::new(
+            422,
+            "blog.unknown",
+            format!("{} is not UTF-8", blog_commission::TAXONOMY_PATH),
+        )
+    })?;
+    conveyor_blog::vocabulary::parse_taxonomy(&text).map_err(|error| {
+        ActionError::new(
+            422,
+            "blog.unknown",
+            format!("{} is malformed: {error}", blog_commission::TAXONOMY_PATH),
+        )
+    })
+}
+
+/// Validate the brief's `audience` and `word_target` against the pinned taxonomy.
+///
+/// A brief that names neither needs no taxonomy read (the register-derived default), so an
+/// existing start is unaffected. An audience outside the taxonomy, or a word target outside the
+/// series band, is a `422` before any project, card or run is written.
+async fn validate_brief_targets(
+    github: &GitHub,
+    reference: &str,
+    series: &str,
+    brief: Option<&BriefIn>,
+) -> Result<(), ActionError> {
+    let Some(brief) = brief else {
+        return Ok(());
+    };
+    if brief.audience.is_none() && brief.word_target.is_none() {
+        return Ok(());
+    }
+    let taxonomy = read_taxonomy(github, reference).await?;
+    if let Some(audience) = brief.audience.as_deref()
+        && !taxonomy.knows_audience(audience)
+    {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "brief.audience".to_owned(),
+            code: "vocab_unknown_audience".to_owned(),
+            detail: format!("audience {audience:?} is not one of the taxonomy's audience ids"),
+        }]));
+    }
+    if let Some(target) = brief.word_target {
+        let band = taxonomy.word_band(series).ok_or_else(|| {
+            ActionError::invalid_input(vec![FieldError {
+                field: "brief.word_target".to_owned(),
+                code: "series_not_in_taxonomy".to_owned(),
+                detail: format!("series {series:?} has no word band in the taxonomy"),
+            }])
+        })?;
+        if !(band[0]..=band[1]).contains(&u64::from(target)) {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "brief.word_target".to_owned(),
+                code: "word_target_out_of_band".to_owned(),
+                detail: format!(
+                    "word_target {target} is outside the {series} band {}–{}",
+                    band[0], band[1]
+                ),
+            }]));
+        }
+    }
+    Ok(())
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -494,6 +598,12 @@ async fn blog_start(
             ),
         ));
     }
+
+    // ── the brief's audience and word target, before any write ──────────────────────────
+    // B05's Commission authors from these; validating them against the pinned taxonomy here
+    // closes the B02→B05 seam and refuses an out-of-band target before a card or run exists.
+    // The register's series spelling selects the band (the caller's case was matched above).
+    validate_brief_targets(&github, &reference, &row.series, input.brief.as_ref()).await?;
 
     // ── the project, resolved by its deterministic tenant-scoped key ────────────────────
     // The insert carries NO binding: the binding is written only after the project's card and

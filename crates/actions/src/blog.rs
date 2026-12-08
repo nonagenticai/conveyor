@@ -610,20 +610,25 @@ pub struct ReviewCertifyOut {
 }
 
 /// Refuse a self-certifying run or a verdict without a quote; otherwise record the verdict.
+///
+/// A `FAIL` verdict is also a review rejection: the failing checklist row it names is written to
+/// `approval.meta.checklist_row` through the same `review.reject` writer every other gate uses,
+/// so the programme's rework measure (`conveyor_store::metrics::rework_by_checklist_row_tx`)
+/// counts the returned run. A `PASS` or `UNVERIFIABLE` verdict writes nothing.
 #[crate::action(
     name = "blog.review_certify",
     version = 1,
     kind = "internal",
-    scopes = ["documents:read"],
-    idempotent = true,
+    scopes = ["documents:read", "approvals:write"],
+    idempotent = false,
     timeout_ms = 30000,
-    effect = "read",
+    effect = "write",
     confirm = "none",
     tenancy = "tenant"
 )]
 async fn blog_review_certify(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: ReviewCertifyIn,
 ) -> Result<ReviewCertifyOut, ActionError> {
     conveyor_blog::request_verdict(&input.writer_run, &input.verifier_run).map_err(|error| {
@@ -640,9 +645,37 @@ async fn blog_review_certify(
             detail: error.to_string(),
         }])
     })?;
+    let accepted = input.verdict.verdict.clears();
+    if !accepted {
+        // The editor is the only gate that knows which checklist row failed; record it through
+        // `review.reject` so the rejection is one ledger row, not a second class counter. The
+        // authoring run is the run returned for rework, so its id (when it is one) is the row's
+        // `run_id` — that is what the per-class rework read joins on.
+        let checklist_row = input.verdict.row.checklist_row();
+        let reason = if input.verdict.reason.trim().is_empty() {
+            format!("the article failed review row {checklist_row}")
+        } else {
+            input.verdict.reason.clone()
+        };
+        let run_id = input.writer_run.trim().parse::<Uuid>().ok();
+        let _ = review_reject(
+            tx,
+            ctx,
+            ReviewRejectIn {
+                gate: "blog.review".to_owned(),
+                run_id,
+                card_id: None,
+                project_id: None,
+                checklist_row: checklist_row.to_owned(),
+                reason,
+                evidence: vec![input.verdict.quote.clone()],
+            },
+        )
+        .await?;
+    }
     Ok(ReviewCertifyOut {
         publication_state: input.verdict.verdict.publication_state().to_string(),
-        accepted: input.verdict.verdict.clears(),
+        accepted,
     })
 }
 

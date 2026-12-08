@@ -117,6 +117,18 @@ fn start_input() -> Value {
     })
 }
 
+/// The pinned taxonomy a brief's `audience` and `word_target` are validated against. `research`
+/// carries the band 1000–1800, so 5000 is out of band; `leader` is a taxonomy audience id.
+const TAXONOMY: &str = r#"{
+  "beats": {"order": ["claim", "classical", "transfer", "mechanism", "evidence", "frontier", "action"]},
+  "series": {"research": {"words": [1000, 1800]}},
+  "audience": {"leader": {}, "consultant": {}, "technical": {}},
+  "evidence": {"hypothesis": {}, "demonstrated": {}, "measured": {}},
+  "stance": {"supports": {}, "complicates": {}, "refutes": {}, "context": {}},
+  "relevance": {"primary": {}, "secondary": {}, "context": {}},
+  "topics": {"throughput": {}}
+}"#;
+
 /// @verify=B02.3 — each signal tested in isolation refuses the check, an unreadable signal makes
 /// the verdict `unknown`, and the start writes no project, card or run.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -294,12 +306,52 @@ async fn replay_returns_same_ids() {
     );
 }
 
-/// @verify=B02.5 — the brief document carries all nine fields plus `claim_batches`, and the
-/// started run's inputs address its id.
+/// @verify=B02.5 — the brief document carries all nine fields plus `claim_batches`, `audience`
+/// and `word_target`, an out-of-band `word_target` is refused, and the started run's inputs
+/// address the brief document's id.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn brief_document_attached() {
     let fixture = fixture(true, true).await;
     register_one_row(&fixture.stub);
+    fixture.stub.set_taxonomy(TAXONOMY);
+
+    // A word target outside the row's series band is refused before any project, card or run
+    // is written (the research band is 1000–1800, and 5000 is far above it).
+    let out_of_band = call(
+        &fixture,
+        "blog.start",
+        json!({
+            "backlog_row": ROW,
+            "slug": SLUG,
+            "series": "research",
+            "claim_batches": 2,
+            "brief": {
+                "claim": "Rework, not utilisation, predicts the week a card takes.",
+                "rqs": ["RQ-1:supports", "RQ-3:context"],
+                "sources": ["goldratt-goal"],
+                "artefacts": ["metric:rework_rate", "conveyor/pull/42"],
+                "dependency": "the first ledger reading",
+                "why_now": "the first reading is now available",
+                "audience": "leader",
+                "word_target": 5000
+            }
+        }),
+    )
+    .await
+    .expect_err("an out-of-band word_target is refused");
+    assert_eq!(out_of_band.status, 422, "{out_of_band:?}");
+    assert!(
+        out_of_band.errors.iter().any(|error| {
+            error.field == "brief.word_target" && error.code == "word_target_out_of_band"
+        }),
+        "the refusal names the out-of-band word target: {out_of_band:?}"
+    );
+    assert_eq!(
+        count(&fixture, "card").await,
+        0,
+        "the refusal writes no card"
+    );
+    assert_eq!(count(&fixture, "run").await, 0, "the refusal writes no run");
 
     let started = call(
         &fixture,
@@ -315,7 +367,9 @@ async fn brief_document_attached() {
                 "sources": ["goldratt-goal"],
                 "artefacts": ["metric:rework_rate", "conveyor/pull/42"],
                 "dependency": "the first ledger reading",
-                "why_now": "the first reading is now available"
+                "why_now": "the first reading is now available",
+                "audience": "leader",
+                "word_target": 1500
             }
         }),
     )
@@ -349,6 +403,8 @@ async fn brief_document_attached() {
         "dependency",
         "why_now",
         "claim_batches",
+        "audience",
+        "word_target",
     ] {
         assert!(
             !brief[field].is_null(),
@@ -363,6 +419,9 @@ async fn brief_document_attached() {
         "Rework, not utilisation, predicts the week a card takes."
     );
     assert_eq!(brief["claim_batches"], 2);
+    // The fields B05's Commission authors from round-trip through the stored brief.
+    assert_eq!(brief["audience"], "leader");
+    assert_eq!(brief["word_target"], 1500);
     let decoded: Value = serde_json::from_str(&body).expect("the body is the brief JSON");
     assert_eq!(&decoded, brief, "the stored body is the brief");
 
