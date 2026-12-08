@@ -427,9 +427,9 @@ async fn read_log(
 
 /// The Kubernetes exec WebSocket the P2 client dials (protocol v5).
 ///
-/// It records the argv, then answers the client's stdin-close with the command's stdout on
-/// channel 1 and a `Success` status on channel 3. `git diff HEAD` answers the workspace diff; the
-/// other git steps answer nothing.
+/// It records the argv, then after a brief idle window (the client sends no end-of-stdin marker,
+/// #1803) answers with the command's stdout on channel 1 and a `Success` status on channel 3.
+/// `git diff HEAD` answers the workspace diff; the other git steps answer nothing.
 async fn exec(
     ws: axum::extract::ws::WebSocketUpgrade,
     Query(pairs): Query<Vec<(String, String)>>,
@@ -446,12 +446,18 @@ async fn exec(
     ws.protocols(["v5.channel.k8s.io"])
         .on_upgrade(move |mut socket| async move {
             use axum::extract::ws::Message;
-            // The client writes stdin (none here) and closes the channel even when empty.
-            while let Some(Ok(message)) = socket.recv().await {
-                if let Message::Binary(bytes) = message
-                    && bytes.first() == Some(&255)
-                {
-                    break;
+            // The client sends no end-of-stdin marker (#1803 — the v4 `255` binary frame aborts
+            // the real v5 stream), so the reply follows a brief idle window rather than a close.
+            // Any 255 frame in that window is the forbidden marker and fails the test.
+            while let Ok(Some(Ok(message))) =
+                tokio::time::timeout(Duration::from_millis(250), socket.recv()).await
+            {
+                if let Message::Binary(bytes) = message {
+                    assert_ne!(
+                        bytes.first(),
+                        Some(&255u8),
+                        "the client must not send the v4 end-of-stdin marker (#1803)"
+                    );
                 }
             }
             if is_diff {

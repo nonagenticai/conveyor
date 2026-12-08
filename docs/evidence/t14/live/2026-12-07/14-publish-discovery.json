@@ -1,5 +1,5 @@
 {
-  "duration_ms": 700,
+  "duration_ms": 1197,
   "output": {
     "toolkits": [
       {
@@ -58,9 +58,9 @@
       },
       {
         "key": "discovery",
-        "outcome": "created",
-        "status": "draft",
-        "toolkit_version": 1
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 2
       },
       {
         "key": "ops",
@@ -70,11 +70,11 @@
       },
       {
         "key": "unlimited_svg",
-        "outcome": "created",
+        "outcome": "unchanged",
         "status": "draft",
         "toolkit_version": 1
       }
     ]
   },
-  "request_id": "ec733c24-e46d-4acd-82d0-b8c0a7f80db7"
+  "request_id": "cea3fd1f-dbf8-4a4e-b685-b70021dc0206"
 }

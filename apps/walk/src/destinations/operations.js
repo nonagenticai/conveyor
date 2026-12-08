@@ -7,7 +7,9 @@ import { el, clear } from "../dom.js";
 import { opsGate, unavailableProblem } from "./ops-gate.js";
 
 /**
- * @typedef {{title: string, action: string, input: Record<string, unknown>, empty: string,
+ * @typedef {{title: string, action: string,
+ *            input: Record<string, unknown> | (() => Record<string, unknown>),
+ *            requiresHost?: boolean, empty: string,
  *            labels: string[], testId: string, cells: (item: any) => Array<Node|string>,
  *            pick?: (output: any) => any[]}} OperationSection
  */
@@ -109,9 +111,20 @@ async function loadSection(ctx, host, spec) {
     );
     return;
   }
+  const input = typeof spec.input === "function" ? spec.input() : spec.input;
+  if (spec.requiresHost && input?.host === "") {
+    host.append(
+      el(
+        "div",
+        { class: "empty" },
+        el("p", { text: "Name a host in host_registry to read its metrics." }),
+      ),
+    );
+    return;
+  }
   host.append(el("p", { class: "loading", role: "status", text: `Loading ${spec.title.toLowerCase()}…` }));
   try {
-    const result = await ctx.api.invoke(spec.action, spec.input);
+    const result = await ctx.api.invoke(spec.action, input);
     const items = spec.pick ? spec.pick(result.output) : rows(result.output);
     clear(host);
     if (items.length === 0) {
@@ -146,6 +159,9 @@ export async function render(ctx) {
     "ops.ci_status",
     "ops.deployments",
     "ops.flux_status",
+    "ops.host_metrics",
+    "ops.dependency_health",
+    "ops.stack",
     "incidents.list",
     "runbooks.list",
   ];
@@ -154,6 +170,35 @@ export async function render(ctx) {
   const section = el("section", { class: "destination" });
   const actions = el("div", { class: "destination-actions" });
   const body = el("div", { class: "destination-body" });
+  // #1444: the host the Host metrics read covers. An empty value is not invoked; the section
+  // renders its named-empty state instead.
+  const hostField = { value: "" };
+  const hostControl = el(
+    "div",
+    { class: "field" },
+    el("label", { class: "field-label", for: "operations-host", text: "Host metrics host" }),
+    el("input", {
+      class: "inp",
+      id: "operations-host",
+      type: "text",
+      placeholder: "a host_registry name, e.g. example",
+      value: "",
+      onInput: (/** @type {Event} */ event) => {
+        const target = /** @type {HTMLInputElement|null} */ (event.target);
+        hostField.value = target?.value ?? "";
+      },
+    }),
+    el("button", {
+      class: "button",
+      type: "button",
+      text: "Read the metrics",
+      onClick: () => load(),
+    }),
+    el("p", {
+      class: "field-hint",
+      text: "Names the host the Host metrics read covers; leave it empty to leave that section empty.",
+    }),
+  );
   section.append(
     el("p", { class: "eyebrow", text: "Operations" }),
     el("h1", { text: "Operations" }),
@@ -162,6 +207,7 @@ export async function render(ctx) {
       text: "Incidents, the cluster and host reads, and the gated acts. Every write is an engine action; a destructive one opens its approval gate and changes nothing until that gate is approved.",
     }),
     actions,
+    hostControl,
     body,
   );
 
@@ -270,6 +316,73 @@ export async function render(ctx) {
           text(kustomization?.metadata, "name"),
           text(condition, "status"),
           text(condition, "message"),
+        ];
+      },
+    },
+    {
+      // #1444: the CPU, memory and disk the estate read reports for the host named above the
+      // sections. An empty name renders the section's empty state instead of invoking.
+      title: "Host metrics",
+      action: "ops.host_metrics",
+      input: () => ({ host: hostField.value }),
+      requiresHost: true,
+      empty: "No metrics came back for that host.",
+      labels: ["Host", "CPU load (1m)", "Memory used", "Disk available"],
+      testId: "operations-host-metrics",
+      pick: (output) => [output],
+      cells: (metric) => [
+        text(metric, "host"),
+        String(metric?.cpu?.load_1 ?? "—"),
+        String(metric?.memory?.used_bytes ?? "—"),
+        String(metric?.disk?.available_bytes ?? "—"),
+      ],
+    },
+    {
+      // #1444: the dependency registry's health, one row per registered dependency.
+      title: "Dependency health",
+      action: "ops.dependency_health",
+      input: {},
+      empty: "No dependency registered in this tenant.",
+      labels: ["Key", "Kind", "Status", "Reason"],
+      testId: "operations-dependencies",
+      pick: (output) => (Array.isArray(output?.dependencies) ? output.dependencies : []),
+      cells: (dependency) => [
+        text(dependency, "key"),
+        text(dependency, "kind"),
+        text(dependency, "status"),
+        text(dependency, "reason"),
+      ],
+    },
+    {
+      // #1444: the whole stack as one row — app version, tier, the dependency summary and pods.
+      title: "Whole stack",
+      action: "ops.stack",
+      input: {},
+      empty: "No stack read came back.",
+      labels: ["App version", "Tier", "Dependencies", "Pods"],
+      testId: "operations-stack",
+      pick: (output) => [output],
+      cells: (stack) => {
+        const summary = stack?.dependencies?.summary;
+        const dependencyRows = Array.isArray(stack?.dependencies?.dependencies)
+          ? stack.dependencies.dependencies.length
+          : null;
+        const dependencies =
+          typeof summary?.total === "number"
+            ? `${summary.up ?? 0}/${summary.down ?? 0} of ${summary.total}`
+            : dependencyRows === null
+              ? "—"
+              : `${dependencyRows} rows`;
+        const podState = text(stack?.pods, "state");
+        const podReason =
+          typeof stack?.pods?.reason === "string" && stack.pods.reason !== ""
+            ? ` — ${stack.pods.reason}`
+            : "";
+        return [
+          text(stack?.app, "version"),
+          text(stack, "tier"),
+          dependencies,
+          `${podState}${podReason}`,
         ];
       },
     },
