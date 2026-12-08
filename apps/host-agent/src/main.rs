@@ -6,8 +6,8 @@
 //! ```
 //!
 //! It reads `SSH_ORIGINAL_COMMAND` (never its own argv beyond the config path), answers one of
-//! `status`, `logs`, `restart`, and exits `0` on success, `2` on a refusal and `4` when the OS
-//! surface failed. The JSON body goes to stdout in every case, so a client can map a refusal
+//! `status`, `logs`, `restart`, `metrics`, and exits `0` on success, `2` on a refusal and `4`
+//! when the OS surface failed. The JSON body goes to stdout in every case, so a client can map a refusal
 //! without parsing stderr.
 
 use std::path::Path;

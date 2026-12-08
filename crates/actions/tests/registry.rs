@@ -166,8 +166,9 @@ use serde_json::{Value, json};
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
 /// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
-/// reorder|approve|restore` and `vo_lines.set`. 773 → **781**, internal 737 → **745**.
-const EXPECTED: [&str; 781] = [
+/// reorder|approve|restore` and `vo_lines.set`. On the merged main base: 781 → **789**,
+/// internal 745 → **753**.
+const EXPECTED: [&str; 789] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -273,6 +274,10 @@ const EXPECTED: [&str; 781] = [
     "benefits.update",
     "billing.rollup",
     "billing.summary",
+    "blog.dossier_export",
+    "blog.dossier_merge",
+    "blog.dossier_slice",
+    "blog.dossier_validate",
     "boards.get",
     "boards.set_member",
     "business_capabilities.create",
@@ -606,6 +611,7 @@ const EXPECTED: [&str; 781] = [
     "models.completeness",
     "models.create",
     "models.delete",
+    "models.export_bpmn",
     "models.export_xmi",
     "models.gaps",
     "models.get",
@@ -624,11 +630,13 @@ const EXPECTED: [&str; 781] = [
     "notifications.list",
     "notifications.update",
     "ops.ci_status",
+    "ops.dependency_health",
     "ops.deployments",
     "ops.events",
     "ops.flag_flip",
     "ops.flux_status",
     "ops.host_logs",
+    "ops.host_metrics",
     "ops.host_restart_unit",
     "ops.host_status",
     "ops.incident",
@@ -640,6 +648,7 @@ const EXPECTED: [&str; 781] = [
     "ops.restart",
     "ops.rollback",
     "ops.scale",
+    "ops.stack",
     "ops.triage",
     "organisation_layers.list",
     "organisation_layers.set",
@@ -1088,9 +1097,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
-    // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`):
-    // 737 -> 745 internal, 36 external; 781 total.
-    assert_eq!((internal, external), (745, 36));
+    // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
+    // on top of main's eight internal ops/models/blog actions: 745 -> 753 internal, 36
+    // external; 781 -> 789 total.
+    assert_eq!((internal, external), (753, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

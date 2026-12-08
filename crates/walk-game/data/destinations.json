@@ -379,6 +379,18 @@
       "view": "StoryboardReview",
       "room": "knowledge",
       "owner": "T15"
+    },
+    {
+      "path": "/studio",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15"
+    },
+    {
+      "path": "/studio/:tool",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15"
     }
   ]
 }

@@ -144,6 +144,22 @@ pub const NAV: &[Group] = &[
                 "/storyboards",
                 Gate::Action("storyboards.list"),
             ),
+            gated(
+                "Content studio",
+                "/studio",
+                Gate::Any(&[
+                    "produce.speech",
+                    "media.transcribe",
+                    "media.record_browser",
+                    "media.run_gherkin",
+                    "produce.redesign",
+                    "decks.render",
+                    "media.produce_video",
+                    "media.compile_video",
+                    "media.thumbnail",
+                    "media.probe_video",
+                ]),
+            ),
         ],
     },
     Group {
