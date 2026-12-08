@@ -1,0 +1,15 @@
+{
+ "id": "01a20c80-b734-748a-b299-879ea19be681",
+ "closure": "# Closure \u2014 T18 (re-closure, 2026-12-07)\n\nT18 re-closes on the merged closure review `docs/evidence/standards-authoring/closure-review/T18.md`, merged by PR #1782 (merge commit af1468728b65b4f2cb915b8b1ef349dc0d6e1db9, CI run 47806612094 on head f17a4d2). The project was reopened after the record-only closure cycle so that the closure gate cites the merged review and its run as typed evidence.\n\nDecision (from the merged review): Close the T18 rework project. The five units are merged, every destination route and spec exists, the coverage record is green, and the T12 loop has its UI acceptance; the architecture contracts and Phase-G review are live, and the rework register is zero. The non-uniform four-state coverage, the partial no-fixture check and the stale measured snapshot are recorded as open items, not fabricated as passes.\n\nThe delivered aggregate, contracts and Phase-G review are unchanged and live; the rework register carries no open package for T18 (0 measured 2026-12-07).",
+ "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+ "evidence": [
+  {
+   "id": "01a23fc7-92b6-72d5-89f8-b1e1b5f6909d",
+   "kind": "document"
+  },
+  {
+   "id": "01a22405-2922-7b24-8caf-9a825acc6f07",
+   "kind": "baseline"
+  }
+ ]
+}

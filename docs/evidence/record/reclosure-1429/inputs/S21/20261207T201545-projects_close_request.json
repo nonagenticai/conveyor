@@ -1,0 +1,15 @@
+{
+ "id": "01a1d039-0d32-71f6-bad4-81493c102060",
+ "closure": "# Closure \u2014 S21 (re-closure, 2026-12-07)\n\nS21 re-closes on the merged closure review `docs/evidence/standards-authoring/closure-review/S21.md`, merged by PR #1782 (merge commit af1468728b65b4f2cb915b8b1ef349dc0d6e1db9, CI run 47806612094 on head f17a4d2). The project was reopened after the record-only closure cycle so that the closure gate cites the merged review and its run as typed evidence.\n\nDecision (from the merged review): Close the S21 rework project. The five \u00a79 acceptance criteria are checked in and run in CI, the step receipts are in the tree, the architecture contracts and Phase-G review are live, and the rework register is zero. The blocked live model/laya proof, the absent gate section and the lane-refusal residual are recorded as open items, not fabricated as passes.\n\nThe delivered aggregate, contracts and Phase-G review are unchanged and live; the rework register carries no open package for S21 (0 measured 2026-12-07).",
+ "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+ "evidence": [
+  {
+   "id": "01a23fc6-f560-708b-8e64-672e816ef1db",
+   "kind": "document"
+  },
+  {
+   "id": "01a22b3c-fd7b-71ce-aa92-bacbb3b739ec",
+   "kind": "baseline"
+  }
+ ]
+}

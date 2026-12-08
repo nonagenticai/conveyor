@@ -41,7 +41,7 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 63 routes, 770 attributes + 42 manual = 812.
+# 3. The frozen census reproduces the measured set: 63 routes, 771 attributes + 42 manual = 813.
 #    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
 #    covered #1141's four raci.* actions), for #1243's architecture.artifacts_retire, for
 #    #1213's architecture.waivers_list, for #1169's ten collaboration-layer actions, for
@@ -62,15 +62,15 @@ import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
 assert c["routes"] == 63, c
-assert c["actions"] == 812, c
-assert c["attrs"] == 770, c
+assert c["actions"] == 813, c
+assert c["attrs"] == 771, c
 assert c["manual"] == 42, c
 assert len(d["routes"]) == 63, len(d["routes"])
-assert len(d["actions"]) == 812, len(d["actions"])
+assert len(d["actions"]) == 813, len(d["actions"])
 '; then
-  ok "counts are 63 routes / 812 actions (770 attrs + 42 manual)"
+  ok "counts are 63 routes / 813 actions (771 attrs + 42 manual)"
 else
-  bad "counts are not 63 / 812 (770 + 42)"
+  bad "counts are not 63 / 813 (771 + 42)"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;
