@@ -601,9 +601,13 @@ jobs:
       - name: playwright browser and apt archives (one pinned key)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
+          # Cache only the .debs. `sudo apt` (from `npx playwright install --with-deps`) writes
+          # lock and partial/ under ~/apt-archives as root, while the post-job save runs tar as
+          # runner, so caching the bare directory fails "apt-archives/lock: Cannot open:
+          # Permission denied". The *.deb glob matches neither.
           path: |
             ~/.cache/ms-playwright
-            ~/apt-archives
+            ~/apt-archives/*.deb
           key: ${{ runner.os }}-playwright-apt-1.62.1-${{ hashFiles('.github/workflows/ci-public.yml') }}
       - name: install playwright (pinned) and chromium
         run: |
