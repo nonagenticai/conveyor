@@ -1,25 +1,28 @@
-//! The #1875 closure campaign's recorded evidence.
+//! The closure campaigns' recorded evidence (#1875, #1876).
 //!
-//! GEMBA-WALK and PLATFORM were closed through the live record chain: `projects.close_request`
-//! created each closure asset and gate, the designated human approver decided both the closure
-//! gate and the destructive close gate, and each close was read back. The transcript is the
-//! record of every act and its verified output; `acts.md` carries the campaign table.
+//! GEMBA-WALK, PLATFORM and S18 were closed through the live record chain:
+//! `projects.close_request` created each closure asset and gate, the designated human approver
+//! decided both the closure gate and the destructive close gate, and each close was read back.
+//! The transcript is the record of every act and its verified output; `acts.md` carries the
+//! campaign table.
 //!
 //! `@verify=REMAIN-A.1` — GEMBA-WALK closed with a human decision on its closure gate.
 //! `@verify=REMAIN-A.2` — PLATFORM closed with a human decision on its closure gate.
+//! `@verify=REMAIN-B.1` — S18 closed with a human decision on its closure gate.
 
 use std::path::PathBuf;
 
 use serde_json::Value;
 
-fn evidence(name: &str) -> PathBuf {
+fn evidence(campaign: &str, name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../docs/evidence/record/closure-1875")
+        .join("../../docs/evidence/record")
+        .join(campaign)
         .join(name)
 }
 
-fn transcript() -> Vec<Value> {
-    let path = evidence("transcript.jsonl");
+fn transcript(campaign: &str) -> Vec<Value> {
+    let path = evidence(campaign, "transcript.jsonl");
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
     text.lines()
@@ -53,8 +56,8 @@ fn human_decisions(rows: &[Value], key: &str) -> usize {
         .count()
 }
 
-fn assert_closed(key: &str, version: i64) {
-    let rows = transcript();
+fn assert_closed(campaign: &str, key: &str, version: i64) {
+    let rows = transcript(campaign);
     let close = line(&rows, key, "projects.close");
     assert_eq!(
         close["output"]["status"].as_str(),
@@ -78,7 +81,7 @@ fn assert_closed(key: &str, version: i64) {
     let gate = request["output"]["approval_id"]
         .as_str()
         .expect("the closure gate id");
-    let acts = std::fs::read_to_string(evidence("acts.md")).expect("read acts.md");
+    let acts = std::fs::read_to_string(evidence(campaign, "acts.md")).expect("read acts.md");
     assert!(
         acts.contains(asset),
         "{key}: acts.md does not name the closure asset"
@@ -92,11 +95,17 @@ fn assert_closed(key: &str, version: i64) {
 /// @verify=REMAIN-A.1
 #[test]
 fn gemba_walk_closed_with_a_human_closure_decision() {
-    assert_closed("GEMBA-WALK", 10);
+    assert_closed("closure-1875", "GEMBA-WALK", 10);
 }
 
 /// @verify=REMAIN-A.2
 #[test]
 fn platform_closed_with_a_human_closure_decision() {
-    assert_closed("PLATFORM", 21);
+    assert_closed("closure-1875", "PLATFORM", 21);
+}
+
+/// @verify=REMAIN-B.1
+#[test]
+fn s18_closed_with_a_human_closure_decision() {
+    assert_closed("closure-1876", "S18", 14);
 }
