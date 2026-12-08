@@ -5,7 +5,8 @@
 use std::cell::RefCell;
 
 use conveyor_host_agent::{
-    Backend, Config, Mechanism, Refusal, Status, UnitConfig, answer, parse_command,
+    Backend, Config, CpuMetrics, DiskMetrics, Mechanism, MemoryMetrics, Metrics, Refusal, Status,
+    UnitConfig, answer, parse_command,
 };
 
 fn config() -> Config {
@@ -31,6 +32,9 @@ impl Backend for PanicBackend {
         panic!("the backend was consulted for a request that must be refused");
     }
     fn restart(&self, _: &Config, _: &UnitConfig) -> Result<Status, Refusal> {
+        panic!("the backend was consulted for a request that must be refused");
+    }
+    fn metrics(&self, _: &Config) -> Result<Metrics, Refusal> {
         panic!("the backend was consulted for a request that must be refused");
     }
 }
@@ -64,6 +68,28 @@ impl Backend for Recording {
         Ok(Status {
             state: "active".to_owned(),
             detail: "pid 43".to_owned(),
+        })
+    }
+    fn metrics(&self, _: &Config) -> Result<Metrics, Refusal> {
+        self.calls.borrow_mut().push("metrics".to_owned());
+        Ok(Metrics {
+            cpu: CpuMetrics {
+                load_1: 0.5,
+                load_5: 0.4,
+                load_15: 0.3,
+                cores: 8,
+            },
+            memory: MemoryMetrics {
+                total_bytes: 10_000,
+                used_bytes: 3_000,
+            },
+            disk: DiskMetrics {
+                mount: "/".to_owned(),
+                total_bytes: 100_000,
+                used_bytes: 40_000,
+                available_bytes: 60_000,
+            },
+            captured_at_unix_ms: 1_700_000_000_000,
         })
     }
 }
@@ -107,6 +133,30 @@ fn the_key_cannot_run_a_command() {
             .expect_err("a shell request must be refused, never run");
         assert_eq!(error.code, code, "{command:?} → {error}");
     }
+}
+
+/// The metric read takes no unit, answers one fixed sample, and consults no allowlist entry.
+#[test]
+fn metrics_takes_no_unit_and_answers_the_sample() {
+    let backend = Recording::default();
+    let body = answer(&config(), &backend, "metrics").expect("the metric read is allowed");
+    assert_eq!(body["verb"], "metrics");
+    assert_eq!(body["mechanism"], "systemctl");
+    assert_eq!(body["cpu"]["load_1"], 0.5);
+    assert_eq!(body["cpu"]["cores"], 8);
+    assert_eq!(body["memory"]["used_bytes"], 3_000);
+    assert_eq!(body["disk"]["mount"], "/");
+    assert_eq!(body["disk"]["available_bytes"], 60_000);
+    assert_eq!(body["captured_at_unix_ms"], 1_700_000_000_000u64);
+    assert_eq!(backend.calls.borrow().as_slice(), ["metrics"]);
+}
+
+/// A unit after `metrics` is refused at parse time, before any backend is consulted.
+#[test]
+fn metrics_with_a_unit_is_refused() {
+    let error = answer(&config(), &PanicBackend, "metrics vllm.service")
+        .expect_err("metrics takes no unit");
+    assert_eq!(error.code, "unknown_argument", "{error}");
 }
 
 /// The allowlisted path answers, so the refusals above are not vacuously true.

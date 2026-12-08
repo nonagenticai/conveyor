@@ -74,7 +74,6 @@ const CHANNEL_STDIN: u8 = 0;
 const CHANNEL_STDOUT: u8 = 1;
 const CHANNEL_STDERR: u8 = 2;
 const CHANNEL_STATUS: u8 = 3;
-const CHANNEL_STDIN_CLOSE: u8 = 255;
 
 /// Dialing the API server is an infrastructure step with its own budget; a command timeout is
 /// the caller's argument and is reported through [`ExecOut::timed_out`] instead.
@@ -817,11 +816,11 @@ where
             .await
             .map_err(send_error)?;
     }
-    // Close stdin even with no input: a command that reads stdin must see EOF, not hang.
-    socket
-        .send(Message::binary(vec![CHANNEL_STDIN_CLOSE]))
-        .await
-        .map_err(send_error)?;
+    // No stdin-close frame is sent. Kubernetes closes a channel with a WebSocket CLOSE frame
+    // whose first payload byte is the channel; the v4 protocol's binary `255` marker is not
+    // understood by the v5 WebSocket server and aborts the stream (measured live: the same
+    // command with the marker returned no output, without it returned the full reply — #1803).
+    // Every caller's command must therefore finish without reading stdin to EOF.
 
     loop {
         match socket.next().await {

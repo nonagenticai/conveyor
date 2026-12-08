@@ -233,6 +233,11 @@ pub struct ScreenSpec {
     /// The generic action console: every manifest action, describable and invocable.
     #[serde(default)]
     pub console: bool,
+    /// Actions the destination knows are part of its surface but that this role cannot invoke
+    /// (not granted, or not yet registered). Each is drawn as a planned state naming the
+    /// action, never a control — the manifest is the grant contract and the server is the gate.
+    #[serde(default)]
+    pub planned: Vec<String>,
 }
 
 impl ScreenSpec {
@@ -458,6 +463,23 @@ pub fn cell(row: &Value, key: &str) -> String {
     }
 }
 
+/// A byte count as the artefact panel shows it: the exact count below 1 KiB, then one decimal
+/// with the largest unit the value reaches (`2048` → `2.0 KiB`).
+pub fn human_bytes(bytes: i64) -> String {
+    const UNITS: [&str; 4] = ["B", "KiB", "MiB", "GiB"];
+    let mut scaled = bytes.max(0) as f64;
+    let mut unit = 0;
+    while scaled >= 1024.0 && unit + 1 < UNITS.len() {
+        scaled /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{} B", bytes.max(0))
+    } else {
+        format!("{scaled:.1} {}", UNITS[unit])
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -519,11 +541,11 @@ mod tests {
     #[test]
     fn the_catalog_carries_every_census_route_once() {
         let screens = load();
-        assert_eq!(screens.len(), 61, "one screen per census route");
+        assert_eq!(screens.len(), 63, "one screen per census route");
         let mut paths: Vec<&str> = screens.iter().map(|screen| screen.path.as_str()).collect();
         paths.sort_unstable();
         paths.dedup();
-        assert_eq!(paths.len(), 61, "every path appears once");
+        assert_eq!(paths.len(), 63, "every path appears once");
     }
 
     #[test]
@@ -619,6 +641,45 @@ mod tests {
             Some("/api/boards/b-1".to_string())
         );
         assert_eq!(resolve_path("/api/boards/$other", &params), None);
+    }
+
+    #[test]
+    fn the_studio_row_carries_its_planned_actions() {
+        let screens = load();
+        let studio = screens
+            .iter()
+            .find(|screen| screen.path == "/studio")
+            .expect("the studio row");
+        assert!(studio.console, "the studio owns the action console");
+        // `produce.redesign` is planned, not registered: the row names it so the destination can
+        // render an honest planned state instead of pretending the action does not exist.
+        assert!(
+            studio
+                .planned
+                .iter()
+                .any(|action| action == "produce.redesign")
+        );
+        assert!(
+            studio
+                .planned
+                .iter()
+                .any(|action| action == "produce.speech")
+        );
+        // A row with no planned actions parses exactly as before.
+        let feedback = screens
+            .iter()
+            .find(|screen| screen.path == "/feedback")
+            .expect("the feedback row");
+        assert!(feedback.planned.is_empty());
+    }
+
+    #[test]
+    fn byte_counts_read_plainly() {
+        assert_eq!(human_bytes(0), "0 B");
+        assert_eq!(human_bytes(-4), "0 B");
+        assert_eq!(human_bytes(512), "512 B");
+        assert_eq!(human_bytes(2048), "2.0 KiB");
+        assert_eq!(human_bytes(3 * 1024 * 1024), "3.0 MiB");
     }
 
     #[test]

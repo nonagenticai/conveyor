@@ -23,6 +23,7 @@ pub mod extract;
 pub mod invocations;
 pub mod issues;
 pub mod job_routes;
+pub mod jobs_artefacts;
 pub mod meetings;
 pub mod metrics;
 pub mod models;
@@ -71,7 +72,7 @@ pub use state::{AppState, Authenticator};
         (name = "copilot", description = "Conversations, turns and proposals"),
         (name = "platform", description = "Super-admin tenant provisioning and recovery"),
         (name = "billing", description = "A tenant's cost and usage, read from billing_service"),
-        (name = "jobs", description = "The runner's pod-side byte routes, fenced by a job token"),
+        (name = "jobs", description = "The runner's byte routes: pod-side reads/writes fenced by a job token, and the tenant-scoped human artefact reads"),
         (name = "issues", description = "The live issue registry read from GitHub")
     )
 )]
@@ -113,6 +114,10 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(job_routes::job_progress))
         .routes(routes!(job_routes::job_output))
         .routes(routes!(job_routes::job_result))
+        // The human read path for a dispatched job's artefacts: a browser holds a session and a
+        // licence, not a job token. Tenant-scoped store reads; no action, no schema change.
+        .routes(routes!(jobs_artefacts::list_job_artefacts))
+        .routes(routes!(jobs_artefacts::get_job_artefact))
         .routes(routes!(models::render_model))
         .routes(routes!(models::export_model_xmi))
         // S10 — the copilot. The chat transport is a route, not an action: streaming does not fit
@@ -458,10 +463,11 @@ mod tests {
         // iteration actions, and #1606 the internal `capability_agents.usage` report.
         // #1735 (S18 executor tools) adds the three internal `benchmark_sandbox.*` actions
         // (`read_file`, `edit_file`, `run_tests`): 763 -> 766.
-        // The merged registry: 687 internal + 25 external.
+        // #1716 (B04) adds the four internal `blog.dossier_*` actions: 777 -> 781.
+        // The merged registry: 745 internal + 36 external.
         assert_eq!(
             registry.len(),
-            773,
+            781,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

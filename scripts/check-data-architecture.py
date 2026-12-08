@@ -101,6 +101,8 @@ CONTEXT_OVERRIDES = {
     # A plan schedules benefit profiles: the edge belongs to the benefits context, not to the
     # architecture context its `governed_asset_` prefix would match.
     "governed_asset_benefit_binding": "benefits",
+    # #1444: the estate dependency registry is a platform fact like host_registry, not work data.
+    "dependency_registry": "spine",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`
@@ -110,6 +112,7 @@ TENANCY_REASONS = {
     "tenant": "the tenant root itself: its id is the scoping key, not a scoped row",
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
     "host_registry": "estate host registry; operator documentation, never tenant data",
+    "dependency_registry": "estate dependency registry; a platform fact, never tenant data",
     "commercial_price": "global commercial price list; shared by every tenant",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
 }
