@@ -8,24 +8,30 @@
 //! * **row 3 L0** — the `transfer` section, when present, must not be empty (the L2 editor judges
 //!   whether it names what does *not* transfer; L0 only guards presence and non-emptiness).
 //! * **row 15** — the dossier ledger: when the manifest names its `research:` dossier and the
-//!   caller supplies it, the B04 citation validator runs and its findings are surfaced.
+//!   caller supplies it, the B04 citation validator runs and its findings are surfaced. Row 15's
+//!   citation coverage is B06's own: the HTML `<span class="cite">` spans are extracted here, and
+//!   the dossier's source-claim ids are the set a citation must resolve to.
 //! * **row 12 L0** — the first 40 visible words are extracted into [`CheckEvidence`] for the editor.
 //!
 //! It emits **no** tone or argument verdict (B06.5); tone and argument are the L2 editor's, never
 //! this checker's. The richer §11 contract (`a11y`, furniture, OG dimensions) is B09's
 //! `blog.contract_check`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use regex::Regex;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::contract::check_pinned;
+use crate::contract::{check_pinned, rules};
 use crate::finding::{Finding, Severity};
-use crate::validate::{ArticleInput as DossierArticleInput, SourceRegistry, validate};
+use crate::model::Dossier;
+use crate::validate::{ArticleCitations, ValidateInput, validate};
 use crate::vocabulary::Vocabulary;
+
+/// The B06 rule id for a dossier-ledger violation with no more specific B06 id.
+const RESEARCH_DOSSIER: &str = "research.dossier";
 
 /// The input the review gate hands `blog.check`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -123,7 +129,6 @@ pub fn check(input: &CheckInput, vocabulary: &Vocabulary) -> CheckReport {
             &input.slug,
             toml,
             input.sources_toml.as_deref(),
-            &pinned.declared_sources,
             &pinned.body,
         );
     }
@@ -160,19 +165,24 @@ fn transfer_section_text(body: &str) -> Option<String> {
 }
 
 /// Run the B04 citation validator over the named dossier and surface its errors as findings.
+///
+/// The dossier's structural rules come from [`crate::validate`] (B04 owns them). Row 15's
+/// citation coverage is computed here, from the dossier's source ids and the article's
+/// `<span class="cite">…</span>` spans: a citation the dossier does not claim is
+/// `sources.cited_not_declared`; a source the dossier claims but the article never cites is
+/// `sources.declared_not_cited`.
 fn push_dossier_ledger(
     findings: &mut Vec<Finding>,
     slug: &str,
     dossier_toml: &str,
     sources_toml: Option<&str>,
-    declared_sources: &[String],
     body: &str,
 ) {
-    let dossier = match crate::model::parse_dossier(dossier_toml) {
+    let dossier = match Dossier::parse_toml(dossier_toml) {
         Ok(dossier) => dossier,
         Err(_) => {
             findings.push(Finding {
-                rule: "research.dossier".to_string(),
+                rule: RESEARCH_DOSSIER.to_string(),
                 level: Severity::Error,
                 slug: slug.to_string(),
                 message: "research: the dossier is not valid TOML".to_string(),
@@ -180,21 +190,207 @@ fn push_dossier_ledger(
             return;
         }
     };
+
     let registry = sources_toml.and_then(|text| SourceRegistry::from_toml(text).ok());
-    let article = DossierArticleInput {
-        citations: Vec::new(),
-        declared_sources: declared_sources.to_vec(),
-        source: Some(body.to_string()),
+    let registry_ids: Option<Vec<String>> = registry
+        .as_ref()
+        .map(|registry| registry.ids.iter().cloned().collect());
+
+    // Row 15's citation set is B06's contract: the pinned `<span class="cite">(source, marker …)`
+    // citations when a registry is supplied, else every citation span the article carries.
+    let cited: Vec<String> = match &registry {
+        Some(registry) if !registry.ids.is_empty() => {
+            pinned_citations(body, registry).into_iter().collect()
+        }
+        _ => extract_citations(body)
+            .into_iter()
+            .map(|citation| citation.source_id)
+            .collect(),
     };
-    let report = validate(&dossier, registry.as_ref(), Some(&article));
+    let article = ArticleCitations {
+        citations: cited,
+        // The manifest's declared-vs-cited parity is already `check_pinned`'s row 4; row 15 is
+        // the dossier's claimed-vs-cited relation.
+        declared_sources: Vec::new(),
+    };
+    let report = validate(&ValidateInput {
+        dossier: &dossier,
+        sources_registry: registry_ids.as_deref(),
+        article: Some(article),
+    });
     for issue in &report.errors {
         findings.push(Finding {
-            rule: "research.dossier".to_string(),
+            rule: dossier_rule(&issue.code).to_string(),
             level: Severity::Error,
             slug: slug.to_string(),
-            message: issue.detail.clone(),
+            message: issue.message.clone(),
         });
     }
+    // `validate` fills `claimed_not_cited` in coverage but emits no error for it (it is a
+    // coverage observation, not a structural violation). Row 15 treats it as a failure.
+    for id in &report.coverage.claimed_not_cited {
+        findings.push(Finding {
+            rule: rules::SOURCES_DECLARED_NOT_CITED.to_string(),
+            level: Severity::Error,
+            slug: slug.to_string(),
+            message: format!("the dossier claims '{id}' but the article never cites it"),
+        });
+    }
+    // The pinned loose-citation rule, when a registry lets us evaluate it. `check_pinned` emits
+    // the same finding against the site vocabulary; do not duplicate it.
+    if let Some(registry) = &registry
+        && let Some(loose) = loose_citation(body, registry)
+    {
+        let message =
+            format!("a citation for '{loose}' is not inside <span class=\"cite\">…</span>");
+        if !findings.iter().any(|finding| {
+            finding.rule == rules::SOURCES_CITATION_OUTSIDE_SPAN && finding.message == message
+        }) {
+            findings.push(Finding {
+                rule: rules::SOURCES_CITATION_OUTSIDE_SPAN.to_string(),
+                level: Severity::Error,
+                slug: slug.to_string(),
+                message,
+            });
+        }
+    }
+}
+
+/// Map a [`crate::validate`] error code onto the B06 rule id the workflow branches on.
+fn dossier_rule(code: &str) -> &'static str {
+    match code {
+        "source_unresolved" => rules::SOURCES_UNKNOWN,
+        "citation_not_in_claims" => rules::SOURCES_CITED_NOT_DECLARED,
+        "declared_not_cited" => rules::SOURCES_DECLARED_NOT_CITED,
+        _ => RESEARCH_DOSSIER,
+    }
+}
+
+// ── the article's HTML citations (B06's contract, not B04's) ────────────────────────────────
+
+/// A citation the article makes: `(source, chapter, pages)`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Citation {
+    /// The cited source id.
+    pub source_id: String,
+    /// The chapter token, when the citation names one.
+    pub chapter: Option<String>,
+    /// The page or page-range text.
+    pub pages: String,
+}
+
+/// The set of source ids a dossier's `[[source]].id` must resolve against
+/// (`docs/blog/sources.toml`: one top-level table per source).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SourceRegistry {
+    /// The registered ids.
+    pub ids: BTreeSet<String>,
+}
+
+impl SourceRegistry {
+    /// Build the registry from `sources.toml`; the top-level table keys are the ids, exactly as
+    /// the pinned checker's `sid not in registry` test reads them.
+    pub fn from_toml(text: &str) -> Result<Self, toml::de::Error> {
+        let table: BTreeMap<String, toml::Value> = toml::from_str(text)?;
+        Ok(Self {
+            ids: table.into_keys().collect(),
+        })
+    }
+
+    /// Build the registry from an explicit id list.
+    pub fn from_ids(ids: impl IntoIterator<Item = String>) -> Self {
+        Self {
+            ids: ids.into_iter().collect(),
+        }
+    }
+}
+
+fn chapter_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?i)(?:ch(?:apter)?\.?\s*)([\w.]+)").expect("the pinned CHAPTER_RE compiles")
+    })
+}
+
+fn cite_span_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r#"(?s)<span class="cite">\((.*?)\)</span>"#)
+            .expect("the pinned CITE_SPAN_RE compiles")
+    })
+}
+
+/// `_chapter`: the chapter token of the text, or `None`.
+fn chapter_of(text: &str) -> Option<String> {
+    let captures = chapter_re().captures(text)?;
+    let value = captures.get(1)?.as_str().trim();
+    Some(value.trim_end_matches([',', ';']).to_owned())
+}
+
+/// The article's citations, as the pinned checker reads them: only inside
+/// `<span class="cite">(…)</span>`, source id before the first comma, chapter and pages in the
+/// remainder.
+pub fn extract_citations(article: &str) -> Vec<Citation> {
+    let mut citations = Vec::new();
+    for captures in cite_span_re().captures_iter(article) {
+        let inner = &captures[1];
+        let (source_id, rest) = match inner.split_once(',') {
+            Some((source_id, rest)) => (source_id.trim().to_owned(), rest),
+            None => (inner.trim().to_owned(), ""),
+        };
+        citations.push(Citation {
+            source_id,
+            chapter: chapter_of(rest),
+            pages: rest.to_owned(),
+        });
+    }
+    citations
+}
+
+/// The pinned `blog_check.py:291` citation regex: a citation names a **registered** source and
+/// carries one of the `ch.|§|pt.|pp.` markers. `None` when the registry is empty (the pinned
+/// checker then treats every citation as loose).
+fn registered_cite_re(registry: &SourceRegistry) -> Option<Regex> {
+    if registry.ids.is_empty() {
+        return None;
+    }
+    let alternation: Vec<String> = registry.ids.iter().map(|id| regex::escape(id)).collect();
+    Regex::new(&format!(
+        r"\(({}),\s*(?:ch\.|§|pt\.|pp\.)",
+        alternation.join("|")
+    ))
+    .ok()
+}
+
+/// The pinned `blog_check.py` citation set: source ids whose `<span class="cite">` inner text
+/// matches `(registered-source, marker …)`. An unmarked or unregistered span is **not** a
+/// citation.
+pub fn pinned_citations(article: &str, registry: &SourceRegistry) -> BTreeSet<String> {
+    let mut cited = BTreeSet::new();
+    let Some(cite_re) = registered_cite_re(registry) else {
+        return cited;
+    };
+    for captures in cite_span_re().captures_iter(article) {
+        let wrapped = format!("({})", &captures[1]);
+        if let Some(m) = cite_re.captures_at(&wrapped, 0) {
+            let anchored = m.get(0).is_some_and(|whole| whole.start() == 0);
+            if anchored && let Some(id) = m.get(1) {
+                cited.insert(id.as_str().to_owned());
+            }
+        }
+    }
+    cited
+}
+
+/// The pinned `blog_check.py:301` loose-citation error: a `(registered-source, marker …)`
+/// citation found outside any `<span class="cite">`. Returns the source id.
+pub fn loose_citation(article: &str, registry: &SourceRegistry) -> Option<String> {
+    let cite_re = registered_cite_re(registry)?;
+    let stripped = cite_span_re().replace_all(article, "");
+    cite_re
+        .captures(&stripped)
+        .and_then(|m| m.get(1))
+        .map(|id| id.as_str().to_owned())
 }
 
 fn transfer_regex() -> &'static Regex {

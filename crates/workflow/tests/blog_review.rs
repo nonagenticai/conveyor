@@ -234,6 +234,15 @@ fn the_review_graph_wires_the_gate_actions() {
     let dossier = r#"
 [meta]
 slug = "b06-graph"
+title = "B06 graph"
+
+[[source]]
+id = "conveyor-metrics"
+
+[[source.claim]]
+text = "Every conveyor metric figure is a read-time aggregate."
+chapters = "ch. 9"
+pages = "pp. 1–2"
 
 [[artefact]]
 claim = "Every conveyor metric figure is a read-time aggregate."

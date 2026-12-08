@@ -3,14 +3,19 @@
 //! Given an article body and its dossier, this splits the body into sentences, joins each
 //! conveyor assertion to the dossier claim that supports it, and classifies the result:
 //!
-//! * [`ClaimState::Resolved`] — the sentence names a dossier **artefact** claim; the mapping
-//!   carries that claim's stable id and its dated artefact (`ref` + `date`). A resolved sentence
-//!   has a dated artefact, which is exactly row 5's requirement.
+//! * [`ClaimState::Resolved`] — the sentence names a dossier **artefact**, which resolves to the
+//!   source claim it supports; the mapping carries that claim's content id and its dated artefact
+//!   (`ref` + `date`). A resolved sentence has a dated artefact, which is exactly row 5's
+//!   requirement.
 //! * [`ClaimState::Unresolved`] — no artefact supports the sentence. The mapping carries the
 //!   **exact sentence** (the quoted span) and the ranked candidate rows, so a fresh
 //!   `blog-fact-verifier` run can decide it.
 //! * [`ClaimState::Failed`] — the only candidate is an **open question**: the article states as
 //!   fact something the dossier has not settled. A failed assertion, never a pass.
+//!
+//! Identity is B04's: a source claim's id is its [`SourceClaim::content_id`]
+//! (`c` + 12 hex over `slug␟source␟chapters␟pages␟quote-or-text`); an artefact resolves to the
+//! source claim it names; an open question carries **no** id.
 //!
 //! [`ClaimMapResult::slice_claim_ids`] is the join into B04's `blog.dossier_slice`: the claim ids
 //! a verifier or fixer needs (the resolved claim plus every unresolved candidate). The caller
@@ -22,9 +27,8 @@ use std::collections::BTreeSet;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::model::{
-    Artefact, Dossier, artefact_claim_stable_id, normalize, parse_dossier, question_stable_id,
-};
+use crate::model::{Artefact, Dossier, SourceClaim};
+use crate::normalize;
 
 /// The largest candidate list one unresolved sentence carries to the verifier.
 pub const MAX_CANDIDATES: usize = 3;
@@ -61,8 +65,10 @@ pub struct DatedArtefact {
 pub struct Candidate {
     /// `artefact` or `open_question`.
     pub kind: String,
-    /// The row's stable id (an artefact claim id, or an open-question id).
-    pub id: String,
+    /// The row's stable id: the source-claim id an artefact resolves to. `None` for an open
+    /// question, which carries no id (it is not evidence).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
     /// The row's text.
     pub text: String,
     /// The artefact's date, when the candidate is an artefact.
@@ -99,8 +105,8 @@ pub struct ClaimMapResult {
     /// One mapping per body sentence, in document order.
     pub sentences: Vec<SentenceMapping>,
     /// The claim ids to pass to `blog.dossier_slice` for a verifier's minimal evidence. Only real
-    /// claim ids (`c…`) enter here; an open-question id is never included (it is a `failed`
-    /// verdict, not evidence).
+    /// claim ids (`c…`) enter here; an open question has no id, so a `failed` verdict never
+    /// contributes one.
     pub slice_claim_ids: Vec<String>,
 }
 
@@ -140,7 +146,7 @@ impl std::error::Error for ClaimMapError {}
 
 /// Join the article body's sentences to the dossier's artefact claims.
 pub fn claim_map(input: &ClaimMapInput) -> Result<ClaimMapResult, ClaimMapError> {
-    let dossier = parse_dossier(&input.dossier_toml).map_err(|error| ClaimMapError {
+    let dossier = Dossier::parse_toml(&input.dossier_toml).map_err(|error| ClaimMapError {
         detail: error.to_string(),
     })?;
     Ok(claim_map_dossier(&input.slug, &input.body, &dossier))
@@ -148,8 +154,8 @@ pub fn claim_map(input: &ClaimMapInput) -> Result<ClaimMapResult, ClaimMapError>
 
 /// The pure join over an already-parsed dossier.
 pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapResult {
-    let artefacts = artefact_rows(slug, dossier);
-    let questions = question_rows(slug, dossier);
+    let artefacts = artefact_rows(dossier);
+    let questions = question_rows(dossier);
 
     let mut sentences = Vec::new();
     let mut slice_ids: BTreeSet<String> = BTreeSet::new();
@@ -170,7 +176,7 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
                 claim_id: Some(artefact.id.clone()),
                 artefact: Some(DatedArtefact {
                     kind: artefact.artefact.kind.clone(),
-                    reference: artefact.artefact.ref_.clone(),
+                    reference: artefact.artefact.reference.clone(),
                     date: artefact.artefact.date.clone(),
                 }),
                 candidates: Vec::new(),
@@ -179,8 +185,9 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
             continue;
         }
         // 2. The sentence is answered only by an open question — a failed assertion. An open
-        // question is not evidence, so its `q…` id never enters `slice_claim_ids`: the slice is a
-        // slice of the dossier's *claims* (`c…`), and an open question stays a `failed` verdict.
+        // question is not evidence and carries no id, so it never enters `slice_claim_ids`: the
+        // slice is a slice of the dossier's *claims* (`c…`), and an open question stays a
+        // `failed` verdict.
         if let Some(question) = questions
             .iter()
             .find(|row| claim_supports(&norm, &row.text_norm))
@@ -192,7 +199,7 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
                 artefact: None,
                 candidates: vec![Candidate {
                     kind: "open_question".to_string(),
-                    id: question.id.clone(),
+                    id: None,
                     text: question.text.clone(),
                     date: None,
                 }],
@@ -203,7 +210,9 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
         // 3. No artefact supports it: rank the candidates and escalate.
         let candidates = rank_candidates(&norm, &artefacts);
         for candidate in &candidates {
-            slice_ids.insert(candidate.id.clone());
+            if let Some(id) = &candidate.id {
+                slice_ids.insert(id.clone());
+            }
         }
         sentences.push(SentenceMapping {
             text: sentence,
@@ -225,33 +234,64 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
 struct ArtefactRow<'a> {
     id: String,
     claim_norm: String,
+    claim_text: String,
     artefact: &'a Artefact,
 }
 
 struct QuestionRow {
-    id: String,
     text: String,
     text_norm: String,
 }
 
-fn artefact_rows<'a>(slug: &str, dossier: &'a Dossier) -> Vec<ArtefactRow<'a>> {
+/// The id a source claim carries under B04's identity: the merge-assigned `stable_id` when the
+/// dossier has one, else the deterministic content id over the dossier slug and the claim.
+fn claim_id(dossier: &Dossier, source_id: &str, claim: &SourceClaim) -> String {
+    claim
+        .stable_id
+        .clone()
+        .unwrap_or_else(|| claim.content_id(&dossier.meta.slug, source_id))
+}
+
+/// Resolve an artefact's claim reference (stable id or claim text) to the source claim it names
+/// and that claim's id. An artefact that resolves to no source claim proves nothing under B04's
+/// model, so it is not an evidence row here (the dossier validator names it separately).
+fn resolve_claim<'a>(dossier: &'a Dossier, reference: &str) -> Option<(String, &'a SourceClaim)> {
+    let wanted = normalize(reference);
+    for source in &dossier.source {
+        for claim in &source.claim {
+            let id = claim_id(dossier, &source.id, claim);
+            if id == reference
+                || claim.stable_id.as_deref() == Some(reference)
+                || normalize(&claim.text) == wanted
+            {
+                return Some((id, claim));
+            }
+        }
+    }
+    None
+}
+
+fn artefact_rows(dossier: &Dossier) -> Vec<ArtefactRow<'_>> {
     dossier
         .artefact
         .iter()
-        .map(|artefact| ArtefactRow {
-            id: artefact_claim_stable_id(slug, &artefact.claim),
-            claim_norm: normalize(&artefact.claim),
-            artefact,
+        .filter_map(|artefact| {
+            let (id, claim) = resolve_claim(dossier, &artefact.claim)?;
+            Some(ArtefactRow {
+                id,
+                claim_norm: normalize(&claim.text),
+                claim_text: claim.text.clone(),
+                artefact,
+            })
         })
         .collect()
 }
 
-fn question_rows(slug: &str, dossier: &Dossier) -> Vec<QuestionRow> {
+fn question_rows(dossier: &Dossier) -> Vec<QuestionRow> {
     dossier
         .open_question
         .iter()
         .map(|question| QuestionRow {
-            id: question_stable_id(slug, &question.text),
             text: question.text.clone(),
             text_norm: normalize(&question.text),
         })
@@ -284,8 +324,8 @@ fn rank_candidates(sentence_norm: &str, artefacts: &[ArtefactRow<'_>]) -> Vec<Ca
         .take(MAX_CANDIDATES)
         .map(|(_, row)| Candidate {
             kind: "artefact".to_string(),
-            id: row.id.clone(),
-            text: row.artefact.claim.clone(),
+            id: Some(row.id.clone()),
+            text: row.claim_text.clone(),
             date: Some(row.artefact.date.clone()),
         })
         .collect()

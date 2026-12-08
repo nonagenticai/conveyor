@@ -229,6 +229,15 @@ fn b06_6() {
     let dossier = r#"
 [meta]
 slug = "b06-claim-map"
+title = "B06 claim map"
+
+[[source]]
+id = "conveyor-metrics"
+
+[[source.claim]]
+text = "Every conveyor metric figure is a read-time aggregate."
+chapters = "ch. 9"
+pages = "pp. 1–2"
 
 [[artefact]]
 claim = "Every conveyor metric figure is a read-time aggregate."
@@ -336,6 +345,23 @@ fn claim_map_to_dossier_slice_never_yields_unknown_claim_id() {
     let dossier = r#"
 [meta]
 slug = "b06-join"
+title = "B06 join"
+
+[[source]]
+id = "conveyor-metrics"
+
+[[source.claim]]
+text = "Every conveyor metric figure is a read-time aggregate."
+chapters = "ch. 9"
+pages = "pp. 1–2"
+
+[[source]]
+id = "conveyor-scheduler"
+
+[[source.claim]]
+text = "The scheduler drains the queue in document order."
+chapters = "ch. 10"
+pages = "pp. 3–4"
 
 [[artefact]]
 claim = "Every conveyor metric figure is a read-time aggregate."
@@ -381,12 +407,15 @@ text = "The edition of the thirtieth-anniversary printing is not yet confirmed."
         map.slice_claim_ids
     );
 
-    // Driving blog.dossier_slice over the join never returns UnknownClaimId.
-    let parsed = conveyor_blog::parse_dossier(dossier).expect("the dossier parses");
-    let sliced = conveyor_blog::slice(&parsed, &map.slice_claim_ids, None);
+    // Driving blog.dossier_slice over the join never returns an unknown claim id. `slice` selects
+    // by the assigned stable id, so it runs on the merged dossier; merge's stable id is the same
+    // content id `claim_map` computes, which is what makes the join clean.
+    let parsed = conveyor_blog::Dossier::parse_toml(dossier).expect("the dossier parses");
+    let merged = conveyor_blog::merge::merge(&[parsed]);
+    let sliced = conveyor_blog::slice::slice(&merged.dossier, &map.slice_claim_ids, None);
     assert!(
-        !matches!(sliced, Err(conveyor_blog::SliceError::UnknownClaimId(_))),
-        "claim_map→dossier_slice returned UnknownClaimId: {:?}",
+        !matches!(sliced, Err(conveyor_blog::slice::SliceError::Unknown(_))),
+        "claim_map→dossier_slice returned an unknown claim id: {:?}",
         sliced
     );
     assert!(
