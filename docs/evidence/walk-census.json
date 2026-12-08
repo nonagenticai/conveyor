@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-08",
-    "git_sha": "cae01cb1badf6fec6b54f8bd5329938a3d519741",
+    "git_sha": "a3e004acf0e778824d37250fbdc41698000b1f45",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,14 +10,14 @@
     }
   },
   "counts": {
-    "routes": 61,
+    "routes": 63,
     "actions": 780,
     "attrs": 738,
     "manual": 42
   },
   "provenance": {
-    "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "b51601cc1effc6c4a951bee26a0352df7a8a188f6413df94bdea161a8d16085c",
+    "app_sha256": "04cb16ca7b0cfe483208028aaf4f26dee02c27338beccdf4646223745abb0f47",
+    "actions_sha256": "f21fd98f27d045fa817e3f8ee5198a3eb1074790391e4cc817a3afdc9ae7d079",
     "actions_json_sha256": "3808ec6c6051e20aae846f0ca84d6216d346d97ec7ace36e33eac7d209613f7a",
     "scope_map_entries": 80
   },
@@ -551,6 +551,24 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/settings.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/studio",
+      "walk": "/studio",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15",
+      "spec": "e2e/studio.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/studio/:tool",
+      "walk": "/studio/:tool",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15",
+      "spec": "e2e/studio.spec.ts",
       "status": "absent"
     },
     {

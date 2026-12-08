@@ -13,6 +13,8 @@
     "GET /api/events": "da07bafeabd8dc2a2eb115979454277a61ee158f4e1d7af6c2254f1587e5db02",
     "GET /api/issues": "192651c7a0e1ef78aa4f224541196aa9e5b118637124cc4806f357fc7253bea4",
     "GET /api/jobs/{id}/inputs/{name}": "7d509bb91b328ea66fd2201e5bcfa8edddaea361a812fdbf970e926a471332c0",
+    "GET /api/jobs/{job_id}/artefacts": "7b4fd3e56db97f2e8fcd8ee11251a4959abe6fd79821920a72172c2c7490b892",
+    "GET /api/jobs/{job_id}/artefacts/{name}": "0a1fc859820dfa23ae3e9d3f0d91d6cf7bc295da9c0afc36f5489945257779a1",
     "GET /api/me": "81a8dba47cf6ce2bf26dfdb2fef202f565b196aafe3ecd2f4be8ffb047626cd3",
     "GET /api/models/{id}/render": "4601dfcb14427aae9c00c587b27bdac99fe3dfc0beb00c17063d6f99290bcec2",
     "GET /api/models/{id}/xmi": "c4a15583c1652bf75a2b6cdd8788dadd68ef06e673a08578d0c23ade6f90b7fe",
