@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive the two repo guards through their `decide()` functions with the harness's real shapes.
+"""Drive the three repo guards through their `decide()` functions with the harness's real shapes.
 
 Run: python3 .claude/hooks/tests/test-guards.py   (exit 0 = every case behaved)
 
@@ -49,6 +49,7 @@ def load(name: str, filename: str):
 
 commit_guard = load("block_shared_root_commit", "block-shared-root-commit.py")
 pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
+lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
 
 def linked_worktree() -> tuple[str, bool]:
     """(path, created_by_us). Prefer an existing linked worktree; create one only if absent."""
@@ -209,18 +210,141 @@ def main() -> int:
                 capture_output=True,
             )
 
+    # ---- over-cap lane guard ---------------------------------------------------------------
+    # The WIP cap at branch creation (#1926; owner direction 2026-12-07). The count is pinned
+    # through WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches
+    # GitHub, and the override log is a temp file.
+    def lane_decide(command, count, log=None):
+        saved = {key: os.environ.get(key) for key in ("WIP_LANE_COUNT", "WIP_OVERRIDE_LOG")}
+        os.environ["WIP_LANE_COUNT"] = str(count)
+        os.environ.pop("WIP_OVERRIDE_LOG", None)
+        if log is not None:
+            os.environ["WIP_OVERRIDE_LOG"] = log
+        try:
+            return lane_guard.decide(command, ROOT)
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+    lane_cases = [
+        ("lane-3-switch-allow", "git switch -c issue/1927-next", 3, True),
+        ("lane-3-checkout-allow", "git checkout -b issue/1927-next", 3, True),
+        ("lane-3-attached-allow", "git switch -cissue/1927-next", 3, True),
+        ("lane-4-switch-deny", "git switch -c issue/1927-next", 4, False),
+        ("lane-4-checkout-deny", "git checkout -b issue/1927-next", 4, False),
+        (
+            "lane-4-worktree-deny",
+            "git worktree add -b issue/1927-next .worktrees/issue-1927",
+            4,
+            False,
+        ),
+        ("lane-4-bash-c-deny", "bash -c 'git switch -c issue/1927-next'", 4, False),
+        ("lane-4-rescue-allow", "git switch -c rescue/dead-lane", 4, True),
+        ("lane-4-automation-allow", "git checkout -b automation/refresh", 4, True),
+        (
+            "lane-4-heredoc-allow",
+            "cat > /tmp/doc.md <<'EOF'\ngit switch -c issue/1927-next\nEOF",
+            4,
+            True,
+        ),
+    ]
+    for name, command, count, expect_allow in lane_cases:
+        ok, reason = lane_decide(command, count)
+        verdict = "PASS" if ok == expect_allow else "FAIL"
+        if verdict == "FAIL":
+            failures += 1
+        print(f"{verdict:4} {name:34} expected={'allow' if expect_allow else 'deny ':5} "
+              f"got={'allow' if ok else 'deny ':5} {reason}")
+
+    # The deny names the count, the cap, the lanes, the override syntax, the dead-claim audit
+    # and -- when the board reports it -- the closed-issue residue the reaper may remove.
+    saved_count = lane_guard.lane_count
+    lane_guard.lane_count = lambda: {
+        "count": 4,
+        "cap": 4,
+        "lanes": ["#950", "#951"],
+        "residue": ["issue/12-old"],
+        "source": "board",
+    }
+    try:
+        ok, reason = lane_guard.decide("git switch -c issue/1927-next", ROOT)
+    finally:
+        lane_guard.lane_count = saved_count
+    deny_ok = not ok and all(
+        needle in reason
+        for needle in (
+            "4 active lane(s)",
+            "cap of 4",
+            "#950",
+            "WIP_OVERRIDE=",
+            "Residue",
+            "issue/12-old",
+            "aa-board-janitor",
+        )
+    )
+    print(f"{'PASS' if deny_ok else 'FAIL':4} {'lane-deny-message':34} "
+          f"needles={'present' if deny_ok else 'missing'}")
+    if not deny_ok:
+        failures += 1
+
+    # At the cap an audited reason admits the lane and appends one JSON line to the log.
+    with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False) as fh:
+        override_log = fh.name
+    try:
+        ok, reason = lane_decide(
+            'WIP_OVERRIDE="drain to 4 by 2026-12-10" git switch -c issue/1927-next',
+            4,
+            log=override_log,
+        )
+        try:
+            with open(override_log, encoding="utf-8") as fh:
+                entries = [json.loads(line) for line in fh if line.strip()]
+        except (OSError, json.JSONDecodeError):
+            entries = []
+        override_ok = (
+            ok
+            and len(entries) == 1
+            and entries[0].get("lane") == "issue/1927-next"
+            and entries[0].get("count") == 4
+            and "drain to 4" in entries[0].get("reason", "")
+            and bool(entries[0].get("cwd"))
+        )
+        print(f"{'PASS' if override_ok else 'FAIL':4} {'lane-4-override-allow':34} "
+              f"allowed={ok} log_lines={len(entries)}")
+        if not override_ok:
+            failures += 1
+    finally:
+        os.unlink(override_log)
+
+    # An unreadable count allows the lane and says so.
+    saved_count = lane_guard.lane_count
+    lane_guard.lane_count = lambda: None
+    try:
+        ok, reason = lane_guard.decide("git switch -c issue/1927-next", ROOT)
+    finally:
+        lane_guard.lane_count = saved_count
+    unknown_ok = ok and "unknown" in reason and "allow" in reason
+    print(f"{'PASS' if unknown_ok else 'FAIL':4} {'lane-count-unknown-allow':34} "
+          f"allowed={ok} reason={reason}")
+    if not unknown_ok:
+        failures += 1
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
     hooks = settings["hooks"]["PreToolUse"][0]["hooks"]
-    lane_hook = any("block-lane-cap.py" in (hook.get("command") or "") for hook in hooks)
-    registered = len(hooks) == 2 and not lane_hook
+    lane_cap_hook = any("block-lane-cap.py" in (hook.get("command") or "") for hook in hooks)
+    wip_hook = any("block-over-cap-lane.py" in (hook.get("command") or "") for hook in hooks)
+    registered = len(hooks) == 3 and wip_hook and not lane_cap_hook
     print(f"{'PASS' if registered else 'FAIL':4} {'settings-registration':34} "
-          f"PreToolUse Bash hooks = {len(hooks)} lane-cap={lane_hook}")
+          f"PreToolUse Bash hooks = {len(hooks)} wip-lane={wip_hook} lane-cap={lane_cap_hook}")
     if not registered:
         failures += 1
 
-    total = len(cases) + 2  # the settings-registration check and the cap-surface check
+    total = len(cases) + len(lane_cases) + 5  # deny, override, unknown, cap-surface, settings
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
