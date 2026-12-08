@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-209 tables in 13 bounded contexts; 28 core entities.
+210 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -459,6 +459,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `process_map` | work | force | mutable (updated in place) | `0035_process_tree.sql` |
 | `process_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `run` | work | force | mutable (updated in place) | `0002_domain.sql` |
+| `run_annotation` | work | force | mutable (updated in place) | `0154_run_annotation.sql` |
 | `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `task` | work | force | mutable (updated in place) | `0004_board.sql` |

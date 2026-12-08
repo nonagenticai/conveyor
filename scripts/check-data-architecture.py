@@ -77,8 +77,8 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^app_licence$|^commercial_price$", "licensing"),
     (r"^tool|^toolkit$|^prompt|^laya_inference_config$|^inference_call$|^runner_|"
      r"^tenant_inference_endpoint$|^capability|^work_package_memory$", "inference"),
-    (r"^card|^board|^list$|^label$|^comment$|^custom_field|^run$|^run_step$|^run_nudge$|^process|"
-     r"^workflow$|^task|^conversation|^interaction_dispatch$", "work"),
+    (r"^card|^board|^list$|^label$|^comment$|^custom_field|^run$|^run_step$|^run_annotation$|"
+     r"^run_nudge$|^process|^workflow$|^task|^conversation|^interaction_dispatch$", "work"),
     (r"^portfolio$|^programme|^project$|^project_|^development_|^wbs_node$|^work_package_spec$|"
      r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$|^record_|"
      r"^value_stream$|^team$|^tranche_team$|^business_capability$|^epic$|^feature$|"
