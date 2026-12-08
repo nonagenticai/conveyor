@@ -13,7 +13,7 @@ Every act is one `scripts/programme-record.py` call with its read-back; the inpu
 
 | Key | Live after | Closure asset | Closure gate |
 |---|---|---|---|
-| S05 | **active (v14) — BLOCKED** | `01a2521c-03cd-72bc-89ba-4e5b9b40ec07` | `01a2521c-04f9-7a18-b57a-c13d60304d3e` (rule, no human) |
+| S05 | closed (v15) — recovered 2026-12-08 through #1830 | `01a2540e-4454-7d8d-b67a-33d59b737ffd` | `01a2540e-4469-718d-afb9-25b4d9b004d7` (human) |
 | S06 | closed (v16) | `01a2521f-0a46-7aa4-a43b-d8a746f99ff8` | `01a2521f-0b6a-7571-b2e8-2b89ba7984f4` (human) |
 | S14 | closed (v17) | `01a2521f-ff92-7b57-b46b-4e29e57a72d0` | `01a25220-00c2-7ae3-9b8e-d8fc8552c58f` (human) |
 | S15 | closed (v15) | `01a25220-dad7-7fbb-a42f-bf740290cbcd` | `01a25220-dbfa-79bb-bf63-869d2cc23f8f` (human) |
@@ -52,8 +52,14 @@ closure gate (`01a2521c-04f9-7a18-b57a-c13d60304d3e`) and an approved destructiv
 (`01a2521c-4c6d-7e8c-9104-ca2532283a0d`), both rule-decided.
 
 The recovery is an engine change (a superseding closure gate after a rule-only approval, or a
-human decision recordable on an approved closure gate) — a separate unit. No decision was
-fabricated and no SQL was written.
+human decision recordable on an approved closure gate) — issued as #1830 and merged as PR #1857
+(merge commit `4153025e9990`).
+
+**Recovered 2026-12-08 through #1830.** The fix deployed by 04:47Z. A superseding
+`projects.close_request` created asset `01a2540e-4454-7d8d-b67a-33d59b737ffd` and gate
+`01a2540e-4469-718d-afb9-25b4d9b004d7`; the designated human approver decided it (human), the
+destructive gate `01a2540e-59af-777b-a738-ef84020b6376` was decided, and `projects.close` read
+back `closed` at v15. All ten are closed; no decision was fabricated and no SQL was written.
 
 ## Register rows added (the #1460 register guard)
 
