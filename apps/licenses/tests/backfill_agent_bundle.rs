@@ -111,6 +111,7 @@ struct BackfilledLicence {
     bundle_id: Option<Uuid>,
     keycloak_sub: String,
     keycloak_realm: String,
+    subject_tenant_id: Option<Uuid>,
     plan_code: String,
     app_key: String,
 }
@@ -118,7 +119,7 @@ struct BackfilledLicence {
 async fn holder_licences(pool: &PgPool) -> Vec<BackfilledLicence> {
     sqlx::query_as(
         "SELECT l.status, l.is_dependency, l.bundle_id,
-                s.keycloak_sub, s.keycloak_realm,
+                s.keycloak_sub, s.keycloak_realm, s.tenant_id AS subject_tenant_id,
                 p.code AS plan_code, a.key AS app_key
            FROM license l
            JOIN subject s ON s.id = l.subject_id
@@ -169,6 +170,11 @@ async fn an_agent_bundle_tenant_gets_the_active_conveyor_dependency_licence() {
     assert_eq!(licence.plan_code, "standard");
     assert_eq!(licence.keycloak_sub, svc(HOLDER));
     assert_eq!(licence.keycloak_realm, "service");
+    assert_eq!(
+        licence.subject_tenant_id,
+        Some(HOLDER),
+        "the subject is attributed to the holder, as the ensure writer attributes it"
+    );
 
     // The subject the licence hangs off is the deterministic service subject.
     assert_eq!(subject_count(&database.pool, &svc(HOLDER)).await, 1);

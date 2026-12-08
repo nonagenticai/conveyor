@@ -15,21 +15,26 @@
 --     the insert — and by a bare `ON CONFLICT DO NOTHING` so a concurrent ensure can never break
 --     the migration;
 --   * a tenant without the `agent` bundle appears in no CTE and is never touched;
---   * a database with no `conveyor` app or no non-revoked global `standard` plan inserts nothing
---     (the joins produce no rows), so a fresh/DR database is a clean no-op until `seed-apps` runs.
+--   * a database with no `conveyor` app or no non-revoked global `standard` plan inserts no
+--     licence (the joins produce no rows); step 1's subject may still be created, a harmless
+--     idempotent placeholder the ensure path reuses, so a fresh/DR database is a clean no-op for
+--     licences until `seed-apps` runs.
 --
 -- `provisioned_by` names this migration (rather than the ensure route template) so an operator can
 -- tell a backfilled row from a route-minted one.
 
 -- 1. The deterministic service subject each backfilled licence is held by.
-INSERT INTO subject (keycloak_sub, keycloak_realm)
-SELECT format('svc:%s:conveyor', holders.tenant_id), 'service'
+INSERT INTO subject (keycloak_sub, keycloak_realm, tenant_id)
+SELECT format('svc:%s:conveyor', holders.tenant_id), 'service', holders.tenant_id
   FROM (
         SELECT DISTINCT tb.tenant_id
           FROM tenant_bundle tb
           JOIN bundle b ON b.id = tb.bundle_id
          WHERE b.key = 'agent'
        ) AS holders
+  -- The writer attributes the subject after the insert (`attribute_subject_to_tenant`, guarded on
+  -- a real, non-service tenant); the migration can state it in the same row with the same guard.
+  JOIN tenants t ON t.id = holders.tenant_id AND t.kind <> 'service'
  WHERE NOT EXISTS (
         SELECT 1
           FROM subject s
