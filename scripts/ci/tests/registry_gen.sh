@@ -96,7 +96,7 @@ PY
   chk "EXPECTED names the missing action" \
     "$(grep -c 'EXPECTED is missing action "me.get"' "$tmp/check.out")" "1"
   chk "the API count names its stale literal" \
-    "$(grep -c 'registry.len() literal is 781' "$tmp/check.out")" "1"
+    "$(grep -c 'registry.len() literal is 784' "$tmp/check.out")" "1"
   chk "the parity check names the missing sample" \
     "$(grep -c 'missing sample for action "tenants.get"' "$tmp/check.out")" "1"
   chk "the dump check names the missing action" \
