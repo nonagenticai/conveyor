@@ -508,7 +508,11 @@ test("@verify=P2.1 the annotations panel is a planned state naming annotations.c
     "no media executor kind is granted to dev:alice; the result area never rendered",
   ).toBeVisible({ timeout: 15_000 });
 
-  const panel = page.getByTestId("studio-video-annotations");
+  // The panel must be IN the result area, not merely in the pane: the locator is scoped to the
+  // artefacts/result section, so a panel rendered elsewhere fails this test.
+  const panel = page
+    .getByTestId("studio-video-artifacts")
+    .getByTestId("studio-video-annotations");
   await expect(panel, "the video result area carries the annotations panel").toBeVisible();
   await expect(panel.getByText("Annotations are planned", { exact: true })).toBeVisible();
   await expect(

@@ -279,17 +279,17 @@ pub fn VideoPane() -> impl IntoView {
                         {serde_json::to_string_pretty(&value).unwrap_or_default()}
                     </pre>
                 })}
-            </section>
 
-            // The annotations panel is U4's (#1822): the annotation actions are not registered
-            // yet, so the result area carries the typed planned state naming the action it waits
-            // on — no form, no fabricated rows.
-            <div data-testid="studio-video-annotations">
-                <Planned
-                    title="Annotations are planned".to_owned()
-                    detail="annotations.create and the open→applied/dismissed lifecycle are not registered in this build (U4, #1822). The panel lists and creates annotations when those actions land; nothing is fabricated here.".to_owned()
-                />
-            </div>
+                // The annotations panel is U4's (#1822): the annotation actions are not
+                // registered yet, so the result area carries the typed planned state naming the
+                // action it waits on — no form, no fabricated rows.
+                <div data-testid="studio-video-annotations">
+                    <Planned
+                        title="Annotations are planned".to_owned()
+                        detail="annotations.create and the open→applied/dismissed lifecycle are not registered in this build (U4, #1822). The panel lists and creates annotations when those actions land; nothing is fabricated here.".to_owned()
+                    />
+                </div>
+            </section>
         </section>
     }
     .into_any()

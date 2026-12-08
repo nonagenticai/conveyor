@@ -11,6 +11,8 @@
 #   model carries the captions-job and annotations sequences.
 # @verify=P4.2 — the artefact checks run at this unit's head; the only model-check failure is the
 #   recorded unbound-draft line.
+# @verify=P3.1 — the sweep's data file covers exactly the register: every §1 capability row has a
+#   family, every family's register fragment resolves, and the §2 gap rows are exactly 1-10.
 #
 # The artefact set is a DRAFT: no artefact binds the model, so the model check's only acceptable
 # failure is the exact "no artefact binds this model" line. Publication is programme-architect's
@@ -81,5 +83,52 @@ for consumer in '#1823' '#1824'; do
     exit 1
   }
 done
+
+# The completeness sweep's data file is guarded against register drift: every §1 capability row
+# is claimed by a family, every family's fragment resolves to the register, and the §2 gap rows
+# are exactly the ones the file names. A register edit without the data file fails here.
+python3 - <<'PY'
+import json
+import re
+
+text = open("docs/plans/08-W2V-GAP-REGISTER.md").read()
+sec1 = text.split("## 1.", 1)[1].split("## 2.", 1)[0]
+sec2 = text.split("## 2.", 1)[1].split("## 3.", 1)[0]
+sec3 = text.split("## 3.", 1)[1].split("## 4.", 1)[0] if "## 4." in text.split("## 3.", 1)[1] else text.split("## 3.", 1)[1]
+rows = re.findall(r"^\| ([^|]+?) \| ([^|]+?) \|", sec1, re.M)
+caps = [cap.strip().replace("`", "") for cap, state in rows if cap.strip().lower() != "capability"]
+gaps = sorted({int(n) for n in re.findall(r"^\| (\d+) \|", sec2, re.M)})
+families = json.load(open("apps/web/e2e/studio-families.json"))["families"]
+assert caps, "no §1 capability rows parsed"
+assert gaps == list(range(1, 11)), gaps
+blob = " || ".join(caps).lower()
+refs = set()
+for family in families:
+    register = family.get("register", "")
+    if register.startswith("§2 gap "):
+        refs.add(int(register.split()[-1]))
+    elif register.startswith("§3 "):
+        unit = re.match(r"§3 (U\d+)", register)
+        assert unit and re.search(rf"^### {unit.group(1)} —", sec3, re.M), (
+            family["family"],
+            register,
+        )
+    elif register.startswith("§1 "):
+        assert register[3:].lower() in blob, (family["family"], register)
+    else:
+        raise AssertionError((family["family"], register))
+assert refs == set(gaps), (sorted(refs), gaps)
+uncovered = [
+    cap
+    for cap in caps
+    if not any(
+        family.get("register", "").startswith("§1 ")
+        and family["register"][3:].lower() in cap.lower()
+        for family in families
+    )
+]
+assert not uncovered, uncovered
+print(f"studio families: {len(families)} families cover the register ({len(caps)} §1 row(s), §2 gaps 1-10)")
+PY
 
 echo "w2v-ui artefacts: the draft refusal is the recorded one; both consuming units are named"

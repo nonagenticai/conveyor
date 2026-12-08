@@ -833,6 +833,13 @@
       "reason": "web-first: the Studio Music pane attaches an attested bed to a run (conveyor#1820); the walk renders no media station yet",
       "signer": "conveyor#1820 delivery author",
       "expires": "2027-03-08"
+    },
+    {
+      "surface": "media.captions",
+      "disposition": "plan",
+      "reason": "web-first: the Studio Captions pane drives media.captions on a stored audio document (conveyor#1823); the walk renders no caption station yet",
+      "signer": "conveyor#1823 delivery author",
+      "expires": "2027-03-08"
     }
   ]
 }
