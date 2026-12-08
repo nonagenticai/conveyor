@@ -1,0 +1,76 @@
+# Dossier for B-001 `the-goal-is-throughput` (origins, RQ-7).
+#
+# Source claims read directly from the owner's copy of The Goal (Third Revised Edition, North
+# River Press): the PDF's text layer at the printed pages, opened and read at those pages. The
+# private shelf is not the provenance yet — its ingest of this 393-page PDF was blocked by the
+# docling sidecar's memory limit (OOMKilled, 2026-12-06), so books.toml still says "found".
+# Conveyor rows read from nonagenticai/conveyor at origin/main on 2026-12-06.
+
+[meta]
+slug = "the-goal-is-throughput"
+title = "The goal is throughput, and the measurement decides what counts"
+series = "origins"
+rqs = ["RQ-7:context"]
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "Jonah offers three measurements that express the goal of making money yet can drive daily operating rules: throughput, inventory and operational expense. Throughput is defined as the rate at which the system generates money through sales — explicitly not production."
+chapters = "ch. 8"
+pages = "pp. 66–67"
+quote = "Through sales—not production"
+page = 66
+
+[[source.claim]]
+text = "The definitions are precise on purpose: a measurement that is not clearly defined is worse than useless, and changing one of the three forces a change in at least one of the others."
+chapters = "ch. 8"
+pages = "pp. 66–67"
+quote = "a measurement not clearly defined is worse than useless"
+page = 66
+
+[[source.claim]]
+text = "The robot investment is tested with three basic questions — had the plant sold more, had it reduced the number of people on the payroll, had inventories gone down — and the answers show local efficiency rising while the system's measure did not."
+chapters = "ch. 9"
+pages = "pp. 73–75"
+
+[[artefact]]
+claim = "Every conveyor metric figure is a read-time aggregate over the ledgers (approval, benefit profile and its transitions, programme tranche and review, run, inference call); nothing stores a roll-up."
+ref = "nonagenticai/conveyor crates/store/src/metrics.rs at fa0ba44ac"
+date = "2026-11-28"
+
+[[artefact]]
+claim = "A missing figure is never zero: an unmeasured benefit reports `unmeasured`, and a threshold naming a metric with no evidence is unmet."
+ref = "nonagenticai/conveyor crates/actions/src/metrics/mod.rs at fa0ba44ac"
+date = "2026-11-28"
+
+[[artefact]]
+claim = "Every tool call is priced at read time from its ledger row (coalesce(tc.cost, 0)); no spend roll-up is stored, so the cost figure follows the ledger rather than a periodic report."
+ref = "nonagenticai/conveyor crates/store/src/metrics.rs TOOL_CALL_PRICE at fa0ba44ac"
+date = "2026-11-28"
+
+[[artefact]]
+claim = "A gate that never refused is flagged: the programme metrics list every gate with decided approvals and no rejection or recorded refusal in the window, so an approving stamp is not read as health."
+ref = "nonagenticai/conveyor crates/actions/src/metrics/mod.rs, ProgrammeOut::never_refused, at fa0ba44ac"
+date = "2026-11-28"
+
+[[artefact]]
+claim = "A card's ledger is append-only: claim and fact rows, one append action, no update and no delete, and an event written in the same transaction."
+ref = "nonagenticai/conveyor crates/actions/src/board/ledger.rs at 7bc0a7b71"
+date = "2026-11-22"
+
+[[artefact]]
+claim = "The metrics family is covered by integration tests, including the threshold and programme figures the article relies on."
+ref = "nonagenticai/conveyor crates/actions/tests/metrics.rs at fa0ba44ac"
+date = "2026-11-28"
+
+[[artefact]]
+claim = "Work in progress has a real bound: a board list carries a nullable positive wip_limit, and the cadence pull moves at most wip_limit minus the active count, so a replay finds no free slot."
+ref = "nonagenticai/conveyor migrations/0002_domain.sql:85 and apps/server/src/worker.rs at 1bfb00a3a"
+date = "2026-12-05"
+
+[[open_question]]
+text = "Conveyor has no money-denominated throughput. Units are counted and token spend is priced, but there is no measure equivalent to 'money through sales', so equating throughput with completed units is an interpretation until such a measure exists."
+
+[[open_question]]
+text = "The inventory side of the mapping is unmeasured: work in progress is bounded by gates and WIP policy, but no conveyor metric reports WIP as a quantity, so the third of Jonah's three questions has no direct counterpart yet."

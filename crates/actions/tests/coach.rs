@@ -32,6 +32,17 @@ use conveyor_domain::ListKind;
 const TOKEN: &str = "dev:alice";
 const APP_KEY: &str = "conveyor";
 
+/// @verify=TESTORDER.1 — the three environment-binding tests are serialised so the binary is
+/// order-independent under the libtest harness.
+///
+/// Serialises the three tests that bind the process-global external URLs.
+///
+/// Under the libtest harness one binary's tests share a process: two of these setting the same
+/// `CONVEYOR_EXTERNAL_*` keys can point one test's executor at another test's stub. Measured:
+/// the judge-recorder test saw no request when the whole binary ran, while it passed alone and
+/// under nextest (one process per test). This is the coach suite's `STUBS` guard.
+static URL_STUBS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// The coach process `err.card` starts (`COACH_ERROR_PROCESS`).
 const COACH_KEY: &str = "cap.kanban_coach.handle_error.v2";
 
@@ -255,6 +266,108 @@ async fn a_coach_card_cannot_be_created_through_the_public_path() {
     .await
     .expect("the coach card count");
     assert_eq!(cards, 0, "no orphan coach card exists");
+}
+
+/// A laya-inspected SOP: the judge contract `the_judge_request_carries_the_triage...` exercises.
+///
+/// The shipped coach SOPs are checker-judged (the actions enforce the triage facts and a laya
+/// reject on a one-shot step cannot be retried, coach#1642), so the judge-evidence test repoints
+/// the coached step at this SOP to keep proving `laya_verdict`'s case-input merge.
+async fn publish_laya_sop(running: &support::Running, key: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "procedures.create",
+            TOKEN,
+            json!({
+                "key": key,
+                "title": format!("SOP {key}"),
+                "acceptance_criteria": [
+                    {"name": "the_output_is_complete", "text": "The step output is complete."}
+                ],
+                "inspection": {"kind": "laya", "threshold": 0.5, "max_rejects": 1},
+                "outputs": [],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = text(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "procedures.publish",
+            TOKEN,
+            json!({"procedure_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    id
+}
+
+/// Repoint the seeded coach process's step 1 at `sop`, published as a new version of the key.
+async fn repoint_coach_triage(running: &support::Running, sop: &str) {
+    let key = "cap.kanban_coach.handle_error.v2";
+    let (status, body) = running
+        .invoke(
+            "processes.get",
+            TOKEN,
+            json!({"key": key}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let published = output(&body);
+    let mut steps = published["steps"]
+        .as_array()
+        .expect("the published process carries its steps")
+        .clone();
+    steps[0]["procedure_id"] = json!(sop);
+    let title = text(published, "title");
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            TOKEN,
+            json!({"key": key, "title": title}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let draft = output(&body);
+    let id = text(draft, "id");
+    let lock = draft["lock_version"]
+        .as_i64()
+        .expect("the draft's lock_version")
+        .to_string();
+    let (status, body) = running
+        .invoke(
+            "processes.update",
+            TOKEN,
+            json!({"process_id": id, "steps": steps}),
+            Some(lock.as_str()),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            TOKEN,
+            json!({"process_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
 }
 
 async fn publish_sop(running: &support::Running, key: &str) -> String {
@@ -758,6 +871,40 @@ async fn an_out_of_set_triage_or_remedy_is_refused() {
     assert_eq!(remedy_count(&pg, &seeded, interruption).await, 0);
 }
 
+/// The narrative guard: `coach.triage` refuses a blank diagnosis. With the closed-set and
+/// confidence guards this is the action-side enforcement the triage SOP's criterion names —
+/// which is why the SOP's inspection is a deterministic checker (#1609) and a laya verdict on
+/// this one-shot step is neither needed nor retryable (#1642).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_empty_triage_narrative_is_refused() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "empty narrative").await;
+    let run = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    err_card(&pg, &seeded, &run).await;
+    let (interruption, _, _, _, _) = interruption_row(&pg, &seeded, &card).await;
+
+    let (status, body) = running
+        .invoke(
+            "coach.triage",
+            TOKEN,
+            json!({
+                "interruption_id": interruption,
+                "triage_class": "transient",
+                "confidence": 0.9,
+                "narrative": "   ",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "a blank narrative is refused: {body}");
+    let (_, _, _, class, _) = interruption_row(&pg, &seeded, &card).await;
+    assert_eq!(class, None, "the refused triage wrote nothing");
+}
+
 // ── P1.3 — a low-confidence triage routes to ask ──────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -804,6 +951,137 @@ async fn a_low_confidence_triage_routes_to_ask() {
         1,
         "the ask hands the card to ask_fr"
     );
+}
+
+// ── REMEDY.1 / REMEDY.2 — the implied remedy must be one the interruption can carry (#1645) ──
+
+/// `@verify=REMEDY.1` — a transient triage on a flow interruption routes to a remedy it can
+/// apply. A flow interruption has no failed run, so its class's retry is not applicable; the
+/// coach routes to the human ask and records the refused class, instead of failing with
+/// `coach.no_run`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_flow_interruption_routes_to_a_remedy_it_can_apply() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "flow interrupted").await;
+    let (status, body) = running
+        .invoke(
+            "coach.interrupt",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "trigger_kind": "board_event",
+                // A flow input carries its own repeat key (the producer's signature).
+                "signature": format!("board_event|card.moved|to:{active}"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let interruption =
+        Uuid::parse_str(&text(output(&body), "interruption_id")).expect("the interruption id");
+
+    let (status, body) = triage(&running, interruption, "transient", 0.9).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = remedy(&running, interruption, None).await;
+    assert_eq!(
+        status, 201,
+        "a lawful triage produces a lawful remedy: {body}"
+    );
+    assert_eq!(text(output(&body), "remedy_class"), "ask");
+
+    // The retry was refused by the interruption's own state, and the ask was APPLIED.
+    let detail = remedy_detail(&pg, &seeded, interruption).await;
+    assert_eq!(detail["effect"]["kind"], json!("ask"), "{detail}");
+    assert_eq!(
+        detail["fallback_from"]["remedy_class"],
+        json!("retry"),
+        "{detail}"
+    );
+    assert!(
+        detail["fallback_from"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("coach.no_run")),
+        "the record names the refused class and its reason: {detail}"
+    );
+    let (_, state, _, _, approval) = interruption_row(&pg, &seeded, &card).await;
+    assert_eq!(state, "remedied");
+    assert!(approval.is_some(), "the ask opens a human gate");
+    assert_eq!(
+        root_runs_for(&pg, &seeded, &card, ASK_FR_KEY).await,
+        1,
+        "the ask hands the card to ask_fr"
+    );
+}
+
+/// `@verify=REMEDY.2` — a conveyor_defect triage on an intake card does not fail the run. The
+/// class's block cannot move a card from intake to waiting; the coach routes to the human ask
+/// and records the refused move, instead of failing with `card-move-not-allowed`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_defect_triage_on_an_intake_card_routes_to_ask() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, _active, _waiting) = board_lanes(&pg, &seeded).await;
+    // The fixture board gets its intake lane; the project type's matrix has no intake entry, so
+    // a move out of intake is refused exactly as the live board refused it.
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let intake = conveyor_store::list::insert_list_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::list::NewList::new(
+            Uuid::parse_str(&board).expect("board"),
+            "Intake",
+            Decimal::from(2),
+            ListKind::Intake,
+        ),
+    )
+    .await
+    .expect("the intake lane")
+    .id
+    .to_string();
+    tx.commit().await.expect("commit the intake lane");
+
+    let card = create_card(&running, &board, &intake, "feature", "intake card").await;
+    let run = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    err_card(&pg, &seeded, &run).await;
+    let (interruption, _, _, _, _) = interruption_row(&pg, &seeded, &card).await;
+
+    let (status, body) = triage(&running, interruption, "conveyor_defect", 0.95).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = remedy(&running, interruption, None).await;
+    assert_eq!(
+        status, 201,
+        "a lawful triage produces a lawful remedy: {body}"
+    );
+    assert_eq!(text(output(&body), "remedy_class"), "ask");
+
+    // The block was refused by the board's rules, and the ask was APPLIED.
+    let detail = remedy_detail(&pg, &seeded, interruption).await;
+    assert_eq!(detail["effect"]["kind"], json!("ask"), "{detail}");
+    assert_eq!(
+        detail["fallback_from"]["remedy_class"],
+        json!("block"),
+        "{detail}"
+    );
+    assert!(
+        detail["fallback_from"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("card-move-not-allowed")),
+        "the record names the refused move: {detail}"
+    );
+    assert_eq!(
+        card_lane(&pg, &seeded, &card).await,
+        Uuid::parse_str(&intake).expect("intake id"),
+        "the card stays in intake: the block was not half-applied"
+    );
+    let (_, state, _, _, approval) = interruption_row(&pg, &seeded, &card).await;
+    assert_eq!(state, "remedied");
+    assert!(approval.is_some(), "the ask opens a human gate");
 }
 
 // ── P2.1 — a repeat signature escalates ───────────────────────────────────────────────────
@@ -1383,6 +1661,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy() {
+    let _guard = URL_STUBS.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
@@ -1465,6 +1744,7 @@ async fn the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy() {
 /// the shipped template carries all three keys plus a message telling the agent to read that card.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_interrupt_carries_the_interrupted_card() {
+    let _guard = URL_STUBS.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
@@ -1571,6 +1851,7 @@ async fn the_interrupt_carries_the_interrupted_card() {
 /// from `laya_verdict` reds this test.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_judge_request_carries_the_triage_the_agent_step_committed() {
+    let _guard = URL_STUBS.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
@@ -1588,6 +1869,12 @@ async fn the_judge_request_carries_the_triage_the_agent_step_committed() {
     let (laya, recorded) = laya_stub_recording().await;
     support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
     seal_laya_token(&pg, &seeded).await;
+
+    // The shipped coach SOPs are checker-judged (#1609). This test proves the laya judge-evidence
+    // contract, so step 1 is repointed at a laya-inspected SOP; the coach process itself stays the
+    // shipped catalogue's row, with only that one step's SOP re-versioned.
+    let laya_triage_sop = publish_laya_sop(&running, "coach.test.triage.laya").await;
+    repoint_coach_triage(&running, &laya_triage_sop).await;
 
     // Only the interrupted card's process is a stand-in; the coach process and its SOP are the
     // shipped catalogue's own rows.

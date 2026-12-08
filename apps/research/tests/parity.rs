@@ -125,6 +125,7 @@ fn app(enable_docs: bool) -> Router {
         bind_port: 0,
         enable_docs,
         ssrf_allowed_hosts: vec![FIXTURE_HOST.to_string()],
+        max_response_bytes: conveyor_research::router::DEFAULT_MAX_RESPONSE_BYTES,
         service_name: "webscraper-service".to_string(),
         version: "1.0.0".to_string(),
     }))

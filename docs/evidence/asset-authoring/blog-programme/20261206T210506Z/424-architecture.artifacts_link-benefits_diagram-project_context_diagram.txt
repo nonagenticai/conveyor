@@ -1,0 +1,3 @@
+# benefits_diagram -derivation-> project_context_diagram
+
+Action `architecture.artifacts_link`.

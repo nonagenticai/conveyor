@@ -251,14 +251,35 @@ pub fn ActionSheet(
                             "ok · request {}",
                             invocation.request_id.unwrap_or_else(|| "—".to_owned())
                         )));
+                        // The write landed: the opener refetches, so a revision, a request or a
+                        // gate state that the server just changed is visible without a reload.
+                        if let Some(refresh) = on_refresh {
+                            refresh.run(());
+                        }
                     }
                     Err(ApiError::Invalid { detail, errors }) => {
                         result.set(None);
+                        // The API's top-level detail is generic ("the input does not match
+                        // the action schema"); the server's specific refusal is in each field
+                        // error, including a bound field the form does not render. The
+                        // problem region carries both, so the sentence stays verbatim.
+                        let sentence = if errors.is_empty() {
+                            detail
+                        } else {
+                            format!(
+                                "{detail} · {}",
+                                errors
+                                    .iter()
+                                    .map(|error| format!("{}: {}", error.field, error.detail))
+                                    .collect::<Vec<_>>()
+                                    .join(" · ")
+                            )
+                        };
                         field_errors.set(errors);
                         if let Some(on_problem) = on_problem {
-                            on_problem.run(detail.clone());
+                            on_problem.run(sentence.clone());
                         }
-                        problem.set(Some(detail));
+                        problem.set(Some(sentence));
                     }
                     Err(ApiError::Precondition { detail, current }) => {
                         result.set(None);

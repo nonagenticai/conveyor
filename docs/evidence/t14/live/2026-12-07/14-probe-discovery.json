@@ -1,0 +1,19 @@
+{
+  "duration_ms": 299,
+  "output": {
+    "dry_run": false,
+    "toolkits": [
+      {
+        "bindings_disabled": 0,
+        "bindings_restored": 0,
+        "http_status": 200,
+        "key": "discovery",
+        "latency_ms": 4,
+        "probe": "live",
+        "service": "discovery",
+        "toolkit_version": 2
+      }
+    ]
+  },
+  "request_id": "ab186e70-892c-4924-9fb6-d22621192b92"
+}

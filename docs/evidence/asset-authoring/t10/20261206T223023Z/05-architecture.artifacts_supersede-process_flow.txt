@@ -1,0 +1,3 @@
+# Supersede T10 — Programme cadence and tranche-review lifecycle
+
+Action `architecture.artifacts_supersede` at If-Match 2.

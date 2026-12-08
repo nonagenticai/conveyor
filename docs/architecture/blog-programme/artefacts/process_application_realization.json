@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "artifact_type_key": "process_application_realization",
+  "authoring_key": "blog-programme-process_application_realization-v1",
+  "model": "models/c_hld.archimate.json",
+  "view": "view-process-realization",
+  "title": "BLOG-PROGRAMME — Process/application realization",
+  "purpose": "The six production functions composed into article production, each realized by an application service.",
+  "scope": "BLOG-PROGRAMME — the article workflow's steps and the services that perform them.",
+  "stakeholders": [
+    "The programme office",
+    "the blog programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Implementation & Migration / Realization",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "derivation"
+    }
+  ]
+}

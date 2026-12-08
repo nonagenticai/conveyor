@@ -1,0 +1,133 @@
+#![forbid(unsafe_code)]
+//! S18 P1 — the session reads the test material and never the gold (conveyor#1735).
+//!
+//! `@verify=EXECTOOLS-P1.1`: the session projection returns `test_patch`, `fail_to_pass` and the
+//! test command extracted from the eval script, and carries no `gold_patch` and no
+//! `pass_to_pass` (owner decision, 2026-12-06; CONTRACT §19).
+
+#[path = "support/mod.rs"]
+mod support;
+
+use conveyor_domain::TenantId;
+use conveyor_store::begin_scoped;
+use conveyor_store::benchmark::{SessionInstance, session_instance_tx};
+use uuid::Uuid;
+
+/// A string only the gold patch carries; it must never appear in the projection.
+const GOLD_SENTINEL: &str = "GOLD-PATCH-ONLY-6f1c2e";
+/// A test id only PASS_TO_PASS carries; it must never appear in the projection.
+const PASS_SENTINEL: &str = "tests/test_x.py::test_pass_only_6f1c2e";
+
+const TEST_PATCH: &str = "diff --git a/tests/test_x.py b/tests/test_x.py\n\
+                          --- a/tests/test_x.py\n\
+                          +++ b/tests/test_x.py\n\
+                          @@ -1 +1 @@\n\
+                          -def test_failing(): assert False\n\
+                          +def test_failing(): assert True\n";
+
+const GOLD_PATCH: &str = "diff --git a/src/core.py b/src/core.py\n\
+                          --- a/src/core.py\n\
+                          +++ b/src/core.py\n\
+                          @@ -1 +1 @@\n\
+                          -value = 1\n\
+                          +value = 2  # GOLD-PATCH-ONLY-6f1c2e\n";
+
+/// The stored (generated) form, with the recorder line the seed transform inserts before the
+/// end marker: the extraction must drop it rather than append it to the command.
+const EVAL_SCRIPT: &str = "#!/bin/bash\nset -uxo pipefail\ncd /testbed\n\
+                           : '>>>>> Start Test Output'\n\
+                           pytest -rA tests/test_x.py\n\
+                           SWEBENCH_TEST_EXIT_CODE=$?\n\
+                           : '>>>>> End Test Output'\n\
+                           echo \">>>>> Test Exit Code: $SWEBENCH_TEST_EXIT_CODE\"\n\
+                           git checkout deadbeef tests/test_x.py\n";
+
+const INSTANCE: &str = "django__django-16493";
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_session_projection_omits_the_gold_patch_and_pass_to_pass() {
+    let db = support::TestDb::fresh().await;
+
+    let tenant_row: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('bench-session', 'Bench Session') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed tenant");
+    let tenant = TenantId::from_uuid(tenant_row).expect("non-nil tenant");
+
+    let suite: Uuid = sqlx::query_scalar(
+        "INSERT INTO benchmark_suite
+             (tenant_id, slug, dataset, dataset_revision, seed_sha256, image_lock_sha256,
+              swebench_version, parser_version)
+         VALUES ($1, 'verified50', 'SWE-bench/SWE-bench_Verified', 'pinned', 'seed', 'lock',
+                 '5.0.2', '1')
+         RETURNING id",
+    )
+    .bind(tenant_row)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed suite");
+
+    sqlx::query(
+        "INSERT INTO benchmark_instance
+             (tenant_id, suite_id, instance_id, repo, base_commit, image, problem_statement,
+              oracle_files, gold_patch, test_patch, fail_to_pass, pass_to_pass, eval_script,
+              parser)
+         VALUES ($1, $2, $3, 'django/django', 'deadbeef', 'image@sha256:deadbeef',
+                 'task text', $4, $5, $6, $7, $8, $9, 'django')",
+    )
+    .bind(tenant_row)
+    .bind(suite)
+    .bind(INSTANCE)
+    .bind(vec!["src/core.py".to_owned()])
+    .bind(GOLD_PATCH)
+    .bind(TEST_PATCH)
+    .bind(vec!["tests/test_x.py::test_failing".to_owned()])
+    .bind(vec![PASS_SENTINEL.to_owned()])
+    .bind(EVAL_SCRIPT)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed instance");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let got = session_instance_tx(&mut tx, tenant, suite, INSTANCE)
+        .await
+        .expect("session projection");
+    tx.commit().await.expect("commit");
+
+    assert_eq!(got.instance_id, INSTANCE);
+    assert_eq!(got.test_patch, TEST_PATCH);
+    assert_eq!(
+        got.fail_to_pass,
+        vec!["tests/test_x.py::test_failing".to_owned()]
+    );
+    assert_eq!(got.test_command, "pytest -rA tests/test_x.py");
+    assert!(!got.test_command.is_empty());
+
+    // The projection carries no gold patch and no PASS_TO_PASS. Destructuring every field makes
+    // a future addition a compile error here; the sentinels prove no value carries either.
+    let SessionInstance {
+        instance_id,
+        repo,
+        base_commit,
+        image,
+        problem_statement,
+        oracle_files,
+        test_patch,
+        fail_to_pass,
+        test_command,
+    } = &got;
+    let rendered = format!(
+        "{instance_id}|{repo}|{base_commit}|{image}|{problem_statement}|{oracle_files:?}|\
+         {test_patch}|{fail_to_pass:?}|{test_command}"
+    );
+    assert!(
+        !rendered.contains(GOLD_SENTINEL),
+        "the projection leaked the gold patch"
+    );
+    assert!(
+        !rendered.contains(PASS_SENTINEL),
+        "the projection leaked PASS_TO_PASS"
+    );
+}

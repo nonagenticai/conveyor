@@ -103,6 +103,9 @@ pub mod positions;
 // T20 U3 (#1141, SPEC_V2 §4.7 D72): the RACI assignment surface — one accountable and at least
 // one responsible seat per subject, and no holder as both.
 pub mod raci;
+// #1595 P9 (SAFe 6.0, SPEC_V2 §8.2 D79): the architectural runway — non-functional requirements
+// scoped to exactly one programme, project or enabler feature.
+pub mod runway;
 // #450: the host registry read — the inventory of hosts the conveyor may reach (§10.4.1).
 pub mod host;
 pub mod idempotency;
@@ -143,11 +146,25 @@ pub mod memory;
 pub mod metrics;
 pub mod migrate;
 pub mod model;
+/// conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
+pub mod music;
 pub mod outbox;
 pub mod parent;
 pub mod platform;
 pub mod pool;
 pub mod portfolio;
+/// The SAFe portfolio governance instruments (#1595 P5): strategic themes and the
+/// value-stream budgets the epic funding guardrail reads.
+pub mod portfolio_governance;
+/// The SAFe PI commitment half (#1595 P4): PI objectives, ROAM risks and confidence votes,
+/// with their cadence's ART and the team-membership check.
+pub mod safe_cadence;
+/// The SAFe levels above and below the programme (#1595 P2): value streams, teams and the
+/// tranche↔team membership.
+pub mod safe_levels;
+/// The SAFe work-item taxonomy (#1595 P3): business capabilities, epics, features and the
+/// story→feature link.
+pub mod safe_work_items;
 // T1 (SPEC_V2 §5.1, §5.3–§5.5, §8.3): the plan spine and the MSP rows.
 pub mod position;
 pub mod process;
@@ -192,6 +209,9 @@ pub mod seed_benchmark;
 pub mod seed_organisation;
 pub mod seed_programme;
 pub mod snapshot;
+// #1804: the tenant-scoped, versioned storyboard panel board, its per-panel compare-and-swap
+// and its byte-exact voice-over lines.
+pub mod storyboard;
 pub mod task;
 // T13 (SPEC_V2 §11.8): toolkit/tool/tool_binding resolution and the append-only tool_call ledger.
 pub mod tool;

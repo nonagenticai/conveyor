@@ -17,9 +17,14 @@
 //!    output ceiling come from [`conveyor_domain::runner::Limits`], never from a per-kind default.
 
 pub mod cluster;
+pub mod session;
 pub mod spec;
 
 pub use cluster::{Cluster, ClusterConfig, JobState, NodeSelector, RunnerError, Toleration};
+pub use session::{
+    EXEC_PROTOCOL, ExecOut, SESSION_CONTAINER, SESSION_DEADLINE_S, SESSION_PATCH_FAIL,
+    SESSION_READY, SESSION_TTL_S, Session, SessionError, SessionManifests,
+};
 pub use spec::{Dispatch, Manifests, job_name, manifests};
 
 /// The ConfigMap object cap; refuse before create rather than after a truncated apply.

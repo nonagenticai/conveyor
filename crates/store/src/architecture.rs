@@ -572,6 +572,10 @@ pub struct ArtifactPatch {
     pub meta: Option<Value>,
     /// Replacement entries; `None` leaves them untouched.
     pub entries: Option<Vec<NewEntry>>,
+    /// Whether `entries` is the artefact's full set. When true the stored entries the payload
+    /// does not name are deleted in the same transaction (a replace); false keeps the upsert
+    /// contract, where an omitted entry is left untouched.
+    pub replace_entries: bool,
 }
 
 /// Insert the starter artefact standard if the tenant has none; returns rows inserted.
@@ -1371,6 +1375,20 @@ pub async fn update_artifact_tx(
         .await?;
     let record = record.ok_or(ArchitectureStoreError::Stale("architecture artefact"))?;
     if let Some(entries) = &patch.entries {
+        if patch.replace_entries {
+            // The keyed upsert cannot remove an entry the payload no longer draws, and a
+            // supersede carries the predecessor's rows onto the new draft (PR #1646), so a
+            // changed `axis_b` survives every update (measured: #1736). A replace is the
+            // caller's statement that the payload is the full set; the stored rows go first,
+            // in this transaction.
+            sqlx::query(
+                "DELETE FROM architecture_artifact_entry WHERE tenant_id = $1 AND artifact_id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .execute(&mut *conn)
+            .await?;
+        }
         insert_entries_tx(&mut *conn, tenant, id, entries).await?;
     }
     Ok(record)

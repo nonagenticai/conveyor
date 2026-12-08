@@ -13,7 +13,7 @@ use chrono::{Duration, Utc};
 use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::use_params_map;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int};
@@ -21,7 +21,8 @@ use crate::models::{
     BoardView, CardOut, PortfolioOut, ProgrammeOut, ProjectOut, ProjectView, UsageReport,
 };
 use crate::screens::org_chart::{refusal, select_value};
-use crate::screens::v2_data::{read_rows, text};
+use crate::screens::v2_data::{int, read_rows, text};
+use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
 /// One project's 30-day inference spend, as the ledger grouped it.
@@ -361,6 +362,56 @@ fn PortfolioBody(
     let portfolios = data.portfolios;
     let spend = data.spend;
     let in_flight = data.in_flight;
+    let ctx = expect_context::<AppCtx>();
+    let cadence_programmes: Vec<(String, String)> = programmes
+        .iter()
+        .map(|programme| (programme.id.clone(), programme.name.clone()))
+        .collect();
+    let cadence_programme = RwSignal::new(
+        cadence_programmes
+            .first()
+            .map(|(id, _)| id.clone())
+            .unwrap_or_default(),
+    );
+    let cadence_record = RwSignal::new(None::<RecordSel>);
+    let credit_target = RwSignal::new(String::new());
+    let sheet = RwSignal::new(None::<SheetOpen>);
+    let cadences = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let programme = cadence_programme.get();
+        async move {
+            if programme.is_empty() || !ctx.has_action("cadences.list") {
+                return Ok(Vec::new());
+            }
+            read_rows(
+                &ctx.client(),
+                "cadences.list",
+                json!({ "programme_id": programme }),
+            )
+            .await
+        }
+    });
+    let credits = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let cadence = credit_target.get();
+        async move {
+            if cadence.is_empty() || !ctx.has_action("cadences.credit_list") {
+                return Ok(Vec::new());
+            }
+            read_rows(
+                &ctx.client(),
+                "cadences.credit_list",
+                json!({ "cadence_id": cadence }),
+            )
+            .await
+        }
+    });
+    let retry_cadences = Callback::new(move |_| cadences.refetch());
+    let retry_credits = Callback::new(move |_| credits.refetch());
+    let refresh_cadences = Callback::new(move |_| {
+        cadences.refetch();
+        credits.refetch();
+    });
     let programme_name = |project: &ProjectOut| -> String {
         match project.programme_id.as_ref() {
             // D78: a project with no programme is a solo project of its portfolio.
@@ -560,6 +611,192 @@ fn PortfolioBody(
                 <DeliveryLevels detail=detail/>
             }.into_any(),
         }}
+        {move || (!cadence_programmes.is_empty()).then(|| view! {
+            <section class="panel" id="cadence">
+                <div class="panel-head">
+                    <h2>"Cadence and capacity"</h2>
+                </div>
+                <p class="muted" data-testid="capacity-note">
+                    "There is no separate capacity action: the PI plan approval (cadences.approve_plan) is the capacity-commitment gate. Per-project spend (30 days) is the inference report in L1 above."
+                </p>
+                <label class="field">
+                    <span>"Cadence programme"</span>
+                    <select on:change=move |event| {
+                        cadence_programme.set(select_value(&event));
+                        credit_target.set(String::new());
+                        cadence_record.set(None);
+                    }>
+                        {cadence_programmes
+                            .iter()
+                            .map(|(id, name)| view! { <option value=id.clone()>{name.clone()}</option> })
+                            .collect_view()}
+                    </select>
+                </label>
+                <div class="panel-head">
+                    {move || ctx.has_action("cadences.create").then(|| {
+                        let programme_id = cadence_programme.get();
+                        view! {
+                            <button
+                                class="btn"
+                                data-testid="create-cadence"
+                                on:click=move |_| sheet.set(Some(SheetOpen {
+                                    action: "cadences.create".to_owned(),
+                                    binding: Some(RecordBinding {
+                                        fields: vec![("programme_id".to_owned(), programme_id.clone())],
+                                        version: Signal::derive(|| None::<i64>),
+                                    }),
+                                }))
+                            >"Create cadence"</button>
+                        }
+                    })}
+                </div>
+                {move || if !ctx.has_action("cadences.list") {
+                    view! {
+                        <p class="muted" role="note">
+                            "cadences.list is not in this role's manifest, so the cadence is unavailable to your role."
+                        </p>
+                    }.into_any()
+                } else {
+                    match cadences.get() {
+                        None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                        Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_cadences/> }.into_any(),
+                        Some(Ok(rows)) if rows.is_empty() => view! {
+                            <Empty message="No cadence on this programme yet.".to_owned()/>
+                        }.into_any(),
+                        Some(Ok(rows)) => view! {
+                            <table class="table" data-testid="portfolio-cadences">
+                                <thead>
+                                    <tr>
+                                        <th>"Kind"</th><th>"Period"</th><th>"State"</th>
+                                        <th>"Meeting type"</th><th>"Version"</th><th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rows.into_iter().map(|row| {
+                                        let record = RecordSel {
+                                            version: version_of(&row).unwrap_or(0),
+                                            title: format!("{} {}", dash(&row, "kind"), dash(&row, "period")),
+                                            headline: dash(&row, "state"),
+                                            fields: vec![
+                                                ("id".to_owned(), dash(&row, "id")),
+                                                ("cadence_id".to_owned(), dash(&row, "id")),
+                                            ],
+                                            candidates: manifest_actions(&ctx, &[
+                                                "cadences.update",
+                                                "cadences.delete",
+                                                "cadences.approve_plan",
+                                                "cadences.materialise",
+                                                "cadences.credit_demo",
+                                            ]),
+                                        };
+                                        let open = record.clone();
+                                        let credit_id = dash(&row, "id");
+                                        view! {
+                                            <tr>
+                                                <td>{dash(&row, "kind")}</td>
+                                                <td>{dash(&row, "period")}</td>
+                                                <td><StatusPill status=dash(&row, "state")/></td>
+                                                <td>{dash(&row, "meeting_type_key")}</td>
+                                                <td class="num">{version_of(&row).unwrap_or(0).to_string()}</td>
+                                                <td>
+                                                    <button
+                                                        class="btn small"
+                                                        data-testid="open-cadence"
+                                                        on:click=move |_| cadence_record.set(Some(open.clone()))
+                                                    >"Open"</button>
+                                                    <button
+                                                        class="btn small"
+                                                        data-testid="cadence-credits"
+                                                        on:click=move |_| credit_target.set(credit_id.clone())
+                                                    >"Credits"</button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        }.into_any(),
+                    }
+                }}
+                {move || cadence_record.get().map(|sel| {
+                    let title = sel.title.clone();
+                    let headline = sel.headline.clone();
+                    let version = sel.version;
+                    let binding = RecordBinding {
+                        fields: sel.fields.clone(),
+                        version: Signal::derive(move || Some(version)),
+                    };
+                    view! {
+                        <div class="panel" data-testid="cadence-record">
+                            <div class="panel-head">
+                                <h4>"Cadence record"</h4>
+                                <button class="btn small" on:click=move |_| cadence_record.set(None)>
+                                    "Close"
+                                </button>
+                            </div>
+                            <RecordSheet
+                                title=Signal::derive(move || title.clone())
+                                headline=Signal::derive(move || headline.clone())
+                                version=Signal::derive(move || Some(version))
+                                record=binding
+                                actions=sel.candidates.clone()
+                                on_refresh=refresh_cadences
+                            />
+                        </div>
+                    }
+                })}
+                {move || (!credit_target.get().is_empty()).then(|| view! {
+                    <section>
+                        <h4>"Demo credits"</h4>
+                        {move || if !ctx.has_action("cadences.credit_list") {
+                            view! {
+                                <p class="muted" role="note">"cadences.credit_list is not in this role's manifest."</p>
+                            }.into_any()
+                        } else {
+                            match credits.get() {
+                                None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_credits/> }.into_any(),
+                                Some(Ok(rows)) if rows.is_empty() => view! {
+                                    <Empty message="No demo credit recorded for this cadence.".to_owned()/>
+                                }.into_any(),
+                                Some(Ok(rows)) => view! {
+                                    <table class="table" data-testid="portfolio-credits">
+                                        <thead>
+                                            <tr><th>"Deliverable"</th><th>"Credited at"</th><th>"Version"</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            {rows.into_iter().map(|row| view! {
+                                                <tr>
+                                                    <td class="mono">{dash(&row, "deliverable_id")}</td>
+                                                    <td>{dash(&row, "credited_at")}</td>
+                                                    <td class="num">{version_of(&row).unwrap_or(0).to_string()}</td>
+                                                </tr>
+                                            }).collect_view()}
+                                        </tbody>
+                                    </table>
+                                }.into_any(),
+                            }
+                        }}
+                    </section>
+                })}
+            </section>
+        })}
+        {move || sheet.get().map(|open| {
+            let action = open.action.clone();
+            let binding = open.binding.clone();
+            view! {
+                <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
+                    <div class="palette sheet-modal" on:click=move |event| event.stop_propagation()>
+                        <ActionSheet
+                            action=action
+                            binding=binding
+                            on_refresh=Some(refresh_cadences)
+                            on_close=Callback::new(move |_| sheet.set(None))
+                        />
+                    </div>
+                </div>
+            }
+        })}
     }
 }
 
@@ -735,6 +972,68 @@ async fn load_benefits(
     Ok(out)
 }
 
+/// One row selected for its record sheet: the identity, version and manifest-filtered actions.
+#[derive(Clone, Debug)]
+struct RecordSel {
+    version: i64,
+    title: String,
+    headline: String,
+    fields: Vec<(String, String)>,
+    candidates: Vec<String>,
+}
+
+/// A sheet opened without a record: the action plus the values the screen pre-binds.
+#[derive(Clone, Debug)]
+struct SheetOpen {
+    action: String,
+    binding: Option<RecordBinding>,
+}
+
+/// A programme-scoped read, gated on the action's presence in this role's manifest.
+async fn load_programme_read(
+    ctx: AppCtx,
+    action: &'static str,
+    programme: String,
+) -> Result<Vec<Value>, ApiError> {
+    if programme.is_empty() || !ctx.has_action(action) {
+        return Ok(Vec::new());
+    }
+    read_rows(&ctx.client(), action, json!({ "programme_id": programme })).await
+}
+
+/// A string cell, `—` when absent.
+fn dash(row: &Value, key: &str) -> String {
+    row.get(key)
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .unwrap_or_else(|| "—".to_owned())
+}
+
+/// A numeric cell, `—` when absent.
+fn num_dash(row: &Value, key: &str) -> String {
+    row.get(key)
+        .and_then(Value::as_f64)
+        .map(|value| value.to_string())
+        .unwrap_or_else(|| "—".to_owned())
+}
+
+fn version_of(row: &Value) -> Option<i64> {
+    row.get("version").and_then(Value::as_i64)
+}
+
+/// The record binding for a row: the `id` field and the action family's own id alias.
+fn row_binding(row: &Value, alias: &str) -> Option<RecordBinding> {
+    let id = dash(row, "id");
+    if id == "—" {
+        return None;
+    }
+    let version = version_of(row);
+    Some(RecordBinding {
+        fields: vec![("id".to_owned(), id.clone()), (alias.to_owned(), id)],
+        version: Signal::derive(move || version),
+    })
+}
+
 #[component]
 fn ProgrammeBody(data: ProgrammeData) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
@@ -747,18 +1046,75 @@ fn ProgrammeBody(data: ProgrammeData) -> impl IntoView {
         .collect();
     let selected = RwSignal::new(names.first().map(|(id, _)| id.clone()).unwrap_or_default());
     let has_benefits = move || ctx.has_action("benefits.list");
+    let has_tranches = move || ctx.has_action("tranches.list");
+    let has_reviews = move || ctx.has_action("tranches.review_list");
+    let has_map = move || ctx.has_action("benefits.link_list");
+    let has_transitions = move || ctx.has_action("benefits.transition_list");
+    let has_measurements = move || ctx.has_action("benefits.measurement_list");
+    let has_profiles = move || ctx.has_action("stakeholders.profile_list");
+
     let benefits = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let programme = selected.get();
         async move { load_benefits(ctx, programme).await }
     });
+    let tranches = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let programme = selected.get();
+        async move { load_programme_read(ctx, "tranches.list", programme).await }
+    });
+    let reviews = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let programme = selected.get();
+        async move { load_programme_read(ctx, "tranches.review_list", programme).await }
+    });
+    let links = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let programme = selected.get();
+        async move { load_programme_read(ctx, "benefits.link_list", programme).await }
+    });
+    let transitions = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let programme = selected.get();
+        async move { load_programme_read(ctx, "benefits.transition_list", programme).await }
+    });
+    let measurements = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let programme = selected.get();
+        async move { load_programme_read(ctx, "benefits.measurement_list", programme).await }
+    });
+    let profiles = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let programme = selected.get();
+        async move { load_programme_read(ctx, "stakeholders.profile_list", programme).await }
+    });
     let retry_benefits = Callback::new(move |_| benefits.refetch());
+    let retry_tranches = Callback::new(move |_| tranches.refetch());
+    let retry_reviews = Callback::new(move |_| reviews.refetch());
+    let retry_links = Callback::new(move |_| links.refetch());
+    let retry_transitions = Callback::new(move |_| transitions.refetch());
+    let retry_measurements = Callback::new(move |_| measurements.refetch());
+    let retry_profiles = Callback::new(move |_| profiles.refetch());
+
+    let tranche_record = RwSignal::new(None::<RecordSel>);
+    let profile_record = RwSignal::new(None::<RecordSel>);
+    let sheet = RwSignal::new(None::<SheetOpen>);
+    let refresh_all = Callback::new(move |_| {
+        benefits.refetch();
+        tranches.refetch();
+        reviews.refetch();
+        links.refetch();
+        transitions.refetch();
+        measurements.refetch();
+        profiles.refetch();
+    });
     let count = |id: &str| {
         projects
             .iter()
             .filter(|project| project.programme_id.as_deref() == Some(id))
             .count()
     };
+
     view! {
         {if programmes.is_empty() {
             view! { <Empty message="No programmes in this tenant yet.".to_owned()/> }.into_any()
@@ -784,9 +1140,9 @@ fn ProgrammeBody(data: ProgrammeData) -> impl IntoView {
                 </table>
             }.into_any()
         }}
-        {move || (has_benefits() && !names.is_empty()).then(|| view! {
+        {move || (!names.is_empty()).then(|| view! {
             <section>
-                <h2>"Benefits and their accountable seats"</h2>
+                <h2>"Programme definition"</h2>
                 <label class="field">
                     <span>"Programme"</span>
                     <select on:change=move |event| selected.set(select_value(&event))>
@@ -796,41 +1152,489 @@ fn ProgrammeBody(data: ProgrammeData) -> impl IntoView {
                             .collect_view()}
                     </select>
                 </label>
-                {move || match benefits.get() {
-                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
-                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_benefits/> }.into_any(),
-                    Some(Ok(rows)) if rows.is_empty() => view! {
-                        <Empty message="No benefits on this programme yet.".to_owned()/>
-                    }.into_any(),
-                    Some(Ok(rows)) => view! {
-                        <table class="table" data-testid="programme-benefits">
-                            <thead>
-                                <tr>
-                                    <th>"Reference"</th>
-                                    <th>"Outcome"</th>
-                                    <th>"Accountable seat"</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rows
-                                    .into_iter()
-                                    .map(|(benefit, seat)| view! {
+
+                {move || has_benefits().then(|| view! {
+                    <section>
+                        <h3>"Benefits and their accountable seats"</h3>
+                        {move || match benefits.get() {
+                            None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_benefits/> }.into_any(),
+                            Some(Ok(rows)) if rows.is_empty() => view! {
+                                <Empty message="No benefits on this programme yet.".to_owned()/>
+                            }.into_any(),
+                            Some(Ok(rows)) => view! {
+                                <table class="table" data-testid="programme-benefits">
+                                    <thead>
                                         <tr>
-                                            <td>{text(&benefit, "reference")}</td>
-                                            <td>{text(&benefit, "observable_outcome")}</td>
-                                            <td>{seat}</td>
+                                            <th>"Reference"</th>
+                                            <th>"Outcome"</th>
+                                            <th>"Accountable seat"</th>
                                         </tr>
-                                    })
-                                    .collect_view()}
-                            </tbody>
-                        </table>
-                    }.into_any(),
-                }}
+                                    </thead>
+                                    <tbody>
+                                        {rows
+                                            .into_iter()
+                                            .map(|(benefit, seat)| view! {
+                                                <tr>
+                                                    <td>{text(&benefit, "reference")}</td>
+                                                    <td>{text(&benefit, "observable_outcome")}</td>
+                                                    <td>{seat}</td>
+                                                </tr>
+                                            })
+                                            .collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any(),
+                        }}
+                    </section>
+                })}
+
+                <section>
+                    <div class="panel-head">
+                        <h3>"Tranches"</h3>
+                        {move || ctx.has_action("tranches.create").then(|| {
+                            let programme_id = selected.get();
+                            view! {
+                                <button
+                                    class="btn"
+                                    data-testid="create-tranche"
+                                    on:click=move |_| sheet.set(Some(SheetOpen {
+                                        action: "tranches.create".to_owned(),
+                                        binding: Some(RecordBinding {
+                                            fields: vec![("programme_id".to_owned(), programme_id.clone())],
+                                            version: Signal::derive(|| None::<i64>),
+                                        }),
+                                    }))
+                                >"Create tranche"</button>
+                            }
+                        })}
+                    </div>
+                    {move || if !has_tranches() {
+                        view! {
+                            <p class="muted" role="note">
+                                "tranches.list is not in this role's manifest, so the tranches are unavailable to your role."
+                            </p>
+                        }.into_any()
+                    } else {
+                        match tranches.get() {
+                            None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_tranches/> }.into_any(),
+                            Some(Ok(rows)) if rows.is_empty() => view! {
+                                <Empty message="No tranches on this programme yet.".to_owned()/>
+                            }.into_any(),
+                            Some(Ok(rows)) => view! {
+                                <table class="table" data-testid="programme-tranches">
+                                    <thead>
+                                        <tr>
+                                            <th>"Number"</th><th>"State"</th><th>"Review at"</th>
+                                            <th>"Authorised at"</th><th>"Version"</th><th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {rows.into_iter().map(|row| {
+                                            let record = RecordSel {
+                                                version: version_of(&row).unwrap_or(0),
+                                                title: format!("Tranche {}", int(&row, "number")),
+                                                headline: dash(&row, "state"),
+                                                fields: vec![
+                                                    ("id".to_owned(), dash(&row, "id")),
+                                                    ("tranche_id".to_owned(), dash(&row, "id")),
+                                                ],
+                                                candidates: manifest_actions(&ctx, &[
+                                                    "tranches.update",
+                                                    "tranches.review",
+                                                    "tranches.resume",
+                                                    "tranches.authorise",
+                                                    "tranches.retire",
+                                                    "tranches.delete",
+                                                ]),
+                                            };
+                                            let open = record.clone();
+                                            view! {
+                                                <tr>
+                                                    <td class="mono">{int(&row, "number").to_string()}</td>
+                                                    <td><StatusPill status=dash(&row, "state")/></td>
+                                                    <td>{dash(&row, "review_at")}</td>
+                                                    <td>{dash(&row, "authorised_at")}</td>
+                                                    <td class="num">{version_of(&row).unwrap_or(0).to_string()}</td>
+                                                    <td>
+                                                        <button
+                                                            class="btn small"
+                                                            data-testid="open-tranche"
+                                                            on:click=move |_| tranche_record.set(Some(open.clone()))
+                                                        >"Open"</button>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any(),
+                        }
+                    }}
+                    {move || tranche_record.get().map(|sel| {
+                        let title = sel.title.clone();
+                        let headline = sel.headline.clone();
+                        let version = sel.version;
+                        let binding = RecordBinding {
+                            fields: sel.fields.clone(),
+                            version: Signal::derive(move || Some(version)),
+                        };
+                        view! {
+                            <div class="panel" data-testid="tranche-record">
+                                <div class="panel-head">
+                                    <h4>"Tranche record"</h4>
+                                    <button class="btn small" on:click=move |_| tranche_record.set(None)>
+                                        "Close"
+                                    </button>
+                                </div>
+                                <RecordSheet
+                                    title=Signal::derive(move || title.clone())
+                                    headline=Signal::derive(move || headline.clone())
+                                    version=Signal::derive(move || Some(version))
+                                    record=binding
+                                    actions=sel.candidates.clone()
+                                    on_refresh=refresh_all
+                                />
+                            </div>
+                        }
+                    })}
+                </section>
+
+                <section>
+                    <h3>"Tranche reviews"</h3>
+                    {move || if !has_reviews() {
+                        view! {
+                            <p class="muted" role="note">
+                                "tranches.review_list is not in this role's manifest, so the reviews are unavailable to your role."
+                            </p>
+                        }.into_any()
+                    } else {
+                        match reviews.get() {
+                            None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_reviews/> }.into_any(),
+                            Some(Ok(rows)) if rows.is_empty() => view! {
+                                <Empty message="No tranche review recorded on this programme yet.".to_owned()/>
+                            }.into_any(),
+                            Some(Ok(rows)) => view! {
+                                <table class="table" data-testid="programme-tranche-reviews">
+                                    <thead>
+                                        <tr>
+                                            <th>"Tranche"</th><th>"Decision"</th><th>"Reviewed by"</th>
+                                            <th>"Reviewed at"</th><th>"Document"</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {rows.into_iter().map(|row| view! {
+                                            <tr>
+                                                <td class="mono">{dash(&row, "tranche_id")}</td>
+                                                <td>{dash(&row, "decision")}</td>
+                                                <td class="mono">{dash(&row, "reviewed_by")}</td>
+                                                <td>{dash(&row, "reviewed_at")}</td>
+                                                <td class="mono">{dash(&row, "document_id")}</td>
+                                            </tr>
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any(),
+                        }
+                    }}
+                </section>
+
+                <section>
+                    <div class="panel-head">
+                        <h3>"Benefits map"</h3>
+                        {move || ctx.has_action("benefits.link").then(|| {
+                            let programme_id = selected.get();
+                            view! {
+                                <button
+                                    class="btn"
+                                    data-testid="link-benefit"
+                                    on:click=move |_| sheet.set(Some(SheetOpen {
+                                        action: "benefits.link".to_owned(),
+                                        binding: Some(RecordBinding {
+                                            fields: vec![("programme_id".to_owned(), programme_id.clone())],
+                                            version: Signal::derive(|| None::<i64>),
+                                        }),
+                                    }))
+                                >"Link benefit"</button>
+                            }
+                        })}
+                    </div>
+                    {move || if !has_map() {
+                        view! {
+                            <p class="muted" role="note">
+                                "benefits.link_list is not in this role's manifest, so the map is unavailable to your role."
+                            </p>
+                        }.into_any()
+                    } else {
+                        match links.get() {
+                            None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_links/> }.into_any(),
+                            Some(Ok(rows)) if rows.is_empty() => view! {
+                                <Empty message="No benefit-map edge on this programme yet.".to_owned()/>
+                            }.into_any(),
+                            Some(Ok(rows)) => view! {
+                                <table class="table" data-testid="programme-benefits-map">
+                                    <thead>
+                                        <tr>
+                                            <th>"Benefit"</th><th>"Kind"</th><th>"Output"</th>
+                                            <th>"Capability"</th><th>"Operational outcome"</th>
+                                            <th>"Strategic objective"</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {rows.into_iter().map(|row| view! {
+                                            <tr>
+                                                <td class="mono">{dash(&row, "benefit_id")}</td>
+                                                <td>{dash(&row, "kind")}</td>
+                                                <td>{dash(&row, "output_ref")}</td>
+                                                <td>{dash(&row, "capability_ref")}</td>
+                                                <td>{dash(&row, "operational_outcome")}</td>
+                                                <td>{dash(&row, "strategic_objective")}</td>
+                                            </tr>
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any(),
+                        }
+                    }}
+                </section>
+
+                <section>
+                    <div class="panel-head">
+                        <h3>"Transitions and realisation"</h3>
+                        {move || ctx.has_action("benefits.transition_upsert").then(|| view! {
+                            <button
+                                class="btn"
+                                data-testid="record-transition"
+                                on:click=move |_| sheet.set(Some(SheetOpen {
+                                    action: "benefits.transition_upsert".to_owned(),
+                                    binding: None,
+                                }))
+                            >"Record transition"</button>
+                        })}
+                    </div>
+                    {move || if !has_transitions() {
+                        view! {
+                            <p class="muted" role="note">
+                                "benefits.transition_list is not in this role's manifest, so the transitions are unavailable to your role."
+                            </p>
+                        }.into_any()
+                    } else {
+                        match transitions.get() {
+                            None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_transitions/> }.into_any(),
+                            Some(Ok(rows)) if rows.is_empty() => view! {
+                                <Empty message="No transition recorded on this programme yet.".to_owned()/>
+                            }.into_any(),
+                            Some(Ok(rows)) => view! {
+                                <table class="table" data-testid="programme-transitions">
+                                    <thead>
+                                        <tr>
+                                            <th>"Benefit"</th><th>"Baseline measured"</th><th>"Enacted"</th>
+                                            <th>"Post measured"</th><th>"Retired"</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {rows.into_iter().map(|row| view! {
+                                            <tr>
+                                                <td class="mono">{dash(&row, "benefit_id")}</td>
+                                                <td>{dash(&row, "baseline_measured_at")}</td>
+                                                <td>{dash(&row, "enacted_at")}</td>
+                                                <td>{dash(&row, "post_measured_at")}</td>
+                                                <td>{dash(&row, "retired_at")}</td>
+                                            </tr>
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any(),
+                        }
+                    }}
+                </section>
+
+                <section>
+                    <div class="panel-head">
+                        <h3>"Measurements"</h3>
+                        {move || ctx.has_action("benefits.measure").then(|| view! {
+                            <button
+                                class="btn"
+                                data-testid="record-measurement"
+                                on:click=move |_| sheet.set(Some(SheetOpen {
+                                    action: "benefits.measure".to_owned(),
+                                    binding: None,
+                                }))
+                            >"Record measurement"</button>
+                        })}
+                    </div>
+                    {move || if !has_measurements() {
+                        view! {
+                            <p class="muted" role="note">
+                                "benefits.measurement_list is not in this role's manifest, so the readings are unavailable to your role."
+                            </p>
+                        }.into_any()
+                    } else {
+                        match measurements.get() {
+                            None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_measurements/> }.into_any(),
+                            Some(Ok(rows)) if rows.is_empty() => view! {
+                                <Empty message="No benefit reading on this programme yet.".to_owned()/>
+                            }.into_any(),
+                            Some(Ok(rows)) => view! {
+                                <table class="table" data-testid="programme-measurements">
+                                    <thead>
+                                        <tr>
+                                            <th>"Benefit"</th><th>"Kind"</th><th>"Target"</th>
+                                            <th>"Actual"</th><th>"Unit"</th><th>"Method"</th>
+                                            <th>"Measured"</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {rows.into_iter().map(|row| view! {
+                                            <tr>
+                                                <td class="mono">{dash(&row, "benefit_id")}</td>
+                                                <td>{dash(&row, "kind")}</td>
+                                                <td class="num">{num_dash(&row, "target_value")}</td>
+                                                <td class="num">{num_dash(&row, "actual_value")}</td>
+                                                <td>{dash(&row, "unit")}</td>
+                                                <td>{dash(&row, "method")}</td>
+                                                <td>{dash(&row, "measured_at")}</td>
+                                            </tr>
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any(),
+                        }
+                    }}
+                </section>
+
+                <section>
+                    <div class="panel-head">
+                        <h3>"Stakeholder profiles"</h3>
+                        {move || ctx.has_action("stakeholders.profile_create").then(|| {
+                            let programme_id = selected.get();
+                            view! {
+                                <button
+                                    class="btn"
+                                    data-testid="create-stakeholder"
+                                    on:click=move |_| sheet.set(Some(SheetOpen {
+                                        action: "stakeholders.profile_create".to_owned(),
+                                        binding: Some(RecordBinding {
+                                            fields: vec![("programme_id".to_owned(), programme_id.clone())],
+                                            version: Signal::derive(|| None::<i64>),
+                                        }),
+                                    }))
+                                >"Add stakeholder profile"</button>
+                            }
+                        })}
+                    </div>
+                    {move || if !has_profiles() {
+                        view! {
+                            <p class="muted" role="note">
+                                "stakeholders.profile_list is not in this role's manifest, so the profiles are unavailable to your role."
+                            </p>
+                        }.into_any()
+                    } else {
+                        match profiles.get() {
+                            None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_profiles/> }.into_any(),
+                            Some(Ok(rows)) if rows.is_empty() => view! {
+                                <Empty message="No stakeholder profile on this programme yet.".to_owned()/>
+                            }.into_any(),
+                            Some(Ok(rows)) => view! {
+                                <table class="table" data-testid="programme-stakeholders">
+                                    <thead>
+                                        <tr>
+                                            <th>"Name"</th><th>"Importance"</th><th>"Influence"</th>
+                                            <th>"Interest"</th><th>"Exposure"</th><th>"Support"</th>
+                                            <th>"Engagement target"</th><th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {rows.into_iter().map(|row| {
+                                            let record = RecordSel {
+                                                version: version_of(&row).unwrap_or(0),
+                                                title: dash(&row, "name"),
+                                                headline: dash(&row, "support_level"),
+                                                fields: vec![
+                                                    ("id".to_owned(), dash(&row, "id")),
+                                                    ("stakeholder_id".to_owned(), dash(&row, "id")),
+                                                ],
+                                                candidates: manifest_actions(&ctx, &[
+                                                    "stakeholders.profile_update",
+                                                    "stakeholders.profile_delete",
+                                                ]),
+                                            };
+                                            let open = record.clone();
+                                            view! {
+                                                <tr>
+                                                    <td>{dash(&row, "name")}</td>
+                                                    <td>{dash(&row, "importance")}</td>
+                                                    <td>{dash(&row, "influence")}</td>
+                                                    <td>{dash(&row, "interest")}</td>
+                                                    <td>{dash(&row, "exposure")}</td>
+                                                    <td>{dash(&row, "support_level")}</td>
+                                                    <td>{dash(&row, "engagement_target")}</td>
+                                                    <td>
+                                                        <button
+                                                            class="btn small"
+                                                            data-testid="open-stakeholder"
+                                                            on:click=move |_| profile_record.set(Some(open.clone()))
+                                                        >"Open"</button>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any(),
+                        }
+                    }}
+                    {move || profile_record.get().map(|sel| {
+                        let title = sel.title.clone();
+                        let headline = sel.headline.clone();
+                        let version = sel.version;
+                        let binding = RecordBinding {
+                            fields: sel.fields.clone(),
+                            version: Signal::derive(move || Some(version)),
+                        };
+                        view! {
+                            <div class="panel" data-testid="stakeholder-record">
+                                <div class="panel-head">
+                                    <h4>"Stakeholder record"</h4>
+                                    <button class="btn small" on:click=move |_| profile_record.set(None)>
+                                        "Close"
+                                    </button>
+                                </div>
+                                <RecordSheet
+                                    title=Signal::derive(move || title.clone())
+                                    headline=Signal::derive(move || headline.clone())
+                                    version=Signal::derive(move || Some(version))
+                                    record=binding
+                                    actions=sel.candidates.clone()
+                                    on_refresh=refresh_all
+                                />
+                            </div>
+                        }
+                    })}
+                </section>
             </section>
         })}
-        <NotYetLive
-            slice="T10"
-            detail="The benefits map and the tranche reviews are not rendered here yet"
-        />
+        {move || sheet.get().map(|open| {
+            let action = open.action.clone();
+            let binding = open.binding.clone();
+            view! {
+                <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
+                    <div class="palette sheet-modal" on:click=move |event| event.stop_propagation()>
+                        <ActionSheet
+                            action=action
+                            binding=binding
+                            on_refresh=Some(refresh_all)
+                            on_close=Callback::new(move |_| sheet.set(None))
+                        />
+                    </div>
+                </div>
+            }
+        })}
     }
 }

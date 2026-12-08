@@ -158,23 +158,24 @@ fn the_coach_steps_carry_their_own_sop() {
         ["the_remedy_comes_from_the_class"],
         "the remedy SOP carries only the remedy criterion"
     );
-    let inspection = &remedy_sop.inspection;
-    assert_eq!(
-        inspection["kind"],
-        serde_json::json!("laya"),
-        "{inspection}"
-    );
-    assert_eq!(
-        inspection["threshold"],
-        serde_json::json!(0.7),
-        "{inspection}"
-    );
-    assert_eq!(
-        inspection["max_rejects"],
-        serde_json::json!(2),
-        "{inspection}"
-    );
-
+    // Both coach steps are engine-enforced: `coach.triage` refuses an out-of-set class, an
+    // out-of-range confidence and an empty narrative, and `coach.remedy` computes the class's one
+    // remedy. The SOPs therefore carry a deterministic checker — a laya verdict on a one-shot
+    // step added noise (measured 0.8796 accept / 0.6093 reject on equivalent triages) and its
+    // reject could not rerun the action (coach#1642). The criteria texts stay the contract.
+    for sop in [triage_sop, remedy_sop] {
+        let inspection = &sop.inspection;
+        assert_eq!(
+            inspection["kind"],
+            serde_json::json!("checker"),
+            "{inspection}"
+        );
+        assert_eq!(
+            inspection["rule"],
+            serde_json::json!("non_empty"),
+            "{inspection}"
+        );
+    }
     // The structural criteria are engine tests: no SOP may carry them as judge criteria.
     // `one_interruption_one_card` is bound to
     // crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy
@@ -464,7 +465,7 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
     assert_eq!(agent.1.as_deref(), Some("development_bug_fix"));
     assert_eq!(agent.2, "active");
     assert_eq!(agent.3.as_deref(), Some("agent@1"));
-    assert_eq!(agent.4, "claude-sonnet-5-5");
+    assert_eq!(agent.4, "local-llm");
     assert_eq!(agent.5, 12);
     assert_eq!(agent.6, 300);
     let tools: Vec<String> = sqlx::query_scalar(
@@ -898,7 +899,7 @@ fn a_step_whose_kind_and_fields_disagree_is_refused_at_parse_time() {
     }
 }
 
-/// The generated `manifest.yaml` is the reviewed index of the 280 — and nothing else asserts it.
+/// The generated `manifest.yaml` is the reviewed index of the 284 — and nothing else asserts it.
 /// A hand-added or hand-deleted entry, or a file renamed without regenerating, would leave the
 /// index lying about what the loader will apply.
 #[test]
@@ -916,7 +917,7 @@ fn the_manifest_matches_the_type_files_exactly() {
     }
 
     let raw = include_str!("../../../seed/processes/manifest.yaml");
-    let manifest: Manifest = serde_yaml::from_str(raw).expect("the manifest parses");
+    let manifest: Manifest = serde_saphyr::from_str(raw).expect("the manifest parses");
     assert_eq!(manifest.version, 1);
 
     let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
@@ -935,8 +936,174 @@ fn the_manifest_matches_the_type_files_exactly() {
 
     assert_eq!(
         expected.len(),
-        280,
-        "four processes for each of the 70 types"
+        284,
+        "four processes for each of the 71 types"
     );
     assert_eq!(manifest.processes, expected, "the manifest is stale");
+}
+
+/// @verify=YAMLFIX.2 — the replacement parser reads **every** seed document on disk, not only the
+/// exemplar: each `types/*.yaml`, `named.yaml`, `maps.yaml`, `workflows/*.yaml` and the generated
+/// `manifest.yaml` parses, and the embedded catalogue builds from the same files.
+#[test]
+fn every_seed_yaml_parses_and_the_catalogue_builds() {
+    #[derive(serde::Deserialize)]
+    struct Manifest {
+        version: i32,
+        processes: Vec<ManifestEntry>,
+    }
+    #[derive(serde::Deserialize)]
+    struct ManifestEntry {
+        key: String,
+        file: String,
+        list: String,
+    }
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes")
+        .canonicalize()
+        .expect("seed/processes exists");
+    let files = walk_yaml(&root);
+    let mut manifests = 0usize;
+    for path in &files {
+        let relative = path
+            .strip_prefix(&root)
+            .expect("the walk stays under the seed root")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let yaml = std::fs::read_to_string(path).expect("the seed file is UTF-8");
+        match relative.as_str() {
+            "manifest.yaml" => {
+                let manifest: Manifest =
+                    serde_saphyr::from_str(&yaml).expect("the manifest parses");
+                assert_eq!(manifest.version, 1);
+                assert_eq!(
+                    manifest.processes.len(),
+                    284,
+                    "the reviewed index of the 284"
+                );
+                for process in &manifest.processes {
+                    assert!(!process.key.is_empty(), "a manifest entry has no key");
+                    assert!(!process.file.is_empty(), "a manifest entry has no file");
+                    assert!(!process.list.is_empty(), "a manifest entry has no list");
+                    manifests += 1;
+                }
+            }
+            "named.yaml" => {
+                process_seed::parse_named_file(&relative, &yaml)
+                    .expect("named.yaml parses and validates");
+            }
+            "maps.yaml" => {
+                process_seed::parse_maps_file(&relative, &yaml)
+                    .expect("maps.yaml parses and validates");
+            }
+            _ if relative.starts_with("types/") => {
+                let file = process_seed::parse_type_file(&relative, &yaml)
+                    .expect("a type file parses and validates");
+                assert_eq!(file.processes.len(), 4, "four stages per type: {relative}");
+            }
+            _ if relative.starts_with("workflows/") => {
+                process_seed::parse_workflows_file(&relative, &yaml)
+                    .expect("a workflow file parses and validates");
+            }
+            other => panic!("unexpected YAML under seed/processes: {other}"),
+        }
+    }
+    assert_eq!(
+        files.len(),
+        75,
+        "three top-level, 71 type and one workflow file"
+    );
+    assert_eq!(manifests, 284, "the manifest indexes the 284");
+
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue builds");
+    assert_eq!(catalogue.types.len(), 71, "one file per card type");
+    assert_eq!(
+        catalogue
+            .types
+            .iter()
+            .map(|file| file.processes.len())
+            .sum::<usize>(),
+        284,
+        "four processes for each of the 71 types"
+    );
+}
+
+/// Every `.yaml` file under `dir`, recursively and in a deterministic order.
+fn walk_yaml(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut files = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(current) = stack.pop() {
+        let mut entries: Vec<_> = std::fs::read_dir(&current)
+            .expect("the seed directory is readable")
+            .map(|entry| entry.expect("a readable entry").path())
+            .collect();
+        entries.sort();
+        for path in entries {
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().and_then(|ext| ext.to_str()) == Some("yaml") {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    files
+}
+
+/// @verify=YAMLFIX.2 — a malformed document still fails with the seed `file` and the parse
+/// problem named: `ProcessSeedError::Parse` renders `seed file {file}: {source}`.
+#[test]
+fn a_malformed_document_names_the_file_and_the_parse_problem() {
+    let error =
+        process_seed::parse_type_file("types/broken_type.yaml", "card_type: [unterminated\n")
+            .expect_err("invalid YAML is refused");
+    match &error {
+        ProcessSeedError::Parse { file, source } => {
+            assert_eq!(file, "types/broken_type.yaml");
+            assert!(
+                !source.to_string().is_empty(),
+                "the parser names the problem"
+            );
+        }
+        other => panic!("expected Parse, got {other:?}"),
+    }
+    let rendered = error.to_string();
+    assert!(rendered.contains("seed file"), "{rendered}");
+    assert!(rendered.contains("types/broken_type.yaml"), "{rendered}");
+}
+
+/// @verify=SEEDMODEL.1 — every agent the seed defines names the model the router serves.
+///
+/// conveyor#1704: the router's `claude` provider is disabled, and its registry names `local-llm`
+/// "the model-agnostic name every consumer should use". A seed pinned to `claude-sonnet-5-5` seeded 125
+/// unrunnable agents into a fresh tenant (#1661's drill: the coach run failed `404
+/// (configuration)`), while the live tenant had been hand-edited to `local-llm`. This pins the
+/// alias so the shipped catalogue cannot drift back to a model nothing serves.
+#[test]
+fn every_seeded_agent_names_the_served_model() {
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+
+    let mut agents: Vec<(&str, &str)> = Vec::new();
+    for file in &catalogue.types {
+        for agent in &file.agents {
+            agents.push((agent.key.as_str(), agent.model.as_str()));
+        }
+    }
+    if let Some(named) = &catalogue.named {
+        for agent in &named.agents {
+            agents.push((agent.key.as_str(), agent.model.as_str()));
+        }
+    }
+    assert!(!agents.is_empty(), "the seed defines agents");
+
+    let wrong: Vec<(&str, &str)> = agents
+        .iter()
+        .copied()
+        .filter(|(_, model)| *model != "local-llm")
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "every seeded agent must name the served alias `local-llm`; found: {wrong:?}"
+    );
 }

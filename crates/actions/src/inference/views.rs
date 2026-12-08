@@ -81,6 +81,11 @@ pub struct InferenceCallView {
     pub latency_ms: i32,
     /// `ok | refused | error | timeout`.
     pub outcome: String,
+    /// The refusal's upstream HTTP status; `None` on a successful call.
+    pub status_code: Option<i32>,
+    /// The refusal's cause class (`entitlement | request | configuration | outage`); `None` on a
+    /// successful call.
+    pub cause: Option<String>,
     /// When the call was recorded.
     pub created_at: DateTime<Utc>,
 }

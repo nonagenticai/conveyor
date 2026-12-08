@@ -25,7 +25,7 @@ test("the registry, its schema, the audit trail, the licence and the honest exte
 
   // The registry: actions.list rows, and actions.describe's own schema on click.
   await expect(page.locator("table.table tbody tr").first()).toBeVisible();
-  await page.getByRole("button", { name: "requirements.list" }).click();
+  await page.getByRole("button", { name: "requirements.list", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Input schema" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Output schema" })).toBeVisible();
 

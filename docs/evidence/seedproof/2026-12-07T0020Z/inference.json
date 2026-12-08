@@ -1,0 +1,41 @@
+{
+ "run_id": "01a24da1-a76b-7429-b961-d4cc4382e76e",
+ "calls": [
+  {
+   "id": "01a24da1-d563-7e0b-831e-3fa803dd410e",
+   "outcome": "ok",
+   "status_code": null,
+   "cause": null,
+   "model": "local-llm",
+   "served_model": "local-llm",
+   "run_id": "01a24da1-a76b-7429-b961-d4cc4382e76e"
+  },
+  {
+   "id": "01a24da1-ea50-78b5-9659-6f8647912b5b",
+   "outcome": "ok",
+   "status_code": null,
+   "cause": null,
+   "model": "local-llm",
+   "served_model": "local-llm",
+   "run_id": "01a24da1-a76b-7429-b961-d4cc4382e76e"
+  },
+  {
+   "id": "01a24da2-26f8-7142-b266-5a0cfbbef204",
+   "outcome": "ok",
+   "status_code": null,
+   "cause": null,
+   "model": "local-llm",
+   "served_model": "local-llm",
+   "run_id": "01a24da1-a76b-7429-b961-d4cc4382e76e"
+  },
+  {
+   "id": "01a24da2-4992-746b-b94f-b0dbeaa0f3d2",
+   "outcome": "ok",
+   "status_code": null,
+   "cause": null,
+   "model": "local-llm",
+   "served_model": "local-llm",
+   "run_id": "01a24da1-a76b-7429-b961-d4cc4382e76e"
+  }
+ ]
+}

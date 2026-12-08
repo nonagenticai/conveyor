@@ -1,0 +1,53 @@
+# The standards record has three carriers: the live route's DB `record_snapshot` (canonical),
+# the `record-live` export and the design pack. This check fails when the route serves a fallback
+# instead of the snapshot, the copies disagree on schema or summary total, or an export leads the
+# canonical record. A canonical lead is legitimate (#1776 P2).
+name: record-agreement
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  # A publish is event-driven; the next hourly run measures it. `workflow_run` would fire sooner
+  # but zizmor refuses it as a dangerous trigger, and the check is read-only: one hour of lag is
+  # the correct trade for not adding a security exception to the lint gate.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  agreement:
+    # The live route and the public refs are a public-repository surface (#922).
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # The freshness check's git_sha ancestry rule needs the record's commit in history.
+          fetch-depth: 0
+      - name: the check's own fixtures (temp files, no network)
+        run: bash scripts/ci/check-record-agreement.sh --self-test
+      - name: the served record is fresh and its stamp is on main
+        run: |
+          # The record is event-driven, so a quiet hour is normal; the lag/agreement check below is the real signal.
+          bash scripts/ci/check-record-freshness.sh \
+            --url https://conveyor.nonagentic.ai/design/data/standards.json \
+            --base origin/main --max-age-minutes 1440
+      - name: the canonical route agrees with the record-live export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fallback="$(mktemp)"
+          # Read the export through the API, never the raw CDN. It is ~11.4 MiB, above the
+          # contents API's 1 MiB base64 ceiling (above it the response is `encoding: none` with
+          # empty content), so the raw media type is the API form that carries the whole file.
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/${GITHUB_REPOSITORY}/contents/docs/design/data/standards.json?ref=record-live" \
+            > "$fallback"
+          bash scripts/ci/check-record-agreement.sh \
+            --live-url https://conveyor.nonagentic.ai/design/data/standards.json \
+            --fallback-file "$fallback"

@@ -17,11 +17,49 @@
 //! a log that claims every test passed against the command that actually ran
 //! (`swebench/harness/grading.py:162-176`).
 
+/// The start-of-test-output marker emitted by every eval script.
+pub const START_TEST_OUTPUT: &str = ">>>>> Start Test Output";
+
 /// The end-of-test-output marker emitted by every eval script.
 pub const END_TEST_OUTPUT: &str = ">>>>> End Test Output";
 
 /// The shell variable the eval script stashes the test command's `$?` in.
 pub const TEST_EXIT_CODE_VAR: &str = "SWEBENCH_TEST_EXIT_CODE";
+
+/// The test command an eval script runs, extracted from between its output markers.
+///
+/// Every eval script carries the command between `: '>>>>> Start Test Output'` and
+/// `: '>>>>> End Test Output'` — one line or more; verified against all 50 golden scripts in
+/// `tests/fixtures/benchmark/golden-eval-scripts.json`. The generated form ([`eval_script`]) also
+/// carries the recorder line `SWEBENCH_TEST_EXIT_CODE=$?` immediately before the end marker; that
+/// line is bookkeeping, not part of the command, so it is dropped.
+///
+/// Returns the trimmed command, or `None` when either marker is missing or the body is empty.
+/// Side-effect free.
+pub fn test_command(eval_script: &str) -> Option<String> {
+    let recorder = format!("{TEST_EXIT_CODE_VAR}=$?");
+    let mut lines = eval_script.lines();
+    lines.find(|line| line.contains(START_TEST_OUTPUT))?;
+
+    let mut body: Vec<&str> = Vec::new();
+    let mut closed = false;
+    for line in lines {
+        if line.contains(END_TEST_OUTPUT) {
+            closed = true;
+            break;
+        }
+        if line.trim() != recorder.as_str() {
+            body.push(line);
+        }
+    }
+    if !closed {
+        return None;
+    }
+
+    let command = body.join("\n");
+    let command = command.trim();
+    (!command.is_empty()).then(|| command.to_owned())
+}
 
 /// Build the eval script exactly as `make_test_spec(instance).eval_script` does.
 ///
@@ -128,5 +166,48 @@ mod tests {
     #[test]
     fn an_empty_patch_has_no_oracle_files() {
         assert!(oracle_files("").is_empty());
+    }
+
+    #[test]
+    fn the_test_command_is_the_body_between_the_markers() {
+        assert_eq!(
+            test_command(RAW).as_deref(),
+            Some("pytest -rA tests/test_x.py")
+        );
+    }
+
+    #[test]
+    fn the_generated_recorder_line_is_not_part_of_the_command() {
+        assert_eq!(
+            test_command(&eval_script(RAW)).as_deref(),
+            Some("pytest -rA tests/test_x.py")
+        );
+    }
+
+    #[test]
+    fn a_script_without_both_markers_has_no_test_command() {
+        assert_eq!(test_command("pytest -rA tests/test_x.py\n"), None);
+        assert_eq!(
+            test_command(": '>>>>> Start Test Output'\npytest -rA tests/test_x.py\n"),
+            None
+        );
+        assert_eq!(
+            test_command("pytest -rA tests/test_x.py\n: '>>>>> End Test Output'\n"),
+            None
+        );
+    }
+
+    #[test]
+    fn an_empty_body_has_no_test_command() {
+        assert_eq!(
+            test_command(": '>>>>> Start Test Output'\n: '>>>>> End Test Output'\n"),
+            None
+        );
+    }
+
+    #[test]
+    fn a_multi_line_command_is_kept_whole() {
+        let script = ": '>>>>> Start Test Output'\nline one\nline two\n: '>>>>> End Test Output'\n";
+        assert_eq!(test_command(script).as_deref(), Some("line one\nline two"));
     }
 }

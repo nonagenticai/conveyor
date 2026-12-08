@@ -1,0 +1,3 @@
+# application_communication -derivation-> business_capability_map
+
+Action `architecture.artifacts_link`.

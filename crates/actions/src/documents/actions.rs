@@ -1372,7 +1372,14 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         "application/json" => {
             std::str::from_utf8(bytes).is_ok() && serde_json::from_slice::<Value>(bytes).is_ok()
         }
-        "text/csv" | "text/markdown" | "text/plain" => std::str::from_utf8(bytes).is_ok(),
+        "text/csv" | "text/markdown" | "text/plain" | "text/vtt" | "application/x-subrip" => {
+            std::str::from_utf8(bytes).is_ok()
+        }
+        // `text/html` is a text type with no signature, so the check is the binary tell: valid
+        // UTF-8 *and* no NUL. UTF-8 alone would admit a binary body that merely decodes — and a
+        // NUL is what every non-text container has in its first block. This is a content check,
+        // not an XSS policy: nothing in B08 serves this type inline (B09 owns that boundary).
+        "text/html" => std::str::from_utf8(bytes).is_ok() && !bytes.contains(&0),
         // ISO-BMFF: bytes 4..8 are the `ftyp` box type. `video/mp4`, `audio/mp4` and `audio/m4b`
         // all share it, so the declared type is the caller's claim and the container is the proof.
         "video/mp4" => bytes.len() >= 12 && &bytes[4..8] == b"ftyp",

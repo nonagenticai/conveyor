@@ -161,3 +161,71 @@ test("a self-approval is refused", async ({ page, request }) => {
   const body = await refusal.text();
   expect(body).toMatch(/self|approv/i);
 });
+
+// conveyor#1702 D4 — a structured request between two seats is created through the typed
+// sheet and answered with the server's verdict rendered on the row.
+test("@verify=D4.2 a structured request renders and its answer is recorded", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const people = await invoke<{ items: { user_id: string }[] }>(request, "members.list", {
+    limit: 50,
+  });
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Request programme ${tag}`,
+  });
+  const from = await invoke<{ id: string }>(request, "positions.create", {
+    chain: "change",
+    scope_kind: "programme",
+    scope_id: programme.id,
+    holder_user_id: people.items[0].user_id,
+    title: `Requester ${tag}`,
+  });
+  const to = await invoke<{ id: string }>(request, "positions.create", {
+    chain: "change",
+    scope_kind: "programme",
+    scope_id: programme.id,
+    holder_user_id: people.items[0].user_id,
+    parent_position_id: from.id,
+    title: `Addressee ${tag}`,
+  });
+
+  await page.goto("/organisation");
+  await page.getByTestId("request-collaboration").click();
+  const sheet = page.getByTestId("action-sheet");
+  await expect(sheet).toBeVisible();
+  await sheet.locator("label.form-row").filter({ hasText: /^kind\b/ }).locator("input").fill("review");
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^from_position_id\b/ })
+    .locator("input")
+    .fill(from.id);
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^to_position_id\b/ })
+    .locator("input")
+    .fill(to.id);
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^subject_kind\b/ })
+    .locator("input")
+    .fill("programme");
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^subject_id\b/ })
+    .locator("input")
+    .fill(programme.id);
+  await sheet.getByRole("button", { name: "Invoke" }).click();
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  const table = page.getByTestId("organisation-requests");
+  const row = table.locator("tr", { hasText: programme.id });
+  await expect(row).toContainText("review");
+  await row.getByTestId("answer-request").click();
+  const answer = page.getByTestId("action-sheet");
+  await answer.locator("label.form-row").filter({ hasText: /^verdict\b/ }).locator("input").fill("accepted");
+  await answer.getByRole("button", { name: "Invoke" }).click();
+  await answer.getByRole("button", { name: "Close" }).click();
+  await expect(table.locator("tr", { hasText: programme.id })).toContainText("accepted");
+});

@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Solution concept — the render
+
+Action `documents.create` (image/svg+xml, 5486 bytes) of the published graph e511d0c7f4e6.

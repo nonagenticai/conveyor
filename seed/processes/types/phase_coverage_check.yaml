@@ -5,7 +5,7 @@
 # `inspect.criteria` to take. It is authored here because the four process keys are NOT optional:
 # `parity/flow-dispositions.tsv` carries four live flows targeting `phase_coverage_check.READY/.DOING/
 # .QA/.DONE`, and the catalogue test requires every disposition target to resolve to a seeded key
-# (seed/processes/README.md §`manifest.yaml`, S13 §5.9). It is also one of the 70 types the type × list
+# (seed/processes/README.md §`manifest.yaml`, S13 §5.9). It is also one of the 71 types the type × list
 # matrix names, while the five `wf_*` catalogue types are not.
 #
 # Content sources, therefore, are the three rulings that define the card rather than a catalogue row:
@@ -28,7 +28,7 @@ agent:
   key: phase_coverage_check
   role: process_agent
   prompt: agent
-  model: claude-sonnet-5-5
+  model: local-llm
   max_iterations: 12
   timeout_secs: 300
   allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]

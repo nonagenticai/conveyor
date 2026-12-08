@@ -203,6 +203,8 @@ async fn adoption_gate(h: &Harness, requester: &str, decider: &str, kata_id: Uui
 struct Harness {
     pg: support::Pg,
     running: support::Running,
+    /// The GitHub stub the close path resolves its run and merge against (#1480).
+    github: support::GitHubStub,
     /// The kata anchor's seeded tenant and its active internal-agent binding.
     anchor: support::kata::Anchor,
     pm_binding: Uuid,
@@ -230,10 +232,13 @@ async fn harness() -> Harness {
     let delegate_id = seed_delegate(&pg, seeded.tenant_id).await;
     let (pm_binding, delivery_binding, delivery_job) =
         seed_bindings(&pg, seeded.tenant, &anchor).await;
-    let running = support::Running::start(&pg).await;
+    let github = support::GitHubStub::start("ahead").await;
+    let running =
+        support::Running::start_with_config(support::config_with_github(&pg, &github.base)).await;
     let h = Harness {
         pg,
         running,
+        github,
         anchor,
         pm_binding,
         delivery_binding,
@@ -1561,6 +1566,15 @@ async fn complete_development(h: &Harness, d: &Development) -> Value {
         }),
     )
     .await;
+    if let Some((run_id, head_sha)) =
+        support::ci_evidence(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await
+    {
+        h.github.add_run(&run_id, "success", &head_sha);
+    }
+    // #1764: the close resolves the deploy digest against the registry and re-observes the live
+    // check; the fixture's sources serve the recorded digest.
+    let _receipt =
+        support::seed_receipt_sources(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
     created(
         h,
         ALICE,
@@ -1662,6 +1676,15 @@ async fn development_project_deploy_and_live_verify() {
     .await;
     assert_eq!(exercised["step"], "rollback_exercise", "{exercised}");
 
+    if let Some((run_id, head_sha)) =
+        support::ci_evidence(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await
+    {
+        h.github.add_run(&run_id, "success", &head_sha);
+    }
+    // #1764: the close resolves the deploy digest against the registry and re-observes the live
+    // check; the fixture's sources serve the recorded digest.
+    let _receipt =
+        support::seed_receipt_sources(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
     let closure = created(
         &h,
         ALICE,

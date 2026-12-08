@@ -13,15 +13,15 @@ fn default_timeout() -> f64 {
     30.0
 }
 
-fn default_viewport_width() -> u32 {
+pub(crate) fn default_viewport_width() -> u32 {
     1920
 }
 
-fn default_viewport_height() -> u32 {
+pub(crate) fn default_viewport_height() -> u32 {
     1080
 }
 
-fn default_max_depth() -> u32 {
+pub(crate) fn default_max_depth() -> u32 {
     1
 }
 

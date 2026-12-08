@@ -70,6 +70,49 @@ pub struct NewInferenceCall<'a> {
     pub outcome: &'a str,
 }
 
+/// One REFUSED call to insert: the refusal arm's row.
+///
+/// A refusal consumed no tokens, so this struct carries no usage and no served model — the
+/// writer stores zero usage, the `unknown` cache class and a NULL unit. What it adds over
+/// [`NewInferenceCall`] is the classification: the upstream provider's `status_code` and the
+/// `cause` the domain's `classify_upstream_status` derives from it. `cause` is required — a
+/// refusal that cannot say why is not a classification.
+#[derive(Clone, Debug)]
+pub struct NewRefusalCall<'a> {
+    /// The `action_invocation` this call was made inside.
+    pub action_invocation_id: Option<Uuid>,
+    /// The request's trace id.
+    pub trace_id: Option<&'a str>,
+    /// The router's `X-Correlation-Id`, echoed by the provider.
+    pub correlation_id: Option<&'a str>,
+    /// `copilot | process_step | workflow_step | agent_run | eval | other`.
+    pub caller_kind: &'a str,
+    /// The run this call executed inside, when any.
+    pub run_id: Option<Uuid>,
+    /// The `run_step` this call executed for, when any.
+    pub run_step_id: Option<Uuid>,
+    /// The copilot turn, when any.
+    pub conversation_turn_id: Option<Uuid>,
+    /// The eval run, when the caller is an eval (`caller_kind = 'eval'`).
+    pub eval_run_id: Option<Uuid>,
+    /// The prompt family (`prompt_audit@1`, a process step's reference, `copilot`).
+    pub prompt_ref: Option<&'a str>,
+    /// The prompt's version within its family.
+    pub prompt_version: Option<&'a str>,
+    /// SHA-256 of the rendered prompt; never the body.
+    pub prompt_sha256: Option<&'a str>,
+    /// The requested model alias.
+    pub model: &'a str,
+    /// The call's wall time.
+    pub latency_ms: i32,
+    /// `refused | error | timeout` — never `ok`; a cause and `ok` cannot coexist.
+    pub outcome: &'a str,
+    /// The upstream provider's HTTP status; `None` when no status was seen.
+    pub status_code: Option<i32>,
+    /// `entitlement | request | configuration | outage` (the domain's classification).
+    pub cause: &'a str,
+}
+
 /// One ledger row as the read actions return it.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct InferenceCallRow {
@@ -117,6 +160,11 @@ pub struct InferenceCallRow {
     pub latency_ms: i32,
     /// The outcome.
     pub outcome: String,
+    /// The upstream provider's HTTP status; `None` when no status was recorded.
+    pub status_code: Option<i32>,
+    /// The refusal's cause class (`entitlement | request | configuration | outage`); `None` on a
+    /// successful call.
+    pub cause: Option<String>,
     /// The commercial unit for a non-token surface (`image | character | second`); `None` for a
     /// token call.
     pub usage_unit: Option<String>,
@@ -130,8 +178,8 @@ const CALL_COLUMNS: &str =
     "id, action_invocation_id, trace_id, correlation_id, caller_kind, run_id,
     run_step_id, conversation_turn_id, eval_run_id, prompt_ref, prompt_version, prompt_sha256,
     model, served_model, prompt_tokens, completion_tokens, total_tokens, cache_creation_input_tokens,
-    cache_read_input_tokens, cache_status, latency_ms, outcome, usage_unit, usage_units,
-    created_at";
+    cache_read_input_tokens, cache_status, latency_ms, outcome, status_code, cause, usage_unit,
+    usage_units, created_at";
 
 /// Insert one call in the caller's scoped transaction.
 pub async fn insert_call_tx(
@@ -181,6 +229,56 @@ pub async fn insert_call_tx(
     .bind(call.outcome)
     .bind(call.usage_unit)
     .bind(call.usage_units)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(id)
+}
+
+/// Insert one REFUSED call in the caller's scoped transaction.
+///
+/// The refusal arm's row. A refused call consumed no tokens, so every usage column is zero,
+/// `cache_status` is `unknown`, the commercial unit columns are NULL and `served_model` is NULL —
+/// no model served the request. The column set matches [`insert_call_tx`] plus the two
+/// classification columns (`status_code`, `cause`), which stay in sync with `CALL_COLUMNS`.
+pub async fn insert_refusal_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    call: &NewRefusalCall<'_>,
+) -> Result<Uuid, InferenceStoreError> {
+    let (id,): (Uuid,) = sqlx::query_as(
+        "INSERT INTO inference_call (
+             tenant_id, action_invocation_id, trace_id, correlation_id, caller_kind,
+             run_id, run_step_id, conversation_turn_id, eval_run_id,
+             prompt_ref, prompt_version, prompt_sha256,
+             model, served_model, prompt_tokens, completion_tokens, total_tokens,
+             cache_creation_input_tokens, cache_read_input_tokens, cache_status,
+             latency_ms, outcome, usage_unit, usage_units, status_code, cause
+         ) VALUES (
+             $1, $2, $3, $4, $5,
+             $6, $7, $8, $9,
+             $10, $11, $12,
+             $13, NULL, 0, 0, 0,
+             0, 0, 'unknown',
+             $14, $15, NULL, NULL, $16, $17
+         ) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(call.action_invocation_id)
+    .bind(call.trace_id)
+    .bind(call.correlation_id)
+    .bind(call.caller_kind)
+    .bind(call.run_id)
+    .bind(call.run_step_id)
+    .bind(call.conversation_turn_id)
+    .bind(call.eval_run_id)
+    .bind(call.prompt_ref)
+    .bind(call.prompt_version)
+    .bind(call.prompt_sha256)
+    .bind(call.model)
+    .bind(call.latency_ms)
+    .bind(call.outcome)
+    .bind(call.status_code)
+    .bind(call.cause)
     .fetch_one(&mut *conn)
     .await?;
     Ok(id)

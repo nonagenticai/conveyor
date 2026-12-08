@@ -177,6 +177,7 @@ pub async fn run(
         prompt_version: Some(instruction.version.clone()),
         prompt_sha256: Some(instruction.sha256.clone()),
         correlation_id: Some(format!("prompt_audit:{audit_id}")),
+        benchmark_case_id: None,
     });
     let request = InvokeRequest {
         credential_alias: None,

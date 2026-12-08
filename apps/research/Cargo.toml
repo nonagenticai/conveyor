@@ -19,10 +19,17 @@ path = "src/main.rs"
 name = "conveyor-research-media"
 path = "src/media/main.rs"
 
+[[bin]]
+name = "conveyor-research-discovery"
+path = "src/discovery/main.rs"
+
 [dependencies]
 axum = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true }
+encoding_rs = "0.8"
+futures-util = { workspace = true }
+quick-xml = { workspace = true }
 regex = { workspace = true }
 reqwest = { workspace = true }
 scraper = "0.29"

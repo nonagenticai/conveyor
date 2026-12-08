@@ -102,7 +102,10 @@ pub(crate) fn field_kind(prop: &Value) -> FieldKind {
         Some("string") if prop.get("format").and_then(Value::as_str) == Some("date-time") => {
             FieldKind::Date
         }
-        _ => FieldKind::Text,
+        Some(_) => FieldKind::Text,
+        // A free-form `Value` property carries no `type`; the JSON control is the only honest
+        // one, and the typed form then sends a parsed value rather than a string.
+        None => FieldKind::Json,
     }
 }
 

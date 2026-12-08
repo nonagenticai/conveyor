@@ -1,0 +1,17 @@
+{
+ "id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+ "closure": "# Closure \u2014 S05 (re-closure, 2026-12-07)\n\nS05 re-closes on the merged closure review `docs/evidence/standards-authoring/closure-review/S05.md`, merged by PR #1782 (merge commit af1468728b65b4f2cb915b8b1ef349dc0d6e1db9, CI run 47806612094 on head f17a4d2). The project was reopened after the record-only closure cycle so that the closure gate cites the merged review and its run as typed evidence.\n\nDecision (from the merged review): Close the S05 rework project. The delivered aggregate meets the functional gates, the architecture contracts and the Phase-G review are live, and the rework register is zero. The load-gate receipt is recorded as an open item for the release acceptance, not as a failure of the closure.\n\nThe delivered aggregate, contracts and Phase-G review are unchanged and live; the rework register carries no open package for S05 (0 measured 2026-12-07).",
+ "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+ "evidence": [
+  {
+   "id": "01a23fc1-81ed-7209-b807-bc6abbd006c8",
+   "kind": "document",
+   "title": "S05 \u2014 Closure review (2026-12-04)"
+  },
+  {
+   "id": "01a223e8-99e6-7865-bb53-d76573b3dc95",
+   "kind": "baseline",
+   "title": "S05 scope baseline"
+  }
+ ]
+}
