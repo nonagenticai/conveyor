@@ -4,7 +4,8 @@
 //! `contract/video_compiler_service/openapi.lock.json`, with its `Shot` objects carrying every
 //! field the capture pins. This port implements the **assembly** path the goldens and the job
 //! contract name — each shot's source, in-point and duration, the master cadence, and the concat
-//! into one encoded file — and refuses every other render branch **by name** with a stable
+//! into one encoded file, the optional request-level music bed and the caption overlay track —
+//! and refuses every other render branch **by name** with a stable
 //! [`CapabilityError::refused`] code. A caller that sets grading, caption burn-in, an ambient bed,
 //! cursor/focus tracks, narration, callouts, overlays, transitions, split screen or per-shot audio
 //! is told which capability is missing; nothing is accepted and silently ignored.
@@ -44,6 +45,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+use super::music;
 use crate::common::{CapabilityError, Config, process};
 
 /// The kind slug this module implements.
@@ -72,6 +74,9 @@ pub mod code {
     pub const FIT_SCROLL: &str = "fit_scroll_not_supported";
     pub const RETIME_MOTION: &str = "retime_motion_not_supported";
     pub const RETIME_BUDGET: &str = "retime_budget_not_supported";
+    /// The captured `music` measurement knobs (`music_offset_lu`, `duck_open_lu_below_vo`) need a
+    /// measured narration level; this unit mixes with the absolute knobs only.
+    pub const MUSIC_MEASUREMENT: &str = "music_measurement_not_supported";
 }
 
 /// The render canvas when the caller does not name one. The captured `CompileRequest` does not
@@ -122,25 +127,8 @@ pub async fn compile(params: &Value, config: &Config) -> Result<Value, Capabilit
         CapabilityError::Failed(format!("cannot write the concat list {list:?}: {error}"))
     })?;
 
-    let output = config.out_dir.join(&plan.name);
     let subtitles = caption_srt(&plan.shots, &plan.captions);
-
-    // A captionless request keeps the single concat step writing the requested file with the
-    // same argument list it has always used. With cues, the concat writes an intermediate film
-    // and one more mux adds the soft subtitle track; the picture stays a stream copy.
-    let film = if subtitles.is_empty() {
-        output.clone()
-    } else {
-        config.work_dir.join("compile-film.mp4")
-    };
-    let finished = process::run("ffmpeg", &concat_args(&list, &film)).await?;
-    if !finished.ok() {
-        return Err(CapabilityError::Failed(format!(
-            "ffmpeg could not join the shots: {}",
-            finished.tail()
-        )));
-    }
-
+    let passes = assemble_passes(&plan, config, &subtitles);
     if !subtitles.is_empty() {
         let captions_file = config.work_dir.join("compile-captions.srt");
         std::fs::write(&captions_file, &subtitles).map_err(|error| {
@@ -148,16 +136,19 @@ pub async fn compile(params: &Value, config: &Config) -> Result<Value, Capabilit
                 "cannot write the caption track {captions_file:?}: {error}"
             ))
         })?;
-        let finished =
-            process::run("ffmpeg", &caption_mux_args(&film, &captions_file, &output)).await?;
+    }
+    for pass in passes {
+        let finished = process::run("ffmpeg", &pass.args).await?;
         if !finished.ok() {
             return Err(CapabilityError::Failed(format!(
-                "ffmpeg could not mux the captions: {}",
+                "ffmpeg could not {}: {}",
+                pass.what,
                 finished.tail()
             )));
         }
     }
 
+    let output = config.out_dir.join(&plan.name);
     let bytes = std::fs::read(&output).map_err(|error| {
         CapabilityError::Failed(format!(
             "ffmpeg reported success but wrote no video at {output:?}: {error}"
@@ -175,6 +166,75 @@ pub async fn compile(params: &Value, config: &Config) -> Result<Value, Capabilit
     ))
 }
 
+/// One ffmpeg invocation after the per-shot encodes. `what` completes "ffmpeg could not …", so a
+/// failure names the step rather than only echoing stderr.
+struct Pass {
+    what: &'static str,
+    args: Vec<String>,
+}
+
+/// The passes after the shot encodes, in order: the concat join, the music bed mix when a bed is
+/// present, and the caption mux when cues exist. Decided in one place so the executor and its
+/// regression test cannot disagree about what a request runs.
+///
+/// A request with neither cues nor a bed keeps the single concat step writing the requested file
+/// with the argument list it has always used; either feature needs an intermediate film because
+/// a second pass reads it.
+fn assemble_passes(plan: &Plan, config: &Config, subtitles: &str) -> Vec<Pass> {
+    let output = config.out_dir.join(&plan.name);
+    let film = if subtitles.is_empty() && plan.music.is_none() {
+        output.clone()
+    } else {
+        config.work_dir.join("compile-film.mp4")
+    };
+    let list = config.work_dir.join("compile-concat.txt");
+    let mut passes = vec![Pass {
+        what: "join the shots",
+        args: concat_args(&list, &film),
+    }];
+    let mut assembled = film;
+    if let Some(bed) = &plan.music {
+        // The bed spans the whole film: size it by the encoded durations, not the declared
+        // seconds, so a retimed shot cannot leave the bed short or long.
+        let duration: f64 = plan.shots.iter().map(|shot| shot.duration).sum();
+        let mixed = if subtitles.is_empty() {
+            output.clone()
+        } else {
+            config.work_dir.join("compile-music.mp4")
+        };
+        passes.push(Pass {
+            what: "mix the music bed",
+            args: music::mix_args(&assembled, bed, &bed.path, duration, &mixed),
+        });
+        assembled = mixed;
+    }
+    if !subtitles.is_empty() {
+        let captions_file = config.work_dir.join("compile-captions.srt");
+        passes.push(Pass {
+            what: "mux the captions",
+            args: caption_mux_args(&assembled, &captions_file, &output),
+        });
+    }
+    passes
+}
+
+/// The exact post-concat ffmpeg passes [`compile`] will run for `params`, and whether a music bed
+/// was parsed. Test-only: it exists so a request-level no-op (`music: null` or `music: {}`) can
+/// be proven to leave the executor's pipeline unchanged without running ffmpeg.
+#[cfg(test)]
+pub(crate) fn plan_fingerprint(
+    params: &Value,
+    config: &Config,
+) -> Result<(bool, Vec<Vec<String>>), CapabilityError> {
+    let plan = Plan::parse(params, &config.work_dir)?;
+    let subtitles = caption_srt(&plan.shots, &plan.captions);
+    let passes = assemble_passes(&plan, config, &subtitles);
+    Ok((
+        plan.music.is_some(),
+        passes.into_iter().map(|pass| pass.args).collect(),
+    ))
+}
+
 /// One parsed `CompileRequest`, reduced to what this port honours.
 struct Plan {
     width: u32,
@@ -185,6 +245,8 @@ struct Plan {
     shots: Vec<Shot>,
     /// The parsed `captions` entries; empty when the request carries none.
     captions: Vec<ShotCaptions>,
+    /// The parsed request-level music bed; absent when the request carries none.
+    music: Option<music::MusicBed>,
 }
 
 /// One shot, with the window it reads from its source and the duration it contributes.
@@ -254,11 +316,17 @@ impl Plan {
         // Refuse every captured top-level branch this port does not implement, by name, before
         // reading anything this port does implement. `None`-equivalent values are accepted: the
         // reference itself treats null / an empty list / an all-default empty object as a no-op.
+        let mut music: Option<music::MusicBed> = None;
         for (key, value) in map {
             match key.as_str() {
                 "shots" | "cadence" | "emit_shot_timeline" | "name" | "width" | "height" => {}
                 "ambient" => no_op_or_refuse(value, code::AMBIENT_BED, "ambient", is_empty_list)?,
-                "music" => no_op_or_refuse(value, code::AMBIENT_BED, "music", is_empty_object)?,
+                // A bed is parsed and resolved here; `null` and `{}` are the reference's no-ops.
+                "music" => {
+                    if !value.is_null() && !is_empty_object(value) {
+                        music = Some(music::MusicBed::parse(value, work_dir)?);
+                    }
+                }
                 // The captured default `overlay` render is implemented: the entries are parsed
                 // and validated against the shots below. `burned_in` and karaoke are still
                 // refused by name in their own arms.
@@ -395,6 +463,7 @@ impl Plan {
             name: output_name(map)?,
             shots,
             captions,
+            music,
         })
     }
 }
@@ -1358,6 +1427,7 @@ mod tests {
                 target_fps: None,
             }],
             captions: Vec::new(),
+            music: None,
         };
         let result = result_document(&plan, 4321, "abc");
 
@@ -1812,7 +1882,7 @@ mod tests {
     refused_by_name!(
         ambient_bed_is_refused_by_name,
         code::AMBIENT_BED,
-        json!({"shots": [{"id": "s1", "seconds": 1.0}], "music": {"input": "bed.mp3"}})
+        json!({"shots": [{"id": "s1", "seconds": 1.0}], "ambient": [{"input": "bed.mp3"}]})
     );
     refused_by_name!(
         cursor_track_is_refused_by_name,

@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-08",
-    "git_sha": "e8d85cb30671fb129ca90dfb51381e5f2c0ce24a",
+    "git_sha": "cb940bc373f5c26aee707f3d0040ef31f3470e52",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 65,
-    "actions": 791,
-    "attrs": 749,
+    "actions": 794,
+    "attrs": 752,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "7ebe70950675e267e4244036d8a73f84b2bbbd17611d882f14461296f8c8704b",
-    "actions_sha256": "e0fe6a4271ee3996098bcf6b917b6cd7eeb7f2ba08dea1a868996c368369bb04",
-    "actions_json_sha256": "9e0602b51c0fc2cc3291a5a5f907c3cdf385ed710354e432da40863ec46de318",
+    "actions_sha256": "a317ecb1f41239f7de17b0bc1dc3bafb5ca45d18c0fee460b151b6c47fd599d6",
+    "actions_json_sha256": "3e75ba88885b0a9fa094356ba31c828ba1726e35ba7da779eb998c1a250e95bb",
     "scope_map_entries": 80
   },
   "routes": [
@@ -7397,6 +7397,51 @@
       "timeout_ms": 30000,
       "scopes": [
         "model:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.attach",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.register",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"

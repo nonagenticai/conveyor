@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "07f94dbf44806980e03d3ec5010e234d39157c89da77e49891d01f4e88a117ca",
+    "GET /api/actions": "9e9a6bf5f502d5511614936be90be05b06cf519bd0cd7adcbd4f984aa8a68d90",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -400,7 +400,7 @@
     "POST /api/actions/media.analyze_video/invocations": "6d1cfedf59b5673983258f29245c15ee1162edb4e0cb0166e103b1bf86e29181",
     "POST /api/actions/media.capabilities/invocations": "7c6ce2afb2353fe47bbe93aaf7e692a333782cf0b1f7d955b89170ce47761be0",
     "POST /api/actions/media.captions/invocations": "3d4fa84fece9b7d49bae18944ce5bd494910c6c673b762b5e0bb09836549855d",
-    "POST /api/actions/media.compile_video/invocations": "f5b042ef615a5f6073755ee7e09c9b67c4456478ccd48f6c200da883d5a01a17",
+    "POST /api/actions/media.compile_video/invocations": "53cb4ce04dc9b84e357ec6f123adcbe8d7412f5dcb5f5d98770e1f67783a11bc",
     "POST /api/actions/media.concat_audio/invocations": "f22d5f1d027a61061d0a585d2bf40173b111e4b341937d76e19f63d8437234b9",
     "POST /api/actions/media.generate_image/invocations": "e0b2ac02af1e4265fef28143627bd37f0628413b8fb7743921f9b7660ea985a1",
     "POST /api/actions/media.generate_svg/invocations": "24697a190df498b803018b79f66cde139d1185cd9b9dce39a3abe2d32b8d856e",
@@ -481,6 +481,9 @@
     "POST /api/actions/models.traceability/invocations": "f530d9687fb8710497968d8b867cd3b7ce0a6555b54e81bfc8c7b19c816a88b7",
     "POST /api/actions/models.update/invocations": "b3ee515a6be65d90ecdc434860f83f9ea9ea974dbc3a1fb2a7efe77006bb6c20",
     "POST /api/actions/models.validate/invocations": "8552ecc7d881369f216c0747a1e3faafdc40b770408cd7751184290f751f30e1",
+    "POST /api/actions/music.attach/invocations": "9b98d8084ea55e6e4c2d556be466ef052b44af603aad1a7393214e6b19b57ed1",
+    "POST /api/actions/music.list/invocations": "210dec3d229f8877c1180db4ad78e77e35e03c5c8db6ed862281016e9b74a155",
+    "POST /api/actions/music.register/invocations": "38c6bbda08007346c4c98f21f2b335e07cf1540b1ed3c884a29cc34abdefdcf4",
     "POST /api/actions/nonfunctional_requirements.create/invocations": "3511eecc0ad4464d13066654cadb283080ec86871cffcb5054194c7811914cbe",
     "POST /api/actions/nonfunctional_requirements.get/invocations": "806e754b5cab85174503a0e0b843e2c02bfe7392eb7913173bbb45d107d8a926",
     "POST /api/actions/nonfunctional_requirements.list/invocations": "1bc0cff6ae10829bf3cd2cfdeacbaa6ba6b5014babaa663ccc295701604a6a2f",

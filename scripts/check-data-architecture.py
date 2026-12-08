@@ -91,6 +91,9 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # The storyboard board, its scenes/panels and voice-over lines are authored content, the
     # same bounded context the document family belongs to (conveyor#1804).
     (r"^storyboard", "knowledge"),
+    # The tenant's attested music library and the run's attached bed are authored content too:
+    # a track is a stored audio document plus its recorded rights claim (conveyor#1820).
+    (r"^music_", "knowledge"),
     (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$", "knowledge"),
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"
      r"^host_registry$|^audit_event$|^event$|^message$|^delivery$|^idempotency_key$|"

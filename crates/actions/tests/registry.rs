@@ -167,9 +167,8 @@ use serde_json::{Value, json};
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
 /// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
 /// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
-/// `media.captions`): 782 → **790**, internal 746 → **754**. **#1693 adds 1 internal**:
-/// `verify.command`: 790 → **791**, internal 754 → **755**.
-const EXPECTED: [&str; 791] = [
+/// `media.captions`): 782 → **790**, internal 746 → **754**.
+const EXPECTED: [&str; 794] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -625,6 +624,9 @@ const EXPECTED: [&str; 791] = [
     "models.traceability",
     "models.update",
     "models.validate",
+    "music.attach",
+    "music.list",
+    "music.register",
     "nonfunctional_requirements.create",
     "nonfunctional_requirements.get",
     "nonfunctional_requirements.list",
@@ -1102,9 +1104,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
     // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
-    // 36 external; 782 -> 790 total. #1693 adds the internal `verify.command`: 754 -> 755
-    // internal, 36 external; 790 -> 791 total.
-    assert_eq!((internal, external), (755, 36));
+    // 36 external; 782 -> 790 total.
+    assert_eq!((internal, external), (758, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
