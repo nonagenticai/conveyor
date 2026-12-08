@@ -380,6 +380,7 @@ test("@verify=P1.1 the captions pane is a planned state naming media.captions", 
   ).toBeVisible({ timeout: 15_000 });
   await expect(panel.getByText(/media\.captions/), "the planned state names the action").toBeVisible();
   await expect(page.getByTestId("studio-captions-submit")).toBeHidden();
+  await expect(page.getByTestId("studio-captions-audio")).toBeHidden();
   await expect(page.getByTestId("studio-captions-document")).toBeHidden();
   await expect(page.getByTestId("studio-captions")).toBeHidden();
 });
@@ -402,7 +403,7 @@ test("@verify=P1.2 the captions pane renders media.captions once granted", async
   ).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Captions are not in this role's manifest")).toBeHidden();
 
-  const picker = page.getByTestId("studio-captions-document");
+  const picker = page.getByTestId("studio-captions-audio");
   const option = picker.locator("option", { hasText: title });
   await expect(option, "the just-created audio document is listed").toHaveCount(1);
   const id = await option.getAttribute("value");

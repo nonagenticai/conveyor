@@ -249,7 +249,7 @@ pub fn CaptionsPane() -> impl IntoView {
                                     <label class="field">
                                         <span>"Audio document"</span>
                                         <select
-                                            data-testid="studio-captions-document"
+                                            data-testid="studio-captions-audio"
                                             disabled=move || busy.get()
                                             on:change=move |event| selected.set(event_target_value(&event))
                                         >
