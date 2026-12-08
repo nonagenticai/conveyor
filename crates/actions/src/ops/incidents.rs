@@ -702,11 +702,9 @@ async fn ops_mitigate(
                 .map(|decision| {
                     json!({
                         "approver_id": decision.approver_id,
-                        "name": if decision.approver_display_name.is_empty() {
-                            decision.approver_email.clone()
-                        } else {
-                            decision.approver_display_name.clone()
-                        },
+                        // Display name, else a recorded email, else the principal id: a
+                        // machine approver has no email and none is invented.
+                        "name": decision.approver_label(),
                     })
                 })
                 .collect::<Vec<_>>()
