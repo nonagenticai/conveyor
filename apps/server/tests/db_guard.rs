@@ -84,9 +84,13 @@ async fn a_normal_test_still_drops_its_database() {
     let db = common::TestDb::fresh().await;
     let base = db.server_base.clone();
     let name = db.name.clone();
-    assert!(
-        database_exists(&base, &name).await,
-        "{name} exists while the handle lives"
+    let alive: String = sqlx::query_scalar("SELECT current_database()")
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("the handle's database answers");
+    assert_eq!(
+        alive, name,
+        "the handle's connection names its own database"
     );
     drop(db);
     assert!(
