@@ -92,14 +92,16 @@ human() { # NAME FIXTURE GREP
   fi
 }
 
-# pr-state.1 — every visible check green, CodeQL still pending (the invisible blocker).
+# @verify=pr-state.1
+# Every visible check green, CodeQL still pending (the invisible blocker).
 d="$tmp/codeql-pending"
 fixture "$d" "in_progress" "null" 1 'null' 'null'
 check "pr-state.1 all required contexts PASS and CodeQL pending is the blocker" "$d" \
   'r["required_contexts"] and all(c["state"] == "PASS" for c in r["required_contexts"]) and r["code_scanning"]["state"] == "pending" and r["verdict"] == "blocked" and any("code scanning" in b and "CodeQL" in b for b in r["blockers"])'
 human "pr-state.1 the human report names the code-scanning blocker" "$d" "code scanning: CodeQL — pending"
 
-# pr-state.2 — the ruleset requires `checks` and the head has no such check run.
+# @verify=pr-state.2
+# The ruleset requires `checks` and the head has no such check run.
 d="$tmp/missing-context"
 fixture "$d" "completed" '"success"' 0 'null' 'null'
 check "pr-state.2 a missing required context reads ABSENT and blocks" "$d" \
