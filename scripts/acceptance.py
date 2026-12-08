@@ -28,10 +28,12 @@ import json
 import re
 import subprocess
 import sys
+import time
 import tomllib
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Callable
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parent.parent / "acceptance" / "native.toml"
 
@@ -197,13 +199,39 @@ def fetch_status(url: str, timeout: int = 30) -> tuple[int, str]:
         return 0, str(error.reason)
 
 
-def check_probes(manifest: dict, base_url: str) -> bool:
+PROBE_ATTEMPTS = 3
+PROBE_BACKOFF_SECONDS = 2
+
+
+def check_probes(
+    manifest: dict,
+    base_url: str,
+    fetch: Callable[[str], tuple[int, str]] = fetch_status,
+    attempts: int = PROBE_ATTEMPTS,
+    pause: Callable[[float], None] = time.sleep,
+) -> bool:
+    """Every probe answers an allowed status; a transient no-response/5xx is retried.
+
+    A rolling deploy answers 503 from every surface for a minute or two; retrying briefly keeps
+    that from reddening the release acceptance (measured 2026-12-08, run 47955155671). A
+    persistent failure still fails with the last status, and a non-retryable status (e.g. 404)
+    fails at once.
+    """
     passed = True
     for row in manifest["probes"]:
         path = row["path"]
         expected = int(row["status"])
         allowed = {int(value) for value in row.get("allow", [])} | {expected}
-        status, body = fetch_status(base_url.rstrip("/") + path)
+        url = base_url.rstrip("/") + path
+        status, body = 0, ""
+        for attempt in range(1, attempts + 1):
+            status, body = fetch(url)
+            if status in allowed:
+                break
+            transient = status == 0 or status >= 500
+            if not transient or attempt == attempts:
+                break
+            pause(PROBE_BACKOFF_SECONDS * attempt)
         if status in allowed:
             ok(f"probes: {path} -> {status}")
             continue
@@ -321,6 +349,36 @@ def self_test() -> int:
                                                           {"name": "c"}]}}))) == 3,
         "a short page ends the read",
     )
+
+    probe_manifest = {"probes": [{"path": "/health", "status": 200}]}
+
+    def probe_fetcher(responses: list[tuple[int, str]]):
+        remaining = list(responses)
+        calls: list[str] = []
+
+        def fetch(url: str) -> tuple[int, str]:
+            calls.append(url)
+            return remaining.pop(0) if remaining else (0, "")
+
+        return fetch, calls
+
+    fetch_recovering, _calls = probe_fetcher([(503, "no healthy upstream"), (200, "ok")])
+    expect(
+        check_probes(probe_manifest, "https://example.test", fetch=fetch_recovering,
+                     pause=lambda _seconds: None),
+        "a transient 503 that recovers is reachable",
+    )
+    fetch_persistent, persistent_calls = probe_fetcher([(503, "no healthy upstream")] * 3)
+    expect(
+        not check_probes(probe_manifest, "https://example.test", fetch=fetch_persistent,
+                         pause=lambda _seconds: None)
+        and len(persistent_calls) == 3,
+        "a persistent 503 is still refused",
+    )
+    fetch_gone, gone_calls = probe_fetcher([(404, "gone")])
+    refused_once = not check_probes(probe_manifest, "https://example.test", fetch=fetch_gone,
+                                    pause=lambda _seconds: None)
+    expect(refused_once and len(gone_calls) == 1, "a 404 is refused without a retry")
     print(f"acceptance self-test: {total - failures}/{total} refusals and readings")
     return 0 if failures == 0 else 1
 

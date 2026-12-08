@@ -1012,6 +1012,8 @@ window.installV2 = function (api, enterprise) {
     // `programme_id`, so the index rows carry both the snapshot's spellings and their derived
     // ones. Signed in, the console loads a board per project on demand; a board it has not
     // loaded reads "not loaded", never zero — the pack itself carries every board.
+    // #1861 takes the same read to portfolio scope: the in-flight programmes and solo projects
+    // roll up their cards from the same per-project boards, so the portfolio needs no second read.
     const board = view
       ? D.programmeBoard(
           view.programme,
@@ -1025,7 +1027,18 @@ window.installV2 = function (api, enterprise) {
           data.work,
           data.msp,
         )
-      : "";
+      : D.portfolioBoard(
+          data.programme,
+          projects.map((row) =>
+            Object.assign({}, row, {
+              programme_id: row.programmeId,
+              meta: Object.assign({}, row.meta || {}, { tranche: row.tranche }),
+              loaded: !consoleOn() || Boolean(cs.byProject[row.id]),
+            }),
+          ),
+          data.work,
+          data.msp,
+        );
     const body = `${head}${boardsNote}${summary}${scorecard}${D.standardsSummary(
       data.standards,
     )}${D.gantt(linked, {
