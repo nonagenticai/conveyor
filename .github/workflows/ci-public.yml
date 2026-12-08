@@ -683,10 +683,12 @@ jobs:
   # artifact; the eight `checks-shard` jobs below only download and run a partition of that same
   # archive, so the compile is paid once per run instead of once per shard.
   checks-build:
-    # The same cheap-gate ordering as `checks-shard` (#B3): a broken PR body, a lint error or a
-    # private ref stops the compile before it is paid for.
-    needs: [classify, pr-contract, lint, no-private-refs]
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && (needs.pr-contract.result == 'success' || needs.pr-contract.result == 'skipped') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
+    # The same cheap-gate ordering as `checks-shard` (#B3): a lint error or a private ref stops the
+    # compile before it is paid for. ⛔ `pr-contract` is deliberately NOT a need (#1910): a DoD row
+    # citing a shard result can never pass `pr-contract` before the shards run, so needing it here
+    # recreated the PR #1909 deadlock. The contract still gates merge via the `checks` aggregate.
+    needs: [classify, lint, no-private-refs]
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
     # GitHub-hosted only, for the same measured reason as `checks-shard` below (the estate ARC pool
     # was 1.8x slower and queued; reverted 2026-12-01). When an org-hosted larger runner is
     # provisioned, THIS is the one line to change — and only to an org-hosted larger label, never
@@ -700,6 +702,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
+      - name: reclaim runner disk before the archive
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby
+          sudo docker image prune -af || true
+          df -h /
 
       - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
         run: |
@@ -825,6 +835,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
+      - name: reclaim runner disk before the archive
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby
+          sudo docker image prune -af || true
+          df -h /
 
       - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
         run: |
