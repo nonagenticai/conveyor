@@ -230,6 +230,11 @@ def figures(snapshot: dict[str, Any]) -> dict[str, Any]:
             ),
             "projects_with_live_contract": len(live_projects),
             "projects_without_live_contract": len(project_ids - live_projects),
+            "projects_without_live_contract_keys": sorted(
+                project["key"]
+                for project in projects
+                if project.get("id") not in live_projects and project.get("key")
+            ),
         },
         "registers": registers,
         "artefacts": {
