@@ -55,6 +55,7 @@ fn number(receipt: &Value, pointer: &str) -> f64 {
 /// named baseline — the fixed identity the issue's P1 rests on.
 ///
 /// @verify=S18LIVE-P1.1
+/// @verify=RECEIPT-PIN.1
 #[test]
 fn the_fifty_case_receipt_is_the_measured_run() {
     let receipt = receipt();
