@@ -210,6 +210,11 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, spec: &ScreenSpec, forms: &mu
         // (`storyboards.list`, `storyboards.get`); this path only decides what a settled read
         // draws, because the detail flattens scenes→panels and panels→vo_lines.
         spawn_storyboard(commands, root, tokens, spec);
+    } else if spec.path == "/meetings/:id" {
+        super::meetings::panel::spawn_room(commands, root, tokens, forms);
+        if spec.write.is_some() {
+            spawn_write(commands, root, tokens, spec, forms);
+        }
     } else if spec.sections.is_empty() {
         // The v1 path: the primary write, then the read blocks.
         if spec.write.is_some() {
@@ -720,6 +725,10 @@ fn spawn_read(
                 .insert(UiKey::new(format!("dest.read.{index}.problem")));
         }
         ReadStatus::Ready(value) => {
+            if read.action == "meetings.list" {
+                super::meetings::panel::spawn_list(commands, block, tokens, &value);
+                return;
+            }
             let rows = screens::rows(&value);
             if rows.is_empty() {
                 style::spawn_line(

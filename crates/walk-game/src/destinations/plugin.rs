@@ -12,6 +12,7 @@
 use bevy::input::ButtonInput;
 use bevy::prelude::*;
 
+use crate::destinations::meetings::panel as meetings;
 use crate::destinations::screen;
 use crate::destinations::screens;
 use crate::destinations::state;
@@ -22,11 +23,15 @@ use crate::ui::palette::{PaletteEntry, PaletteKind};
 use crate::ui::render::KeyboardCapture;
 use crate::ui::render::widgets::form::Forms;
 use crate::ui::render::widgets::modal::ModalStack;
-use crate::world::{PendingFloor, Selection};
+use crate::world::{ActiveFloor, PendingFloor, Selection};
 
 /// A destination requested from the palette, applied by [`route_sync`].
 #[derive(Resource, Default)]
 pub struct PendingDestination(pub Option<String>);
+
+/// Opens a destination on the current physical station's floor.
+#[derive(Resource, Default)]
+pub struct PendingStationDestination(pub Option<String>);
 
 /// The destinations plugin.
 pub struct DestinationsPlugin;
@@ -34,6 +39,7 @@ pub struct DestinationsPlugin;
 impl Plugin for DestinationsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<PendingDestination>()
+            .init_resource::<PendingStationDestination>()
             .add_systems(
                 Startup,
                 install_entries.after(crate::shell::palette::build_entries),
@@ -42,6 +48,7 @@ impl Plugin for DestinationsPlugin {
                 Update,
                 (
                     route_sync,
+                    meetings::sync,
                     screen::sync,
                     submit,
                     stream_frames,
@@ -72,13 +79,22 @@ fn install_entries(mut entries: ResMut<PaletteEntries>) {
 /// Keeps the open screen equal to the route, and the world on the destination's floor.
 fn route_sync(
     mut pending: ResMut<PendingDestination>,
+    mut station: ResMut<PendingStationDestination>,
+    active: Res<ActiveFloor>,
     mut floor: ResMut<PendingFloor>,
     mut selection: ResMut<Selection>,
 ) {
-    if let Some(path) = pending.0.take()
+    let station_path = station.0.take();
+    let from_station = station_path.is_some();
+    let palette_path = pending.0.take();
+    if let Some(path) = station_path.or(palette_path)
         && state::open(&path)
     {
-        let level = state::open_level().unwrap_or(0);
+        let level = if from_station {
+            active.level
+        } else {
+            state::open_level().unwrap_or(0)
+        };
         let route = Route {
             level: Some(level),
             room: None,
@@ -88,7 +104,9 @@ fn route_sync(
         // mirror from writing the departing floor over that new entry.
         runtime::write_route(route.clone());
         runtime::mark_pending(route);
-        floor.0 = Some(level);
+        if !from_station {
+            floor.0 = Some(level);
+        }
         selection.room = None;
     }
     let route = runtime::route_now();
@@ -96,10 +114,12 @@ fn route_sync(
         (Some(dest), Some(open)) if dest == open => {}
         (Some(dest), _) => {
             if state::open(&dest) {
-                if let Some(level) = state::open_level() {
+                if let Some(level) = route.level.or_else(state::open_level)
+                    && level != active.level
+                {
                     floor.0 = Some(level);
                 }
-                selection.room = None;
+                selection.room = route.room.clone();
             } else {
                 // Not a census destination: drop it from the fragment, never render a blank.
                 runtime::write_route(Route {
@@ -113,7 +133,11 @@ fn route_sync(
         (None, None) => {}
     }
     // A deep link can open before sign-in publishes the manifest.
-    if state::is_open() && runtime::manifest_len() != state::manifest_len() {
+    if let Some(path) = state::open_path()
+        && state::session_changed()
+    {
+        state::open(&path);
+    } else if state::is_open() && runtime::manifest_len() != state::manifest_len() {
         state::manifest_changed();
     }
 }
@@ -138,6 +162,7 @@ fn submit(mut forms: ResMut<Forms>) {
     {
         state::board_submit(object);
     }
+    meetings::submit(&mut forms);
 }
 
 /// A live frame on the board's topic refetches the board (the issue's live-update scenario).

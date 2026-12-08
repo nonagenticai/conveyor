@@ -150,6 +150,8 @@ pub struct State {
     pub seen_frames: u32,
     /// The manifest length the reads were fetched against (a sign-in reloads them).
     pub manifest_len: usize,
+    session_key: Option<(String, String)>,
+    read_request: u64,
 }
 
 thread_local! {
@@ -172,6 +174,8 @@ impl State {
             subscribed: None,
             seen_frames: 0,
             manifest_len: 0,
+            session_key: None,
+            read_request: 0,
         }
     }
 }
@@ -186,7 +190,7 @@ pub fn revision() -> u64 {
     with(|state| state.revision)
 }
 
-fn touch() {
+pub(super) fn touch() {
     with(|state| state.revision += 1);
 }
 
@@ -198,6 +202,11 @@ pub fn open_path() -> Option<String> {
 /// The manifest length the open screen's reads were fetched against.
 pub fn manifest_len() -> usize {
     with(|state| state.manifest_len)
+}
+
+pub fn session_changed() -> bool {
+    let session = runtime::session_key();
+    with(|state| state.session_key != session)
 }
 
 /// The open screen's catalog row.
@@ -228,6 +237,8 @@ pub fn open(path: &str) -> bool {
         return false;
     };
     let reads = spec.read_specs();
+    let session = runtime::session_key();
+    super::meetings::panel::reset();
     let generation = with(|state| {
         state.revision += 1;
         state.reads = vec![ReadStatus::Idle; reads.len()];
@@ -237,6 +248,7 @@ pub fn open(path: &str) -> bool {
         state.download_outcome = None;
         state.board = None;
         state.live_topic = None;
+        state.session_key = session;
         state.subscribed = None;
         state.open = Some(Open {
             path: path.to_string(),
@@ -271,6 +283,7 @@ pub fn open(path: &str) -> bool {
 
 /// Closes the screen (Back, Esc or a new room selection).
 pub fn close() {
+    super::meetings::panel::reset();
     with(|state| {
         state.open = None;
         state.reads.clear();
@@ -295,11 +308,15 @@ fn stale(generation: u64) -> bool {
     })
 }
 
-fn set_read(generation: u64, index: usize, status: ReadStatus) {
+fn set_read(generation: u64, request: u64, index: usize, status: ReadStatus) {
+    let session = runtime::session_key();
     let changed = with(|state| {
         // The generation guard, checked inside this borrow: a read from a screen the player
         // has left never lands on the one they are on.
-        if state.open.as_ref().map(|open| open.generation) != Some(generation) {
+        if state.open.as_ref().map(|open| open.generation) != Some(generation)
+            || state.read_request != request
+            || state.session_key != session
+        {
             return false;
         }
         if let Some(slot) = state.reads.get_mut(index) {
@@ -327,20 +344,23 @@ pub fn load_reads(generation: u64) {
         return;
     };
     let manifest_len = runtime::manifest_len();
-    with(|state| {
+    let request = with(|state| {
+        state.read_request += 1;
         state.manifest_len = manifest_len;
         state.reads = vec![ReadStatus::Idle; specs.len()];
         state.revision += 1;
+        state.read_request
     });
     spawn_local(async move {
         let mut outputs: Vec<Option<Value>> = vec![None; specs.len()];
         for (index, spec) in specs.iter().enumerate() {
-            if stale(generation) {
+            if stale(generation) || with(|state| state.read_request) != request || session_changed()
+            {
                 return;
             }
             let result = if spec.is_action() {
                 if !runtime::granted(&spec.action) {
-                    set_read(generation, index, ReadStatus::Denied);
+                    set_read(generation, request, index, ReadStatus::Denied);
                     continue;
                 }
                 let borrowed: Vec<Option<&Value>> =
@@ -348,6 +368,7 @@ pub fn load_reads(generation: u64) {
                 let Some(input) = screens::resolve_input(&spec.input, &params, &borrowed) else {
                     set_read(
                         generation,
+                        request,
                         index,
                         ReadStatus::Failed(
                             "this read's input depends on a record above that did not load"
@@ -356,7 +377,7 @@ pub fn load_reads(generation: u64) {
                     );
                     continue;
                 };
-                set_read(generation, index, ReadStatus::Loading);
+                set_read(generation, request, index, ReadStatus::Loading);
                 runtime::invoke_action(&spec.action, input, None, None).await
             } else {
                 let path = spec
@@ -366,6 +387,7 @@ pub fn load_reads(generation: u64) {
                 let Some(path) = path else {
                     set_read(
                         generation,
+                        request,
                         index,
                         ReadStatus::Failed(
                             "this read's path parameter is not in the link".to_string(),
@@ -373,15 +395,22 @@ pub fn load_reads(generation: u64) {
                     );
                     continue;
                 };
-                set_read(generation, index, ReadStatus::Loading);
+                set_read(generation, request, index, ReadStatus::Loading);
                 runtime::get_json(&path).await
             };
             match result {
                 Ok(value) => {
                     outputs[index] = Some(value.clone());
-                    set_read(generation, index, ReadStatus::Ready(value));
+                    set_read(generation, request, index, ReadStatus::Ready(value));
                 }
-                Err(problem) => set_read(generation, index, ReadStatus::Failed(problem.text())),
+                Err(problem) => {
+                    set_read(
+                        generation,
+                        request,
+                        index,
+                        ReadStatus::Failed(problem.text()),
+                    );
+                }
             }
         }
     });
@@ -392,6 +421,7 @@ pub fn refetch() {
     let generation = with(|state| state.open.as_ref().map(|open| open.generation));
     if let Some(generation) = generation {
         load_reads(generation);
+        super::meetings::panel::refresh();
     }
 }
 

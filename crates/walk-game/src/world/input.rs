@@ -4,10 +4,11 @@
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
 
-use crate::building::scene::FigureMarker;
+use crate::building::scene::{COLLEAGUE_CONTEXT_RANGE, FigureMarker, near_andon_cord};
 use crate::model::collision::{COLLEAGUE_RADIUS, CharacterBody, CollisionMap};
 use crate::model::layout::map_floor;
 use crate::model::locomotion::{GroundMotion, GroundStep};
+use crate::model::navigation::{ClickWalk, NavigationStep};
 use crate::model::simulation::{Press, PressOutcome, Presses};
 use crate::model::traversal::{Mouth, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP};
 use crate::ui::render::KeyboardCapture;
@@ -29,6 +30,7 @@ pub(super) struct GroundInput {
     intent: Vec2,
     running: bool,
     captured: bool,
+    manual: bool,
     characters: Vec<CharacterBody>,
 }
 
@@ -67,6 +69,13 @@ pub(super) fn sample_controls(
     }
     input.intent = intent;
     input.running = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
+    input.manual = keys.any_pressed([KeyCode::KeyW, KeyCode::KeyA, KeyCode::KeyS, KeyCode::KeyD])
+        || keys.any_just_pressed([
+            KeyCode::Escape,
+            KeyCode::KeyE,
+            KeyCode::PageUp,
+            KeyCode::PageDown,
+        ]);
     input.characters.clear();
     input.characters.extend(
         figures
@@ -101,17 +110,35 @@ pub(super) fn move_avatar(
     mut arrival: ResMut<PhysicalArrival>,
     mut motion: ResMut<Motion>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
+    mut walk: ResMut<ClickWalk>,
 ) {
     if pending.0.is_some() || arrival.target.is_some() {
+        walk.cancel();
         return;
     }
     if input.captured || travel.lift.locks_movement() {
+        walk.cancel();
         motion.ground = GroundMotion::default();
         return;
     }
     let Ok(mut avatar) = avatar.single_mut() else {
         return;
     };
+    let position = avatar.translation.xz();
+    let intent =
+        if input.manual || travel.stairs.is_some() || travel.lift.in_use(position.x, position.y) {
+            walk.cancel();
+            input.intent
+        } else {
+            walk.steer(NavigationStep {
+                floor: active.level,
+                position,
+                colliders: &colliders,
+                characters: &input.characters,
+                speed: motion.ground.speed,
+                dt: time.delta_secs(),
+            })
+        };
     let lift_doors = travel.lift.doors;
     arrival.target = motion.ground.step(
         &mut avatar.translation,
@@ -121,7 +148,7 @@ pub(super) fn move_avatar(
             characters: &input.characters,
             floor: active.level,
             stairs: &building.0.stairs,
-            intent: input.intent,
+            intent,
             running: input.running,
             lift_doors,
             dt: time.delta_secs(),
@@ -227,10 +254,15 @@ pub(super) fn interact(
     mut inspect: ResMut<InspectRequests>,
     mut prompt: ResMut<WorldPrompt>,
     mut selection: ResMut<Selection>,
+    mut andon: ResMut<crate::shell::andon::AndonPanelState>,
+    walk: Res<ClickWalk>,
 ) {
     let presses = std::mem::take(&mut inspect.0);
     if capture.0 {
         prompt.set_hint("");
+        if prompt.speaking.is_some() {
+            prompt.clear_dialogue();
+        }
         return;
     }
     if travel.stairs.is_some() {
@@ -245,8 +277,21 @@ pub(super) fn interact(
         return;
     };
     let p = avatar.translation;
+    let active_colleague = prompt.speaking.and_then(|entity| {
+        let (_, transform, figure) = figures.get(entity).ok()?;
+        (figure.level == active.level
+            && p.xz().distance(transform.translation.xz()) <= COLLEAGUE_CONTEXT_RANGE)
+            .then_some((entity, figure))
+    });
+    if prompt.speaking.is_some() && active_colleague.is_none() {
+        prompt.clear_dialogue();
+    }
     if travel.lift.locks_movement() {
         prompt.set_hint("Lift in transit");
+        return;
+    }
+    if let Some(hint) = walk.hint() {
+        prompt.set_hint(hint);
         return;
     }
     if travel.lift.in_use(p.x, p.z) {
@@ -255,11 +300,12 @@ pub(super) fn interact(
             .level(travel.lift.target)
             .map_or("—", |floor| floor.code.as_str());
         match travel.lift.phase {
-            LiftPhase::Open => {
+            LiftPhase::Open if travel.lift.can_select_floor(p.x, p.z) => {
                 prompt.set_hint(&format!(
-                    "E  Ride to {code}    Page Up / Down  Select floor"
+                    "E  Ride to {code}    F  Lift stops    Page Up / Down  Select floor"
                 ));
             }
+            LiftPhase::Open => prompt.set_hint("Step clear of the doorway to choose a floor"),
             _ => prompt.set_hint("Lift doors moving"),
         }
         return;
@@ -282,7 +328,15 @@ pub(super) fn interact(
         prompt.set_hint("Stairs  ·  Walk through the landing");
         return;
     }
-    let colleague = figures
+    if crate::building::has_andon(active.level) && near_andon_cord(p) {
+        prompt.set_hint("E  Inspect the andon cord");
+        if presses > 0 {
+            andon.requested = true;
+            prompt.clear_dialogue();
+        }
+        return;
+    }
+    let nearby_colleague = figures
         .iter()
         .filter(|(_, _, figure)| figure.level == active.level)
         .map(|(entity, transform, figure)| {
@@ -290,11 +344,9 @@ pub(super) fn interact(
             (entity, figure, d)
         })
         .filter(|(_, _, distance)| *distance < 1.45)
-        .min_by(|a, b| a.2.total_cmp(&b.2));
-    if prompt.speaking.is_some() && colleague.map(|(entity, _, _)| entity) != prompt.speaking {
-        prompt.clear_dialogue();
-    }
-    if let Some((entity, person, _)) = colleague {
+        .min_by(|a, b| a.2.total_cmp(&b.2))
+        .map(|(entity, figure, _)| (entity, figure));
+    if let Some((entity, person)) = active_colleague.or(nearby_colleague) {
         if prompt.speaking == Some(entity) {
             prompt.set_hint("E  Open their workstation    Esc  Leave");
             if presses > 0 {
@@ -306,10 +358,8 @@ pub(super) fn interact(
             if presses > 1 {
                 selection.room = Some(person.room.clone());
             } else if presses == 1 {
-                prompt.speaking = Some(entity);
-                prompt.dialogue =
-                    format!("{} · You can open my workstation from here.", person.name);
-                prompt.set_hint("E  Open their workstation    Esc  Leave");
+                selection.room = None;
+                prompt.begin_colleague(entity, person);
             }
         }
         return;
@@ -340,13 +390,22 @@ pub(super) fn interact(
 }
 
 impl WorldPrompt {
+    pub(crate) fn begin_colleague(&mut self, entity: Entity, person: &FigureMarker) {
+        self.speaking = Some(entity);
+        self.dialogue = format!(
+            "{} · {}\n{}\nAssigned workstation · {}",
+            person.name, person.role, person.task, person.workstation,
+        );
+        self.set_hint("E  Open their workstation    Esc  Leave");
+    }
+
     fn set_hint(&mut self, value: &str) {
         if self.hint != value {
             self.hint = value.to_owned();
         }
     }
 
-    fn clear_dialogue(&mut self) {
+    pub(crate) fn clear_dialogue(&mut self) {
         self.speaking = None;
         self.dialogue.clear();
     }

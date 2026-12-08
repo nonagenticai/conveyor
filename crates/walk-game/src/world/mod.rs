@@ -195,6 +195,7 @@ impl Plugin for WorldPlugin {
             .init_resource::<Boom>()
             .init_resource::<PendingFloor>()
             .init_resource::<CollisionMap>()
+            .init_resource::<crate::model::navigation::ClickWalk>()
             .init_resource::<travel::Travel>()
             .init_resource::<input::Motion>()
             .init_resource::<input::GroundInput>()

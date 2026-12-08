@@ -8,17 +8,21 @@
 //! Keys: Ctrl/Cmd+K palette, F3 directory, F2 UI lab, F4 contrast, `[`/`]` zoom (the latter two
 //! live in the render layer). Esc closes a modal through the dialog barrier.
 
+pub(crate) mod andon;
 pub mod directory;
 pub mod hud;
+pub(crate) mod inbox;
 pub mod lab;
+pub(crate) mod lift_panel;
+pub(crate) mod map;
 pub mod palette;
 
 use bevy::input::ButtonState;
 use bevy::input::keyboard::KeyboardInput;
 
 use crate::model::building::Building;
-use crate::ui::render::Theme;
 use crate::ui::render::widgets::modal::{self, ModalStack};
+use crate::ui::render::{KeyboardCapture, Theme};
 use crate::world::{ActiveFloor, BuildingData, PendingFloor, Selection};
 use bevy::prelude::*;
 
@@ -49,6 +53,10 @@ impl Plugin for ShellPlugin {
             .init_resource::<palette::PaletteEntries>()
             .init_resource::<directory::DirectoryState>()
             .init_resource::<lab::LabState>()
+            .init_resource::<inbox::InboxPanel>()
+            .init_resource::<andon::AndonPanelState>()
+            .init_resource::<lift_panel::LiftPanelState>()
+            .init_resource::<map::MapState>()
             .init_resource::<ShellKeys>()
             .add_systems(Startup, palette::build_entries)
             .add_systems(Update, (hud::sync, hud::sync_prompt, shortcuts))
@@ -56,7 +64,17 @@ impl Plugin for ShellPlugin {
                 Update,
                 (palette::sync, palette::keys, palette::activate).chain(),
             )
-            .add_systems(Update, (directory::sync, lab::sync, apply_pending_room));
+            .add_systems(Update, (directory::sync, lab::sync, apply_pending_room))
+            .add_systems(Update, (inbox::poll, inbox::sync).chain())
+            .add_systems(
+                Update,
+                (
+                    hud::sync_inbox_count,
+                    lift_panel::sync,
+                    map::sync,
+                    andon::sync,
+                ),
+            );
     }
 }
 
@@ -83,6 +101,7 @@ fn apply_pending_room(
 fn shortcuts(
     mut input: MessageReader<KeyboardInput>,
     mut held: ResMut<ShellKeys>,
+    capture: Res<KeyboardCapture>,
     mut commands: Commands,
     theme: Res<Theme>,
     building: Res<BuildingData>,
@@ -92,6 +111,9 @@ fn shortcuts(
     mut palette_state: ResMut<palette::PaletteState>,
     mut directory_state: ResMut<directory::DirectoryState>,
     mut lab_state: ResMut<lab::LabState>,
+    mut inbox_panel: ResMut<inbox::InboxPanel>,
+    mut lift_panel: ResMut<lift_panel::LiftPanelState>,
+    mut map_state: ResMut<map::MapState>,
 ) {
     for event in input.read() {
         let pressed = event.state == ButtonState::Pressed;
@@ -124,6 +146,16 @@ fn shortcuts(
                 &mut palette_state,
                 &entries.0,
             );
+        }
+        if !capture.0 && !command && stack.top().is_none() {
+            match event.key_code {
+                KeyCode::KeyI => {
+                    inbox::toggle(&mut commands, &theme.tokens, &mut stack, &mut inbox_panel)
+                }
+                KeyCode::KeyF => lift_panel.requested = true,
+                KeyCode::KeyM => map_state.requested = true,
+                _ => {}
+            }
         }
         if event.key_code == KeyCode::F3 {
             if stack.is_open("directory") {

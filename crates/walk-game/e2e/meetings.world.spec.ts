@@ -1,0 +1,191 @@
+import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
+
+const tenant = { tenant_id: "a1", slug: "meeting-test", name: "Meeting test", role: "member" };
+const principal = { id: "p1", display_name: "Player", subject: "dev:player" };
+const meeting = {
+  id: "m1", card_id: "c1", card_name: "Delivery review", meeting_type_name: "Forum", status: "live",
+};
+const meetingPath = "/#/floor/3/dest/meetings";
+const reads = [
+  "meetings.type_list", "meetings.list", "meetings.get", "job_catalogue.list",
+  "job_bindings.list", "positions.list", "messages.list",
+];
+const writes = ["meetings.respond", "meetings.invite", "messages.open_thread", "messages.post"];
+
+type Rect = [number, number, number, number];
+type ActionInput = Record<string, unknown>;
+type Ui = { nodes: Record<string, Rect>; texts: Record<string, string> };
+type Game = { ui: () => Ui };
+
+function ui(page: Page): Promise<Ui> {
+  return page.evaluate(() => (window as unknown as {__walkGame?: Game }).__walkGame?.ui()
+    ?? { nodes: {}, texts: {} });
+}
+
+async function click(page: Page, key: string) {
+  await expect.poll(async () => (await ui(page)).nodes[key]).toBeDefined();
+  const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
+  for (let attempt = 0; attempt < 14; attempt += 1) {
+    const [x, y, width, height] = (await ui(page)).nodes[key];
+    if (y >= 64 && y + height <= canvas.height - 18) {
+      await page.mouse.move(canvas.x + x + width / 2, canvas.y + y + height / 2);
+      await page.waitForTimeout(120);
+      await page.mouse.down();
+      await page.waitForTimeout(120);
+      await page.mouse.up();
+      return;
+    }
+    await page.mouse.move(canvas.x + 45, canvas.y + canvas.height / 2);
+    await page.mouse.wheel(0, y < 64 ? -300 : 300);
+    await page.waitForTimeout(120);
+  }
+  throw new Error(`Meeting control is outside the visible panel: ${key}`);
+}
+
+async function text(page: Page, key: string, value: string) {
+  await expect.poll(async () => (await ui(page)).texts[key]).toContain(value);
+}
+
+async function fixture(page: Page, { mayWrite = true, ownSeat = true } = {}) {
+  await page.context().addCookies([{
+    name: "conveyor_dev", value: "meeting-contract-fixture", url: "http://127.0.0.1:8977",
+  }]);
+  await page.route("**/config.json", route => route.fulfill({ json: { devAuth: true } }));
+  await page.route("**/api/me", route => route.fulfill({
+    json: { principal, memberships: [tenant], active_tenant: tenant },
+  }));
+  await page.route("**/api/actions", route => route.fulfill({
+    json: { actions: [
+      ...reads.map(name => ({ name, idempotent: true })),
+      ...(mayWrite ? writes.map(name => ({ name, idempotent: false })) : []),
+    ] },
+  }));
+  const calls: { action: string; input: ActionInput }[] = [];
+  const attendance = ownSeat ? [{
+    participant_id: principal.id, participant_kind: "app_user",
+    seat: "observer", response_state: "pending", invitation_state: "invited",
+  }] : [];
+  const agenda = [{ sequence: 1, resolved_kind: "card", resolved_id: "c2" }];
+  const threads: ActionInput[] = [];
+  const notes: ActionInput[] = [];
+  await page.route("**/api/actions/*/invocations", async route => {
+    const request = route.request();
+    const action = new URL(request.url()).pathname.split("/")[3];
+    const input = request.postDataJSON().input as ActionInput;
+    expect(request.headers()["x-active-tenant"]).toBe(tenant.tenant_id);
+    if (writes.includes(action)) {
+      expect(mayWrite).toBe(true);
+      expect(request.headers()["idempotency-key"]).toBeTruthy();
+      calls.push({ action, input });
+    }
+    const send = (output: unknown) => route.fulfill({ json: { output } });
+    switch (action) {
+      case "meetings.type_list": return send({ items: [] });
+      case "meetings.list": return send({ items: [meeting] });
+      case "meetings.get": return send({ meeting, agenda, attendance });
+      case "meetings.respond": {
+        expect(input).toEqual({ meeting_id: meeting.id, response: input.response });
+        const seat = attendance.find(seat => seat.participant_id === principal.id)!;
+        seat.response_state = String(input.response);
+        seat.invitation_state = seat.response_state;
+        return send(seat);
+      }
+      case "job_catalogue.list": return send({ items: [{ id: "job1", title: "Delivery agent" }] });
+      case "job_bindings.list":
+        expect(input).toEqual({ job_id: "job1" });
+        return send([
+          { id: "binding1", job_id: "job1", executor_kind: "internal_agent", status: "active" },
+          { id: "binding2", job_id: "job1", executor_kind: "internal_agent", status: "retired" },
+          { id: "binding3", job_id: "job1", executor_kind: "procedure", status: "active" },
+        ]);
+      case "meetings.invite": {
+        const seat = { participant_id: String(input.participant_id), participant_kind: "job_binding",
+          seat: String(input.seat), response_state: "pending", invitation_state: "invited" };
+        attendance.push(seat);
+        return send(seat);
+      }
+      case "positions.list":
+        return send([{ id: "pos1", binding_id: "binding1", title: "Delivery agent" }]);
+      case "messages.list":
+        if (input.thread_id) return send({ threads: [], messages: notes });
+        expect(input).toEqual({ subject_kind: "card", subject_id: meeting.card_id, include_closed: true });
+        return send({ threads, messages: [] });
+      case "messages.open_thread": {
+        const thread = { ...input, id: "thread1", status: "open" };
+        threads.push(thread);
+        return send(thread);
+      }
+      case "messages.post": {
+        const note = { ...input, id: "note1", sender_id: principal.id };
+        notes.push(note);
+        return send(note);
+      }
+      default: return route.fulfill({ status: 404, json: { detail: `Unexpected action ${action}` } });
+    }
+  });
+  return calls;
+}
+
+test("the meeting room joins the current seat, invites an active binding, and posts a card note", async ({ page }) => {
+  test.setTimeout(t(100_000));
+  const calls = await fixture(page);
+  await page.goto(meetingPath);
+  await click(page, "dest.meeting.open.m1");
+  await expect(page).toHaveURL(/#\/floor\/3\/dest\/meetings\/m1$/);
+  await text(page, "dest.meeting.self", "pending");
+  await click(page, "dest.meeting.join");
+  await text(page, "dest.meeting.self", "accepted");
+  await click(page, "dest.meeting.decline");
+  await text(page, "dest.meeting.self", "declined");
+  await click(page, "dest.meeting.join");
+  await text(page, "dest.meeting.self", "accepted");
+  await click(page, "dest.meeting.invite");
+  await click(page, "dest.meeting.job.job1");
+  await expect.poll(async () => (await ui(page)).nodes["dest.meeting.binding.binding1"]).toBeDefined();
+  expect((await ui(page)).nodes["dest.meeting.binding.binding2"]).toBeUndefined();
+  expect((await ui(page)).nodes["dest.meeting.binding.binding3"]).toBeUndefined();
+  await click(page, "dest.meeting.binding.binding1");
+  await click(page, "dest.meeting.invite.member");
+  await text(page, "dest.meeting.seat.binding1", "member");
+  await click(page, "dest.meeting.threads.new");
+  await click(page, "dest.meeting.thread.new.pos1");
+  await click(page, "dest.meeting.note.intent.option.1");
+  await click(page, "dest.meeting.note.body");
+  await page.keyboard.type("Can you review the delivery plan?");
+  await click(page, "dest.meeting.note.submit");
+  await text(page, "dest.meeting.message.note1", "Can you review the delivery plan?");
+  expect(calls).toEqual([
+    { action: "meetings.respond", input: { meeting_id: "m1", response: "accepted" } },
+    { action: "meetings.respond", input: { meeting_id: "m1", response: "declined" } },
+    { action: "meetings.respond", input: { meeting_id: "m1", response: "accepted" } },
+    { action: "meetings.invite", input: { meeting_id: "m1", participant_kind: "job_binding", participant_id: "binding1", seat: "member" } },
+    { action: "messages.open_thread", input: { subject_kind: "card", subject_id: "c1", position_id: "pos1" } },
+    { action: "messages.post", input: { thread_id: "thread1", to_position_id: "pos1", intent: "ask", body: "Can you review the delivery plan?" } },
+  ]);
+  await page.reload();
+  await text(page, "dest.meeting.self", "accepted");
+  await click(page, "dest.meeting.thread.thread1");
+  await text(page, "dest.meeting.message.note1", "Can you review the delivery plan?");
+});
+
+test("meeting detail hides writes outside the manifest", async ({ page }) => {
+  const calls = await fixture(page, { mayWrite: false });
+  await page.goto(`${meetingPath}/m1`);
+  await text(page, "dest.meeting.self", "pending");
+  const nodes = (await ui(page)).nodes;
+  for (const key of ["join", "decline", "invite", "threads.new", "note"]) {
+    expect(nodes[`dest.meeting.${key}`]).toBeUndefined();
+  }
+  expect(calls).toEqual([]);
+});
+
+test("an uninvited player can read a meeting without a Join control", async ({ page }) => {
+  const calls = await fixture(page, { ownSeat: false });
+  await page.goto(`${meetingPath}/m1`);
+  await text(page, "dest.meeting.name", meeting.card_name);
+  const nodes = (await ui(page)).nodes;
+  expect(nodes["dest.meeting.join"]).toBeUndefined();
+  expect(nodes["dest.meeting.invite"]).toBeDefined();
+  expect(calls).toEqual([]);
+});

@@ -15,6 +15,7 @@ use std::collections::HashMap;
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 
+use crate::destinations::plugin::PendingStationDestination;
 use crate::model::building::{Building, hex_to_srgb};
 use crate::model::collision::{
     Aabb2, COLLEAGUE_RADIUS, CharacterBody, CollisionMap, WALL_THICKNESS,
@@ -25,7 +26,7 @@ use crate::model::traversal::{
     LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT,
     STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, StairLinks, floor_base,
 };
-use crate::world::character::{DemoModel, IgnoreScenePicking};
+use crate::world::character::DemoModel;
 use crate::world::travel::Travel;
 use crate::world::{ActiveFloor, Avatar, RoomId, Selection, WorldPrompt};
 
@@ -41,6 +42,9 @@ const CEILING_THICKNESS: f32 = 0.12;
 const GLASS_Z: f32 = 12.45;
 /// Six ceiling lights per floor; the sun is the seventh light and the only shadow caster.
 pub const FLOOR_LIGHTS: usize = 6;
+/// A pointer-selected colleague remains available while the player stands within this distance.
+pub(crate) const COLLEAGUE_CONTEXT_RANGE: f32 = 3.5;
+const DEVICE_RANGE: f32 = 4.5;
 
 /// One station's live marker: what the inventory publishes and the spec asserts.
 #[derive(Component, Clone, Debug)]
@@ -51,6 +55,7 @@ pub struct StationMarker {
     pub zone: String,
     /// The zone's accent colour, the station's material tint (`#rrggbb`).
     pub colour: String,
+    pub destination: Option<&'static str>,
     /// World x of the station's body (the inventory publishes it for the collision spec).
     pub x: f32,
     /// World z of the station's body.
@@ -70,8 +75,18 @@ pub struct FigureMarker {
     pub phase: f32,
     pub level: u32,
     pub room: String,
-    pub name: &'static str,
+    pub workstation: String,
+    pub name: String,
+    pub role: String,
+    pub task: String,
     pub maya: bool,
+}
+
+/// A separate launch target on the station, such as a monitor or board face.
+#[derive(Component)]
+pub(crate) struct WorkstationDevice {
+    pub room: String,
+    pub probe: Vec3,
 }
 
 /// One floor's material lookups that depend on the building's palette.
@@ -607,12 +622,17 @@ fn spawn_station(
                 }
             }
             spawn_body(parent, cube, &art.wood, station, x, 0.76, z, w, 0.06, d);
-            parent.spawn((
-                Transform::from_xyz(x, 0.79, z - 0.14),
-                Visibility::default(),
-                IgnoreScenePicking,
-                DemoModel::Monitor,
-            ));
+            parent
+                .spawn((
+                    Transform::from_xyz(x, 0.79, z - 0.14),
+                    Visibility::default(),
+                    DemoModel::Monitor,
+                    WorkstationDevice {
+                        room: station.room.clone(),
+                        probe: Vec3::new(0.0, 0.27, 0.0),
+                    },
+                ))
+                .observe(on_device_click);
             // Keyboard, mouse, papers, mug.
             cube_at(
                 parent,
@@ -688,7 +708,25 @@ fn spawn_station(
                     0.28,
                 );
             }
-            cube_at(parent, cube, &accent, x, 0.765, z - 0.14, 0.5, 0.1, 0.34);
+            cube_at(
+                parent,
+                cube,
+                &art.dark_metal,
+                x,
+                0.87,
+                z - 0.17,
+                0.64,
+                0.24,
+                0.15,
+            );
+            spawn_device(
+                parent,
+                cube,
+                &art.screen,
+                station,
+                Vec3::new(x, 0.88, z - 0.085),
+                Vec3::new(0.54, 0.17, 0.026),
+            );
             spawn_chair(parent, cube, art, x - 0.8, z + 0.92);
             spawn_chair(parent, cube, art, x + 0.8, z + 0.92);
             spawn_chair(parent, cube, art, x, z - 0.92);
@@ -706,7 +744,14 @@ fn spawn_station(
                 1.78,
                 0.2,
             );
-            cube_at(parent, cube, &art.paper, x, 1.16, z - 0.085, 1.7, 1.5, 0.03);
+            spawn_device(
+                parent,
+                cube,
+                &art.paper,
+                station,
+                Vec3::new(x, 1.16, z - 0.085),
+                Vec3::new(1.7, 1.5, 0.03),
+            );
             let teal = accent_for(palette, materials, "#93b7ae").clone();
             for j in 0..6 {
                 let col = j % 3;
@@ -778,6 +823,14 @@ fn spawn_station(
                 cube_at(parent, cube, led, x + 0.38, y, z + 0.51, 0.05, 0.05, 0.015);
                 cube_at(parent, cube, led, x + 0.28, y, z + 0.51, 0.04, 0.04, 0.015);
             }
+            spawn_device(
+                parent,
+                cube,
+                &art.screen,
+                station,
+                Vec3::new(x - 0.11, 1.69, z + 0.527),
+                Vec3::new(0.61, 0.14, 0.026),
+            );
         }
     }
 }
@@ -817,26 +870,29 @@ fn spawn_figure(
     index: usize,
 ) {
     let maya = index.is_multiple_of(2);
-    let name = ["Maya", "Sam", "Nadia", "Eli", "Rosa", "Alex"][index % 6];
     let body = colleague_body(station);
-    parent.spawn((
-        Transform::from_xyz(body.x, 0.0, body.z)
-            .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
-        Visibility::default(),
-        FigureMarker {
-            phase: index as f32 * 0.71,
-            level,
-            room: station.room.clone(),
-            name,
-            maya,
-        },
-        IgnoreScenePicking,
-        if maya {
-            DemoModel::Maya
-        } else {
-            DemoModel::Sam
-        },
-    ));
+    parent
+        .spawn((
+            Transform::from_xyz(body.x, 0.0, body.z)
+                .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
+            Visibility::default(),
+            FigureMarker {
+                phase: index as f32 * 0.71,
+                level,
+                room: station.room.clone(),
+                workstation: station.label.clone(),
+                name: station.agent.clone(),
+                role: station.role.clone(),
+                task: station.task.clone(),
+                maya,
+            },
+            if maya {
+                DemoModel::Maya
+            } else {
+                DemoModel::Sam
+            },
+        ))
+        .observe(on_colleague_click);
 }
 
 #[derive(Component)]
@@ -974,7 +1030,7 @@ fn spawn_lift(
                 Transform::from_xyz(LIFT_X + 1.31, 1.24, LIFT_DOOR - 0.65)
                     .with_scale(Vec3::new(0.05, 0.47, 0.27)),
             ))
-            .observe(on_lift_click);
+            .observe(on_lift_panel_click);
         });
 }
 
@@ -1152,6 +1208,12 @@ pub(crate) fn spawn_stair_flights(
     }
 }
 
+pub(crate) const CORD_POSITION: Vec2 = Vec2::new(0.0, 5.65);
+
+pub(crate) fn near_andon_cord(position: Vec3) -> bool {
+    position.xz().distance(CORD_POSITION) <= 1.65
+}
+
 fn spawn_cord(
     parent: &mut ChildSpawnerCommands,
     cube: &Handle<Mesh>,
@@ -1159,23 +1221,49 @@ fn spawn_cord(
     art: &Art,
     colliders: &mut CollisionMap,
 ) {
-    mesh_at(
-        parent,
-        cylinder,
-        &art.accent_red,
-        0.0,
-        0.9,
-        5.65,
-        Vec3::new(0.06, 1.8, 0.06),
-    );
-    parent.spawn((
-        Mesh3d(cube.clone()),
-        MeshMaterial3d(art.accent_red.clone()),
-        Transform::from_xyz(0.0, 1.72, 5.65).with_scale(Vec3::new(0.5, 0.06, 0.06)),
-        FixtureMarker { kind: "cord" },
-        Pickable::IGNORE,
-    ));
-    solid(colliders, 0.0, 5.65, 0.2, 0.2);
+    for (mesh, y, scale) in [
+        (cylinder, 0.9, Vec3::new(0.06, 1.8, 0.06)),
+        (cube, 1.72, Vec3::new(0.5, 0.12, 0.08)),
+    ] {
+        let mut handle = parent.spawn((
+            Mesh3d(mesh.clone()),
+            MeshMaterial3d(art.accent_red.clone()),
+            Transform::from_xyz(CORD_POSITION.x, y, CORD_POSITION.y).with_scale(scale),
+        ));
+        handle.observe(on_cord_click);
+        if mesh == cube {
+            handle.insert(FixtureMarker { kind: "cord" });
+        }
+    }
+    solid(colliders, CORD_POSITION.x, CORD_POSITION.y, 0.2, 0.2);
+}
+
+fn on_cord_click(
+    mut click: On<PointerClick>,
+    active: Res<ActiveFloor>,
+    roots: Query<&crate::world::FloorRoot>,
+    parents: Query<&ChildOf>,
+    avatar: Query<&Transform, With<Avatar>>,
+    mut panel: ResMut<crate::shell::andon::AndonPanelState>,
+) {
+    if let Ok(avatar) = avatar.single()
+        && let Ok(parent) = parents.get(click.entity)
+        && roots
+            .get(parent.parent())
+            .is_ok_and(|root| root.level == active.level)
+        && near_andon_cord(avatar.translation)
+    {
+        panel.requested = true;
+    }
+    click.propagate(false);
+}
+
+fn on_lift_panel_click(
+    mut click: On<PointerClick>,
+    mut panel: ResMut<crate::shell::lift_panel::LiftPanelState>,
+) {
+    panel.requested = true;
+    click.propagate(false);
 }
 
 fn spawn_plants(
@@ -1252,11 +1340,33 @@ fn spawn_body(
                 label: station.label.clone(),
                 zone: station.zone.clone(),
                 colour: station.colour.clone(),
+                destination: super::workstations::destination(&station.room),
                 x,
                 z,
             },
         ))
         .observe(on_room_click);
+}
+
+fn spawn_device(
+    parent: &mut ChildSpawnerCommands,
+    mesh: &Handle<Mesh>,
+    material: &Handle<StandardMaterial>,
+    station: &super::Station,
+    position: Vec3,
+    size: Vec3,
+) {
+    parent
+        .spawn((
+            Mesh3d(mesh.clone()),
+            MeshMaterial3d(material.clone()),
+            Transform::from_translation(position).with_scale(size),
+            WorkstationDevice {
+                room: station.room.clone(),
+                probe: Vec3::ZERO,
+            },
+        ))
+        .observe(on_device_click);
 }
 
 /// Turn toward the player during a conversation and settle back toward the desk.
@@ -1285,6 +1395,7 @@ fn on_room_click(
     active: Res<ActiveFloor>,
     roots: Query<&crate::world::FloorRoot>,
     rooms: Query<(&RoomId, &ChildOf)>,
+    mut prompt: ResMut<WorldPrompt>,
     mut selection: ResMut<Selection>,
 ) {
     if let Ok((id, parent)) = rooms.get(click.entity)
@@ -1293,6 +1404,49 @@ fn on_room_click(
             .is_ok_and(|root| root.level == active.level)
     {
         selection.room = Some(id.0.clone());
+        prompt.clear_dialogue();
+    }
+    click.propagate(false);
+}
+
+fn on_device_click(
+    mut click: On<PointerClick>,
+    active: Res<ActiveFloor>,
+    roots: Query<&crate::world::FloorRoot>,
+    avatar: Query<&Transform, With<Avatar>>,
+    devices: Query<(&WorkstationDevice, &Transform, &ChildOf)>,
+    mut prompt: ResMut<WorldPrompt>,
+    mut pending: ResMut<PendingStationDestination>,
+) {
+    if let Ok(avatar) = avatar.single()
+        && let Ok((device, position, parent)) = devices.get(click.entity)
+        && roots
+            .get(parent.parent())
+            .is_ok_and(|root| root.level == active.level)
+        && avatar.translation.xz().distance(position.translation.xz()) <= DEVICE_RANGE
+        && let Some(path) = super::workstations::destination(&device.room)
+    {
+        pending.0 = Some(path.to_owned());
+        prompt.clear_dialogue();
+    }
+    click.propagate(false);
+}
+
+fn on_colleague_click(
+    mut click: On<PointerClick>,
+    active: Res<ActiveFloor>,
+    avatar: Query<&Transform, With<Avatar>>,
+    figures: Query<(&FigureMarker, &Transform)>,
+    mut prompt: ResMut<WorldPrompt>,
+    mut selection: ResMut<Selection>,
+) {
+    if let Ok(avatar) = avatar.single()
+        && let Ok((figure, position)) = figures.get(click.entity)
+        && figure.level == active.level
+        && avatar.translation.xz().distance(position.translation.xz()) <= COLLEAGUE_CONTEXT_RANGE
+    {
+        selection.room = None;
+        prompt.begin_colleague(click.entity, figure);
     }
     click.propagate(false);
 }

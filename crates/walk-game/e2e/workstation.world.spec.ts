@@ -3,7 +3,9 @@ import { t } from "./timeouts";
 
 const CANVAS = "#walk-game-canvas";
 const ROOM = "op9";
-const COLLEAGUE = "Eli";
+const COLLEAGUE = "Lily Banks";
+const COLLEAGUE_ROLE = "Solution design agent";
+const COLLEAGUE_TASK = "Process solution design cases and submit operational evidence.";
 const TODAY_URL = /#\/floor\/5\/dest\/$/;
 const ROOM_URL = /#\/floor\/5\/room\/op9$/;
 const WORKSTATION = "world.workstation";
@@ -21,13 +23,16 @@ type Game = {
     avatar: [number, number];
     prompt: string;
     dialogue: string;
+    speakingRoom: string | null;
+    colleagues: Record<string, [number, number]>;
+    devices: Record<string, [number, number]>;
     selected: string | null;
     sheetOpen: boolean;
     look: { gltf: boolean; graph: boolean; targets: number; wired: number };
   };
   inventory: () => {
     code: string;
-    people: { room: string; name: string; x: number }[];
+    people: { room: string; name: string; role: string; x: number }[];
   };
   platform: () => {
     status: string;
@@ -71,6 +76,21 @@ async function clickNode(page: Page, key: string) {
   await page.mouse.up();
 }
 
+async function clickWorldTarget(page: Page, kind: "colleagues" | "devices", room: string) {
+  await expect.poll(async () => (await inspect(page, "state"))[kind][room]).toBeDefined();
+  const [x, y] = (await inspect(page, "state"))[kind][room];
+  const canvas = (await page.locator(CANVAS).boundingBox())!;
+  expect(x).toBeGreaterThan(0);
+  expect(x).toBeLessThan(canvas.width);
+  expect(y).toBeGreaterThan(0);
+  expect(y).toBeLessThan(canvas.height);
+  await page.mouse.move(canvas.x + x, canvas.y + y);
+  await page.waitForTimeout(120);
+  await page.mouse.down();
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+}
+
 async function signIn(page: Page): Promise<Tenant> {
   await page.goto("/");
   await page.waitForFunction(() => {
@@ -107,15 +127,15 @@ async function walkUntil(
   }
 }
 
-async function expectRoomSheet(page: Page) {
-  await expect(page).toHaveURL(ROOM_URL);
+async function expectRoomSheet(page: Page, room = ROOM) {
+  await expect(page).toHaveURL(room === ROOM ? ROOM_URL : new RegExp(`#\\/floor\\/5\\/room\\/${room}$`));
   await expect.poll(async () => {
     const state = await inspect(page, "state");
     return { selected: state.selected, sheetOpen: state.sheetOpen };
-  }).toEqual({ selected: ROOM, sheetOpen: true });
+  }).toEqual({ selected: room, sheetOpen: true });
 }
 
-async function approachColleague(page: Page) {
+async function walkNearColleague(page: Page) {
   await expect.poll(async () => {
     const look = (await inspect(page, "state")).look;
     return !!look?.gltf && look.graph && look.targets > 0 && look.targets === look.wired;
@@ -123,13 +143,23 @@ async function approachColleague(page: Page) {
   const inventory = await inspect(page, "inventory");
   expect(inventory.code).toBe("O1");
   const colleague = inventory.people.find((person) => person.room === ROOM);
-  expect(colleague?.name).toBe(COLLEAGUE);
+  expect(colleague).toMatchObject({ name: COLLEAGUE, role: COLLEAGUE_ROLE });
   const x = colleague!.x;
   await walkUntil(page, "KeyA", ({ avatar }) => Math.abs(avatar[0] - x) < 0.23);
   await walkUntil(page, "KeyW", ({ prompt }) => prompt.includes(`Talk to ${COLLEAGUE}`));
+}
+
+async function expectColleagueContext(page: Page) {
+  await expect.poll(async () => (await inspect(page, "state")).speakingRoom).toBe(ROOM);
+  const { dialogue } = await inspect(page, "state");
+  expect(dialogue).toContain(`${COLLEAGUE} · ${COLLEAGUE_ROLE}`);
+  expect(dialogue).toContain(COLLEAGUE_TASK);
+}
+
+async function approachColleague(page: Page) {
+  await walkNearColleague(page);
   await page.keyboard.press("KeyE");
-  await expect.poll(async () => (await inspect(page, "state")).dialogue)
-    .toContain(`${COLLEAGUE} · You can open my workstation`);
+  await expectColleagueContext(page);
   await page.keyboard.press("KeyE");
   await expectRoomSheet(page);
 }
@@ -138,12 +168,12 @@ async function expectFocus(page: Page, key: string) {
   await expect.poll(async () => (await inspect(page, "ui")).focus).toBe(key);
 }
 
-async function openRoomFromDirectory(page: Page) {
+async function openRoomFromDirectory(page: Page, room = ROOM) {
   await page.keyboard.press("F3");
   await expectFocus(page, "directory.floors");
   await expect.poll(async () => (await inspect(page, "ui")).directory)
-    .toMatchObject({ open: true, floor: 5, rooms: expect.arrayContaining([ROOM]) });
-  const index = (await inspect(page, "ui")).directory.rooms.indexOf(ROOM);
+    .toMatchObject({ open: true, floor: 5, rooms: expect.arrayContaining([room]) });
+  const index = (await inspect(page, "ui")).directory.rooms.indexOf(room);
   await page.keyboard.press("Tab");
   await expectFocus(page, "directory.rooms");
   for (let step = 0; step < index; step += 1) {
@@ -152,7 +182,7 @@ async function openRoomFromDirectory(page: Page) {
     await page.waitForTimeout(45);
   }
   await page.keyboard.press("Enter");
-  await expectRoomSheet(page);
+  await expectRoomSheet(page, room);
   await expectFocus(page, WORKSTATION);
 }
 
@@ -246,7 +276,7 @@ async function attachToday(page: Page, testInfo: TestInfo, name: string, keys: s
   });
 }
 
-test("@verify=WALK-O1.1 Eli's O1 workstation renders the selected tenant's real portfolio", async ({ page }, testInfo) => {
+test("@verify=WALK-O1.1 Lily Banks's O1 workstation renders the selected tenant's real portfolio", async ({ page }, testInfo) => {
   test.setTimeout(t(100_000));
   const tenant = await signIn(page);
   await approachColleague(page);
@@ -254,7 +284,7 @@ test("@verify=WALK-O1.1 Eli's O1 workstation renders the selected tenant's real 
   await expectReads(page, "ready");
   await expectProgrammesReady(programme, tenant);
   const { nameCell } = await expectPortfolioRow(page, portfolio, tenant);
-  await attachToday(page, testInfo, "Today from Eli's workstation", [nameCell]);
+  await attachToday(page, testInfo, "Today from Lily Banks's workstation", [nameCell]);
 });
 
 test("@verify=WALK-O1.2 the directory, Back, palette and reload keep the authenticated Today usable", async ({ page }, testInfo) => {
@@ -370,4 +400,38 @@ test("@verify=WALK-O1.4 a signed-out operator is not served Today's tenant data"
   expect((await inspect(page, "platform")).status).toBe("signed-out");
   // Signed out, the game sends no action traffic at all: the demo spec's contract.
   expect(apiRequests).toEqual([]);
+});
+
+test("@verify=WALK-STATIONS.1 a physical colleague and their monitor open different interactions", async ({ page }, testInfo) => {
+  test.setTimeout(t(100_000));
+  const tenant = await signIn(page);
+  await walkNearColleague(page);
+  await clickWorldTarget(page, "colleagues", ROOM);
+  await expectColleagueContext(page);
+  expect((await inspect(page, "state")).sheetOpen).toBe(false);
+  expect((await inspect(page, "destinations")).open).toBeNull();
+
+  await page.keyboard.press("Escape");
+  await expect.poll(async () => (await inspect(page, "state")).speakingRoom).toBeNull();
+  const { portfolio, programme } = await openToday(page, () => clickWorldTarget(page, "devices", ROOM));
+  await expectReads(page, "ready");
+  await expectProgrammesReady(programme, tenant);
+  const { nameCell } = await expectPortfolioRow(page, portfolio, tenant);
+  await attachToday(page, testInfo, "Today from Lily Banks's monitor", [nameCell]);
+});
+
+test("@verify=WALK-STATIONS.2 an O1 workstation opens its own destination on O1", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(() => {
+    const game = (window as unknown as { __walkGame?: Game }).__walkGame;
+    return game?.platform().status === "signed-out";
+  }, undefined, { timeout: t(25_000) });
+  await page.locator(CANVAS).focus();
+  await openRoomFromDirectory(page, "op8");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#\/floor\/5\/dest\/design\/models$/);
+  expect((await inspect(page, "state")).floor).toBe(5);
+  await expect.poll(async () => (await inspect(page, "destinations")).open).toBe("/design/models");
+  await page.goBack();
+  await expectRoomSheet(page, "op8");
 });
