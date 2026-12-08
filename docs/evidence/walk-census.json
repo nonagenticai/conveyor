@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 63,
-    "actions": 778,
-    "attrs": 736,
+    "actions": 781,
+    "attrs": 739,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "04cb16ca7b0cfe483208028aaf4f26dee02c27338beccdf4646223745abb0f47",
-    "actions_sha256": "3848829a7e088e7fc13801fd2074290c8d966df8cd32944f9c2d28b5cd0d7bb3",
-    "actions_json_sha256": "939676ab90f1f01d5c86b5ba57c6ecaaf839cef9f67cbfde07fc9d3286de5ccd",
+    "actions_sha256": "060370951f7b79954d8238d485c6be403e8d82b05deb31544752c38fc061a776",
+    "actions_json_sha256": "8018fd6b1d2495aed632f66256712666d4cce82a83dce4732e0048673873f856",
     "scope_map_entries": 80
   },
   "routes": [
@@ -2156,6 +2156,66 @@
       "timeout_ms": 30000,
       "scopes": [
         "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.dossier_export",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.dossier_merge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.dossier_slice",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.dossier_validate",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -11642,21 +11702,6 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "verify.command",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"

@@ -22,6 +22,12 @@
       "documentation": "The game client's destination panel: the palette opens a destination, its reads are actions from the manifest, and its write form and action console invoke through platform/runtime.rs. It renders the same honest states (loading, empty, denied, happy) and no fixture."
     },
     {
+      "key": "cmp-walk-artefact-panel",
+      "kind": "component",
+      "name": "Walk studio artefact panel (crates/walk-game destinations)",
+      "documentation": "The game studio destination's artefact panel (#1824): after a console action answers {job_id}, it reads GET /api/jobs/{job_id}/artefacts through the literal JSON read path and lists each artefact's name, content type and human size with an authenticated download control. A 404 unknown job and a 503 unconfigured store are drawn verbatim; inline audio/video playback is out of scope (the Bevy pin enables neither bevy_audio nor a video decoder)."
+    },
+    {
       "key": "cmp-api",
       "kind": "component",
       "name": "Conveyor API server (crates/api)",
@@ -364,6 +370,18 @@
       "kind": "dependency",
       "source": "cmp-f-speech",
       "target": "cmp-store"
+    },
+    {
+      "key": "c31",
+      "kind": "composition",
+      "source": "cmp-walk-game",
+      "target": "cmp-walk-artefact-panel"
+    },
+    {
+      "key": "c32",
+      "kind": "dependency",
+      "source": "cmp-walk-artefact-panel",
+      "target": "iface-artefacts"
     },
     {
       "key": "me1",
@@ -923,12 +941,18 @@
           "element": "cmp-f-speech",
           "bounds": {"x": 1340, "y": 420, "w": 230, "h": 90},
           "position": 16
+        },
+        {
+          "element": "cmp-walk-artefact-panel",
+          "bounds": {"x": 40, "y": 540, "w": 230, "h": 90},
+          "position": 17
         }
       ],
       "connections": [
         "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10",
         "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20",
-        "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c30"
+        "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c30",
+        "c31", "c32"
       ]
     },
     {

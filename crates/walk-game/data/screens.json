@@ -2913,7 +2913,19 @@
       "lede": "The w2v content tool bench: the six panes and their grant state; the console runs any action the role holds.",
       "level": 2,
       "note": "The web app's /studio is the same bench; this destination opens it from the procedures floor, and the pane forms are the action console's.",
-      "console": true
+      "console": true,
+      "planned": [
+        "produce.speech",
+        "media.transcribe",
+        "media.record_browser",
+        "media.run_gherkin",
+        "produce.redesign",
+        "decks.render",
+        "media.produce_video",
+        "media.compile_video",
+        "media.thumbnail",
+        "media.probe_video"
+      ]
     },
     {
       "path": "/studio/:tool",
