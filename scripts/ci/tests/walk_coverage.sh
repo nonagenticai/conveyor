@@ -41,8 +41,8 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 63 routes, 739 attributes + 42 manual = 781
-#    (739 = 735 + #1716's four blog.dossier_* actions on the merged main).
+# 3. The frozen census reproduces the measured set: 63 routes, 740 attributes + 42 manual = 782
+#    (740 = 735 + #1716's four blog.dossier_* actions on the merged main + #1819's media.captions).
 #    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
 #    covered #1141's four raci.* actions), for #1243's architecture.artifacts_retire, for
 #    #1213's architecture.waivers_list, for #1169's ten collaboration-layer actions, for
