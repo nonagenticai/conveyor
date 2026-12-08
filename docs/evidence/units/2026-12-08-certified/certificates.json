@@ -1,0 +1,73 @@
+{
+  "chunks": [
+    {
+      "certificate_id": "01a25546-4bda-7b89-9248-61f5c76b1e7c",
+      "certificate_sha256": "50aff731c35703049761cba1a4422a0b03f945386a4de33a00b63f6ec815d29f",
+      "computation_time_ms": 3311.43,
+      "facts_sha256": "384dec05977cc9b8e50aeedacec5becee0215b5b0156c27042605f34ecef78cc",
+      "model_sha256": "c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44",
+      "name": "chunk-000",
+      "units": 200,
+      "valid": true,
+      "verdict": "proven"
+    },
+    {
+      "certificate_id": "01a25546-752b-75fc-a2c9-3dcbe9e8be2f",
+      "certificate_sha256": "e67c53bc01ac07509607340f6fa54fa9849c259bf95dbe38c11df288f7b8ca54",
+      "computation_time_ms": 3409.49,
+      "facts_sha256": "fd19a4b6c7928a080580d0ee9fd24f34e6b351c6f8dec70d776719059c47c2f3",
+      "model_sha256": "c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44",
+      "name": "chunk-001",
+      "units": 200,
+      "valid": true,
+      "verdict": "proven"
+    },
+    {
+      "certificate_id": "01a25546-9bae-7c08-9465-f4963e39f708",
+      "certificate_sha256": "a1f14708a292f8db441923cc8ba218727818e1b4b5ccfa5c468289353de34711",
+      "computation_time_ms": 3385.82,
+      "facts_sha256": "dd037b001782762bbb807ea4a1b18b3a4578c9297dc157f4a70091460378ccd1",
+      "model_sha256": "c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44",
+      "name": "chunk-002",
+      "units": 200,
+      "valid": true,
+      "verdict": "proven"
+    },
+    {
+      "certificate_id": "01a25546-bfa0-7da9-a5d2-269114ad1c45",
+      "certificate_sha256": "254416acdae6fb706a09d8e589aa7591d92e2c86d5f49e704bc4526f5f8c41fb",
+      "computation_time_ms": 3151.67,
+      "facts_sha256": "9531d059263508a99f9bccfa03884451210da22064dcb220ab2f731a16c3c99f",
+      "model_sha256": "c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44",
+      "name": "chunk-003",
+      "units": 181,
+      "valid": true,
+      "verdict": "proven"
+    }
+  ],
+  "corpus_sha256": "4cf952ccc7ea79b964b334183049c19af1866bce7159d6d656ee7145ae26ff11",
+  "programme": {
+    "certificate_id": "01a25546-e0a6-71c6-ae3a-e0c87e258108",
+    "certificate_sha256": "d6dcf18b0c86363d642447b4388d49651bdbfc7b01c90d78221698565f8e06dd",
+    "leaves": [
+      [
+        "chunk-000",
+        "50aff731c35703049761cba1a4422a0b03f945386a4de33a00b63f6ec815d29f"
+      ],
+      [
+        "chunk-001",
+        "e67c53bc01ac07509607340f6fa54fa9849c259bf95dbe38c11df288f7b8ca54"
+      ],
+      [
+        "chunk-002",
+        "a1f14708a292f8db441923cc8ba218727818e1b4b5ccfa5c468289353de34711"
+      ],
+      [
+        "chunk-003",
+        "254416acdae6fb706a09d8e589aa7591d92e2c86d5f49e704bc4526f5f8c41fb"
+      ]
+    ],
+    "valid": true,
+    "verdict": "proven"
+  }
+}
