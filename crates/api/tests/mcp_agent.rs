@@ -170,11 +170,27 @@ async fn fixture() -> (support::Pg, support::Seeded, LicencesStub) {
         .await
         .expect("catalogue seed");
     conveyor_actions::board::matrix::clear_cache();
-    provision(&pg, seeded.tenant_id, AGENT_SUBJECT, "agent", "member").await;
-    provision(&pg, seeded.tenant_id, "licence:agent-2", "agent", "member").await;
+    let stub = LicencesStub::start(seeded.tenant_id).await;
+    // #1859 AGENTDECIDE.1: the two agent-kind licence principals are provisioned by the
+    // sanctioned path the CLI calls (`conveyor admin machine-principal ensure --kind agent`),
+    // never by a test's raw SQL — the point of the issue.
+    let config = support::config_with_licences(&pg, &stub.base);
+    for (token, expected_subject) in [("good", AGENT_SUBJECT), ("good2", "licence:agent-2")] {
+        let ensured = conveyor_server::admin::machine_principal::ensure(
+            &pg.owner,
+            &config,
+            "dev-a",
+            token,
+            Some(conveyor_server::admin::machine_principal::MachineKind::Agent),
+        )
+        .await
+        .unwrap_or_else(|error| panic!("provision {token}: {error}"));
+        assert!(ensured.created, "{token} is a fresh provisioned row");
+        assert_eq!(ensured.kind, "agent", "{token}");
+        assert_eq!(ensured.subject, expected_subject, "{token}");
+    }
     provision(&pg, seeded.tenant_id, "dev:carol", "human", "admin").await;
     provision(&pg, seeded.tenant_id, "dev:dave", "human", "viewer").await;
-    let stub = LicencesStub::start(seeded.tenant_id).await;
     (pg, seeded, stub)
 }
 
@@ -258,6 +274,10 @@ async fn scopes_are_the_agent_allowlist_and_admin_and_viewer_bracket_it() {
     dev.shutdown().await;
 }
 
+/// @verify=AGENTDECIDE.1 — two agent-kind licence principals, provisioned by the sanctioned
+/// `machine-principal ensure --kind agent` path, decide a gate over /mcp: the decision records
+/// `decided_by_kind='agent'` with the decider's licence principal, and the requester's own
+/// decision is refused.
 #[tokio::test]
 async fn one_licence_principal_task_creates_reads_decides_and_closes() {
     let (pg, seeded, stub) = fixture().await;
@@ -394,6 +414,21 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
     .await
     .expect("declare the design gate agent-decidable");
     tx.commit().await.expect("commit the gate policy");
+
+    // #1859 AGENTDECIDE.1: the requester cannot decide the gate it posed, even though its own
+    // principal is a valid agent approver under the policy — the refusal is about identity, not
+    // kind. The gate stays pending, so the distinct agent can still decide it below.
+    let self_decided = requester
+        .call(
+            "approvals_decide",
+            json!({"approval_id": approval_id, "decision": "approve", "note": "my own gate"}),
+            None,
+        )
+        .await;
+    assert_eq!(
+        self_decided["isError"], true,
+        "the requester cannot decide its own gate: {self_decided}"
+    );
 
     // 4. Decide, as the agent (property e).
     let decided = mcp
