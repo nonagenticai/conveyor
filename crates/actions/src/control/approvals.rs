@@ -1508,11 +1508,9 @@ pub(crate) async fn decisions_by_approval(
     let mut grouped: std::collections::HashMap<Uuid, Vec<ApprovalDecisionOut>> =
         std::collections::HashMap::new();
     for decision in decisions {
-        let approver = if decision.approver_display_name.trim().is_empty() {
-            decision.approver_email
-        } else {
-            decision.approver_display_name
-        };
+        // Display name, else a recorded email, else the principal id: an agent-kind machine
+        // principal has no email, and a fabricated address would be a claim the row lacks.
+        let approver = decision.approver_label();
         grouped
             .entry(decision.approval_id)
             .or_default()
