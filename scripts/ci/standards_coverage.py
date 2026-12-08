@@ -12,7 +12,7 @@ reason and the owning issue — the zero is then reported, never hidden.
 
 Baseline exemptions (embedded below; a --exemptions file REPLACES this table):
 
-    decision, evidence, epic -> "the multi-level hierarchy is not instanced yet" (#1777)
+    evidence, epic -> "the multi-level hierarchy is not instanced yet" (#1777)
 
 `project-dossier` and `tranche-summary` are declared `due: false` in the standard, so they are out
 of scope and need no exemption.
@@ -59,7 +59,7 @@ EXIT_INPUT = 2
 HIERARCHY_REASON = "the multi-level hierarchy is not instanced yet"
 DEFAULT_EXEMPTIONS: dict[str, dict[str, str]] = {
     category: {"reason": HIERARCHY_REASON, "owner": "#1777"}
-    for category in ("decision", "evidence", "epic")
+    for category in ("evidence", "epic")
 }
 
 
@@ -267,9 +267,11 @@ def self_test() -> int:
             "hollow": {"mandatory": True, "subject_kind": "project"},
             "optional": {"mandatory": False, "subject_kind": "project"},
             "future": {"mandatory": True, "due": False, "subject_kind": "project"},
+            "decision": {"mandatory": True, "subject_kind": "card"},
         }}), encoding="utf-8")
         record_path.write_text(json.dumps({"artefacts": [
             {"id": "covered-1", "category": "covered"},
+            {"id": "decision-1", "category": "decision"},
             {"id": "elsewhere-1", "category": "elsewhere"},
         ]}), encoding="utf-8")
         exempt_path.write_text(json.dumps({
@@ -307,22 +309,30 @@ def self_test() -> int:
         ])
         check("a mandatory due:false zero exits 0", code == EXIT_OK, f"exit {code}: {(out + err).strip()}")
 
-        # The embedded baseline exempts decision, and an --exemptions file REPLACES that table.
+        # The embedded baseline exempts evidence and epic; decision is covered by the record.
         decision_seed = tmp / "seed-decision.json"
         decision_seed.write_text(json.dumps({"templates": {
             "decision": {"mandatory": True, "subject_kind": "card"},
         }}), encoding="utf-8")
-        code, out, _ = _invoke(["--seed", str(decision_seed), "--record", str(record_path)])
-        check("the embedded baseline exempts decision",
+        code, out, err = _invoke(["--seed", str(decision_seed), "--record", str(record_path)])
+        check("decision is covered by the card decisions",
+              code == EXIT_OK and "decision:" not in out,
+              f"exit {code}: {(out + err).strip()}")
+        evidence_seed = tmp / "seed-evidence.json"
+        evidence_seed.write_text(json.dumps({"templates": {
+            "evidence": {"mandatory": True, "subject_kind": "card"},
+        }}), encoding="utf-8")
+        code, out, _ = _invoke(["--seed", str(evidence_seed), "--record", str(record_path)])
+        check("the embedded baseline exempts evidence",
               code == EXIT_OK
-              and "decision: the multi-level hierarchy is not instanced yet (#1777)" in out,
+              and "evidence: the multi-level hierarchy is not instanced yet (#1777)" in out,
               out.strip())
         code, out, err = _invoke([
-            "--seed", str(decision_seed), "--record", str(record_path),
+            "--seed", str(evidence_seed), "--record", str(record_path),
             "--exemptions", str(empty_path),
         ])
         check("an --exemptions file replaces the baseline",
-              code == EXIT_ZERO and "decision" in out + err, f"exit {code}: {(out + err).strip()}")
+              code == EXIT_ZERO and "evidence" in out + err, f"exit {code}: {(out + err).strip()}")
 
         # (d) malformed input exits 2, never 0: a bad seed, a bad record, a template with no
         # boolean mandatory.
@@ -362,10 +372,10 @@ def self_test() -> int:
                   payload.get("schema") == SCHEMA and payload.get("zero") == ["hollow"]
                   and payload.get("ok") is False, json.dumps(payload))
 
-        # The baseline exemptions are the card's: decision/evidence/epic, owned by #1777.
+        # The baseline exemptions are the remaining hierarchy categories: evidence/epic, #1777.
         baseline = load_exemptions(None)
-        check("the baseline exemptions are decision, evidence and epic",
-              sorted(baseline) == ["decision", "epic", "evidence"], str(sorted(baseline)))
+        check("the baseline exemptions are evidence and epic",
+              sorted(baseline) == ["epic", "evidence"], str(sorted(baseline)))
         check("every baseline exemption names #1777",
               all(entry["owner"] == "#1777" for entry in baseline.values()), json.dumps(baseline))
 

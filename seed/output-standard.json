@@ -930,46 +930,26 @@
       "sources": {
         "Context": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ],
         "Decision": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ],
         "Consequences": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ],
         "Evidence": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ]
       },
