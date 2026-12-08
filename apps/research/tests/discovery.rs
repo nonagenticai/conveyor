@@ -275,6 +275,33 @@ fn the_lock_documents_each_operations_own_refusals() {
             );
         }
     }
+
+    // The POST graph routes carry the same four causes as their GET forms.
+    for (path, capability) in [
+        ("/api/discovery/papers/references", "references"),
+        ("/api/discovery/papers/citations", "citations"),
+    ] {
+        let text = description(path, "post");
+        for code in [
+            "invalid_identifier",
+            "unknown_source",
+            "source_lacks_graph",
+            "invalid_request",
+        ] {
+            assert!(text.contains(code), "{path} omits {code}: {text}");
+        }
+        assert!(
+            text.contains(capability),
+            "{path} names another capability: {text}"
+        );
+    }
+
+    // The snowball's store failure is a documented 500.
+    let snowball = codes("/api/discovery/snowball", "post");
+    assert!(
+        snowball.contains(&"500".to_string()),
+        "the snowball documents its store failure: {snowball:?}"
+    );
 }
 
 #[tokio::test]
