@@ -103,7 +103,7 @@ fn no_handler_calls_a_service_directly() {
     //     `HandlerRef::External` (a compiled `&'static str` route) can carry it. Same shape as
     //     `toolkits/probe.rs`: the transport owns its own 2 s timeout, reads no body and sends no
     //     credential; the row is deployment data, never caller-supplied. Added 2026-12-07.
-    const ALLOWED: [&str; 15] = [
+    const ALLOWED: [&str; 16] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
