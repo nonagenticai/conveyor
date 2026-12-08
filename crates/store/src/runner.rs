@@ -365,15 +365,27 @@ pub async fn artefacts(
     run_id: Uuid,
 ) -> Result<Vec<ArtefactRow>, sqlx::Error> {
     let mut tx = begin_scoped(pool, tenant).await?;
-    let rows: Vec<ArtefactRow> = sqlx::query_as(
+    let rows = artefacts_tx(&mut tx, run_id).await?;
+    tx.commit().await?;
+    Ok(rows)
+}
+
+/// Every artefact recorded for an attempt, on the caller's already-scoped connection.
+///
+/// An action handler runs inside the invocation transaction; the pool-owning [`artefacts`]
+/// would open a second one. Safety rests on the run id's provenance: call this only with an
+/// attempt id the tenant-scoped [`latest`] (or `latest_tx`) returned, never an arbitrary id.
+pub async fn artefacts_tx(
+    conn: &mut PgConnection,
+    run_id: Uuid,
+) -> Result<Vec<ArtefactRow>, sqlx::Error> {
+    sqlx::query_as(
         "SELECT name, sha256, bytes, content_type, object_key
            FROM runner_artefact WHERE run_id = $1 ORDER BY name",
     )
     .bind(run_id)
-    .fetch_all(&mut *tx)
-    .await?;
-    tx.commit().await?;
-    Ok(rows)
+    .fetch_all(&mut *conn)
+    .await
 }
 
 /// Write a verdict on an attempt. Only a non-terminal row moves, so two finishers cannot both
