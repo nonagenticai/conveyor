@@ -1,6 +1,6 @@
 //! The `0002_backfill_agent_bundle_conveyor_licence` data migration.
 //!
-//! `@verify=BUNDLEMINT.1` — a tenant holding the `agent` bundle gains the one tenant-level
+//! Supports BUNDLEMINT.1 — a tenant holding the `agent` bundle gains the one tenant-level
 //! conveyor dependency licence the bundle-token mint resolves (the same licence `ensure` would
 //! have written): subject `svc:<tenant>:conveyor` in realm `service`, the app's global `standard`
 //! plan, `is_dependency = true`, `bundle_id = NULL`, `status = 'active'`.
@@ -153,7 +153,6 @@ fn svc(tenant: Uuid) -> String {
     format!("svc:{tenant}:conveyor")
 }
 
-/// @verify=BUNDLEMINT.1
 #[tokio::test]
 async fn an_agent_bundle_tenant_gets_the_active_conveyor_dependency_licence() {
     let database = seeded().await;
@@ -180,7 +179,6 @@ async fn an_agent_bundle_tenant_gets_the_active_conveyor_dependency_licence() {
     assert_eq!(subject_count(&database.pool, &svc(HOLDER)).await, 1);
 }
 
-/// @verify=BUNDLEMINT.1
 #[tokio::test]
 async fn a_second_run_changes_nothing() {
     let database = seeded().await;
@@ -200,7 +198,6 @@ async fn a_second_run_changes_nothing() {
     assert_eq!(subject_count(&database.pool, &svc(HOLDER)).await, 1);
 }
 
-/// @verify=BUNDLEMINT.1
 #[tokio::test]
 async fn a_tenant_without_the_agent_bundle_is_untouched() {
     let database = seeded().await;
