@@ -30,8 +30,9 @@ use crate::board::events::{
 use crate::board::matrix;
 use crate::board::read::card_view_tx;
 use crate::board::views::{
-    CardCreateIn, CardCreateTraceIn, CardDuplicateIn, CardLabelIn, CardOut, CardUpdateIn, CardView,
-    CardsCommentIn, CardsListIn, CardsMoveIn, CommentOut, IdIn, card_out, comment_out,
+    CardCreateIn, CardCreateTraceIn, CardDuplicateIn, CardFeatureIn, CardLabelIn, CardOut,
+    CardUpdateIn, CardView, CardsCommentIn, CardsListIn, CardsMoveIn, CommentOut, IdIn, card_out,
+    comment_out,
 };
 use crate::board::{etag_of, invalid, require_precondition_with, row_version, store_error};
 use crate::governance::trace::trace_error;
@@ -155,11 +156,7 @@ async fn work_package_scenarios_tx(
         dor: spec.dor,
     })
     .map_err(|error| {
-        ActionError::new(
-            422,
-            "work_package_scenarios_missing",
-            format!("the work package's stored feature yields no acceptance scenario: {error}"),
-        )
+        crate::board::work_package_specs::unsupported_stored_spec(spec.card_id, &error)
     })
 }
 
@@ -334,6 +331,45 @@ async fn card_trace_tx(
     }))
 }
 
+/// A card-store failure as the status the caller can act on.
+///
+/// The feature-link refusals are `422`s naming `feature_id`: the card names a row the caller can
+/// fix, and the invariant (`project.tranche_id = feature.tranche_id`) is a request problem, not a
+/// server one. A stale version stays `412`/stale handling at the call site.
+pub(crate) fn card_store_error(error: store::card::CardStoreError, action: &str) -> ActionError {
+    use store::card::CardStoreError;
+    use store::safe_work_items::FeatureLinkError;
+    match error {
+        CardStoreError::Parent(parent) => crate::board::parent_error(parent, action),
+        CardStoreError::ListNotFound => ActionError::resource_not_found("lane"),
+        CardStoreError::ParentCardOnAnotherBoard => invalid(
+            "parent_card_id",
+            "invalid_value",
+            "the parent card is on another board",
+        ),
+        CardStoreError::Feature(FeatureLinkError::FeatureNotFound) => invalid(
+            "feature_id",
+            "invalid_value",
+            "no feature with this id exists in this tenant",
+        ),
+        CardStoreError::Feature(FeatureLinkError::CardNotFound) => {
+            ActionError::resource_not_found("card")
+        }
+        CardStoreError::Feature(FeatureLinkError::ProjectWithoutTranche) => invalid(
+            "feature_id",
+            "invalid_value",
+            "the card's project is not in a tranche, so it cannot deliver a feature",
+        ),
+        CardStoreError::Feature(FeatureLinkError::OutsideTranche) => invalid(
+            "feature_id",
+            "invalid_value",
+            "the feature is not in the card's project tranche",
+        ),
+        CardStoreError::Feature(FeatureLinkError::Database(error)) => store_error(error, action),
+        CardStoreError::Database(error) => store_error(error, action),
+    }
+}
+
 /// Create a card in a live lane.
 ///
 /// Birth is not a transition (S5-D6): the matrix has no from-state, so any lane except the
@@ -485,22 +521,12 @@ pub(crate) async fn cards_create(
                 Some(ctx.actor_id)
             },
             job_binding_id,
+            feature_id: input.feature_id,
             meta,
         },
     )
     .await
-    .map_err(|error| match error {
-        store::card::CardStoreError::Parent(parent) => {
-            crate::board::parent_error(parent, "cards.create")
-        }
-        store::card::CardStoreError::ListNotFound => ActionError::resource_not_found("lane"),
-        store::card::CardStoreError::ParentCardOnAnotherBoard => invalid(
-            "parent_card_id",
-            "invalid_value",
-            "the parent card is on another board",
-        ),
-        store::card::CardStoreError::Database(error) => store_error(error, "cards.create"),
-    })?;
+    .map_err(|error| card_store_error(error, "cards.create"))?;
 
     // The birth edge: same transaction as the card, so the two commit together or not at all.
     if let Some(trace) = trace {
@@ -557,11 +583,7 @@ async fn cards_get(
     input: IdIn,
 ) -> Result<HandlerOutput<CardView>, ActionError> {
     let view = card_view_tx(&mut *tx, ctx.tenant, input.id)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "read card view");
-            ActionError::internal()
-        })?
+        .await?
         .ok_or_else(|| ActionError::resource_not_found("card"))?;
     // conveyor#1453 P2: the read carries the version an edit is preconditioned on, from the
     // same helper `programmes.get` uses. The representation is unchanged.
@@ -670,6 +692,9 @@ async fn cards_update(
         changed.push("job_binding_id");
         ensure_card_binding(&mut *tx, ctx.tenant, id).await?;
     }
+    if input.feature_id.is_some() {
+        changed.push("feature_id");
+    }
 
     let patch = CardUpdate {
         name: input.name.map(|name| name.trim().to_owned()),
@@ -677,10 +702,11 @@ async fn cards_update(
         due_at: input.due_at,
         due_done: input.due_done,
         job_binding_id: input.job_binding_id,
+        feature_id: input.feature_id,
     };
     match store::card::update_card_tx(&mut *tx, ctx.tenant, current.card.id, &patch, expected)
         .await
-        .map_err(|error| store_error(error, "cards.update"))?
+        .map_err(|error| card_store_error(error, "cards.update"))?
     {
         Some(record) => {
             card_event(
@@ -836,6 +862,9 @@ async fn cards_move(
         store::card::CardStoreError::ListNotFound => ActionError::resource_not_found("target lane"),
         store::card::CardStoreError::ParentCardOnAnotherBoard => {
             matrix::refused("the target lane is on another board")
+        }
+        feature @ store::card::CardStoreError::Feature(_) => {
+            card_store_error(feature, "cards.move")
         }
     })? {
         Some(_) => {
@@ -1146,6 +1175,7 @@ async fn cards_duplicate(
                 Some(ctx.actor_id)
             },
             job_binding_id: None,
+            feature_id: source.feature_id,
             meta: source.meta.clone(),
         },
     )
@@ -1160,6 +1190,7 @@ async fn cards_duplicate(
             "invalid_value",
             "the source card's parent is on another board",
         ),
+        store::card::CardStoreError::Feature(_) => card_store_error(error, "cards.duplicate"),
         store::card::CardStoreError::Database(error) => store_error(error, "cards.duplicate"),
     })?;
 
@@ -1304,6 +1335,52 @@ async fn cards_remove_label(
     input: CardLabelIn,
 ) -> Result<HandlerOutput<CardOut>, ActionError> {
     label_card(tx, ctx, input, false).await
+}
+
+/// Clear a card's link to its SAFe feature.
+///
+/// `cards.update` leaves an absent `feature_id` unchanged (the `job_binding_id` precedent),
+/// so unlinking is its own action — the `cards.remove_label` shape. The card's version is
+/// bumped because the representation just changed (CONTRACT §3).
+#[crate::action(
+    name = "cards.remove_feature",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn cards_remove_feature(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CardFeatureIn,
+) -> Result<HandlerOutput<CardOut>, ActionError> {
+    let action = "cards.remove_feature";
+    let current = read_card(tx, ctx.tenant, input.card_id).await?;
+    let expected = require_precondition_with(&ctx, action, card_json(&current))?;
+    let Some(record) =
+        store::card::clear_card_feature_tx(&mut *tx, ctx.tenant, current.card.id, expected)
+            .await
+            .map_err(|error| store_error(error, action))?
+    else {
+        return Err(stale_card(tx, ctx.tenant, current.card.id, action).await?);
+    };
+
+    card_event(
+        &mut *tx,
+        &ctx,
+        &record,
+        CARD_UPDATED,
+        serde_json::json!({ "card_id": record.card.id, "changed": ["feature_id"] }),
+        card_json(&record),
+        card_json(&current),
+    )
+    .await?;
+
+    Ok(HandlerOutput::ok(card_out(&record)).with_etag(record.card.version.etag()))
 }
 
 async fn label_card(

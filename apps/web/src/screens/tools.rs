@@ -75,6 +75,12 @@ struct Form {
     rate_limit: RwSignal<String>,
     binding_version: RwSignal<String>,
     enabled: RwSignal<bool>,
+    // call one tool through the broker
+    call_tool: RwSignal<String>,
+    call_run: RwSignal<String>,
+    call_input: RwSignal<String>,
+    call_result: RwSignal<Option<Value>>,
+    call_refusal: RwSignal<Option<String>>,
     // contract lookup
     contract_toolkit: RwSignal<String>,
     contract_tool: RwSignal<String>,
@@ -109,6 +115,11 @@ impl Form {
             rate_limit: RwSignal::new(String::new()),
             binding_version: RwSignal::new(String::new()),
             enabled: RwSignal::new(true),
+            call_tool: RwSignal::new(String::new()),
+            call_run: RwSignal::new(String::new()),
+            call_input: RwSignal::new("{}".to_owned()),
+            call_result: RwSignal::new(None),
+            call_refusal: RwSignal::new(None),
             contract_toolkit: RwSignal::new(String::new()),
             contract_tool: RwSignal::new(String::new()),
             contract_version: RwSignal::new(String::new()),
@@ -163,6 +174,38 @@ fn error_text(error: &ApiError) -> String {
             format!("{detail} · {}", fields.join(" · "))
         }
         other => other.to_string(),
+    }
+}
+
+/// The engine's typed refusal, with the status it answered and its own sentence unchanged.
+///
+/// The call panel invokes through `Client::invoke_refusal`, which keeps the problem document's
+/// `request_id` and field errors at every status, so a 4xx refusal shows its id exactly as a
+/// 5xx does. The screen never paraphrases the sentence.
+fn refusal_text(error: &ApiError) -> String {
+    match error {
+        ApiError::Unauthenticated => "401: not signed in".to_owned(),
+        ApiError::Forbidden(detail) => format!("403: {detail}"),
+        ApiError::NotFound(detail) => format!("404: {detail}"),
+        ApiError::Conflict(detail) => format!("409: {detail}"),
+        ApiError::Precondition { detail, .. } => format!("412: {detail}"),
+        ApiError::Invalid { detail, errors } if !errors.is_empty() => {
+            let fields: Vec<String> = errors
+                .iter()
+                .map(|error| format!("{}: {} [{}]", error.field, error.detail, error.code))
+                .collect();
+            format!("422: {detail} · {}", fields.join(" · "))
+        }
+        ApiError::Invalid { detail, .. } => format!("422: {detail}"),
+        ApiError::Server {
+            status,
+            detail,
+            request_id,
+        } => match request_id {
+            Some(id) => format!("{status}: {detail} · request {id}"),
+            None => format!("{status}: {detail}"),
+        },
+        ApiError::Network(detail) => detail.clone(),
     }
 }
 
@@ -312,6 +355,83 @@ fn catalogue_panel(
         );
     };
 
+    // One call through the broker. The tool is `<toolkit>.<operation>` from the catalogue row
+    // (never a hardcoded name); the run's binding is what authorises it. A JSON parse failure is
+    // a local error and no invocation is made; a refusal is shown as the engine answered it.
+    let call = move |_event: web_sys::MouseEvent| {
+        let tool = form.call_tool.get().trim().to_owned();
+        let run_id = form.call_run.get().trim().to_owned();
+        if tool.is_empty() || run_id.is_empty() {
+            notice.set(Some(
+                "A call needs the tool name and the run it is made for".to_owned(),
+            ));
+            return;
+        }
+        let input = match serde_json::from_str::<Value>(&form.call_input.get()) {
+            Ok(value) => value,
+            Err(error) => {
+                notice.set(Some(format!("The tool input is not JSON: {error}")));
+                return;
+            }
+        };
+        form.call_result.set(None);
+        form.call_refusal.set(None);
+        let payload = json!({ "run_id": run_id, "tool": tool, "input": input });
+        leptos::task::spawn_local(async move {
+            match ctx.client().invoke_refusal("tools.call", payload).await {
+                Ok(invocation) => {
+                    notice.set(Some(format!(
+                        "tools.call answered · request {}",
+                        invocation
+                            .request_id
+                            .clone()
+                            .unwrap_or_else(|| "—".to_owned())
+                    )));
+                    form.call_result.set(Some(invocation.output));
+                }
+                Err(error) => {
+                    form.call_refusal.set(Some(refusal_text(&error)));
+                    notice.set(Some(
+                        "tools.call refused; the engine's answer is below.".to_owned(),
+                    ));
+                }
+            }
+        });
+    };
+
+    // The call panel is a control on `tools.call`: absent from the manifest, it is not rendered.
+    let call_panel = if ctx.has_action("tools.call") {
+        view! {
+            <section class="panel" style="margin-top:12px" data-testid="tools-call">
+                <div class="ph"><span>"Call a tool"</span><span class="muted">"tools.call · the run's binding authorises the tool"</span></div>
+                <div class="grid-2">
+                    <label class="field"><span>"Tool (toolkit.operation)"</span>
+                        <input class="inp" aria-label="Call tool" prop:value=move || form.call_tool.get()
+                            on:input=move |event| form.call_tool.set(input_value(&event))/></label>
+                    <label class="field"><span>"Run id"</span>
+                        <input class="inp" aria-label="Call run" prop:value=move || form.call_run.get()
+                            on:input=move |event| form.call_run.set(input_value(&event))/></label>
+                </div>
+                <label class="field"><span>"Tool input (JSON)"</span>
+                    <textarea class="inp" rows="5" aria-label="Call input" prop:value=move || form.call_input.get()
+                        on:input=move |event| form.call_input.set(area_value(&event))></textarea></label>
+                <button class="btn primary" on:click=call>"Call"</button>
+                {move || form.call_refusal.get().map(|text| view! {
+                    <p class="notice" role="alert" data-testid="tools-call-refusal">{text}</p>
+                })}
+                {move || form.call_result.get().map(|out| view! {
+                    <pre class="log" data-testid="tools-call-output">{serde_json::to_string_pretty(&out).unwrap_or_default()}</pre>
+                })}
+                <p class="muted">
+                    "The call resolves the run's grant, validates the input against the pinned tool's closed schema and writes one ledger row per call; a refusal is the broker's own, with its code."
+                </p>
+            </section>
+        }
+        .into_any()
+    } else {
+        ().into_any()
+    };
+
     view! {
         <div style="margin-top:12px">
             {if data.tools.is_empty() {
@@ -320,24 +440,37 @@ fn catalogue_panel(
                 view! {
                     <div class="tablewrap">
                         <table class="table" data-testid="tools-catalogue">
-                            <thead><tr><th>"Toolkit"</th><th class="n">"Version"</th><th>"Tool"</th><th>"Effect"</th><th>"Idempotency"</th><th>"Status"</th><th>"Summary"</th></tr></thead>
+                            <thead><tr><th>"Toolkit"</th><th class="n">"Version"</th><th>"Tool"</th><th>"Effect"</th><th>"Idempotency"</th><th>"Status"</th><th>"Summary"</th><th></th></tr></thead>
                             <tbody>
-                                {data.tools.iter().map(|row| view! {
-                                    <tr>
-                                        <td class="mono">{text(row, "toolkit")}</td>
-                                        <td class="n">{int(row, "toolkit_version").to_string()}</td>
-                                        <td class="mono">{text(row, "tool")}</td>
-                                        <td><StatusPill status=text(row, "effect")/></td>
-                                        <td>{text(row, "idempotency")}</td>
-                                        <td><StatusPill status=text(row, "status")/></td>
-                                        <td class="muted">{text(row, "summary")}</td>
-                                    </tr>
+                                {data.tools.iter().map(|row| {
+                                    let toolkit = text(row, "toolkit");
+                                    let tool = text(row, "tool");
+                                    // The canonical name the broker resolves: `<toolkit>.<operation>`.
+                                    let calls_name = format!("{toolkit}.{tool}");
+                                    let prefill = calls_name.clone();
+                                    view! {
+                                        <tr>
+                                            <td class="mono">{toolkit.clone()}</td>
+                                            <td class="n">{int(row, "toolkit_version").to_string()}</td>
+                                            <td class="mono">{tool}</td>
+                                            <td><StatusPill status=text(row, "effect")/></td>
+                                            <td>{text(row, "idempotency")}</td>
+                                            <td><StatusPill status=text(row, "status")/></td>
+                                            <td class="muted">{text(row, "summary")}</td>
+                                            <td><button class="btn small" data-tool=calls_name.clone() aria-label=format!("Use {calls_name}") on:click=move |_| {
+                                                form.call_tool.set(prefill.clone());
+                                                form.call_result.set(None);
+                                                form.call_refusal.set(None);
+                                            }>"Use"</button></td>
+                                        </tr>
+                                    }
                                 }).collect_view()}
                             </tbody>
                         </table>
                     </div>
                 }.into_any()
             }}
+            {call_panel}
             <section class="panel" style="margin-top:12px">
                 <div class="ph"><span>"One tool's contract"</span><span class="muted">"the closed schemas the broker enforces"</span></div>
                 <div class="grid-2">
@@ -399,6 +532,22 @@ fn toolkits_panel(
             "Probe finished.",
         );
     };
+    // One probe per toolkit row: the panel above probes one/all by typed key; the row control
+    // is the same `tools.probe` measured for the row's own key, with no web-side tool list.
+    let probe_tool = Callback::new(move |key: String| {
+        form.probe_key.set(key.clone());
+        run(
+            ctx,
+            "tools.probe",
+            json!({ "toolkit": key, "dry_run": false }),
+            notice,
+            move |output| {
+                probe.set(Some(output));
+                refresh.run(());
+            },
+            "Probe finished.",
+        );
+    });
     let publish = move |_event: web_sys::MouseEvent| {
         run(
             ctx,
@@ -430,7 +579,7 @@ fn toolkits_panel(
                 view! {
                     <div class="tablewrap">
                         <table class="table" data-testid="tools-probe">
-                            <thead><tr><th>"Toolkit"</th><th class="n">"Version"</th><th>"Service"</th><th>"Probe"</th><th class="n">"Latency"</th><th class="n">"Disabled"</th><th class="n">"Restored"</th><th>"Detail"</th></tr></thead>
+                            <thead><tr><th>"Toolkit"</th><th class="n">"Version"</th><th>"Service"</th><th>"Probe"</th><th class="n">"HTTP"</th><th class="n">"Latency"</th><th class="n">"Disabled"</th><th class="n">"Restored"</th><th>"Detail"</th></tr></thead>
                             <tbody>
                                 {toolkits.into_iter().map(|row| view! {
                                     <tr>
@@ -438,6 +587,7 @@ fn toolkits_panel(
                                         <td class="n">{int(&row, "toolkit_version").to_string()}</td>
                                         <td class="mono">{text(&row, "service")}</td>
                                         <td><StatusPill status=text(&row, "probe")/></td>
+                                        <td class="n">{int(&row, "http_status").to_string()}</td>
                                         <td class="n">{format!("{} ms", int(&row, "latency_ms"))}</td>
                                         <td class="n">{int(&row, "bindings_disabled").to_string()}</td>
                                         <td class="n">{int(&row, "bindings_restored").to_string()}</td>
@@ -458,17 +608,22 @@ fn toolkits_panel(
             </div>
             <div class="tablewrap">
                 <table class="table">
-                    <thead><tr><th>"Toolkit"</th><th class="n">"Version"</th><th>"Service"</th><th>"Title"</th><th>"Status"</th><th>"Auth"</th></tr></thead>
+                    <thead><tr><th>"Toolkit"</th><th class="n">"Version"</th><th>"Service"</th><th>"Title"</th><th>"Status"</th><th>"Auth"</th><th></th></tr></thead>
                     <tbody>
-                        {data.toolkits.iter().map(|row| view! {
-                            <tr>
-                                <td class="mono">{text(row, "key")}</td>
-                                <td class="n">{int(row, "toolkit_version").to_string()}</td>
-                                <td class="mono">{text(row, "service")}</td>
-                                <td>{text(row, "title")}</td>
-                                <td><StatusPill status=text(row, "status")/></td>
-                                <td>{text(row, "auth_adapter")}</td>
-                            </tr>
+                        {data.toolkits.iter().map(|row| {
+                            let key = text(row, "key");
+                            let probe_key = key.clone();
+                            view! {
+                                <tr>
+                                    <td class="mono">{key.clone()}</td>
+                                    <td class="n">{int(row, "toolkit_version").to_string()}</td>
+                                    <td class="mono">{text(row, "service")}</td>
+                                    <td>{text(row, "title")}</td>
+                                    <td><StatusPill status=text(row, "status")/></td>
+                                    <td>{text(row, "auth_adapter")}</td>
+                                    <td><button class="btn small" data-probe=key.clone() aria-label=format!("Probe {key}") on:click=move |_| probe_tool.run(probe_key.clone())>"Probe"</button></td>
+                                </tr>
+                            }
                         }).collect_view()}
                     </tbody>
                 </table>

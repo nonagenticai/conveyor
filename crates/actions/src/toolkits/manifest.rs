@@ -48,9 +48,6 @@ const RAW: &[(&str, &str)] = &[
         include_str!("../../../../seed/toolkits/scientific.json"),
     ),
     // T14 (#561): the webscraper and the Lean prover, each a draft until its probe is green.
-    // The media service is not here: its `/api/*` routes need an `X-Tenant-Id` header the
-    // external engine cannot send, so its five operations are recorded as drops in the
-    // provenance seed rather than published as a toolkit.
     (
         "webscraper",
         include_str!("../../../../seed/toolkits/webscraper.json"),
@@ -59,10 +56,32 @@ const RAW: &[(&str, &str)] = &[
         "lean4",
         include_str!("../../../../seed/toolkits/lean4.json"),
     ),
+    // T14 (#1673): media-discovery's static-path surface. Until 2026-11-24 this toolkit was not
+    // here at all — its `/api/*` routes were said to need an `X-Tenant-Id` header the external
+    // engine could not send. #688 (2026-11-25) made the service accept the licence bearer in that
+    // header and in `Authorization`, which is what the engine already sends
+    // (`crates/actions/src/invoke.rs:2483-2501`), so the objection is superseded. The by-id
+    // operations and the score write stay unbound: the first needs path templating the engine
+    // does not have, and the second has no read-back tool a write must declare.
+    (
+        "media_discovery",
+        include_str!("../../../../seed/toolkits/media_discovery.json"),
+    ),
+    // T14 (#1743): the scholarly discovery service's five read tools. Draft until the
+    // deployment answers and a dated probe and call receipt exist (#1767).
+    (
+        "discovery",
+        include_str!("../../../../seed/toolkits/discovery.json"),
+    ),
     // T7 (#958): the cluster operations toolkit. Its tools are the engine's own `ops.*` actions,
     // so the manifest declares `destination: internal`: the broker dispatches them in-process,
     // with the namespace taken from the tenant's binding rather than from the caller.
     ("ops", include_str!("../../../../seed/toolkits/ops.json")),
+    // #1746: the SVG host's one action, published beside the image host's.
+    (
+        "unlimited_svg",
+        include_str!("../../../../seed/toolkits/unlimited_svg.json"),
+    ),
     // The `artifacts`, `billing` and `worker_management` manifests were removed by #450: their
     // actions are internal now, and a toolkit binds External handlers only (SPEC_V2 §11.2,
     // §11.3, D57; #46) — the one exception is `ops` above, whose internal destination the

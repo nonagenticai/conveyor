@@ -4,9 +4,9 @@
   "artifact_type_key": "process_flow",
   "authoring_key": "t10-process_flow-programme-cadence-lifecycle-v1",
   "process_key": "programme_cadence_lifecycle",
-  "source_key": "t10-programme-cadence-lifecycle-bpmn-v1",
+  "source_key": "t10-programme-cadence-lifecycle-bpmn-v3",
   "title": "T10 — Programme cadence and tranche-review lifecycle",
-  "purpose": "The ordered, role-executed cycle the design names: at a PI boundary the backlog is refined and scored, draft cards are materialised within WIP after a person approves the plan, the system demo credits only typed evidence, inspect & adapt turns every finding into a lesson, and the end-of-tranche review continues, pauses or stops before the benefit transition measures its baseline and post-transition performance.",
+  "purpose": "The ordered, role-executed cycle the design names: at a PI boundary the backlog is refined and scored, draft cards are materialised within WIP after a person approves the plan, the system demo credits only typed evidence, inspect & adapt turns every finding into a lesson, and the end-of-tranche review continues, pauses, stops or closes (close only on the last tranche) before the benefit transition measures its baseline and post-transition performance.",
   "scope": "docs/SPEC_V2.md § 8.2–§ 8.3 — PI planning, backlog refinement, system demo, inspect & adapt, the MSP tranche review and the benefits realization procedure; the record's solution_concept entries (materialise / demo / retro / review / realise flows).",
   "stakeholders": [
     "The sponsoring group",

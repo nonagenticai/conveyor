@@ -1,0 +1,32 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "artifact_type_key": "logical_data",
+  "authoring_key": "blog-programme-logical_data-v1",
+  "model": "models/c_hld.archimate.json",
+  "view": "view-logical-data",
+  "title": "BLOG-PROGRAMME \u2014 Logical data",
+  "purpose": "The five evidence entities, the configuration entities a run reads, and the document row that carries every producing step's output.",
+  "scope": "BLOG-PROGRAMME \u2014 the data a dossier and a run depend on.",
+  "stakeholders": [
+    "The programme office",
+    "the blog programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Data",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "application_communication",
+      "kind": "dependency"
+    },
+    {
+      "to": "application_communication",
+      "kind": "derivation"
+    }
+  ]
+}

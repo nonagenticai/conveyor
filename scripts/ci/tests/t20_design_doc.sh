@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# conveyor#1808 — the T20 architecture design states the delivered typed artefacts.
+#
+# The unit's scenario and where this test witnesses it:
+#   @verify=T20DOC.1  every T20 architecture_artifact row the materialised pack carries is named in
+#                     the design document, each is approved, and the document claims no to-create
+#                     state for them.
+#
+# Usage: REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh   (under design-pack.sh --data,
+#        which materialises refs/heads/design-pack-live first)
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+doc="docs/plans/T20/architecture-design.md"
+[ -f "$doc" ] || { echo "t20_design_doc: missing $doc" >&2; exit 1; }
+[ "${REQUIRE_PACK:-0}" = 1 ] || {
+  echo "t20_design_doc: run under design-pack.sh --data (REQUIRE_PACK=1)" >&2
+  exit 1
+}
+[ -f docs/design/data/architecture.json ] || {
+  echo "t20_design_doc: docs/design/data/architecture.json is absent — run design-pack.sh --data" >&2
+  exit 1
+}
+
+python3 -I - <<'PY'
+import json
+from pathlib import Path
+
+doc = Path("docs/plans/T20/architecture-design.md").read_text()
+flat = " ".join(doc.split())
+pack = json.loads(Path("docs/design/data/architecture.json").read_text())
+rows = [a for a in pack.get("artifacts") or [] if "T20" in (a.get("title") or "")]
+
+assert rows, "the pack carries no T20 architecture_artifact rows"
+for phrase in (
+    "no typed `architecture_artifact` rows exist for T20",
+    "**to create**",
+    "rows and the V2 coverage row are **to record**",
+):
+    assert phrase not in flat, f"stale claim still in the document: {phrase!r}"
+for row in rows:
+    assert row["id"] in doc, f"{row['id']} ({row.get('title')}) is not named in the document"
+    assert row.get("status") == "approved", f"{row['id']} is {row.get('status')!r}, not approved"
+print(f"t20 design doc: {len(rows)} delivered rows named and approved; no to-create claim (T20DOC.1)")
+PY

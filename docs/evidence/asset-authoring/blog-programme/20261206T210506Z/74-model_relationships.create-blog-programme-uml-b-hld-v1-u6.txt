@@ -1,0 +1,3 @@
+# Relationship u6 (association)
+
+Action `model_relationships.create` in model 01a24d32-2710-70f2-876b-b374ec0bcd3d. Source docs/architecture/blog-programme/models/b_hld.uml.json.

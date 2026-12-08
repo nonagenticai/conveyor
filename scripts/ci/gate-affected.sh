@@ -11,6 +11,10 @@
 #   1. invalidates the affected packages' roots, then clippy --all-targets -D warnings on them —
 #      the shared target can otherwise serve an artifact built from ANOTHER worktree (#1033);
 #   2. the tests that name a changed constant AND still carry its old value (#1079);
+#   2b. the affected packages' own tests (#1678): the closure `affected.sh` returns is the diff's
+#      real test surface, so a stale expectation in one of its tests reds here, not in CI's shard;
+#   2/2b each pass `--test-threads=1`: the affected tests run serially, so this shard does not
+#      diverge from CI's per-test-process isolation (nextest) (#1744; test-side #1706);
 #   3. a migration version added on BOTH this branch and origin/main (a collision);
 #   4. a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
 #      → clean -p, retry once;
@@ -71,6 +75,13 @@ select_const_tests() {
     grep -qw -- "$value" "$f" || continue
     printf '%s\n' "$f"
   done || true
+}
+
+# The packages whose own tests this diff can red: `affected.sh`'s closure over the diff — the
+# same set check 1 clippy-scopes. An empty diff (or a diff with no Rust package) prints nothing,
+# and check 2b then runs no test target (#1678).
+affected_test_packages() {
+  bash scripts/ci/affected.sh --base "$1" --head "$2" 2>/dev/null || true
 }
 
 # The version numbers present in BOTH newline-separated lists.
@@ -164,6 +175,8 @@ if [ "$MODE" = "self-test" ]; then
   rm -rf "$sel"
   check "migration collision" "$(migration_collisions '0113' '0113')" "0113"
   check "migration no collision" "$(migration_collisions '0114' '0113')" ""
+  # #1678: a diff with no Rust package selects no test target.
+  check "no affected package runs no package test" "$(affected_test_packages HEAD HEAD)" ""
   check "stale parts" \
     "$(printf 'error[E0063]: missing field `threshold_text` in initializer of `X`\nerror: could not compile `conveyor-server` (test "events")\n' | stale_parts)" \
     "conveyor-server threshold_text"
@@ -231,6 +244,13 @@ if ! bash scripts/ci/design-pack.sh --data; then
 fi
 
 CHANGED="$(git diff --name-only "$BASE...$HEAD")"
+# The diff's Rust surface (#1762): skip check 2b only when EVERY changed path is CI config, a
+# script or documentation. Any other path — crates, apps, seed, migrations, fixtures, a root
+# manifest, the image inputs — can change a Rust test's behaviour and keeps today's refusal.
+# The local gate must not demand the workspace suite the owner's 2026-11-20 direction keeps off
+# this host; CI's checks-shard still runs it.
+RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
+  grep -Ev '^(\.github/|\.claude/|scripts/|docs/)|\.md$' || true)"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
 
 GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
@@ -339,8 +359,8 @@ $files"
         failed=1
       else
         args=(); for p in $PKGS; do args+=(-p "$p"); done
-        echo "check 2: cargo test -p $PKGS --lib --tests"
-        run_guarded test "${args[@]}" --lib --tests || failed=1
+        echo "check 2: cargo test -p $PKGS --lib --tests -- --test-threads=1"
+        run_guarded test "${args[@]}" --lib --tests -- --test-threads=1 || failed=1
       fi
     fi
   else
@@ -348,6 +368,35 @@ $files"
   fi
 else
   echo "check 2: no changed numeric constant"
+fi
+
+# ── 2b. the affected packages' own tests ─────────────────────────────────────────────────────
+# Check 2 selects a test only when a removed `const` names it. The #1596 miss (measured at
+# 1cb15b34e) changed a bare array literal in `crates/api/src/lib.rs` and a bare expectation in a
+# test, so check 2 printed "no changed numeric constant" and the stale expectation reded first in
+# CI's shard. `affected.sh`'s closure is the diff's real test surface — check 1 already
+# clippy-scopes the same set — so its test targets run here, under check 2's TEST_DATABASE_URL
+# bound. A diff with no Rust package (docs-only) runs no test target. Both 2 and 2b pass
+# `--test-threads=1`, so the affected tests run serially instead of sharing one harness process:
+# the local shard matches CI's per-test-process isolation (nextest) (#1744; test-side #1706).
+if [ -n "$CHANGED" ]; then
+  TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"
+  if [ -n "$TEST_PKGS" ]; then
+    if [ -z "$RUST_SURFACE" ]; then
+      echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
+    elif [ -z "${TEST_DATABASE_URL:-}" ]; then
+      echo "REFUSED check 2b: the affected packages' tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
+      failed=1
+    else
+      args=(); for p in $TEST_PKGS; do args+=(-p "$p"); done
+      echo "check 2b: cargo test -p $TEST_PKGS --lib --tests -- --test-threads=1"
+      run_guarded test "${args[@]}" --lib --tests -- --test-threads=1 || failed=1
+    fi
+  else
+    echo "check 2b: no Rust package is affected"
+  fi
+else
+  echo "check 2b: skipped (empty diff)"
 fi
 
 # ── 3. migration version added on both this branch and origin/main ───────────────────────────

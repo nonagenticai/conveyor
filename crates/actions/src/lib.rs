@@ -26,6 +26,10 @@ pub mod architecture;
 pub mod authoring;
 // S17: the benchmark harness — suites, runs, cases.
 pub mod benchmark;
+// #1735 P3: the benchmark sandbox tools — read/edit/run_tests in the per-case session, dispatched
+// through the detached handler with no invocation transaction held.
+pub mod benchmark_sandbox;
+pub mod blog;
 pub mod board;
 // T13 (SPEC_V2 §11.3): the tool broker — resolve, gate, validate, dispatch and ledger one call.
 pub mod broker;
@@ -60,6 +64,9 @@ pub mod ingest;
 pub mod integrations;
 pub mod invoke;
 pub mod invoke_stream;
+// #1480: the integration credentials a transport supplies to a compiled handler — the GitHub
+// read token the closure receipt resolves against.
+pub mod sources;
 
 // T5 (SPEC_V2 §6.3, §9.3–§9.4; issue #77): the kata — six Gets, the pre-registered
 // prediction and the held-out measurement, on an ordinary V2 binding.
@@ -76,6 +83,8 @@ pub mod development;
 pub mod knowledge;
 pub mod lock;
 pub mod mcp;
+// #1819 U1: `media.captions` — the ASR host's verbose_json mapped to a shot-local SRT/VTT export.
+mod captions;
 // #139 P3.1: the media group's toolkit — one action per capability kind, plus the probe.
 pub mod media;
 pub mod produce;
@@ -148,7 +157,7 @@ pub mod youtube;
 
 pub use invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, MAX_DEPTH, Precondition,
-    UsageContext, invoke, invoke_with_build,
+    UsageContext, invoke, invoke_with_build, invoke_with_timeout,
 };
 pub use registry::{
     ActionRegistration, Registry, RegistryError, assert_registry_consistent, registry,

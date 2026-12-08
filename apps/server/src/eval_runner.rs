@@ -339,6 +339,7 @@ async fn call_subject(
                 prompt_version: None,
                 prompt_sha256: None,
                 correlation_id: None,
+                benchmark_case_id: None,
             }),
         },
     )
@@ -1115,6 +1116,7 @@ async fn invoke_judge(
                 prompt_version: None,
                 prompt_sha256: None,
                 correlation_id: None,
+                benchmark_case_id: None,
             }),
         },
     )
@@ -1229,6 +1231,7 @@ fn service_ctx(tenant: TenantId, app_key: &str, action: &'static str) -> Handler
         approval_id: None,
         usage: None,
         build: conveyor_actions::build::BuildIdentity::from_env(),
+        sources: conveyor_actions::sources::IntegrationSources::from_env(),
     }
 }
 

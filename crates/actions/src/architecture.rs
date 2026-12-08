@@ -495,6 +495,11 @@ pub struct ArtifactUpdateIn {
     /// while an omitted entry is left untouched; omitting the member leaves all entries untouched.
     #[serde(default)]
     pub entries: Option<Vec<ArtifactEntryIn>>,
+    /// Treat `entries` as the artefact's full set: a stored entry the payload does not name is
+    /// deleted. Absent or false keeps the upsert contract above (an omitted entry is left
+    /// untouched); true with no `entries` is a no-op.
+    #[serde(default)]
+    pub replace_entries: Option<bool>,
 }
 
 #[crate::action(
@@ -541,6 +546,7 @@ async fn architecture_artifacts_update(
         contract_id: input.contract_id,
         meta: input.meta,
         entries,
+        replace_entries: input.replace_entries.unwrap_or(false),
     };
     let record = store::architecture::update_artifact_tx(
         &mut *tx,

@@ -1,0 +1,224 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "blog-programme-archimate-a-psa-v1",
+  "title": "BLOG-PROGRAMME — Solution concept (A / PSA)",
+  "description": "The blog programme's solution shape: owner, editor and reader; the two goals; the programme service; the engine, the action registry and the inference router that serve it.",
+  "elements": [
+    {
+      "key": "act-owner",
+      "kind": "business_actor",
+      "name": "Blog programme owner",
+      "documentation": "Owns the budget, the tranche and the acceptance decision."
+    },
+    {
+      "key": "act-editor",
+      "kind": "business_role",
+      "name": "Editor",
+      "documentation": "Judges a draft against the spec on a fresh run; never writes the draft."
+    },
+    {
+      "key": "act-reader",
+      "kind": "business_actor",
+      "name": "Reader",
+      "documentation": "A leader, consultant or technical reader the article is written for."
+    },
+    {
+      "key": "goal-arguable",
+      "kind": "goal",
+      "name": "Make the bet arguable in public",
+      "documentation": "Each article takes one piece of the bet, states its falsifier and shows what is built."
+    },
+    {
+      "key": "goal-executable",
+      "kind": "goal",
+      "name": "Make the frameworks executable",
+      "documentation": "The frameworks humans use to coordinate become the rules that coordinate AI work."
+    },
+    {
+      "key": "svc-programme",
+      "kind": "business_service",
+      "name": "Blog programme",
+      "documentation": "One project per article, one run per article, measured from the ledger."
+    },
+    {
+      "key": "ac-engine",
+      "kind": "application_component",
+      "name": "Conveyor engine",
+      "documentation": "Runs the article workflow; a run is the unit of execution."
+    },
+    {
+      "key": "ac-tools",
+      "kind": "application_component",
+      "name": "Builtin action registry",
+      "documentation": "One ActionSpec per tool, projected to HTTP, OpenAPI, MCP and the audit ledger."
+    },
+    {
+      "key": "ac-router",
+      "kind": "application_component",
+      "name": "Inference router",
+      "documentation": "Serves the writing and judging models per tenant."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "a1",
+      "kind": "assignment",
+      "source": "act-owner",
+      "target": "act-editor"
+    },
+    {
+      "key": "a2",
+      "kind": "serving",
+      "source": "svc-programme",
+      "target": "act-reader"
+    },
+    {
+      "key": "a3",
+      "kind": "serving",
+      "source": "ac-engine",
+      "target": "svc-programme"
+    },
+    {
+      "key": "a4",
+      "kind": "serving",
+      "source": "ac-tools",
+      "target": "ac-engine"
+    },
+    {
+      "key": "a5",
+      "kind": "serving",
+      "source": "ac-router",
+      "target": "ac-engine"
+    },
+    {
+      "key": "a6",
+      "kind": "realization",
+      "source": "svc-programme",
+      "target": "goal-executable"
+    },
+    {
+      "key": "a7",
+      "kind": "influence",
+      "source": "goal-executable",
+      "target": "goal-arguable"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "BLOG-PROGRAMME — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "act-owner",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "act-editor",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "act-reader",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "goal-arguable",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "goal-executable",
+          "bounds": {
+            "x": 1080,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "svc-programme",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "ac-engine",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "ac-tools",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "ac-router",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        }
+      ],
+      "connections": [
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7"
+      ]
+    }
+  ]
+}

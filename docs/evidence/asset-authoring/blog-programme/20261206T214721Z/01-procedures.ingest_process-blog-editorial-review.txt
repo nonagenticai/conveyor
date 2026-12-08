@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Editorial review
+
+Action `procedures.ingest_process` from processes/blog-editorial-review.bpmn (ac0d6afd1be1). The source lands as a governed sop_source asset.

@@ -45,12 +45,34 @@ export default [
     spec: "e2e/procedures-governance/authoring.spec.ts",
     load: () => import("../../destinations/authoring.js"),
   },
+  // conveyor#1814 — the content tool bench; both routes share the one destination and spec.
+  {
+    walk: "/studio",
+    app: "/studio",
+    room: "procedures",
+    spec: "e2e/studio.spec.ts",
+    load: () => import("../../destinations/studio.js"),
+  },
+  {
+    walk: "/studio/:tool",
+    app: "/studio/:tool",
+    room: "procedures",
+    spec: "e2e/studio.spec.ts",
+    load: () => import("../../destinations/studio.js"),
+  },
   {
     walk: "/design/adm",
     app: "/design/adm",
     room: "governance",
     spec: "e2e/procedures-governance/adm.spec.ts",
     load: () => import("../../destinations/adm.js"),
+  },
+  {
+    walk: "/documents",
+    app: "/documents",
+    room: "governance",
+    spec: "e2e/procedures-governance/documents.spec.ts",
+    load: () => import("../../destinations/documents.js"),
   },
   {
     walk: "/architecture",

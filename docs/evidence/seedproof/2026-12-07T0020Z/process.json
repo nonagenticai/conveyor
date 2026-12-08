@@ -1,0 +1,22 @@
+{
+ "key": "cap.kanban_coach.handle_error.v2",
+ "id": "01a24da0-5328-7dbb-bdc7-c82d496c92ae",
+ "version": 1,
+ "status": "published",
+ "steps": [
+  {
+   "position": 1,
+   "kind": "agent",
+   "action": "agent.run",
+   "procedure_id": "01a24da0-245f-7c4d-815d-2db8b5c6489b",
+   "sop_key": "cap.kanban_coach.handle_error.v2.triage.sop"
+  },
+  {
+   "position": 2,
+   "kind": "computed",
+   "action": "coach.remedy",
+   "procedure_id": "01a24da0-24f8-78ee-9f97-4c27a9c4da94",
+   "sop_key": "cap.kanban_coach.handle_error.v2.remedy.sop"
+  }
+ ]
+}

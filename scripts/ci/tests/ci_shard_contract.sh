@@ -106,7 +106,7 @@ if not block:
 
 # A token evaluator for the GitHub condition subset the workflow uses. No `eval`: the workflow
 # is data, and an unknown token is a failure rather than a Python expression.
-TOKEN = re.compile(r"\s*(?:(&&|\|\||==|!=|[()!])|'([^']*)'|([A-Za-z_][A-Za-z0-9_.]*))")
+TOKEN = re.compile(r"\s*(?:(&&|\|\||==|!=|[()!])|'([^']*)'|([A-Za-z_][A-Za-z0-9_.\-]*))")
 
 
 def tokens(text):
@@ -161,6 +161,12 @@ def evaluate(expr, case):
                 return True
             if payload == "false":
                 return False
+            # The workflow uses `always()` to keep a job runnable when an upstream need failed
+            # or was skipped (#B3); the condition matrix models it as a constant true.
+            if payload == "always":
+                if take() != ("op", "(") or take() != ("op", ")"):
+                    fail("always() must be called with no arguments")
+                return True
             if payload not in case:
                 fail(f"unknown identifier {payload!r}")
             return case[payload]
@@ -198,36 +204,55 @@ def evaluate(expr, case):
 
 
 CASES = [
-    # name, private, docs_only, generated_only, event, expected selection
-    ("a code pull request selects checks-shard", False, "false", "false", "pull_request", True),
-    ("a docs-only pull request skips checks-shard", False, "true", "false", "pull_request", False),
+    # name, private, docs_only, generated_only, edited_only, event, expected selection
+    ("a code pull request selects checks-shard", False, "false", "false", "false", "pull_request", True),
+    ("a docs-only pull request skips checks-shard", False, "true", "false", "false", "pull_request", False),
     (
         "a generated-only pull request skips checks-shard",
         False,
         "false",
         "true",
+        "false",
         "pull_request",
         False,
     ),
-    ("a push still selects checks-shard", False, "false", "true", "push", True),
-    ("a merge_group still selects checks-shard", False, "false", "false", "merge_group", True),
+    (
+        "a body edit skips checks-shard",
+        False,
+        "false",
+        "false",
+        "true",
+        "pull_request",
+        False,
+    ),
+    ("a push still selects checks-shard", False, "false", "true", "false", "push", True),
+    ("a merge_group still selects checks-shard", False, "false", "false", "false", "merge_group", True),
     (
         "a workflow_dispatch still selects checks-shard",
         False,
         "false",
         "false",
+        "false",
         "workflow_dispatch",
         True,
     ),
-    ("a private repository selects nothing", True, "false", "false", "pull_request", False),
+    ("a private repository selects nothing", True, "false", "false", "false", "pull_request", False),
 ]
 problems = 0
-for name, private, docs, gen, event, expected in CASES:
+for name, private, docs, gen, edited, event, expected in CASES:
     case = {
         "github.event.repository.private": private,
+        "needs.classify.result": "success",
         "needs.classify.outputs.docs_only": docs,
         "needs.classify.outputs.generated_only": gen,
+        "needs.classify.outputs.edited_only": edited,
         "github.event_name": event,
+        # The shard waits on the fast gates (#B3). pr-contract is pull_request-only, so off a
+        # PR it is `skipped`, which the condition allows; lint and no-private-refs run on every
+        # event the shard runs on.
+        "needs.pr-contract.result": "success" if event == "pull_request" else "skipped",
+        "needs.lint.result": "success",
+        "needs.no-private-refs.result": "success",
     }
     actual = evaluate(condition, case)
     if actual != expected:
@@ -271,12 +296,20 @@ BASE=(
   RATCHET_RESULT=success
   GOVERNANCE_RESULT=success
   PR_CONTRACT_RESULT=success
+  LEAN_RESULT=success
+  EDITED_ONLY=false
   DOCS_ONLY=false
   GENERATED_ONLY=false
   EVENT_NAME=pull_request
+  LINT_RESULT=success
+  NO_PRIVATE_REFS_RESULT=success
 )
 
 run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
+# The shard now waits on the fast gates (#B3), so a skip must name the upstream cause.
+# @verify=ci-throughput.3
+run_case 1 "a skipped shard names the failed fast gate" "lint=failure" \
+  "${BASE[@]}" LINT_RESULT=failure
 run_case 0 "a PR whose shards passed is green" "" "${BASE[@]}" SHARD_RESULT=success
 run_case 0 "a docs-only PR still passes on the classify short-circuit" "" \
   "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped
@@ -294,6 +327,16 @@ run_case 1 "a generated-only push whose shards were skipped is red" "checks-shar
   "${BASE[@]}" EVENT_NAME=push GENERATED_ONLY=true PR_CONTRACT_RESULT=skipped
 run_case 1 "a failed fast gate is red" "checks-fast" \
   "${BASE[@]}" FAST_RESULT=failure
+run_case 1 "a failed lean-model aggregate is red" "lean-model" \
+  "${BASE[@]}" LEAN_RESULT=failure
+run_case 0 "a body edit is green on the contract alone" "body edit" \
+  "${BASE[@]}" EDITED_ONLY=true FAST_RESULT=skipped SHARD_RESULT=skipped \
+  RATCHET_RESULT=skipped GOVERNANCE_RESULT=skipped LEAN_RESULT=skipped
+run_case 1 "a body edit whose contract broke is red" "pr-contract" \
+  "${BASE[@]}" EDITED_ONLY=true PR_CONTRACT_RESULT=failure FAST_RESULT=skipped \
+  SHARD_RESULT=skipped RATCHET_RESULT=skipped GOVERNANCE_RESULT=skipped LEAN_RESULT=skipped
+run_case 0 "a superseded need cancelled is not a verdict" "" \
+  "${BASE[@]}" RATCHET_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled
 
 if [ "$fail" -ne 0 ]; then
   echo "ci_shard_contract: FAILED"

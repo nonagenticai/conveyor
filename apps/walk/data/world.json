@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-05",
-    "git_sha": "aca7841ccbe150d30cded7c2a456a5da4b6a066c",
+    "date": "2026-12-08",
+    "git_sha": "c9f1cffff50beb11c316e7b1148b61a207614b41",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -175,6 +175,13 @@
       "walk": "/design/requirements/:id",
       "room": "governance",
       "view": "RequirementDetail",
+      "owner": "S2"
+    },
+    {
+      "route": "/documents",
+      "walk": "/documents",
+      "room": "governance",
+      "view": "DocumentsScreen",
       "owner": "S2"
     },
     {
@@ -449,6 +456,20 @@
       "room": "utilities",
       "view": "Roles",
       "owner": "S3"
+    },
+    {
+      "route": "/studio",
+      "walk": "/studio",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
+    },
+    {
+      "route": "/studio/:tool",
+      "walk": "/studio/:tool",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
     },
     {
       "route": "/tools",

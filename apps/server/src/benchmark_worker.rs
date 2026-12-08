@@ -23,6 +23,7 @@ use conveyor_domain::TenantId;
 use conveyor_domain::benchmark::grade::{
     Grade, GradeStatus, InstanceSpec, TestReport, TestStatuses, grade_log,
 };
+use conveyor_runner::session::Session;
 use conveyor_store as store;
 use conveyor_store::benchmark::{BenchmarkStoreError, CaseOutcome, Run, RunningCase};
 use serde_json::{Value, json};
@@ -76,6 +77,11 @@ pub async fn poll_with(
         let refs = store::benchmark::sandbox_refs_tx(&mut tx, tenant, run_id)
             .await
             .map_err(store_failure)?;
+        // A cancelled run owns no live case session (#1735 P4): clear every binding in the same
+        // transaction that finishes the run, and delete the Jobs by the run label after commit.
+        store::benchmark::clear_session_refs_tx(&mut tx, tenant, run_id)
+            .await
+            .map_err(store_failure)?;
         let run = store::benchmark::finish_run_tx(&mut tx, tenant, run_id, "cancelled", None, None)
             .await
             .map_err(store_failure)?;
@@ -84,6 +90,7 @@ pub async fn poll_with(
             .map_err(store_failure)?;
         tx.commit().await.map_err(db)?;
         delete_jobs(sandbox, &refs).await;
+        delete_run_sessions(run_id).await;
         return Ok(());
     }
     let run = store::benchmark::touch_run_tx(&mut tx, tenant, run_id)
@@ -100,11 +107,16 @@ pub async fn poll_with(
     // ── 2. poll the Jobs already running (never hold a transaction across HTTP) ─────────
     let mut completed = 0usize;
     for case in &running {
-        let finished = match sandbox.state(&case.sandbox_ref).await {
+        // A case whose producer is still working in its session has no grading Job to poll: it
+        // occupies an in-flight slot (see `running_cases_tx`) but is not this tick's business.
+        let Some(sandbox_ref) = case.sandbox_ref.as_deref() else {
+            continue;
+        };
+        let finished = match sandbox.state(sandbox_ref).await {
             Ok(JobState::Running) => false,
             Ok(JobState::Succeeded) => {
                 let log = sandbox
-                    .logs(&case.sandbox_ref)
+                    .logs(sandbox_ref)
                     .await
                     .map_err(|error| JobFailure::retryable(format!("sandbox log: {error}")))?;
                 finalise_graded(pool, tenant, &run, case, &log, objects).await?;
@@ -120,8 +132,7 @@ pub async fn poll_with(
             }
             Err(error) => {
                 return Err(JobFailure::retryable(format!(
-                    "sandbox state {}: {error}",
-                    case.sandbox_ref
+                    "sandbox state {sandbox_ref}: {error}"
                 )));
             }
         };
@@ -129,7 +140,7 @@ pub async fn poll_with(
             completed += 1;
             // P1.2: the log is stored and the case recorded first, then the pod is removed. A
             // delete failure is a warning, never a reason to lose a recorded verdict.
-            delete_jobs(sandbox, std::slice::from_ref(&case.sandbox_ref)).await;
+            delete_jobs(sandbox, &[sandbox_ref.to_owned()]).await;
         }
     }
 
@@ -236,7 +247,8 @@ pub async fn poll_with(
                     &run,
                     &RunningCase {
                         instance_id: instance.instance_id.clone(),
-                        sandbox_ref: String::new(),
+                        sandbox_ref: None,
+                        session_ref: None,
                         attempts: 0,
                         patch: None,
                     },
@@ -332,6 +344,10 @@ pub async fn reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
                 .await
                 .map_err(store_failure)?,
         );
+        // A dead driver owns no live session: clear the bindings and delete the Jobs by label.
+        store::benchmark::clear_session_refs_tx(&mut tx, tenant, run.id)
+            .await
+            .map_err(store_failure)?;
         store::benchmark::append_run_event_tx(&mut tx, tenant, run, "benchmark_run.changed")
             .await
             .map_err(store_failure)?;
@@ -346,7 +362,23 @@ pub async fn reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
     if let Ok(sandbox) = Sandbox::from_env() {
         delete_jobs(&sandbox, &refs).await;
     }
+    for run in &reaped {
+        delete_run_sessions(run.id).await;
+    }
     Ok(())
+}
+
+/// Delete every case session of a run, found by the `conveyor/run` label.
+///
+/// An unconfigured runner is skipped: the bindings were already cleared in the database, and the
+/// returned session carries, at most, the Job's own TTL.
+async fn delete_run_sessions(run_id: Uuid) {
+    let Ok(session) = Session::from_env() else {
+        return;
+    };
+    if let Err(error) = session.delete_for_run(run_id).await {
+        tracing::warn!(run = %run_id, %error, "benchmark: could not delete the run's sessions");
+    }
 }
 
 /// Grade a finished Job's log and write the case.
@@ -388,7 +420,7 @@ async fn finalise_graded(
             verdict,
             attempts: case.attempts,
             seconds: None,
-            sandbox_ref: Some(&case.sandbox_ref),
+            sandbox_ref: case.sandbox_ref.as_deref(),
             log_document_id,
             detail: &detail,
         },
@@ -435,7 +467,7 @@ async fn finalise_infra(
             verdict: GradeStatus::InfraError.as_str(),
             attempts: case.attempts,
             seconds: None,
-            sandbox_ref: (!case.sandbox_ref.is_empty()).then_some(case.sandbox_ref.as_str()),
+            sandbox_ref: case.sandbox_ref.as_deref(),
             log_document_id: None,
             detail: &detail,
         },

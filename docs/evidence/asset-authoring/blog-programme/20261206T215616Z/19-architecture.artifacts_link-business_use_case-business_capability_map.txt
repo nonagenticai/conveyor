@@ -1,0 +1,3 @@
+# business_use_case -realization-> business_capability_map
+
+Action `architecture.artifacts_link`.

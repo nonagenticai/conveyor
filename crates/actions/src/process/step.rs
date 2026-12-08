@@ -663,6 +663,9 @@ async fn build_template_ctx(
         }),
         process: json!({ "key": process.key, "version": process.version }),
         board: json!({ "lists": lanes }),
+        // An SOP step is not a loop body: the namespace is empty so a stray reference resolves
+        // to nothing rather than to a stale iteration (conveyor#1720).
+        loops: json!({}),
         position: position.max(0) as usize,
     })
 }
@@ -835,6 +838,7 @@ async fn invoke_and_record(
                 "run:{}:{}:{}",
                 row.run_id, row.position, row.attempt
             )),
+            benchmark_case_id: None,
         }),
     };
 
@@ -1260,6 +1264,53 @@ pub(crate) async fn judge_and_record(
                 }
             }
         }
+        // §B08.8: a registered action decides. It is invoked in-process like any other call,
+        // with the step output as its input, and answers `{accepted, detail}`.
+        judge::JudgeKind::Action { action } => {
+            let started = std::time::Instant::now();
+            match action_verdict(pool, tenant, app_key, process, row, &action, &output).await? {
+                JudgeCall::Verdict {
+                    verdict,
+                    mut evidence,
+                } => {
+                    evidence.latency_ms = Some(elapsed_ms(started));
+                    let decided = StepDecision {
+                        // The action is a registry call applied as a rule over the output; any
+                        // model it used is its own evidence, not a second rung.
+                        rung: conveyor_domain::ladder::Rung::Rule,
+                        judge: "action",
+                        sop_version: sop.version,
+                        eval_id: None,
+                        evidence,
+                    };
+                    settle(
+                        pool,
+                        tenant,
+                        context,
+                        step,
+                        row,
+                        output,
+                        verdict,
+                        &sop.acceptance_criteria,
+                        max_rejects,
+                        next_position,
+                        &decided,
+                    )
+                    .await
+                }
+                JudgeCall::Unavailable(detail) => {
+                    park_judge(
+                        pool,
+                        tenant,
+                        row,
+                        output,
+                        json!({"decision": "unavailable", "detail": detail}),
+                        store::process_judge::JUDGE_WAIT_TAG,
+                    )
+                    .await
+                }
+            }
+        }
     }
 }
 
@@ -1505,6 +1556,77 @@ async fn laya_verdict(
                 attempt = row.attempt,
                 code = error.code,
                 "the laya judge could not decide"
+            );
+            Ok(JudgeCall::Unavailable(format!(
+                "{}: {}",
+                error.code, error.detail
+            )))
+        }
+    }
+}
+
+/// The action judge (§B08.8): invoke the named registry action with the step output and read
+/// its verdict.
+///
+/// The action answers `{"accepted": bool, "detail": …}`. A non-2xx, or an answer without an
+/// `accepted` boolean, is an **outage**: the step parks and waits. It is never a silent reject,
+/// for the same reason the laya judge's failure is not one.
+async fn action_verdict(
+    pool: &PgPool,
+    tenant: TenantId,
+    app_key: &str,
+    process: &ProcessRecord,
+    row: &RunStepRecord,
+    action: &str,
+    output: &Value,
+) -> Result<JudgeCall, StepFailure> {
+    let request = InvokeRequest {
+        credential_alias: None,
+        action: action.to_owned(),
+        input: output.clone(),
+        precondition: None,
+        // No `Idempotency-Key`, for the same reason `laya.judge` carries none: a failed call
+        // would keep its claim live for the TTL and turn an outage into a `409` that cannot
+        // clear. The judge decides nothing of ours, so asking again is the honest retry.
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: process.owner_user_id.unwrap_or(Uuid::nil()),
+        actor_kind: "service".to_owned(),
+        role: Role::KataExecutor,
+        policy: Default::default(),
+        authority: Authority::Internal,
+        request_id: Some(format!(
+            "process.step.judge:{}:{}:{}:{action}",
+            row.run_id, row.position, row.attempt
+        )),
+        trace_id: Some(format!("run:{}", row.run_id)),
+        depth: 1,
+        app_key: app_key.to_owned(),
+        usage: None,
+    };
+    match invoke(pool, registry(), tenant, request).await {
+        Ok(outcome) => {
+            // `invoke` answers the invocation envelope (`{output, request_id, duration_ms}`);
+            // the judge's answer document is its `output`.
+            let answer = outcome.body.get("output").unwrap_or(&outcome.body);
+            match judge::action_verdict(answer) {
+                Ok(verdict) => Ok(JudgeCall::Verdict {
+                    verdict,
+                    evidence: DecisionEvidence::default(),
+                }),
+                Err(_) => Ok(JudgeCall::Unavailable(format!(
+                    "the action judge {action} answered without an `accepted` verdict"
+                ))),
+            }
+        }
+        Err(error) => {
+            tracing::warn!(
+                run = %row.run_id,
+                position = row.position,
+                attempt = row.attempt,
+                action,
+                code = error.code,
+                "the action judge could not decide"
             );
             Ok(JudgeCall::Unavailable(format!(
                 "{}: {}",

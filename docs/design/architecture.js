@@ -505,6 +505,7 @@ erDiagram
     tenant ||--o{ programme_tranche : "references"
     app_user ||--o{ project : "references"
     programme ||--o{ project : "references"
+    programme_tranche ||--o{ project : "references"
     programme ||--o{ project_register_item : "references"
     project ||--o{ project_register_item : "references"
     tenant ||--o{ project_register_item : "references"

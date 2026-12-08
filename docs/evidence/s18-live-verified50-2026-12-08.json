@@ -1,0 +1,43 @@
+{
+  "suite": "01a1d039-0d04-7568-98ab-457e1d84fab0",
+  "baseline_run_id": "01a23348-2362-7934-98c8-2f6effe96480",
+  "run": {
+    "id": "01a253f0-1212-753b-93f2-4a0f48e6a19f",
+    "label": "conveyor-verified50-tools-2026-12-08+failing-test",
+    "status": "succeeded",
+    "counts": {
+      "resolved": 15,
+      "unresolved": 1,
+      "withheld": 34
+    },
+    "deployed_sha": "0e1f1d4c4f4d7020f0a5751dd729c36af34aee95",
+    "n_cases": 50
+  },
+  "baseline": {
+    "id": "01a23348-2362-7934-98c8-2f6effe96480",
+    "label": "baseline-verified50-2026-12-01+failing-test",
+    "status": "succeeded",
+    "counts": {
+      "apply_failed": 21,
+      "resolved": 10,
+      "unresolved": 1,
+      "withheld": 18
+    },
+    "n_cases": 50
+  },
+  "compare": {
+    "comparable": true,
+    "reason": null,
+    "both": 3,
+    "neither": 1,
+    "a_only": 10,
+    "b_only": 0,
+    "discordant": 10,
+    "p_value": 0.001953125,
+    "missing_in_one": 20
+  },
+  "verdict": {
+    "improvement_verdict": "keep",
+    "improvement_note": "p = 0.0020 with a positive delta (10 candidate-only vs 0)"
+  }
+}

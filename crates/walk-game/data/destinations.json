@@ -3,6 +3,12 @@
   "source": "docs/evidence/walk-census.json (frozen routes); one row per census route",
   "routes": [
     {
+      "path": "/documents",
+      "view": "DocumentsScreen",
+      "room": "governance",
+      "owner": "S2"
+    },
+    {
       "path": "/architecture",
       "view": "SystemArchitectureScreen",
       "room": "governance",
@@ -361,6 +367,18 @@
       "view": "Roles",
       "room": "utilities",
       "owner": "S3"
+    },
+    {
+      "path": "/studio",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15"
+    },
+    {
+      "path": "/studio/:tool",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15"
     }
   ]
 }

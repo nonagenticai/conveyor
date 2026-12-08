@@ -5,8 +5,9 @@
 //!
 //! - [`migrate`] applies the embedded baseline to a fresh database;
 //! - [`baseline`] does **no DDL**: it refuses unless the Python migration ledger is at the captured
-//!   head, then stamps `_sqlx_migrations` so later runs are no-ops. That is the only way an
-//!   existing schema and the Rust migrator can agree without re-running CREATE TABLE.
+//!   head, then stamps the one baseline migration (`0001`) as applied, leaving every LATER migration
+//!   pending for a plain [`migrate`]. That is how an existing schema and the Rust migrator agree
+//!   without re-running CREATE TABLE, while data-only migrations still execute.
 //!
 //! The Python service has no migration framework: `models.py` (`create_all`) builds a fresh schema
 //! and `scripts/apply_migrations.py` only runs pending files. The live database is therefore the
@@ -45,6 +46,11 @@ pub const MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 /// repository has 90 up-migrations and 62 downgrades — the ledger, not the file list, is the state).
 pub const PYTHON_HEAD: &str = "090_conveyor_service_issuer.sql";
 
+/// The version of `migrations/0001_baseline.sql`, the one embedded migration that captures the
+/// schema the Python ledger already built. [`baseline`] stamps only this one; every later
+/// migration (e.g. `0002`) stays pending for a plain [`migrate`] to run.
+pub const BASELINE_VERSION: i64 = 1;
+
 /// Connect with a bounded pool.
 pub async fn connect(database_url: &str, max_connections: u32) -> Result<PgPool, sqlx::Error> {
     sqlx::postgres::PgPoolOptions::new()
@@ -79,9 +85,12 @@ pub enum BaselineError {
     MissingTable(String),
 }
 
-/// Stamp every embedded migration as applied, without running DDL.
+/// Stamp the baseline migration (`0001`) as applied, without running DDL.
 ///
-/// Returns how many rows were new (0 when the database was already stamped).
+/// Later migrations (e.g. the `0002` data-only backfill) are left pending so a plain [`migrate`]
+/// applies them against the adopted Python schema.
+///
+/// Returns how many rows were new (0 when the baseline was already stamped).
 pub async fn baseline(pool: &PgPool) -> Result<u64, BaselineError> {
     let ledger: Option<String> =
         sqlx::query_scalar("SELECT to_regclass('public.schema_migrations')::text")
@@ -126,7 +135,10 @@ pub async fn baseline(pool: &PgPool) -> Result<u64, BaselineError> {
 
     let mut tx: Transaction<'_, Postgres> = pool.begin().await?;
     let mut stamped = 0;
-    for migration in MIGRATOR.iter() {
+    for migration in MIGRATOR
+        .iter()
+        .filter(|migration| migration.version == BASELINE_VERSION)
+    {
         let result = sqlx::query(
             "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time)
              VALUES ($1, $2, true, $3, 0)
