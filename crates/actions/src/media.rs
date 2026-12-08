@@ -1336,6 +1336,23 @@ async fn media_compile_video(
     let run_id = input.run_id;
     let mut documents = input.documents.clone();
     let mut params = input.params()?;
+    // The name is reserved unconditionally: the bed's input is the one document slot this
+    // action creates itself, and a caller document of the same name would either collide with
+    // it or ride along unused. Refusing it always makes the rule a property of the action, not
+    // of whether this particular run happens to carry a bed.
+    if documents
+        .as_ref()
+        .is_some_and(|documents| documents.contains_key(MUSIC_INPUT))
+    {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "documents".to_owned(),
+            code: "reserved".to_owned(),
+            detail: format!(
+                "`{MUSIC_INPUT}` is reserved for the run's attached music bed; name the \
+                 document something else"
+            ),
+        }]));
+    }
     if let Some(run_id) = run_id {
         let attached = store::music::music_attachment_for_run_tx(&mut *tx, ctx.tenant, run_id)
             .await
@@ -1344,21 +1361,6 @@ async fn media_compile_video(
                 ActionError::internal()
             })?;
         if let Some((_, track)) = attached {
-            // The name is the bed's alone: a caller document of the same name would collide
-            // with the attachment's input, so it is refused before anything is written.
-            if documents
-                .as_ref()
-                .is_some_and(|documents| documents.contains_key(MUSIC_INPUT))
-            {
-                return Err(ActionError::invalid_input(vec![FieldError {
-                    field: "documents".to_owned(),
-                    code: "reserved".to_owned(),
-                    detail: format!(
-                        "`{MUSIC_INPUT}` is reserved for the run's attached music bed; name \
-                         the document something else"
-                    ),
-                }]));
-            }
             documents
                 .get_or_insert_with(Default::default)
                 .insert(MUSIC_INPUT.to_owned(), track.document_id);

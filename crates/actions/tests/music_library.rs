@@ -492,4 +492,31 @@ async fn a_callers_music_input_is_reserved() {
         problem.contains("documents"),
         "the refusal names the field: {problem}"
     );
+
+    // The reservation is a property of the action, not of this run's attachment: the same
+    // caller document on a BEDLESS run (and with no run at all) is refused too, so the name can
+    // never arrive at the executor from a caller in any request shape.
+    for input in [
+        json!({"shots": [{"id": "s1", "seconds": 1.0}], "documents": {"music": document}}),
+        json!({
+            "run_id": seed_run(&pg, &alice, "MUSIC-P3-BARE").await,
+            "shots": [{"id": "s1", "seconds": 1.0}],
+            "documents": {"music": document},
+        }),
+    ] {
+        let error = conveyor_actions::invoke(
+            &pg.runtime,
+            conveyor_actions::registry(),
+            alice.tenant,
+            request("media.compile_video", alice.user_id, input),
+        )
+        .await
+        .expect_err("the reserved name is refused even without a bed");
+        assert_eq!(error.status, 422, "{}", error.detail);
+        assert!(
+            error.problem(None, None).to_string().contains("reserved"),
+            "the refusal names the reserved name: {}",
+            error.detail
+        );
+    }
 }
