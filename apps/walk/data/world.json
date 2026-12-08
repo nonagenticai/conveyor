@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-08",
-    "git_sha": "c9f1cffff50beb11c316e7b1148b61a207614b41",
+    "date": "2026-12-07",
+    "git_sha": "be10d4ab91fa4d64ec1b270e08e8e4a8c17d6999",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -458,17 +458,17 @@
       "owner": "S3"
     },
     {
-      "route": "/studio",
-      "walk": "/studio",
-      "room": "procedures",
-      "view": "StudioScreen",
+      "route": "/storyboards",
+      "walk": "/storyboards",
+      "room": "knowledge",
+      "view": "Storyboards",
       "owner": "T15"
     },
     {
-      "route": "/studio/:tool",
-      "walk": "/studio/:tool",
-      "room": "procedures",
-      "view": "StudioScreen",
+      "route": "/storyboards/:id",
+      "walk": "/storyboards/:id",
+      "room": "knowledge",
+      "view": "StoryboardReview",
       "owner": "T15"
     },
     {
@@ -484,6 +484,20 @@
       "room": "portfolio",
       "view": "ValidationScreen",
       "owner": "S1"
+    },
+    {
+      "route": "/studio",
+      "walk": "/studio",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
+    },
+    {
+      "route": "/studio/:tool",
+      "walk": "/studio/:tool",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
     }
   ]
 }
