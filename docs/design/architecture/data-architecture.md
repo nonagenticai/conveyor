@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-210 tables in 13 bounded contexts; 28 core entities.
+215 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -377,6 +377,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `document` | knowledge | force | mutable (updated in place) | `0013_documents.sql` |
 | `knowledge_retrieval` | knowledge | force | append-only (created, never updated) | `0104_knowledge_retrieval_ledger.sql` |
 | `procedure` | knowledge | force | mutable (updated in place) | `0035_process_tree.sql` |
+| `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_panel` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_scene` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_vo_line` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `app_licence` | licensing | force | mutable (updated in place) | `0001_platform.sql` |
 | `commercial_price` | licensing | none | mutable (updated in place) | `0045_commercial_price.sql` |
 | `andon_state` | operations | force | mutable (updated in place) | `0002_domain.sql` |
@@ -458,7 +463,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `process` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable (updated in place) | `0035_process_tree.sql` |
 | `process_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
-| `review_item` | work | force | mutable (updated in place) | `0154_review_item.sql` |
+| `review_item` | work | force | mutable (updated in place) | `0155_review_item.sql` |
 | `run` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |

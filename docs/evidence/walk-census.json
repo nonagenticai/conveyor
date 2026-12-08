@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-08",
-    "git_sha": "6e14eeb3f4f47576af511dbe18e598a2cb7dfdc2",
+    "git_sha": "e8d85cb30671fb129ca90dfb51381e5f2c0ce24a",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 63,
-    "actions": 786,
-    "attrs": 744,
+    "routes": 65,
+    "actions": 794,
+    "attrs": 752,
     "manual": 42
   },
   "provenance": {
-    "app_sha256": "04cb16ca7b0cfe483208028aaf4f26dee02c27338beccdf4646223745abb0f47",
-    "actions_sha256": "9c3a8ccc8b7e57aabf0c7bec4651f8be6ae4009b3ac436c209c0628f6985c45b",
-    "actions_json_sha256": "f9a4e69cf4335c539abbed19fc2633aeb22fe4deb4e90a4c461e01f084dbe6eb",
+    "app_sha256": "7ebe70950675e267e4244036d8a73f84b2bbbd17611d882f14461296f8c8704b",
+    "actions_sha256": "aa9c476581aa278e9b0397b5d7a3a346e9eb41f052fa34c0d8c1deeee936b427",
+    "actions_json_sha256": "17fd41f0d7b10235104b6544ebc9dd03746d4a10bc4be573a962f618588e7702",
     "scope_map_entries": 80
   },
   "routes": [
@@ -551,6 +551,24 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/settings.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/storyboards",
+      "walk": "/storyboards",
+      "view": "Storyboards",
+      "room": "knowledge",
+      "owner": "T15",
+      "spec": "e2e/measure-operations-utilities/storyboards.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/storyboards/:id",
+      "walk": "/storyboards/:id",
+      "view": "StoryboardReview",
+      "room": "knowledge",
+      "owner": "T15",
+      "spec": "e2e/measure-operations-utilities/storyboards.spec.ts",
       "status": "absent"
     },
     {
@@ -10798,6 +10816,111 @@
       "status": "absent"
     },
     {
+      "name": "storyboards.approve",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.reorder",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.restore",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "strategic_themes.create",
       "source": "attr",
       "kind": "internal",
@@ -11867,6 +11990,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "model:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "vo_lines.set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"

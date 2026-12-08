@@ -1,0 +1,162 @@
+[
+  {
+    "input": "Brief: a retired lighthouse keeper finds a second logbook written in her own hand. Draft: EXT. LIGHTHOUSE - DAWN. Marnie empties the coal scuttle and freezes. Behind the stove sits a book with her initials. She opens it. The pages are blank.",
+    "tags": ["script", "logline"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "the logline buries the discovery under the coal-scuttle action",
+      "suggested": "A retired lighthouse keeper finds a second logbook in her own hand and must decide whether the blank pages are a warning or an invitation."
+    }
+  },
+  {
+    "input": "Brief: a heist crew realises the vault they robbed belongs to one of them. Draft: Act I establishes the crew. Act II is the vault. Act III reveals the owner. The reveal lands in the final scene with no prior setup.",
+    "tags": ["script", "structure"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "the act structure withholds the owner reveal with no Act I seed",
+      "suggested": "plant the owner's signature object in the Act I crew introduction"
+    }
+  },
+  {
+    "input": "Brief: two sisters argue over selling the family bakery. Draft: ANNA: We can't just sell. LEA: Why not? ANNA: Because it's ours. LEA: That's not a reason. ANNA: It's the only reason I have.",
+    "tags": ["script", "dialogue"],
+    "source": "production",
+    "expected": {
+      "verdict": "retain",
+      "issue": "the exchange escalates on subtext rather than exposition",
+      "notes": ["keep the short lines", "the final line carries the theme"]
+    }
+  },
+  {
+    "input": "Brief: a chase through a rain-soaked market. Draft: The chase runs for eleven pages at one speed, with no beat where the pursuer gains or loses ground.",
+    "tags": ["script", "pacing"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "no reversals of advantage across eleven pages",
+      "suggested": "insert three beats where the distance closes and opens"
+    }
+  },
+  {
+    "input": "Brief: a detective interviews a witness in the same room twice. Draft: Scene 4 has a window behind the witness; scene 19 has the same window behind the detective with no move between them.",
+    "tags": ["script", "continuity"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "blocking continuity across scenes 4 and 19",
+      "suggested": "anchor the window to the witness in both scenes or write the intervening move"
+    }
+  },
+  {
+    "input": "Brief: a teenage narrator addresses the audience directly. Draft: The narration switches between first person and detached third person inside the same scene, three times.",
+    "tags": ["script", "character_voice"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "the narration's person shifts inside one scene",
+      "suggested": "hold first person for the whole scene and let the shift mark the act break"
+    }
+  },
+  {
+    "input": "Brief: a chef opens a rival restaurant across the street. Draft: The conflict is stated in dialogue in scene 2 and never dramatised again; the two leads avoid each other for the remaining ninety minutes.",
+    "tags": ["script", "conflict"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "the central conflict is announced rather than dramatised",
+      "suggested": "force three direct confrontations, one per act"
+    }
+  },
+  {
+    "input": "Brief: a family rebuilds after a flood. Draft: The theme is spoken by the grandmother in the final line: 'Water always finds a way, and so do we.'",
+    "tags": ["script", "theme"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "the theme is stated outright in dialogue",
+      "suggested": "carry the water image through the images and drop the explanatory clause"
+    }
+  },
+  {
+    "input": "Brief: a married couple host a dinner for the man the wife almost left them for. Draft: The dialogue is polite throughout; the only tension is a dropped fork, and even that is apologised for immediately.",
+    "tags": ["script", "subtext"],
+    "source": "production",
+    "expected": {
+      "verdict": "retain",
+      "issue": "the politeness is the subtext; the fork undercuts then restores it",
+      "notes": ["do not add a confrontation", "let the third guest overstay by one beat"]
+    }
+  },
+  {
+    "input": "Brief: a two-hander set in a waiting room. Draft: Page one carries a full slug line, action block and four pages of parenthetical direction before the first line of dialogue.",
+    "tags": ["script", "format"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "formatting density blocks the read before dialogue",
+      "suggested": "cut the parentheticals and break the action into one-line paragraphs"
+    }
+  },
+  {
+    "input": "Brief: a negotiator talks a stranger off a ledge. Draft: The scene opens with the negotiator already on the roof and ends when the stranger steps back; no one states what either wants.",
+    "tags": ["script", "scene_goal"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "the scene has no stated want for the negotiator",
+      "suggested": "give the negotiator a private goal that competes with the rescue"
+    }
+  },
+  {
+    "input": "Brief: a serialised thriller episode. Draft: The episode ends with the detective opening the door. The next episode opens with the door already closed and the detective elsewhere, without explanation.",
+    "tags": ["script", "cliffhanger"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "the cliffhanger is not paid off or re-framed in the next episode",
+      "suggested": "open the next episode on the same threshold, then cut forward"
+    }
+  },
+  {
+    "input": "Brief: a scientist explains a blackout to a small town. Draft: SCIENTIST: The grid failed because the substation's transformers, which were installed in 1974, were never rated for the load the new housing estate added, and when the summer demand peaked the protection relays tripped in sequence.",
+    "tags": ["script", "exposition"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "the exposition is a single uninterrupted speech",
+      "suggested": "break the explanation across the townspeople's questions"
+    }
+  },
+  {
+    "input": "Brief: a whodunit with five suspects. Draft: The reveal names the butler in the final ten pages, and every clue that points to him is shown for the first time in the reveal itself.",
+    "tags": ["script", "reveal"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "the reveal introduces its own evidence",
+      "suggested": "seed at least two of the reveal clues in act one"
+    }
+  },
+  {
+    "input": "Brief: a coming-of-age short. Draft: The protagonist leaves town in the final scene, looks back once, and smiles. Nothing in the town has changed and no one watches them go.",
+    "tags": ["script", "ending"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "the ending restates the start with no cost carried out of town",
+      "suggested": "have the protagonist leave something behind that the town now uses"
+    }
+  },
+  {
+    "input": "Brief: a workplace comedy pilot. Draft: The tone moves from slapstick to grief and back inside a single two-page scene, twice.",
+    "tags": ["script", "tone"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "issue": "the tone oscillates inside one scene",
+      "suggested": "pick one register per scene and carry the other into the next"
+    }
+  }
+]
