@@ -743,6 +743,7 @@ async fn a_tranche_with_a_closed_project_and_no_review_is_flagged() {
 /// The tranche's own linked authorisation review is the authority: a final tranche whose review
 /// decides `close` (the programme's end) and whose project is already closed is authorised, with
 /// no flag — the flag is for a tranche that was never authorised.
+/// @verify=RECLOSE.4.1
 #[tokio::test]
 async fn a_linked_authorisation_review_authorises_a_closed_tranche() {
     let (db, tenant, programme, project) = programme_fixture().await;

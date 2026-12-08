@@ -198,6 +198,7 @@ async fn seed_programme_preserves_meta_the_seed_does_not_own() {
     assert_eq!(note.as_deref(), Some("written by a later job"));
 }
 
+/// @verify=RECLOSE.5.1
 #[tokio::test]
 async fn seed_programme_does_not_reopen_a_closed_project() {
     let db = support::TestDb::fresh().await;
