@@ -4614,6 +4614,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media_discovery.search", json!({}), None),
         plain("media_discovery.sources", json!({}), None),
         plain("metrics.predictability", json!({}), None),
+        plain("music.attach", json!({}), None),
+        plain("music.list", json!({}), None),
+        plain("music.register", json!({}), None),
         plain("nonfunctional_requirements.create", json!({}), None),
         plain("nonfunctional_requirements.get", json!({}), None),
         plain("nonfunctional_requirements.list", json!({}), None),
@@ -4651,6 +4654,17 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("value_streams.list", json!({}), None),
         plain("value_streams.update", json!({}), None),
         // END registry-gen
+        // ── #1804: the storyboard panel board ─────────────────────────────────────────────
+        // The empty body is the deterministic 422 boundary for the writes; `storyboards.list`
+        // is an empty page. A curated round-trip sample is the family's own test file.
+        plain("storyboards.create", json!({}), None),
+        plain("storyboards.get", json!({}), None),
+        plain("storyboards.list", json!({}), None),
+        plain("storyboards.update", json!({}), None),
+        plain("storyboards.reorder", json!({}), None),
+        plain("storyboards.approve", json!({}), None),
+        plain("storyboards.restore", json!({}), None),
+        plain("vo_lines.set", json!({}), None),
         // ── RBAC (schema 0028, 2026-11-09) ───────────────────────────────────────────────
         // The policy round-trip. An EMPTY write is deliberate: it still runs the role/scope
         // validation and the delete+insert, and it cannot alter any later sample's authority

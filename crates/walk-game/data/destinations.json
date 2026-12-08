@@ -369,6 +369,18 @@
       "owner": "S3"
     },
     {
+      "path": "/storyboards",
+      "view": "Storyboards",
+      "room": "knowledge",
+      "owner": "T15"
+    },
+    {
+      "path": "/storyboards/:id",
+      "view": "StoryboardReview",
+      "room": "knowledge",
+      "owner": "T15"
+    },
+    {
       "path": "/studio",
       "view": "StudioScreen",
       "room": "procedures",
