@@ -1,0 +1,27 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T20",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t20-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T20 — Command structure solution concept",
+  "purpose": "The command structure at a glance: one position graph with two chains, the authority resolver at precheck, the RACI surface, structured collaboration and recorded messaging, the three computed queues, the four chart projections and the accountable-seat resolution, over the existing work rows and PostgreSQL 19.",
+  "scope": "T20 — Org charts and chain of command: §A4 and §C1–C6 of the architecture design (docs/plans/T20/architecture-design.md); the record's solution_concept row.",
+  "stakeholders": [
+    "The owner and sponsoring group",
+    "the programme manager",
+    "the department and line seat holders",
+    "the delivery seat holders",
+    "the verification and security seat",
+    "the benefit owner and BCM",
+    "the Architecture Board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

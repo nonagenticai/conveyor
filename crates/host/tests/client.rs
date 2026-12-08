@@ -86,6 +86,34 @@ async fn the_argv_is_a_fixed_verb_and_never_a_shell() {
     );
 }
 
+/// P3.5 — `metrics` asks one fixed verb, with no unit and no shell.
+#[tokio::test]
+async fn metrics_asks_the_fixed_verb_without_a_unit() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let client = client(directory.path());
+    let value = client
+        .metrics(&target())
+        .await
+        .expect("the fake ssh answers");
+    let argv: Vec<String> = value["argv"]
+        .as_array()
+        .expect("argv array")
+        .iter()
+        .map(|item| item.as_str().expect("string").to_owned())
+        .collect();
+    assert_eq!(&argv[argv.len() - 1..], ["metrics"]);
+    assert!(
+        !argv
+            .iter()
+            .any(|arg| arg == "-c" || arg == "sh" || arg == "bash"),
+        "no argument names a shell: {argv:?}"
+    );
+    assert!(
+        argv.iter().any(|arg| arg == "agent@host.example.test"),
+        "the destination comes from the registry: {argv:?}"
+    );
+}
+
 /// P3.2 — the registry's host key is what the connection is checked against.
 #[tokio::test]
 async fn the_host_key_is_pinned_from_the_row() {

@@ -2352,6 +2352,183 @@ const controlStaleFixture = {
         JSON.stringify(legacyShape.groups),
     );
 
+    // 12. #1848: the programme view's roll-up board. The board is a VIEW over the live member
+    // projects' existing boards, never a second work model: it groups the live projects' cards
+    // by MSP tranche and project, counts open/done/archived per project (the archived card named
+    // but excluded from open), says "no board in the snapshot" for a live member with none, and
+    // lists neither a closed nor an archived member. The live set is the in-flight statuses
+    // (active, paused). Ids are UUIDs because the page validates route ids before lookup.
+    const PB_PROG = "19191919-1919-4919-8919-191919191919";
+    const PB_A = "29292929-2929-4929-8929-292929292921";
+    const PB_B = "29292929-2929-4929-8929-292929292922";
+    const PB_CLOSED = "29292929-2929-4929-8929-292929292923";
+    const PB_ARCHIVED = "29292929-2929-4929-8929-292929292924";
+    const PB_CARD_ONE = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1c1";
+    const PB_CARD_TWO = "c2c2c2c2-c2c2-4c2c-8c2c-c2c2c2c2c2c2";
+    const PB_CARD_THREE = "c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3";
+    const PB_CARD_DONE = "c4c4c4c4-c4c4-4c4c-8c4c-c4c4c4c4c4c4";
+    const PB_CARD_ARCHIVED = "c5c5c5c5-c5c5-4c5c-8c5c-c5c5c5c5c5c5";
+    const PB_CARD_CLOSED = "c6c6c6c6-c6c6-4c6c-8c6c-c6c6c6c6c6c6";
+    const programmeBoardFixture = {
+      schema: "design-snapshot/v1",
+      tenant: "nonagentic",
+      generated_at: "2026-12-08T12:00:00Z",
+      git_sha: "e".repeat(40),
+      payload_sha256: "f".repeat(64),
+      programme: {
+        programme: [{ id: PB_PROG, name: "Roll-up programme", status: "active" }],
+        projects: [
+          {
+            id: PB_A,
+            key: "PB12A",
+            name: "Programme tranche 12 project",
+            programme_id: PB_PROG,
+            status: "active",
+            meta: { tranche: 12, issues: [], depends_on: [] },
+          },
+          {
+            id: PB_B,
+            key: "PB13B",
+            name: "Programme tranche 13 quiet project",
+            programme_id: PB_PROG,
+            status: "paused",
+            meta: { tranche: 13, issues: [], depends_on: [] },
+          },
+          {
+            id: PB_CLOSED,
+            key: "PB12C",
+            name: "Closed member project",
+            programme_id: PB_PROG,
+            status: "closed",
+            meta: { tranche: 12, issues: [], depends_on: [] },
+          },
+          {
+            id: PB_ARCHIVED,
+            key: "PB13D",
+            name: "Archived member project",
+            programme_id: PB_PROG,
+            status: "archived",
+            meta: { tranche: 13, issues: [], depends_on: [] },
+          },
+        ],
+      },
+      work: {
+        boards: [
+          { id: "board-pb-a", project_id: PB_A },
+          { id: "board-pb-closed", project_id: PB_CLOSED },
+        ],
+        lists: [
+          { id: "lane-pb-intake", board_id: "board-pb-a", name: "Intake", kind: "intake", position: 1 },
+          { id: "lane-pb-active", board_id: "board-pb-a", name: "In progress", kind: "active", position: 2 },
+          { id: "lane-pb-done", board_id: "board-pb-a", name: "Done", kind: "done", position: 3 },
+          { id: "lane-pb-closed", board_id: "board-pb-closed", name: "Done", kind: "done", position: 1 },
+        ],
+        cards: [
+          { id: PB_CARD_ONE, board_id: "board-pb-a", list_id: "lane-pb-intake", name: "Roll-up card one", card_type_id: "ct-delivery", position: 1, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-08T00:00:00Z" },
+          { id: PB_CARD_TWO, board_id: "board-pb-a", list_id: "lane-pb-active", name: "Roll-up card two", card_type_id: "ct-delivery", position: 2, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-08T00:00:00Z" },
+          { id: PB_CARD_THREE, board_id: "board-pb-a", list_id: "lane-pb-active", name: "Roll-up card three", card_type_id: "ct-delivery", position: 3, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-08T00:00:00Z" },
+          { id: PB_CARD_DONE, board_id: "board-pb-a", list_id: "lane-pb-done", name: "Roll-up card shipped", card_type_id: "ct-delivery", position: 4, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-20T00:00:00Z" },
+          { id: PB_CARD_ARCHIVED, board_id: "board-pb-a", list_id: "lane-pb-active", name: "Roll-up card retired", card_type_id: "ct-delivery", position: 5, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-10T00:00:00Z", archived_at: "2026-11-10T00:00:00Z" },
+          { id: PB_CARD_CLOSED, board_id: "board-pb-closed", list_id: "lane-pb-closed", name: "Closed project card", card_type_id: "ct-delivery", position: 1, created_at: "2026-06-01T00:00:00Z", updated_at: "2026-07-01T00:00:00Z" },
+        ],
+        card_types: [
+          { id: "ct-delivery", code: "delivery_task", label: "Delivery task", definition: { acceptance: ["accept one"] } },
+        ],
+        project_activity: [],
+        runs: [],
+        run_steps: [],
+        approvals: [],
+      },
+      msp: {
+        tranches: [
+          { id: "pb-tr-12", programme_id: PB_PROG, number: 12, state: "active" },
+          { id: "pb-tr-13", programme_id: PB_PROG, number: 13, state: "planned" },
+        ],
+      },
+      organisation: {},
+      measure: {},
+    };
+    await installSnapshot(programmeBoardFixture);
+    await nav(`portfolio/${PB_PROG}`);
+    await page.waitForSelector("#programme-board", { timeout: 20000 }).catch(() => {});
+    const programmeBoard = page.locator("#programme-board");
+    check(
+      (await programmeBoard.count()) === 1,
+      "the programme view carries the roll-up board",
+    );
+    const pbTranche12 = page.locator('#programme-board .pb-tranche[data-tranche="12"]');
+    const pbTranche13 = page.locator('#programme-board .pb-tranche[data-tranche="13"]');
+    check(
+      (await pbTranche12.count()) === 1 && (await pbTranche13.count()) === 1,
+      "the board groups its live projects under their MSP tranches",
+    );
+    const pbProjectA = page.locator('#programme-board .pb-project[data-project-key="PB12A"]');
+    const pbProjectB = page.locator('#programme-board .pb-project[data-project-key="PB13B"]');
+    check(
+      (await pbProjectA.count()) === 1 && (await pbProjectB.count()) === 1,
+      "each live project has its own group",
+    );
+    check(
+      (await pbTranche12.innerText()).includes("Programme tranche 12 project") &&
+        (await pbTranche13.innerText()).includes("Programme tranche 13 quiet project"),
+      "each tranche group shows its live project",
+    );
+    // The counts read the live cards off the project's existing board: three open, one on the
+    // done lane, one archived. Archived and done-lane cards are never counted as open.
+    const pbCounts = (await pbProjectA.locator(".pb-count").allInnerTexts()).join(" ");
+    const pbProjectText = await pbProjectA.innerText();
+    check(
+      /\b3\b/.test(pbCounts) && /open/i.test(pbProjectText),
+      "the project's open count is its three live cards",
+    );
+    check(
+      /\b1\b/.test(pbCounts) && /done/i.test(pbProjectText),
+      "the done-lane card is counted as done",
+    );
+    check(
+      /\b1\b/.test(pbCounts) && /archived/i.test(pbProjectText),
+      "the archived card is named in the archived count",
+    );
+    check(
+      !/\b(4|5)\b[^0-9]{0,6}open\b|\bopen\b[^0-9]{0,6}\b(4|5)\b/i.test(pbCounts),
+      "the done-lane and archived cards are not counted as open",
+    );
+    const pbTrancheCounts = (await pbTranche12.locator(".pb-count").allInnerTexts()).join(" ");
+    check(
+      /\b3\b/.test(pbTrancheCounts),
+      "the tranche group carries its live cards' counts",
+    );
+    check(
+      (await pbProjectB.innerText()).includes("no board in the snapshot"),
+      "a live member project without a board says exactly that, never zero",
+    );
+    const pbCardHrefs = await page.evaluate(() =>
+      [...document.querySelectorAll("#programme-board a.pb-card")].map(
+        (node) => node.getAttribute("href") || "",
+      ),
+    );
+    check(
+      pbCardHrefs.length >= 1 &&
+        pbCardHrefs.every((href) => href.startsWith("#projects/") && href.includes("/wp/")),
+      "every roll-up card links to a project work-package route",
+    );
+    check(
+      pbCardHrefs.includes(`#projects/${PB_A}/wp/${PB_CARD_ONE}`),
+      "a live card drills to #projects/<projectId>/wp/<cardId>",
+    );
+    const pbBoardText = await programmeBoard.innerText();
+    check(
+      !pbBoardText.includes("Closed member project") &&
+        !pbBoardText.includes("Archived member project") &&
+        !pbBoardText.includes("Closed project card"),
+      "closed and archived member projects and their cards are not listed",
+    );
+    check(
+      (await page.locator('#programme-board .pb-project[data-project-key="PB12C"]').count()) === 0 &&
+        (await page.locator('#programme-board .pb-project[data-project-key="PB13D"]').count()) === 0,
+      "no project group is drawn for a closed or archived member",
+    );
+
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
     check(failed.length === 0, "no failed assets: " + failed.join(" | "));
     check(external.length === 0, "no external network dependencies: " + external.join(" | "));

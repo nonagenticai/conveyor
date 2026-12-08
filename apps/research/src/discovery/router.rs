@@ -475,7 +475,12 @@ async fn paper(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Re
 }
 
 /// The body the engine sends: a declared action's path is static, so the id travels.
+///
+/// `deny_unknown_fields` keeps the code as strict as the published document: the lock's
+/// request bodies say `additionalProperties: false`, so an extra member must be the same
+/// `422 invalid_request` the body's own parse errors produce.
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ReadIn {
     id: String,
 }
@@ -556,6 +561,7 @@ async fn citations(
 /// the source list keeps the GET route's comma-separated spelling, so one
 /// contract covers both forms.
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct GraphIn {
     id: String,
     #[serde(default)]

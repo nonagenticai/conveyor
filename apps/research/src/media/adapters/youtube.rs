@@ -187,7 +187,9 @@ impl Adapter for YouTube {
                 .json()
                 .await
                 .map_err(|_| AdapterError::new("youtube: the search answer was not JSON"))?;
-            Ok(parse_search(&body))
+            // A malformed `200` propagates as an `AdapterError` so `Registry::search` records the
+            // source in `sources_failed`; it is never a quiet empty success.
+            parse_search(&body)
         })
     }
 
@@ -227,7 +229,9 @@ struct TokenResponse {
 
 #[derive(Deserialize)]
 struct SearchList {
-    #[serde(default)]
+    // Required, with no `#[serde(default)]`: a `200` whose body lacks an `items` array (a
+    // top-level error object, or any other non-`searchListResponse`) must fail to deserialize,
+    // not read as an empty success.
     items: Vec<SearchResult>,
 }
 
@@ -280,13 +284,17 @@ struct Thumb {
     url: String,
 }
 
-/// Map a `search.list` answer to the captured item shape. A hit without a video id or a title is
-/// not an item and is skipped rather than emitted half-empty.
-fn parse_search(body: &Value) -> Vec<SearchItem> {
-    let Ok(list) = serde_json::from_value::<SearchList>(body.clone()) else {
-        return Vec::new();
-    };
-    list.items.into_iter().filter_map(search_item).collect()
+/// Map a `search.list` answer to the captured item shape.
+///
+/// A body that is not a `searchListResponse` — `items` absent or not an array, or a top-level
+/// error object — is a real adapter error, never an empty success: the caller records it in
+/// `sources_failed` instead of reading it as "the search found nothing". A hit without a video id
+/// or a title is not an item and is still skipped rather than emitted half-empty.
+fn parse_search(body: &Value) -> Result<Vec<SearchItem>, AdapterError> {
+    let list: SearchList = serde_json::from_value(body.clone()).map_err(|_| {
+        AdapterError::new("youtube: the search answer was not a searchListResponse")
+    })?;
+    Ok(list.items.into_iter().filter_map(search_item).collect())
 }
 
 fn search_item(result: SearchResult) -> Option<SearchItem> {
@@ -353,7 +361,7 @@ mod tests {
     #[test]
     fn the_recorded_fixture_normalises_to_youtube_items() {
         let body: Value = serde_json::from_str(FIXTURE).expect("the recorded fixture is JSON");
-        let items = parse_search(&body);
+        let items = parse_search(&body).expect("the recorded fixture is a searchListResponse");
 
         assert_eq!(items.len(), 5);
         assert_eq!(
@@ -400,6 +408,24 @@ mod tests {
                 {"id": {"videoId": "abc"}, "snippet": {"title": ""}}
             ]
         });
-        assert!(parse_search(&body).is_empty());
+        assert!(
+            parse_search(&body)
+                .expect("the body is a searchListResponse")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_malformed_body_is_an_error_not_an_empty_success() {
+        // A `200` whose body is not a `searchListResponse` must be an error, never `results: []`.
+        assert!(parse_search(&json!("not an object")).is_err());
+        assert!(parse_search(&json!({"items": "not an array"})).is_err());
+        assert!(parse_search(&json!({"error": {"code": 403, "message": "quota"}})).is_err());
+        // A real answer with an empty `items` array is still a legitimate empty success.
+        assert!(
+            parse_search(&json!({"items": []}))
+                .expect("an empty items array is a valid searchListResponse")
+                .is_empty()
+        );
     }
 }

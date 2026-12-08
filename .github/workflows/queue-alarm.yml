@@ -85,8 +85,8 @@ jobs:
         run: |
           set -euo pipefail
           n='${{ github.event.pull_request.number }}'
-          if gh pr view "$n" -R "$GITHUB_REPOSITORY" --json labels \
-               --jq '.labels[].name' | grep -qx queue-red; then
+          if grep -qx queue-red < <(gh pr view "$n" -R "$GITHUB_REPOSITORY" --json labels \
+               --jq '.labels[].name'); then
             gh pr edit "$n" -R "$GITHUB_REPOSITORY" --remove-label queue-red
             echo "removed queue-red from #$n (new head)"
           fi
