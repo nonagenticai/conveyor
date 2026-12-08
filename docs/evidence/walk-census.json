@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-08",
-    "git_sha": "0e1f1d4c4f4d7020f0a5751dd729c36af34aee95",
+    "git_sha": "3f4fe25c617479b66e3a4245904cb7402c3a9ef8",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 65,
-    "actions": 789,
-    "attrs": 747,
+    "actions": 790,
+    "attrs": 748,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "7ebe70950675e267e4244036d8a73f84b2bbbd17611d882f14461296f8c8704b",
-    "actions_sha256": "8bd9d7148705e7364699750830b2a8cb12545de20ccdd852952145b7c71b6a9d",
-    "actions_json_sha256": "63abee5a8d102682c0c4001c52259ae4e25f02ac25653d251e9a8ed50ec4c274",
+    "actions_sha256": "6e2585dc57a3be3651dd9245cc380471a8c8efcf905cb5bac9a9b3690e75689f",
+    "actions_json_sha256": "5b0cdd855bb1f7d48005471cf9434612d1e9f372938660496fabef892528499f",
     "scope_map_entries": 80
   },
   "routes": [
@@ -6173,6 +6173,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "media.captions",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 600000,
+      "scopes": [
+        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"

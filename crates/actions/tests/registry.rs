@@ -166,9 +166,9 @@ use serde_json::{Value, json};
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
 /// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
-/// reorder|approve|restore` and `vo_lines.set`. On the merged main base: 781 → **789**,
-/// internal 745 → **753**.
-const EXPECTED: [&str; 789] = [
+/// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
+/// `media.captions`): 782 → **790**, internal 746 → **754**.
+const EXPECTED: [&str; 790] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -542,6 +542,7 @@ const EXPECTED: [&str; 789] = [
     "media.analyze_audio",
     "media.analyze_video",
     "media.capabilities",
+    "media.captions",
     "media.compile_video",
     "media.concat_audio",
     "media.generate_image",
@@ -1098,9 +1099,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
-    // on top of main's eight internal ops/models/blog actions: 745 -> 753 internal, 36
-    // external; 781 -> 789 total.
-    assert_eq!((internal, external), (753, 36));
+    // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
+    // 36 external; 782 -> 790 total.
+    assert_eq!((internal, external), (754, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
