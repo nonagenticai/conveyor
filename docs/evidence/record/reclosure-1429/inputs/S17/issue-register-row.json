@@ -1,0 +1,26 @@
+{
+ "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+ "kind": "issue",
+ "code": "S17-I1",
+ "title": "The live sandbox proof is absent: no live sandbox test and no grading node at this baseline",
+ "body": "The merged closure review records the live sandbox proof as absent, not merely unrecorded: no `sandbox_live` test and no grading node exist at this baseline. #11 (the live sandbox lifecycle and the gold/empty controls) and #611 (the Ghostscript shim ignored; the post-deploy gold control) are the open units; the release acceptance carries the proof and this closure does not claim it.",
+ "status": "open",
+ "meta": {
+  "owner": "the release manager (conveyor-e2e)"
+ },
+ "review_at": "2026-12-08",
+ "links": {
+  "cards": [],
+  "decisions": [],
+  "requirements": [
+   {
+    "kind": "issue",
+    "number": 11
+   },
+   {
+    "kind": "issue",
+    "number": 611
+   }
+  ]
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+ "gate": "projects.close",
+ "kind": "action",
+ "action": "projects.close",
+ "input": {
+  "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99"
+ },
+ "proposed_input": {
+  "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+  "reason": "re-certify S19 on the merged review (PR #1782)"
+ },
+ "description": "Close S19 after the re-certification against merged PR #1782",
+ "evidence": [
+  {
+   "kind": "governed_asset",
+   "id": "01a25225-2ec5-73f6-a69f-f5b80cf4465c"
+  }
+ ]
+}

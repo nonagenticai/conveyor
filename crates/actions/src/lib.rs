@@ -89,6 +89,8 @@ pub mod development;
 pub mod knowledge;
 pub mod lock;
 pub mod mcp;
+// #1819 U1: `media.captions` — the ASR host's verbose_json mapped to a shot-local SRT/VTT export.
+mod captions;
 // #139 P3.1: the media group's toolkit — one action per capability kind, plus the probe.
 pub mod media;
 pub mod produce;
