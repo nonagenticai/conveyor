@@ -19,6 +19,10 @@ const SUITE: &str = "01a1d039-0d04-7568-98ab-457e1d84fab0";
 const BASELINE_RUN_ID: &str = "01a23348-2362-7934-98c8-2f6effe96480";
 /// The candidate's predictions label — the capability arm at the tools repair.
 const LABEL: &str = "conveyor-verified50-tools-2026-12-08+failing-test";
+/// The measured candidate run — the verdict evidence this receipt records.
+const RUN_ID: &str = "01a253f0-1212-753b-93f2-4a0f48e6a19f";
+/// The deployed revision confirmed live during the run (`CONVEYOR_GIT_SHA` on the serving pod).
+const DEPLOYED_SHA: &str = "0e1f1d4c4f4d7020f0a5751dd729c36af34aee95";
 /// The suite carries exactly 50 instances.
 const N_CASES: i64 = 50;
 
@@ -77,6 +81,17 @@ fn the_fifty_case_receipt_is_the_measured_run() {
         "the candidate run does not cover all {N_CASES} instances"
     );
 
+    assert_eq!(
+        text(&receipt, "/run/id"),
+        RUN_ID,
+        "the receipt names the wrong candidate run"
+    );
+    assert_eq!(
+        text(&receipt, "/run/deployed_sha"),
+        DEPLOYED_SHA,
+        "the receipt names the wrong deployed revision"
+    );
+
     let status = cell(&receipt, "/run/status");
     assert!(
         status.as_str().is_some_and(|status| !status.is_empty()),
@@ -100,6 +115,14 @@ fn the_fifty_case_receipt_is_the_measured_run() {
         total, N_CASES,
         "the run's case counts do not sum to the {N_CASES}-case suite: {histogram:?}"
     );
+    // The exact histogram, not just its sum: a 0/0/50 receipt must not pass.
+    for (cell_name, expected) in [("resolved", 15_i64), ("unresolved", 1), ("withheld", 34)] {
+        assert_eq!(
+            histogram.get(cell_name).and_then(|value| value.as_i64()),
+            Some(expected),
+            "/run/counts/{cell_name} is not the measured {expected}: {histogram:?}"
+        );
+    }
 }
 
 /// The recorded comparison is decisive and its direction agrees with the verdict: a = the
