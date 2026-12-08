@@ -662,7 +662,7 @@ mod tests {
                 (153, "bpmn model language".to_owned()),
                 // conveyor#1821 (W2V gap U3): the needs-review queue — one open item per
                 // (tenant, run) and the once-only 24-hour reminder stamp (0154_review_item.sql).
-                (155, "review item".to_owned()),
+                (154, "review item".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
