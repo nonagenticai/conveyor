@@ -1,11 +1,12 @@
 # Release receipt — `a58a34898f8f` (the deployed revision at 2026-12-07T22:30Z)
 
-Unit: conveyor#1467 · branch `issue/1467-release-receipt` · measured 2026-12-07T23:0xZ–23:2xZ.
+Unit: conveyor#1467 · branch `issue/1467-release-receipt` · measured 2026-12-07T23:0xZ–2026-12-08T06:5xZ.
 
 This receipt is the **deployed half**: every gate that can run at one revision on the deployed
 app, with the executed test counts of that revision's own CI run. The real external agent's
-importer ran live against `/mcp` (P1.1 **PROVEN**, 48 ops); the agent-attributed decision and
-close (P1.2) are **PARTIAL** with the exact refusals below.
+importer ran live against `/mcp` on this revision (P1.1 **PROVEN**, 48 ops); the agent-attributed
+decision and close (P1.2) ran **PROVEN** on the later deployed revision `83c3edbca5` (which
+carries #1863) — each proof names its own deployed sha below.
 
 ## Deployed revision (one revision)
 
