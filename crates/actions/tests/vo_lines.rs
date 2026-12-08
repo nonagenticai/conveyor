@@ -373,8 +373,8 @@ async fn audition_is_ephemeral_and_unconfigured_is_typed() {
     assert_eq!(body["status"], 503, "{body}");
     assert_eq!(
         hits.load(Ordering::SeqCst),
-        1,
-        "the unconfigured host is refused before the call"
+        hits_before + 1,
+        "the unconfigured host is refused before the call (no third synthesis)"
     );
 
     running.shutdown().await;
