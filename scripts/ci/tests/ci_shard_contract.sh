@@ -106,7 +106,7 @@ if not block:
 
 # A token evaluator for the GitHub condition subset the workflow uses. No `eval`: the workflow
 # is data, and an unknown token is a failure rather than a Python expression.
-TOKEN = re.compile(r"\s*(?:(&&|\|\||==|!=|[()!])|'([^']*)'|([A-Za-z_][A-Za-z0-9_.]*))")
+TOKEN = re.compile(r"\s*(?:(&&|\|\||==|!=|[()!])|'([^']*)'|([A-Za-z_][A-Za-z0-9_.\-]*))")
 
 
 def tokens(text):
@@ -161,6 +161,12 @@ def evaluate(expr, case):
                 return True
             if payload == "false":
                 return False
+            # The workflow uses `always()` to keep a job runnable when an upstream need failed
+            # or was skipped (#B3); the condition matrix models it as a constant true.
+            if payload == "always":
+                if take() != ("op", "(") or take() != ("op", ")"):
+                    fail("always() must be called with no arguments")
+                return True
             if payload not in case:
                 fail(f"unknown identifier {payload!r}")
             return case[payload]
@@ -236,10 +242,17 @@ problems = 0
 for name, private, docs, gen, edited, event, expected in CASES:
     case = {
         "github.event.repository.private": private,
+        "needs.classify.result": "success",
         "needs.classify.outputs.docs_only": docs,
         "needs.classify.outputs.generated_only": gen,
         "needs.classify.outputs.edited_only": edited,
         "github.event_name": event,
+        # The shard waits on the fast gates (#B3). pr-contract is pull_request-only, so off a
+        # PR it is `skipped`, which the condition allows; lint and no-private-refs run on every
+        # event the shard runs on.
+        "needs.pr-contract.result": "success" if event == "pull_request" else "skipped",
+        "needs.lint.result": "success",
+        "needs.no-private-refs.result": "success",
     }
     actual = evaluate(condition, case)
     if actual != expected:
@@ -288,9 +301,15 @@ BASE=(
   DOCS_ONLY=false
   GENERATED_ONLY=false
   EVENT_NAME=pull_request
+  LINT_RESULT=success
+  NO_PRIVATE_REFS_RESULT=success
 )
 
 run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
+# The shard now waits on the fast gates (#B3), so a skip must name the upstream cause.
+# @verify=ci-throughput.3
+run_case 1 "a skipped shard names the failed fast gate" "lint=failure" \
+  "${BASE[@]}" LINT_RESULT=failure
 run_case 0 "a PR whose shards passed is green" "" "${BASE[@]}" SHARD_RESULT=success
 run_case 0 "a docs-only PR still passes on the classify short-circuit" "" \
   "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped
