@@ -211,9 +211,9 @@ async fn post(app: &Router, path: &str, body: &Value) -> (StatusCode, Value) {
     )
 }
 
-/// The lock documents each operation's own refusals: a GET carries no body
-/// refusals, a POST carries them. A future edit that puts a body note on a GET
-/// (or omits it on a POST) fails here.
+/// The lock documents each operation's own refusals: a malformed query is a
+/// 400 on the GET graph routes, a malformed body is a 400/415 on every POST, and
+/// the graph 422 names all three causes the handler can produce.
 ///
 /// @verify=discovery-lock-refusals-per-operation
 #[test]
@@ -227,35 +227,45 @@ fn the_lock_documents_each_operations_own_refusals() {
             .cloned()
             .collect()
     };
+    let description = |path: &str, method: &str| -> String {
+        lock["paths"][path][method]["responses"]["422"]["description"]
+            .as_str()
+            .expect("a 422 description")
+            .to_owned()
+    };
 
-    for (path, description) in [
-        (
-            "/api/discovery/papers/{id}/references",
-            "a named source lacks references: code source_lacks_graph",
-        ),
-        (
-            "/api/discovery/papers/{id}/citations",
-            "a named source lacks citations: code source_lacks_graph",
-        ),
+    // A GET parses no body, but it does parse the query: `?limit=abc` is a 400,
+    // and the 422 carries every cause `graph`/`select` can emit.
+    for (path, capability) in [
+        ("/api/discovery/papers/{id}/references", "references"),
+        ("/api/discovery/papers/{id}/citations", "citations"),
     ] {
         let got = codes(path, "get");
         assert!(
-            !got.contains(&"400".to_string()) && !got.contains(&"415".to_string()),
-            "a GET has no body to reject: {path} documents {got:?}"
+            got.contains(&"400".to_string()),
+            "{path}: the query can be malformed: {got:?}"
         );
-        assert_eq!(
-            lock["paths"][path]["get"]["responses"]["422"]["description"]
-                .as_str()
-                .expect("a description"),
-            description,
-            "{path}"
+        assert!(
+            !got.contains(&"415".to_string()),
+            "{path}: a GET has no content type: {got:?}"
+        );
+        let text = description(path, "get");
+        for code in ["invalid_identifier", "unknown_source", "source_lacks_graph"] {
+            assert!(text.contains(code), "{path} omits {code}: {text}");
+        }
+        assert!(
+            text.contains(capability),
+            "{path} names another capability: {text}"
         );
     }
 
+    // Every POST parses a body; the three paper reads also parse the id.
     for path in [
         "/api/discovery/papers/read",
         "/api/discovery/papers/references",
         "/api/discovery/papers/citations",
+        "/api/discovery/search",
+        "/api/discovery/snowball",
     ] {
         let got = codes(path, "post");
         for code in ["400", "415", "422"] {
