@@ -45,6 +45,14 @@ chk "the data list names the egress self-test (#1238)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --self-test')" "1"
 chk "the data list names the egress check (#1238)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --check')" "1"
+# #1900: the post-job cache save runs tar as runner, so caching the bare ~/apt-archives dir
+# fails on the root-owned lock and partial/ that `sudo apt` writes inside it. The step must
+# list the .deb glob, never the directory.
+# @verify=dp-cache.1
+chk "the apt cache path is the .deb glob, not the directory (#1900)" \
+  "$(grep -cF '~/apt-archives/*.deb' "$wf" || true)" "1"
+chk "no step caches the bare apt-archives directory (#1900)" \
+  "$(grep -cxF '            ~/apt-archives' "$wf" || true)" "0"
 chk "the data list names the walk-coverage guard self-test (#1200)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-walk-coverage-untracked.sh --self-test')" "1"
 chk "the data list names the walk-coverage guard (#1200)" \

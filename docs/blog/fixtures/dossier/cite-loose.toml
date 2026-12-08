@@ -1,0 +1,11 @@
+# B04.7: a properly-formatted citation outside <span class="cite"> is the loose-citation error.
+[meta]
+slug = "b04-cite-loose"
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "Goldratt defines throughput as the rate at which the system generates money through sales."
+chapters = "ch. 8"
+pages = "pp. 66–67"
