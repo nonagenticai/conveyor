@@ -525,9 +525,11 @@ test("the music pane registers and attaches a track", async ({ page, request }) 
   await expect(trackRow).toContainText(attestation);
 
   // Attach: name the run and the track; the returned record is the run's bed, read back.
+  // The option's visible label carries only the short id, which several runs created inside one
+  // UUIDv7 timestamp window share; the option value is the run's full id, so assert on that.
   const runSelect = page.getByTestId("studio-music-run");
   await expect(
-    runSelect.locator("option", { hasText: run.id.slice(0, 8) }),
+    runSelect.locator(`option[value="${run.id}"]`),
     "the seeded run is selectable",
   ).toHaveCount(1);
   await runSelect.selectOption(run.id);
