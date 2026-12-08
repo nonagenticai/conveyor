@@ -225,8 +225,10 @@ pub struct ApprovalDecisionRecord {
     pub approver_id: Uuid,
     /// The approver's display name (`''` when absent).
     pub approver_display_name: String,
-    /// The approver's email (the stable label when no display name is set).
-    pub approver_email: String,
+    /// The approver's email, when the principal records one. The column is nullable and a
+    /// machine principal (`app_user.kind = 'agent'`) has none (#1877): the decision is a
+    /// complete fact without an address, so this is `None`, never a placeholder.
+    pub approver_email: Option<String>,
     /// `approve | reject`.
     pub decision: String,
     /// A free-text note (`''` when absent).
@@ -237,6 +239,24 @@ pub struct ApprovalDecisionRecord {
     pub via: Option<serde_json::Value>,
     /// When the decision was recorded.
     pub decided_at: DateTime<Utc>,
+}
+
+impl ApprovalDecisionRecord {
+    /// The label a screen shows for the approver: display name, else a recorded email, else
+    /// the principal id.
+    ///
+    /// A machine principal has no email (#1877), and an invented address would be a claim the
+    /// row does not carry; the principal id identifies the actor exactly where no name does.
+    pub fn approver_label(&self) -> String {
+        let name = self.approver_display_name.trim();
+        if !name.is_empty() {
+            return name.to_owned();
+        }
+        match self.approver_email.as_deref().map(str::trim) {
+            Some(email) if !email.is_empty() => email.to_owned(),
+            _ => self.approver_id.to_string(),
+        }
+    }
 }
 
 /// Every decision recorded on each named gate, oldest first.
@@ -256,7 +276,7 @@ pub async fn list_decisions_for_approvals_tx(
         approval_id: Uuid,
         approver_id: Uuid,
         approver_display_name: String,
-        approver_email: String,
+        approver_email: Option<String>,
         decision: String,
         note: String,
         decided_by_kind: String,
