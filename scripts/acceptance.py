@@ -65,6 +65,36 @@ def gh_json(path: str) -> dict | list:
     return json.loads(result.stdout)
 
 
+def paginate_check_runs(fetch) -> list[dict]:
+    """Every check run a paged fetch yields, not just the first page.
+
+    The endpoint pages at 100, and a busy commit carries more: the queue's board/alarm/contract
+    contexts land on the merge commit too. Measured 2026-12-08 on the deployed revision
+    `a58a3489`: 127 check runs, with `web-gate`/`walk-gate` beyond page 1 — a single-page read
+    reported both missing and refused a release whose gates were all green.
+    """
+    runs: list[dict] = []
+    page = 1
+    while True:
+        batch = fetch(page)
+        items = batch.get("check_runs") or []
+        runs.extend(items)
+        total = batch.get("total_count")
+        if len(items) < 100:
+            break
+        if isinstance(total, int) and len(runs) >= total:
+            break
+        page += 1
+        if page > 20:
+            raise RuntimeError("check-runs pagination did not terminate")
+    return runs
+
+
+def commit_check_runs(repo: str, sha: str) -> list[dict]:
+    return paginate_check_runs(
+        lambda page: gh_json(f"repos/{repo}/commits/{sha}/check-runs?per_page=100&page={page}"))
+
+
 def required_contexts(repo: str, branch: str) -> set[str]:
     """The repository's own required-check authority: rulesets first, then branch protection."""
     names: set[str] = set()
@@ -121,13 +151,13 @@ def check_contexts(manifest: dict, repo: str, sha: str) -> bool:
     """Every manifest context is success on the sha; the authority names nothing omitted."""
     passed = True
     try:
-        runs = gh_json(f"repos/{repo}/commits/{sha}/check-runs?per_page=100")
+        checks = commit_check_runs(repo, sha)
         authority = required_contexts(repo, manifest["meta"].get("main_branch", "main"))
     except (RuntimeError, json.JSONDecodeError) as error:
         fail(f"contexts: {error}")
         return False
     by_name: dict[str, list[dict]] = {}
-    for check in runs.get("check_runs") or []:
+    for check in checks:
         by_name.setdefault(check.get("name") or "", []).append(check)
     declared = {row["name"] for row in manifest["contexts"]}
     for row in manifest["contexts"]:
@@ -269,6 +299,27 @@ def self_test() -> int:
     expect(
         "failure" not in context_conclusions({"name": "dco", "conclusions": ["success", "skipped"]}),
         "a declared conclusion set still refuses a failure",
+    )
+
+    def paged(pages: dict) -> object:
+        def fetch(page: int) -> dict:
+            if page in pages:
+                return pages[page]
+            return {"total_count": None, "check_runs": []}
+        return fetch
+
+    first_page = {"total_count": 101, "check_runs": [{"name": f"noise-{i}"} for i in range(100)]}
+    second_page = {"total_count": 101, "check_runs": [{"name": "web-gate"}]}
+    runs = paginate_check_runs(paged({1: first_page, 2: second_page}))
+    expect(
+        len(runs) == 101 and any(check.get("name") == "web-gate" for check in runs),
+        "a check run beyond the first page is read, never reported missing",
+    )
+    expect(
+        len(paginate_check_runs(paged({1: {"total_count": 3,
+                                           "check_runs": [{"name": "a"}, {"name": "b"},
+                                                          {"name": "c"}]}}))) == 3,
+        "a short page ends the read",
     )
     print(f"acceptance self-test: {total - failures}/{total} refusals and readings")
     return 0 if failures == 0 else 1

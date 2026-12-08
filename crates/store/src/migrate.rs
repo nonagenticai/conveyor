@@ -653,6 +653,10 @@ mod tests {
                 // #1720 B08.7: the nullable (prompt_sha256, model_ref) provenance pair on an
                 // agent step; in-flight runs stay NULL, never backfilled (0151_run_step_provenance.sql).
                 (151, "run step provenance".to_owned()),
+                // #1444 P2: the estate's dependency/endpoint health registry — a platform fact
+                // with no tenant_id, no RLS and no seeded rows (0152_dependency_registry.sql;
+                // renumbered from 0151 when main's run_step_provenance took that version).
+                (152, "dependency registry".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
