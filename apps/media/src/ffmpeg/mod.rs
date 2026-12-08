@@ -11,6 +11,7 @@
 pub mod analyze;
 pub mod compile;
 pub mod concat;
+pub mod music;
 pub mod ocr;
 pub mod probe;
 pub mod thumbnail;

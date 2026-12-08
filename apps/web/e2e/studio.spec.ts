@@ -1,5 +1,5 @@
-import { expect, test } from "./fixture";
-import { createBoardCard, invoke } from "./helpers";
+import { expect, test, type APIRequestContext } from "./fixture";
+import { activateJob, createActiveBinding, createBoardCard, invoke } from "./helpers";
 
 /** A tiny mono PCM WAV, so the transcriber is handed a real audio document, not a title. */
 function silentWav(samples = 800): Buffer {
@@ -22,6 +22,61 @@ function silentWav(samples = 800): Buffer {
   return Buffer.concat([header, data]);
 }
 
+let sequence = 0;
+function unique(prefix: string): string {
+  sequence += 1;
+  return `${prefix} ${Date.now()}-${sequence}`;
+}
+
+type Binding = { id: string; release_hash: string };
+
+/** A real ACTIVE `internal_agent` binding, and the release hash it pins (execution.spec.ts's fixture). */
+async function binding(request: APIRequestContext): Promise<Binding> {
+  const industry = await invoke<{ id: string }>(request, "industries.create", {
+    key: `e2e_music_industry_${Date.now()}`.slice(0, 40),
+    name: unique("e2e music industry"),
+  });
+  const department = await invoke<{ id: string }>(request, "departments.create", {
+    name: unique("e2e music department"),
+    industry_id: industry.id,
+    ordinal: 1,
+    is_primary: true,
+  });
+  const position = await invoke<{ id: string }>(request, "job_catalogue.create", {
+    job_key: `e2e_music_position_${Date.now()}`.slice(0, 60),
+    industry_id: industry.id,
+    family: "engineering",
+    title: unique("e2e music position"),
+    definition: {
+      charter: "The e2e music fixture position.",
+      // §11.1: a release that declares no tool operation allows no call at all.
+      grants: [{ op: "coding.jobs_get", max_side_effect: "read" }],
+    },
+    departments: [{ department_id: department.id, ordinal: 1, is_primary: true }],
+  });
+  // A job is born a draft; only an active job may publish a release or be bound.
+  await activateJob(request, position.id);
+  const release = await invoke<{ id: string; release_hash: string }>(
+    request,
+    "job_releases.publish",
+    { job_id: position.id },
+  );
+  const agents = await invoke<{ items: { id: string }[] }>(request, "capability_agents.list", {
+    page: { limit: 1 },
+  });
+  const agent = agents.items[0];
+  expect(agent, "the dev seed carries one fixture capability agent").toBeTruthy();
+  const created = await createActiveBinding<{ id: string }>(request, {
+    job_id: position.id,
+    release_id: release.id,
+    executor_kind: "internal_agent",
+    capability_agent_id: agent!.id,
+    // #833's spend-budget gate refuses an internal-agent run whose binding declares no ceiling.
+    meta: { limits: { cost_budget_usd: 1 } },
+  });
+  return { id: created.id, release_hash: release.release_hash };
+}
+
 // The /studio route family: the overview and its tab list, then one pane per tool. Every pane
 // runs the registered action and renders its real output; an absent action or an unconfigured
 // service is named, never simulated. Nothing here is route-mocked, and no fixture row is seeded.
@@ -30,7 +85,7 @@ function silentWav(samples = 800): Buffer {
 // a pane that silently disappears can never turn a case green.
 
 // `root` is a testid that only renders when the pane's action is in the manifest. Only voice,
-// transcribe, design and reviews carry a `studio-<slug>` root testid; record, decks and video
+// transcribe, music, design and reviews carry a `studio-<slug>` root testid; record, decks and video
 // identify their form by their first control. `planned` is the exact <h2> the Planned component
 // renders when the action is absent.
 const PANES = [
@@ -45,6 +100,12 @@ const PANES = [
     label: "Transcript",
     root: "studio-transcribe",
     planned: "Transcription is planned",
+  },
+  {
+    slug: "music",
+    label: "Music",
+    root: "studio-music",
+    planned: "Music is planned",
   },
   {
     slug: "record",
@@ -336,8 +397,8 @@ test("@verify=studio-shell-2 an unknown studio pane is a named planned state", a
     "an unknown slug names the pane it could not find",
   ).toBeVisible();
   await expect(
-    page.getByText(/voice, transcribe, record, design, decks, video and reviews/),
-    "the planned detail names the six panes that do exist",
+    page.getByText(/voice, transcribe, music, record, design, decks, video and reviews/),
+    "the planned detail names the eight panes that do exist",
   ).toBeVisible();
 
   for (const { slug, root } of PANES) {
@@ -464,4 +525,95 @@ test("@verify=review-inbox-9 the reviews pane lists and dismisses an item", asyn
     page.getByText(/No review item is open in this tenant/),
     "an empty queue renders its named empty state",
   ).toBeVisible();
+});
+
+// @verify=music-library-7
+test("the music pane registers and attaches a track", async ({ page, request }) => {
+  // A real stored WAV, a board card, a live binding and one run: the pane's pickers must have
+  // something real to select, and the attach must name a run that exists.
+  const documentTitle = `music bed ${Date.now()}`;
+  await invoke(request, "documents.create", {
+    title: documentTitle,
+    content_type: "audio/wav",
+    content_base64: silentWav().toString("base64"),
+  });
+  const fixture = await createBoardCard(request, `music-attach-${Date.now()}`);
+  const pinned = await binding(request);
+  const run = await invoke<{ id: string }>(request, "runs.create", {
+    card_id: fixture.card.id,
+    job_binding_id: pinned.id,
+    release_hash: pinned.release_hash,
+  });
+
+  await page.goto("/studio/music");
+  const pane = page.getByTestId("studio-music");
+  await expect(
+    pane,
+    "the music pane must render; music.register/list/attach are not granted to dev:alice",
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Music is planned")).toBeHidden();
+
+  // The library is empty in a fresh tenant; the empty state must say how a document gets there.
+  const empty = page.getByTestId("studio-music-empty");
+  const library = page.getByTestId("studio-music-tracks");
+  await expect(
+    empty.or(library).first(),
+    "the library loaded as either its empty state or its rows",
+  ).toBeVisible({ timeout: 15_000 });
+  if (await empty.isVisible()) {
+    await expect(empty).toContainText("No music track yet");
+    await expect(empty).toContainText("documents.create");
+    await expect(empty).toContainText("audio/mpeg or audio/wav");
+  }
+
+  // Register: pick the seeded audio document, name the bed and record its rights claim.
+  const picker = page.getByTestId("studio-music-document");
+  const option = picker.locator("option", { hasText: documentTitle });
+  await expect(option, "the just-created audio document is listed").toHaveCount(1);
+  const documentId = await option.getAttribute("value");
+  expect(documentId, "the option carries the document id").toBeTruthy();
+  await picker.selectOption(documentId!);
+
+  const title = "e2e closing bed";
+  const attestation = "Cleared under the podcast master agreement PO-9912.";
+  await page.getByTestId("studio-music-title").fill(title);
+  await page.getByTestId("studio-music-attestation").fill(attestation);
+  await page.getByTestId("studio-music-register").click();
+
+  await expect(library, "the registered track is in the library").toBeVisible({
+    timeout: 15_000,
+  });
+  const trackRow = library
+    .locator("tr", { hasText: title })
+    .filter({ hasText: attestation })
+    .first();
+  await expect(trackRow, "the library row carries the title and the attestation").toBeVisible();
+  await expect(trackRow).toContainText(title);
+  await expect(trackRow).toContainText(attestation);
+
+  // Attach: name the run and the track; the returned record is the run's bed, read back.
+  // The option's visible label carries only the short id, which several runs created inside one
+  // UUIDv7 timestamp window share; the option value is the run's full id, so assert on that.
+  const runSelect = page.getByTestId("studio-music-run");
+  await expect(
+    runSelect.locator(`option[value="${run.id}"]`),
+    "the seeded run is selectable",
+  ).toHaveCount(1);
+  await runSelect.selectOption(run.id);
+
+  const trackSelect = page.getByTestId("studio-music-track");
+  const trackOption = trackSelect.locator("option", { hasText: title }).first();
+  await expect(trackOption, "the registered track is selectable for the attach").toBeAttached();
+  const trackId = await trackOption.getAttribute("value");
+  expect(trackId, "the option carries the track id").toBeTruthy();
+  await trackSelect.selectOption(trackId!);
+  await page.getByTestId("studio-music-attach").click();
+
+  const attached = page.getByTestId("studio-music-attached");
+  await expect(attached, "the attach's record is rendered, not assumed").toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(attached).toContainText(run.id.slice(0, 8));
+  await expect(attached).toContainText(title);
+  await expect(attached).toContainText(attestation);
 });

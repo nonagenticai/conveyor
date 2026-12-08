@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-215 tables in 13 bounded contexts; 28 core entities.
+217 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -376,6 +376,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `authoring_intake` | knowledge | force | mutable (updated in place) | `0064_authoring.sql` |
 | `document` | knowledge | force | mutable (updated in place) | `0013_documents.sql` |
 | `knowledge_retrieval` | knowledge | force | append-only (created, never updated) | `0104_knowledge_retrieval_ledger.sql` |
+| `music_attachment` | knowledge | force | mutable (updated in place) | `0155_music_track.sql` |
+| `music_track` | knowledge | force | append-only (created, never updated) | `0155_music_track.sql` |
 | `procedure` | knowledge | force | mutable (updated in place) | `0035_process_tree.sql` |
 | `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
@@ -463,7 +465,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `process` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable (updated in place) | `0035_process_tree.sql` |
 | `process_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
-| `review_item` | work | force | mutable (updated in place) | `0155_review_item.sql` |
+| `review_item` | work | force | mutable (updated in place) | `0156_review_item.sql` |
 | `run` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
