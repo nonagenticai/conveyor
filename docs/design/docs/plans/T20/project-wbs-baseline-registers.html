@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — WBS, scope baseline, registers and change control · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/project-wbs-baseline-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--wbs-scope-baseline-registers-and-change-control">T20 — WBS, scope baseline, registers and change control</h1>
+<blockquote>
+<p>The WBS, the scope baseline and the registers the delivery and the closure read, and the rule that keeps them honest. This one document satisfies four artefact-register rows: T20-A9 (<code>project-wbs</code>), T20-A10 (<code>project-baseline</code>), T20-A11 (<code>project-registers</code>) and T20-A12 (<code>change-control</code>). It records facts taken from the plan; it asserts no live baseline id, approval or change row — those are <strong>to record</strong> at the live act.</p>
+</blockquote>
+<h2 id="1-status-and-authority">1. Status and authority</h2>
+<ul>
+<li><strong>Plan.</strong> <code>docs/plans/T20-org-charts-and-chain-of-command.md</code>, owner direction 2026-11-30 (issue #1070).</li>
+<li><strong>Live project record (measured).</strong> <code>development_projects</code> id <code>01a249bc-6380-7de8-bf09-8367397aa880</code>, active, ADM phase G, <code>programme_stage</code> capability. Its expected outputs are catalogued in <code>docs/plans/T20/artifact-register.md</code>.</li>
+<li><strong>Migrations (measured).</strong> <code>0119</code> (positions), <code>0121</code> (RACI) and <code>0122</code> (collaboration) carry their ledger rows in <code>crates/store/src/migrate.rs</code>; application on the live Postgres is <strong>to record</strong> (<code>docs/plans/T20/evidence.md</code>).</li>
+<li><strong>Unit state (measured).</strong> All seven units are merged on <code>origin/main</code> — U1 #1130 (PR #1133, 2026-12-01), U2 #1136 (PR #1164, 2026-12-01), U3 #1141 (PR #1150, 2026-12-01), U4 #1169 (PR #1294, 2026-12-02), U5 #1182 (PR #1323, 2026-12-03), U6 #1183 (PR #1353, 2026-12-03), U7 #1194 (PR #1309, 2026-12-02) (<code>evidence.md</code>). The plan's §8 snapshot is superseded.</li>
+<li><strong>Authoring per the artefact register.</strong> A9/A10 are project-manager rows, A11/A12 pmo-lead rows; this combined document is owned by the programme manager and reviewed by the SRO. No approval is asserted here.</li>
+</ul>
+<h2 id="2-wbs">2. WBS</h2>
+<p><strong>Conventions.</strong> One unit node = one issue = one branch = one PR. The acceptance column is the plan §8 text; the plan §9 gate applies per unit — U1's migration applied forward-only on real Postgres, U2's refusal proved through HTTP, U3's three refusals as three separate scenarios, U4 proving a note cannot move a card, U5 proved with Playwright, U6's T12 re-run recorded in the tranche review. The rows are in build order as delivered: U7 landed after U4 and before U5; U5 consumed U1–U4 and U7.</p>
+<table>
+<thead>
+<tr>
+<th>WBS</th>
+<th>Node</th>
+<th>Content</th>
+<th>Acceptance (plan §8)</th>
+<th>State and dependency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>Project registration</td>
+<td>The live <code>development_projects</code> row and the T20 pack: brief, inception, architecture, typed artefacts, SoAW, delivery contract, compliance review, this WBS/baseline/registers, BDD pack</td>
+<td>The row is active at phase G; every pack artefact carries owner, reviewer, review date and a document; the artefact register names each planned document</td>
+<td>Row measured live; pack draft v1. Live artefact ids, contracts and approvals <strong>to record</strong></td>
+</tr>
+<tr>
+<td>1.1</td>
+<td>U1 — positions data model</td>
+<td><code>0119</code>: <code>position</code>, <code>position_authority</code>, <code>position_delegation</code>; the <code>line</code> and <code>change</code> chains; the <code>chain_of_command</code> view</td>
+<td>A project seat parented to a work-package seat is <code>422 position_scope_violation</code>; a loop is <code>422 position_cycle</code>; a vacant seat cannot decide (<code>409 position_vacant</code>)</td>
+<td>Delivered #1130; <code>0119</code> ledger row recorded, live apply to record</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>U2 — resolver and escalation</td>
+<td>The resolution step at <code>precheck</code> (position → <code>job_authority</code> meta-role → <code>Scope::granted_to</code> → refuse); <code>positions.escalate_for</code>; <code>implementer_id</code> reframed</td>
+<td>A position grant withholds an action the meta-role allows; it cannot add one (<code>409 authority_escalation_denied</code>); escalation lands on the lowest holder or refuses</td>
+<td>Delivered #1136; needed U1</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>U3 — RACI</td>
+<td><code>0121</code>: <code>raci_assignment</code>, the partial unique <code>A</code> index; <code>raci.matrix</code></td>
+<td>The second <code>A</code> is <code>409 accountable_exists</code>; <code>R</code> alone is <code>422 responsible_required</code>; one holder as <code>R</code> and <code>A</code> is <code>422 dual_control_same_holder</code></td>
+<td>Delivered #1141; <code>0121</code> ledger row recorded, live apply to record; needed U1</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>U4 — collaboration and queues</td>
+<td><code>0122</code>: <code>collaboration_request</code>, <code>message_thread</code>, the <code>message</code> seat-addressing columns; <code>queues.position|working_set|team</code></td>
+<td>A note to a vacant seat is <code>409 position_vacant</code>; a thread resolves into a card or an approval and never a decision; a consultation writes a <code>C</code> row or is refused</td>
+<td>Delivered #1169 (PR #1294); <code>0122</code> ledger row recorded, live apply to record; followed U2</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>U7 — sole holder and accountable seat</td>
+<td>The sole-holder seat rule; <code>benefits.accountable_seat</code> — the <code>A</code> over the benefit's governing subject, else the change-chain root checked and escalated for <code>approve</code></td>
+<td>A tenant with exactly one active human member may wear two seats as <code>R</code> and <code>A</code>; one seat as both letters stays <code>422 dual_control_same_holder</code>; a benefit resolves through the RACI <code>A</code> or the change chain's <code>approve</code> class; a vacant seat is <code>409 position_vacant</code>, none is <code>409 no_authority_in_chain</code></td>
+<td>Delivered #1194 (PR #1309); followed U4; landed before U5</td>
+</tr>
+<tr>
+<td>1.6</td>
+<td>U5 — UI destinations</td>
+<td>The three <code>apps/web</code> destinations (<code>/organisation/chart</code>, <code>/organisation/raci</code>, <code>/organisation/positions/:id</code>) and the walk's Organisation routes</td>
+<td>Each Playwright spec asserts empty, error, happy and one refusal; the chart's node is a URL</td>
+<td>Delivered #1182 (PR #1323); needed U1–U4 and U7</td>
+</tr>
+<tr>
+<td>1.7</td>
+<td>U6 — registration and acceptance</td>
+<td>The <code>seed/programme.json</code> T20 row and the SPEC_V2 §12 determination, written together; the acceptance re-run</td>
+<td><code>seed/programme.json</code> is unchanged by T20's own actions; T12 re-runs with the chart and names the accountable seat per benefit; recorded in the tranche review</td>
+<td>Delivered #1183 (PR #1353); closed the unit sequence</td>
+</tr>
+<tr>
+<td>2.1</td>
+<td>Closure review</td>
+<td>T20-A17 closure review and T20-A1 evidence, read against the delivery contract</td>
+<td>Every contract clause is measured in the evidence; the closure review records one of the six verdicts</td>
+<td><strong>To record</strong></td>
+</tr>
+<tr>
+<td>2.2</td>
+<td>Project close</td>
+<td>The #302 close gate and the T10 tranche-review receipt</td>
+<td>The close-gate evidence set is recorded; the tranche review reads the closure; the live row advances only by the owner's decision</td>
+<td><strong>To record</strong></td>
+</tr>
+</tbody>
+</table>
+<p>No node starts before its dependencies are merged. A unit that discovers its acceptance cannot be met stops and raises a change request (§5); it does not redefine its acceptance.</p>
+<h2 id="3-baseline">3. Baseline</h2>
+<h3 id="31-scope-baseline">3.1 Scope baseline</h3>
+<p>Frozen as version 1 at approval; until then this is the draft the 2026-12-07 review refuses or passes.</p>
+<p><strong>In scope:</strong></p>
+<ul>
+<li>The §4.7 object: seats with a parent, an authority set and a holder, in the <code>line</code> and <code>change</code> chains.</li>
+<li>The data model of plan §4: six new tables (<code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>collaboration_request</code>, <code>message_thread</code>), the <code>message</code> seat-addressing columns, and the <code>ENABLE</code>/<code>FORCE</code> RLS shape copied from <code>0074</code>.</li>
+<li>The recursive read views <code>chain_of_command</code>, <code>position_queue</code>, <code>working_set</code>, <code>team_queue</code> — views, never tables (§4.7).</li>
+<li>The authority resolver at <code>precheck</code>, <code>positions.escalate_for</code>, and the <code>implementer_id</code> reframing.</li>
+<li>The four chart projections through the one <code>positions.chart</code> read; the RACI surface and matrix; structured collaboration, recorded messaging and the computed work surface.</li>
+<li>The sole-holder rule and <code>benefits.accountable_seat</code> (U7).</li>
+<li>The <code>apps/web</code> destinations and the <code>apps/walk</code> Organisation routes.</li>
+</ul>
+<p><strong>Out of scope, permanently:</strong></p>
+<ul>
+<li><code>organisation_layer</code> stays configuration inheritance; T20 does not touch it.</li>
+<li><code>membership.role</code>, <code>tenant_role_scope</code> and <code>job_authority</code> stay the principals and the defaults; no second role store.</li>
+<li>Tenancy: a tenant remains the isolation boundary (P11).</li>
+<li>The P0 engine decision and the P6 primacy gate.</li>
+<li>§11's not-claimed list: no change to <code>organisation_layer</code>, tenancy or the compiled role matrix; no replacement of <code>job_authority</code>; no new decision store, no chat, no second frontend; no claim that RACI letters are gates — only an <code>approval</code> row decides.</li>
+</ul>
+<p>A change to either list is a change request with a <code>baseline_ref</code> (§5), never a silent edit.</p>
+<h3 id="32-schedule-baseline">3.2 Schedule baseline</h3>
+<p>Stage order and gates, no calendar dates: <code>0.1 → 1.1 → 1.2 → 1.3 → 1.4 → 1.5 (U7) → 1.6 (U5) → 1.7 (U6) → 2.1 → 2.2</code>. Each unit started only when its unit dependencies were merged, and each unit's §9 gate was green before the next dependent unit started. U7 followed U4 and preceded U5; U5 consumed U1–U4 and U7; U6 closed the sequence.</p>
+<h3 id="33-cost-baseline">3.3 Cost baseline</h3>
+<p>The existing image, service, database and migration runner; migrations <code>0119</code>, <code>0121</code>, <code>0122</code> under the existing forward-only runner. No new runtime, service, queue, store, dependency or frontend. Test cost is the existing Rust suites plus the new Playwright specs. <strong>No token-spend KPI</strong> (owner decision 2026-11-25).</p>
+<h3 id="34-approval">3.4 Approval</h3>
+<table>
+<thead>
+<tr>
+<th>Baseline</th>
+<th>id</th>
+<th>approved_by</th>
+<th>taken_at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WBS</td>
+<td>to fill at the live act</td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td>scope</td>
+<td>to fill at the live act</td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td>schedule</td>
+<td>to fill at the live act</td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td>cost</td>
+<td>to fill at the live act</td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+<p>A re-baseline needs an approved change request citing the current baseline (<code>change_id</code>), as the engine's <code>baseline_change_guard</code> requires. A baseline write that refuses — a <code>human_only_gate</code> or a 409 — is a gate decision recorded against the current baseline; it is never worked around.</p>
+<h2 id="4-registers">4. Registers</h2>
+<h3 id="41-risk-register">4.1 Risk register</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Risk (plan §10)</th>
+<th>Owner</th>
+<th>Mitigation / control</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R-T20-1</td>
+<td>A second role store grows beside <code>membership</code> / <code>tenant_role_scope</code></td>
+<td>programme-architect</td>
+<td>The resolver reads position → meta-role → compiled scope in that order; no action takes a position id where it today takes a role; U2's refusal scenario proves the withholding</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>R-T20-2</td>
+<td>The four charts drift because one is built as a stored structure</td>
+<td>solution-architect</td>
+<td><code>positions.chart</code> is the only chart read; the views are not tables (§4.7); U5's chart tests read the same action</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>R-T20-3</td>
+<td>Messaging becomes a chat</td>
+<td>solution-architect</td>
+<td>A note carries no assignment; a thread resolves into a card or an approval, never a decision; a note to a vacant seat is refused (U4)</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>R-T20-4</td>
+<td>The seed row and SPEC_V2 §12 disagree</td>
+<td>programme-manager</td>
+<td>Both are written in U6, in one PR; the seed test validates the row; the seed is frozen and changes only by a repository PR</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>R-T20-5</td>
+<td>A delegation is forgotten into permanence</td>
+<td>pmo-lead</td>
+<td><code>ends_at</code> is mandatory and the resolver ignores a lapsed row; U2's escalation and U7's resolution exercise it</td>
+<td>Open</td>
+</tr>
+</tbody>
+</table>
+<h3 id="42-assumption-register">4.2 Assumption register</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Assumption</th>
+<th>If false</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A-T20-1</td>
+<td>T0's <code>job</code>, <code>job_binding</code>, <code>job_authority</code> stay the principal/authority defaults; a position refines them</td>
+<td>U1/U2 are re-estimated and the change request amends the baseline</td>
+</tr>
+<tr>
+<td>A-T20-2</td>
+<td><code>meeting_attendance.delegated_from</code> remains the delegation vocabulary precedent; no new vocabulary is invented</td>
+<td>U2/U4 change their data shape by change request</td>
+</tr>
+<tr>
+<td>A-T20-3</td>
+<td>The seed is frozen; T20's registration is a repository PR, never a publish</td>
+<td>U6's acceptance and the seed test change</td>
+</tr>
+<tr>
+<td>A-T20-4</td>
+<td>The live T20 row stays active at phase G through delivery</td>
+<td>This baseline lapses; a re-baseline is required</td>
+</tr>
+<tr>
+<td>A-T20-5</td>
+<td><code>0119</code>/<code>0121</code>/<code>0122</code> stay recorded in the migration ledger and are never edited</td>
+<td>a collision is a baseline change</td>
+</tr>
+<tr>
+<td>A-T20-6</td>
+<td>The one-active-human-member case U7 tests is representable through existing tenant actions, with no tenancy change (P11)</td>
+<td>U7's acceptance needs an SRO decision before it can be proved</td>
+</tr>
+</tbody>
+</table>
+<h3 id="43-dependency-register">4.3 Dependency register</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Dependency</th>
+<th>What T20 consumes</th>
+<th>Affected nodes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-T20-1</td>
+<td>T0 — Model and contracts</td>
+<td><code>job</code>, <code>job_binding</code>, <code>job_authority</code>; the <code>0074</code> five-nullable-scope-FK pattern</td>
+<td>U1, U2</td>
+</tr>
+<tr>
+<td>D-T20-2</td>
+<td>T1 — Plan spine</td>
+<td>programme → project → <code>wbs_node</code> → <code>card</code> → <code>run</code>; <code>board.project_id</code>; <code>card.assignee_id</code> / <code>job_binding_id</code> — the queue membership predicate and chart parentage</td>
+<td>U1, U4, U5</td>
+</tr>
+<tr>
+<td>D-T20-3</td>
+<td>T2 — Decision ladder</td>
+<td>The approval rows and the change chain's <code>approve</code> class that U7 resolves; RACI letters never decide</td>
+<td>U7</td>
+</tr>
+<tr>
+<td>D-T20-4</td>
+<td>T9 — TOGAF ADM capability</td>
+<td>The artefact repository, standard categories and typed-artefact links; the pack's register and this document's category</td>
+<td>Registration, closure</td>
+</tr>
+<tr>
+<td>D-T20-5</td>
+<td>T10 — SAFe cadence and MSP tranches</td>
+<td>The tranche review that records U6's T12 re-run</td>
+<td>U6, closure</td>
+</tr>
+<tr>
+<td>D-T20-6</td>
+<td>T19 — Decision forums (meetings)</td>
+<td>The approval primitive and the <code>meeting_attendance.delegated_from</code> delegation precedent; collaboration sits beside meetings, never replaces them</td>
+<td>U2, U4, U7</td>
+</tr>
+<tr>
+<td>D-T20-7</td>
+<td>P0 — the engine decision</td>
+<td>Untouched; a position refines the compiled scope, never replaces the engine</td>
+<td>U2</td>
+</tr>
+<tr>
+<td>D-T20-8</td>
+<td>T12 — the acceptance re-run</td>
+<td>The end-to-end acceptance with the chart, naming the accountable seat per benefit</td>
+<td>U6, closure</td>
+</tr>
+<tr>
+<td>D-T20-9</td>
+<td>#302 — closure evidence</td>
+<td>The close-gate evidence set the closure review supplies</td>
+<td>2.1, 2.2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Unit dependencies.</strong> U2 needed U1; U3 needed U1; U4 followed U2; U7 followed U4 and preceded U5; U5 needed U1–U4 and U7; U6 closed the sequence. A dependency that moves is recorded as a change (§5), and the WBS row it touches is re-baselined.</p>
+<h2 id="5-change-control">5. Change control</h2>
+<h3 id="51-the-rule">5.1 The rule</h3>
+<p>While this set is draft version 1, corrections are versioned edits made through the 2026-12-07 review. Once the baseline is approved live, a change to the WBS, the scope in/out lists, the stage order, the cost shape, an approved artefact or the dependency typing is a <strong>change request</strong>, never an edit in place: an approved artefact is superseded (version +1), never rewritten (artefact register, Review).</p>
+<h3 id="52-the-request">5.2 The request</h3>
+<p>One change is one document in the <code>change-request</code> category, <code>CR-T20-00n</code>, following the GEMBA-WALK precedent (<code>docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md</code>):</p>
+<ul>
+<li>the driver (an owner direction or a measured defect) and the from → to statement;</li>
+<li>why the accepted position no longer meets the direction, with sources;</li>
+<li>the options considered, each assessed, with the chosen option named;</li>
+<li>the impact: scope, schedule, cost, benefit (or "no benefit claimed"), the risk-register rows added and closed, the affected contracts, decisions and typed artefacts;</li>
+<li>the decision: who decided, under what delegation or signature — never the requester;</li>
+<li>the implementation order, the acceptance evidence per scenario, and the rollback.</li>
+</ul>
+<p>A rollback is itself a change request with its own evidence.</p>
+<h3 id="53-the-decision-and-the-re-baseline">5.3 The decision and the re-baseline</h3>
+<p>The decision is recorded live through <code>changes.request</code> with the current <code>baseline_ref</code>; the re-baseline is <code>projects.baseline</code> with that <code>change_id</code>, as the engine's <code>baseline_change_guard</code> requires. The decision is taken by a seat other than the requester — the SRO or the Architecture Board, as the affected artefact's review assigns. A session prepares the evidence and the recommendation; it never signs for the owner. If the baseline write refuses (<code>human_only_gate</code>, 409), the refusal is recorded against the current baseline and the decision is made through the change — the gate is a decision point, not a workaround.</p>
+<h3 id="54-what-the-precedent-shows">5.4 What the precedent shows</h3>
+<p>CR-WALK-001 changed the accepted serving architecture and identity, amended W0, split W2 into W2a/W2b/W2c, closed R-WALK-4, added R-WALK-6..9, superseded the SoAW, the delivery contract and an ADR in part, and stated an implementation order, per-scenario acceptance evidence and a rollback. It was decided as a delegated rule decision under the published delegation of 2026-11-22, not a human signature, with a distinct approver where a signature was needed. T20 adopts that shape and that separation of duties; the live decision for any T20 change is <strong>to record</strong>, and this document asserts no change row or approval.</p>
+<h3 id="55-register-and-pack-updates">5.5 Register and pack updates</h3>
+<p>A change updates, in the same act: the WBS row(s) it touches, the scope in/out lists (if changed), the risk register (rows added and closed), the dependency register (rows re-typed) and the artefact register (the rows' versions). The change register itself has <strong>no open row</strong> at this draft; the first <code>CR-T20-00n</code> is opened by whichever act needs it, and its live id, decision and evidence are recorded then.</p>
+<h2 id="6-links">6. Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/T20-org-charts-and-chain-of-command.md</code> §3 (scope), §8 (build order), §9 (gates), §10 (risks), §11 (not claimed), §12 (model determination)</li>
+<li>Artefact register: <code>docs/plans/T20/artifact-register.md</code> (T20-A9–A12, T20-A17)</li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §4.7, §4.2, §6.6–6.7, §10.3–10.5, §12 T20, §15.1 D70–D76</li>
+<li>Change-control precedent: <code>docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md</code>; baseline template: <code>docs/plans/inception/GEMBA-WALK/09-project-baseline.md</code></li>
+<li>Live record: <code>development_projects</code> <code>01a249bc-6380-7de8-bf09-8367397aa880</code> (measured; this pack's live artefact rows, contracts and approvals to record)</li>
+<li>Issues: #1070 (owner direction); U1 #1130, U2 #1136, U3 #1141, U4 #1169, U5 #1182, U6 #1183, U7 #1194 (all merged, measured 2026-12-07); T12; #302</li>
+<li>Migrations: <code>0119</code>, <code>0121</code>, <code>0122</code> recorded in the ledger; live apply to record</li>
+</ul>
+<p><strong>Review.</strong> The set is reviewed with the pack on 2026-12-07; a row missing its owner, reviewer, review date or document is refused. The delivery session replaces each "to record" pointer with the live document, id or verdict as it is produced, and marks nothing published because the markdown exists.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/project-wbs-baseline-registers.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

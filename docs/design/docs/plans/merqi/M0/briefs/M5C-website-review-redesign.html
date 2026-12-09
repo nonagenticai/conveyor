@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5C — Website review and redesign · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5c--website-review-and-redesign">M5C — Website review and redesign</h1>
+<h2 id="outcome">Outcome</h2>
+<p>A website review and redesign runs as governed conveyor work: the <code>website_review</code>, <code>web_design</code>, <code>web_design_v2</code>, <code>cro_audit</code> and <code>seo_audit</code> blueprints resolve to registered actions and database-resident procedures, and the deliverables — a review report and a redesign specification/mockup — are stored as conveyor documents with their evidence. No live website is modified, deployed or cut over (D7).</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the website-family blueprint phases and their action wiring; the review report, the redesign specification/mockup and the CRO/SEO findings as documents; the converted orchestrator website stages; the evidence sources (<code>analyse.site</code>, <code>analyse.app</code>, <code>analyse.content</code>, <code>webscraper.*</code>, <code>media.render_html</code> where a mockup needs it).</p>
+<p><strong>Out:</strong> editing, deploying or cutting over any live website; a CMS integration; external publishing (D7); the content creation tools (M5A); the non-website analysis procedures (M5B); a new client or destination.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/produce/blueprints/</code> (<code>website_review</code>, <code>web_design</code>, <code>web_design_v2</code>, <code>cro_audit</code>, <code>seo_audit</code>)</td>
+<td>which phases exist, and which action does each require?</td>
+</tr>
+<tr>
+<td><code>analyse.site</code>, <code>analyse.app</code>, <code>analyse.content</code></td>
+<td>which review evidence is already an action?</td>
+</tr>
+<tr>
+<td><code>webscraper.*</code></td>
+<td>which site and competitor evidence is already available?</td>
+</tr>
+<tr>
+<td><code>media.render_html</code></td>
+<td>how is a mockup rendered without a deployment?</td>
+</tr>
+<tr>
+<td><code>docs/plans/05-W2V-ABSORPTION.md</code> §dispositions</td>
+<td>the old website-redesign service is out; which blueprint replaces it?</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D7…</code>, <code>D8…</code></td>
+<td>the document-only deliverable and the project split</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inception-units">Inception units</h2>
+<p><code>analysis</code> (the website-family blueprint phases, their evidence sources and the old service's used capability) and <code>architecture</code> (the review/redesign design against M2's contract).</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blocked-by</td>
+<td>M2</td>
+<td>the contract that owns the actions, procedures and document types</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M4 (acceptance)</td>
+<td>marketing consumes the review and redesign outputs</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M5A, M5B</td>
+<td>shared action and procedure conventions; no shared file or unit</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M7</td>
+<td>the old website-redesign service retires only with parity evidence</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<pre class="gherkin"><code>Feature: website review and redesign produce documents, never a live change
+
+  @verify=M5C.1
+  Scenario: a website review runs and stores its report
+    Given a target website and the review blueprint
+    When the review procedure runs
+    Then every phase resolves to a registered action
+    And the review report document names its findings and evidence sources
+
+  @verify=M5C.2
+  Scenario: a redesign specification is produced as a document
+    Given a reviewed website
+    When the redesign procedure runs
+    Then the redesign specification/mockup is stored and versioned as a conveyor document
+    And no live website is modified, deployed or cut over
+
+  @verify=M5C.3
+  Scenario: the CRO and SEO analyses carry their evidence
+    Given the review findings
+    When the CRO and SEO procedures run
+    Then each recommendation names the evidence it rests on
+    And an unmeasured claim is marked unmeasured
+
+  @verify=M5C.4
+  Scenario: the website procedures are database-resident and document-only
+    Given the orchestrator website inventory
+    When the conversion is complete
+    Then each stage and step is a procedure or knowledge row
+    And the procedures declare document effects with no deployment action</code></pre>
+<p>Verify: <code>docs/plans/merqi/M5C/acceptance/review-report.md</code> (to create) — M5C.1 Verify: <code>docs/plans/merqi/M5C/acceptance/redesign-spec.md</code> (to create) — M5C.2 Verify: <code>docs/plans/merqi/M5C/acceptance/cro-seo.md</code> (to create) — M5C.3 Verify: <code>docs/plans/merqi/M5C/procedure-conversion.md</code> (to create) — M5C.4</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>Solution architecture, Rust delivery, web analysis, BPMN/procedure authoring.</p>
+<h2 id="plan">Plan</h2>
+<p><code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code>; the project registers when its first unit is opened, after the tranche-14 review. The deliverable is the document; a deployment is a separate owner decision and is not in this increment.</p>
+<p>Session starter: <code>docs/plans/merqi/M0/session-playbook.md</code> §M5C — the first unit, skills and registration.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,2404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Baseline — Agent direct interface — the conveyor's own MCP surface · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-6/S06b-bodies/S06b/project-baseline.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-baseline--agent-direct-interface--the-conveyors-own-mcp-surface">Project Baseline — Agent direct interface — the conveyor's own MCP surface</h1>
+<h2 id="scope">Scope</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:52.085688+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-4eb5-7056-99d1-7b7779278a87&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:52.085688+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:52.085688+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-4eb5-7056-99d1-7b7779278a87&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:52.085688+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:53.713102+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-550d-7d28-8e99-973813c8b112&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:53.713102+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:57.309745+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-631b-7678-a072-e7de0914bb60&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:57.309745+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="schedule">Schedule</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:53.713102+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-550d-7d28-8e99-973813c8b112&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:53.713102+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:52.085688+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-4eb5-7056-99d1-7b7779278a87&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:52.085688+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:53.713102+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-550d-7d28-8e99-973813c8b112&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:53.713102+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:57.309745+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-631b-7678-a072-e7de0914bb60&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:57.309745+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="cost">Cost</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:57.309745+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-631b-7678-a072-e7de0914bb60&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:57.309745+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:52.085688+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-4eb5-7056-99d1-7b7779278a87&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:52.085688+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:53.713102+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-550d-7d28-8e99-973813c8b112&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:53.713102+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:57.309745+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-631b-7678-a072-e7de0914bb60&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:57.309745+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="approval">Approval</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:52.085688+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22864-4ebc-7b79-894e-2587510ab61e&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22864-4eb5-7056-99d1-7b7779278a87&quot;,
+        &quot;description&quot;: &quot;Approve the scope baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:40:50.964408+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:53.713102+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22864-5515-7a55-a33a-ca224b7ba994&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22864-550d-7d28-8e99-973813c8b112&quot;,
+        &quot;description&quot;: &quot;Approve the schedule baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:39:55.569255+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:57.309745+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22864-6326-7155-8764-99fb1ead9e85&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22864-631b-7678-a072-e7de0914bb60&quot;,
+        &quot;description&quot;: &quot;Approve the cost baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:39:59.107301+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;work.json#/approvals&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:52.085688+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-4eb5-7056-99d1-7b7779278a87&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:52.085688+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:53.713102+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-550d-7d28-8e99-973813c8b112&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:53.713102+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:39:57.309745+00:00&quot;,
+      &quot;id&quot;: &quot;01a22864-631b-7678-a072-e7de0914bb60&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S06b-B3&quot;,
+            &quot;id&quot;: &quot;01a22864-478a-7a0b-a02f-0018e62e913b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Escalation no longer needs a running run&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B2&quot;,
+            &quot;id&quot;: &quot;01a22864-401c-7280-8304-00e22e476246&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Machine decisions become attributable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-B1&quot;,
+            &quot;id&quot;: &quot;01a22864-37be-727a-b023-3e26aeb152e7&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One agent interface replaces a second signed channel&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D2&quot;,
+            &quot;id&quot;: &quot;01a22864-2fee-76da-a7c1-c669a42ef169&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S06b blocks S10&#39;s copilot surface and S14&#39;s deployed task&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-D1&quot;,
+            &quot;id&quot;: &quot;01a22864-28ff-7e6e-a11a-a2280c5a99ed&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S06b depends on S04, S05 and S06&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A3&quot;,
+            &quot;id&quot;: &quot;01a22864-2119-7089-981d-97e929e7a438&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The agent principal&#39;s tool list is the compiled MCP_DEFAULT_ACTIONS&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A2&quot;,
+            &quot;id&quot;: &quot;01a22864-18b2-717d-add6-8bdccfc8f2c3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The licences service&#39;s introspection endpoint behaves as the S02 contract declares&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-A1&quot;,
+            &quot;id&quot;: &quot;01a22864-11ad-73dd-9ffa-5fcc5e99792d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S06b&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I2&quot;,
+            &quot;id&quot;: &quot;01a22864-0a4d-7d13-9b17-90f8fded5487&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The agent app&#39;s own importer is not executed in this repository&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-I1&quot;,
+            &quot;id&quot;: &quot;01a22864-0211-72e8-a73a-5e7e57ae938e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record claimed built but carried no charter, baseline, contract or Phase-G review&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R2&quot;,
+            &quot;id&quot;: &quot;01a22863-fb1a-74b9-a138-2a08ba09e569&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Licence introspection is on the request path, so a licences outage refuses every machine call&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S06b-R1&quot;,
+            &quot;id&quot;: &quot;01a22863-f44b-700d-b994-15210acf3230&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed agent-app task is S14&#39;s gate, so the consumer path is proven locally only&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U3-EXC-S06b&quot;,
+            &quot;id&quot;: &quot;01a1fbae-0aa8-7b68-b46e-fbc98b445bc2&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06b)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 10,
+            &quot;id&quot;: &quot;01a22864-4ea7-7acc-af32-b4e520470682&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 13,
+            &quot;title&quot;: &quot;The conveyor&#39;s own /mcp as the agent interface \u2014 one wire, one principal, attributable decisions&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-29T17:39:57.309745+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-6/S06b-bodies/S06b/project-baseline.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>U6 — Mobile app-review flow · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/w2v-gap/issues/U6-mobile-app-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="u6--mobile-app-review-flow">U6 — Mobile app-review flow</h1>
+<h2 id="goal">Goal</h2>
+<p>An app-review client can capture a mobile app screen, inspect and assess it with the existing analysis actions, and receive a report, so that mobile apps are reviewed through conveyor instead of being excluded from the review product.</p>
+<h2 id="plan--audit-source">Plan / audit source</h2>
+<ul>
+<li>Gap register <code>docs/plans/08-W2V-GAP-REGISTER.md</code> § U6 — <strong>to create</strong> (this artifact set), row sourced from <code>/tmp/w2v-gap-input.md</code> § "GAPS" item 8 and § "Unowned units" U6.</li>
+<li>Absorption context <code>docs/plans/05-W2V-ABSORPTION.md</code> — w2v <code>app_review</code> blueprint, <code>analyse.*</code> and the review report.</li>
+<li>Unit contract <code>docs/plans/03-DELIVERY.md</code> § "Issue content contract".</li>
+</ul>
+<h2 id="programme">Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Brief</td>
+<td>pending #1725</td>
+</tr>
+<tr>
+<td>ADM phase/plateau</td>
+<td>— (no architecture change)</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td>enabling — no direct benefit; it completes the partial app-review gap (gap register U6) on top of the site-review actions</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Reference</th>
+<th>Resolves at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Register</td>
+<td><code>docs/plans/08-W2V-GAP-REGISTER.md</code> § U6</td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Absorption</td>
+<td><code>docs/plans/05-W2V-ABSORPTION.md</code> § app_review</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/analysis/app.rs:AnalyseAppIn</code> — <code>analyse.app</code> input and scoring</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/analysis/report.rs</code> — <code>analyse.report</code></td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/media.rs</code> — upload and media surface the capture is posted to</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/produce/src/capture.rs</code> — public capture/recording; <strong>not</strong> the authenticated mobile path</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/app_review.rs</code> — capture ingest, review run and report wiring</td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Migration</td>
+<td><code>migrations/</code> — new <code>app_capture</code> and <code>app_review</code> rows</td>
+<td><strong>to create</strong> (next free number)</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>docs/design/data/actions.json</code> — regenerated for the capture/review actions</td>
+<td>regenerated at delivery</td>
+</tr>
+<tr>
+<td>Spec</td>
+<td><code>served-spec.lock.json</code> — refreshed by <code>--print-openapi --check-lock</code></td>
+<td>regenerated at delivery</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/app_review.rs::capture_ingest</code></td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/app_review.rs::assess_from_capture</code></td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/app_review.rs::review_report</code></td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1802</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1725</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baseline">Baseline</h2>
+<ul>
+<li>Code baseline: <code>origin/main@e76813ff05</code>, measured 2026-12-07; the lane-measured files are cited as <code>lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503</code>.</li>
+<li>Code: <code>lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503</code> (worktree <code>lane/studio-tools</code>) · measured 2026-12-07; #1725 measured at <code>issue/1725@b4243559</code>.</li>
+<li>Docs: <code>docs/plans/05-W2V-ABSORPTION.md</code> and <code>docs/plans/03-DELIVERY.md</code> read at the same worktree ref.</li>
+<li>Live measurements at the baseline: <code>analyse.app</code> exists with its input struct; <code>analyse.report</code> exists. No capture ingest, no app-review run and no mobile-specific action exists on either ref.</li>
+</ul>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 — capture ingest for an app screen</td>
+<td>ABSENT</td>
+<td><code>crates/actions/src/analysis/app.rs:AnalyseAppIn</code>@lane/studio-tools@62dd11e2 consumes a target description, not a captured screen; no <code>app_capture</code> table</td>
+</tr>
+<tr>
+<td>P2 — inspect/assess reuse</td>
+<td>PARTIAL</td>
+<td><code>analyse.app</code> and <code>analyse.report</code> exist at 62dd11e2; <code>analyse.inspect</code>/<code>analyse.assess</code> are on #1725@b4243559 — reused unchanged, not rebuilt</td>
+</tr>
+<tr>
+<td>P3 — review report bound to a capture</td>
+<td>ABSENT</td>
+<td>no app-review run or report action at 62dd11e2</td>
+</tr>
+<tr>
+<td>Authenticated browser recording</td>
+<td>ABSENT</td>
+<td>owned by #1802; not the capture path this unit uses</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As an app-review client, I want to capture a mobile app screen, inspect and assess it with the same analysis the site review uses, and receive a report, so that mobile apps can be reviewed through conveyor without a separate product.</p>
+<h2 id="parts-and-acceptance-criteria">Parts and acceptance criteria</h2>
+<h3 id="p1--capture-ingest-client-supplied-screen-artifacts">P1 — Capture ingest (client-supplied screen artifacts)</h3>
+<p>Register § U6 · w2v <code>app_review</code> capture.</p>
+<p>Requirement: accept a client-supplied screenshot or screen recording through the existing upload/media surface, record it as an app capture, and refuse unsupported media types.</p>
+<pre class="gherkin"><code>Feature: mobile app capture
+
+  @verify=P1.1
+  Scenario: a screenshot is ingested as an app capture
+    Given an authenticated client with a PNG screenshot of an app screen
+    When it uploads the screenshot as an app capture with the app identifier
+    Then the capture is stored and returned with its id, media type and app identifier
+
+  @verify=P1.2
+  Scenario: an unsupported media type is refused
+    Given a client uploading a file whose type is not image or video
+    When it submits it as an app capture
+    Then the request is refused with a validation error and no capture row is written
+
+  @verify=P1.3
+  Scenario: another tenant cannot read the capture
+    Given an app capture owned by tenant A
+    When a session authenticated for tenant B reads it by id
+    Then the read is refused</code></pre>
+<p>Verify: <code>crates/actions/tests/app_review.rs::capture_ingest</code> (to create at that path) — P1.1, P1.2, P1.3</p>
+<h3 id="p2--inspect-and-assess-a-capture">P2 — Inspect and assess a capture</h3>
+<p>Register § U6 · reuses <code>analyse.app</code> / <code>analyse.inspect</code> / <code>analyse.assess</code> (#1725).</p>
+<p>Requirement: run the existing inspection and assessment against an ingested capture and persist the scores and findings against that capture.</p>
+<pre class="gherkin"><code>Feature: assess a captured app screen
+
+  @verify=P2.1
+  Scenario: an ingested capture is inspected and assessed
+    Given an ingested app capture
+    When the client starts an app review
+    Then inspection and assessment run against the capture
+    And the review records scores and a findings list tied to the capture id
+
+  @verify=P2.2
+  Scenario: a review without a capture is refused
+    Given no capture for the app identifier
+    When the client starts an app review
+    Then the request is refused and names the missing capture</code></pre>
+<p>Verify: <code>crates/actions/tests/app_review.rs::assess_from_capture</code> (to create at that path) — P2.1, P2.2</p>
+<h3 id="p3--review-report">P3 — Review report</h3>
+<p>Register § U6 · w2v app-review report.</p>
+<p>Requirement: render the app review as a report carrying the capture, scores and findings, readable only by its tenant.</p>
+<pre class="gherkin"><code>Feature: app review report
+
+  @verify=P3.1
+  Scenario: a completed review renders a report
+    Given a completed app review with scores and findings
+    When the client requests the report
+    Then the report contains the capture reference, the scores and each finding
+
+  @verify=P3.2
+  Scenario: an incomplete review renders no report
+    Given an app review still running
+    When the client requests the report
+    Then the request is refused and names the incomplete review</code></pre>
+<p>Verify: <code>crates/actions/tests/app_review.rs::review_report</code> (to create at that path) — P3.1, P3.2</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why (source)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#1725</td>
+<td><code>analyse.inspect</code> and <code>analyse.assess</code> originate there; U6 reuses them and does not re-implement analysis</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1802</td>
+<td>authenticated browser recording may reuse the same artifact transport; U6 does not depend on it and uses client-uploaded captures</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<p>Every <code>#N</code> above resolves; no <code>blocked-by</code>, so no <code>Blocker:</code> line.</p>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><p><label><input type="checkbox" checked="" /><strong>Independent</strong> — new <code>crates/actions/src/app_review.rs</code>, one migration and one test file; it calls the existing analysis actions without editing their modules and adds no <code>blocked-by</code>.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Negotiable</strong> — the outcome (capture → inspect/assess → report) is fixed; the upload envelope, capture metadata and report payload shape are settled in the delivery PR.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Valuable</strong> — closes measured gap 8 and unowned unit U6; mobile apps become a supported review target rather than an excluded one.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Estimable</strong> — baseline <code>lane/studio-tools@62dd11e2</code> and <code>issue/1725@b4243559</code> measured 2026-12-07, one action module, one migration, one test file, two reused action families.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Small</strong> — one capture-ingest path, one review action and one report action in one PR; the analysis actions themselves are #1725's.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Testable</strong> — seven scenarios <code>P1.1</code>–<code>P3.2</code>, each naming a test in <code>crates/actions/tests/app_review.rs</code>.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Baseline named and the register/absorption refs recorded.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Every path resolves at its ref or is marked <code>to create</code>; every <code>#N</code> resolves.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Dependencies complete, typed and cited; no <code>status:blocked</code>, so no <code>Blocker:</code> line.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />One-PR scope, file-disjoint from #1725 and #1802; <code>actions.json</code> and <code>served-spec.lock.json</code> are regenerated.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Scope corrections applied — no old-system parity work, no ledger import.</label></p></li>
+</ul>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=P1.1</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/app_review.rs::capture_ingest</code></td>
+</tr>
+<tr>
+<td><code>@verify=P1.2</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/app_review.rs::capture_ingest</code></td>
+</tr>
+<tr>
+<td><code>@verify=P1.3</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/app_review.rs::capture_ingest</code></td>
+</tr>
+<tr>
+<td><code>@verify=P2.1</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/app_review.rs::assess_from_capture</code></td>
+</tr>
+<tr>
+<td><code>@verify=P2.2</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/app_review.rs::assess_from_capture</code></td>
+</tr>
+<tr>
+<td><code>@verify=P3.1</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/app_review.rs::review_report</code></td>
+</tr>
+<tr>
+<td><code>@verify=P3.2</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/app_review.rs::review_report</code></td>
+</tr>
+</tbody>
+</table>
+<ul class="task-list">
+<li><label><input type="checkbox" />Every scenario passes at the PR head; the table has one row per scenario.</label></li>
+<li><label><input type="checkbox" />Repo gate green at the exact head (<code>preflight.yml</code> compile/lint verdict; the PR's <code>ci-public</code> as the final gate).</label></li>
+<li><label><input type="checkbox" />Tests added for all three parts; none skipped.</label></li>
+<li><label><input type="checkbox" />Docs updated: register row U6, <code>docs/design/data/actions.json</code>.</label></li>
+<li><label><input type="checkbox" />Migration and ledger handled; <code>--print-openapi --check-lock</code> refreshes <code>served-spec.lock.json</code>.</label></li>
+<li><label><input type="checkbox" />Because this adds actions: <code>registry</code>, <code>parity_http_mcp</code>, <code>actions.json</code> and the design-pack index run locally before the PR.</label></li>
+<li><label><input type="checkbox" />Live verification recorded where deployment is a prerequisite.</label></li>
+<li><label><input type="checkbox" />One PR <code>Closes #N</code> MERGED; issue closed; branch deleted.</label></li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>A mobile SDK, a device-side framework or any in-app capture agent. <strong>Capture source decision:</strong> the client supplies a screenshot or screen recording to the existing upload/media surface; conveyor adds no mobile framework and no device instrumentation.</li>
+<li>Authenticated browser recording (<strong>#1802</strong>): U6 does not drive a browser or a device.</li>
+<li>Re-implementing <code>analyse.inspect</code> or <code>analyse.assess</code> (#1725), or the site-review report.</li>
+<li>The video editor (#1749) and storyboard branches (U5).</li>
+</ul>
+<h2 id="deployment-prerequisite">Deployment prerequisite</h2>
+<p>Yes for the live scenario only: capturing and reporting on a deployed tenant waits on the repository's deployment gate. Construction and all seven local scenarios do not.</p>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Which platforms are in scope — iOS only, Android only, or both?</td>
+<td>delivery session</td>
+<td>both; the capture is media, not platform SDK</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Is a capture one screenshot or a multi-screen sequence?</td>
+<td>delivery session</td>
+<td>one artifact per capture; a sequence is several captures under one app-review run</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Does the report need a PDF rendering as well as the JSON/text report?</td>
+<td>delivery session</td>
+<td>the <code>analyse.report</code> rendering first; PDF only if the existing report action already emits it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=P1.1</code></td>
+<td><code>crates/actions/tests/app_review.rs::capture_ingest</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P1.2</code></td>
+<td><code>crates/actions/tests/app_review.rs::capture_ingest</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P1.3</code></td>
+<td><code>crates/actions/tests/app_review.rs::capture_ingest</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P2.1</code></td>
+<td><code>crates/actions/tests/app_review.rs::assess_from_capture</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P2.2</code></td>
+<td><code>crates/actions/tests/app_review.rs::assess_from_capture</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P3.1</code></td>
+<td><code>crates/actions/tests/app_review.rs::review_report</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P3.2</code></td>
+<td><code>crates/actions/tests/app_review.rs::review_report</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/w2v-gap/issues/U6-mobile-app-review.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Analysis — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-S07.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-analysis--s07-requirements-catalogues-revisions-quality-scoring-search-retrospective-2026-11-28">Architecture Analysis — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)</h1>
+<h2 id="current-state">Current state</h2>
+<p>Phase B capability view: requirement lifecycle, principle governance and conflicts, decisions, catalogue management, quality scoring, search, traceability, project intake and revision comparison. The data the design owns is catalogued in the Data Entity/Data Component Catalog: catalogue_entry, governed_asset, outline and outline_node, pg_trgm indexes, principle_conflict, project_request, quality_evaluation, revision, trace_link.</p>
+<h2 id="options-considered">Options considered</h2>
+<p>The Driver/Goal/Objective Catalog records the options the slice settled: D1 One governed_asset lifecycle for requirements, principles and decisions; D2 One revision per mutation with a working compare; D3 An advisory rubric scored on an immutable revision; D4 Ranked full-text plus trigram search measured against a baseline; D5 An idempotent catalogue import and a governed project-request intake; D6 Trace_links.* is the single writer and reads work both ways. The rejected alternative is consistently a second implementation — a second store, registry or write path — because the gate is read from the single record this slice already owns.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li>S07-R1: The plan §7 functional gate has no recorded run — The charter, the Phase-G review, the closure and its review all record that plan §7's seven properties (a)–(g), the six named test targets and the EXPLAIN index check have no run at the snapshot; the close stands on the record-level checks of acceptance/programme/S07.toml alone. The slice could therefore close with a gate that has never refused anything outside this pack's checker.</li>
+<li>S07-R2: The §5.6 relevance targets have no measured eval numbers — No A/B/C/D numbers and no completion record exist for the 40-query eval. The Phase-G review records the level consistent rather than compliant because recall@5 ≥ 0.75, MRR ≥ 0.60 and B ≥ C are unmeasured, and the pgvector contingency (loss above 0.05 or C unreachable) cannot be decided without them.</li>
+<li>S07-R3: Both GIN indexes are dead if the trigram operators are not LEAKPROOF — The Technology Standards Catalog records that ts_match_vq and word_similarity_op must be LEAKPROOF or both GIN indexes are dead under FORCE ROW LEVEL SECURITY, and that the 2026-11-08 measurement showed a degraded plan satisfying a loose grep before the check was tightened. No run at the snapshot proves the operators are provisioned.</li>
+</ul>
+<h2 id="dependency-map">Dependency map</h2>
+<p>S03, S04 → S07. S07 supplies: Sponsoring group; SRO; Programme architect (conveyor-e2e); Architecture Board; S03 owner. The typed dependency table is in the definition-of-ready document; the live <code>meta.depends_on</code> carries ['S03', 'S04'].</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/analysis-S07.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Deployed browser receipt — the production login is the tested login · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/web-oidc-209df48e.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="deployed-browser-receipt--the-production-login-is-the-tested-login">Deployed browser receipt — the production login is the tested login</h1>
+<p><code>@verify=P1.1</code> · run 2026-12-04 17:52 CET (16:52Z) · target <code>https://conveyor.nonagentic.ai</code></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Subject</td>
+<td>deployed image <code>ghcr.io/nonagenticai/conveyor:latest@sha256:209df48ee30cdcef0771ef81f2cae2a689ea3ded868cc1af4539ce66a8838aa7</code>, 2/2 ready</td>
+</tr>
+<tr>
+<td>Mode</td>
+<td>real OIDC (auth-code + PKCE) as <code>conveyor-e2e</code>; <code>DEV_AUTH_TOKEN</code> unset</td>
+</tr>
+<tr>
+<td>Command</td>
+<td><code>DEV_AUTH_TOKEN= BASE_URL=https://conveyor.nonagentic.ai E2E_USER=conveyor-e2e E2E_PASS=*** E2E_TOKEN_FILE=/tmp/oidc-token-1466.txt PLAYWRIGHT_CHANNEL=chrome npx playwright test deployed-smoke.spec.ts deployed-refusal.spec.ts --reporter=list --output=/tmp/pw1466-out</code></td>
+</tr>
+<tr>
+<td>Result</td>
+<td><strong>3 passed</strong> (40.3 s): <code>oidc.setup</code> 17.5 s, <code>deployed-refusal</code> 12.5 s, <code>deployed-smoke</code> 8.9 s</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-the-run-proves">What the run proves</h2>
+<ul>
+<li><strong>The PKCE login authenticates against the real realm.</strong> <code>oidc.setup.ts</code> completes the auth-code round trip as <code>conveyor-e2e</code>, captures the app's memory-only bearer from its own <code>/api/**</code> request, and writes the session state.</li>
+<li><strong>The required deployed workflow passes.</strong> <code>deployed-smoke.spec.ts</code>: the console lands on Today, the in-SPA rail reads Board, Runs and Search, <code>.problem</code> is absent and no response is 5xx.</li>
+<li><strong>A role refusal and a tenant refusal fail closed</strong> (<code>deployed-refusal.spec.ts</code>, both reads, no mutation):
+<ul>
+<li><code>GET /api/platform/tenants</code> → <code>403</code> (the e2e principal holds no <code>platform_admin</code>);</li>
+<li><code>GET /api/me</code> with <code>x-active-tenant: 00000000-0000-0000-0000-000000000000</code> → <code>403</code> with <code>type: active_tenant_not_permitted</code> (a selector is matched only against the caller's own memberships);</li>
+<li>after both, the signed-in shell still renders Today.</li>
+</ul></li>
+</ul>
+<h2 id="scope-and-method">Scope and method</h2>
+<ul>
+<li>The rest of <code>apps/web/e2e/</code> is the <strong>development</strong> suite: its specs create or expect seeded fixtures (<code>dev-a</code>/<code>dev-b</code>) and are not the deployed required set. The deployed run is the two required specs above; the dev suite runs in <code>web.yml</code> under the dev cookie.</li>
+<li>The config's setup project reads <code>test-results/oidc-state.json</code>, so a clean tree dies before login; the receipt's run pre-creates an empty state file and points <code>E2E_TOKEN_FILE</code> at <code>/tmp</code> (the 2026-11-16 trap, unchanged).</li>
+<li>The credential is the Keycloak <code>conveyor-e2e</code> account; it is read at run time from the <code>keycloak-conveyor-e2e</code> secret and never committed. The token TTL is 300 s; the run uses it immediately after capture.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/web-oidc-209df48e.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

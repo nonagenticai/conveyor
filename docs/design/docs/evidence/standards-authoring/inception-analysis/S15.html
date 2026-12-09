@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Inception Analysis — S15 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/inception-analysis/S15.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="inception-analysis--s15">Inception Analysis — S15</h1>
+<h2 id="current-state">Current state</h2>
+<p>S03 provides <code>card_type</code>, <code>card</code>, <code>run</code> and <code>catalogue_entry</code> (including <code>kind='capability'</code>, 17 seeded rows) plus <code>approval</code>; S06 the run and approval control plane; S11 <code>procedure</code>, <code>procedure_step</code> and action/gate validation; S09 <code>documents.ingest</code> → <code>strata_ingest</code> and the <code>retrieval.query</code> external action, neither of which is a capability binding. The design authority is <code>docs/KNOWLEDGE-MEMORY.md</code>, which this slice builds. S08's <code>project_capability</code> ledger was dropped by migration 0011 on the S00 day-2 verdict (0 rows, no consumer), so the capability aggregate has no predecessor to reconcile with. The slice builds the spec and its resolution, not a model loop: <code>capability_agent</code> is consumed by S13's <code>agent.run</code>.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<p><code>strata_rag/README.md</code> and <code>src/{query.rs,platform.rs,api/handlers.rs}</code>: Tenants, Query filters, Document sources, platform knowledge and migrations — the request/response shapes (<code>QueryBody</code>), pack keys, document-ingest fields and precedence rules, not the CLI or Rust types. <code>strata_ingest/README.md</code>: the API, job states and re-ingest copy — why ingestion is not reimplemented, not the job model. <code>crates/actions/src/integrations/external.rs</code> (S09): the external-call shape and breaker, giving timeout/breaker conventions but not an OpenAPI-ingested typed client. <code>crates/store/src/approval.rs</code>: <code>insert_approval_tx</code>'s nullable-<code>run_id</code> pattern. <code>docs/KNOWLEDGE-MEMORY.md</code> is the design authority the slice implements.</p>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p>Build five tables (<code>capability</code>, <code>capability_agent</code>, <code>capability_knowledge</code>, <code>capability_relation</code>, <code>work_package_memory</code>), ten actions, two events, one job kind and the <code>strata_rag</code> client for query, document write and source prune; migrate the 17 <code>catalogue_entry(kind='capability')</code> rows into <code>capability</code> and delete them in the same migration. The conveyor owns the binding and the hot memory rows; <code>strata</code> owns retrieval and the cold digest and is never the system of record. Do not build the model loop (S13's <code>agent.run</code>), embeddings or model hosting, answer generation, a tenant-authored prompt store (v1 resolves a built-in <code>&lt;name&gt;@&lt;version&gt;</code> <code>prompt_ref</code>), KAG (archived 2026-11-04) or the copilot (S10). <code>capability_agent</code> is configuration validated at write; <code>allowed_actions</code> registration and <code>prompt_ref</code> resolvability are readiness concerns checked before the run.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>Cross-source dedupe in <code>strata_rag</code></strong>: identical text belongs to the first source, and pruning that source deletes the shared document. First check: every digest carries the <code>work-package: &lt;card_id&gt;</code> header, and two cards with identical notes produce two documents with their own <code>source_id</code>.</li>
+<li><strong>Immutable documents</strong>: there is no update-in-place. First check: consolidation is ingest-new + prune-old, and replaying <code>memory.consolidate</code> writes no second document.</li>
+<li><strong>Per-event ingestion</strong>: one document per request, embedded synchronously. First check: consolidation runs as a job, never per event.</li>
+<li><strong>Pack targeting</strong>: a default query searches only the caller's tree. First check: platform leaves are named in <code>leaf_ids</code>, and a pinned pack version does not follow a moved version.</li>
+<li><strong>Migration collision</strong>: the plan named <code>0014</code>, which the webhook seal took, and S11's <code>0021</code> already added <code>run.capability_id</code>/<code>capability_agent_id</code> without FKs. First check: re-read <code>migrations/</code> at start, take the next free number (<code>0020</code> in the built plan), and add only the FKs and the <code>card_type</code>/<code>procedure</code> columns.</li>
+<li><strong>A second loop in S15</strong>: if the slice calls a model it is building S13's <code>agent.run</code>. First check: zero <code>pgvector|hnsw|embedding</code> hits in <code>crates/</code> and <code>migrations/</code>, and a readiness <code>409 capability_not_ready</code> with zero <code>run_step</code> rows.</li>
+<li><strong>Two retrieval paths</strong>: <code>retrieval.query</code> is the raw strata passthrough and <code>knowledge.query</code> is the capability-bound one — the only path a run uses. First check: a run never calls <code>retrieval.query</code> directly.</li>
+</ul>
+<p>Sources: docs/plans/slices/S15-capability-knowledge-memory.md</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/inception-analysis/S15.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

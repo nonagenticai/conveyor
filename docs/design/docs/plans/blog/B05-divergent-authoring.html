@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>B05 — Divergent authoring · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/B05-divergent-authoring.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="b05--divergent-authoring">B05 — Divergent authoring</h1>
+<p>Unit: #1711. Programme rollup: #1709. Baseline: <code>main@d8bb574bb927b90678a7858af2de4b84db610d0c</code>, measured 2026-12-06. Depends on B04 and B09.</p>
+<h2 id="context">Context</h2>
+<p>B05 owns BLOG-SPEC §2 (the five series and their word targets), §3 (the seven-beat argument shape, the boundary rule, and the claim/falsifier pair), §14 (anti-patterns that the authoring stage must make structurally impossible) and §15 step 3 (draft against the dossier). Its job is the step between a commissioned outline and a single reviewable draft: three fixed framings write only the argumentative core, a fresh judge ranks them, and one synthesiser turns the winning parts into the one article. Research, evidence acquisition and publication belong to B03, B06 and B07.</p>
+<h2 id="current-state">Current state</h2>
+<p>Today the authoring step is a single writer working from prose rules, not from a workflow.</p>
+<ul>
+<li><code>nonagentic_homepage/.claude/skills/blog-authoring/SKILL.md</code>, "Working from the dossier": one agent reads <code>docs/blog/research/&lt;slug&gt;.toml</code> and drafts the piece. There is one draft, one framing, and no comparison.</li>
+<li><code>docs/BLOG-SPEC.md</code> §15 step 3: "Draft against the dossier ... an agent asked to do both returns confident, uncheckable prose." Research and writing are separated; divergent authoring is not part of the spec yet.</li>
+<li><code>docs/BLOG-SPEC.md</code> §3 states the boundary rule and the claim/falsifier pair; §14 lists "an analogy with no falsifier" as an anti-pattern. Both are instructions to a writer.</li>
+<li><code>nonagentic_homepage/.claude/skills/blog-authoring/SKILL.md</code>, "Before you claim it is done": <code>scripts/blog_check.py</code> validates citations against the dossier, and the skill states that the checker "does not judge tone, honesty or whether the argument holds". No machine check today inspects the <code>transfer</code> boundary or the <code>frontier</code> falsifier.</li>
+<li>In this repo the primitives exist and are unused for authoring: <code>agent.run</code> (<code>crates/actions/src/workflow/agent.rs</code>), a count-only <code>Loop</code> (<code>crates/workflow/src/engine.rs</code>), prompt budgets that refuse rather than truncate (<code>crates/actions/src/prompt/mod.rs</code>), and procedure nodes that start a child workflow (<code>crates/actions/src/process/call.rs</code>, <code>process.call</code>). There is no <code>blog.divergent_authoring</code> workflow, no framing/judge/synthesiser agent, and no per-beat dossier slice tool. <code>blog.dossier_slice</code> is absent and is owned by B04.</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<p>One process per commissioned article, keyed <code>blog.article_authoring</code>, whose procedure-node chain is the published workflow <code>blog.divergent_authoring</code>. The workflow is <strong>serial in v1</strong>: no parallel node exists, and the design does not pretend otherwise.</p>
+<p>"Divergent" here means three different argument framings over different dossier slices. It does not mean sampling the same prompt several times, and the design does not claim an n-best facility the engine does not have.</p>
+<h3 id="the-three-framings">The three framings</h3>
+<p>Fixed, not configurable in v1, because a loop cannot bind an item to an iteration (<code>crates/workflow/src/engine.rs</code>: <code>NodeOutcome::LoopItems(u32)</code> and <code>LoopState.items</code> — the caller resolves a <strong>count</strong>; the body repeats but never learns which item it is on).</p>
+<table>
+<thead>
+<tr>
+<th>Slot</th>
+<th>Framing id</th>
+<th>What the writer argues from</th>
+<th>The core it must produce</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><code>constraint-first</code></td>
+<td>The governing constraint: the process holds the controls, the resource bound, the licence boundary</td>
+<td>claim, transfer, mechanism, frontier</td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>practitioner-lesson</code></td>
+<td>A dated defect or measurement, generalised to a class of error and the rule that prevents the class</td>
+<td>claim, transfer, mechanism, frontier</td>
+</tr>
+<tr>
+<td>C</td>
+<td><code>measured-mechanism</code></td>
+<td>A mechanism in code plus the measurement that shows it working</td>
+<td>claim, transfer, mechanism, frontier</td>
+</tr>
+</tbody>
+</table>
+<p>Each slot holds one <code>agent.run</code> for one <code>blog-argument-writer</code> and writes one <code>blog.argument_core</code> document. A slot writes <strong>only</strong> beats 1, 3, 4 and 6. It does not write <code>classical</code> (2), <code>evidence</code> (5), <code>action</code> (7), the questions block, or front matter. Three cores are not three drafts; they are the contested middle of one article.</p>
+<h3 id="node-chain">Node chain</h3>
+<p>All nodes are procedure nodes around a single <code>agent.run</code> or a single deterministic tool, matching the call boundary in <code>crates/actions/src/process/call.rs</code> (<code>process.call</code> starts the child run with <code>parent_run_id</code> and <code>step_id</code>).</p>
+<ol type="1">
+<li><code>framings</code> — tool <code>blog.framings_plan</code>. Reads the commission (series, audience, word target), the approved outline, and the dossier's beat map. Emits the three fixed framing seeds and, per core beat, the dossier slice id the writer is allowed to see. Refuses when a core beat has no slice row.</li>
+<li><code>core.a</code>, <code>core.b</code>, <code>core.c</code> — three fixed nodes, in that order. Each wraps one <code>agent.run</code> (<code>blog-argument-writer</code>) with an explicit slot id, and writes <code>blog.argument_core</code>.</li>
+<li><code>judge</code> — one <code>agent.run</code> (<code>blog-argument-judge</code>), a <strong>fresh</strong> run: its input is the three core documents plus the rubric, and no writer conversation, reasoning or transcript. Emits <code>blog.judgement</code> — a ranking of A/B/C, one score per rubric axis, disqualifications, and a merge plan that assigns every beat 1–7 to a slot or to the dossier slice that supplies it.</li>
+<li><code>merge.guard</code> — tool <code>blog.check_merge_plan</code>. Deterministic. Rejects a plan that leaves a beat unassigned, selects a core with no named boundary in beat 3, or selects a core whose beat 6 states no falsifier for beat 1.</li>
+<li><code>synthesise</code> — one <code>agent.run</code> (<code>blog-synthesiser</code>). Writes the single <code>blog.article_draft</code>: beats 1/3/4/6 from the merge plan's slots, beat 2 from the classical slice, beat 5 from the evidence slice, beat 7 from the audience/action row, then the closing <code>questions</code> block.</li>
+<li><code>shape.guard</code> — tool <code>blog.check_shape</code>. Asserts the seven <code>&lt;section id&gt;</code>s in fixed order: <code>claim</code>, <code>classical</code>, <code>transfer</code>, <code>mechanism</code>, <code>evidence</code>, <code>frontier</code>, <code>action</code>; then a <code>questions</code> section of 3–5 Q&amp;A pairs, each answer ≤60 words; and that <code>claim</code> is verbatim the manifest <code>claim:</code>.</li>
+</ol>
+<h3 id="the-rules-made-structural">The rules made structural</h3>
+<ul>
+<li><strong>Boundary.</strong> Beat 3 must contain a clause naming what does <strong>not</strong> transfer. <code>blog.check_merge_plan</code> reads the selected core and rejects <code>boundary_missing</code> before the synthesiser runs. The boundary is not left to the synthesiser's judgement in prose.</li>
+<li><strong>Claim/falsifier pair.</strong> Beat 1 and beat 6 are one unit. A claim whose <code>frontier</code> names no observation that would prove it wrong is rejected <code>falsifier_missing</code>. A claim with no falsifier is not publishable, not merely weak.</li>
+<li><strong>Disqualification is finite.</strong> If no core qualifies, the run ends <code>no_qualifying_core</code> and the card returns to B02. The workflow never synthesises from a disqualified core, and never falls back to a single unframed writer.</li>
+<li><strong>Context is sliced.</strong> A writer's prompt is the outline plus one <code>blog.dossier_slice</code> per beat it writes. It never receives the whole dossier. The judge gets the cores, not the dossier. The synthesiser gets the merge plan, the winning core and the three remaining slices. Slice granularity is B04's contract.</li>
+<li><strong>Over budget refuses.</strong> <code>crates/actions/src/prompt/mod.rs</code> (<code>PromptError::BudgetExceeded</code>, <code>prompt_over_budget</code>) refuses, never truncates. A slice that does not fit fails the run; the remedy is a narrower slice in B04, not a larger budget or a shortened prompt.</li>
+</ul>
+<h3 id="framing-count">Framing count</h3>
+<p>Three fixed slots are the v1 ceiling. <code>blog.framings_plan</code> returns a terminal <code>NEEDS-SPLIT</code> result (requested count, cap 3) when a commission asks for more, and no agent starts. <code>NEEDS-SPLIT</code> is a result, not an error: the card goes back to commissioning so the subject is split across articles or the extra framing is dropped explicitly. The cap lifts only when B08's <code>foreach</code> (item binding) lands; B05 does not build it.</p>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li><strong>Serial is expensive and unavoidable here.</strong> Three writers, one judge and one synthesiser are five agent runs in sequence. There is no parallel node kind in the engine, so v1 pays the sum of the runtimes. For a single article that is acceptable; at programme cadence it is the throughput ceiling, and it is B08's problem, not a knob B05 can turn.</li>
+<li><strong>The loop cannot do this job.</strong> <code>LoopItems(u32)</code> is a count: the engine can repeat a body N times but cannot hand iteration k the k-th framing. A loop over framings would run the same slot three times, which is the worst possible failure mode here, because it would look like divergence and produce none. Fixed A/B/C nodes are the honest shape until <code>foreach</code> exists.</li>
+<li><strong>No context chunking exists.</strong> The only context control is the per-beat slice. If B04 ships a coarse dossier, the writer either gets more than its beat or overruns the prompt budget and is refused. Both outcomes are visible; neither is silently patched by truncation. That is the right failure, but it makes B05's quality a function of B04's slice design.</li>
+<li><strong>Agent caps bound the argument.</strong> <code>agent.run</code> takes its bounds from the release anatomy and lets a node lower, never raise them (<code>cap_exceeds_bound</code>, <code>crates/actions/src/workflow/agent.rs</code>); the estate profiles are 8 turns / 20 tool calls / 300 s and 20 turns / 50 tool calls / 1200 s. v1 runs writers on the narrow profile and the judge and synthesiser on the wide one. A writer therefore cannot go looking for an artefact its slice omitted; the <code>mechanism</code> beat is bounded by evidence it was given. Thin slice means an open question in <code>frontier</code> or a refusal, never invention.</li>
+<li><strong>The judge is not independent in the epistemic sense.</strong> It is a fresh run with no writer transcript — that is what "fresh" means here — but it is the same model family on the same local runtime. A ranked verdict is a scoring artefact, not proof that the winner is good. The hard rubric axis for the boundary and the deterministic merge guard are the structural defences; they catch absence, not weakness.</li>
+<li><strong>Local-model-only is a real quality risk.</strong> A 1400–2200-word <code>origins</code> argument that must map a classical account, name where the mapping breaks, and state its own falsifier is the hardest form in the corpus. The judge and guards reduce the worst outcomes; they do not establish parity with a stronger hosted model. The plan must not claim it does.</li>
+<li><strong>The rubric can reward fluency.</strong> Five axes (falsifiable claim, named boundary, evidence coverage, audience fit, retrieval-friendly headings) are scored by a model. A confidently written but weakly evidenced core can outrank a plain, well-evidenced one. The merge guard constrains what can be selected; it cannot rank evidence quality. A human or stronger-model spot check before publication remains necessary and is an open question.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<p>B05 owns these; nothing here is claimed to exist.</p>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Kind</th>
+<th>Input → output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blog.framings_plan</code></td>
+<td>tool</td>
+<td>commission + outline + dossier beat map → three framing seeds and a beat-to-slice map, or <code>NEEDS-SPLIT</code></td>
+</tr>
+<tr>
+<td><code>blog.check_merge_plan</code></td>
+<td>tool</td>
+<td><code>blog.judgement</code> + selected cores → pass, or <code>boundary_missing</code> / <code>falsifier_missing</code> / <code>beat_unassigned</code></td>
+</tr>
+<tr>
+<td><code>blog.check_shape</code></td>
+<td>tool</td>
+<td><code>blog.article_draft</code> → ordered section ids, questions count/length, claim equality</td>
+</tr>
+<tr>
+<td><code>blog.argument_core</code></td>
+<td>document</td>
+<td>slot, framing id, and exactly <code>claim</code>, <code>transfer</code> (with boundary), <code>mechanism</code>, <code>frontier</code></td>
+</tr>
+<tr>
+<td><code>blog.judgement</code></td>
+<td>document</td>
+<td>ranking, five axis scores, disqualifications, seven-beat merge plan, reconciliation notes</td>
+</tr>
+<tr>
+<td><code>blog.article_draft</code></td>
+<td>document</td>
+<td>the single draft, seven sections plus <code>questions</code></td>
+</tr>
+<tr>
+<td><code>blog-argument-writer</code></td>
+<td>agent</td>
+<td>outline + four slices → one <code>blog.argument_core</code> (narrow profile)</td>
+</tr>
+<tr>
+<td><code>blog-argument-judge</code></td>
+<td>agent</td>
+<td>three cores + rubric → <code>blog.judgement</code> (wide profile, fresh run)</td>
+</tr>
+<tr>
+<td><code>blog-synthesiser</code></td>
+<td>agent</td>
+<td>merge plan + winning core + slices 2/5/7 → <code>blog.article_draft</code> (wide profile)</td>
+</tr>
+<tr>
+<td><code>blog.divergent_authoring</code></td>
+<td>workflow</td>
+<td>the six-node serial chain above</td>
+</tr>
+</tbody>
+</table>
+<p><code>blog.dossier_slice</code> is <strong>not</strong> B05's. B04 owns it; B05 consumes it and blocks if it is absent. <code>foreach</code> and any parallel node are <strong>not</strong> B05's: reference B08. No engine change is requested by this plan.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>crates/actions/src/workflow/agent.rs:agent.run</code> — runs every writer, judge and synthesiser; it takes its bounds from the release anatomy and lets a node lower, never raise them (<code>cap_exceeds_bound</code>).</li>
+<li><code>crates/workflow/src/engine.rs:NodeOutcome::LoopItems</code> / <code>LoopState.items</code> — the count-only loop that forces three fixed A/B/C nodes in place of an item-binding loop.</li>
+<li><code>crates/actions/src/prompt/mod.rs:PromptError::BudgetExceeded</code> / <code>prompt_over_budget</code> — the per-beat slice budget that refuses rather than truncates.</li>
+<li><code>crates/actions/src/process/call.rs:process.call</code> — starts each child run with <code>parent_run_id</code> and <code>step_id</code>; every workflow node is a procedure node around one agent run or tool.</li>
+<li><code>nonagentic_homepage/.claude/skills/blog-authoring/SKILL.md</code> — the current single-writer, dossier-driven drafting instruction that this workflow replaces.</li>
+<li><code>docs/BLOG-SPEC.md</code> §3 (the boundary rule and claim/falsifier pair) and §14 (the anti-patterns) — the prose rules that <code>blog.check_merge_plan</code> makes structural.</li>
+<li><code>blog.dossier_slice</code> — B04's tool, consumed one slice per beat; B05 blocks rather than reading the dossier whole.</li>
+</ul>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Three divergent framings</td>
+<td>Build <code>blog.framings_plan</code> and three fixed nodes</td>
+<td><code>LoopItems(u32)</code> is a count; a loop would run the same slot three times and produce no divergence</td>
+</tr>
+<tr>
+<td>Framings beyond three</td>
+<td>Build a terminal <code>NEEDS-SPLIT</code> result</td>
+<td>The cap is 3 in v1 and lifts only with B08's <code>foreach</code></td>
+</tr>
+<tr>
+<td>A fresh judge</td>
+<td>Reuse <code>agent.run</code> as a new run</td>
+<td>Its input is the three cores plus the rubric, with no writer conversation or reasoning</td>
+</tr>
+<tr>
+<td>Boundary and falsifier enforcement</td>
+<td>Build <code>blog.check_merge_plan</code></td>
+<td>No machine check today inspects the <code>transfer</code> boundary or the <code>frontier</code> falsifier</td>
+</tr>
+<tr>
+<td>Section order, questions block and claim equality</td>
+<td>Build <code>blog.check_shape</code></td>
+<td><code>scripts/blog_check.py</code> validates citations, not this draft shape</td>
+</tr>
+<tr>
+<td>Procedure nodes around child runs</td>
+<td>Reuse <code>process.call</code></td>
+<td>It already starts the child workflow with <code>parent_run_id</code> and <code>step_id</code></td>
+</tr>
+<tr>
+<td>Per-beat context</td>
+<td>Reuse <code>blog.dossier_slice</code> (B04)</td>
+<td>Slice granularity is B04's contract; B05 must not read the dossier whole</td>
+</tr>
+</tbody>
+</table>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>Serial authoring is expensive.</strong> Five agent runs in sequence with no parallel node; for one article acceptable, at programme cadence the throughput ceiling. Mitigation: accepted for v1 and named as B08's problem, not a knob B05 can turn.</li>
+<li><strong>A loop would fake divergence.</strong> An item-less loop repeats the same framing three times and looks like divergence while producing none. Mitigation: three fixed A/B/C nodes until <code>foreach</code> lands.</li>
+<li><strong>A coarse B04 dossier slice.</strong> The writer either receives more than its beat or overruns the prompt budget and is refused. Mitigation: both outcomes are visible, never silently patched by truncation; the remedy is a narrower slice in B04.</li>
+<li><strong>A thin slice bounds the argument.</strong> The writer cannot fetch an omitted artefact, so the <code>mechanism</code> beat is limited to the evidence it was given. Mitigation: an open question in <code>frontier</code> or a refusal, never invention.</li>
+<li><strong>The judge is not epistemically independent.</strong> It is a fresh run of the same model family on the same local runtime. Mitigation: the deterministic merge guard and the hard boundary axis catch absence, not weakness.</li>
+<li><strong>The rubric can reward fluency.</strong> A confidently written but weakly evidenced core can outrank a plain, well-evidenced one. Mitigation: the merge guard constrains what can be selected; a human or stronger-model spot check before publication remains an open question.</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: Divergent authoring produces one article from three fixed framings
+
+  @verify=B05.1
+  Scenario: Three framings write only the argumentative core
+    Given a commissioned article with an approved outline and a dossier that exposes one slice per beat
+    When the blog.divergent_authoring workflow runs
+    Then slots A, B and C each hold a blog.argument_core with sections claim, transfer, mechanism and frontier only
+    And no slot contains the classical, evidence or action beats, or a questions block
+    And every slot was written by exactly one agent.run
+  Verify: fixture b05-core-only asserts each argument_core section-id list equals [&quot;claim&quot;,&quot;transfer&quot;,&quot;mechanism&quot;,&quot;frontier&quot;] and that no draft exists before the synthesiser node.
+
+  @verify=B05.2
+  Scenario: A fourth framing returns NEEDS-SPLIT instead of being dropped
+    Given a commission that requests four framings
+    When the framings node resolves the plan
+    Then the run returns NEEDS-SPLIT with requested=4 and cap=3
+    And no writer, judge or synthesiser run starts
+    And the workflow declares three fixed procedure nodes A, B and C, not a loop
+  Verify: tool-unit test b05_framings_cap asserts the result kind is NEEDS-SPLIT and that the run has zero child agent runs.
+
+  @verify=B05.3
+  Scenario: A fresh judge ranks the cores and returns a merge plan
+    Given three argument_core documents written in separate runs
+    When the judge node runs
+    Then the judge input contains the three cores and the rubric, and no writer conversation or reasoning
+    And the judge run id differs from every writer run id
+    And the result ranks A, B and C with one score per rubric axis
+    And the merge plan assigns every beat 1 through 7 to a slot or a dossier slice
+  Verify: fixture b05-judge-fresh asserts the judge prompt carries no writer messages and the judgement has five axis scores and seven beat assignments.
+
+  @verify=B05.4
+  Scenario: The synthesiser writes one article in the fixed section order
+    Given a judge verdict whose merge plan assigns every beat
+    When the synthesiser node runs
+    Then the article has sections claim, classical, transfer, mechanism, evidence, frontier and action in that order
+    And it closes with a questions section of three to five Q&amp;A pairs whose answers are each at most 60 words
+    And the claim section is verbatim the manifest claim field
+  Verify: blog.check_shape on fixture b05-shape reports the seven ids in order, questions in 3..=5, max answer length &lt;= 60 words, and claim equality true.
+
+  @verify=B05.5
+  Scenario: A transfer beat without a boundary is rejected
+    Given a core whose transfer beat maps the classical account onto conveyor and names no property that fails to transfer
+    When the merge guard checks a plan that selects it
+    Then the core is disqualified with reason boundary_missing
+    And the synthesiser does not run on that plan
+    And if no other core qualifies the run ends no_qualifying_core without an article
+  Verify: fixture b05-no-boundary asserts check_merge_plan returns boundary_missing and that no article_draft is written.
+
+  @verify=B05.6
+  Scenario: A claim without a falsifier is not publishable
+    Given a core whose claim is one sentence
+    And whose frontier beat names no observation that would prove the claim wrong
+    When the merge guard checks a plan that selects it
+    Then the core is disqualified with reason falsifier_missing
+    And no draft reaches the B06 review handoff
+  Verify: fixture b05-no-falsifier asserts the guard result and an empty review handoff.
+
+  @verify=B05.7
+  Scenario: Writers see one slice per beat and an over-budget prompt is refused
+    Given a dossier whose full contents exceed the writer prompt budget
+    When a writer node renders its prompt
+    Then the prompt contains the outline and one dossier slice for each of claim, transfer, mechanism and frontier
+    And it contains no slice for classical, evidence or action and no reference to the whole dossier
+    And if one slice alone overruns the budget the run fails with prompt_over_budget and produces no prose
+  Verify: fixture b05-slice-context asserts four slice ids and no dossier-wide reference in the rendered prompt; the over-budget variant returns the typed refusal, not a shortened prompt.</code></pre>
+<p>Verify B05.1: crates/workflow/tests/blog_divergent.rs::three_framings_core_only (to create) Verify B05.2: crates/workflow/tests/blog_divergent.rs::fourth_framing_returns_needs_split (to create) Verify B05.3: crates/workflow/tests/blog_divergent.rs::fresh_judge_ranks_cores (to create) Verify B05.4: crates/workflow/tests/blog_divergent.rs::synthesiser_writes_fixed_section_order (to create) Verify B05.5: crates/workflow/tests/blog_divergent.rs::transfer_boundary_missing_rejected (to create) Verify B05.6: crates/workflow/tests/blog_divergent.rs::claim_falsifier_missing_rejected (to create) Verify B05.7: crates/workflow/tests/blog_divergent.rs::writer_slice_context_and_budget_refusal (to create)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Type</th>
+<th>What B05 needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B04</td>
+<td>hard</td>
+<td><code>blog.dossier_slice</code> and dossier rows addressable per beat; B05 blocks rather than reading the dossier whole</td>
+</tr>
+<tr>
+<td>B09</td>
+<td>hard</td>
+<td>section ids, questions block, front-matter and rendering contract the draft must satisfy</td>
+</tr>
+<tr>
+<td>B02</td>
+<td>hard</td>
+<td>the commission: series, audience, word target, approved outline</td>
+</tr>
+<tr>
+<td>B08</td>
+<td>soft, future</td>
+<td><code>foreach</code> / item binding removes the three-slot cap; no B05 node depends on it in v1</td>
+</tr>
+<tr>
+<td>B06</td>
+<td>downstream</td>
+<td>consumes <code>blog.article_draft</code>, <code>blog.judgement</code> and the merge plan as review evidence</td>
+</tr>
+<tr>
+<td>B07</td>
+<td>downstream</td>
+<td>publishes the accepted draft and verifies retrieval</td>
+</tr>
+<tr>
+<td>#1711</td>
+<td>unit</td>
+<td>this plan is delivered as a slice of the inception unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Research and evidence acquisition (B03); a missing source is B03's open question.</li>
+<li>The §13 review checklist and fact validation (B06).</li>
+<li>Front-matter, taxonomy, labels, rendering and accessibility (B09).</li>
+<li>Publication, OG card and retrieval verification (B07).</li>
+<li>Parallel execution of the three framings; no parallel node exists and B05 does not build one.</li>
+<li>More than three framings, and any item-binding loop (B08).</li>
+<li>Any claim of model-independent judging or of quality parity with a stronger hosted model.</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>Short series.</strong> <code>development</code> is 600–1000 words; three framings plus a judge may cost more than the piece is worth. Does the commission carry a <code>framings</code> selector (3 for <code>origins</code>, <code>progress</code>, <code>research</code>; 1 for <code>development</code>), or does B05 always pay the three-framing cost?</li>
+<li><strong>Judge independence.</strong> With a local-model-only runtime, is a fresh same-family judge enough, or must B06's fresh editor be the only scoring authority before publication?</li>
+<li><strong>Merge-plan granularity.</strong> Is beat-level provenance ("beat 4 from slot A") sufficient for the B06 reviewer, or does the plan need paragraph-level provenance?</li>
+<li><strong>Slice budget.</strong> What character budget per slice can B04 guarantee, so <code>blog-argument-writer</code> can be sized against the narrow profile instead of discovering the refusal at run time?</li>
+<li><strong>Exhausted framings.</strong> If all three cores are disqualified, is one re-commission (B02) the end of the lane, or does the card allow a second round of framings on the same outline?</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/B05-divergent-authoring.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

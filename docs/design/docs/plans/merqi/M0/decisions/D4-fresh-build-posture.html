@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D4 — Fresh-build posture: the four repositories are inputs, not platforms · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d4--fresh-build-posture-the-four-repositories-are-inputs-not-platforms">D4 — Fresh-build posture: the four repositories are inputs, not platforms</h1>
+<h2 id="context">Context</h2>
+<p>The pack carried D3 (2026-12-04): Twenty reuse as the working assumption, growth refactored in place, the CRM fork depth decided at M6. The owner then asked the bottom-line question — whether <code>sales_app</code>, <code>marketing</code>, <code>growth</code> and <code>twenty</code> should simply be read as input for a new build in conveyor rather than kept as runtime systems — and answered it in the 2026-12-04 interview.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>Decided by the owner, 2026-12-04.</strong> The four repositories are <strong>read-only inputs</strong> to the M1 as-is audit. Conveyor gains <strong>no runtime dependency</strong> on any of them. The marketing, sales and CRM capability is rebuilt in Rust inside conveyor as actions, aggregates, procedures, documents, boards and typed cards.</p>
+<p><strong>Default no to Twenty and growth.</strong> M6 may reopen the question only if M1 measures a CRM fact or a growth surface that conveyor's typed-card model and its existing governance primitives cannot carry cheaply. A reopen is a recorded decision with the measured cost; it is not a default and not a platform assumption.</p>
+<p><strong>The old applications are left untouched operationally.</strong> No freeze, no archive, no traffic change, no data migration and no decommission by this programme. Conveyor simply does not depend on them. M1 still reads all four sources, with the owner supplying read-only access.</p>
+<p><strong>Project consequences.</strong> M6 is re-scoped from "growth refactor and Twenty dependency" to "native CRM cards plus the confirmed autonomy-governance gap" (see <code>M0/autonomy-governance-coverage.md</code>); if the coverage note finds no gap, M6 retires and its remaining card work folds into M3/M4. M7 is re-scoped to retirement of the remaining w2v services only (D2 unchanged); it does not decommission the old sales or marketing applications. The benefit candidate "duplicated surfaces retired" is withdrawn (the old surfaces are not retired); the flow baselines remain.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>D3's working assumption is superseded in part; D3 stays the factual record of what Twenty and growth offer.</li>
+<li>M2 designs native only: no Twenty GraphQL or workspace binding, no growth host, no SSO overlay, no workspace provisioning, no fork maintenance.</li>
+<li>M1's source access is the kickoff blocker: the three applications, the public Twenty checkout and the w2v stack are read, cited and disposed; an inaccessible source is a blocker, not <code>unverified</code>.</li>
+<li>The reuse map's CRM rows become input rows; no external system of record is introduced.</li>
+<li>The programme cannot claim a benefit from retiring surfaces it leaves running; the measurable benefits are the marketing/sales flow measures in <code>M0/programme-brief.md</code> §2.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Owner answers, 2026-12-04 (this session): "Input only, fresh build"; "Default no, reopen on evidence"; "Leave untouched".</li>
+<li><code>M0/decisions/D3-twenty-and-growth.md</code> — the factual description of Twenty and growth.</li>
+<li><code>M0/autonomy-governance-coverage.md</code> — the measured coverage that bounds what "reopen" could mean.</li>
+<li>The action census and the migrations carry no growth or Twenty family; the capability is designed as conveyor actions (measured in the coverage note's sources).</li>
+</ul>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong>Strangler migration</strong> — keep the old apps running and replace capability slice by slice. Rejected: the owner chose a fresh build with no runtime dependency, and coexistence is the cost the decision removes.</li>
+<li><strong>Twenty and growth as platforms</strong> — the prior working assumption. Rejected as the default; a measured M1 case is the only reopen.</li>
+<li><strong>Drop the four from scope entirely</strong> — not chosen: M1 still harvests facts, flows and content; input-only is not "ignore".</li>
+<li><strong>Freeze or archive the old apps now</strong> — rejected: the owner chose "leave untouched"; no operational change is made.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>D3-twenty-and-growth.md</code> (amended in part by this record)</li>
+<li><code>D5-marketing-sales-operating-model.md</code></li>
+<li><code>D6-design-first-delivery.md</code></li>
+<li><code>../autonomy-governance-coverage.md</code></li>
+<li><code>../reuse-and-dependency-map.md</code> §3</li>
+<li><code>../briefs/M1-as-is-analysis.md</code>, <code>../briefs/M6-growth-and-twenty.md</code>, <code>../briefs/M7-cutover-decommission.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

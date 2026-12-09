@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Org charts, the chain of command and RACI: closure review · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/closure-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--org-charts-the-chain-of-command-and-raci-closure-review">T20 — Org charts, the chain of command and RACI: closure review</h1>
+<p>Draft prepared with the T20 pack. It frames the closure and leaves every verdict, live artefact id and approval <strong>to record</strong> by the delivery session that closes the project. Nothing in this document is a closure, a verdict or an approval.</p>
+<h2 id="project-state">Project state</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live project record</td>
+<td><code>development_projects</code> row <code>01a249bc-6380-7de8-bf09-8367397aa880</code></td>
+</tr>
+<tr>
+<td>ADM phase</td>
+<td>G</td>
+</tr>
+<tr>
+<td><code>programme_stage</code></td>
+<td>capability</td>
+</tr>
+<tr>
+<td>Declared closure output</td>
+<td><code>closure-review</code> (this document; T20-A17) — its live <code>meta.closure_outputs</code> entry and publication are <strong>to record</strong></td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>docs/plans/T20-org-charts-and-chain-of-command.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="closure-statement--what-closing-t20-asserts">Closure statement — what closing T20 asserts</h2>
+<p>Closing T20 asserts, on live evidence and not on this pack:</p>
+<ol type="1">
+<li><strong>The project gate (§1) is met.</strong> A programme and a project each render their chart from the one graph; <code>accept</code> resolves to the lowest ancestor holding it and refuses <code>409 no_authority_in_chain</code> where none does; a second <code>A</code> is <code>409 accountable_exists</code>; one seat as both <code>R</code> and <code>A</code> is <code>422 dual_control_same_holder</code>, with the sole-active-member exception; a benefit resolves to its accountable seat; the implementer cannot accept their own work package; a lapsed delegation stops resolving; a note to a vacant seat is <code>409 position_vacant</code> and moves no card.</li>
+<li><strong>Every delivery unit is accepted on its own gate.</strong> U1–U7 are merged on <code>origin/main</code> per the measured record (<code>evidence.md</code>); each §9 gate's result is to record. The per-unit summary is §Acceptance summary below.</li>
+<li><strong>Every declared output is published.</strong> All 17 expected outputs and the declared <code>closure-review</code> output carry a published, readable live artefact; a declared output that is unpublished blocks closure (the quality-manager #302 closure-evidence rule, §Outputs). The pack's markdown file is not publication; a row is published only when the live record says so.</li>
+<li><strong>The Phase-G compliance review is recorded.</strong> T20-A8 exists as a live verdict against the live delivery contract (T20-A7), with any follow-ups named. An absent compliance review blocks closure exactly as an unpublished output does.</li>
+<li><strong>The seat read is live.</strong> <code>benefits.accountable_seat</code> resolves a benefit to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class, and the §9 U6 gate records T12's re-run naming the accountable seat per benefit in the tranche review.</li>
+<li><strong>The programme row is advanced through the programme's own path.</strong> The closure is recorded by the closing session through <code>delivery-unit</code> and reconciled by <code>programme-sync</code>; this pack session does not write the row.</li>
+</ol>
+<p>Closing T20 does <strong>not</strong> assert benefit realization. The benefit section below stays unmeasured until a measurement is recorded by the owning role.</p>
+<p><strong>Hard precondition.</strong> Closure needs both (a) the Phase-G compliance review recorded against the live delivery contract and (b) every declared output published. Either missing keeps the project open regardless of the units delivered.</p>
+<h2 id="outputs">Outputs</h2>
+<p>One row per register output (T20-A0–A17), in the artefact register's order: the live project's 17 <code>expected_outputs</code> plus the declared closure output. Every live artefact id and publication status is <strong>to record</strong>; the closing session replaces "to record" only from a read-back of the live record, never from the presence of a pack file.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Output</th>
+<th>Document (per the artefact register)</th>
+<th>Live artefact id</th>
+<th>Publication status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20-A0</td>
+<td>project-brief</td>
+<td><code>docs/plans/T20/project-brief.md</code></td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A1</td>
+<td>evidence</td>
+<td><code>docs/plans/T20/evidence.md</code></td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A2</td>
+<td>inception-analysis</td>
+<td><code>docs/plans/T20/inception-analysis.md</code></td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A3</td>
+<td>architecture-analysis</td>
+<td><code>docs/plans/T20/architecture-design.md</code> (PSA/analysis half; split at delivery if the live category is read alone)</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A4</td>
+<td>architecture-design</td>
+<td><code>docs/plans/T20/architecture-design.md</code></td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A5</td>
+<td>architecture-artifact</td>
+<td>live T9 <code>architecture_artifact</code> rows and links, entries drawn from <code>architecture-design.md</code>; no manifest asserted until plan §12's inventory names T20</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A6</td>
+<td>statement-of-architecture-work</td>
+<td><code>docs/plans/T20/statement-of-architecture-work.md</code>; live contract and board decision to record</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A7</td>
+<td>delivery-contract</td>
+<td><code>docs/plans/T20/delivery-contract.md</code>; live contract and board decision to record</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A8</td>
+<td>compliance-review</td>
+<td><code>docs/plans/T20/compliance-review.md</code>; live Phase-G verdict to record</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A9</td>
+<td>project-wbs</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code> (WBS section)</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A10</td>
+<td>project-baseline</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code> (baseline section)</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A11</td>
+<td>project-registers</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code> (registers) and <code>docs/plans/T20/artifact-register.md</code></td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A12</td>
+<td>change-control</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code> (change-control section)</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A13</td>
+<td>user-stories</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A14</td>
+<td>acceptance-criteria</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A15</td>
+<td>definition-of-ready</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A16</td>
+<td>definition-of-done</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A17</td>
+<td>closure-review (declared closure output)</td>
+<td><code>docs/plans/T20/closure-review.md</code> (this document); live <code>meta.closure_outputs</code> entry to record</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+</tbody>
+</table>
+<p>Supporting pack documents (<code>msp-profile.md</code>, <code>safe-epic.md</code>) satisfy no expected-output category; the register's determination on whether <code>benefit-profile</code> or <code>epic</code> joins the live output set is <strong>to record</strong>.</p>
+<h2 id="benefit-status">Benefit status</h2>
+<p>Benefit status is <strong>unmeasured</strong>. T20's U7 adds <code>benefits.accountable_seat</code>, a read that resolves a benefit to the seat accountable for it through the RACI <code>A</code> or the change chain's <code>approve</code> class. That read is a resolution, not a measurement: it creates no baseline, target, transition or realization claim.</p>
+<ul>
+<li>The benefit profile the pack registers (<code>B7</code>/<code>R20</code> facts per the artefact register) stays <strong>unmeasured</strong> at this draft, and every other profile whose accountable seat the read resolves does too.</li>
+<li>No value, target, measurement date, benefit owner or realization percentage is invented here; a profile leaves "unmeasured" only through the benefits-manager's recorded baseline and, later, a realization claim accepted by the SRO/BCM.</li>
+<li>Closing T20 asserts that the accountable-seat resolution exists and is evidenced; it does not assert that any benefit was realized.</li>
+</ul>
+<h2 id="acceptance-summary--plan-9-gates-per-unit">Acceptance summary — plan §9 gates per unit</h2>
+<p>Unit build order per plan §8, gate per plan §9; U7's gate is §8's acceptance because §9 names no separate U7 row. The plan's §8 unit-state text is superseded by the measured record in <code>evidence.md</code>. Every result is <strong>to record</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Delivery state (measured)</th>
+<th>Gate to evidence (plan §9)</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20 gate</td>
+<td>project-level, §1</td>
+<td>the §1 gate sentence above, proved end to end</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>U1</td>
+<td>delivered #1130</td>
+<td>migration applied forward-only on real Postgres; the scope-violation, cycle and vacant-seat refusals</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>U2</td>
+<td>delivered #1136</td>
+<td>the refusal proved through HTTP, not a unit call; a position grant cannot exceed the meta-role</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>U3</td>
+<td>delivered #1141</td>
+<td>the three refusals as three separate scenarios (<code>accountable_exists</code>, <code>responsible_required</code>, <code>dual_control_same_holder</code>)</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>U4</td>
+<td>delivered, #1169 (PR #1294)</td>
+<td>a note cannot move a card; a thread resolves into a card or an approval, never a decision; a consultation writes a <code>C</code> row or is refused</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>U5</td>
+<td>delivered, #1182 (PR #1323)</td>
+<td>the three <code>apps/web</code> destinations and the walk's Organisation routes proved with Playwright: empty, error, happy and one refusal each</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>U6</td>
+<td>delivered, #1183 (PR #1353)</td>
+<td>T12's re-run with the chart, naming the accountable seat per benefit, recorded in the tranche review; <code>seed/programme.json</code> unchanged by T20's own actions</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>U7</td>
+<td>delivered, #1194 (PR #1309)</td>
+<td>sole-holder two-seat case; <code>benefits.accountable_seat</code> via RACI <code>A</code> or change-chain <code>approve</code>; vacant seat <code>409 position_vacant</code>, none <code>409 no_authority_in_chain</code></td>
+<td>to record</td>
+</tr>
+</tbody>
+</table>
+<p>The evidence output (T20-A1) is authored as <code>docs/plans/T20/evidence.md</code>, but its measured results are <strong>to record</strong>: no executed suite, Playwright run or live-Postgres read-back has been captured, and <code>docs/evidence/t20/</code> does not exist. Until those results are recorded, the per-unit results above cannot be filled, and closure is not assessable.</p>
+<h2 id="residual-risks-plan-10">Residual risks (plan §10)</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation carried by the design</th>
+<th>Residual status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A second role store grows beside <code>membership</code>/<code>tenant_role_scope</code></td>
+<td>the resolver reads position → meta-role → compiled scope, and no action takes a position id where it takes a role</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>The four charts drift because one is built as a stored structure</td>
+<td><code>positions.chart</code> is the only chart read; the views are not tables (plan §4)</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>Messaging becomes a chat</td>
+<td>a note carries no assignment; a thread resolves into a card or an approval; a note to a vacant seat is refused</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>The seed row and §12 disagree</td>
+<td>both are written in the registering unit and the seed test validates <code>seed/programme.json</code></td>
+<td>to record</td>
+</tr>
+<tr>
+<td>A delegation is forgotten into permanence</td>
+<td><code>ends_at</code> is mandatory and the resolver ignores a lapsed row</td>
+<td>to record</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recommendation">Recommendation</h2>
+<p><strong>To record.</strong> This draft recommends nothing. The closing session records the recommendation only when each condition below is evidenced, and records which one it relied on:</p>
+<ol type="1">
+<li>every row in §Outputs carries a published live artefact id;</li>
+<li>the Phase-G compliance review (T20-A8) is recorded against the live delivery contract with its verdict and named follow-ups;</li>
+<li>every unit gate in §Acceptance summary has a result from recorded evidence (T20-A1);</li>
+<li>the project row is advanced through the programme's own update path, not edited by hand from this pack.</li>
+</ol>
+<h2 id="sign-off">Sign-off</h2>
+<p>Roles only. The preparer (programme-manager) prepares this review and does not approve it; the seat that authored the pack does not decide the closure. The owner, the SRO and the named reviewers sign in the live record; no signature is recorded in this document.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Decision</th>
+<th>Date</th>
+<th>Live reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Owner (sponsoring group)</td>
+<td>to record</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>SRO</td>
+<td>to record</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>Reviewer — Architecture Board</td>
+<td>to record</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>Quality-manager — closure evidence (#302)</td>
+<td>to record</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/closure-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
