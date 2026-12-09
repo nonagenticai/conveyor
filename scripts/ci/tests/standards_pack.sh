@@ -196,6 +196,7 @@ print(
 )
 PY
 
+# @verify=SPACK.1  the two compared passes read identical, private inputs and agree run-to-run.
 # Determinism self-test: the generators must be deterministic over the same inputs. This is the
 # only derivation in this test; its output is compared run-to-run, never to the committed pack.
 #
