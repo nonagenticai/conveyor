@@ -1,0 +1,56 @@
+# documents.compose — tranche-0-tranche-summary
+
+at: 2026-12-09T18:27:07.065738+00:00
+
+## input
+
+```json
+{
+ "body": "# Tranche summary \u2014 tranche-0\n\nState: closed; authorised: not recorded; review due: 2026-11-17T00:00:00+00:00.\n\n## Decisions\n\n- Decision `01a1ed84-e111-7082-9fa8-7fe77ccc9024`: continue by FR Test at 2026-11-18T07:17:50.738714+00:00; evidence keys: authorised_by, baselines, benefit_status, document_id, document_url, risk_register\n\n## Reviews\n\n- Tranche reviews recorded: 1 (`01a1ed84-e111-7082-9fa8-7fe77ccc9024`).\n- Compliance reviews on this tranche's projects: 19 compliant, 1 non_conformant (`01a2420e-5b15-799e-89c3-8112e16c127d`, `01a2420e-56c3-7ed9-8dda-3d5b44926043`, `01a2420e-0619-7a8f-9083-bb2819f7022b`, `01a2420e-0112-706d-b2ed-a97615ea1212`, `01a2420d-fc1f-72f5-8215-f72218f3624a`, `01a2420d-f6ef-7a68-89b3-0c9a5a393121`, `01a2420d-3ea0-7076-aed9-677acf35efaf`, `01a227b6-2944-7dbd-9934-8b9cbf0b34f9`, `01a227b1-55a7-7d58-b965-daf37d8d1a7d`, `01a227a7-0bad-70a5-ad73-598281215356`, `01a2279f-05bd-7bde-9c11-5c4493ffa98d`, `01a22793-6885-771d-9be3-22fe3ccddd55`)\n\n## Metrics\n\n- Tranche reviews per tranche: 1 for tranche-0 (`01a1ed84-e111-7082-9fa8-7fe77ccc9024`); programme total 16 reviews for 17 tranches.\n- Non-conformant compliance reviews: 3 of 124 (`01a2028e-a1be-779d-a762-8d118fc2ec0b`, `01a20204-542b-77bb-846a-183671a18675`, `01a2005d-20eb-72af-a5de-4606c0b16008`).\n- Active architecture waivers: 0 (none).\n- Refusals (a decision other than continue or close): 0 (none).\n- Projects in this tranche: 0 active, 0 archived, 8 closed, 8 total; declared state closed.\n\n## Exceptions\n\n- A non-conformant review `01a20204-542b-77bb-846a-183671a18675` on project `01a1d039-0d39-79ce-84b6-1173b94bc67f` with no active waiver; disposition: the review is the record's verdict and its follow-up is the rework register.\n- A draft architecture artefact `01a2317b-bf99-7485-b256-1d2cd45e97bc` (Logical Data Diagram \u2014 conveyor's canonical data architecture) on project `01a1d039-0d39-79ce-84b6-1173b94bc67f`; disposition: draft, not evidence.\n",
+ "category": "tranche-summary",
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "publishable": true,
+ "title": "Tranche summary \u2014 tranche-0 (retrospective, issue #1485)",
+ "unit": "tranche-0"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Tranche summary \u2014 tranche-0\n\nState: closed; authorised: not recorded; review due: 2026-11-17T00:00:00+00:00.\n\n## Decisions\n\n- Decision `01a1ed84-e111-7082-9fa8-7fe77ccc9024`: continue by FR Test at 2026-11-18T07:17:50.738714+00:00; evidence keys: authorised_by, baselines, benefit_status, document_id, document_url, risk_register\n\n## Reviews\n\n- Tranche reviews recorded: 1 (`01a1ed84-e111-7082-9fa8-7fe77ccc9024`).\n- Compliance reviews on this tranche's projects: 19 compliant, 1 non_conformant (`01a2420e-5b15-799e-89c3-8112e16c127d`, `01a2420e-56c3-7ed9-8dda-3d5b44926043`, `01a2420e-0619-7a8f-9083-bb2819f7022b`, `01a2420e-0112-706d-b2ed-a97615ea1212`, `01a2420d-fc1f-72f5-8215-f72218f3624a`, `01a2420d-f6ef-7a68-89b3-0c9a5a393121`, `01a2420d-3ea0-7076-aed9-677acf35efaf`, `01a227b6-2944-7dbd-9934-8b9cbf0b34f9`, `01a227b1-55a7-7d58-b965-daf37d8d1a7d`, `01a227a7-0bad-70a5-ad73-598281215356`, `01a2279f-05bd-7bde-9c11-5c4493ffa98d`, `01a22793-6885-771d-9be3-22fe3ccddd55`)\n\n## Metrics\n\n- Tranche reviews per tranche: 1 for tranche-0 (`01a1ed84-e111-7082-9fa8-7fe77ccc9024`); programme total 16 reviews for 17 tranches.\n- Non-conformant compliance reviews: 3 of 124 (`01a2028e-a1be-779d-a762-8d118fc2ec0b`, `01a20204-542b-77bb-846a-183671a18675`, `01a2005d-20eb-72af-a5de-4606c0b16008`).\n- Active architecture waivers: 0 (none).\n- Refusals (a decision other than continue or close): 0 (none).\n- Projects in this tranche: 0 active, 0 archived, 8 closed, 8 total; declared state closed.\n\n## Exceptions\n\n- A non-conformant review `01a20204-542b-77bb-846a-183671a18675` on project `01a1d039-0d39-79ce-84b6-1173b94bc67f` with no active waiver; disposition: the review is the record's verdict and its follow-up is the rework register.\n- A draft architecture artefact `01a2317b-bf99-7485-b256-1d2cd45e97bc` (Logical Data Diagram \u2014 conveyor's canonical data architecture) on project `01a1d039-0d39-79ce-84b6-1173b94bc67f`; disposition: draft, not evidence.\n",
+ "card_id": null,
+ "category": "tranche-summary",
+ "content_hash": "5548a6b552fcaa65e14f2f5f90f661eae6a2bf7f2505fda6b7f1be7d1730fd1e",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-09T18:27:06.436208Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a25c0f-269d-7712-85bf-09f1b27bb3d5",
+ "kind": "document",
+ "meta": {
+  "category": "tranche-summary",
+  "content_type": "text/markdown",
+  "sha256": "5548a6b552fcaa65e14f2f5f90f661eae6a2bf7f2505fda6b7f1be7d1730fd1e",
+  "size_bytes": 1957,
+  "unit": "tranche-0"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-09T18:27:06.436208Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1957,
+ "status": "active",
+ "title": "Tranche summary \u2014 tranche-0 (retrospective, issue #1485)",
+ "unit": "tranche-0",
+ "updated_at": "2026-12-09T18:27:06.436208Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```
