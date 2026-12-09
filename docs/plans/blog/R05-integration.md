@@ -67,17 +67,17 @@ Feature: The blog production seam runs end to end deterministically
     Verify: docs/architecture/blog-programme/ review asserts the phase-2 actions and the post-synthesise node are present.
 
   @verify=R05.4
-  Scenario: The design's phase-2 acceptance passes
-    Given the recorded end-to-end run
-    When R6.1, R6.2 and R6.3 are recorded against it
-    Then each is recorded with its result and the run it was measured on
-    Verify: the R6.1-R6.3 acceptance record names each id, its result and the recorded run.
+  Scenario: The register and the plan corpus pass their offline checks
+    Given the extended register and the five phase-2 plans
+    When the plan checker and the register check run
+    Then both exit 0, and the live studio publish is recorded as a post-merge release step
+    Verify: crates/actions/tests/blog_register.rs::register_and_plans_pass_their_offline_checks
 ```
 
 Verify R05.1: `crates/actions/tests/blog_seam.rs::seam_runs_end_to_end` (to create)
 Verify R05.2: `crates/actions/tests/blog_seam.rs::replay_is_byte_identical` (to create)
-Verify R05.3: `docs/architecture/blog-programme/` phase-2 seam artefacts (to create)
-Verify R05.4: R6.1–R6.3 acceptance record against the recorded run (to create)
+Verify R05.3: `crates/actions/tests/blog_register.rs::model_carries_the_render_and_dist_steps` (to create)
+Verify R05.4: `crates/actions/tests/blog_register.rs::register_and_plans_pass_their_offline_checks` (to create)
 
 ## Dependencies
 
