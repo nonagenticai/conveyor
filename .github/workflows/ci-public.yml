@@ -697,6 +697,10 @@ jobs:
     # recreated the PR #1909 deadlock. The contract still gates merge via the `checks` aggregate.
     needs: [classify, lint, no-private-refs]
     if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
+    # The archive is this job's product: `CARGO_PROFILE_TEST_DEBUG=0` is as load-bearing here as it
+    # is in the shard. Without it the test profile carries full debug info and the archive measured
+    # 17.9 GB (2026-12-08), which no 14 GB hosted runner can download and extract — the shards then
+    # die in setup rather than in a test.
     # GitHub-hosted only, for the same measured reason as `checks-shard` below (the estate ARC pool
     # was 1.8x slower and queued; reverted 2026-12-01). When an org-hosted larger runner is
     # provisioned, THIS is the one line to change — and only to an org-hosted larger label, never
@@ -705,6 +709,7 @@ jobs:
     timeout-minutes: 60
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_BUILD_JOBS: "4"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -880,6 +885,22 @@ jobs:
         with:
           name: nextest-archive
           path: ${{ runner.temp }}
+
+      # The CLI tests spawn their binary with the COMPILE-TIME `env!("CARGO_BIN_EXE_…")`, which
+      # nextest cannot rewrite from an archive (it sets the runtime `CARGO_BIN_EXE_…` instead —
+      # see nextest's archiving docs). The baked path is `$GITHUB_WORKSPACE/target/debug/<bin>`,
+      # so put the archived non-test binaries there. Without this, every test in
+      # `conveyor-licenses::command_argv` failed in 10 ms with "command not found" on 2026-12-08.
+      - name: expose the archived binaries at the compile-time path the tests spawn
+        run: |
+          set -euo pipefail
+          x="$RUNNER_TEMP/archive-x"
+          mkdir -p "$x" target/debug
+          tar -I zstd -xf "$RUNNER_TEMP/nextest.tar.zst" -C "$x"
+          find "$x" -type f -perm -u+x \( -name conveyor -o -name conveyor-licenses \) \
+            -exec ln -sf {} "$GITHUB_WORKSPACE/target/debug/" \;
+          ls -l target/debug
+        timeout-minutes: 5
 
       - name: start Postgres 18 and Redis (the archetype's postgres_image / redis_image)
         run: |
