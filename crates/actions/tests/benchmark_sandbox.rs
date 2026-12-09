@@ -16,7 +16,8 @@ use std::time::Duration;
 use base64::Engine as _;
 use base64::prelude::BASE64_STANDARD;
 use conveyor_actions::benchmark_sandbox::{
-    READ_CAP_BYTES, RUN_TESTS_TAIL_BYTES, SandboxFuture, SessionExec, set_test_session,
+    EDIT_PAYLOAD_CAP_BYTES, READ_CAP_BYTES, RUN_TESTS_TAIL_BYTES, SandboxFuture, SessionExec,
+    set_test_session,
 };
 use conveyor_actions::invoke::{
     ActionError, Authority, InvokeOutcome, InvokeRequest, UsageContext,
@@ -46,6 +47,16 @@ const INSTANCE: &str = "django__django-16493";
 const STORED_COMMAND: &str = "pytest -rA tests/test_x.py";
 
 // ── the fake session ──────────────────────────────────────────────────────────────────────
+
+/// The fake session is installed process-globally, so two tests in this binary must not race on
+/// it; each takes this lock for its whole body.
+static SESSION_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn session_guard() -> std::sync::MutexGuard<'static, ()> {
+    SESSION_LOCK
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+}
 
 #[derive(Clone, Debug)]
 struct FakeCall {
@@ -281,6 +292,7 @@ async fn sandbox(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_case_binding_and_the_path_jail_cannot_be_forged() {
+    let _session = session_guard();
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let fixture = seed_benchmark(&pg, &seeded).await;
@@ -482,6 +494,54 @@ async fn the_case_binding_and_the_path_jail_cannot_be_forged() {
     assert_eq!(request["mode"], json!("replace"));
     assert_eq!(request["old"], json!("value = 1"));
     assert_eq!(request["new"], json!("value = 2"));
+
+    set_test_session(None);
+}
+
+/// @verify=EDITCAP.1 — an edit whose serialised payload exceeds the argv cap is refused with a
+/// typed 422 naming the size and the cap; the path check still runs, the write exec does not.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn edit_over_cap_is_typed() {
+    let _session = session_guard();
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let fixture = seed_benchmark(&pg, &seeded).await;
+    let fake = Arc::new(FakeSession::default());
+    set_test_session(Some(fake.clone()));
+
+    // Only the path-resolution reply is queued: a write exec would panic on an empty queue, so
+    // reaching `before + 1` proves the write was never attempted.
+    fake.reply(path_reply("/testbed/src/core.py"));
+    let before = fake.calls();
+    let error = sandbox(
+        &pg,
+        &fixture,
+        "benchmark_sandbox.edit_file",
+        json!({
+            "path": "src/core.py",
+            "old": "",
+            "new": "x".repeat(EDIT_PAYLOAD_CAP_BYTES + 1),
+        }),
+        fixture.case_a,
+        fixture.run_a,
+    )
+    .await
+    .expect_err("an edit over the payload cap is refused");
+    assert_eq!(error.status, 422, "{error}");
+    assert_eq!(error.code, "benchmark_edit_too_large");
+    assert!(
+        error.detail.contains(&EDIT_PAYLOAD_CAP_BYTES.to_string()),
+        "the error names the cap: {error}"
+    );
+    assert!(
+        error.detail.contains("split the edit into smaller writes"),
+        "the error says how to recover: {error}"
+    );
+    assert_eq!(
+        fake.calls(),
+        before + 1,
+        "the path check ran, the write did not"
+    );
 
     set_test_session(None);
 }
