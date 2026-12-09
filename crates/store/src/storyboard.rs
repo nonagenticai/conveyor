@@ -2266,6 +2266,22 @@ pub async fn list_branches_tx(
     Ok(rows)
 }
 
+/// The inputs of one board copy: the source version and the new header's identity.
+struct BranchCopy<'a> {
+    /// The version copied.
+    source: &'a StoryboardView,
+    /// The new version's key.
+    key: &'a str,
+    /// The new version's title.
+    title: &'a str,
+    /// The project the new version belongs to.
+    project_id: Uuid,
+    /// `draft | superseded`.
+    status: &'static str,
+    /// Who made the copy.
+    created_by: &'a str,
+}
+
 /// Copy one version's scenes, panels and voice-over lines into a new header row of `status`.
 ///
 /// The copy re-ids every row (a board is a row-set, not a graph of shared ids), so a fork's base
@@ -2273,12 +2289,7 @@ pub async fn list_branches_tx(
 async fn copy_version_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    source: &StoryboardView,
-    key: &str,
-    title: &str,
-    project_id: Uuid,
-    status: &str,
-    created_by: &str,
+    copy: &BranchCopy<'_>,
 ) -> Result<StoryboardRecord, StoryboardStoreError> {
     let header_sql = format!(
         "INSERT INTO storyboard
@@ -2288,12 +2299,12 @@ async fn copy_version_tx(
     );
     let row: HeaderRow = sqlx::query_as::<_, HeaderRow>(sqlx::AssertSqlSafe(header_sql))
         .bind(tenant.as_uuid())
-        .bind(key)
-        .bind(title)
-        .bind(project_id)
-        .bind(&source.storyboard.verbatim_items)
-        .bind(status)
-        .bind(created_by)
+        .bind(copy.key)
+        .bind(copy.title)
+        .bind(copy.project_id)
+        .bind(&copy.source.storyboard.verbatim_items)
+        .bind(copy.status)
+        .bind(copy.created_by)
         .fetch_one(&mut *conn)
         .await
         .map_err(|error| {
@@ -2303,7 +2314,7 @@ async fn copy_version_tx(
                 StoryboardStoreError::Database(error)
             }
         })?;
-    for scene_view in &source.scenes {
+    for scene_view in &copy.source.scenes {
         let scene = &scene_view.scene;
         let scene_id: Uuid = sqlx::query_scalar(
             "INSERT INTO storyboard_scene (tenant_id, storyboard_id, position, title, synopsis)
@@ -2402,12 +2413,14 @@ pub async fn fork_branch_tx(
     let base = copy_version_tx(
         &mut *conn,
         tenant,
-        &root,
-        &base_key,
-        &base_title,
-        project_id,
-        "superseded",
-        created_by,
+        &BranchCopy {
+            source: &root,
+            key: &base_key,
+            title: &base_title,
+            project_id,
+            status: "superseded",
+            created_by,
+        },
     )
     .await
     .map_err(|error| match error {
@@ -2420,12 +2433,14 @@ pub async fn fork_branch_tx(
     let head = copy_version_tx(
         &mut *conn,
         tenant,
-        &root,
-        &branch_key,
-        &title,
-        project_id,
-        "draft",
-        created_by,
+        &BranchCopy {
+            source: &root,
+            key: &branch_key,
+            title: &title,
+            project_id,
+            status: "draft",
+            created_by,
+        },
     )
     .await
     .map_err(|error| match error {
