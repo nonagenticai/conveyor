@@ -35,6 +35,57 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 "$py" -I scripts/publish-choice-documents.py --self-test >/dev/null
 "$py" -I scripts/build-choice-analysis.py --self-test >/dev/null
 
+# #1982 — the publish path authors the choice documents, and the coverage gate never silently
+# drops a declared category. (a) The publish script must name the compositor; (b) without the
+# operator transport it must stop, before any audit or install, with the named remedy.
+grep -q 'publish-choice-documents.py' docs/design/scripts/publish-data.sh
+
+fixture="$(mktemp -d)"
+trap 'rm -rf "$fixture"' EXIT
+mkdir -p "$fixture/repo/docs/design/scripts" "$fixture/repo/scripts" "$fixture/homepage/design"
+cp docs/design/scripts/publish-data.sh "$fixture/repo/docs/design/scripts/publish-data.sh"
+cat > "$fixture/repo/scripts/fetch-issues.sh" <<'SH'
+#!/usr/bin/env bash
+printf '[]\n' > "$1"
+SH
+chmod +x "$fixture/repo/scripts/fetch-issues.sh"
+cat > "$fixture/conveyor" <<'SH'
+#!/usr/bin/env bash
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --out) out="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+if [ -n "$out" ]; then
+  mkdir -p "$out"
+  printf '{"projects":[]}\n' > "$out/programme.json"
+  printf '{"tranches":[],"tranche_reviews":[],"tranche_reconciliation":[],"benefit_links":[],"benefit_realisation":[],"register_items":[],"wbs_nodes":[]}\n' > "$out/msp.json"
+  printf '{"contracts":[],"compliance_reviews":[],"waivers":[],"artifacts":[]}\n' > "$out/architecture.json"
+  printf '{"governed_assets":[],"documents":[]}\n' > "$out/artefacts.json"
+fi
+exit 0
+SH
+chmod +x "$fixture/conveyor"
+git -C "$fixture/repo" init -q
+git -C "$fixture/repo" -c user.email=fixture@example.invalid -c user.name=fixture \
+  -c commit.gpgsign=false commit -q --allow-empty -m fixture
+if output="$(CONVEYOR_LIVE_SSH_HOST= CONVEYOR_LIVE_SSH_KEY= \
+    HOMEPAGE="$fixture/homepage" CONVEYOR_BIN="$fixture/conveyor" \
+    SNAPSHOT_DATABASE_URL=postgres://fixture@localhost/fixture \
+    bash "$fixture/repo/docs/design/scripts/publish-data.sh" 2>&1)"; then
+  echo "choice-analysis: publish-data.sh exited 0 without the operator transport" >&2
+  exit 1
+fi
+if ! printf '%s\n' "$output" \
+    | grep -q 'set CONVEYOR_LIVE_SSH_HOST and CONVEYOR_LIVE_SSH_KEY (the operator transport)'; then
+  echo "choice-analysis: publish-data.sh failed without the named remedy:" >&2
+  printf '%s\n' "$output" >&2
+  exit 1
+fi
+[ -z "$(ls -A "$fixture/homepage/design")" ]
+
 # CHA.1 + CHA.2 — the plan builds from the record the pack carries: 56 dossiers and 17 summaries.
 # The 2026-12-06 refresh added M0/T20 and tranches 14–16; the 2026-12-07 publish added
 # DESIGN-PUBLISH; the 2026-12-09 snapshot adds CONVEYOR-1921-SRE-GRANT-PROBE (the #1921 live
