@@ -201,6 +201,7 @@ async fn claim_executor_job(
     tenant: TenantId,
     config: &Config,
     cluster: &conveyor_runner::Cluster,
+    stub: &runner_harness::Stub,
     kind: &str,
 ) -> (store::jobs::Job, store::runner::Run) {
     let job = store::jobs::claim_with(&pg.runtime, tenant, 300, Some(&[kind]))
@@ -216,6 +217,13 @@ async fn claim_executor_job(
         .expect("read the attempt")
         .expect("the dispatch recorded the attempt");
     assert_eq!(attempt.status, "dispatched");
+    // A stored attempt with no Job would leave the pod unstarted; prove the dispatch created it.
+    let created = stub.job_names();
+    assert_eq!(
+        created.last(),
+        Some(&attempt.job_name),
+        "the dispatch created the attempt's Job in the API server"
+    );
     (job, attempt)
 }
 
@@ -339,7 +347,7 @@ async fn a_dispatched_verify_command_and_gherkin_job_close_the_card_done_gate_as
     let project = project_of(&pg, &seeded, &board).await;
     let config = deployment_config(&pg);
     let running = support::Running::start_with_config(config.clone()).await;
-    let (_stub, api_url) = start_stub().await;
+    let (stub, api_url) = start_stub().await;
     let cluster = cluster(&api_url);
     let page = page_fixture();
 
@@ -387,7 +395,7 @@ async fn a_dispatched_verify_command_and_gherkin_job_close_the_card_done_gate_as
     // Tick 1 runs verify.command: the step succeeds and the runner job is enqueued.
     tick(&pg, seeded.tenant, &run).await;
     let (verify_job, verify_attempt) =
-        claim_executor_job(&pg, seeded.tenant, &config, &cluster, VERIFY_COMMAND).await;
+        claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, VERIFY_COMMAND).await;
     let verify_expected = scenario_params(&pg, &seeded, &card, VERIFY_KEY).await;
     assert_instruction_binding(&verify_attempt, VERIFY_COMMAND, &verify_expected);
     report_and_finish(&pg, seeded.tenant, &config, &running, &cluster, &verify_job).await;
@@ -395,7 +403,7 @@ async fn a_dispatched_verify_command_and_gherkin_job_close_the_card_done_gate_as
     // Tick 2 runs media.run_gherkin; tick 3 finds no ready node and settles the run.
     tick(&pg, seeded.tenant, &run).await;
     let (gherkin_job, gherkin_attempt) =
-        claim_executor_job(&pg, seeded.tenant, &config, &cluster, RUN_GHERKIN).await;
+        claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, RUN_GHERKIN).await;
     let gherkin_expected = scenario_params(&pg, &seeded, &card, GHERKIN_KEY).await;
     assert_instruction_binding(&gherkin_attempt, RUN_GHERKIN, &gherkin_expected);
     report_and_finish(
@@ -490,7 +498,7 @@ async fn a_failed_pod_result_proves_no_scenario() {
     let project = project_of(&pg, &seeded, &board).await;
     let config = deployment_config(&pg);
     let running = support::Running::start_with_config(config.clone()).await;
-    let (_stub, api_url) = start_stub().await;
+    let (stub, api_url) = start_stub().await;
     let cluster = cluster(&api_url);
 
     let definition = json!({
@@ -514,7 +522,7 @@ async fn a_failed_pod_result_proves_no_scenario() {
     tick(&pg, seeded.tenant, &run).await;
 
     let (job, _attempt) =
-        claim_executor_job(&pg, seeded.tenant, &config, &cluster, VERIFY_COMMAND).await;
+        claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, VERIFY_COMMAND).await;
     let token = pod_token(seeded.tenant, &job);
     let started = Utc::now();
     let result = json!({
