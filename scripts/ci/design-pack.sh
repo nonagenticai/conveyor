@@ -83,6 +83,9 @@ DATA=(
   "python3 -I scripts/check-registers.py --self-test"
   "python3 -I scripts/check-registers.py --snapshot docs/design/data --out \"\$RUNNER_TEMP/conformance/registers.json\""
   "python3 -I scripts/check-evidence-ratchet.py --registers \"\$RUNNER_TEMP/conformance/registers.json\""
+  # #1943: every open register issue carries a review date after the review day, the three
+  # evidence-resolved rows are closed, and the two register gates agree on the same pack.
+  "bash scripts/ci/tests/register_review.sh"
   # #1944: the scheduled PMO review card lists exactly the due cohort, updates the one card and
   # mutates no register.
   "bash scripts/ci/tests/pmo_review_card.sh"
@@ -123,6 +126,9 @@ DATA=(
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
+  # #1929: the freshness check's transfer fixtures (slow, retry, exhausted exit 3) and the
+  # agreement divergence case, offline against a local stub.
+  "bash scripts/ci/tests/record_transfer.sh"
   # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
   "bash scripts/ci/tests/documents_library.sh"
   "bash scripts/ci/tests/publish_audit.sh"
@@ -214,6 +220,10 @@ DATA=(
   "bash scripts/ci/tests/live_contract_reviews.sh"
   # #1607: the role bindings — three bound roles, the authority matrix and the refusal probe.
   "bash scripts/ci/tests/role_bindings.sh"
+  # #1921: the agent layer's durable wiring — the repo check (dispositions, grants, role text,
+  # models) and the committed live receipts the operator path recorded, plus their negative arms.
+  "bash scripts/ci/tests/agent_wiring_check.sh"
+  "SELFTEST=1 bash scripts/ci/tests/agent_wiring.sh"
   # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
   "bash scripts/ci/tests/coach_run_proof.sh"
   # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,

@@ -1,4 +1,4 @@
--- 0157_drop_tenant_inference_view.sql — conveyor#1725 P6 (M5T): the contract half of the
+-- 0158_drop_tenant_inference_view.sql — conveyor#1725 P6 (M5T): the contract half of the
 -- service endpoint registry.
 --
 -- 0156 created `tenant_service_endpoint`, copied the inference row and kept the old name readable

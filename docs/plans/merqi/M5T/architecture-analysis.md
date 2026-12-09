@@ -76,7 +76,7 @@ The reuse decisions that follow:
 
 | Option | Shape | Cost | Verdict |
 |---|---|---|---|
-| **A — generic `tenant_service_endpoint` with expand/contract (recommended)** | one row per `(tenant, service)`; migrations 0156 expand (copy inference rows, compatibility view) and 0157 contract; one sealed-token path reused | two migrations; a rolling window with a compatibility view | **chosen** — generalises the proven inference precedent without a second store |
+| **A — generic `tenant_service_endpoint` with expand/contract (recommended)** | one row per `(tenant, service)`; migrations 0157 expand (copy inference rows, compatibility view) and 0157 contract; one sealed-token path reused | two migrations; a rolling window with a compatibility view | **chosen** — generalises the proven inference precedent without a second store |
 | B — add a URL field to each toolkit | destination stored with the toolkit binding | a write on a data file that is not tenant-scoped; credentials have no home | rejected — wrong ownership boundary and no RLS story |
 | C — one table per service | `tenant_tts_endpoint`, `tenant_asr_endpoint`, and so on | five tables, five stores, five policies, count drift | rejected — the generic table is the same shape with one policy |
 
@@ -106,7 +106,7 @@ appetite and review points.
 | path-bound metering bills speech and transcription as conveyor | cost attribution is wrong | recorded as a v1 accepted deviation; per-service metering is a follow-on decision |
 | ext_authz revocation is slow | a revoked licence still reaches the model | short expiry; the host's licence gate is the second check |
 | the edge's ~100 s first-byte cap | long synthesis or transcription fails at the edge while working locally | the direct internal path for long calls; the edge exposes health and short calls; the verified path is in the spec |
-| rolling migration 0156/0157 | a dual-write or an early drop breaks the rollout window | compatibility view for the window only; migration ledger and `--check-lock` |
+| rolling migration 0157/0158 | a dual-write or an early drop breaks the rollout window | compatibility view for the window only; migration ledger and `--check-lock` |
 | mirror drift on a new action | OpenAPI/MCP/manifest/lock/design-data red late | all mirrors in the same commit; registry count/name, parity and served-spec lock tests |
 | the video stub is read as a live capability | a contract test is reported as an end-to-end proof | the test names the stub; the live leg is recorded blocked in the contract and the compliance review |
 | secret leakage | a token in a response, log or event | `get` returns `credential_present` only; the outbox event carries no credential; a test asserts the value never appears |

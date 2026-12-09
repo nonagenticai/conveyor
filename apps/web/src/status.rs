@@ -161,6 +161,7 @@ pub const NAV: &[Group] = &[
                     "media.compile_video",
                     "media.thumbnail",
                     "media.probe_video",
+                    "review.inbox",
                 ]),
             ),
         ],

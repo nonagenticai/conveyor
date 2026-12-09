@@ -37,7 +37,7 @@ two asset actions and `produce.render`; the measured base above is unchanged.
 register; the SAFe inception set; the delivery contract request, compliance review, WBS, baseline,
 registers and change control; the programme registration; the platform exposure and
 conveyor-tenant licences (an external change set, tracked as a dependency); the registry substrate
-(migrations 0156/0157, store, actions, engine, web); the production tools and the QC/delivery
+(migrations 0157/0158, store, actions, engine, web); the production tools and the QC/delivery
 actions, with the asset phases binding to the existing scraper/media actions and `produce.render`
 deferred to M5V (#1749, CR-M5T-004); the video transport and the analysis/website actions; the
 blueprint reconciliation; and the live proof with one PR.
@@ -61,7 +61,7 @@ moves the same registry, count and lock files.
 | S3 | architecture | architecture analysis, design, typed artefacts and render, SoAW (P2) | `model-artefacts.py --check --verify`; build-docs |
 | S4 | governance | contract request, compliance review, WBS, baseline, registers, change control (P3) | the docs gates; the contract is `pending` until signed |
 | S5 | platform + licences | licence tuples, ingress forward rules, route registry, conveyor-tenant mint (P5) | health 200 on `/tts/` and `/asr/`; token POST 200 |
-| S6 | registry substrate | migrations 0156/0157, store, vocabulary, `service_endpoint.*` (P6) | store/action/RLS tests; ledger and lock |
+| S6 | registry substrate | migrations 0157/0158, store, vocabulary, `service_endpoint.*` (P6) | store/action/RLS tests; ledger and lock |
 | S7 | registry engine + web | invoke precedence, `produce.script` credential, `/settings/services` e2e | tenant row wins; e2e green |
 | S8 | production core | `produce.brief`, `storyboard`, `still`, shared compose transport (P7) | registry counts; phases |
 | S9 | QC/delivery and asset-phase reuse | `produce.qc`, `produce.deliver`, the asset phases bound to `webscraper.scrape_bulk`/`media_discovery.search` (P7) | counts; QC test; phases |

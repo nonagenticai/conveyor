@@ -171,9 +171,10 @@ use serde_json::{Value, json};
 /// **#1725 (M5T) adds 14 internal**: `service_endpoint.get|set|list|delete`,
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
-/// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**. The merged head:
-/// **837 actions, 800 internal + 37 external**.
-const EXPECTED: [&str; 837] = [
+/// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
+/// family joins at the 2026-12-09 merge. The merged head:
+/// **841 actions, 804 internal + 37 external**.
+const EXPECTED: [&str; 841] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -855,7 +856,11 @@ const EXPECTED: [&str; 837] = [
     "retrieval.query",
     "retros.close",
     "retros.record_findings",
+    "review.dismiss",
+    "review.inbox",
     "review.reject",
+    "review.remind",
+    "review.request",
     "review.waive",
     "roles.policy_get",
     "roles.policy_reset",
@@ -1155,9 +1160,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // 36 external; 782 -> 790 total.
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
-    // inference_endpoint.get|set; #1693 adds the internal verify.command. Merged head:
-    // 800 internal + 37 external = 837.
-    assert_eq!((internal, external), (800, 37));
+    // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
+    // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
+    assert_eq!((internal, external), (804, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

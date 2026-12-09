@@ -140,6 +140,9 @@ pub mod rbac;
 pub mod registry;
 // S04 P1: one tenant-aware resolution model for compiled and approved imported actions.
 pub mod resolve;
+// T15 (#1821, W2V gap U3): the needs-review queue — request, inbox, dismiss and the
+// once-only 24-hour reminder over the `review_item` store.
+pub mod review;
 // SPEC_V2 §5.8 (conveyor#1693): the actions whose runner attempt may prove a `@verify` scenario.
 pub mod scenario_executor;
 // #1725 P6 (M5T): the per-tenant service endpoint registry — destination, source and the

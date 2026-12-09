@@ -20,6 +20,7 @@ use std::collections::BTreeMap;
 use bevy::prelude::*;
 use bevy::ui::GlobalZIndex;
 use bevy::ui_widgets::{Activate, ValueChange};
+use serde_json::Value;
 
 use crate::destinations::screens::{self, ScreenSpec};
 use crate::destinations::state::{self, ArtefactsStatus, DescribeStatus, ReadStatus};
@@ -203,7 +204,13 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, spec: &ScreenSpec, forms: &mu
         style::spawn_line(commands, root, tokens, TextRole::Body, note.clone());
     }
 
-    if spec.sections.is_empty() {
+    if is_storyboard(&spec.path) {
+        // The storyboard destination (conveyor#1839): the board library and one board's
+        // ordered panels and voice-over. The catalog still owns the two reads
+        // (`storyboards.list`, `storyboards.get`); this path only decides what a settled read
+        // draws, because the detail flattens scenes→panels and panels→vo_lines.
+        spawn_storyboard(commands, root, tokens, spec);
+    } else if spec.sections.is_empty() {
         // The v1 path: the primary write, then the read blocks.
         if spec.write.is_some() {
             spawn_write(commands, root, tokens, spec, forms);
@@ -258,6 +265,378 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, spec: &ScreenSpec, forms: &mu
         TextRole::Hint,
         "Esc closes · Back returns · the platform panel signs in and out",
     );
+}
+
+// ── the storyboard destination (conveyor#1839) ────────────────────────────────────────────
+
+/// Whether a screen is one of the storyboard destination's two routes. The catalog carries
+/// `/storyboards` and `/storyboards/:id` as separate rows, so the matched route — not a
+/// `ctx.params` lookup — selects the library or the board. The detail's `$id` is resolved by
+/// `screens::resolve_input` before `storyboards.get` is invoked.
+fn is_storyboard(path: &str) -> bool {
+    path == "/storyboards" || path == "/storyboards/:id"
+}
+
+/// The storyboard destination's panel.
+fn spawn_storyboard(commands: &mut Commands, root: Entity, tokens: &Tokens, spec: &ScreenSpec) {
+    if spec.path == "/storyboards" {
+        spawn_storyboard_library(commands, root, tokens);
+    } else {
+        spawn_storyboard_detail(commands, root, tokens);
+    }
+}
+
+/// The honest gate: the action is absent from the manifest, so the heading names it and no
+/// control is drawn. The read model is `Denied`, and `state` issued no request for it.
+fn spawn_storyboard_planned(
+    commands: &mut Commands,
+    root: Entity,
+    tokens: &Tokens,
+    heading: &str,
+    hint: &str,
+) {
+    let line = style::spawn_line(commands, root, tokens, TextRole::Label, heading.to_string());
+    commands
+        .entity(line)
+        .insert(UiKey::new("dest.storyboards.planned"));
+    style::spawn_line(commands, root, tokens, TextRole::Hint, hint.to_string());
+}
+
+fn spawn_storyboard_library(commands: &mut Commands, root: Entity, tokens: &Tokens) {
+    if !runtime::granted("storyboards.list") {
+        spawn_storyboard_planned(
+            commands,
+            root,
+            tokens,
+            "Storyboards is planned",
+            "storyboards.list is not in this role's manifest; the screen appears when the content family is granted.",
+        );
+        return;
+    }
+    match state::read_status(0) {
+        ReadStatus::Idle => {
+            style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                "waiting…".to_string(),
+            );
+        }
+        ReadStatus::Loading => {
+            style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                "reading storyboards.list…".to_string(),
+            );
+        }
+        ReadStatus::Denied => {
+            spawn_storyboard_planned(
+                commands,
+                root,
+                tokens,
+                "Storyboards is planned",
+                "storyboards.list is not in this role's manifest; the screen appears when the content family is granted.",
+            );
+        }
+        ReadStatus::Failed(message) => {
+            let line = style::spawn_line(commands, root, tokens, TextRole::Body, message);
+            commands
+                .entity(line)
+                .insert(UiKey::new("dest.storyboards.problem"));
+        }
+        ReadStatus::Ready(value) => {
+            let items = screens::rows(&value);
+            if items.is_empty() {
+                style::spawn_line(
+                    commands,
+                    root,
+                    tokens,
+                    TextRole::Hint,
+                    "No storyboard in this tenant yet. One is created through storyboards.create."
+                        .to_string(),
+                );
+                return;
+            }
+            let rows: Vec<TableRowSpec> = items
+                .iter()
+                .take(MAX_ROWS)
+                .map(|row| TableRowSpec {
+                    cells: vec![
+                        screens::cell(row, "key"),
+                        screens::cell(row, "title"),
+                        storyboard_brief(row.get("draft")),
+                        storyboard_brief(row.get("approved")),
+                    ],
+                })
+                .collect();
+            let (table, _rows) = table::spawn_table(
+                commands,
+                root,
+                tokens,
+                &TableSpec {
+                    key: static_key("dest.storyboards.library"),
+                    columns: storyboard_columns(&["Key", "Title", "Draft", "Approved"]),
+                    rows,
+                    active: None,
+                    height: 220.0,
+                },
+            );
+            let _ = table;
+            // The library's rows link the live version; a row without one is not a link (the JS
+            // destination's `target ? <a> : <span>`). The detail route is written, so the
+            // platform's `route_sync` opens it and history keeps the Back entry.
+            for (index, row) in items.iter().take(MAX_ROWS).enumerate() {
+                let Some(target) = storyboard_target(row) else {
+                    continue;
+                };
+                let dest = format!("/storyboards/{target}");
+                let open = button::spawn_button(
+                    commands,
+                    root,
+                    tokens,
+                    &ButtonSpec {
+                        key: format!("dest.storyboards.open.{index}"),
+                        label: format!("Open {}", screens::cell(row, "key")),
+                        kind: ButtonKind::Ghost,
+                    },
+                );
+                commands.entity(open).observe(move |_: On<Activate>| {
+                    let route = runtime::route_now();
+                    runtime::write_route(crate::platform::route::Route {
+                        level: route.level,
+                        room: route.room,
+                        dest: Some(dest.clone()),
+                    });
+                });
+            }
+        }
+    }
+}
+
+fn spawn_storyboard_detail(commands: &mut Commands, root: Entity, tokens: &Tokens) {
+    let back = button::spawn_button(
+        commands,
+        root,
+        tokens,
+        &ButtonSpec {
+            key: "dest.storyboards.back".to_string(),
+            label: "< All storyboards".to_string(),
+            kind: ButtonKind::Ghost,
+        },
+    );
+    commands.entity(back).observe(|_: On<Activate>| {
+        let route = runtime::route_now();
+        runtime::write_route(crate::platform::route::Route {
+            level: route.level,
+            room: route.room,
+            dest: Some("/storyboards".to_string()),
+        });
+    });
+    if !runtime::granted("storyboards.get") {
+        spawn_storyboard_planned(
+            commands,
+            root,
+            tokens,
+            "Not yet live",
+            "storyboards.get is not in this principal's manifest",
+        );
+        return;
+    }
+    match state::read_status(0) {
+        ReadStatus::Idle => {
+            style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                "waiting…".to_string(),
+            );
+        }
+        ReadStatus::Loading => {
+            style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                "reading storyboards.get…".to_string(),
+            );
+        }
+        ReadStatus::Denied => {
+            spawn_storyboard_planned(
+                commands,
+                root,
+                tokens,
+                "Not yet live",
+                "storyboards.get is not in this principal's manifest",
+            );
+        }
+        ReadStatus::Failed(message) => {
+            let line = style::spawn_line(commands, root, tokens, TextRole::Body, message);
+            commands
+                .entity(line)
+                .insert(UiKey::new("dest.storyboards.problem"));
+        }
+        ReadStatus::Ready(board) => {
+            let title = screens::cell(&board, "title");
+            let key = screens::cell(&board, "key");
+            let version = screens::cell(&board, "version");
+            let status = screens::cell(&board, "status");
+            let lock = screens::cell(&board, "lock_version");
+            style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Label,
+                format!("{title} · {key}"),
+            );
+            style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                format!("v{version} · {status} · lock {lock}"),
+            );
+            let panels = storyboard_panels(&board);
+            let rows: Vec<TableRowSpec> = panels
+                .iter()
+                .map(|(scene, panel)| TableRowSpec {
+                    cells: vec![
+                        scene.clone(),
+                        screens::cell(panel, "action_description"),
+                        format!(
+                            "{} · {}",
+                            screens::cell(panel, "shot_size"),
+                            screens::cell(panel, "shot_number")
+                        ),
+                        format!("{} s", screens::cell(panel, "duration_seconds")),
+                        storyboard_approved(panel),
+                    ],
+                })
+                .collect();
+            let (table, _rows) = table::spawn_table(
+                commands,
+                root,
+                tokens,
+                &TableSpec {
+                    key: static_key("dest.storyboards.panels"),
+                    columns: storyboard_columns(&[
+                        "Scene", "Panel", "Shot", "Duration", "Approved",
+                    ]),
+                    rows,
+                    active: None,
+                    height: 260.0,
+                },
+            );
+            let _ = table;
+            let mut lines: Vec<&Value> = Vec::new();
+            for (_, panel) in &panels {
+                if let Some(items) = panel.get("vo_lines").and_then(Value::as_array) {
+                    lines.extend(items.iter());
+                }
+            }
+            if !lines.is_empty() {
+                let rows: Vec<TableRowSpec> = lines
+                    .iter()
+                    .map(|line| TableRowSpec {
+                        cells: vec![
+                            screens::cell(line, "text"),
+                            screens::cell(line, "seconds"),
+                            screens::cell(line, "voice_pack"),
+                            screens::cell(line, "speed"),
+                        ],
+                    })
+                    .collect();
+                let (table, _rows) = table::spawn_table(
+                    commands,
+                    root,
+                    tokens,
+                    &TableSpec {
+                        key: static_key("dest.storyboards.vo"),
+                        columns: storyboard_columns(&[
+                            "Voice-over",
+                            "Seconds",
+                            "Voice pack",
+                            "Speed",
+                        ]),
+                        rows,
+                        active: None,
+                        height: 220.0,
+                    },
+                );
+                let _ = table;
+            }
+        }
+    }
+}
+
+/// Equal-width columns, the JS tables' own layout (`100 / columns`).
+fn storyboard_columns(labels: &[&str]) -> Vec<TableColumn> {
+    let width = 100.0 / labels.len() as f32;
+    labels
+        .iter()
+        .map(|label| TableColumn {
+            label: (*label).to_string(),
+            width,
+        })
+        .collect()
+}
+
+/// The JS destination's `brief`: `v<version> · <status>` for a draft/approved pointer, else an
+/// em dash. The library row carries objects (`draft`, `approved`), not flat columns.
+fn storyboard_brief(brief: Option<&Value>) -> String {
+    let Some(brief) = brief.filter(|value| value.is_object()) else {
+        return "—".to_string();
+    };
+    let version = brief.get("version").and_then(Value::as_i64);
+    let status = brief.get("status").and_then(Value::as_str);
+    match (version, status) {
+        (Some(version), Some(status)) => format!("v{version} · {status}"),
+        _ => "—".to_string(),
+    }
+}
+
+/// The board id a library row opens: its draft, else its approved version (the JS
+/// destination's `row.draft?.id ?? row.approved?.id`).
+fn storyboard_target(row: &Value) -> Option<String> {
+    ["draft", "approved"].iter().find_map(|key| {
+        row.get(*key)
+            .and_then(|brief| brief.get("id"))
+            .and_then(Value::as_str)
+            .filter(|id| !id.is_empty())
+            .map(str::to_string)
+    })
+}
+
+/// The board's panels in scene order, with the scene title: the JS destination's
+/// `for scene of board.scenes { for panel of scene.panels }` flattening.
+fn storyboard_panels(board: &Value) -> Vec<(String, &Value)> {
+    let mut out = Vec::new();
+    let Some(scenes) = board.get("scenes").and_then(Value::as_array) else {
+        return out;
+    };
+    for scene in scenes {
+        let title = screens::cell(scene, "title");
+        if let Some(panels) = scene.get("panels").and_then(Value::as_array) {
+            for panel in panels {
+                out.push((title.clone(), panel));
+            }
+        }
+    }
+    out
+}
+
+/// The panel's approval cell: the JS destination's `panel.approved_by ? "approved" : "—"`,
+/// naming the approver when the view carries one (the issue's SB.2 asks to see it).
+fn storyboard_approved(panel: &Value) -> String {
+    match panel.get("approved_by") {
+        Some(Value::String(approver)) if !approver.is_empty() => {
+            format!("approved · {approver}")
+        }
+        _ => "—".to_string(),
+    }
 }
 
 fn destination_line(spec: &ScreenSpec) -> String {

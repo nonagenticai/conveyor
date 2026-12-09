@@ -1,4 +1,4 @@
--- 0156_tenant_service_endpoint.sql — conveyor#1725 P6 (M5T): the per-tenant service endpoint
+-- 0157_tenant_service_endpoint.sql — conveyor#1725 P6 (M5T): the per-tenant service endpoint
 -- registry, the expand half.
 --
 -- One row per (tenant, service): the destination the engine calls for that service, resolved
