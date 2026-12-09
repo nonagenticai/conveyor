@@ -1231,10 +1231,38 @@ async fn blog_review_certify(
     })
 }
 
-/// `blog.split_refuse` input: the split detail a deterministic plan produced.
+/// The refusal code a `blog.split_refuse` call names; absent defaults to
+/// [`RefusalCode::NeedsSplit`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RefusalCode {
+    /// A framings or review plan was split; the default refusal.
+    NeedsSplit,
+    /// The merge guard disqualified the plan (`merge.ok` was false).
+    MergeDisqualified,
+}
+
+impl RefusalCode {
+    /// The stable error slug the handler returns.
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::NeedsSplit => "needs_split",
+            Self::MergeDisqualified => "merge_disqualified",
+        }
+    }
+}
+
+/// `blog.split_refuse` input: the split detail a deterministic plan produced, or a named refusal.
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SplitRefuseIn {
+    /// A named refusal code; absent defaults to `needs_split`.
+    #[serde(default)]
+    pub code: Option<RefusalCode>,
+    /// Explicit refusal detail; overrides the generated split detail. A non-string value is
+    /// serialised (the merge guard's whole result, for `merge_disqualified`).
+    #[serde(default)]
+    pub detail: Option<serde_json::Value>,
     /// The plan discriminator (`needs_split`, `missing_slice`).
     #[serde(default)]
     pub kind: String,
@@ -1258,6 +1286,14 @@ pub struct SplitRefuseOut {
 
 /// Render the split detail into one human-readable refusal message.
 fn split_refuse_detail(input: &SplitRefuseIn) -> String {
+    if let Some(detail) = &input.detail {
+        return match detail {
+            serde_json::Value::String(text) => text.clone(),
+            other => serde_json::to_string(other).unwrap_or_else(|error| {
+                format!("the plan refused (detail unserialisable: {error})")
+            }),
+        };
+    }
     let kind = if input.kind.trim().is_empty() {
         "needs_split"
     } else {
@@ -1281,9 +1317,10 @@ fn split_refuse_detail(input: &SplitRefuseIn) -> String {
 
 /// `blog.split_refuse`: fail the run on a typed split.
 ///
-/// Without this node a split plan leaves every downstream node Pending and the engine reports
+/// Without this node a refused plan leaves every downstream node Pending and the engine reports
 /// `Succeeded` — a green review (or run) that never happened. The handler always returns a typed
-/// `needs_split` error, so the node fails and the run ends `Failed`, never `Succeeded`.
+/// error with the named code (default `needs_split`, or `merge_disqualified` from the merge
+/// guard's false branch), so the node fails and the run ends `Failed`, never `Succeeded`.
 #[crate::action(
     name = "blog.split_refuse",
     version = 1,
@@ -1300,7 +1337,8 @@ async fn blog_split_refuse(
     _ctx: HandlerCtx,
     input: SplitRefuseIn,
 ) -> Result<SplitRefuseOut, ActionError> {
-    Err(bad("needs_split", split_refuse_detail(&input)))
+    let code = input.code.unwrap_or(RefusalCode::NeedsSplit);
+    Err(bad(code.as_str(), split_refuse_detail(&input)))
 }
 
 /// `blog.review_fix`: apply a fixer patch that changes only the failing beat.

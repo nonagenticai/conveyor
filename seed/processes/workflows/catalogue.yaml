@@ -73,9 +73,9 @@ workflows:
 
   # B05 (#1717): three fixed framings, a fresh judge, a deterministic merge guard, one
   # synthesiser and a shape guard. The guards are real engine `condition` nodes: a disqualified
-  # merge plan takes the false branch, which cannot make the `shape_guard` join ready (it also
-  # waits on `synthesise`), so no draft is written. A split or missing-slice framings plan routes
-  # to the terminal `blog.split_refuse` node, so the run ends Failed, never Succeeded.
+  # merge plan takes the false branch to the terminal `blog.split_refuse` node
+  # (`merge_disqualified`), so the run ends Failed, never Succeeded with no draft. A split or
+  # missing-slice framings plan routes to the sibling `blog.split_refuse` terminal.
   - key: blog.divergent_authoring
     title: One to five framings fan out, a fresh judge ranks them and one gated article draft
     definition:
@@ -177,6 +177,12 @@ workflows:
             kind: "{{steps.1.output.kind}}"
             requested: "{{steps.1.output.requested}}"
             cap: "{{steps.1.output.cap}}"
+        - id: merge_refuse
+          kind: action
+          action: blog.split_refuse
+          input_template:
+            code: merge_disqualified
+            detail: "{{nodes.merge_guard.output}}"
       edges:
         - {from: framings, to: framings.ok}
         - {from: framings.ok, to: cores, when: "true"}
@@ -188,7 +194,7 @@ workflows:
         - {from: judge, to: merge_guard}
         - {from: merge_guard, to: merge.ok}
         - {from: merge.ok, to: synthesise, when: "true"}
-        - {from: merge.ok, to: shape_guard, when: "false"}
+        - {from: merge.ok, to: merge_refuse, when: "false"}
         - {from: synthesise, to: render}
         - {from: render, to: shape_guard}
 

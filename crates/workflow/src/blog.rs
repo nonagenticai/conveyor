@@ -739,12 +739,11 @@ pub const WRITER_USER: &str = "Framing {{loops.cores.item.slot}} ({{loops.cores.
 /// `cores_compose` bounds the N-core judge prompt under [`JUDGE_PROMPT_BUDGET`], and every node
 /// after the loop is addressed by id (`nodes.<id>.output`), never by a loop-dependent position.
 ///
-/// `merge.ok` continues the synthesiser only when the merge guard returned `ok: true`; each false
-/// branch routes to `shape_guard`, whose other inbound is `render`. A false guard leaves the
-/// synthesiser Pending, so the join is never ready and the run ends with no draft — the same join
-/// semantics B05 had. A false `framings.ok` (a split or a missing slice) is different: it routes to
-/// the terminal `blog.split_refuse` node, so the run ends `Failed` rather than `Succeeded` with no
-/// draft.
+/// `merge.ok` continues the synthesiser only when the merge guard returned `ok: true`; the false
+/// branch routes to the terminal `merge_refuse` node (`blog.split_refuse`, `merge_disqualified`),
+/// so a disqualified plan ends `Failed` rather than `Succeeded` with a Pending synthesiser and
+/// shape guard. A false `framings.ok` (a split or a missing slice) routes to the sibling
+/// `split_refuse` terminal for the same reason.
 pub fn divergent_authoring_definition() -> Definition {
     let node_timeout =
         |profile: AgentProfile| profile.timeout_ms.min(crate::definition::MAX_TIMEOUT_MS);
@@ -837,6 +836,17 @@ pub fn divergent_authoring_definition() -> Definition {
                 "cap": "{{steps.1.output.cap}}"
             }),
         ),
+        // A disqualified merge plan is a terminal refusal too: `merge.ok` false routes here, so the
+        // run ends Failed rather than Succeeded with a Pending synthesiser and shape guard. The
+        // detail is the whole merge-guard result.
+        action_node(
+            "merge_refuse",
+            "blog.split_refuse",
+            json!({
+                "code": "merge_disqualified",
+                "detail": "{{nodes.merge_guard.output}}"
+            }),
+        ),
     ];
 
     let edges = vec![
@@ -850,7 +860,7 @@ pub fn divergent_authoring_definition() -> Definition {
         edge("judge", "merge_guard"),
         edge("merge_guard", "merge.ok"),
         branch("merge.ok", "synthesise", EdgeWhen::True),
-        branch("merge.ok", "shape_guard", EdgeWhen::False),
+        branch("merge.ok", "merge_refuse", EdgeWhen::False),
         edge("synthesise", "render"),
         edge("render", "shape_guard"),
     ];

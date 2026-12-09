@@ -450,12 +450,18 @@ fn transfer_boundary_missing_rejected() {
             .iter()
             .any(|entry| entry.slot == "A" && entry.reason == "boundary_missing")
     );
-    // The guard's ok:false takes merge.ok's false branch to the shape guard; the synthesiser is
-    // only on the true branch, so a rejected core never reaches a draft.
+    // The guard's ok:false takes merge.ok's false branch to the terminal `merge_refuse`; the
+    // synthesiser is only on the true branch, so a rejected core never reaches a draft.
     let definition = divergent_authoring_definition();
     assert!(definition.edges.iter().any(|edge| edge.from == "merge.ok"
-        && edge.to == "shape_guard"
+        && edge.to == "merge_refuse"
         && edge.when.map(|when| when.as_str()) == Some("false")));
+    assert!(
+        !definition
+            .edges
+            .iter()
+            .any(|edge| edge.from == "merge.ok" && edge.to == "shape_guard")
+    );
     assert!(definition.edges.iter().any(|edge| edge.from == "merge.ok"
         && edge.to == "synthesise"
         && edge.when.map(|when| when.as_str()) == Some("true")));
@@ -476,12 +482,18 @@ fn claim_falsifier_missing_rejected() {
             .iter()
             .any(|entry| entry.slot == "A" && entry.reason == "falsifier_missing")
     );
-    // No falsifier is not publishable; merge.ok's false branch stops before the synthesiser, so
-    // no draft reaches the review handoff.
+    // No falsifier is not publishable; merge.ok's false branch stops at the terminal
+    // `merge_refuse`, so no draft reaches the review handoff.
     let definition = divergent_authoring_definition();
     assert!(definition.edges.iter().any(|edge| edge.from == "merge.ok"
-        && edge.to == "shape_guard"
+        && edge.to == "merge_refuse"
         && edge.when.map(|when| when.as_str()) == Some("false")));
+    assert!(
+        !definition
+            .edges
+            .iter()
+            .any(|edge| edge.from == "merge.ok" && edge.to == "shape_guard")
+    );
     assert!(definition.edges.iter().any(|edge| edge.from == "merge.ok"
         && edge.to == "synthesise"
         && edge.when.map(|when| when.as_str()) == Some("true")));
@@ -627,6 +639,82 @@ fn a_split_framings_plan_fails_the_run() {
         !emitted.iter().any(|id| id == "shape_guard"),
         "no draft is shaped on a split: {emitted:?}"
     );
+}
+
+/// Drive the authoring graph with a scripted merge verdict: `merge_ok` selects the merge guard's
+/// outcome. Conditions and the loop are supplied by hand, so the graph runs without a model.
+fn drive_merge(merge_ok: bool) -> (Vec<String>, RunStatus) {
+    let definition = divergent_authoring_definition();
+    let mut engine = Engine::new(&definition).expect("the authoring graph has one start");
+    let mut emitted = Vec::new();
+    loop {
+        let advance = engine.advance(&definition);
+        if advance.status.is_terminal() {
+            return (emitted, advance.status);
+        }
+        let Some(step) = advance.steps.first() else {
+            return (emitted, advance.status);
+        };
+        let id = step.node_id.clone();
+        emitted.push(id.clone());
+        match id.as_str() {
+            "framings.ok" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(true)))
+                .expect("advance"),
+            "cores" => engine
+                .succeeded(
+                    &definition,
+                    &id,
+                    Some(NodeOutcome::LoopItems(vec![serde_json::json!({
+                        "slot": "A",
+                        "framing_id": "A"
+                    })])),
+                )
+                .expect("advance"),
+            "merge.ok" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(merge_ok)))
+                .expect("advance"),
+            "merge_refuse" => engine
+                .failed(&definition, &id, "merge_disqualified")
+                .expect("advance"),
+            _ => engine.succeeded(&definition, &id, None).expect("advance"),
+        }
+    }
+}
+
+/// A disqualified merge plan is a terminal refusal: the run ends Failed at `merge_refuse`, and no
+/// synthesiser or render runs.
+#[test]
+fn a_disqualified_merge_fails_the_run() {
+    let (emitted, status) = drive_merge(false);
+    assert_eq!(status, RunStatus::Failed, "{emitted:?}");
+    assert!(
+        emitted.contains(&"merge_refuse".to_string()),
+        "the disqualified merge reaches the terminal refusal node: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "synthesise"),
+        "no synthesiser runs on a disqualified merge: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "render"),
+        "nothing renders on a disqualified merge: {emitted:?}"
+    );
+}
+
+/// A qualifying merge plan still runs the synthesiser; the refusal branch is not taken.
+#[test]
+fn a_qualifying_merge_reaches_the_synthesiser() {
+    let (emitted, status) = drive_merge(true);
+    assert!(
+        emitted.contains(&"synthesise".to_string()),
+        "a qualifying plan reaches the synthesiser: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "merge_refuse"),
+        "a qualifying plan never reaches the refusal node: {emitted:?}"
+    );
+    assert_eq!(status, RunStatus::Succeeded, "{emitted:?}");
 }
 
 /// R01 (#1941): the render node sits between the synthesiser and the shape guard.
