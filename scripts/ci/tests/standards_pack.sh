@@ -117,6 +117,26 @@ for artefact in artefacts:
     path = str((artefact.get("document") or {}).get("path") or "")
     assert path.startswith("docs/standards/") and path.endswith(".html"), (
         f"{artefact.get('id')}: no published document path")
+# @verify=STD5B.P4.1 — the rebuilt record carries the evidence and epic populations, and each such row
+# has a published page. The page-hash check above covers every row; this asserts the two
+# categories the unit delivers are no longer zero (the exemptions they replace are gone).
+counts = {}
+for artefact in artefacts:
+    category = artefact["category"]
+    counts[category] = counts.get(category, 0) + 1
+assert counts.get("evidence", 0) > 0, "the record carries no evidence artefact"
+assert counts.get("epic", 0) > 0, "the record carries no epic artefact"
+for artefact in artefacts:
+    if artefact["category"] not in {"evidence", "epic"}:
+        continue
+    path = str((artefact.get("document") or {}).get("path") or "")
+    assert path.startswith("docs/standards/") and path.endswith(".html"), (
+        f"{artefact['id']}: no published page")
+print(
+    f"evidence/epic population: {counts.get('evidence', 0)} evidence, "
+    f"{counts.get('epic', 0)} epic rows, every page present"
+)
+
 print(
     "docs library source: "
     f"{len(artefacts)} artefact rows with title, category and document.path "
