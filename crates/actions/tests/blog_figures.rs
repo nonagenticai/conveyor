@@ -485,8 +485,8 @@ async fn figure_document_not_text_is_refused() {
         &pg,
         &seeded,
         "figure render bytes",
-        "application/octet-stream",
-        &b64(&[0xff, 0xfe, 0x00]),
+        "image/png",
+        &b64(&[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff]),
     )
     .await;
 
