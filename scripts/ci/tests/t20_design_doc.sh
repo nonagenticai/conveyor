@@ -30,7 +30,13 @@ from pathlib import Path
 doc = Path("docs/plans/T20/architecture-design.md").read_text()
 flat = " ".join(doc.split())
 pack = json.loads(Path("docs/design/data/architecture.json").read_text())
-rows = [a for a in pack.get("artifacts") or [] if "T20" in (a.get("title") or "")]
+# A superseded row is history, not a delivered artefact: the design states the CURRENT rows
+# (#1988's publish superseded the pre-command-structure versions and backfilled their ids).
+rows = [
+    a
+    for a in pack.get("artifacts") or []
+    if "T20" in (a.get("title") or "") and a.get("status") != "superseded"
+]
 
 assert rows, "the pack carries no T20 architecture_artifact rows"
 for phrase in (
