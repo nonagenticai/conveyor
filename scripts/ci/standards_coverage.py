@@ -12,13 +12,15 @@ reason and the owning issue — the zero is then reported, never hidden.
 
 Baseline exemptions (embedded below; a --exemptions file REPLACES this table):
 
-    decision -> "the decision category is delivered by the multi-level hierarchy slice" (#1925),
-                review 2027-01-08
+    epic -> "the epic population is the absent-epic trigger" (#1950), review 2027-01-08
 
 An exemption is live only while its `review_at` date is today or later. An undated or expired
 exemption is not an exemption: its zero is an in-scope zero, the gate exits 1, and the refusal
-names the exemption. `project-dossier` and `tranche-summary` are declared `due: false` in the
-standard, so they are out of scope and need no exemption.
+names the exemption. The live record supplies `decision` (conveyor#1925, the recorded approvals)
+and `evidence` (conveyor#1928, the terminal runs); `epic` is the one bridge — GEMBA-WALK, the one
+project with a published epic, closed on 2026-12-09 and #1950 instances the absent-epic
+population. `project-dossier` and `tranche-summary` are declared `due: false` in the standard —
+their supply is #1982 — so they are out of scope and need no exemption.
 
 Output:
   * human (default): the seed/record totals, then `category: reason (owner)` for each exempt zero.
@@ -60,11 +62,12 @@ EXIT_OK = 0
 EXIT_ZERO = 1
 EXIT_INPUT = 2
 
-DECISION_REASON = "the decision category is delivered by the multi-level hierarchy slice"
-# #1950's trigger instances every in-flight project, so the epic category carries a population
-# again and the dated bridge #1928 added on 2026-12-09 (owner #1950) is retired with this unit.
+# Every declared category is supplied by its own unit's population: decision by #1925's recorded
+# approvals, evidence by #1928's terminal runs, epic by #1950's absent-epic trigger, and
+# project-dossier / tranche-summary by #1982. The embedded baseline therefore names no exemption;
+# a dated exemption exists only while a category is legitimately zero, and both bridges
+# (#1928's epic bridge, #1925's decision bridge) retired when their triggers landed.
 DEFAULT_EXEMPTIONS: dict[str, dict[str, str]] = {
-    "decision": {"reason": DECISION_REASON, "owner": "#1925", "review_at": "2027-01-08"},
 }
 
 
@@ -326,9 +329,11 @@ def self_test() -> int:
             "hollow": {"mandatory": True, "subject_kind": "project"},
             "optional": {"mandatory": False, "subject_kind": "project"},
             "future": {"mandatory": True, "due": False, "subject_kind": "project"},
+            "decision": {"mandatory": True, "subject_kind": "card"},
         }}), encoding="utf-8")
         record_path.write_text(json.dumps({"artefacts": [
             {"id": "covered-1", "category": "covered"},
+            {"id": "decision-1", "category": "decision"},
             {"id": "elsewhere-1", "category": "elsewhere"},
         ]}), encoding="utf-8")
         exempt_path.write_text(json.dumps({
@@ -402,26 +407,30 @@ def self_test() -> int:
         ])
         check("a mandatory due:false zero exits 0", code == EXIT_OK, f"exit {code}: {(out + err).strip()}")
 
-        # The embedded baseline exempts decision, and an --exemptions file REPLACES that table.
+        # The embedded table is empty; decision is covered by the record's card decisions and an
+        # unsupplied in-scope category fails without an exemption (#1925/#1928).
         decision_seed = tmp / "seed-decision.json"
         decision_seed.write_text(json.dumps({"templates": {
             "decision": {"mandatory": True, "subject_kind": "card"},
         }}), encoding="utf-8")
-        code, out, _ = _invoke([
-            "--seed", str(decision_seed), "--record", str(record_path),
-            "--today", "2026-12-09",
-        ])
-        check("the embedded baseline exempts decision",
-              code == EXIT_OK
-              and "decision: the decision category is delivered by the multi-level hierarchy "
-                  "slice (#1925; review 2027-01-08)" in out,
-              out.strip())
+        code, out, err = _invoke(["--seed", str(decision_seed), "--record", str(record_path)])
+        check("decision is covered by the card decisions",
+              code == EXIT_OK and "decision:" not in out,
+              f"exit {code}: {(out + err).strip()}")
+        evidence_seed = tmp / "seed-evidence.json"
+        evidence_seed.write_text(json.dumps({"templates": {
+            "evidence": {"mandatory": True, "subject_kind": "card"},
+        }}), encoding="utf-8")
+        code, out, err = _invoke(["--seed", str(evidence_seed), "--record", str(record_path)])
+        check("evidence is in scope and its zero fails without supply or exemption",
+              code == EXIT_ZERO and "evidence" in out + err,
+              f"exit {code}: {(out + err).strip()}")
         code, out, err = _invoke([
-            "--seed", str(decision_seed), "--record", str(record_path),
+            "--seed", str(evidence_seed), "--record", str(record_path),
             "--exemptions", str(empty_path),
         ])
         check("an --exemptions file replaces the baseline",
-              code == EXIT_ZERO and "decision" in out + err, f"exit {code}: {(out + err).strip()}")
+              code == EXIT_ZERO and "evidence" in out + err, f"exit {code}: {(out + err).strip()}")
 
         # (d) malformed input exits 2, never 0: a bad seed, a bad record, a template with no
         # boolean mandatory.
@@ -461,16 +470,23 @@ def self_test() -> int:
                   payload.get("schema") == SCHEMA and payload.get("zero") == ["hollow"]
                   and payload.get("ok") is False, json.dumps(payload))
 
-        # The baseline is the decision slice's exemption, live on the reference review day: the
-        # epic category carries a population again under #1950's trigger, so its dated bridge is
-        # retired (the evidence and epic categories need no exemption).
+        # The embedded baseline names no exemption: decision is supplied by #1925's recorded
+        # approvals, evidence by #1928's terminal runs, and epic by #1950's absent-epic trigger
+        # (owner #1950, 2026-12-09). A category's zero is carried by a dated exemption only while
+        # it has no population; none remains.
         baseline = load_exemptions(None)
-        check("the baseline exemption is decision only",
-              sorted(baseline) == ["decision"], str(sorted(baseline)))
-        decision = baseline.get("decision") or {}
-        check("the decision exemption names its slice and is live on the reference day",
-              decision.get("owner") == "#1925"
-              and exemption_active(decision, date(2026, 12, 9)), json.dumps(decision))
+        check("the embedded baseline names no exemption",
+              sorted(baseline) == [], json.dumps(baseline))
+
+        # conveyor#1925: the live seed is the truth this self-test must not misstate. Decision is
+        # in scope and covered by the record's card decisions; evidence is declared due:false
+        # until its own unit (#1928), so the live gate schedules it rather than exempting it.
+        live = load_seed(DEFAULT_SEED)
+        check("the live seed keeps decision in scope",
+              in_scope(live["decision"]), json.dumps(live.get("decision")))
+        check("the live seed keeps evidence in scope",
+              "due" not in live["evidence"] and in_scope(live["evidence"]),
+              json.dumps(live.get("evidence")))
 
     print(f"standards-coverage: self-test {'OK' if failures == 0 else f'FAILED ({failures})'}")
     return EXIT_OK if failures == 0 else EXIT_ZERO

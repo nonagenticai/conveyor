@@ -9,6 +9,8 @@
 #
 # Run: bash scripts/ci/tests/standards_pack.sh
 #
+#      bash scripts/ci/tests/standards_pack.sh --live   # also probe the served pack (network)
+#
 #   @verify=E5 the write guard passes on the rebuilt pack (#1950)
 #   @verify=E6 the rebuilt record carries the full epic population (#1950)
 set -euo pipefail
@@ -19,6 +21,16 @@ trap 'rm -rf "$tmp"' EXIT
 export TZ=UTC
 export PYTHONHASHSEED=0
 cd "$repo"
+
+live=0
+case "${1:-}" in
+  "") ;;
+  --live) live=1 ;;
+  *)
+    echo "standards_pack: unknown argument: $1 (run with no argument, or --live)" >&2
+    exit 2
+    ;;
+esac
 
 record="docs/design/data/standards.json"
 register="docs/design/data/rework.json"
@@ -208,6 +220,26 @@ build "$tmp/run2"
 cmp "$tmp/run1/standards-findings.json" "$tmp/run2/standards-findings.json"
 diff -r "$tmp/run1/data" "$tmp/run2/data"
 diff -r "$tmp/run1/docs" "$tmp/run2/docs"
+
+# @verify=DEC.4.1  the derived record's decision category is populated by the recorded approvals,
+# and every decision artefact names a page the derived pack actually carries.
+python3 -I - "$tmp/run1/data/standards.json" "$tmp/run1" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+record = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+root = Path(sys.argv[2])
+decisions = [row for row in record.get("artefacts") or [] if row.get("category") == "decision"]
+assert decisions, "the derived record carries no decision artefact"
+assert all(row.get("status") == "evidenced" for row in decisions), (
+    sorted({str(row.get("status")) for row in decisions}))
+for row in decisions:
+    path = str((row.get("document") or {}).get("path") or "")
+    assert path.startswith("docs/standards/") and (root / path).is_file(), (
+        f"{row.get('id')}: decision page {path!r} is absent from the derived pack")
+print(f"standards_pack: DEC.4.1 {len(decisions)} decision artefacts, each with its page")
+PY
 
 # #1232: the work-package-spec computed source is the card's published spec. A card with no spec
 # yields no rows (the artefact is absent with the 422 refusal); a non-work-package card is not a
@@ -456,3 +488,22 @@ print("standards_pack: ST.4 the reconciliation names every dead citation and is 
 PY
 
 echo "standards_pack: OK — the committed pack is a valid published record and register"
+
+# @verify=DEC.4.2  the served record carries the decision artefacts after the design-pack
+# publish. Deployment-gated: the default run is offline and the CI job never passes --live.
+if [ "$live" = 1 ]; then
+  base="${CONVEYOR_LIVE_BASE:-https://conveyor.nonagentic.ai}"
+  curl -fsS --max-time 90 "$base/design/data/standards.json" >"$tmp/standards-live.json"
+  python3 -I - "$tmp/standards-live.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+record = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+decisions = [row for row in record.get("artefacts") or [] if row.get("category") == "decision"]
+assert decisions, "the served record carries no decision artefact"
+print(f"standards_pack: DEC.4.2 live record carries {len(decisions)} decision artefacts")
+PY
+else
+  echo "standards_pack: DEC.4.2 live probe skipped (offline run; pass --live to probe)"
+fi
