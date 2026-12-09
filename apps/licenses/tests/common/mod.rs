@@ -43,6 +43,8 @@ pub struct TestDb {
     pub name: String,
     /// The shared server's admin URL, so `Drop` can remove the database it created.
     pub server_base: String,
+    /// Armed at `CREATE DATABASE`, dropped with the handle (see [`DbGuard`]).
+    guard: DbGuard,
 }
 
 async fn server() -> &'static Server {
@@ -188,6 +190,8 @@ pub async fn fresh() -> TestDb {
         .execute(&admin)
         .await
         .expect("create test database");
+    // Arm the guard the instant the database exists — before any step below that can panic.
+    let guard = DbGuard::new(&server.base, &name);
     admin.close().await;
 
     let mut url = with_database(&server.base, &name);
@@ -207,13 +211,28 @@ pub async fn fresh() -> TestDb {
         url,
         name,
         server_base: server.base.clone(),
+        guard,
     }
 }
 
 /// Drop the database this test created — the same defect as `apps/server/tests/common/mod.rs`:
 /// with `TEST_DATABASE_URL` set every binary shares one server, and before this nothing dropped
 /// what it created, so the gate's Postgres filled up mid-run.
-impl Drop for TestDb {
+struct DbGuard {
+    server_base: String,
+    name: String,
+}
+
+impl DbGuard {
+    fn new(server_base: &str, name: &str) -> DbGuard {
+        DbGuard {
+            server_base: server_base.to_owned(),
+            name: name.to_owned(),
+        }
+    }
+}
+
+impl Drop for DbGuard {
     fn drop(&mut self) {
         let base = self.server_base.clone();
         let name = self.name.clone();
@@ -222,16 +241,25 @@ impl Drop for TestDb {
                 .enable_all()
                 .build()
             else {
+                eprintln!("test-db guard: no runtime to drop database {name}");
                 return;
             };
             rt.block_on(async move {
-                if let Ok(admin) = PgPool::connect(&base).await {
-                    let _ = sqlx::query(AssertSqlSafe(format!(
-                        "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
-                    )))
-                    .execute(&admin)
-                    .await;
-                    admin.close().await;
+                match PgPool::connect(&base).await {
+                    Ok(admin) => {
+                        if let Err(error) = sqlx::query(AssertSqlSafe(format!(
+                            "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
+                        )))
+                        .execute(&admin)
+                        .await
+                        {
+                            eprintln!("test-db guard: DROP DATABASE {name} failed: {error}");
+                        }
+                        admin.close().await;
+                    }
+                    Err(error) => {
+                        eprintln!("test-db guard: could not connect to drop {name}: {error}");
+                    }
                 }
             });
         })

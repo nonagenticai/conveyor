@@ -7536,6 +7536,22 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             200,
         ),
+        // #1693: the second scenario executor is an internal runner action. The anchor card has
+        // no stored spec, so both transports answer the same typed 422 before anything is
+        // enqueued — parity here is the refusal, not a dispatched job.
+        expecting(
+            plain(
+                "verify.command",
+                json!({
+                    "card_id": ctx.anchor_card.clone(),
+                    "scenario": "the first part",
+                    "command": ["true"],
+                    "timeout_ms": 1000
+                }),
+                None,
+            ),
+            422,
+        ),
         {
             let mut sample = plain("media.capabilities", json!({}), None);
             sample.deterministic = true;
