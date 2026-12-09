@@ -218,8 +218,8 @@ blocker that had closed. `reap-stale-claims.sh` cannot see any of it: a claim is
 
 A blocker is a register row (`kind='issue'`) with an owner and a `review_at`, or a dated coach
 card — never a comment that only records it (#1157). The action refuses an open issue without
-either (`issue_incomplete`); `scripts/check-registers.py --check --only issue` reports unowned,
-undated and overdue rows, and the `delivery-governance` CI job runs it.
+either (`issue_incomplete`); `scripts/check-registers.py --check` reports unowned, undated and
+overdue rows in every register group, and the `delivery-governance` CI job runs it.
 
 | Class | Record |
 |---|---|
