@@ -1,0 +1,123 @@
+{
+  "note": "conveyor#1921 P1's decisions, machine-readable (docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md §3-§4 is the narrative and the narrative is the record). Every active seeded role and every programme-governance role carries exactly one disposition; `bound` means a live executor binding exists, `governance-only` a decision forum with no executor, `standby` a catalogue identity that may be bound when a published executor process exists — none is invented here. `bound_roles` maps each bound role to its executor agent keys (the role-text keys ADR 0028 requires). `grant_subject` is P1's first-grant decision, which must agree with seed/agent-grants.json. scripts/check-agent-wiring.py enforces the completeness and the agreement.",
+  "decided_at": "2026-12-08",
+  "source": "docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md §3-§4",
+  "grant_subject": {
+    "role": "sre",
+    "agent_key": "sre",
+    "toolkit": "ops",
+    "tools": ["pods", "deployments", "events", "logs", "flux_status"],
+    "effect_ceiling": "read"
+  },
+  "bound_roles": {
+    "pm": ["cap.project_management.select_type"],
+    "kanban_coach": ["cap.kanban_coach.handle_error.v2"],
+    "sre": ["sre"]
+  },
+  "roles": {
+    "pm": {
+      "disposition": "bound",
+      "reason": "active procedure binding (#1607); 4 authority rows"
+    },
+    "kanban_coach": {
+      "disposition": "bound",
+      "reason": "active procedure binding (#1607); 4 authority rows"
+    },
+    "sre": {
+      "disposition": "bound",
+      "reason": "active internal-agent binding (#1607); 9 authority rows"
+    },
+    "bcm": {
+      "disposition": "governance-only",
+      "reason": "decision forum; its only active binding is the kata tenant's inherited kata.open executor (measured, 0 authorities, unserved model), retired or recorded by P4; no bcm wire is created"
+    },
+    "board": {
+      "disposition": "governance-only",
+      "reason": "decision forum; no executor"
+    },
+    "sponsoring_group": {
+      "disposition": "governance-only",
+      "reason": "decision forum; no executor"
+    },
+    "sro": {
+      "disposition": "governance-only",
+      "reason": "decision forum; no executor"
+    },
+    "architect": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "backend_engineer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "data_engineer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "frontend_engineer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "incident_commander": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "kata_facilitator": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "measurement_engineer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "performance_engineer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "platform_engineer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "platform_operator": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "portfolio_analyst": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "product_owner": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "programme_manager": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "qa_engineer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "release_manager": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "reviewer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "security_reviewer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "tech_lead": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "technical_writer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    }
+  }
+}

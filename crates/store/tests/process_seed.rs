@@ -405,6 +405,9 @@ async fn seed_project_types(db: &support::TestDb, seed: &support::Seeded) {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+/// @verify=AGWIRE.2.1 — the catalogue seam writes the declared role text into
+/// `capability_agent.params.role` (ADR 0028's trigger). The compiled `## Role` section is
+/// asserted in `crates/actions/tests/process_agent_resolved.rs`.
 async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two() {
     let db = support::TestDb::fresh().await;
     let seed = support::seed_tenant(&db.super_pool, "s13-process-seed").await;
@@ -468,6 +471,27 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
     assert_eq!(agent.4, "local-llm");
     assert_eq!(agent.5, 12);
     assert_eq!(agent.6, 300);
+
+    // ADR 0028: the role text travels in `params.role`, which the compiled role section reads.
+    let role_agents: serde_json::Value =
+        serde_json::from_str(include_str!("../../../seed/role-agents.json"))
+            .expect("the embedded role declaration parses");
+    let coach_text = role_agents["role_text"]["cap.kanban_coach.handle_error.v2"]
+        .as_str()
+        .expect("the coach's declared role text");
+    let stored_role: Option<String> = sqlx::query_scalar(
+        "SELECT params->>'role' FROM capability_agent
+          WHERE tenant_id = $1 AND key = 'cap.kanban_coach.handle_error.v2'",
+    )
+    .bind(seed.tenant)
+    .fetch_optional(&db.super_pool)
+    .await
+    .expect("the coach's role text");
+    assert_eq!(
+        stored_role.as_deref(),
+        Some(coach_text),
+        "the seed writes the declared role text into params.role"
+    );
     let tools: Vec<String> = sqlx::query_scalar(
         "SELECT allowed_actions FROM capability_agent
           WHERE tenant_id = $1 AND key = 'development_bug_fix'",
