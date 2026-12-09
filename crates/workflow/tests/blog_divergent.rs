@@ -553,6 +553,10 @@ fn definition_in_seed_matches_the_rust_builder() {
                     node.timeout_ms,
                     node.input_template.clone(),
                     node.predicate.clone(),
+                    node.items.clone(),
+                    node.max_iterations,
+                    node.on_error.clone(),
+                    node.max_attempts,
                 )
             })
             .collect::<Vec<_>>()
@@ -560,7 +564,7 @@ fn definition_in_seed_matches_the_rust_builder() {
     assert_eq!(
         shape(&seeded),
         shape(&rust),
-        "node ids/kinds/actions/timeouts/input_templates/predicates drift"
+        "node ids/kinds/actions/timeouts/input_templates/predicates/loop fields drift"
     );
     assert_eq!(seeded.edges, rust.edges, "edges drift");
 }

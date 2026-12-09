@@ -137,6 +137,22 @@ fn collected_outputs_are_one_entry_per_iteration_in_order() {
             .as_slice()
         )
     );
+
+    // A body node is addressed through `loops.<id>.outputs`, never by `nodes.<id>`: the final
+    // iteration's row is not reset, so the exclusion must be structural, not a reset side effect.
+    let nodes = replayed.completed_outputs();
+    assert!(
+        nodes.get("B1").is_none(),
+        "a body node is not addressable by id: {nodes}"
+    );
+    assert!(
+        nodes.get("B2").is_none(),
+        "a body node is not addressable by id: {nodes}"
+    );
+    assert!(
+        nodes.get("L").is_some(),
+        "the loop node is a completed non-body node"
+    );
 }
 
 /// A branching body: a condition routes each item to arm `A` (true) or arm `B` (false); both arms

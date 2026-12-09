@@ -43,13 +43,19 @@ schemas to the researcher and does not implement them.
   question returns `NEEDS-SPLIT {questions}` naming the unplaced ones.
 - New workflow `blog.research`: action node `research_plan` → loop `items` (`items =
   {{steps.research_plan.output.items}}`, `max_iterations = 8`) → body node `researcher`, one
-  `blog-researcher` agent bound to `{{loops.items.item}}` → `Done` → one `blog.dossier_merge` over
-  `{{loops.items.outputs}}`.
-- The researcher's tool schemas are exactly the eight B03 names: `research.repo_snapshot`,
+  `blog-researcher` agent bound to `{{loops.items.item}}` → `Done` → `research_compose` action →
+  one `blog.dossier_merge` over `{{nodes.research_compose.output.research}}`. The composer exists
+  because the loop collects the agent's raw `{"output": "<JSON text>"}` rows; it parses and
+  flattens them into the `[ResearchRef]` the merge action's schema accepts, refusing a malformed
+  item with its iteration index. The merge runs once, after the loop.
+- The researcher's tool array names exactly the eight B03 actions: `research.repo_snapshot`,
   `research.repo_read`, `research.book_query`, `research.media_search`,
   `research.media_transcript`, `research.papers_search`, `research.web_capture`,
-  `research.artifact_lookup`. The agent's tool array is the surface; R07.4 pins which gate
-  refuses an action outside it, and the Open questions section names the capability record as the
+  `research.artifact_lookup`. The implemented schemas are permissive `{"type":"object"}` stubs,
+  because the workflow crate cannot depend on `conveyor-actions`; the name gate is proven, the
+  argument guidance is not. A shared schema source is an open question below. The agent's tool
+  array is the surface; R07.4 pins which gate refuses an action outside it, and the Open
+  questions section names the capability record as the
   undecided half. A typed `unavailable` from a B03 action is recorded as an open question, never
   replaced with a substitute source.
 - `CLAIM_BATCH_CAP = 8` at `crates/actions/src/blog_start.rs:63` with the check at `:460-478`
@@ -93,7 +99,8 @@ schemas to the researcher and does not implement them.
 | `blog.research` | workflow (to create, seeded) | plan → loop of researchers → one merge |
 | `blog-researcher` | agent (to create) | one item (question + its candidate ids) → evidence output; narrow profile |
 | `CLAIM_BATCH_CAP` | constant change | `crates/actions/src/blog_start.rs:62` 3 → 8, with `:460-478` |
-| `blog.dossier_merge` | builtin action (reuse) | collected outputs → one content-addressed dossier reference |
+| `blog.research_compose` | builtin action (to create) | the loop's collected `{"output": "<JSON text>"}` rows → the flattened `[ResearchRef]` the merge consumes; `invalid_research_item` names the iteration |
+| `blog.dossier_merge` | builtin action (reuse) | composed research refs → one content-addressed dossier reference |
 | `catalogue.yaml` | seed (change) | a published `blog.research` row beside `:79`; drift test |
 | `crates/actions/tests/blog_evidence.rs` | test (to create) | R07.1, R07.3, R07.4, R07.5 |
 | `crates/workflow/tests/blog_fanout.rs` | test (to create) | R07.2 |
@@ -178,3 +185,7 @@ Verify: R07.5 — `crates/actions/tests/blog_evidence.rs::claim_cap_split` (to c
    `blog.start` enforce the cap? Two authorities for one bound invite drift.
 5. **Merge reference ordering.** Does the merge reference include the ordered item outputs, so a
    reordered plan changes the id, or a set, so it does not? Stable ids depend on the answer.
+6. **Closed tool schemas.** The researcher's eight tools carry permissive `{"type":"object"}`
+   stubs today. The name gate refuses an unlisted action, but a malformed argument reaches the
+   action's own closed schema instead of being refused at the agent boundary. A shared schema
+   source both crates can depend on would close it; it is not in this lane.

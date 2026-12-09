@@ -377,7 +377,23 @@ pub fn validate_template(template: &Value, position: usize) -> Result<(), Templa
         let mut segments = path.split('.');
         let root = segments.next().unwrap_or_default();
         match root {
-            "run" | "card" | "board" | "process" | "loops" | "nodes" => {}
+            "run" | "card" | "board" | "process" | "loops" => {}
+            "nodes" => {
+                // `nodes.<id>` addresses a completed node's recorded output. The static check
+                // cannot know which ids exist, but it can refuse a reference with no id at all and
+                // a field other than `output` — the only key the map carries.
+                let Some(id) = segments.next() else {
+                    return Err(TemplateError::UnknownPath { pointer });
+                };
+                if id.is_empty() {
+                    return Err(TemplateError::UnknownPath { pointer });
+                }
+                if let Some(field) = segments.next()
+                    && field != "output"
+                {
+                    return Err(TemplateError::UnknownPath { pointer });
+                }
+            }
             "steps" => {
                 let Some(raw) = segments.next() else {
                     return Err(TemplateError::UnknownPath { pointer });
@@ -467,6 +483,13 @@ mod tests {
             matches!(error, TemplateError::UnknownPath { .. }),
             "{error}"
         );
+    }
+
+    #[test]
+    fn nodes_static_check_refuses_a_missing_id_and_an_unknown_field() {
+        assert!(validate_template(&json!("{{nodes.judge.output}}"), 1).is_ok());
+        assert!(validate_template(&json!("{{nodes}}"), 1).is_err());
+        assert!(validate_template(&json!("{{nodes.judge.nonsense}}"), 1).is_err());
     }
 
     #[test]

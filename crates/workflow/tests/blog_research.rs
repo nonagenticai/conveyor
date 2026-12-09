@@ -1,0 +1,457 @@
+//! R07 (#1979) — research fans out per claim.
+//!
+//! Each test carries exactly one `@verify=R07.N` tag. R07.1 exercises the pure deterministic plan;
+//! R07.2 drives the real `blog.research` definition through the engine and asserts each iteration's
+//! researcher input carries only its own item. The seeded YAML is the published workflow, and
+//! `definition_in_seed_matches_the_rust_builder` keeps it from drifting from the Rust builder.
+
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+use conveyor_domain::template::{StepOutcome, TemplateCtx};
+use conveyor_workflow::blog_research::{
+    RESEARCH_ITEM_CAP, RESEARCH_TOOLS, ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY,
+    compose_research, definition, research_plan, research_tool_permitted,
+};
+use conveyor_workflow::scheduler::{HostResult, Plan, Positions};
+use conveyor_workflow::{Definition, Engine, RunStatus};
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+/// A brief with `sources` source ids and `artefacts` artefact ids.
+fn plan_in(rqs: &[&str], sources: usize, artefacts: usize) -> ResearchPlanIn {
+    ResearchPlanIn {
+        claim: "The bounded queue sets the pace of the whole line.".to_owned(),
+        rqs: rqs.iter().map(|rq| (*rq).to_owned()).collect(),
+        sources: (1..=sources).map(|i| format!("src-{i:02}")).collect(),
+        artefacts: (1..=artefacts).map(|i| format!("art-{i}")).collect(),
+        questions: Vec::new(),
+        max_items: None,
+    }
+}
+
+/// @verify=R07.1
+#[test]
+fn research_plan_partitions_deterministically() {
+    // Eight sources and three artefacts (eleven ids) and three questions.
+    let input = plan_in(&["RQ-1:supports", "RQ-2:challenges", "RQ-3:evidence"], 8, 3);
+    let first = research_plan(&input);
+    let second = research_plan(&input);
+    assert_eq!(
+        first, second,
+        "identical input returns byte-identical items (no clock, no map order)"
+    );
+
+    let ResearchPlanResult::Plan { items, count } = first else {
+        panic!("a well-formed brief must plan, got {first:?}");
+    };
+    assert!(
+        items.len() <= RESEARCH_ITEM_CAP as usize,
+        "at most eight items"
+    );
+    assert_eq!(count, items.len());
+
+    // Every question names an item, and every pool id is placed in exactly one item.
+    let questions: BTreeSet<&str> = items.iter().map(|item| item.question.as_str()).collect();
+    assert_eq!(questions.len(), 3, "each question gets its own item");
+    let mut placed: BTreeSet<String> = BTreeSet::new();
+    for item in &items {
+        assert!(!item.question.is_empty(), "an item names its question");
+        assert!(
+            !item.source_ids.is_empty(),
+            "an item carries its own candidate sources"
+        );
+        for id in &item.source_ids {
+            assert!(
+                placed.insert(id.clone()),
+                "source {id} must not appear in two items"
+            );
+        }
+    }
+    let mut pool: Vec<String> = input
+        .sources
+        .iter()
+        .chain(input.artefacts.iter())
+        .cloned()
+        .collect();
+    pool.sort();
+    let pool: BTreeSet<String> = pool.into_iter().collect();
+    assert_eq!(
+        placed, pool,
+        "every source/artefact id is placed exactly once"
+    );
+
+    // Deterministic order: the item ids are sequential.
+    for (index, item) in items.iter().enumerate() {
+        assert_eq!(item.id, format!("research-{}", index + 1));
+    }
+
+    // A brief with no source is a typed refusal, not an empty plan.
+    let empty = ResearchPlanIn {
+        sources: Vec::new(),
+        artefacts: Vec::new(),
+        ..input.clone()
+    };
+    assert!(
+        matches!(research_plan(&empty), ResearchPlanResult::Refused { .. }),
+        "an empty source list is refused"
+    );
+
+    // More questions than the cap is a typed split naming the unplaced ones.
+    let nine: Vec<String> = (1..=9).map(|i| format!("RQ-{i}")).collect();
+    let too_many = ResearchPlanIn {
+        rqs: nine.clone(),
+        sources: (1..=9).map(|i| format!("src-{i}")).collect(),
+        artefacts: Vec::new(),
+        ..input
+    };
+    match research_plan(&too_many) {
+        ResearchPlanResult::NeedsSplit { questions } => {
+            assert_eq!(
+                questions,
+                vec!["RQ-9".to_owned()],
+                "the ninth question is unplaced"
+            );
+        }
+        other => panic!("nine questions above a cap of eight must split, got {other:?}"),
+    }
+}
+
+/// One scheduler tick's template context, with `steps` built from the recorded rows (1-based).
+fn ctx(inputs: &Value, rows: &[conveyor_workflow::engine::RecordedStep]) -> TemplateCtx {
+    TemplateCtx {
+        run: json!({"id": "run-1", "inputs": inputs}),
+        steps: rows
+            .iter()
+            .map(|row| StepOutcome {
+                output: row.output.clone(),
+            })
+            .collect(),
+        card: json!({}),
+        board: json!({}),
+        process: json!({"key": WORKFLOW_KEY, "version": 1}),
+        loops: json!({}),
+        nodes: json!({}),
+        position: rows.len() + 1,
+    }
+}
+
+/// @verify=R07.2
+#[test]
+fn each_item_binds_its_researcher() {
+    let definition = definition();
+    let mut engine = Engine::new(&definition).expect("the definition starts");
+
+    // Four questions and four sources: a clean four-item plan, one source per item.
+    let plan_in = plan_in(
+        &[
+            "RQ-1:supports",
+            "RQ-2:challenges",
+            "RQ-3:evidence",
+            "RQ-4:open",
+        ],
+        4,
+        0,
+    );
+    let inputs = json!({
+        "claim": plan_in.claim,
+        "rqs": plan_in.rqs,
+        "sources": plan_in.sources,
+        "artefacts": plan_in.artefacts,
+    });
+    let plan_value = serde_json::to_value(research_plan(&plan_in)).expect("the plan serialises");
+    let ResearchPlanResult::Plan { items, .. } =
+        serde_json::from_value::<ResearchPlanResult>(plan_value.clone()).expect("plan decodes")
+    else {
+        panic!("the fixture plans");
+    };
+
+    let mut rows: Vec<conveyor_workflow::engine::RecordedStep> = Vec::new();
+    let mut researcher_inputs: Vec<(u32, Value)> = Vec::new();
+
+    for _ in 0..256 {
+        let ctx = ctx(&inputs, &rows);
+        let positions = Positions::new(&rows);
+        let plan = conveyor_workflow::scheduler::plan(
+            &definition,
+            &mut engine,
+            Uuid::nil(),
+            &ctx,
+            &positions,
+        )
+        .expect("plans a step");
+
+        match plan {
+            Plan::Execute(request) => {
+                let output = match request.node_id.as_str() {
+                    "research_plan" => plan_value.clone(),
+                    "researcher" => {
+                        researcher_inputs.push((
+                            request
+                                .iteration
+                                .expect("a body node carries its iteration"),
+                            request.input.clone(),
+                        ));
+                        json!({"output": {"question": "answered"}})
+                    }
+                    "research_compose" => {
+                        let items = request.input["items"]
+                            .as_array()
+                            .expect("the loop outputs resolve into items")
+                            .clone();
+                        let research = compose_research(&items).expect("the outputs compose");
+                        json!({"research": research})
+                    }
+                    "merge" => json!({"output": {"dossier": {"document_id": "d1"}}}),
+                    other => panic!("unexpected node {other}"),
+                };
+                let row = conveyor_workflow::scheduler::apply(
+                    &definition,
+                    &mut engine,
+                    &request,
+                    HostResult::succeeded(output),
+                )
+                .expect("applies the outcome");
+                rows.push(row);
+            }
+            Plan::Recorded(row) => {
+                if row.node_id == "research.ok" {
+                    assert_eq!(row.output, json!(true), "the plan routes into the loop");
+                }
+                rows.push(row);
+            }
+            Plan::Finished(status) => {
+                assert_eq!(status, RunStatus::Succeeded);
+                break;
+            }
+            other => panic!("unexpected plan {other:?}"),
+        }
+    }
+
+    assert_eq!(
+        researcher_inputs.len(),
+        4,
+        "four researcher agent rows exist, one per item"
+    );
+
+    for (iteration, input) in &researcher_inputs {
+        let item = &items[(*iteration as usize) - 1];
+        let prompt = input["messages"][1]["content"]
+            .as_str()
+            .expect("the researcher's user prompt is a string");
+        assert!(
+            prompt.contains(&item.question),
+            "iteration {iteration} carries its own question"
+        );
+        for id in &item.source_ids {
+            assert!(
+                prompt.contains(id),
+                "iteration {iteration} carries its own source {id}"
+            );
+        }
+        for other in &items {
+            if other.id == item.id {
+                continue;
+            }
+            assert!(
+                !prompt.contains(&other.question),
+                "iteration {iteration} leaks another item's question"
+            );
+            for id in &other.source_ids {
+                assert!(
+                    !prompt.contains(id),
+                    "iteration {iteration} leaks another item's source {id}"
+                );
+            }
+        }
+        // The tool surface is exactly the eight research actions.
+        let tools = input["tools"].as_array().expect("the tools array");
+        let names: Vec<&str> = tools
+            .iter()
+            .filter_map(|tool| tool["function"]["name"].as_str())
+            .collect();
+        for name in RESEARCH_TOOLS {
+            assert!(names.contains(&name), "the researcher sees {name}");
+            assert!(research_tool_permitted(name));
+        }
+    }
+}
+
+/// @verify=R07.6 — the collected outputs compose in iteration order, a string-wrapped array is
+/// accepted, and a malformed item refuses `invalid_research_item` naming the iteration index.
+#[test]
+fn compose_flattens_iterations_in_order() {
+    let items = vec![
+        json!({"output": "{\"source_id\":\"src-01\",\"kind\":\"secondary\"}"}),
+        json!({"output": "[{\"source_id\":\"src-02\"},{\"source_id\":\"src-03\"}]"}),
+    ];
+    let research = compose_research(&items).expect("both iterations compose");
+    assert_eq!(research.len(), 3, "the two iterations flatten in order");
+    assert_eq!(research[0]["source_id"], "src-01");
+    assert_eq!(research[1]["source_id"], "src-02");
+    assert_eq!(research[2]["source_id"], "src-03");
+
+    // A bare object (no `output` wrapper) is accepted as-is.
+    let bare = vec![json!({"source_id": "src-04"})];
+    assert_eq!(
+        compose_research(&bare)
+            .expect("a bare object is accepted")
+            .len(),
+        1
+    );
+
+    // A malformed second item refuses, and the refusal names its iteration index.
+    let malformed = vec![
+        json!({"output": "{\"source_id\":\"src-05\"}"}),
+        json!({"output": "not json"}),
+    ];
+    let refusal = compose_research(&malformed).expect_err("a malformed item refuses");
+    assert_eq!(refusal.code, "invalid_research_item");
+    assert_eq!(refusal.index, 1, "the refusal names the iteration index");
+}
+
+/// @verify=R07.7 — the engine resolves `merge`'s `research` from `research_compose`, so the
+/// merge input is a real `[ResearchRef]` of the expected length, not the raw loop outputs.
+#[test]
+fn merge_receives_composed_research() {
+    let definition = definition();
+    let mut engine = Engine::new(&definition).expect("the definition starts");
+
+    let plan_in = plan_in(&["RQ-1:supports", "RQ-2:challenges"], 2, 0);
+    let inputs = json!({
+        "claim": plan_in.claim,
+        "rqs": plan_in.rqs,
+        "sources": plan_in.sources,
+        "artefacts": plan_in.artefacts,
+    });
+    let plan_value = serde_json::to_value(research_plan(&plan_in)).expect("the plan serialises");
+
+    let mut rows: Vec<conveyor_workflow::engine::RecordedStep> = Vec::new();
+    let mut merge_input: Option<Value> = None;
+
+    for _ in 0..256 {
+        let ctx = ctx(&inputs, &rows);
+        let positions = Positions::new(&rows);
+        let plan = conveyor_workflow::scheduler::plan(
+            &definition,
+            &mut engine,
+            Uuid::nil(),
+            &ctx,
+            &positions,
+        )
+        .expect("plans a step");
+
+        match plan {
+            Plan::Execute(request) => {
+                let output = match request.node_id.as_str() {
+                    "research_plan" => plan_value.clone(),
+                    "researcher" => {
+                        // A real researcher output is `{"output": "<model JSON text>"}`.
+                        let iteration = request
+                            .iteration
+                            .expect("a body node carries its iteration");
+                        json!({
+                            "output": format!(
+                                "{{\"source_id\":\"src-0{iteration}\",\"kind\":\"secondary\"}}"
+                            )
+                        })
+                    }
+                    "research_compose" => {
+                        let items = request.input["items"]
+                            .as_array()
+                            .expect("the loop outputs resolve into items")
+                            .clone();
+                        let research = compose_research(&items).expect("the outputs compose");
+                        json!({"research": research})
+                    }
+                    "merge" => {
+                        merge_input = Some(request.input.clone());
+                        json!({"output": {"dossier": {"document_id": "d1"}}})
+                    }
+                    other => panic!("unexpected node {other}"),
+                };
+                let row = conveyor_workflow::scheduler::apply(
+                    &definition,
+                    &mut engine,
+                    &request,
+                    HostResult::succeeded(output),
+                )
+                .expect("applies the outcome");
+                rows.push(row);
+            }
+            Plan::Recorded(row) => {
+                rows.push(row);
+            }
+            Plan::Finished(status) => {
+                assert_eq!(status, RunStatus::Succeeded);
+                break;
+            }
+            other => panic!("unexpected plan {other:?}"),
+        }
+    }
+
+    let merge_input = merge_input.expect("the merge node executed");
+    let research = merge_input["research"]
+        .as_array()
+        .expect("the merge input's research is a resolved array");
+    assert_eq!(
+        research.len(),
+        2,
+        "two researcher outputs compose into two research references"
+    );
+    assert_eq!(research[0]["source_id"], "src-01");
+    assert_eq!(research[1]["source_id"], "src-02");
+}
+
+/// The seeded YAML is the real published workflow; this keeps it in step with the Rust builder.
+#[test]
+fn definition_in_seed_matches_the_rust_builder() {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.research is seeded")
+        .definition
+        .clone();
+    let rust = definition();
+
+    assert_eq!(seeded.schema, rust.schema);
+    let shape = |definition: &Definition| {
+        definition
+            .nodes
+            .iter()
+            .map(|node| {
+                (
+                    node.id.clone(),
+                    node.kind,
+                    node.action.clone(),
+                    node.timeout_ms,
+                    node.input_template.clone(),
+                    node.predicate.clone(),
+                    node.items.clone(),
+                    node.max_iterations,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        shape(&seeded),
+        shape(&rust),
+        "node ids/kinds/actions/timeouts/input_templates/predicates/items drift"
+    );
+    assert_eq!(seeded.edges, rust.edges, "edges drift");
+}

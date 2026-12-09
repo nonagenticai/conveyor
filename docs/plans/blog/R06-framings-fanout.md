@@ -43,10 +43,10 @@ typing the evidence belong to R07, R08 and R09.
   `decision-trajectory` (argue from the sequence of choices an operator faces) — with the ids
   settled at delivery; the count and the deterministic derivation are fixed here.
 - Above five the plan returns `NEEDS-SPLIT {requested, cap: 5}` and starts no writer.
-- The workflow replaces `core.a`/`core.b`/`core.c` with one loop node `framings`:
-  `items = {{steps.framings_plan.output.seeds}}`, `max_iterations = 5`. The body is one writer agent
-  node `core` whose input binds `{{loops.framings.item}}`; the collected array is
-  `loops.framings.outputs`. The loop is serial (B08): five framings are five sequential runs.
+- The workflow replaces `core.a`/`core.b`/`core.c` with one loop node `cores`:
+  `items = {{steps.1.output.plan.seeds}}`, `max_iterations = 5`. The body is one writer agent
+  node `core` whose input binds `{{loops.cores.item}}`; the collected array is
+  `loops.cores.outputs`. The loop is serial (B08): five framings are five sequential runs.
 - New builtin action `blog.cores_compose`: input `{cores, rubric}`; output one judge prompt in
   iteration order; refuses `prompt_over_budget` when the composed prompt exceeds the budget and
   starts no judge. The judge node's input is the composer output; it still sees core documents
@@ -56,11 +56,12 @@ typing the evidence belong to R07, R08 and R09.
   every downstream position depends on N (`crates/domain/src/template.rs:14`, `:250-275`;
   `crates/actions/src/workflow/node.rs:912`). The workflow therefore gains the `nodes.<id>.output`
   root: a completed node's recorded output, keyed by the node id in the document. The chain after
-  the loop names nodes, never positions: composer input `{{loops.framings.outputs}}` → judge input
+  the loop names nodes, never positions: composer input `{{loops.cores.outputs}}` → judge input
   `{{nodes.cores_compose.output.prompt}}` → merge guard `{{nodes.judge.output.output}}` →
-  synthesiser `{{nodes.judge.output.output}}` / `{{nodes.merge_guard.output.ok}}` → shape guard
-  `{{nodes.synthesise.output.output}}`. A reference to an id that has not run is a typed refusal,
-  never an empty value.
+  synthesiser `{{nodes.judge.output.output}}` / `{{nodes.cores_compose.output.prompt}}` → shape
+  guard `{{nodes.synthesise.output.output}}`. A reference to an id that has not run is a typed
+  refusal, never an empty value. The synthesiser reads the composed prompt as a string because the
+  resolver refuses an array embedded in text.
 - `blog.check_merge_plan` takes its slot vocabulary from the collected core slot ids. A plan naming
   an unknown slot is refused `slot_unknown`; a selected core with no boundary or no falsifier is
   still disqualified `boundary_missing` / `falsifier_missing`, with the slot named.

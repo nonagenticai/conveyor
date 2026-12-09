@@ -127,6 +127,8 @@
     "blog.pr_status",
     "blog.publish",
     "blog.render",
+    "blog.research_compose",
+    "blog.research_plan",
     "blog.review_certify",
     "blog.review_fix",
     "blog.review_recheck",

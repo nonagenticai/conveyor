@@ -367,6 +367,7 @@ pub struct ResearchRef {
 #[serde(deny_unknown_fields)]
 pub struct DossierMergeIn {
     /// The evidence documents, in the author's order. The first occurrence wins.
+    #[serde(default)]
     pub documents: Vec<DossierRef>,
     /// Typed research references, in the author's order. Each becomes one `[[source]]` with its
     /// capture and one `[[source.claim]]` per claim, merged after the documents.
@@ -898,13 +899,19 @@ async fn blog_check_merge_plan(
     ))
 }
 
-/// One loop iteration's terminal output is `{"output": <ArgumentCore>}`. Accept that wrapper or a
-/// bare argument core, so the merge guard sees the cores whether or not a caller pre-unwrapped them.
+/// One loop iteration's terminal output is `{"output": "<model text>"}`, where the model text is
+/// JSON. Accept that wrapper (parsing the text with `from_str`) or a bare argument core / object
+/// (`from_value`), so the merge guard and the composer see the cores whether or not a caller
+/// pre-unwrapped them. A deserialization failure is `invalid_core`.
 fn unwrap_core(
     value: &serde_json::Value,
 ) -> Result<conveyor_workflow::blog::ArgumentCore, ActionError> {
     let inner = value.get("output").unwrap_or(value);
-    serde_json::from_value(inner.clone()).map_err(|error| {
+    let parsed = match inner {
+        serde_json::Value::String(text) => serde_json::from_str(text),
+        other => serde_json::from_value(other.clone()),
+    };
+    parsed.map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
             field: "cores".to_owned(),
             code: "invalid_core".to_owned(),
@@ -1827,4 +1834,120 @@ async fn blog_spec_bundle(
         articles_checked: input.articles.len(),
         refusal: refusal.map(|error| error.to_string()),
     })
+}
+
+// ── R07 (#1979): the deterministic research plan ─────────────────────────────────────────────
+
+/// `blog.research_plan`: partition a brief into at most eight research items, deterministically.
+///
+/// The partition is pure (`conveyor_workflow::blog_research::research_plan`): identical input
+/// returns identical items, with no clock or map-order input (R11 replays runs byte-for-byte). A
+/// brief with no source has a typed `refused` result, and one that cannot fit its questions in the
+/// cap (or give each one a distinct source) returns `needs_split` naming the unplaced questions —
+/// never an empty plan and never a silent drop. The `research.ok` condition in the `blog.research`
+/// workflow routes only `kind == "plan"` into the loop.
+#[crate::action(
+    name = "blog.research_plan",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_research_plan(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: conveyor_workflow::blog_research::ResearchPlanIn,
+) -> Result<conveyor_workflow::blog_research::ResearchPlanResult, ActionError> {
+    Ok(conveyor_workflow::blog_research::research_plan(&input))
+}
+
+// ── R07 (#1979): compose the loop's collected research outputs ───────────────────────────────
+
+/// `blog.research_compose` input: the loop's collected outputs, each `{"output": "<model text>"}`.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ComposeResearchIn {
+    /// The collected loop outputs, in iteration order.
+    pub items: Vec<serde_json::Value>,
+}
+
+/// `blog.research_compose` output: the flattened typed research references.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+pub struct ComposeResearchOut {
+    /// The research references, flattened in iteration order.
+    pub research: Vec<serde_json::Value>,
+}
+
+/// `blog.research_compose`: flatten the loop's collected outputs into the research references
+/// `blog.dossier_merge` reads. A malformed item is refused `invalid_research_item` naming the
+/// iteration index, so the `merge` node never starts on untyped research.
+#[crate::action(
+    name = "blog.research_compose",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_research_compose(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: ComposeResearchIn,
+) -> Result<ComposeResearchOut, ActionError> {
+    let research =
+        conveyor_workflow::blog_research::compose_research(&input.items).map_err(|refusal| {
+            ActionError::invalid_input(vec![FieldError {
+                field: "items".to_owned(),
+                code: refusal.code,
+                detail: refusal.detail,
+            }])
+        })?;
+    Ok(ComposeResearchOut { research })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unwrap_core;
+    use serde_json::json;
+
+    /// @verify=R07.8 — the real collected core is `{"output": "<JSON text>"}`, not `{"output": <object>}`.
+    #[test]
+    fn unwrap_core_accepts_the_collected_string_shape() {
+        let core = json!({
+            "slot": "A",
+            "framing": "constraint-first",
+            "sections": [
+                {"id": "claim", "text": "The goal is throughput."},
+                {"id": "transfer", "text": "The queue bound does not transfer."},
+                {"id": "mechanism", "text": "A bounded queue sets the pace."},
+                {"id": "frontier", "text": "Disproved if queue time stops tracking."}
+            ]
+        });
+        let wrapped = json!({"output": serde_json::to_string(&core).expect("core serialises")});
+        let parsed = unwrap_core(&wrapped).expect("the real collected string shape parses");
+        assert_eq!(parsed.slot, "A");
+
+        // A pre-unwrapped object wrapper still parses.
+        let object = json!({"output": core});
+        assert_eq!(
+            unwrap_core(&object).expect("object wrapper parses").slot,
+            "A"
+        );
+
+        // A bare core still parses.
+        assert_eq!(unwrap_core(&core).expect("bare core parses").slot, "A");
+
+        // A deserialization failure stays `invalid_core`.
+        let refusal = unwrap_core(&json!({"output": "not json"})).expect_err("garbage refuses");
+        assert_eq!(refusal.status, 422);
+        assert_eq!(refusal.errors.len(), 1);
+        assert_eq!(refusal.errors[0].code, "invalid_core");
+    }
 }

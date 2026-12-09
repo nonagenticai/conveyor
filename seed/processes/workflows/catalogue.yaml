@@ -184,3 +184,95 @@ workflows:
         - {from: merge.ok, to: shape_guard, when: "false"}
         - {from: synthesise, to: render}
         - {from: render, to: shape_guard}
+
+  # R07 (#1979): a deterministic plan partitions the brief into at most eight items; one researcher
+  # runs per item with only its own question and candidate sources, and one merge runs after the
+  # loop over the collected outputs. A refused or split plan takes no `research.ok` true edge, so no
+  # researcher starts. The `tools` array is the researcher's whole surface; R07.4 pins the gate.
+  - key: blog.research
+    title: At most eight research items fan out, one researcher each, and one dossier merge
+    definition:
+      schema: 1
+      nodes:
+        - id: research_plan
+          kind: action
+          action: blog.research_plan
+          input_template:
+            claim: "{{run.inputs.claim}}"
+            rqs: "{{run.inputs.rqs}}"
+            sources: "{{run.inputs.sources}}"
+            artefacts: "{{run.inputs.artefacts}}"
+        - id: research.ok
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{steps.1.output.kind}}"
+            right: plan
+        - id: research
+          kind: loop
+          items: "{{steps.1.output.items}}"
+          max_iterations: 8
+        - id: researcher
+          kind: action
+          action: agent.run
+          timeout_ms: 300000
+          input_template:
+            model: local-llm
+            max_turns: 8
+            max_tool_calls: 20
+            timeout_ms: 300000
+            tools:
+              - type: function
+                function:
+                  name: research.repo_snapshot
+                  parameters: {type: object, properties: {}}
+              - type: function
+                function:
+                  name: research.repo_read
+                  parameters: {type: object, properties: {}}
+              - type: function
+                function:
+                  name: research.book_query
+                  parameters: {type: object, properties: {}}
+              - type: function
+                function:
+                  name: research.media_search
+                  parameters: {type: object, properties: {}}
+              - type: function
+                function:
+                  name: research.media_transcript
+                  parameters: {type: object, properties: {}}
+              - type: function
+                function:
+                  name: research.papers_search
+                  parameters: {type: object, properties: {}}
+              - type: function
+                function:
+                  name: research.web_capture
+                  parameters: {type: object, properties: {}}
+              - type: function
+                function:
+                  name: research.artifact_lookup
+                  parameters: {type: object, properties: {}}
+            messages:
+              - role: system
+                content: "You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source."
+              - role: user
+                content: "Research item {{loops.research.item.id}}: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these sources."
+        - id: research_compose
+          kind: action
+          action: blog.research_compose
+          input_template:
+            items: "{{loops.research.outputs}}"
+        - id: merge
+          kind: action
+          action: blog.dossier_merge
+          input_template:
+            research: "{{nodes.research_compose.output.research}}"
+      edges:
+        - {from: research_plan, to: research.ok}
+        - {from: research.ok, to: research, when: "true"}
+        - {from: research, to: researcher, when: "each"}
+        - {from: researcher, to: research}
+        - {from: research, to: research_compose, when: "done"}
+        - {from: research_compose, to: merge}

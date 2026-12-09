@@ -4702,6 +4702,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("blog.pr_status", json!({}), None),
         plain("blog.publish", json!({}), None),
         plain("blog.render", json!({}), None),
+        plain("blog.research_compose", json!({}), None),
+        plain("blog.research_plan", json!({}), None),
         plain("blog.review_certify", json!({}), None),
         plain("blog.review_fix", json!({}), None),
         plain("blog.review_recheck", json!({}), None),
