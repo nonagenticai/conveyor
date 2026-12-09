@@ -47,23 +47,14 @@ test("@verify=D2.coach.1 a triaged, remedied interruption is in the coach queue"
 
   // 1. Action → route: POST /api/actions/coach.interrupt/invocations. A §6.2 flow input names
   // the card, its trigger kind and its repeat key; the action creates the coach card, the
-  // interruption row and the coach run on it in one transaction.
-  let interrupted: InterruptOut;
-  try {
-    interrupted = await invoke<InterruptOut>(request, "coach.interrupt", {
-      card_id: fixture.card.id,
-      trigger_kind: "board_event",
-      signature,
-    });
-  } catch (error) {
-    // The substrate is tenant content. If this stack has not installed the process catalogue on
-    // `dev-a` (or has no runnable executor for `local-llm`), the server refuses with its own
-    // code before any row exists. Assert that real refusal — never invent a pass.
-    expect(String(error)).toMatch(
-      /no card type with this code|process\.not_published|capability_not_ready|agent_missing/i,
-    );
-    return;
-  }
+  // interruption row and the coach run on it in one transaction. A refusal is a FAILURE here:
+  // `web.yml` installs the process catalogue on dev-a, so the substrate this scenario proves is
+  // the stack under test. Tolerating its absence would green the scenario without triaging.
+  const interrupted = await invoke<InterruptOut>(request, "coach.interrupt", {
+    card_id: fixture.card.id,
+    trigger_kind: "board_event",
+    signature,
+  });
   expect(interrupted.created, "a fresh signature creates the interruption").toBe(true);
   expect(interrupted.escalated, "a fresh signature does not escalate").toBe(false);
   expect(interrupted.interruption_id).toBeTruthy();
