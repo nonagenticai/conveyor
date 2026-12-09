@@ -400,6 +400,33 @@ run_case 1 "a body edit whose contract broke is red" "pr-contract" \
 run_case 0 "a superseded need cancelled is not a verdict" "" \
   "${BASE[@]}" RATCHET_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled
 
+# ── #1947: the merge-group gate reclaims the runner disk before it runs ─────────────────────
+# The queue's only gate died about twenty minutes into `gate-affected.sh` on #1913, #1868 and
+# #1920, leaving no log at all. This pins the mitigation where the job is defined.
+# @verify=gate-reclaim.1
+if python3 - "$WF" <<'PY'
+import sys
+from pathlib import Path
+
+lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+start = next(i for i, line in enumerate(lines) if line.strip() == "checks-merge:")
+end = next(
+    (
+        i
+        for i in range(start + 1, len(lines))
+        if lines[i].startswith("  ") and not lines[i].startswith("    ")
+    ),
+    len(lines),
+)
+block = "\n".join(lines[start:end])
+raise SystemExit(0 if "name: reclaim the runner disk before the gate" in block else 1)
+PY
+then
+  ok "gate-reclaim.1 the checks-merge job reclaims the disk before the gate"
+else
+  bad "gate-reclaim.1 checks-merge has no reclaim step"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "ci_shard_contract: FAILED"
   exit 1
