@@ -263,7 +263,7 @@ mod tests {
     use super::*;
     use crate::spec::{ActionKind, Effect};
     use base64::Engine as _;
-    use conveyor_deck::Slide;
+    use conveyor_deck::{AnimationMetadata, Slide};
 
     fn deck() -> Deck {
         Deck {
@@ -278,6 +278,7 @@ mod tests {
                     bullets: vec!["one".to_owned(), "two".to_owned()],
                 },
             ],
+            animation: AnimationMetadata::default(),
         }
     }
 
@@ -404,6 +405,7 @@ mod tests {
                     bullets: Vec::new(),
                 },
             ],
+            animation: AnimationMetadata::default(),
         };
         let error = render_deck(&request(broken, DeckFormat::Pptx))
             .expect_err("an empty bullet list is refused");
@@ -429,6 +431,7 @@ mod tests {
                         .collect(),
                 })
                 .collect(),
+            animation: AnimationMetadata::default(),
         };
         let error = render_deck(&request(large, DeckFormat::Pptx))
             .expect_err("an artefact over the cap is refused");

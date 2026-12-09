@@ -178,6 +178,7 @@ mod tests {
                 title: "A & B <c>".to_string(),
                 subtitle: Some("sub".to_string()),
             }],
+            animation: crate::AnimationMetadata::default(),
         };
         let svg = slides(&deck, &[None]);
         assert!(svg[0].contains("A &amp; B &lt;c&gt;"), "{}", svg[0]);
@@ -194,6 +195,7 @@ mod tests {
                 title: None,
                 bullets,
             }],
+            animation: crate::AnimationMetadata::default(),
         };
         let svg = slides(&deck, &[None]);
         assert!(svg[0].contains("bullet 7"));
@@ -219,6 +221,7 @@ mod tests {
                 title: "n".to_string(),
                 notes: vec!["one".to_string()],
             }],
+            animation: crate::AnimationMetadata::default(),
         };
         let svg = slides(&deck, &[None]);
         assert!(svg[0].contains(r##"width="960" height="540""##));
