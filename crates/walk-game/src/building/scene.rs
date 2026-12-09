@@ -21,6 +21,7 @@ use crate::model::collision::{
     Aabb2, COLLEAGUE_RADIUS, CharacterBody, CollisionMap, WALL_THICKNESS,
 };
 use crate::model::layout::map_floor;
+use crate::model::seating::{SEATED_DROP, SeatAssignment, SeatCandidate, seat_plan};
 use crate::model::simulation::{Press, Presses};
 use crate::model::traversal::{
     LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT,
@@ -87,6 +88,16 @@ pub struct FigureMarker {
 pub(crate) struct WorkstationDevice {
     pub room: String,
     pub probe: Vec3,
+}
+
+/// A colleague's seat occupancy: the deterministic plan from `model::seating` plus the live
+/// sit blend. Only desk stations carry it; every other figure keeps the standing behaviour.
+#[derive(Component)]
+pub(crate) struct SeatedAgent {
+    pub assignment: SeatAssignment,
+    /// The current sit height, blended toward `SEATED_DROP` while seated and back to 0
+    /// otherwise; the figure's local y is `-drop`.
+    pub drop: f32,
 }
 
 /// One floor's material lookups that depend on the building's palette.
@@ -216,8 +227,21 @@ pub fn furnish(
         );
     }
 
+    // The seat plan is derived once from the station list — desk stations in layout order,
+    // each one's own figure as its seated agent — and spawn_figure attaches each assignment
+    // to the figure spawned for that station. No randomness, no per-frame work.
+    let candidates: Vec<SeatCandidate> = plan
+        .stations
+        .iter()
+        .map(|station| SeatCandidate {
+            desk: station.kind == StationKind::Desk,
+            x: station.x,
+            z: station.z,
+        })
+        .collect();
+    let seats = seat_plan(&candidates);
     for (index, station) in plan.stations.iter().enumerate() {
-        spawn_figure(parent, station, level, index);
+        spawn_figure(parent, station, level, index, seats[index].clone());
     }
 
     spawn_lift(parent, &cube, art, colliders, level);
@@ -862,37 +886,44 @@ pub(crate) fn colleague_body(station: &super::Station) -> CharacterBody {
     }
 }
 
-/// A colleague at an approach point beside the station.
+/// A colleague at an approach point beside the station. A desk station's figure carries its
+/// seat assignment and lives out the occupancy machine; every other figure just stands.
 fn spawn_figure(
     parent: &mut ChildSpawnerCommands,
     station: &super::Station,
     level: u32,
     index: usize,
+    seat: Option<SeatAssignment>,
 ) {
     let maya = index.is_multiple_of(2);
     let body = colleague_body(station);
-    parent
-        .spawn((
-            Transform::from_xyz(body.x, 0.0, body.z)
-                .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
-            Visibility::default(),
-            FigureMarker {
-                phase: index as f32 * 0.71,
-                level,
-                room: station.room.clone(),
-                workstation: station.label.clone(),
-                name: station.agent.clone(),
-                role: station.role.clone(),
-                task: station.task.clone(),
-                maya,
-            },
-            if maya {
-                DemoModel::Maya
-            } else {
-                DemoModel::Sam
-            },
-        ))
-        .observe(on_colleague_click);
+    let mut figure = parent.spawn((
+        Transform::from_xyz(body.x, 0.0, body.z)
+            .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
+        Visibility::default(),
+        FigureMarker {
+            phase: index as f32 * 0.71,
+            level,
+            room: station.room.clone(),
+            workstation: station.label.clone(),
+            name: station.agent.clone(),
+            role: station.role.clone(),
+            task: station.task.clone(),
+            maya,
+        },
+        if maya {
+            DemoModel::Maya
+        } else {
+            DemoModel::Sam
+        },
+    ));
+    figure.observe(on_colleague_click);
+    if let Some(assignment) = seat {
+        figure.insert(SeatedAgent {
+            assignment,
+            drop: 0.0,
+        });
+    }
 }
 
 #[derive(Component)]
@@ -1389,6 +1420,38 @@ pub(crate) fn sway_figures(
     }
 }
 
+/// Drive every seated colleague through its assignment: the walk from the station to the
+/// chair, the sit, and the walk home after a release. Only the active floor's figures move —
+/// the collision map is the active floor's, so a preview floor's figures would slide through
+/// the wrong geometry. The sit height blends toward `SEATED_DROP` (the lowered, frozen stance:
+/// neither rig carries a sitting clip — see `model::seating`); the rotation stays with
+/// `sway_figures`, whose resting yaw already faces the desk.
+pub(crate) fn update_seating(
+    time: Res<Time>,
+    active: Res<ActiveFloor>,
+    colliders: Res<CollisionMap>,
+    mut figures: Query<(&FigureMarker, &mut Transform, &mut SeatedAgent), Without<Avatar>>,
+) {
+    let dt = time.delta_secs().min(0.1);
+    let blend = 1.0 - (-8.0 * dt).exp();
+    for (figure, mut transform, mut seated) in &mut figures {
+        if figure.level != active.level {
+            continue;
+        }
+        let mut position = Vec2::new(transform.translation.x, transform.translation.z);
+        seated.assignment.advance(&mut position, &colliders, dt);
+        transform.translation.x = position.x;
+        transform.translation.z = position.y;
+        let target = if seated.assignment.seated() {
+            SEATED_DROP
+        } else {
+            0.0
+        };
+        seated.drop += (target - seated.drop) * blend;
+        transform.translation.y = -seated.drop;
+    }
+}
+
 /// A click on a station opens that room's work sheet.
 fn on_room_click(
     mut click: On<PointerClick>,
@@ -1409,12 +1472,14 @@ fn on_room_click(
     click.propagate(false);
 }
 
+#[allow(clippy::too_many_arguments)]
 fn on_device_click(
     mut click: On<PointerClick>,
     active: Res<ActiveFloor>,
     roots: Query<&crate::world::FloorRoot>,
     avatar: Query<&Transform, With<Avatar>>,
     devices: Query<(&WorkstationDevice, &Transform, &ChildOf)>,
+    mut figures: Query<(&FigureMarker, &mut SeatedAgent)>,
     mut prompt: ResMut<WorldPrompt>,
     mut pending: ResMut<PendingStationDestination>,
 ) {
@@ -1424,10 +1489,19 @@ fn on_device_click(
             .get(parent.parent())
             .is_ok_and(|root| root.level == active.level)
         && avatar.translation.xz().distance(position.translation.xz()) <= DEVICE_RANGE
-        && let Some(path) = super::workstations::destination(&device.room)
     {
-        pending.0 = Some(path.to_owned());
-        prompt.clear_dialogue();
+        // Clicking the monitor of a seated colleague ends their shift: they stand and walk
+        // home. The destination still opens — releasing the seat and opening the workstation
+        // are one gesture, like pulling the chair out.
+        for (figure, mut seated) in &mut figures {
+            if figure.room == device.room {
+                seated.assignment.release();
+            }
+        }
+        if let Some(path) = super::workstations::destination(&device.room) {
+            pending.0 = Some(path.to_owned());
+            prompt.clear_dialogue();
+        }
     }
     click.propagate(false);
 }

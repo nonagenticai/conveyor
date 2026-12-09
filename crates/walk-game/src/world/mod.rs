@@ -229,6 +229,9 @@ impl Plugin for WorldPlugin {
                     character::track_status,
                     character::attach_players,
                     character::configure_picking,
+                    // Seating runs before the animation drive so a colleague that sits this
+                    // frame is frozen in the same frame.
+                    crate::building::scene::update_seating,
                     character::drive_avatar,
                     input::interact,
                     scene::apply_floor_change,
