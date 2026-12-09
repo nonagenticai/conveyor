@@ -38,6 +38,7 @@ pub fn export(rows: &ExportRows) -> Result<String, crate::BlogError> {
             None => source.push(Source {
                 id: row.source_id.clone(),
                 claim: vec![row.claim.clone()],
+                ..Default::default()
             }),
         }
     }

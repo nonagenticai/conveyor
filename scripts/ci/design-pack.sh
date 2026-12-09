@@ -89,6 +89,10 @@ DATA=(
   # #1944: the scheduled PMO review card lists exactly the due cohort, updates the one card and
   # mutates no register.
   "bash scripts/ci/tests/pmo_review_card.sh"
+  # #1978: the hourly catch-up dispatches a daily workflow only when its newest run is stale (and
+  # suppresses fresh and in-flight runs); the fake gh covers stale, fresh, missing, in-flight and
+  # forced, and the workflow's shape is asserted in the same fixture.
+  "bash scripts/ci/tests/assurance_catchup.sh"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
@@ -123,6 +127,10 @@ DATA=(
   # the record before this list runs; an absent record is exit 2 with a named remedy, never a pass.
   "bash scripts/ci/tests/standards_coverage.sh --self-test"
   "bash scripts/ci/tests/standards_coverage.sh"
+  # #1928: the standards generator's acceptance cases (evidence from terminal runs; the epic
+  # trigger) and the exemption discipline's post-publish wiring.
+  "bash scripts/ci/tests/generate_standards.sh"
+  "bash scripts/ci/tests/exemption_discipline.sh"
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"

@@ -9,6 +9,11 @@
 #   @verify=coverage-zero-category  an in-scope zero with no exemption exits 1 naming it
 #   @verify=coverage-exempt         an exempt zero exits 0 printing its reason and owner
 #
+# The #1928 P3 ids bind here (the date half; the GitHub-backed owner half is
+# check-exemptions.sh, run by the record-agreement workflow):
+#   @verify=STD5B.P3.1 a dated exemption passes and prints its review date
+#   @verify=STD5B.P3.2 an expired or undated exemption fails and is named
+#
 # The coverage check's exit codes are the contract: 0 covered (exempt zeros printed), 1 an
 # in-scope zero with no exemption, 2 unreadable/malformed input. An absent record is exit 2 with
 # a named remedy — the pack is a build output, and a fresh checkout legitimately has none, so it
