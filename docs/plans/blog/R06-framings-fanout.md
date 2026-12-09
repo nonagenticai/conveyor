@@ -51,6 +51,16 @@ typing the evidence belong to R07, R08 and R09.
   iteration order; refuses `prompt_over_budget` when the composed prompt exceeds the budget and
   starts no judge. The judge node's input is the composer output; it still sees core documents
   only, never a writer transcript.
+- **A completed node is addressable by id.** `steps.<n>` is a recorded-position index, and each
+  loop iteration records fresh positions and resets the body's attempts, so after an N-item loop
+  every downstream position depends on N (`crates/domain/src/template.rs:14`, `:250-275`;
+  `crates/actions/src/workflow/node.rs:912`). The workflow therefore gains the `nodes.<id>.output`
+  root: a completed node's recorded output, keyed by the node id in the document. The chain after
+  the loop names nodes, never positions: composer input `{{loops.framings.outputs}}` → judge input
+  `{{nodes.cores_compose.output.prompt}}` → merge guard `{{nodes.judge.output.output}}` →
+  synthesiser `{{nodes.judge.output.output}}` / `{{nodes.merge_guard.output.ok}}` → shape guard
+  `{{nodes.synthesise.output.output}}`. A reference to an id that has not run is a typed refusal,
+  never an empty value.
 - `blog.check_merge_plan` takes its slot vocabulary from the collected core slot ids. A plan naming
   an unknown slot is refused `slot_unknown`; a selected core with no boundary or no falsifier is
   still disqualified `boundary_missing` / `falsifier_missing`, with the slot named.
@@ -63,8 +73,8 @@ typing the evidence belong to R07, R08 and R09.
 ## Critical assessment
 
 - **Foreach is serial.** B08's binding carries values through a loop but does not parallelise it
-  (`engine.rs:71` still emits one step per advance). Five framings buy divergence and context
-  isolation, not wall-clock. The plan must not claim a speedup.
+  (`crates/workflow/src/engine.rs:256-294` still emits one step per advance). Five framings buy
+  divergence and context isolation, not wall-clock. The plan must not claim a speedup.
 - **The composer is the only honest budget gate.** If the judge input were concatenated ad hoc, the
   overrun would surface at the model provider or not at all. Refusing at compose time is the one
   place the N-core prompt size is known before a run starts.
@@ -91,11 +101,15 @@ typing the evidence belong to R07, R08 and R09.
 | `blog.cores_compose` | builtin action (to create) | collected cores + rubric → one judge prompt; `prompt_over_budget` refusal |
 | `blog.check_merge_plan` | builtin action (change) | merge plan + collected cores → pass; `slot_unknown`, `boundary_missing`, `falsifier_missing` |
 | `blog.divergent_authoring` | workflow (change) | loop `framings` (body `core`) replaces `core.a/b/c`; judge consumes the composer output |
+| `nodes.<id>.output` | platform change (to create) | `TemplateCtx.nodes` + `Engine::completed_outputs()`; a completed node's output by id, typed refusal for an id that has not run |
 | `catalogue.yaml` | seed (change) | re-seeded `blog.divergent_authoring` row; drift test compares it to `blog::definition()` |
-| `crates/workflow/tests/blog_fanout.rs` | test (to create) | the five acceptance scenarios |
+| `crates/workflow/tests/blog_fanout.rs` | test (to create) | the six acceptance scenarios |
 
 B08's foreach binding is referenced, not restated: the loop, `loops.<id>.item` and
-`loops.<id>.outputs` are B08's contract. No parallel node is added.
+`loops.<id>.outputs` are B08's contract. No parallel node is added. The `nodes.<id>` root is this
+plan's own small platform change: `TemplateCtx` gains the map, `bound_ctx` fills it from the
+engine's recorded outputs, and the resolver refuses an id that has not run — without it the
+post-loop chain cannot name the composer or the judge at all.
 
 ## Acceptance criteria
 
@@ -132,6 +146,13 @@ Feature: Divergence scales with the commission
     Given requested_framings is one
     When the workflow runs
     Then one writer, one core, the judge and the synthesiser proceed and the plan records that divergence was one slot
+
+  @verify=R06.6
+  Scenario: A completed node is addressable by id
+    Given a five-item loop followed by a composer, a judge and a merge guard
+    When the judge's template names nodes.cores_compose.output and the guard names nodes.judge.output
+    Then each resolves to the named node's recorded output
+    And a reference to an id that has not run is refused with a typed error
 ```
 
 Verify: R06.1 — `crates/workflow/tests/blog_fanout.rs::five_framings_fan_out_and_collect` (to create)
@@ -139,6 +160,7 @@ Verify: R06.2 — `crates/workflow/tests/blog_fanout.rs::above_cap_is_a_typed_sp
 Verify: R06.3 — `crates/workflow/tests/blog_fanout.rs::judge_prompt_budget_refused` (to create)
 Verify: R06.4 — `crates/workflow/tests/blog_fanout.rs::merge_guard_sees_n_cores` (to create)
 Verify: R06.5 — `crates/workflow/tests/blog_fanout.rs::one_framing_is_explicit` (to create)
+Verify: R06.6 — `crates/workflow/tests/blog_fanout.rs::completed_node_is_addressable_by_id` (to create)
 
 ## Dependencies
 
