@@ -232,7 +232,7 @@ async function bootedAfterReload(page: Page) {
 // player opens the colleague and asks a question, then a thread opens for that colleague and
 // the question is posted into it. The thread is the seat's message history: the question goes
 // out as a `messages.post` ask and the history line then shows it.
-test("@verify=WALK-P3.1 a colleague within range opens a thread and the typed question posts into the record", async ({ page }, testInfo) => {
+test("@verify=P3.1 a colleague within range opens a thread and the typed question posts into the record", async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   const posts: { input?: { to_position_id?: string; intent?: string; body?: string } }[] = [];
   page.on("request", request => {
@@ -295,4 +295,31 @@ test("@verify=WALK-P3.1 a colleague within range opens a thread and the typed qu
     })
     .toBe("Question posted.");
   await page.screenshot({ path: testInfo.outputPath("colleague-thread.png") });
+});
+
+// P3.2 (#1970): a colleague is named in world space. The plates are UI text keyed by room
+// (`world.label.<room>`, the player's `world.label.you`), projected over each figure's head —
+// `Text2d` does not render under `Camera3d`, so the label module places UI nodes at the
+// projection. A plate the camera cannot see (behind it, off screen) hides and leaves the
+// bridge's surface, so what is asserted here is what the player sees.
+test("@verify=P3.2 a colleague is named in world space and the player is marked", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openGame(page);
+  await signIn(page);
+  await bootedAfterReload(page);
+  await expect
+    .poll(
+      async () =>
+        Object.keys((await ui(page)).nodes).filter((key) =>
+          key.startsWith("world.label."),
+        ).length,
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThan(0);
+  const texts = (await ui(page)).texts;
+  expect(texts["world.label.you"]).toBe("YOU");
+  const named = Object.entries(texts).filter(
+    ([key, value]) => key.startsWith("world.label.") && key !== "world.label.you" && value.length > 0,
+  );
+  expect(named.length, "the floor's colleagues are named in world space").toBeGreaterThan(0);
 });

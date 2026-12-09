@@ -457,3 +457,64 @@ test("@verify=P1.2 a row with no route to fill stays plain", async ({ page }) =>
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => window.__walkGame.destinations().open)).toBe(before);
 });
+
+// P4.1 (#1970): a background refetch does not reset the panel. The screen's own Refresh
+// button is a refetch that is not a write — the draft was never sent, so the rebuilt panel
+// puts it back, and the identity line stays where the wheel left it instead of jumping home.
+test("@verify=P4.1 a background refetch does not reset the panel", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  await page.goto("/");
+  await signedIn(page);
+  const feedback = SCREENS.find((row) => row.path === "/feedback")!;
+  await openScreen(page, feedback);
+  const ready = await settle(page, feedback.reads?.length ?? 0);
+  expect(ready.write?.state).toBe("ready");
+  const form = keyFor(feedback.path);
+  const readUi = () =>
+    page.evaluate(() => {
+      const game = window as unknown as {
+        __walkGame: {
+          ui: () => {
+            values: Record<string, string>;
+            nodes: Record<string, [number, number, number, number]>;
+          };
+        };
+      };
+      return game.__walkGame.ui();
+    });
+
+  // The player's place, before any refetch: the identity line at its natural top, then a
+  // typed draft and a wheel scroll away from it.
+  const top = await readUi();
+  await typeInto(page, `${form}.title`, "a draft that must survive the refetch");
+  const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+  await page.mouse.wheel(0, 240);
+  await page.waitForTimeout(300);
+  const before = await readUi();
+  expect(before.values[`${form}.title`]).toBe("a draft that must survive the refetch");
+
+  // The scheduled refetch: the screen's own Refresh, then a wait for the reads to cycle.
+  await clickKey(page, "dest.refresh");
+  await page.waitForFunction(
+    () => window.__walkGame.destinations().reads.some((read) => read.status === "loading"),
+    undefined,
+    { timeout: t(15_000) },
+  );
+  const after = await settle(page, feedback.reads?.length ?? 0);
+  expect(after.reads.every((read) => read.status === "ready")).toBe(true);
+
+  // The typed value survived: the form was rebuilt and the draft put back.
+  const afterUi = await readUi();
+  expect(afterUi.values[`${form}.title`]).toBe("a draft that must survive the refetch");
+  // The panel kept its scroll: the identity line sits where the wheel left it. When the
+  // content does not overflow the wheel moves nothing and the line simply stays.
+  const identity = afterUi.nodes["dest.identity"];
+  expect(identity, "the panel still renders its identity line").toBeDefined();
+  if (before.nodes["dest.identity"] && top.nodes["dest.identity"]) {
+    const moved = Math.abs(before.nodes["dest.identity"][1] - top.nodes["dest.identity"][1]);
+    if (moved > 4) {
+      expect(Math.abs(identity[1] - before.nodes["dest.identity"][1])).toBeLessThanOrEqual(4);
+    }
+  }
+});

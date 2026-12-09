@@ -12,6 +12,7 @@ pub(crate) mod character;
 pub(crate) mod environment;
 mod input;
 pub(crate) use input::WorldPrompt;
+mod labels;
 mod scene;
 mod sheet;
 mod state;
@@ -239,6 +240,9 @@ impl Plugin for WorldPlugin {
                     camera::follow_camera,
                     sheet::sync_sheet,
                     crate::building::scene::sway_figures,
+                    // After the camera and the figures: a plate is placed at the projection of
+                    // the transform this frame has already moved it to.
+                    labels::nameplates,
                 )
                     .chain(),
             )
