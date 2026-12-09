@@ -8,5 +8,5 @@
     { "id": "stitch", "action": "media.compile_video", "params": {} },
     { "id": "thumbnail", "action": "media.thumbnail", "params": {} }
   ],
-  "unresolved": ["outline"]
+  "unresolved": []
 }

@@ -20,8 +20,8 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 4. `M0/governance.md` — roles, decision ladder, the session doctrine and the evidence rule.
 5. `M0/session-playbook.md` — **start here to work**: the start gate, the first-unit recipe, one
    card per project and the registration procedure.
-6. `M0/decisions/DECISION-REGISTER.md` — D1–D9, with D1/D3 amended in part and D2 amended in part
-   by D8; then the nine decision records, `M0/owner-vision-coverage.md` and
+6. `M0/decisions/DECISION-REGISTER.md` — D1–D10, with D1/D3 amended in part and D2 amended in part
+   by D8; then the ten decision records, `M0/owner-vision-coverage.md` and
    `M0/autonomy-governance-coverage.md`.
 7. `M0/reuse-and-dependency-map.md` and `M0/as-is-evidence-register.md` — what exists and how it is
    known.
@@ -49,6 +49,8 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 | `M0/decisions/D7-content-capability-scope.md` | decision | V1 creation (text/documents, stills, audio, website) and analysis (QC, performance, research); documents only; no video/render |
 | `M0/decisions/D8-three-content-projects.md` | decision | M5 becomes M5A content creation, M5B content analysis and M5C website review/redesign |
 | `M0/decisions/D9-autonomous-content-and-budget.md` | decision | Autonomous content with audit; per-programme spend budget; crossing it needs a person |
+| `M0/decisions/D10-m5t-content-tool-estate.md` | decision | M5T is a delivery project now: content tool estate, registry, platform exposure and licences; D6 superseded in part for M5T only |
+| `M5T/tool-estate-spec.md` | architecture-design | The M5T tool-estate spec: service vocabulary and resolution, the tool catalogue, the registry, platform exposure and video |
 | `M0/owner-vision-coverage.md` | gap-analysis | Strategy/marketing/sales/content/growth/CRM mapped to primitives, projects and clients |
 | `M0/autonomy-governance-coverage.md` | gap-analysis | Growth's autonomy surface and RACI per agent/area measured against conveyor's primitives |
 | `M0/reuse-and-dependency-map.md` | reuse-map | Reuse sources and external dependencies, each with its analysis question |
@@ -56,20 +58,23 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 | `M0/as-is-evidence-register.md` | architecture-analysis | Measured facts, sources, unverified items, distrust register |
 | `M0/analysis-plan.md` | inception-analysis | The M1 audit method, taxonomy and acceptance |
 | `M0/briefs/M1-as-is-analysis.md` … `M7-cutover-decommission.md` | project-brief | One P0 §4 brief per candidate project |
+| `M0/briefs/M5T-content-tool-estate.md` | project-brief | The M5T content tool estate brief (D10): tools, registry, platform exposure, video boundary |
 
 ## Programme increment
 
 One programme of record remains `conveyor-buildout`. The increment is a new project class with
 track `merqi`:
 
-- **Registered now:** `M0` — this registration and definition pack, issue #1513, tranche 14.
-- **Dossier candidates (not yet seed rows):** `M1`–`M7` — registered individually when their first
-  unit is opened. The design-pack gate refuses a non-built project with no open unit
+- **Registered now:** `M0` — this registration and definition pack, issue #1513, tranche 14; and
+  `M5T` — content tool estate — content analysis and creation, issue #1725, tranche 15 (D10).
+- **Dossier candidates (not yet seed rows):** `M1`–`M4`, `M5A`–`M5C`, `M6`–`M7` — registered
+  individually when their first unit is opened. The design-pack gate refuses a non-built project
+  with no open unit
   (`docs/design/scripts/check-coverage.cjs`), so the seed must not carry a project the queue cannot
   yet see. This is the owner's staging: registration and documentation first, then the analysis and
   architecture units, then work packages and delivery issues.
-- **Tranches:** 14 (`M0`, `M1`, `M2` — define and design), 15 (`M3`, `M4`, `M5A`–`M5C`, `M6` —
-  deliver), 16 (`M7` — w2v retirement).
+- **Tranches:** 14 (`M0`, `M1`, `M2` — define and design), 15 (`M3`, `M4`, `M5A`–`M5C`, `M5T`,
+  `M6` — deliver), 16 (`M7` — w2v retirement).
 
 ## The standards, in one line each
 
@@ -121,3 +126,7 @@ The register is `M0/decisions/DECISION-REGISTER.md`; the records carry the reaso
   M5B content analysis and M5C website review/redesign; D2's tool/procedure decisions stand.
 - **D9 — Autonomous content and the per-programme budget: decided 2026-12-04.** Content generation
   is autonomous with audit; each programme carries a spend budget; crossing it needs a person.
+- **D10 — M5T content tool estate: decided 2026-12-06.** M5T is a delivery project: the content
+  tool estate, the per-tenant service endpoint registry and the platform exposure and licences are
+  built now as a full SAFe project; D6 is superseded in part for M5T only; M5A–M5C remain gated by
+  M2 and the owner's implementation decision.

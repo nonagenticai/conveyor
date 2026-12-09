@@ -1,0 +1,3 @@
+# Validate M5T — Tenant endpoint resolution (sequence)
+
+Action `models.validate` for model 01a25013-cd07-753b-afc1-d5c4110d33e9.

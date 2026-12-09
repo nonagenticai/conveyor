@@ -1,0 +1,243 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "M5T",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "m5t-content-tool-estate-uml-sequence-v1",
+  "title": "M5T — Tenant endpoint resolution (sequence)",
+  "description": "The ordered interaction behind one tenant service call: a settings request reads the tenant_service_endpoint row, falls back to CONVEYOR_EXTERNAL_<SERVICE>_URL, reports unconfigured when neither is set, resolves <service>.token, and calls the external service with the tenant credential.",
+  "elements": [
+    {
+      "key": "ll-operator",
+      "kind": "lifeline",
+      "name": "Tenant operator",
+      "documentation": "A tenant administrator on the settings page."
+    },
+    {
+      "key": "ll-web",
+      "kind": "lifeline",
+      "name": "Web — /settings/services",
+      "documentation": "One row per registrable service; the credential field is write-only."
+    },
+    {
+      "key": "ll-api",
+      "kind": "lifeline",
+      "name": "conveyor API — service_endpoint",
+      "documentation": "get returns source, resolved_url, credential_present and the verified platform default; set seals the credential."
+    },
+    {
+      "key": "ll-engine",
+      "kind": "lifeline",
+      "name": "Engine — tenant service resolution",
+      "documentation": "Resolution order: tenant row, then deployment environment, then unconfigured."
+    },
+    {
+      "key": "ll-store",
+      "kind": "lifeline",
+      "name": "tenant_service_endpoint store",
+      "documentation": "destination(tenant, service) returns Option<String>."
+    },
+    {
+      "key": "ll-db",
+      "kind": "lifeline",
+      "name": "Postgres — tenant_service_endpoint",
+      "documentation": "RLS tenant_isolation scopes the row to the calling tenant."
+    },
+    {
+      "key": "ll-config",
+      "kind": "lifeline",
+      "name": "Deployment environment",
+      "documentation": "CONVEYOR_EXTERNAL_<SERVICE>_URL, the fallback when the tenant has no row."
+    },
+    {
+      "key": "ll-secrets",
+      "kind": "lifeline",
+      "name": "Sealed credentials",
+      "documentation": "The tenant's <service>.token, write-only and never logged."
+    },
+    {
+      "key": "ll-external",
+      "kind": "lifeline",
+      "name": "External service",
+      "documentation": "tts, asr, image_gen, video_gen or inference at the resolved URL."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "m1",
+      "kind": "message",
+      "source": "ll-operator",
+      "target": "ll-web"
+    },
+    {
+      "key": "m2",
+      "kind": "message",
+      "source": "ll-web",
+      "target": "ll-api"
+    },
+    {
+      "key": "m3",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-engine"
+    },
+    {
+      "key": "m4",
+      "kind": "message",
+      "source": "ll-engine",
+      "target": "ll-store"
+    },
+    {
+      "key": "m5",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-db"
+    },
+    {
+      "key": "m6",
+      "kind": "message",
+      "source": "ll-db",
+      "target": "ll-store"
+    },
+    {
+      "key": "m7",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-engine"
+    },
+    {
+      "key": "m8",
+      "kind": "message",
+      "source": "ll-engine",
+      "target": "ll-config"
+    },
+    {
+      "key": "m9",
+      "kind": "message",
+      "source": "ll-config",
+      "target": "ll-engine"
+    },
+    {
+      "key": "m11",
+      "kind": "message",
+      "source": "ll-engine",
+      "target": "ll-secrets"
+    },
+    {
+      "key": "m12",
+      "kind": "message",
+      "source": "ll-secrets",
+      "target": "ll-engine"
+    },
+    {
+      "key": "m13",
+      "kind": "message",
+      "source": "ll-engine",
+      "target": "ll-external"
+    },
+    {
+      "key": "m14",
+      "kind": "message",
+      "source": "ll-external",
+      "target": "ll-engine"
+    },
+    {
+      "key": "m15",
+      "kind": "message",
+      "source": "ll-engine",
+      "target": "ll-api"
+    },
+    {
+      "key": "m16",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-web"
+    },
+    {
+      "key": "m17",
+      "kind": "message",
+      "source": "ll-web",
+      "target": "ll-operator"
+    }
+  ],
+  "views": [
+    {
+      "key": "m5t-tenant-endpoint-resolution",
+      "artifact_type_key": "process_application_realization",
+      "kind": "uml_diagram",
+      "name": "M5T — Tenant endpoint resolution (sequence)",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence"
+      },
+      "objects": [
+        {
+          "element": "ll-operator",
+          "bounds": {"x": 30, "y": 40, "w": 120, "h": 70},
+          "position": 0
+        },
+        {
+          "element": "ll-web",
+          "bounds": {"x": 170, "y": 40, "w": 120, "h": 70},
+          "position": 1
+        },
+        {
+          "element": "ll-api",
+          "bounds": {"x": 310, "y": 40, "w": 120, "h": 70},
+          "position": 2
+        },
+        {
+          "element": "ll-engine",
+          "bounds": {"x": 450, "y": 40, "w": 120, "h": 70},
+          "position": 3
+        },
+        {
+          "element": "ll-store",
+          "bounds": {"x": 590, "y": 40, "w": 120, "h": 70},
+          "position": 4
+        },
+        {
+          "element": "ll-db",
+          "bounds": {"x": 730, "y": 40, "w": 120, "h": 70},
+          "position": 5
+        },
+        {
+          "element": "ll-config",
+          "bounds": {"x": 870, "y": 40, "w": 120, "h": 70},
+          "position": 6
+        },
+        {
+          "element": "ll-secrets",
+          "bounds": {"x": 1010, "y": 40, "w": 120, "h": 70},
+          "position": 7
+        },
+        {
+          "element": "ll-external",
+          "bounds": {"x": 1150, "y": 40, "w": 120, "h": 70},
+          "position": 8
+        }
+      ],
+      "connections": [
+        "m1",
+        "m2",
+        "m3",
+        "m4",
+        "m5",
+        "m6",
+        "m7",
+        "m8",
+        "m9",
+        "m11",
+        "m12",
+        "m13",
+        "m14",
+        "m15",
+        "m16",
+        "m17"
+      ]
+    }
+  ]
+}
