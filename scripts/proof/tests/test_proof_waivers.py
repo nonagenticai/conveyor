@@ -1,6 +1,6 @@
 """The #1521 certificate's bindings: the waiver mechanism and the certified report.
 
-Four checks, each tagged with the issue's `@verify` id:
+Five checks, each tagged with the issue's `@verify` id:
 
 - `proof-waiver.1` — the collector's self-test replays a recorded, dated waiver: the unit leaves
   the certified population and the report names it (the self-test's waiver case asserts the table
@@ -9,6 +9,9 @@ Four checks, each tagged with the issue's `@verify` id:
 - `proof-waiver.3` — the committed 2026-12-08 certified report shows every chunk proven and no
   unwaived failure.
 - `RENDERKEY.1` — a certificate key binds the waiver set, not only the corpus digest.
+- `CIBUDGET.1` — the `ciRuns` fact counts `ci` pull_request runs on the PR head only, so `<= 2`
+  is the PR-side encoding of the contract's 2 full runs plus one fix run (`docs/plans/
+  03-DELIVERY.md` § CI budget).
 
 Run directly (`python3 scripts/proof/tests/test_proof_waivers.py`) or under pytest.
 """
@@ -114,9 +117,55 @@ def test_certificate_scope_binds_waivers():
     assert cu.certificate_scope(again) == cu.certificate_scope(first)
 
 
+def test_ci_budget_counts_pr_runs_only():
+    """@verify=CIBUDGET.1 — only `ci` pull_request runs on the PR head count; the merge-group
+    and push events never do, and `<= 2` is the PR run plus one fix run, not a loosened bound."""
+    sha = "s1"
+
+    def budget(runs):
+        facts = {
+            "issue": "closed",
+            "pull": "merged",
+            "branchDeleted": True,
+            "branches": 1,
+            "pulls": 1,
+            "ciRuns": cu.count_ci_runs(runs, sha),
+            "closesKeyword": True,
+            "verifyParts": True,
+            "story": True,
+            "unit": True,
+        }
+        return facts["ciRuns"], cu.local_rules(facts)["ciBudget"]
+
+    mixed = {
+        sha: [
+            {"name": "ci", "event": "pull_request", "conclusion": "success"},
+            {"name": "ci", "event": "merge_group", "conclusion": "success"},
+            {"name": "ci", "event": "push", "conclusion": "success"},
+        ]
+    }
+    assert budget(mixed) == (1, True), "only the pull_request run counts"
+
+    one_fix = {
+        sha: [*mixed[sha], {"name": "ci", "event": "pull_request", "conclusion": "failure"}]
+    }
+    assert budget(one_fix) == (2, True), "the PR run plus one fix run is within budget"
+
+    two_fixes = {
+        sha: [*one_fix[sha], {"name": "ci", "event": "pull_request", "conclusion": "success"}]
+    }
+    assert budget(two_fixes) == (3, False), "a second fix run exceeds the PR-side budget"
+
+    assert cu.count_ci_runs(
+        {sha: [{"name": "ci", "event": "merge_group"}, {"name": "ci", "event": "push"}]}, sha
+    ) == 0, "merge-group and push runs never count"
+    assert cu.count_ci_runs({"s2": mixed[sha]}, sha) is None, "an unseen sha is unknown, not zero"
+
+
 if __name__ == "__main__":
     test_the_waiver_self_test_passes()
     test_a_malformed_waiver_fails_closed()
     test_the_certified_report_has_no_unwaived_failure()
     test_certificate_scope_binds_waivers()
-    print("proof-waiver tests: 4 passed")
+    test_ci_budget_counts_pr_runs_only()
+    print("proof-waiver tests: 5 passed")

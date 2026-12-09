@@ -718,6 +718,24 @@ def unit_meta(pulls: list[dict]) -> dict:
     }
 
 
+def count_ci_runs(runs: dict[str, list], sha: str | None) -> int | None:
+    """The `ciRuns` fact: `ci` pull_request-event runs on the PR's head sha, else unknown.
+
+    `docs/plans/03-DELIVERY.md` § CI budget allows two full pipeline runs per issue — the
+    PR run and the merge run — plus at most one fix run after a red. The merge run carries
+    the synthetic merge-group sha, not the PR head, so it is never attributed to the PR:
+    this count is the initial PR run plus at most one fix run, and the model's `<= 2` is
+    the faithful PR-side encoding of that budget, not a loosened bound.
+    """
+    if not sha or sha not in runs:
+        return None
+    return sum(
+        1
+        for run in runs[sha]
+        if run.get("name") == "ci" and run.get("event") == "pull_request"
+    )
+
+
 def unit_facts(
     issue: dict | None,
     pulls: list[dict],
@@ -752,13 +770,7 @@ def unit_facts(
 
     ci_runs = None
     if chosen is not None:
-        sha = (chosen.get("head") or {}).get("sha")
-        if sha and sha in runs:
-            ci_runs = sum(
-                1
-                for run in runs[sha]
-                if run.get("name") == "ci" and run.get("event") == "pull_request"
-            )
+        ci_runs = count_ci_runs(runs, (chosen.get("head") or {}).get("sha"))
 
     closes_keyword = None
     if issue_number is not None and pulls:
