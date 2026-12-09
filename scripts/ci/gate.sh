@@ -76,9 +76,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "==> starting Postgres 18 and Redis on random local ports"
+echo "==> starting Postgres 19 and Redis on random local ports"
 PG=$(docker run -d --rm -e POSTGRES_PASSWORD=postgres --tmpfs /var/lib/postgresql \
-  -p 127.0.0.1::5432 postgres:18 -c fsync=off -c max_connections=300)
+  -p 127.0.0.1::5432 postgres:19 -c fsync=off -c max_connections=300)
 RD=$(docker run -d --rm --tmpfs /data -p 127.0.0.1::6379 library/redis:8.10.1-alpine)
 # The FLUSHALL rehearsal's private server: the wipe cannot reach the shared one, and the test
 # starts no container of its own.

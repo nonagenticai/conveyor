@@ -814,7 +814,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           env-vars: CARGO_PROFILE_DEV_DEBUG
 
-      - name: start Postgres 18 and Redis (the archetype's postgres_image / redis_image)
+      - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
         run: |
           set -euo pipefail
           # ⛔ Both storage choices here are load-bearing, and they are different resources.
