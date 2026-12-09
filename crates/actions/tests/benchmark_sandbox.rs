@@ -49,13 +49,12 @@ const STORED_COMMAND: &str = "pytest -rA tests/test_x.py";
 // ── the fake session ──────────────────────────────────────────────────────────────────────
 
 /// The fake session is installed process-globally, so two tests in this binary must not race on
-/// it; each takes this lock for its whole body.
-static SESSION_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+/// it; each takes this lock for its whole body. It is an async mutex so the guard may span the
+/// test's awaits — clippy denies a std guard held across an await.
+static SESSION_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-fn session_guard() -> std::sync::MutexGuard<'static, ()> {
-    SESSION_LOCK
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner())
+async fn session_guard() -> tokio::sync::MutexGuard<'static, ()> {
+    SESSION_LOCK.lock().await
 }
 
 #[derive(Clone, Debug)]
@@ -292,7 +291,7 @@ async fn sandbox(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_case_binding_and_the_path_jail_cannot_be_forged() {
-    let _session = session_guard();
+    let _session = session_guard().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let fixture = seed_benchmark(&pg, &seeded).await;
@@ -502,7 +501,7 @@ async fn the_case_binding_and_the_path_jail_cannot_be_forged() {
 /// typed 422 naming the size and the cap; the path check still runs, the write exec does not.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn edit_over_cap_is_typed() {
-    let _session = session_guard();
+    let _session = session_guard().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-b", "bob", "Bob").await;
     let fixture = seed_benchmark(&pg, &seeded).await;
