@@ -9,7 +9,7 @@
 //! [`timeline`].
 //!
 //! Nothing here duplicates a store: the card is `store::card`, the timeline is
-//! `store::document` and its revision writer. Patches, history and revert are W2; media is W3;
-//! the editor UI is W4.
+//! `store::document` and its revision writer. W2 adds the operation patches, history,
+//! undo/redo and named versions; media is W3; the editor UI is W4.
 pub mod project;
 pub mod timeline;

@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 845,
-    "attrs": 802,
+    "actions": 849,
+    "attrs": 806,
     "manual": 43
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "015b353e625cba02b0ee69f5966088d216801b06ca041b737c336130a6959ef7",
-    "actions_json_sha256": "3481544c824bbb4751d6e136df35c115b5ab13efa65071122f287fe3216cc2bd",
+    "actions_sha256": "434252732d0764ad7e9b16aac89084394f8487d74aa7564f8c3f54261bf30e96",
+    "actions_json_sha256": "7a99565c10eca952c7ba7c69a5cbd68c5cd1913201f73e8f30dbbcfc30dc22c0",
     "scope_map_entries": 83
   },
   "routes": [
@@ -11712,6 +11712,21 @@
       "status": "absent"
     },
     {
+      "name": "studio.timeline_apply",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "studio.timeline_create",
       "source": "attr",
       "kind": "internal",
@@ -11728,6 +11743,51 @@
     },
     {
       "name": "studio.timeline_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.timeline_restore",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.timeline_revert",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.timeline_revisions",
       "source": "attr",
       "kind": "internal",
       "effect": "read",

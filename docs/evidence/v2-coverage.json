@@ -716,7 +716,7 @@
       "verdict": "extend",
       "evidence": [
         "actions: studio.* found (studio.project_create, studio.project_get, studio.timeline_create…)",
-        "actions: studio.* missing (studio.caption_transcribe, studio.caption_update, studio.media_generate, studio.media_import, studio.media_list, studio.presence_list, studio.presence_report, studio.preview_render, studio.proposal_decide, studio.propose, studio.render_finalize, studio.render_start, studio.render_status, studio.timeline_apply, studio.timeline_restore, studio.timeline_revert, studio.timeline_revisions)"
+        "actions: studio.* missing (studio.caption_transcribe, studio.caption_update, studio.media_generate, studio.media_import, studio.media_list, studio.presence_list, studio.presence_report, studio.preview_render, studio.proposal_decide, studio.propose, studio.render_finalize, studio.render_start, studio.render_status)"
       ]
     },
     {

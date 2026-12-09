@@ -172,9 +172,11 @@ use serde_json::{Value, json};
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
-/// family joins at the 2026-12-09 merge. The merged head:
-/// **841 actions, 804 internal + 37 external**.
-const EXPECTED: [&str; 845] = [
+/// family joins at the 2026-12-09 merge. **#1749 (M5V W1/W2) adds 8 internal**: the studio —
+/// `studio.project_create|project_get`, `studio.timeline_create|get|apply|revert|revisions|restore`.
+/// The merged head:
+/// **849 actions, 812 internal + 37 external**.
+const EXPECTED: [&str; 849] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -917,8 +919,12 @@ const EXPECTED: [&str; 845] = [
     "strategic_themes.update",
     "studio.project_create",
     "studio.project_get",
+    "studio.timeline_apply",
     "studio.timeline_create",
     "studio.timeline_get",
+    "studio.timeline_restore",
+    "studio.timeline_revert",
+    "studio.timeline_revisions",
     "task_lists.create",
     "task_lists.delete",
     "task_lists.update",
@@ -1165,8 +1171,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
-    assert_eq!((internal, external), (808, 37));
+    // joins at the 2026-12-09 merge. #1749 (M5V W1/W2) adds the eight internal `studio.*`
+    // project/timeline actions: 804 -> 812 internal, 37 external; 841 -> 849 total.
+    assert_eq!((internal, external), (812, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

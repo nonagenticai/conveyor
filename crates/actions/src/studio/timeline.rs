@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! M5V W1 — the timeline document: `studio.timeline/1` and its two W1 actions.
+//! M5V — the timeline document: `studio.timeline/1` and its six actions.
 //!
 //! The edit is one `document` row (`kind = 'document'`, `category = 'timeline'`) whose body is
 //! the canonical JSON of [`TimelineBody`] and whose revision history is the document revision
@@ -10,24 +10,32 @@
 //! [`TimelineBody::validate`] is the structural half of §4.6: ids unique, non-negative starts,
 //! track order, single-clip-track overlap, transition/fade bounds, keyframe paths, cue order and
 //! the derived duration floor. The media-resolvable half (every `media_document_id` is an active
-//! tenant document whose hash equals `media_hash`) belongs to the write path of W2/W3, because
-//! W1 has no action that can put a clip into the body.
+//! tenant document whose hash equals `media_hash`) runs on every `studio.timeline_apply` write
+//! and dry run.
 //!
-//! W1 actions: `studio.timeline_create` and `studio.timeline_get`. Patches, revisions and revert
-//! are W2 and are deliberately absent.
+//! W1 actions: `studio.timeline_create` and `studio.timeline_get`.
+//! W2 actions: `studio.timeline_apply`, `studio.timeline_revert`, `studio.timeline_revisions`
+//! and `studio.timeline_restore` — the operation patches, history, undo/redo, named versions
+//! and the conflict diff of §4.6/§4.7. History is forward-only: undo, redo and restore copy an
+//! old post-image into a new version through the one document revision writer; nothing is
+//! deleted or rewritten.
 
+use std::collections::BTreeMap;
+
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use conveyor_domain::Version;
 use conveyor_domain::compare::{canonical_json, content_hash};
 use conveyor_store as store;
 use conveyor_store::document::{DocumentFilter, DocumentPage, DocumentRecord, NewDocument};
 
 use schemars::JsonSchema;
 
-use crate::control::store_error;
+use crate::control::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
@@ -1060,4 +1068,1246 @@ async fn studio_timeline_get(
     )))
 }
 
-// W2's patch validation extends this file; `invalid` joins the import set there.
+// ── W2 — the operation engine (§4.6, §4.7) ───────────────────────────────────────────────
+
+/// The most operations one apply may carry (§4.6).
+pub const MAX_PATCH_OPS: usize = 64;
+
+/// The largest canonical patch one apply may carry: 256 KiB of canonical JSON (§4.6).
+pub const MAX_PATCH_BYTES: usize = 256 * 1024;
+
+/// The conflict body's schema discriminator (§4.7).
+pub const CONFLICT_SCHEMA: &str = "studio.conflict/1";
+
+/// One operation of the closed RFC 6902 subset (§4.6): `add`, `remove`, `replace`, `move`,
+/// `copy`, `test`. Paths are rooted at the timeline body and are JSON Pointers (RFC 6901).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum TimelinePatchOp {
+    /// Insert or replace an object member, or insert an array element (index `-` appends).
+    Add {
+        /// The JSON Pointer to write.
+        path: String,
+        /// The value to insert.
+        value: Value,
+    },
+    /// Remove an object member or an array element.
+    Remove {
+        /// The JSON Pointer to remove.
+        path: String,
+    },
+    /// Replace an existing object member or array element.
+    Replace {
+        /// The JSON Pointer to replace.
+        path: String,
+        /// The new value.
+        value: Value,
+    },
+    /// Move the value at `from` to `path`; the source is removed first (RFC 6902 §4.4).
+    Move {
+        /// The destination JSON Pointer.
+        path: String,
+        /// The source JSON Pointer.
+        from: String,
+    },
+    /// Copy the value at `from` to `path`.
+    Copy {
+        /// The destination JSON Pointer.
+        path: String,
+        /// The source JSON Pointer.
+        from: String,
+    },
+    /// Guard rail: refuse the whole apply unless the stored value equals `value` (§4.6).
+    Test {
+        /// The JSON Pointer to check.
+        path: String,
+        /// The value the path must hold.
+        value: Value,
+    },
+}
+
+impl TimelinePatchOp {
+    /// The operation's JSON Pointer.
+    fn path(&self) -> &str {
+        match self {
+            Self::Add { path, .. }
+            | Self::Remove { path }
+            | Self::Replace { path, .. }
+            | Self::Move { path, .. }
+            | Self::Copy { path, .. }
+            | Self::Test { path, .. } => path,
+        }
+    }
+
+    /// The operation's source pointer, for `move` and `copy`.
+    fn from(&self) -> Option<&str> {
+        match self {
+            Self::Move { from, .. } | Self::Copy { from, .. } => Some(from),
+            _ => None,
+        }
+    }
+
+    /// Whether the operation mutates the body; `test` never does.
+    fn mutates(&self) -> bool {
+        !matches!(self, Self::Test { .. })
+    }
+}
+
+/// Parse an RFC 6901 JSON Pointer into its unescaped tokens. The empty pointer is the root.
+fn parse_pointer(path: &str) -> Result<Vec<String>, String> {
+    if path.is_empty() {
+        return Ok(Vec::new());
+    }
+    let Some(rest) = path.strip_prefix('/') else {
+        return Err(format!("the path {path:?} is not a JSON Pointer"));
+    };
+    rest.split('/')
+        .map(|token| {
+            let mut out = String::with_capacity(token.len());
+            let mut chars = token.chars();
+            while let Some(character) = chars.next() {
+                match character {
+                    '~' => match chars.next() {
+                        Some('0') => out.push('~'),
+                        Some('1') => out.push('/'),
+                        _ => return Err(format!("the path {path:?} has a bad ~ escape")),
+                    },
+                    other => out.push(other),
+                }
+            }
+            Ok(out)
+        })
+        .collect()
+}
+
+/// Resolve a pointer against a value, cloning the target.
+fn pointer_get<'a>(mut current: &'a Value, tokens: &[String]) -> Option<&'a Value> {
+    for token in tokens {
+        current = match current {
+            Value::Object(map) => map.get(token)?,
+            Value::Array(items) => items.get(token.parse::<usize>().ok()?)?,
+            _ => return None,
+        };
+    }
+    Some(current)
+}
+
+/// Parse an array index; `-` is the append position an `add` may use.
+fn array_index(token: &str, len: usize, allow_end: bool) -> Result<usize, String> {
+    if token == "-" {
+        return if allow_end {
+            Ok(len)
+        } else {
+            Err("the append marker '-' is only valid as an add path".to_owned())
+        };
+    }
+    let index: usize = token
+        .parse()
+        .map_err(|_| format!("the array index {token:?} is not a number"))?;
+    if index > len || (!allow_end && index == len) {
+        return Err(format!(
+            "the array index {index} is out of bounds (the array has {len} elements)"
+        ));
+    }
+    Ok(index)
+}
+
+fn add_at(value: &mut Value, tokens: &[String], new: Value) -> Result<(), String> {
+    let Some((head, tail)) = tokens.split_first() else {
+        *value = new;
+        return Ok(());
+    };
+    match value {
+        Value::Object(map) => {
+            if tail.is_empty() {
+                map.insert(head.clone(), new);
+                Ok(())
+            } else {
+                let child = map
+                    .get_mut(head.as_str())
+                    .ok_or_else(|| format!("the member {head:?} does not exist"))?;
+                add_at(child, tail, new)
+            }
+        }
+        Value::Array(items) => {
+            let index = array_index(head, items.len(), true)?;
+            if tail.is_empty() {
+                items.insert(index, new);
+                Ok(())
+            } else {
+                let child = items
+                    .get_mut(index)
+                    .ok_or_else(|| format!("the array index {index} does not exist"))?;
+                add_at(child, tail, new)
+            }
+        }
+        _ => Err(format!(
+            "the path cannot descend through a scalar at {head:?}"
+        )),
+    }
+}
+
+fn remove_at(value: &mut Value, tokens: &[String]) -> Result<Value, String> {
+    let Some((head, tail)) = tokens.split_first() else {
+        return Err("the patch cannot remove the timeline root".to_owned());
+    };
+    match value {
+        Value::Object(map) => {
+            if tail.is_empty() {
+                map.remove(head)
+                    .ok_or_else(|| format!("the member {head:?} does not exist"))
+            } else {
+                let child = map
+                    .get_mut(head.as_str())
+                    .ok_or_else(|| format!("the member {head:?} does not exist"))?;
+                remove_at(child, tail)
+            }
+        }
+        Value::Array(items) => {
+            let index = array_index(head, items.len(), false)?;
+            if tail.is_empty() {
+                Ok(items.remove(index))
+            } else {
+                let child = items
+                    .get_mut(index)
+                    .ok_or_else(|| format!("the array index {index} does not exist"))?;
+                remove_at(child, tail)
+            }
+        }
+        _ => Err(format!(
+            "the path cannot descend through a scalar at {head:?}"
+        )),
+    }
+}
+
+fn replace_at(value: &mut Value, tokens: &[String], new: Value) -> Result<(), String> {
+    let Some((head, tail)) = tokens.split_first() else {
+        *value = new;
+        return Ok(());
+    };
+    match value {
+        Value::Object(map) => {
+            if tail.is_empty() {
+                if map.contains_key(head.as_str()) {
+                    map.insert(head.clone(), new);
+                    Ok(())
+                } else {
+                    Err(format!("the member {head:?} does not exist"))
+                }
+            } else {
+                let child = map
+                    .get_mut(head.as_str())
+                    .ok_or_else(|| format!("the member {head:?} does not exist"))?;
+                replace_at(child, tail, new)
+            }
+        }
+        Value::Array(items) => {
+            let index = array_index(head, items.len(), false)?;
+            if tail.is_empty() {
+                items[index] = new;
+                Ok(())
+            } else {
+                replace_at(&mut items[index], tail, new)
+            }
+        }
+        _ => Err(format!(
+            "the path cannot descend through a scalar at {head:?}"
+        )),
+    }
+}
+
+/// One failed operation: which op, which path, why, and whether it was a `test` (a conflict)
+/// rather than a malformed patch.
+struct PatchFailure {
+    index: usize,
+    path: String,
+    detail: String,
+    test: bool,
+}
+
+fn apply_one(value: &mut Value, op: &TimelinePatchOp) -> Result<(), String> {
+    match op {
+        TimelinePatchOp::Add { path, value: new } => {
+            add_at(value, &parse_pointer(path)?, new.clone())
+        }
+        TimelinePatchOp::Remove { path } => remove_at(value, &parse_pointer(path)?).map(|_| ()),
+        TimelinePatchOp::Replace { path, value: new } => {
+            replace_at(value, &parse_pointer(path)?, new.clone())
+        }
+        TimelinePatchOp::Move { path, from } => {
+            let from_tokens = parse_pointer(from)?;
+            let path_tokens = parse_pointer(path)?;
+            if path_tokens.len() > from_tokens.len()
+                && path_tokens[..from_tokens.len()] == from_tokens[..]
+            {
+                return Err(format!(
+                    "the move from {from:?} into its own child {path:?} is refused"
+                ));
+            }
+            let moved = remove_at(value, &from_tokens)?;
+            add_at(value, &path_tokens, moved)
+        }
+        TimelinePatchOp::Copy { path, from } => {
+            let from_tokens = parse_pointer(from)?;
+            let copied = pointer_get(value, &from_tokens)
+                .cloned()
+                .ok_or_else(|| format!("the copy source {from:?} does not exist"))?;
+            add_at(value, &parse_pointer(path)?, copied)
+        }
+        TimelinePatchOp::Test {
+            path,
+            value: expected,
+        } => {
+            let tokens = parse_pointer(path)?;
+            match pointer_get(value, &tokens) {
+                Some(actual) if actual == expected => Ok(()),
+                Some(actual) => Err(format!(
+                    "the test at {path:?} failed: the stored value is {actual}, not {expected}"
+                )),
+                None => Err(format!(
+                    "the test at {path:?} failed: no value is stored there"
+                )),
+            }
+        }
+    }
+}
+
+/// Apply every operation in order; the first failure aborts the whole apply (§4.6).
+fn apply_patch(value: &mut Value, ops: &[TimelinePatchOp]) -> Result<(), PatchFailure> {
+    for (index, op) in ops.iter().enumerate() {
+        if let Err(detail) = apply_one(value, op) {
+            return Err(PatchFailure {
+                index,
+                path: op.path().to_owned(),
+                detail,
+                test: matches!(op, TimelinePatchOp::Test { .. }),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// The locked track an operation addresses, when the head body has it locked (§4.2).
+fn locked_track_at(head: &Value, path: &str) -> Option<String> {
+    let tokens = parse_pointer(path).ok()?;
+    if tokens.first().map(String::as_str) != Some("tracks") {
+        return None;
+    }
+    let index: usize = tokens.get(1)?.parse().ok()?;
+    // The lock flag itself stays settable — otherwise a locked track could never be unlocked.
+    // §4.2 scopes the refusal to the track's clips.
+    if tokens.len() == 3 && tokens[2] == "locked" {
+        return None;
+    }
+    if head.pointer(&format!("/tracks/{index}/locked"))?.as_bool() != Some(true) {
+        return None;
+    }
+    head.pointer(&format!("/tracks/{index}/id"))?
+        .as_str()
+        .map(str::to_owned)
+}
+
+/// The value at a path in a snapshot, for the conflict diff.
+fn diff_value(body: Option<&Value>, path: &str) -> Value {
+    body.and_then(|value| {
+        parse_pointer(path)
+            .ok()
+            .and_then(|tokens| pointer_get(value, &tokens))
+            .cloned()
+    })
+    .unwrap_or(Value::Null)
+}
+
+/// One conflict row per path an operation touches: base, head and incoming values (§4.7).
+fn conflict_paths(op: &TimelinePatchOp, base: Option<&Value>, head: &Value) -> Vec<Value> {
+    let mut rows = Vec::new();
+    let row = |path: &str, incoming: Value| {
+        json!({
+            "path": path,
+            "base": diff_value(base, path),
+            "head": diff_value(Some(head), path),
+            "incoming": incoming,
+        })
+    };
+    match op {
+        TimelinePatchOp::Add { path, value }
+        | TimelinePatchOp::Replace { path, value }
+        | TimelinePatchOp::Test { path, value } => rows.push(row(path, value.clone())),
+        TimelinePatchOp::Remove { path } => rows.push(row(path, Value::Null)),
+        TimelinePatchOp::Move { path, from } | TimelinePatchOp::Copy { path, from } => {
+            let moved = diff_value(Some(head), from);
+            rows.push(row(from, moved.clone()));
+            rows.push(row(path, moved));
+        }
+    }
+    rows
+}
+
+/// The `studio.conflict/1` body a stale version carries (§4.7): base and head versions, the
+/// submitted operations and the per-path base/head/incoming values.
+fn version_conflict(
+    document_id: Uuid,
+    base_version: u64,
+    head_version: u64,
+    ops: &[TimelinePatchOp],
+    base: Option<&Value>,
+    head: &Value,
+) -> Value {
+    let paths: Vec<Value> = ops
+        .iter()
+        .flat_map(|op| conflict_paths(op, base, head))
+        .collect();
+    json!({
+        "schema": CONFLICT_SCHEMA,
+        "document_id": document_id,
+        "base_version": base_version,
+        "head_version": head_version,
+        "ops": serde_json::to_value(ops).unwrap_or(Value::Array(Vec::new())),
+        "paths": paths,
+    })
+}
+
+/// A `409 version_mismatch` carrying the conflict body as its `current` member.
+fn version_mismatch(conflict: Value) -> ActionError {
+    let mut error = ActionError::new(
+        409,
+        "version_mismatch",
+        "the timeline moved under the caller; re-read the head and rebase the patch against it",
+    );
+    error.current = Some(conflict);
+    error
+}
+
+/// The derived duration floor (§4.1): the maximum clip/cue end, rounded up to a whole frame.
+fn derive_duration(body: &mut TimelineBody) -> Result<(), String> {
+    let mut max_end: u64 = 0;
+    for track in &body.tracks {
+        for clip in &track.clips {
+            let duration = timeline_duration(clip)?;
+            let end = clip
+                .start_ticks
+                .checked_add(duration)
+                .ok_or_else(|| format!("clip {} ends past u64 ticks", clip.id))?;
+            max_end = max_end.max(end);
+        }
+        for cue in &track.captions {
+            max_end = max_end.max(cue.end_ticks);
+        }
+    }
+    let [frame_num, frame_den] = body.timebase.frame_rate;
+    if frame_num == 0 || frame_den == 0 {
+        return Ok(()); // `validate` names the malformed timebase
+    }
+    let frame =
+        u128::from(body.timebase.ticks_per_second) * u128::from(frame_den) / u128::from(frame_num);
+    if frame == 0 {
+        return Ok(());
+    }
+    let rounded = ((u128::from(max_end) + frame - 1) / frame) * frame;
+    let derived = u64::try_from(rounded).unwrap_or(u64::MAX);
+    if body.duration_ticks < derived {
+        body.duration_ticks = derived;
+    }
+    Ok(())
+}
+
+/// Load one active timeline row, refusing any other document with the same id.
+async fn timeline_record_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    document_id: Uuid,
+) -> Result<DocumentRecord, ActionError> {
+    let record = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+        .await
+        .map_err(|error| crate::documents::document_error(error, "studio"))?
+        .ok_or_else(|| ActionError::resource_not_found("such timeline"))?;
+    if record.category.as_deref() != Some(TIMELINE_CATEGORY) || record.status != "active" {
+        return Err(ActionError::resource_not_found("such timeline"));
+    }
+    Ok(record)
+}
+
+/// Parse a timeline row's canonical body.
+fn body_value_of(record: &DocumentRecord, action: &str) -> Result<Value, ActionError> {
+    let Some(text) = record.body.as_deref() else {
+        tracing::error!(document = %record.id, action, "studio: the timeline has no body");
+        return Err(ActionError::internal());
+    };
+    serde_json::from_str(text).map_err(|error| {
+        tracing::error!(%error, document = %record.id, action, "studio: the stored timeline body does not parse");
+        ActionError::internal()
+    })
+}
+
+/// The typed body of a timeline value, refusing a body outside `studio.timeline/1`.
+fn typed_body(value: Value, document: Uuid, action: &str) -> Result<TimelineBody, ActionError> {
+    serde_json::from_value(value).map_err(|error| {
+        tracing::error!(%error, %document, action, "studio: the timeline body is out of schema");
+        ActionError::new(
+            422,
+            "timeline_invalid",
+            format!("the body does not match studio.timeline/1: {error}"),
+        )
+    })
+}
+
+/// The structural check of §4.6, as a typed refusal.
+fn validate_structural(body: &TimelineBody) -> Result<(), ActionError> {
+    body.validate()
+        .map_err(|detail| ActionError::new(422, "timeline_invalid", detail))
+}
+
+/// The media-resolvable half of §4.6: every clip's media document is active in this tenant and
+/// its `content_hash` equals the clip's `media_hash`.
+async fn validate_media_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    body: &TimelineBody,
+) -> Result<(), ActionError> {
+    let mut required: BTreeMap<Uuid, String> = BTreeMap::new();
+    for clip in body.tracks.iter().flat_map(|track| track.clips.iter()) {
+        match required.get(&clip.media_document_id) {
+            Some(hash) if hash != &clip.media_hash => {
+                return Err(ActionError::new(
+                    422,
+                    "media_unresolved",
+                    format!(
+                        "clip {:?} names two different media hashes for one document",
+                        clip.id
+                    ),
+                ));
+            }
+            Some(_) => {}
+            None => {
+                required.insert(clip.media_document_id, clip.media_hash.clone());
+            }
+        }
+    }
+    for (document_id, hash) in required {
+        let document = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+            .await
+            .map_err(|error| crate::documents::document_error(error, "studio.timeline_apply"))?;
+        let resolved = document.as_ref().is_some_and(|record| {
+            record.status == "active" && record.content_hash.as_deref() == Some(hash.as_str())
+        });
+        if !resolved {
+            return Err(ActionError::new(
+                422,
+                "media_unresolved",
+                format!(
+                    "media document {document_id} is not an active document in this tenant \
+                     whose content_hash is {hash}"
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// The timeline's named versions out of `meta.studio.named_versions` (§4.7).
+fn named_versions_of(meta: &Value, document: Uuid) -> Result<Vec<NamedVersion>, ActionError> {
+    meta.pointer("/studio/named_versions")
+        .cloned()
+        .map(serde_json::from_value::<Vec<NamedVersion>>)
+        .transpose()
+        .map_err(|error| {
+            tracing::error!(%error, %document, "studio: the stored named_versions do not parse");
+            ActionError::internal()
+        })
+        .map(Option::unwrap_or_default)
+}
+
+/// Rebuild `meta.studio`, preserving the other members (`last_render`, future keys), with the
+/// given named versions and operation record.
+fn studio_meta(
+    meta: &Value,
+    named_versions: &[NamedVersion],
+    last_operation: Value,
+) -> Result<Value, ActionError> {
+    let mut object = match meta {
+        Value::Object(map) => map.clone(),
+        _ => serde_json::Map::new(),
+    };
+    let mut studio = match object.get("studio") {
+        Some(Value::Object(map)) => map.clone(),
+        _ => serde_json::Map::new(),
+    };
+    studio.insert("schema".into(), Value::String(TIMELINE_SCHEMA.to_owned()));
+    studio.insert(
+        "named_versions".into(),
+        serde_json::to_value(named_versions).map_err(|_| ActionError::internal())?,
+    );
+    studio.insert("last_operation".into(), last_operation);
+    object.insert("studio".into(), Value::Object(studio));
+    Ok(Value::Object(object))
+}
+
+/// The expected-version input as a [`Version`], refusing `0`.
+fn expected_version_of(input: u64) -> Result<Version, ActionError> {
+    Version::new(input).map_err(|_| {
+        invalid(
+            "expected_version",
+            "invalid_value",
+            "a version is a positive integer",
+        )
+    })
+}
+
+/// Write one new timeline version through the document revision writer, mapping a race to the
+/// typed conflict.
+#[allow(clippy::too_many_arguments)]
+async fn write_timeline_version_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    record: &DocumentRecord,
+    expected: Version,
+    body_text: String,
+    body_hash: String,
+    meta: Value,
+    label: &str,
+    action: &str,
+    conflict: impl FnOnce(u64) -> Value,
+) -> Result<DocumentRecord, ActionError> {
+    let patch = store::document::DocumentPatch {
+        title: None,
+        meta: Some(meta),
+        body: Some(body_text),
+        content_hash: Some(body_hash),
+        card_id: None,
+        // A timeline is never published; leaving the bit alone keeps it `false`.
+        publishable: None,
+        category: None,
+        unit: None,
+        updated_by: Some(ctx.actor_id),
+    };
+    match store::document::update_document_revisioned_tx(
+        &mut *tx,
+        ctx.tenant,
+        record.id,
+        expected,
+        &patch,
+        label,
+        Some(ctx.actor_id),
+    )
+    .await
+    {
+        Ok(updated) => Ok(updated),
+        Err(store::document::DocumentStoreError::VersionMismatch { current }) => {
+            Err(version_mismatch(conflict(current.get())))
+        }
+        Err(error) => Err(crate::documents::document_error(error, action)),
+    }
+}
+
+// ── W2 — the four actions (§4.6, §4.7) ───────────────────────────────────────────────────
+
+/// `studio.timeline_apply` input (§4.6).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TimelineApplyIn {
+    /// The timeline document.
+    pub document_id: Uuid,
+    /// The version the caller edited from.
+    pub expected_version: u64,
+    /// The operations: at most 64, at most 256 KiB of canonical JSON.
+    pub patch: Vec<TimelinePatchOp>,
+    /// A human label for the revision's operation record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Name the new revision; a name is unique per timeline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name_version: Option<String>,
+    /// Replay the operations against the head and write nothing (§4.7 conflict rebase).
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
+/// `studio.timeline_apply` output: the new version and its operation record, or — on a dry
+/// run — the would-be body/version or the per-op conflict.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TimelineApplyOut {
+    /// The new version; on a successful dry run, the version the apply would write.
+    pub version: u64,
+    /// The revision seq; equal to `version`.
+    pub revision_seq: u64,
+    /// The revision's operation record (`kind`, `label`, `ops`).
+    pub operation: Value,
+    /// Whether the call was a dry run.
+    pub dry_run: bool,
+    /// The would-be body, on a successful dry run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<TimelineBody>,
+    /// The `studio.conflict/1` per-op conflict, on a dry run whose ops do not replay.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conflict: Option<Value>,
+}
+
+/// Apply one operation patch as exactly one revision (§4.6).
+#[crate::action(
+    name = "studio.timeline_apply",
+    version = 1,
+    kind = "internal",
+    scopes = ["studio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn studio_timeline_apply(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: TimelineApplyIn,
+) -> Result<HandlerOutput<TimelineApplyOut>, ActionError> {
+    let action = "studio.timeline_apply";
+    if input.patch.is_empty() {
+        return Err(invalid(
+            "patch",
+            "required",
+            "the patch carries at least one operation",
+        ));
+    }
+    if input.patch.len() > MAX_PATCH_OPS {
+        return Err(invalid(
+            "patch",
+            "too_many_ops",
+            format!("one apply carries at most {MAX_PATCH_OPS} operations"),
+        ));
+    }
+    let patch_value = serde_json::to_value(&input.patch).map_err(|_| ActionError::internal())?;
+    let patch_size = canonical_json(&patch_value).len();
+    if patch_size > MAX_PATCH_BYTES {
+        return Err(invalid(
+            "patch",
+            "too_large",
+            format!("the canonical patch is {patch_size} bytes; the cap is {MAX_PATCH_BYTES}"),
+        ));
+    }
+
+    let record = timeline_record_tx(&mut *tx, &ctx, input.document_id).await?;
+    let head_version = record.version.get();
+    let head_value = body_value_of(&record, action)?;
+    let base_value = if input.expected_version >= 1 {
+        match i32::try_from(input.expected_version) {
+            Ok(seq) => store::document::get_revision_tx(&mut *tx, ctx.tenant, record.id, seq)
+                .await
+                .map_err(|error| crate::documents::document_error(error, action))?
+                .and_then(|revision| {
+                    revision
+                        .content
+                        .get("body")
+                        .and_then(Value::as_str)
+                        .and_then(|text| serde_json::from_str::<Value>(text).ok())
+                }),
+            Err(_) => None,
+        }
+    } else {
+        None
+    };
+    // Optimistic concurrency (§4.7): a stale save is refused with the conflict diff. A dry run
+    // is the rebase path and replays against the head instead.
+    if head_version != input.expected_version && !input.dry_run {
+        return Err(version_mismatch(version_conflict(
+            input.document_id,
+            input.expected_version,
+            head_version,
+            &input.patch,
+            base_value.as_ref(),
+            &head_value,
+        )));
+    }
+    for op in input.patch.iter().filter(|op| op.mutates()) {
+        for path in std::iter::once(op.path()).chain(op.from()) {
+            if let Some(track) = locked_track_at(&head_value, path) {
+                return Err(ActionError::new(
+                    409,
+                    "track_locked",
+                    format!("the track {track} is locked; unlock it before its clips change"),
+                ));
+            }
+        }
+    }
+
+    let mut candidate = head_value.clone();
+    if let Err(failure) = apply_patch(&mut candidate, &input.patch) {
+        if input.dry_run {
+            let conflict = json!({
+                "schema": CONFLICT_SCHEMA,
+                "document_id": input.document_id,
+                "base_version": input.expected_version,
+                "head_version": head_version,
+                "ops": patch_value,
+                "failed_op": failure.index,
+                "path": failure.path,
+                "detail": failure.detail,
+                "paths": conflict_paths(
+                    &input.patch[failure.index],
+                    base_value.as_ref(),
+                    &head_value,
+                ),
+            });
+            return Ok(HandlerOutput::ok(TimelineApplyOut {
+                version: head_version,
+                revision_seq: head_version,
+                operation: json!({"kind": "dry_run", "ops": input.patch.len()}),
+                dry_run: true,
+                body: None,
+                conflict: Some(conflict),
+            }));
+        }
+        let (status, code) = if failure.test {
+            (409, "patch_test_failed")
+        } else {
+            (422, "invalid_patch")
+        };
+        return Err(ActionError::new(status, code, failure.detail));
+    }
+
+    let mut body = typed_body(candidate, record.id, action)?;
+    derive_duration(&mut body)
+        .map_err(|detail| ActionError::new(422, "timeline_invalid", detail))?;
+    validate_structural(&body)?;
+    validate_media_tx(&mut *tx, &ctx, &body).await?;
+
+    let mut named_versions = named_versions_of(&record.meta, record.id)?;
+    let new_seq = head_version + 1;
+    if let Some(raw) = input.name_version.as_deref() {
+        let name = raw.trim();
+        if name.is_empty() {
+            return Err(invalid(
+                "name_version",
+                "invalid_value",
+                "a named version needs a name",
+            ));
+        }
+        if named_versions.iter().any(|version| version.name == name) {
+            return Err(ActionError::new(
+                409,
+                "name_exists",
+                format!("the timeline already has a named version {name:?}"),
+            ));
+        }
+        named_versions.push(NamedVersion {
+            name: name.to_owned(),
+            revision_seq: new_seq,
+            created_by: ctx.actor_id.to_string(),
+            created_at: Utc::now().to_rfc3339(),
+        });
+    }
+
+    if input.dry_run {
+        return Ok(HandlerOutput::ok(TimelineApplyOut {
+            version: new_seq,
+            revision_seq: new_seq,
+            operation: json!({"kind": "dry_run", "ops": input.patch.len()}),
+            dry_run: true,
+            body: Some(body),
+            conflict: None,
+        }));
+    }
+
+    let operation = json!({"kind": "apply", "label": input.label, "ops": patch_value});
+    let meta = studio_meta(&record.meta, &named_versions, operation.clone())?;
+    let body_value = serde_json::to_value(&body).map_err(|_| ActionError::internal())?;
+    let expected = expected_version_of(input.expected_version)?;
+    let updated = write_timeline_version_tx(
+        &mut *tx,
+        &ctx,
+        &record,
+        expected,
+        canonical_json(&body_value),
+        content_hash(&body_value),
+        meta,
+        "updated",
+        action,
+        |current| {
+            version_conflict(
+                input.document_id,
+                input.expected_version,
+                current,
+                &input.patch,
+                base_value.as_ref(),
+                &head_value,
+            )
+        },
+    )
+    .await?;
+    let version = updated.version.get();
+    Ok(HandlerOutput::ok(TimelineApplyOut {
+        version,
+        revision_seq: version,
+        operation,
+        dry_run: false,
+        body: None,
+        conflict: None,
+    })
+    .with_etag(crate::board::etag_of(
+        i64::try_from(version).unwrap_or(i64::MAX),
+    )))
+}
+
+/// `studio.timeline_revert` input (§4.7).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TimelineRevertIn {
+    /// The timeline document.
+    pub document_id: Uuid,
+    /// The version the caller edited from; a revert still honours optimistic concurrency.
+    pub expected_version: u64,
+    /// The revision to copy; absent reverts to `head_seq − 1` (undo). A revert to the seq named
+    /// by the head's `redo_seq` is a redo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_seq: Option<u64>,
+    /// A human label for the revision's operation record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+}
+
+/// `studio.timeline_revert` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TimelineRevertOut {
+    /// The new version.
+    pub version: u64,
+    /// The new revision seq; equal to `version`.
+    pub revision_seq: u64,
+    /// The revision whose post-image was copied.
+    pub restored_from_seq: u64,
+}
+
+/// Undo, or redo, by copying an earlier revision's post-image into a new version (§4.7).
+#[crate::action(
+    name = "studio.timeline_revert",
+    version = 1,
+    kind = "internal",
+    scopes = ["studio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn studio_timeline_revert(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: TimelineRevertIn,
+) -> Result<HandlerOutput<TimelineRevertOut>, ActionError> {
+    let action = "studio.timeline_revert";
+    let record = timeline_record_tx(&mut *tx, &ctx, input.document_id).await?;
+    let head_version = record.version.get();
+    let head_value = body_value_of(&record, action)?;
+    if head_version != input.expected_version {
+        return Err(version_mismatch(version_conflict(
+            input.document_id,
+            input.expected_version,
+            head_version,
+            &[],
+            None,
+            &head_value,
+        )));
+    }
+    if head_version <= 1 {
+        return Err(ActionError::new(
+            409,
+            "nothing_to_revert",
+            "the timeline has no earlier revision to revert to",
+        ));
+    }
+    let target = input.target_seq.unwrap_or(head_version - 1);
+    if target == 0 || target >= head_version {
+        return Err(invalid(
+            "target_seq",
+            "invalid_value",
+            "the target must be an earlier revision seq",
+        ));
+    }
+    let target_i32 = i32::try_from(target).map_err(|_| {
+        invalid(
+            "target_seq",
+            "invalid_value",
+            "the target is outside the revision range",
+        )
+    })?;
+    let revision = store::document::get_revision_tx(&mut *tx, ctx.tenant, record.id, target_i32)
+        .await
+        .map_err(|error| crate::documents::document_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such revision"))?;
+    let Some(body_text) = revision.content.get("body").and_then(Value::as_str) else {
+        tracing::error!(document = %record.id, seq = target, "studio.timeline_revert: the revision has no body");
+        return Err(ActionError::internal());
+    };
+    let body_text = body_text.to_owned();
+    let body_value: Value = serde_json::from_str(&body_text).map_err(|error| {
+        tracing::error!(%error, document = %record.id, seq = target, "studio.timeline_revert: the revision body does not parse");
+        ActionError::internal()
+    })?;
+    let body_hash = content_hash(&body_value);
+    let body = typed_body(body_value, record.id, action)?;
+    validate_structural(&body)?;
+
+    let redo = record
+        .meta
+        .pointer("/studio/last_operation/redo_seq")
+        .and_then(Value::as_u64);
+    let kind = if redo == Some(target) { "redo" } else { "undo" };
+    let operation = if kind == "undo" {
+        json!({"kind": "undo", "redo_seq": head_version, "label": input.label})
+    } else {
+        json!({"kind": "redo", "label": input.label})
+    };
+    let named_versions = named_versions_of(&record.meta, record.id)?;
+    let meta = studio_meta(&record.meta, &named_versions, operation)?;
+    let expected = expected_version_of(input.expected_version)?;
+    let updated = write_timeline_version_tx(
+        &mut *tx,
+        &ctx,
+        &record,
+        expected,
+        body_text,
+        body_hash,
+        meta,
+        "restored",
+        action,
+        |current| {
+            version_conflict(
+                input.document_id,
+                input.expected_version,
+                current,
+                &[],
+                None,
+                &head_value,
+            )
+        },
+    )
+    .await?;
+    let version = updated.version.get();
+    Ok(HandlerOutput::ok(TimelineRevertOut {
+        version,
+        revision_seq: version,
+        restored_from_seq: target,
+    })
+    .with_etag(crate::board::etag_of(
+        i64::try_from(version).unwrap_or(i64::MAX),
+    )))
+}
+
+/// `studio.timeline_revisions` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TimelineRevisionsIn {
+    /// The timeline document.
+    pub document_id: Uuid,
+    /// The page size; defaults to 50 and is clamped to 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+}
+
+/// One entry in the timeline's history.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TimelineRevisionOut {
+    /// The revision seq.
+    pub seq: u64,
+    /// The document version; equal to `seq`.
+    pub version: u64,
+    /// The revision writer's label (`created`, `updated`, `restored`).
+    pub label: String,
+    /// The operation record stored in the post-image (`meta.studio.last_operation`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operation: Option<Value>,
+    /// Who produced the version, when recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<String>,
+    /// When the version was written (RFC 3339).
+    pub created_at: String,
+}
+
+/// `studio.timeline_revisions` output: the history, newest first.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TimelineRevisionsOut {
+    /// The timeline's revisions, newest version first.
+    pub revisions: Vec<TimelineRevisionOut>,
+}
+
+/// List a timeline's revisions, newest first (§4.7: history is never deleted).
+#[crate::action(
+    name = "studio.timeline_revisions",
+    version = 1,
+    kind = "internal",
+    scopes = ["studio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn studio_timeline_revisions(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: TimelineRevisionsIn,
+) -> Result<HandlerOutput<TimelineRevisionsOut>, ActionError> {
+    let action = "studio.timeline_revisions";
+    let record = timeline_record_tx(&mut *tx, &ctx, input.document_id).await?;
+    let limit = input.limit.unwrap_or(50).clamp(1, 200);
+    let revisions =
+        store::document::list_revisions_tx(&mut *tx, ctx.tenant, record.id, limit as i64)
+            .await
+            .map_err(|error| crate::documents::document_error(error, action))?;
+    let revisions = revisions
+        .into_iter()
+        .map(|revision| TimelineRevisionOut {
+            seq: u64::try_from(revision.seq).unwrap_or_default(),
+            version: u64::try_from(revision.seq).unwrap_or_default(),
+            label: revision.label,
+            operation: revision
+                .content
+                .pointer("/meta/studio/last_operation")
+                .cloned(),
+            created_by: revision.author_id.map(|id| id.to_string()),
+            created_at: revision.created_at.to_rfc3339(),
+        })
+        .collect();
+    Ok(HandlerOutput::ok(TimelineRevisionsOut { revisions }))
+}
+
+/// `studio.timeline_restore` input (§4.7).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TimelineRestoreIn {
+    /// The timeline document.
+    pub document_id: Uuid,
+    /// The version the caller edited from.
+    pub expected_version: u64,
+    /// The named version to copy.
+    pub name: String,
+    /// Move the name to the new revision; without it the name keeps its original seq.
+    #[serde(default)]
+    pub replace: bool,
+}
+
+/// `studio.timeline_restore` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TimelineRestoreOut {
+    /// The new version.
+    pub version: u64,
+    /// The new revision seq; equal to `version`.
+    pub revision_seq: u64,
+    /// The revision whose post-image was copied.
+    pub restored_from_seq: u64,
+}
+
+/// Restore a named version by copying its post-image into a new version (§4.7).
+#[crate::action(
+    name = "studio.timeline_restore",
+    version = 1,
+    kind = "internal",
+    scopes = ["studio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn studio_timeline_restore(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: TimelineRestoreIn,
+) -> Result<HandlerOutput<TimelineRestoreOut>, ActionError> {
+    let action = "studio.timeline_restore";
+    let record = timeline_record_tx(&mut *tx, &ctx, input.document_id).await?;
+    let head_version = record.version.get();
+    let head_value = body_value_of(&record, action)?;
+    if head_version != input.expected_version {
+        return Err(version_mismatch(version_conflict(
+            input.document_id,
+            input.expected_version,
+            head_version,
+            &[],
+            None,
+            &head_value,
+        )));
+    }
+    let name = input.name.trim();
+    if name.is_empty() {
+        return Err(invalid(
+            "name",
+            "invalid_value",
+            "a named version needs a name",
+        ));
+    }
+    let mut named_versions = named_versions_of(&record.meta, record.id)?;
+    let Some(position) = named_versions
+        .iter()
+        .position(|version| version.name == name)
+    else {
+        return Err(ActionError::resource_not_found("named version"));
+    };
+    let source_seq = named_versions[position].revision_seq;
+    let source_i32 = i32::try_from(source_seq).map_err(|_| {
+        tracing::error!(document = %record.id, %source_seq, "studio.timeline_restore: the named version points outside the revision range");
+        ActionError::internal()
+    })?;
+    let revision = store::document::get_revision_tx(&mut *tx, ctx.tenant, record.id, source_i32)
+        .await
+        .map_err(|error| crate::documents::document_error(error, action))?
+        .ok_or_else(|| {
+            tracing::error!(document = %record.id, %source_seq, "studio.timeline_restore: the named version's revision is gone");
+            ActionError::internal()
+        })?;
+    let Some(body_text) = revision.content.get("body").and_then(Value::as_str) else {
+        tracing::error!(document = %record.id, seq = source_seq, "studio.timeline_restore: the revision has no body");
+        return Err(ActionError::internal());
+    };
+    let body_text = body_text.to_owned();
+    let body_value: Value = serde_json::from_str(&body_text).map_err(|error| {
+        tracing::error!(%error, document = %record.id, seq = source_seq, "studio.timeline_restore: the revision body does not parse");
+        ActionError::internal()
+    })?;
+    let body_hash = content_hash(&body_value);
+    let body = typed_body(body_value, record.id, action)?;
+    validate_structural(&body)?;
+
+    let new_seq = head_version + 1;
+    if input.replace {
+        named_versions[position].revision_seq = new_seq;
+        named_versions[position].created_by = ctx.actor_id.to_string();
+        named_versions[position].created_at = Utc::now().to_rfc3339();
+    }
+    let operation = json!({
+        "kind": "restore",
+        "name": name,
+        "restored_from_seq": source_seq,
+        "replace": input.replace,
+    });
+    let meta = studio_meta(&record.meta, &named_versions, operation)?;
+    let expected = expected_version_of(input.expected_version)?;
+    let updated = write_timeline_version_tx(
+        &mut *tx,
+        &ctx,
+        &record,
+        expected,
+        body_text,
+        body_hash,
+        meta,
+        "restored",
+        action,
+        |current| {
+            version_conflict(
+                input.document_id,
+                input.expected_version,
+                current,
+                &[],
+                None,
+                &head_value,
+            )
+        },
+    )
+    .await?;
+    let version = updated.version.get();
+    Ok(HandlerOutput::ok(TimelineRestoreOut {
+        version,
+        revision_seq: version,
+        restored_from_seq: source_seq,
+    })
+    .with_etag(crate::board::etag_of(
+        i64::try_from(version).unwrap_or(i64::MAX),
+    )))
+}
