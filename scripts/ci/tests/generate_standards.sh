@@ -12,6 +12,9 @@
 #   @verify=STD5B.P2.1 an in-flight project carrying an epic document is instanced
 #   @verify=STD5B.P2.2 a closed or archived project is not instanced
 #   @verify=STD5B.P2.3 the existing epic document evidences the subject
+#   @verify=E1 an in-flight project with no epic document is instanced absent (#1950)
+#   @verify=E2 an in-flight project whose epic document is published is evidenced (#1950)
+#   @verify=E3 a closed project carrying an epic document is not instanced (#1950)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
