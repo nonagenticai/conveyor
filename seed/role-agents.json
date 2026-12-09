@@ -22,7 +22,8 @@
         "ops.rollback",
         "ops.flag_flip",
         "ops.postmortem",
-        "ops.resolve"
+        "ops.resolve",
+        "tools.call"
       ]
     }
   ]

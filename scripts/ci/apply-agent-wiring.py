@@ -30,6 +30,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DECLARATION = ROOT / "seed" / "role-agents.json"
+GRANTS = ROOT / "seed" / "agent-grants.json"
+
+# The projection's own order (`SideEffect::rank`): a tool above the binding's ceiling is skipped.
+EFFECT_RANK = {"read": 0, "write": 1, "spend": 2, "destructive": 3}
 
 
 def fail(message: str) -> None:
@@ -169,13 +173,171 @@ for key, text in sorted(role_text.items()):
         }
     )
 
+# #1921 P3: the declaration's agent→toolkit grants. The action surface cannot name `tool_keys`
+# (`'{}'` = every tool), so the ceiling is the narrowing the projection applies; the drill
+# asserts the ceiling's resolved set equals the declaration's expected set.
+grant_declaration = (
+    json.loads(GRANTS.read_text(encoding="utf-8")) if GRANTS.exists() else {"grants": []}
+)
+tools_by_toolkit: dict[str, dict[str, str]] = {}
+for row in rows(invoke("tools.list", {"page": {"limit": 200}})):
+    tools_by_toolkit.setdefault(row.get("toolkit"), {})[row.get("tool")] = row.get("effect")
+
+recorded_grants: list[dict] = []
+for grant in grant_declaration.get("grants", []):
+    key = grant["agent_key"]
+    agent = agents.get(key)
+    if agent is None:
+        fail(f"{key}: the grant declaration names an agent this tenant does not have")
+    agent_id = agent["id"]
+
+    read = invoke("capability_agents.get", {"agent_id": agent_id})
+    out = read.get("output", read)
+    allowed = list(out.get("allowed_actions") or [])
+    if "tools.call" not in allowed:
+        allowed.append("tools.call")
+        invoke(
+            "capability_agents.update",
+            {"agent_id": agent_id, "_version": out.get("version"), "allowed_actions": allowed},
+        )
+        read = invoke("capability_agents.get", {"agent_id": agent_id})
+        out = read.get("output", read)
+    if "tools.call" not in (out.get("allowed_actions") or []):
+        fail(f"{key}: tools.call did not round-trip on allowed_actions")
+
+    toolkit = grant["toolkit_key"]
+    ceiling = grant.get("effect_ceiling", "read")
+    if ceiling not in EFFECT_RANK:
+        fail(f"{key}: unknown effect ceiling {ceiling!r}")
+    matching = [
+        row
+        for row in rows(
+            invoke("tool_bindings.list", {"capability_agent_id": agent_id, "enabled": True})
+        )
+        if row.get("toolkit_key") == toolkit
+    ]
+    if len(matching) > 1:
+        fail(
+            f"{key}: {len(matching)} enabled agent-targeted {toolkit} bindings; "
+            "the unique key allows exactly one"
+        )
+    if matching:
+        binding = matching[0]
+        if binding.get("effect_ceiling") != ceiling:
+            fail(
+                f"{key}: the existing {toolkit} binding ceiling is "
+                f"{binding.get('effect_ceiling')!r}, declared {ceiling!r}"
+            )
+    else:
+        created = invoke(
+            "tool_bindings.create",
+            {
+                "capability_agent_id": agent_id,
+                "toolkit_key": toolkit,
+                "effect_ceiling": ceiling,
+                "namespace": grant.get("namespace"),
+            },
+        )
+        binding = created.get("output", created)
+        if not binding.get("id"):
+            fail(f"{key}: tool_bindings.create returned no id: {created}")
+
+    effects = tools_by_toolkit.get(toolkit, {})
+    if not effects:
+        fail(f"{toolkit}: the published catalogue has no tools")
+    resolved = sorted(
+        tool for tool, effect in effects.items() if EFFECT_RANK.get(effect, 99) <= EFFECT_RANK[ceiling]
+    )
+    expected = sorted(grant.get("expected_tools") or [])
+    if resolved != expected:
+        fail(f"{key}: the {ceiling} ceiling resolves {resolved}, the declaration expects {expected}")
+    recorded_grants.append(
+        {
+            "agent_key": key,
+            "agent_id": agent_id,
+            "binding_id": binding.get("id"),
+            "toolkit_key": toolkit,
+            "toolkit_version": binding.get("toolkit_version"),
+            "effect_ceiling": binding.get("effect_ceiling"),
+            "enabled": binding.get("enabled"),
+            "resolved_tools": resolved,
+            "expected_tools": expected,
+            "allowed_actions": out.get("allowed_actions"),
+        }
+    )
+
+# #1921 P4: the live capture the committed drill test asserts — every live ACTIVE role has a
+# disposition, each role's bindings, each bound meta-role's authority count, and the bound
+# agents' usage rows. Read-only; no action is applied by this block.
+disposition_doc = json.loads((ROOT / "seed" / "role-dispositions.json").read_text(encoding="utf-8"))
+dispositions = disposition_doc.get("roles", {})
+live_roles: list[dict] = []
+live_bindings: list[dict] = []
+for job in rows(invoke("job_catalogue.list", {"page": {"limit": 200}})):
+    key = job.get("key")
+    row = dispositions.get(key)
+    if job.get("status") == "active" and row is None:
+        fail(f"live active role {key} has no disposition in seed/role-dispositions.json")
+    live_roles.append(
+        {"key": key, "status": job.get("status"), "disposition": (row or {}).get("disposition")}
+    )
+    for binding in rows(invoke("job_bindings.list", {"job_id": job["id"]})):
+        meta = binding.get("meta")
+        meta_role = meta.get("meta_role") if isinstance(meta, dict) else None
+        live_bindings.append(
+            {
+                "job_key": key,
+                "binding_id": binding.get("id"),
+                "status": binding.get("status"),
+                "executor_kind": binding.get("executor_kind"),
+                "capability_agent_id": binding.get("capability_agent_id"),
+                "meta_role": meta_role,
+            }
+        )
+
+authorities: dict[str, int] = {}
+for meta_role in sorted({b["meta_role"] for b in live_bindings if b.get("meta_role")}):
+    read = invoke("job_authorities.get", {"meta_role": meta_role})
+    out = read.get("output", read)
+    cells = out.get("effective") if isinstance(out, dict) else None
+    authorities[meta_role] = sum(1 for cell in (cells or []) if cell.get("allowed"))
+
+bound_agent_ids = {b["capability_agent_id"] for b in live_bindings if b.get("capability_agent_id")}
+usage = [
+    row
+    for row in rows(invoke("capability_agents.usage", {"window_days": 30}))
+    if row.get("agent_id") in bound_agent_ids
+]
+
 evidence_dir.mkdir(parents=True, exist_ok=True)
+recorded_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 payload = {
     "unit": "conveyor#1921",
     "tenant": tenant,
-    "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "recorded_at": recorded_at,
     "declaration": str(DECLARATION.relative_to(ROOT)),
     "agents": recorded,
+    "grant_declaration": str(GRANTS.relative_to(ROOT)),
+    "grants": recorded_grants,
 }
 (evidence_dir / "role-text.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-print(f"OK: {len(recorded)} role texts applied; evidence {evidence_dir / 'role-text.json'}")
+(evidence_dir / "wiring-live.json").write_text(
+    json.dumps(
+        {
+            "unit": "conveyor#1921",
+            "tenant": tenant,
+            "recorded_at": recorded_at,
+            "roles": live_roles,
+            "bindings": live_bindings,
+            "authorities": authorities,
+            "usage": usage,
+        },
+        indent=2,
+    )
+    + "\n",
+    encoding="utf-8",
+)
+print(
+    f"OK: {len(recorded)} role texts applied, {len(recorded_grants)} grants applied; "
+    f"evidence {evidence_dir}"
+)
