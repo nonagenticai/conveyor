@@ -393,6 +393,12 @@ fn spawn_sheet(
                 ),
             );
             let mut fields = action.form.fields.clone();
+            // Fields the game fills itself — the row's identity, the convenor, a seeded type —
+            // are not typed: the sheet shows only what the player decides, and the submit
+            // merges the filled input back under the form's values.
+            if let Some(map) = action.prefill.as_object() {
+                fields.retain(|field| !map.contains_key(&field.name));
+            }
             if action.form.destructive {
                 fields.push(state::approval_field());
             }

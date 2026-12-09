@@ -364,6 +364,16 @@
               "action": "lists.update",
               "label": "Rename",
               "if_match_key": "version"
+            },
+            {
+              "action": "meetings.schedule",
+              "label": "Convene meeting",
+              "prefill_from_row": [["list_id", "id"]],
+              "autofill": [
+                ["convener_kind", "app_user"],
+                ["convener_id", "$principal"],
+                ["meeting_type_key", "decision_review"]
+              ]
             }
           ],
           "empty_lane": "No card in this lane.",

@@ -23,6 +23,7 @@ const POSITION_FORM: &str = "dest.meeting.position";
 const DEFER_FORM: &str = "dest.meeting.defer";
 const CLOSE_FORM: &str = "dest.meeting.close";
 const MINUTES_FORM: &str = "dest.meeting.minutes";
+const REQUEST_FORM: &str = "dest.meeting.request";
 
 pub(in crate::destinations) fn reset() {
     session::reset();
@@ -54,6 +55,9 @@ pub(in crate::destinations) fn submit(forms: &mut Forms) {
     }
     if let Some(object) = forms.take_submitted(MINUTES_FORM) {
         session::publish_minutes(object);
+    }
+    if let Some(object) = forms.take_submitted(REQUEST_FORM) {
+        session::request_approval(object);
     }
 }
 
@@ -497,7 +501,9 @@ fn driving(
             .any(runtime::granted);
     let minutes = runtime::granted("meetings.minutes_publish") && detail.takes_minutes();
     let can_close = live && runtime::granted("meetings.close");
-    if !(agenda_open || item_drive || minutes || can_close) {
+    // A gate needs a parent: the meeting's card satisfies `approvals.request`'s parent rule.
+    let can_request = runtime::granted("approvals.request") && !detail.meeting.card_id.is_empty();
+    if !(agenda_open || item_drive || minutes || can_close || can_request) {
         return;
     }
     style::spawn_line(
@@ -668,6 +674,34 @@ fn driving(
                 "dest.meeting.drive.minutes",
                 "Publish minutes",
                 || session::set_drive(Drive::Minutes),
+            );
+        }
+    }
+    if can_request {
+        if room.drive == Drive::Request {
+            let mut question = FieldSpec::text("question", "The question for the chair", true);
+            question.kind = FieldKind::LongText;
+            form::spawn_form(
+                commands,
+                parent,
+                tokens,
+                forms,
+                FormSpec {
+                    key: REQUEST_FORM,
+                    fields: vec![question],
+                    submit: "Request approval".into(),
+                    notify: false,
+                    initial: BTreeMap::new(),
+                },
+            );
+        } else {
+            action(
+                commands,
+                parent,
+                tokens,
+                "dest.meeting.drive.request",
+                "Request approval",
+                || session::set_drive(Drive::Request),
             );
         }
     }

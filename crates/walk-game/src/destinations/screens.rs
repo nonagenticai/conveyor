@@ -148,6 +148,16 @@ pub struct ActionSpec {
     /// A move: the input field the player picks a lane for (`list_id`); no schema sheet.
     #[serde(default)]
     pub move_to: Option<String>,
+    /// Input fields filled from the row instead of typed: (input field, row field) pairs.
+    /// `meetings.schedule` maps `list_id ← id` — the lane's own id is the meeting's list, so
+    /// the player never types an identifier.
+    #[serde(default)]
+    pub prefill_from_row: Vec<(String, String)>,
+    /// Input values the game fills and the player never types: constants, plus `$principal`,
+    /// resolved to the signed-in principal when the form is built. Convening a meeting names
+    /// the player as convener without a UUID anywhere in sight.
+    #[serde(default)]
+    pub autofill: Vec<(String, String)>,
 }
 
 impl ActionSpec {

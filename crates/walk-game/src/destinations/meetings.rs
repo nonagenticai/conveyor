@@ -234,6 +234,24 @@ impl Detail {
             "title": title,
         }))
     }
+
+    /// `approvals.request`: the player asks a reviewer — never themselves — for a decision on
+    /// the minutes. The meeting's card is the approval's parent, and the question the player
+    /// typed is the description the reviewer decides on. The server derives `requested_by`
+    /// from the authenticated principal, so the client sends no identity; a meeting without a
+    /// card cannot raise a gate.
+    pub fn request_approval(&self, question: &str) -> Option<Value> {
+        let question = question.trim();
+        if question.is_empty() || self.meeting.card_id.is_empty() {
+            return None;
+        }
+        Some(json!({
+            "gate": "minutes",
+            "kind": "meeting_minutes",
+            "card_id": self.meeting.card_id,
+            "description": question,
+        }))
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]

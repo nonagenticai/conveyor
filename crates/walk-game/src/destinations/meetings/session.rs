@@ -37,6 +37,7 @@ pub(super) enum Drive {
     Defer(String),
     Close(String),
     Minutes,
+    Request,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -566,6 +567,26 @@ pub(super) fn publish_minutes(object: Value) {
         "meetings.minutes_publish",
         input,
         "Minutes published.",
+        drive_done,
+    );
+}
+
+/// `approvals.request`: the question the player typed is the gate's description; the meeting's
+/// card is its parent and the server names the requester from the session, so the client sends
+/// no identity. The refusal names both guards the builder enforces.
+pub(super) fn request_approval(object: Value) {
+    let question = object
+        .get("question")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let Some(input) = detail().and_then(|detail| detail.request_approval(question)) else {
+        refusal("The request needs a question, and the meeting to hold a card.");
+        return;
+    };
+    write(
+        "approvals.request",
+        input,
+        "Approval requested.",
         drive_done,
     );
 }

@@ -646,6 +646,32 @@ pub fn write_outcome() -> Option<String> {
 
 // ── the board ────────────────────────────────────────────────────────────────────────────
 
+/// The input the game fills before the player types: the row's own id, then every ActionSpec
+/// mapping (input field ← row field), then the autofill constants — `$principal` resolving to
+/// the signed-in principal, so convening a meeting never asks for an identifier.
+fn initial_prefill(spec: &ActionSpec, row: &Value, row_id: &str) -> Value {
+    let mut input = json!({ "id": row_id });
+    let Some(map) = input.as_object_mut() else {
+        return input;
+    };
+    for (input_field, row_field) in &spec.prefill_from_row {
+        if let Some(value) = row.get(row_field) {
+            map.insert(input_field.clone(), value.clone());
+        }
+    }
+    for (input_field, value) in &spec.autofill {
+        let resolved = if value == "$principal" {
+            runtime::with(|rt| rt.principal_id().map(str::to_owned)).unwrap_or_default()
+        } else {
+            value.clone()
+        };
+        if !resolved.is_empty() {
+            map.insert(input_field.clone(), json!(resolved));
+        }
+    }
+    input
+}
+
 /// Opens a card's or lane's action: the lane picker for a move, the schema sheet otherwise.
 pub fn board_action(spec: &ActionSpec, row: &Value) {
     if !runtime::granted(&spec.action) {
@@ -665,7 +691,7 @@ pub fn board_action(spec: &ActionSpec, row: &Value) {
             move_to: spec.move_to.clone(),
             destructive: spec.destructive,
             if_match,
-            prefill: json!({ "id": row_id }),
+            prefill: initial_prefill(spec, row, &row_id),
             form: action_form(&spec.action),
         });
         state.revision += 1;

@@ -15,6 +15,7 @@ const writes = [
   "meetings.respond", "meetings.invite", "messages.open_thread", "messages.post",
   "meetings.agenda_add", "meetings.position", "meetings.defer", "meetings.close_item",
   "meetings.minutes_publish", "messages.resolve", "meetings.close",
+  "approvals.request", "meetings.schedule",
 ];
 
 type Rect = [number, number, number, number];
@@ -83,10 +84,20 @@ async function text(page: Page, key: string, value: string) {
   await expect.poll(async () => (await ui(page)).texts[key]).toContain(value);
 }
 
-async function fixture(page: Page, { mayWrite = true, ownSeat = true, openThread = false } = {}) {
+async function fixture(page: Page, { mayWrite = true, ownSeat = true, openThread = false, board = false } = {}) {
   await page.context().addCookies([{
     name: "conveyor_dev", value: "meeting-contract-fixture", url: "http://127.0.0.1:8977",
   }]);
+  if (board) {
+    // The board screen reads through REST (screens.json declares the two GETs), so the fixture
+    // answers them: one lane, no cards — a lane whose action list names `meetings.schedule`.
+    await page.route(/\/api\/boards\/b1$/, (route) => //
+      route.fulfill({
+        json: { lists: [{ list: { id: "list1", name: "Intake", kind: "intake", version: 3 } }] },
+      }));
+    await page.route(/\/api\/boards\/b1\/cards/, (route) => //
+      route.fulfill({ json: { items: [] } }));
+  }
   await page.route("**/config.json", route => // The wire shape platform.js reads: client_id / dev_auth / issuer (snake_case).
   // A camelCase devAuth here reads as false and the sign-in click falls through
   // to the OIDC branch with an empty client id — a 404 the specs cannot recover from.
@@ -206,6 +217,60 @@ async function fixture(page: Page, { mayWrite = true, ownSeat = true, openThread
         // Deliberately does not mutate `meeting`: that object is module state shared by every
         // test in this file, and closing it here would leave later tests reading a closed meeting.
         return send({ ...meeting });
+      }
+      case "actions.describe": {
+        // The board sheet builds its form from the server's own schema (describe is an
+        // idempotent read, so it carries no idempotency key). The fixture mirrors the live
+        // `meetings.schedule` describe of 2026-12-09 minus `$defs`: the nested `policy` is a
+        // governance surface the lane convene does not use, and it falls to the JSON widget
+        // unresolvable-but-harmless when `$defs` is absent.
+        expect(String(input.name)).toBe("meetings.schedule");
+        return send({
+          approval: { gated: false, target: null },
+          confirm: "none",
+          effect: "write",
+          idempotent: false,
+          input: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              list_id: { type: "string", format: "uuid" },
+              board_id: { type: ["string", "null"], format: "uuid" },
+              meeting_type_key: { type: "string" },
+              convener_kind: { type: "string" },
+              convener_id: { type: "string", format: "uuid" },
+              description: { type: ["string", "null"] },
+              policy: { $ref: "#/$defs/PolicyIn" },
+              cadence_slot: { type: ["string", "null"], format: "uuid" },
+            },
+            required: ["title", "list_id", "meeting_type_key", "convener_kind", "convener_id"],
+          },
+        });
+      }
+      case "approvals.request": {
+        // The exact four-key body: gate and kind name the decision, the meeting's card is the
+        // parent, and the typed question is the description. The server names the requester
+        // from the session — the client sends no identity.
+        expect(input).toEqual({
+          gate: "minutes", kind: "meeting_minutes", card_id: meeting.card_id,
+          description: input.description,
+        });
+        expect(String(input.description)).not.toBe("");
+        return send({ id: "ap1", status: "pending", required_decisions: 1 });
+      }
+      case "meetings.schedule": {
+        // The lane's own id is the meeting's list; the player's identity and the seeded
+        // meeting type are filled by the game — the input names no typed identifier.
+        expect(input).toEqual({
+          id: "list1",
+          list_id: "list1",
+          convener_kind: "app_user",
+          convener_id: principal.id,
+          meeting_type_key: "decision_review",
+          title: String(input.title),
+        });
+        expect(String(input.title)).not.toBe("");
+        return send({ id: "mtg1", status: "scheduled", title: String(input.title) });
       }
       default: return route.fulfill({ status: 404, json: { detail: `Unexpected action ${action}` } });
     }
@@ -334,4 +399,59 @@ test("@verify=P2.1 the convener closes the meeting and resolves an open thread",
     { action: "messages.resolve", input: { id: "thread1" } },
     { action: "meetings.close", input: { meeting_id: "m1" } },
   ]);
+});
+
+// P2.3 (#1970): the player raises a gate for a reviewer other than themselves. The room's card
+// is the approval's parent; the server refuses the requester's own decision (proved live: a
+// 409 "requester cannot decide their own gate") — the contract half pins the exact body.
+test("@verify=P2.3 the player asks for an approval on the minutes", async ({ page }) => {
+  test.setTimeout(t(100_000));
+  const calls = await fixture(page);
+  await page.goto(`${meetingPath}/m1`);
+  await signIn(page);
+  await click(page, "dest.meeting.drive.request");
+  await click(page, "dest.meeting.request.question");
+  await page.keyboard.type("Do the minutes carry the decision?");
+  await click(page, "dest.meeting.request.submit");
+  await text(page, "dest.meeting.outcome", "Approval requested.");
+  expect(calls).toContainEqual({
+    action: "approvals.request",
+    input: {
+      gate: "minutes", kind: "meeting_minutes", card_id: "c1",
+      description: "Do the minutes carry the decision?",
+    },
+  });
+});
+
+// P2.4 (#1970): the player convenes from a board lane — typing a title and no identifier. The
+// lane's own id becomes the meeting's list and the player is the convener: both filled by the
+// game (the ActionSpec's prefill mapping and its `$principal` autofill), never typed.
+test("@verify=P2.4 the player convenes from a board lane, typing a title and no identifier", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  const calls = await fixture(page, { board: true });
+  await page.goto("/#/floor/4/dest/board/b1");
+  await signIn(page);
+  await expect
+    .poll(async () => (await ui(page)).nodes["dest.board.lane.list1.meetings.schedule"], {
+      timeout: t(30_000),
+    })
+    .toBeDefined();
+  await click(page, "dest.board.lane.list1.meetings.schedule");
+  await expect.poll(async () => (await ui(page)).nodes["dest.board.form.title"], {
+    timeout: t(30_000),
+  }).toBeDefined();
+  await click(page, "dest.board.form.title");
+  await page.keyboard.type("Weekly delivery review");
+  await click(page, "dest.board.form.submit");
+  await expect.poll(async () => (await ui(page)).nodes["dest.board.outcome"], {
+    timeout: t(30_000),
+  }).toBeDefined();
+  expect(calls).toContainEqual({
+    action: "meetings.schedule",
+    input: {
+      id: "list1", list_id: "list1", convener_kind: "app_user",
+      convener_id: "p1", meeting_type_key: "decision_review",
+      title: "Weekly delivery review",
+    },
+  });
 });
