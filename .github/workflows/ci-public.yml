@@ -926,6 +926,26 @@ jobs:
       TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
       PG_IMAGE: postgres:19
       REDIS_IMAGE: library/redis:8.10.1-alpine
+      # The disk account (#1907): the shard job's script, invoked before the gate and again by
+      # the `if: failure()` step at the end of the job. Its job is to name the consumer of the
+      # disk (runner filesystem, Docker layers, PGDATA/WAL, database count) instead of leaving a
+      # hypothesis. Every probe is best-effort and the step exits 0.
+      DISK_ACCOUNT: |
+        echo "=== disk account: ${PHASE}"
+        df -h / /tmp || true
+        echo "--- docker system df"
+        docker system df || true
+        echo "--- ci-pg PGDATA and WAL"
+        docker exec ci-pg du -sh /var/lib/postgresql/data /var/lib/postgresql/data/pg_wal || true
+        echo "--- database count and total size"
+        docker exec ci-pg psql -U postgres -tAc "select count(*), pg_size_pretty(sum(pg_database_size(datname))) from pg_database" || true
+        echo "--- largest directories under the workspace"
+        du -x -h -d 1 "$GITHUB_WORKSPACE" 2>/dev/null | sort -rh | head -10 || true
+        free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
+        if [ -n "$free_kb" ] && [ "$free_kb" -lt 8388608 ]; then
+          echo "::warning title=Low runner disk::$((free_kb / 1048576)) GB free on / (threshold 8 GB) ${PHASE}"
+        fi
+        exit 0
     steps:
       # fetch-depth: 0 so `merge_group.base_sha` and the merge base both exist in the clone.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -944,6 +964,19 @@ jobs:
             echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
             exit 1
           fi
+
+      # The same reclaim as `checks-shard` (#1868): the ubuntu-latest image ships ~10 GB of
+      # toolchains this job never uses, and the queue gate's build needs the room (run
+      # 48173009988 filled the disk mid-build on 2026-12-08).
+      - name: reclaim the runner disk (toolchains this job does not use)
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+            /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
+            /usr/share/miniconda /usr/local/aws
+          docker image prune -af || true
+          df -h /
 
       # The same pin and keys as `checks-shard`: the queue's gate restores the same dependency
       # cache and never saves an entry a PR's merge ref would then evict.
@@ -989,8 +1022,37 @@ jobs:
           done
           docker exec ci-redis-private redis-cli ping
 
-      - name: disk headroom
-        run: df -h /
+      # The queue gate's own budget (#1939): measured on run 48173009988, the gate started with
+      # 82 GB free and had 58 MB left when its test build recompiled the dependency graph, after
+      # which the runner could not even write its diag log. The floor refuses a doomed run with
+      # the number; the account names the consumer either way.
+      - name: disk floor and account (before the gate)
+        env:
+          PHASE: "before the gate"
+          MERGE_DISK_FLOOR_GB: "20"
+        run: |
+          set -euo pipefail
+          floor_gb="${MERGE_DISK_FLOOR_GB}"
+          free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
+          free_gb=$((free_kb / 1048576))
+          echo "free_space_gb=$free_gb floor_gb=$floor_gb"
+          bash -c "$DISK_ACCOUNT" || true
+          if [ "$free_gb" -lt "$floor_gb" ]; then
+            echo "::error::the queue gate needs at least ${floor_gb} GB free on /; measured ${free_gb} GB"
+            exit 1
+          fi
+
+      # The pinned nextest the shards use. The queue gate builds its test plan from the
+      # whole-workspace unification the rust-cache holds and filters to the affected packages at
+      # run time (see check 2b); the old `-p` build's unification missed the cache and
+      # recompiled every dependency beside the cached tree (run 48173009988).
+      - name: nextest (0.9.150 pinned, sha256-verified; the queue gate's test plan)
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/nextest.tgz" \
+            "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
+          echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
 
       # `gate-affected.sh` refuses a compile unless `cargo-guard.py` exists, and the guard lives
       # only on the owner's laptop. The guard exists to serialise local compiles; a GitHub-hosted
@@ -1028,7 +1090,23 @@ jobs:
           # built. Both are passed explicitly so the gate never falls back to a moving origin/main.
           BASE: ${{ github.event.merge_group.base_sha }}
           HEAD: ${{ github.event.merge_group.head_sha }}
+          # Check 2b builds the whole workspace (the unification the rust-cache holds) and
+          # filters to the affected packages at run time. The local gate leaves this unset and
+          # keeps its `-p` form.
+          MERGE_GATE_NEXTEST: "1"
+          NEXTEST_BIN: ${{ runner.temp }}/cargo-nextest
         run: bash scripts/ci/gate-affected.sh
+
+      # The failure-time account (#1907): the same probes over the state a failed step left
+      # behind. `if: failure()` only; it exits 0 either way, so the job's verdict stays the
+      # gate's, never the account's.
+      - name: disk account (on failure)
+        if: failure()
+        env:
+          PHASE: "on failure"
+        run: |
+          bash -c "$DISK_ACCOUNT" || true
+          exit 0
 
   # The evidence ratchet (#928). Deliberately NOT in design-pack: design-pack is not a required
   # context (the ruleset names checks, image, no-private-refs, secret-scan, service-image), so a

@@ -47,9 +47,21 @@ jobs:
       - name: the served record is fresh and its stamp is on main
         run: |
           # The record is event-driven, so a quiet hour is normal; the lag/agreement check below is the real signal.
+          set +e
           bash scripts/ci/check-record-freshness.sh \
             --url https://conveyor.nonagentic.ai/design/data/standards.json \
             --base origin/main --max-age-minutes 1440
+          rc=$?
+          set -e
+          # #1929: a red names its cause. Exit 3 is a transfer failure (the ~12 MB record could
+          # not be fetched after every attempt); a record problem is exit 1; input trouble is 2.
+          case "$rc" in
+            0) ;;
+            3) echo "::error::transfer failure: the served record could not be fetched after every attempt — a transport problem, not a record divergence" >&2
+               exit 3 ;;
+            *) echo "::error::the served record failed the freshness check (exit $rc): a record problem, not a transfer failure" >&2
+               exit "$rc" ;;
+          esac
       - name: the canonical route agrees with the record-live export
         env:
           GH_TOKEN: ${{ github.token }}

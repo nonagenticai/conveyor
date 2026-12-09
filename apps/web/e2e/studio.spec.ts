@@ -85,7 +85,7 @@ async function binding(request: APIRequestContext): Promise<Binding> {
 // a pane that silently disappears can never turn a case green.
 
 // `root` is a testid that only renders when the pane's action is in the manifest. Only voice,
-// transcribe, music and design carry a `studio-<slug>` root testid; record, decks and video
+// transcribe, music, design and reviews carry a `studio-<slug>` root testid; record, decks and video
 // identify their form by their first control. `planned` is the exact <h2> the Planned component
 // renders when the action is absent.
 const PANES = [
@@ -130,6 +130,12 @@ const PANES = [
     label: "Video",
     root: "studio-video-kind",
     planned: "Video is planned",
+  },
+  {
+    slug: "reviews",
+    label: "Reviews",
+    root: "studio-reviews",
+    planned: "Reviews is planned",
   },
 ] as const;
 
@@ -391,8 +397,8 @@ test("@verify=studio-shell-2 an unknown studio pane is a named planned state", a
     "an unknown slug names the pane it could not find",
   ).toBeVisible();
   await expect(
-    page.getByText(/voice, transcribe, music, record, design, decks and video/),
-    "the planned detail names the seven panes that do exist",
+    page.getByText(/voice, transcribe, music, record, design, decks, video and reviews/),
+    "the planned detail names the eight panes that do exist",
   ).toBeVisible();
 
   for (const { slug, root } of PANES) {
@@ -458,6 +464,67 @@ test("@verify=studio-shell-2 the overview grant state matches the deep link", as
       ).toBeVisible();
     }
   }
+});
+
+// @verify=review-inbox-9 conveyor#1821 P5: the Studio Reviews pane lists the tenant's open review
+// items (run identity, requester, age) and dismisses one with a reason; an empty queue is the
+// pane's named empty state, never a fixture row. The queue is seeded through the backend's own
+// actions: a real run, then `review.request`; the pane itself adds no action.
+test("@verify=review-inbox-9 the reviews pane lists and dismisses an item", async ({
+  page,
+  request,
+}) => {
+  // Start from an empty open queue so the named empty state is a real assertion, not whatever
+  // an earlier spec left behind. `review.inbox` answers the Page envelope (or a bare array).
+  const existing = await invoke<{ items?: { id: string }[] } | { id: string }[]>(
+    request,
+    "review.inbox",
+    {},
+  );
+  for (const item of Array.isArray(existing) ? existing : (existing.items ?? [])) {
+    await invoke(request, "review.dismiss", {
+      item_id: item.id,
+      reason: "e2e: clean the review queue before the case",
+    });
+  }
+
+  // `review.request` refuses an unknown run, so seed a real one: a board card, then a plain run.
+  const fixture = await createBoardCard(request, `studio reviews ${Date.now()}`);
+  const run = await invoke<{ id: string }>(request, "runs.create", {
+    card_id: fixture.card.id,
+  });
+  await invoke(request, "review.request", { run_id: run.id });
+
+  await page.goto("/studio/reviews");
+  const pane = page.getByTestId("studio-reviews");
+  await expect(
+    pane,
+    "review.inbox must be granted to dev:alice; the pane shows only 'Reviews is planned'",
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Reviews is planned")).toBeHidden();
+
+  const row = pane.getByTestId("studio-review-item").filter({ hasText: run.id });
+  await expect(row, "the requested run is listed in the queue").toHaveCount(1);
+  // The row carries the run identity, the requester and the age — not just the run id.
+  await expect(row.locator("td").nth(1), "the row names the requester").not.toHaveText("");
+  await expect(row.locator("td").nth(2), "the row carries the item's age").not.toHaveText("");
+
+  // A dismissal without a reason is refused client-side; the item stays in the queue.
+  await row.getByTestId("studio-review-reason").fill("   ");
+  await row.getByTestId("studio-review-dismiss").click();
+  await expect(page.getByTestId("studio-reviews-notice")).toContainText(
+    "A reason is required",
+  );
+  await expect(row, "an empty reason must not remove the item").toHaveCount(1);
+
+  // A reason dismisses it: the item leaves the list, and the queue is the named empty state.
+  await row.getByTestId("studio-review-reason").fill("e2e: reviewed out of band");
+  await row.getByTestId("studio-review-dismiss").click();
+  await expect(page.getByTestId("studio-review-item")).toHaveCount(0, { timeout: 15_000 });
+  await expect(
+    page.getByText(/No review item is open in this tenant/),
+    "an empty queue renders its named empty state",
+  ).toBeVisible();
 });
 
 // @verify=music-library-7
