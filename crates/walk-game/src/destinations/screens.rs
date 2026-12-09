@@ -48,6 +48,11 @@ pub struct ReadSpec {
     /// The table's columns (empty renders a JSON line instead of a table).
     #[serde(default)]
     pub columns: Vec<Column>,
+    /// The route a row opens when it names a record (`/card/:card_id`). The row's own `id`
+    /// fills the template's single parameter; a template with more than one is never offered,
+    /// because guessing which value fills which slot draws a link that lands somewhere wrong.
+    #[serde(default)]
+    pub row_route: Option<String>,
 }
 
 impl ReadSpec {
@@ -55,6 +60,27 @@ impl ReadSpec {
     pub fn is_action(&self) -> bool {
         !self.action.is_empty()
     }
+}
+
+/// The route a table row opens, or `None` when the row must stay plain.
+///
+/// The row's `id` fills the template's one parameter. A template with two parameters is refused
+/// rather than guessed: `/evals/:eval_id/:tab` cannot be filled from a single id, and a link that
+/// lands on the wrong record is worse than a row that does nothing.
+pub fn row_route_for(template: &str, row: &Value) -> Option<String> {
+    let params: Vec<&str> = template
+        .split('/')
+        .filter(|segment| segment.starts_with(':'))
+        .map(|segment| &segment[1..])
+        .collect();
+    if params.len() != 1 {
+        return None;
+    }
+    let id = row_id(row);
+    if id.is_empty() {
+        return None;
+    }
+    Some(template.replace(&format!(":{}", params[0]), &id))
 }
 
 /// Substitutes `$name` placeholders in a literal GET path; `None` when one is unresolvable.
@@ -484,6 +510,33 @@ pub fn human_bytes(bytes: i64) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_row_route_fills_its_one_parameter_from_the_rows_id() {
+        let row = json!({ "id": "abc-123", "name": "a card" });
+        assert_eq!(
+            row_route_for("/card/:card_id", &row).as_deref(),
+            Some("/card/abc-123")
+        );
+        assert_eq!(
+            row_route_for("/meetings/:id", &row).as_deref(),
+            Some("/meetings/abc-123")
+        );
+    }
+
+    #[test]
+    fn a_row_route_is_refused_rather_than_guessed() {
+        let row = json!({ "id": "abc-123" });
+        // Two parameters: one id cannot fill both, so the row stays plain.
+        assert_eq!(row_route_for("/evals/:eval_id/:tab", &row), None);
+        // A row with no id has nothing to route to.
+        assert_eq!(
+            row_route_for("/card/:card_id", &json!({ "name": "no id" })),
+            None
+        );
+        // A row whose id is empty is the same as no row.
+        assert_eq!(row_route_for("/card/:card_id", &json!({ "id": "" })), None);
+    }
 
     #[test]
     fn the_legacy_rows_keep_parsing_unchanged() {

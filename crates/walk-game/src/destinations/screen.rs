@@ -17,6 +17,7 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use bevy::picking::{events::PointerClick, pointer::PointerButton};
 use bevy::prelude::*;
 use bevy::ui::GlobalZIndex;
 use bevy::ui_widgets::{Activate, ValueChange};
@@ -773,7 +774,18 @@ fn spawn_read(
                         .collect(),
                 })
                 .collect();
-            let (table, _rows) = table::spawn_table(
+            // The route each row opens, computed before the rows exist so the observer can own a
+            // plain String and the table widget stays unaware of navigation.
+            let row_routes: Vec<Option<String>> = rows
+                .iter()
+                .take(MAX_ROWS)
+                .map(|row| {
+                    read.row_route
+                        .as_deref()
+                        .and_then(|template| screens::row_route_for(template, row))
+                })
+                .collect();
+            let (table, row_entities) = table::spawn_table(
                 commands,
                 block,
                 tokens,
@@ -786,8 +798,33 @@ fn spawn_read(
                 },
             );
             let _ = table;
+            // A row that names a record opens it. The observer sits on the row, not on a cell, so
+            // a click anywhere in the row lands — the event reaches the row from the deepest hit,
+            // exactly as the map's clickable plan does.
+            for (entity, route) in row_entities.iter().zip(row_routes.iter()) {
+                let Some(path) = route.clone() else {
+                    continue;
+                };
+                commands
+                    .entity(*entity)
+                    .observe(move |mut click: On<PointerClick>| {
+                        if click.button != PointerButton::Primary {
+                            return;
+                        }
+                        click.propagate(false);
+                        navigate(&path);
+                    });
+            }
         }
     }
+}
+
+/// Sends the player to a destination route. The same three lines the meeting list uses; it lives
+/// here because the meeting panel is wasm-only and this screen is not.
+fn navigate(path: &str) {
+    let mut route = runtime::route_now();
+    route.dest = Some(path.to_string());
+    runtime::write_route(route);
 }
 
 fn spawn_write(

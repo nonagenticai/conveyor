@@ -93,7 +93,8 @@
               "label": "Updated",
               "key": "updated_at"
             }
-          ]
+          ],
+          "row_route": "/portfolio/:programme_id"
         }
       ],
       "write": {
@@ -233,7 +234,8 @@
               "label": "Head revision",
               "key": "head_revision"
             }
-          ]
+          ],
+          "row_route": "/design/models/:model_id"
         }
       ]
     },
@@ -633,7 +635,8 @@
               "label": "Attempt",
               "key": "attempt"
             }
-          ]
+          ],
+          "row_route": "/runs/:run_id"
         },
         {
           "action": "approvals.list",
@@ -843,7 +846,8 @@
               "label": "Version",
               "key": "version"
             }
-          ]
+          ],
+          "row_route": "/design/models/:model_id"
         }
       ],
       "write": {
@@ -1277,7 +1281,8 @@
               "label": "Executor",
               "key": "executor_kind"
             }
-          ]
+          ],
+          "row_route": "/runs/:run_id"
         },
         {
           "action": "runs.get",
@@ -2358,7 +2363,8 @@
               "label": "Updated",
               "key": "updated_at"
             }
-          ]
+          ],
+          "row_route": "/portfolio/:programme_id"
         }
       ],
       "write": {
@@ -2516,7 +2522,8 @@
               "label": "Version",
               "key": "version"
             }
-          ]
+          ],
+          "row_route": "/portfolio/:programme_id"
         }
       ]
     },
@@ -2593,7 +2600,8 @@
               "label": "Created",
               "key": "created_at"
             }
-          ]
+          ],
+          "row_route": "/runs/:run_id"
         }
       ]
     },
