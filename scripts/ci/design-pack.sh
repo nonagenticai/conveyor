@@ -83,6 +83,9 @@ DATA=(
   "python3 -I scripts/check-registers.py --self-test"
   "python3 -I scripts/check-registers.py --snapshot docs/design/data --out \"\$RUNNER_TEMP/conformance/registers.json\""
   "python3 -I scripts/check-evidence-ratchet.py --registers \"\$RUNNER_TEMP/conformance/registers.json\""
+  # #1943: every open register issue carries a review date after the review day, the three
+  # evidence-resolved rows are closed, and the two register gates agree on the same pack.
+  "bash scripts/ci/tests/register_review.sh"
   # #1944: the scheduled PMO review card lists exactly the due cohort, updates the one card and
   # mutates no register.
   "bash scripts/ci/tests/pmo_review_card.sh"
