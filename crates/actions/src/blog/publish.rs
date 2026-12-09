@@ -1,0 +1,600 @@
+#![forbid(unsafe_code)]
+//! `blog.publish` — turn a reviewed file plan into exactly one branch, one commit and one pull
+//! request, and adopt that PR on a second publish of the same snapshot.
+//!
+//! It composes the existing Git Data transport (`crates/actions/src/integrations/github.rs`) once,
+//! under a blog-specific action so the file plan is explicit and auditable. **It never merges**:
+//! the PR is the human gate. The run ends here; retrieval is `blog.verify_retrieval`'s second run.
+//!
+//! The plan always carries four artefacts (BLOG-SPEC §12): the article HTML, its research TOML,
+//! its OG PNG and a row edit to `docs/blog/BACKLOG.md`. The branch is deterministic per article
+//! (`blog/<slug>`), so a re-publish either adopts the open PR carrying the same snapshot or
+//! refuses a changed plan rather than opening a second PR for the same article.
+//!
+//! The adoption key is the snapshot SHA — a canonical hash over the base branch, every path and
+//! its content digest — carried in the PR body. That is the #1158 adoption shape, reused here.
+
+use std::collections::BTreeMap;
+
+use conveyor_store as store;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use crate::documents::actions::fetch_bytes;
+use crate::integrations::github::{
+    GitHub, GitHubError, RepoRef, TreeChange, TreeEntry, git_blob_sha,
+};
+use crate::invoke::{ActionError, HandlerCtx};
+use crate::spec::{FieldError, HandlerOutput};
+
+/// `docs/blog/BACKLOG.md` — the row-edit target the plan must carry.
+pub const BACKLOG_PATH: &str = "docs/blog/BACKLOG.md";
+
+fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: field.to_owned(),
+        code: code.to_owned(),
+        detail: detail.into(),
+    }])
+}
+
+fn conflict(code: &'static str, detail: impl Into<String>) -> ActionError {
+    ActionError::new(409, code, detail)
+}
+
+/// A row edit against an existing file in the base tree.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BacklogEditIn {
+    /// Insert the row after the first line that contains this text. The anchor is required:
+    /// appending at end-of-file when it is absent would publish the row in the wrong section.
+    pub anchor: String,
+    /// The Markdown row to insert.
+    pub row: String,
+}
+
+/// One file in the publish plan.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PublishFileIn {
+    /// The repository-relative path the file occupies.
+    pub repo_path: String,
+    /// The stored document whose bytes become the file. Exactly one of this and `backlog_edit`.
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+    /// A row edit against an existing file. Exactly one of this and `document_id`.
+    #[serde(default)]
+    pub backlog_edit: Option<BacklogEditIn>,
+}
+
+/// `blog.publish` input.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BlogPublishIn {
+    /// The `repository` row naming the homepage repository and its write credential.
+    pub repository_id: Uuid,
+    /// The base branch the PR targets (e.g. `main`).
+    pub base: String,
+    /// The article slug. The branch is `blog/<slug>` and one article has one PR.
+    pub slug: String,
+    /// The ordered file plan.
+    pub files: Vec<PublishFileIn>,
+}
+
+/// `blog.publish` output.
+#[derive(Clone, Debug, Serialize, JsonSchema)]
+pub struct BlogPublishOut {
+    /// The head branch (`blog/<slug>`).
+    pub branch: String,
+    /// The head commit SHA.
+    pub commit_sha: String,
+    /// The PR number.
+    pub pr_number: u64,
+    /// The PR browser URL.
+    pub pr_url: String,
+    /// `true` when an open PR for this snapshot was adopted rather than created.
+    pub adopted: bool,
+    /// The repository paths the PR carries.
+    pub files: Vec<String>,
+    /// The canonical snapshot SHA carried in the PR body.
+    pub snapshot_sha: String,
+}
+
+/// What one planned file holds.
+enum PlannedSource {
+    /// Bytes read from the document store.
+    Document { bytes: Vec<u8>, digest: String },
+    /// A row edit applied to the base file.
+    Backlog { edit: BacklogEditIn, digest: String },
+}
+
+struct PlannedFile {
+    repo_path: String,
+    source: PlannedSource,
+}
+
+fn valid_repo_path(path: &str) -> bool {
+    !path.is_empty()
+        && !path.starts_with('/')
+        && !path.contains("..")
+        && !path.contains('\\')
+        && !path.chars().any(char::is_control)
+}
+
+fn valid_slug(slug: &str) -> bool {
+    !slug.is_empty()
+        && slug
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'))
+}
+
+/// Validate the plan's shape and require all four artefacts.
+fn check_plan(input: &BlogPublishIn) -> Result<(), ActionError> {
+    if !valid_slug(&input.slug) {
+        return Err(invalid(
+            "slug",
+            "invalid_slug",
+            "the slug is a path segment: letters, digits, '-' and '_'",
+        ));
+    }
+    if input.base.trim().is_empty() || input.base.contains('/') {
+        return Err(invalid(
+            "base",
+            "invalid_branch",
+            "the base is a branch name",
+        ));
+    }
+    if input.files.is_empty() {
+        return Err(invalid("files", "required", "the plan is empty"));
+    }
+    let mut seen: BTreeMap<&str, ()> = BTreeMap::new();
+    for (index, file) in input.files.iter().enumerate() {
+        if !valid_repo_path(&file.repo_path) {
+            return Err(invalid(
+                &format!("files[{index}].repo_path"),
+                "invalid_path",
+                "the path is repository-relative and has no '..' or leading '/'",
+            ));
+        }
+        if seen.insert(file.repo_path.as_str(), ()).is_some() {
+            return Err(invalid(
+                &format!("files[{index}].repo_path"),
+                "duplicate_path",
+                format!("{} appears twice in the plan", file.repo_path),
+            ));
+        }
+        match (&file.document_id, &file.backlog_edit) {
+            (Some(_), None) | (None, Some(_)) => {}
+            _ => {
+                return Err(invalid(
+                    &format!("files[{index}]"),
+                    "invalid_source",
+                    "exactly one of document_id and backlog_edit is required",
+                ));
+            }
+        }
+    }
+    let has_article = input
+        .files
+        .iter()
+        .any(|f| f.repo_path.starts_with("blog/") && f.repo_path.ends_with(".html"));
+    let has_research = input
+        .files
+        .iter()
+        .any(|f| f.repo_path.starts_with("docs/blog/research/") && f.repo_path.ends_with(".toml"));
+    let has_og = input.files.iter().any(|f| {
+        f.repo_path.starts_with("assets/og/")
+            && f.repo_path.ends_with(".png")
+            && f.document_id.is_some()
+    });
+    let has_backlog = input
+        .files
+        .iter()
+        .any(|f| f.repo_path == BACKLOG_PATH && f.backlog_edit.is_some());
+    if !has_article || !has_research || !has_og || !has_backlog {
+        return Err(invalid(
+            "files",
+            "plan_incomplete",
+            "the plan must carry the article HTML, the research TOML, the OG PNG and the BACKLOG row edit",
+        ));
+    }
+    Ok(())
+}
+
+/// The canonical snapshot SHA over the base, every path and its content digest.
+fn snapshot_sha(base: &str, planned: &[PlannedFile]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(b"conveyor-blog-publish/v1\0");
+    hasher.update(base.as_bytes());
+    hasher.update(b"\0");
+    let mut entries: Vec<(&str, &str)> = planned
+        .iter()
+        .map(|file| {
+            let digest = match &file.source {
+                PlannedSource::Document { digest, .. } => digest.as_str(),
+                PlannedSource::Backlog { digest, .. } => digest.as_str(),
+            };
+            (file.repo_path.as_str(), digest)
+        })
+        .collect();
+    entries.sort_unstable();
+    for (path, digest) in entries {
+        hasher.update(path.as_bytes());
+        hasher.update(b"\0");
+        hasher.update(digest.as_bytes());
+        hasher.update(b"\0");
+    }
+    hex(&hasher.finalize())
+}
+
+fn hex(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        use std::fmt::Write as _;
+        let _ = write!(out, "{byte:02x}");
+    }
+    out
+}
+
+fn digest(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes))
+}
+
+/// The PR body carries the adoption key (#1158).
+fn body_names_snapshot(body: Option<&str>, snapshot: &str) -> bool {
+    body.is_some_and(|body| body.contains(&format!("snapshot: `{snapshot}`")))
+}
+
+/// Insert `row` after the first line containing `anchor`, preserving every other byte.
+fn apply_backlog_edit(
+    base: &[u8],
+    edit: &BacklogEditIn,
+    path: &str,
+) -> Result<Vec<u8>, ActionError> {
+    let text = std::str::from_utf8(base).map_err(|_| {
+        conflict(
+            "backlog_not_text",
+            format!("{path} in the base tree is not UTF-8 text"),
+        )
+    })?;
+    let mut out = String::with_capacity(text.len() + edit.row.len() + 2);
+    let mut inserted = false;
+    for line in text.split_inclusive('\n') {
+        out.push_str(line);
+        if !inserted && line.contains(edit.anchor.as_str()) {
+            out.push_str(edit.row.trim_end_matches('\n'));
+            out.push('\n');
+            inserted = true;
+        }
+    }
+    if !inserted {
+        return Err(conflict(
+            "backlog_anchor_missing",
+            format!("{path} has no line containing the anchor {:?}", edit.anchor),
+        ));
+    }
+    Ok(out.into_bytes())
+}
+
+fn base_entry<'a>(remote: &'a [TreeEntry], path: &str) -> Option<&'a TreeEntry> {
+    remote.iter().find(|entry| entry.path == path)
+}
+
+/// Run the publish.
+#[crate::action(
+    name = "blog.publish",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_publish(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BlogPublishIn,
+) -> Result<HandlerOutput<BlogPublishOut>, ActionError> {
+    let action = "blog.publish";
+    check_plan(&input)?;
+
+    // The write credential is the target repository's sealed secret; it never appears in input.
+    let repository =
+        store::repository::get_repository_tx(&mut *tx, ctx.tenant, input.repository_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "blog.publish: read repository");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| ActionError::resource_not_found("such repository"))?;
+    let secret_id = repository.credential_secret_id.ok_or_else(|| {
+        ActionError::new(
+            422,
+            "publish_not_configured",
+            "this repository has no credential secret; add a fine-grained GitHub write token",
+        )
+    })?;
+    let repo = RepoRef::parse(&repository.url).ok_or_else(|| {
+        ActionError::new(
+            422,
+            "publish_not_configured",
+            "the publish target must be a GitHub repository URL",
+        )
+    })?;
+    let token = store::secret::open_tx(&mut *tx, ctx.tenant, secret_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "blog.publish: open the credential");
+            ActionError::new(
+                503,
+                "publish_credential_unavailable",
+                "the publish credential cannot be opened",
+            )
+        })?;
+    let token = String::from_utf8(token)
+        .map_err(|_| {
+            ActionError::new(
+                422,
+                "publish_not_configured",
+                "the publish credential is not a UTF-8 token",
+            )
+        })?
+        .trim()
+        .to_owned();
+    let github = GitHub::with_api(token, &ctx.sources.github_api_base)
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+
+    // Read every document's bytes and compute each file's digest for the snapshot.
+    let mut planned: Vec<PlannedFile> = Vec::with_capacity(input.files.len());
+    for file in &input.files {
+        let source = match (&file.document_id, &file.backlog_edit) {
+            (Some(id), None) => {
+                let loaded = fetch_bytes(&mut *tx, ctx.tenant, *id, action).await?;
+                let digest = digest(&loaded.bytes);
+                PlannedSource::Document {
+                    bytes: loaded.bytes,
+                    digest,
+                }
+            }
+            (None, Some(edit)) => {
+                let digest = digest(format!("{}\0{}", edit.anchor, edit.row).as_bytes());
+                PlannedSource::Backlog {
+                    edit: edit.clone(),
+                    digest,
+                }
+            }
+            _ => {
+                return Err(invalid(
+                    &file.repo_path,
+                    "invalid_source",
+                    "exactly one source",
+                ));
+            }
+        };
+        planned.push(PlannedFile {
+            repo_path: file.repo_path.clone(),
+            source,
+        });
+    }
+    let snapshot = snapshot_sha(&input.base, &planned);
+    let branch = format!("blog/{}", input.slug);
+
+    // Adoption: an open PR on this article's branch either carries this snapshot (adopt it) or a
+    // different one (refuse — the transport has no ref-update, and a stale PR must not be reused).
+    let open = github
+        .list_pulls(&repo)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    if let Some(pull) = open.iter().find(|pull| pull.head.ref_name == branch) {
+        if body_names_snapshot(pull.body.as_deref(), &snapshot) {
+            return Ok(HandlerOutput::ok(BlogPublishOut {
+                branch,
+                commit_sha: pull.head.sha.clone(),
+                pr_number: pull.number,
+                pr_url: pull.html_url.clone(),
+                adopted: true,
+                files: planned.iter().map(|file| file.repo_path.clone()).collect(),
+                snapshot_sha: snapshot,
+            }));
+        }
+        return Err(conflict(
+            "adopted_plan_changed",
+            format!(
+                "PR #{} already covers {branch} with a different snapshot; the transport has no ref-update, so close it or publish the same plan",
+                pull.number
+            ),
+        ));
+    }
+
+    // The base commit and its tree.
+    let head = github
+        .branch_head(&repo, &input.base)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let base_tree = github
+        .commit_tree(&repo, &head)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let remote = github
+        .tree(&repo, &base_tree)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let remote_by_path: BTreeMap<&str, &str> = remote
+        .iter()
+        .map(|entry| (entry.path.as_str(), entry.sha.as_str()))
+        .collect();
+
+    // Resolve the final bytes: documents as stored, backlog edits against the base blob.
+    let mut final_bytes: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    for file in &planned {
+        let bytes = match &file.source {
+            PlannedSource::Document { bytes, .. } => bytes.clone(),
+            PlannedSource::Backlog { edit, .. } => {
+                let base = base_entry(&remote, &file.repo_path).ok_or_else(|| {
+                    conflict(
+                        "backlog_file_missing",
+                        format!("{} is not in the {} tree", file.repo_path, input.base),
+                    )
+                })?;
+                let blob = github
+                    .blob(&repo, &base.sha)
+                    .await
+                    .map_err(|error| crate::blog::github_failure(action, error))?;
+                apply_backlog_edit(&blob, edit, &file.repo_path)?
+            }
+        };
+        final_bytes.insert(file.repo_path.clone(), bytes);
+    }
+
+    // One blob per changed file; an unchanged file is skipped.
+    let mut changes: Vec<TreeChange> = Vec::new();
+    for (path, bytes) in &final_bytes {
+        let git_sha = git_blob_sha(bytes);
+        if remote_by_path.get(path.as_str()) == Some(&git_sha.as_str()) {
+            continue;
+        }
+        let blob_sha = github
+            .create_blob(&repo, bytes)
+            .await
+            .map_err(|error| crate::blog::github_failure(action, error))?;
+        changes.push(TreeChange {
+            path: path.clone(),
+            sha: Some(blob_sha),
+        });
+    }
+    if changes.is_empty() {
+        return Err(conflict(
+            "nothing_to_publish",
+            "every file in the plan is already byte-identical on the base branch",
+        ));
+    }
+    let tree = github
+        .create_tree(&repo, &base_tree, &changes)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let (login, id) = github
+        .user_identity()
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let message = format!(
+        "blog: publish {slug}\n\nsnapshot: {snapshot}\nfiles: {count}\n\nSigned-off-by: {login} <{id}+{login}@users.noreply.github.com>",
+        slug = input.slug,
+        count = changes.len()
+    );
+    let commit = github
+        .create_commit(&repo, &message, &tree, std::slice::from_ref(&head))
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    github
+        .create_ref(&repo, &branch, &commit)
+        .await
+        .map_err(|error| match error {
+            GitHubError::Validation { .. } => conflict(
+                "branch_exists",
+                format!("{branch} already exists; refusing to open a second PR for this article"),
+            ),
+            other => crate::blog::github_failure(action, other),
+        })?;
+    let body = format!(
+        "Automated publish of the reviewed article `{slug}`.\n\n\
+         - snapshot: `{snapshot}`\n\
+         - article: `blog/{slug}.html`\n\
+         - files changed: {count}\n\n\
+         This PR is the human gate. Conveyor never merges it; retrieval is verified by a second \
+         run pinned to the merge commit.\n",
+        slug = input.slug,
+        count = changes.len()
+    );
+    let pull = github
+        .open_pull(
+            &repo,
+            &format!("blog: publish {}", input.slug),
+            &body,
+            &branch,
+            &input.base,
+        )
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    Ok(HandlerOutput::created(BlogPublishOut {
+        branch,
+        commit_sha: commit,
+        pr_number: pull.number,
+        pr_url: pull.html_url,
+        adopted: false,
+        files: final_bytes.keys().cloned().collect(),
+        snapshot_sha: snapshot,
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn doc(path: &str, bytes: &[u8]) -> PlannedFile {
+        PlannedFile {
+            repo_path: path.to_owned(),
+            source: PlannedSource::Document {
+                bytes: bytes.to_vec(),
+                digest: digest(bytes),
+            },
+        }
+    }
+
+    fn plan() -> Vec<PlannedFile> {
+        vec![
+            doc("blog/x.html", b"html"),
+            doc("docs/blog/research/x.toml", b"toml"),
+            PlannedFile {
+                repo_path: BACKLOG_PATH.to_owned(),
+                source: PlannedSource::Backlog {
+                    edit: BacklogEditIn {
+                        anchor: "## Published".to_owned(),
+                        row: "| x |".to_owned(),
+                    },
+                    digest: digest(b"edit"),
+                },
+            },
+        ]
+    }
+
+    #[test]
+    fn the_snapshot_is_order_independent() {
+        let mut reversed = plan();
+        reversed.reverse();
+        assert_eq!(
+            snapshot_sha("main", &plan()),
+            snapshot_sha("main", &reversed)
+        );
+        assert_ne!(
+            snapshot_sha("main", &plan()),
+            snapshot_sha("trunk", &plan())
+        );
+    }
+
+    #[test]
+    fn a_backlog_row_is_inserted_after_its_anchor() {
+        let base = b"# Backlog\n\n## Published\n| a |\n\n## Draft\n| b |\n";
+        let edit = BacklogEditIn {
+            anchor: "## Published".to_owned(),
+            row: "| x |".to_owned(),
+        };
+        let out = apply_backlog_edit(base, &edit, BACKLOG_PATH).expect("edit");
+        let text = String::from_utf8(out).expect("utf8");
+        assert!(text.contains("## Published\n| x |\n| a |"), "{text}");
+    }
+
+    #[test]
+    fn a_missing_anchor_is_refused() {
+        let edit = BacklogEditIn {
+            anchor: "## Published".to_owned(),
+            row: "| x |".to_owned(),
+        };
+        let error = apply_backlog_edit(b"# Backlog\n", &edit, BACKLOG_PATH).expect_err("no anchor");
+        assert_eq!(error.code, "backlog_anchor_missing");
+    }
+}

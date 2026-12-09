@@ -413,6 +413,98 @@ pub async fn insert_approval_tx(
     row.into_approval(0)
 }
 
+/// A review outcome recorded as a decided approval row: a rejection or a counted waiver.
+///
+/// B10 (#1722) extends the review gate with a recorded defect class instead of inferring one
+/// from free-text reasons. The class rides in `meta.checklist_row` (`C1`…`C19`); a waiver is the
+/// same writer with `meta.kind = "waiver"`. The row is inserted already decided, with its one
+/// `approval_decision`, so `gate_counts_tx` counts it (`rejected`/`approved`) without a second
+/// write path. No existing row is edited — the gate, its scenarios and its checklist stay as
+/// they are.
+#[derive(Clone, Debug)]
+pub struct NewReviewOutcome<'a> {
+    /// The run whose review this records, when the gate is run-scoped.
+    pub run_id: Option<Uuid>,
+    /// The card the gate judges, when it is card-scoped.
+    pub card_id: Option<Uuid>,
+    /// The project the gate belongs to.
+    pub project_id: Option<Uuid>,
+    /// The gate's name.
+    pub gate: &'a str,
+    /// `rejected` or `approved`; nothing else is a recorded outcome.
+    pub status: &'a str,
+    /// The gate-specific document — `checklist_row`, `reason`, `evidence`, a waiver's
+    /// `kind`/`waived_rule`/`expires_at`.
+    pub meta: Value,
+    /// The deciding `app_user`.
+    pub decided_by: Uuid,
+    /// `human | triage_agent | rule | agent` (the `approval_decision` vocabulary).
+    pub decided_by_kind: &'a str,
+    /// The decision's note.
+    pub note: &'a str,
+}
+
+/// Record one decided review outcome and its decision in the caller's transaction.
+pub async fn record_review_outcome_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewReviewOutcome<'_>,
+) -> Result<Approval, ApprovalStoreError> {
+    if !matches!(input.status, "approved" | "rejected") {
+        return Err(vocabulary("approval.status", input.status.to_owned()));
+    }
+    if input.gate.trim().is_empty() {
+        return Err(vocabulary("approval.gate", input.gate.to_owned()));
+    }
+    if !matches!(
+        input.decided_by_kind,
+        "human" | "triage_agent" | "rule" | "agent"
+    ) {
+        return Err(vocabulary(
+            "approval_decision.decided_by_kind",
+            input.decided_by_kind.to_owned(),
+        ));
+    }
+    ensure_optional_parent_tx(conn, tenant, Parent::Run, input.run_id).await?;
+    ensure_optional_parent_tx(conn, tenant, Parent::Card, input.card_id).await?;
+    ensure_optional_parent_tx(conn, tenant, Parent::Project, input.project_id).await?;
+    ensure_optional_parent_tx(conn, tenant, Parent::AppUser, Some(input.decided_by)).await?;
+    let sql = format!(
+        "INSERT INTO approval (tenant_id, run_id, card_id, project_id, gate, kind, status, meta)
+         VALUES ($1, $2, $3, $4, $5, 'gate', $6, $7)
+         RETURNING {COLUMNS}"
+    );
+    let row: ApprovalRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(input.run_id)
+        .bind(input.card_id)
+        .bind(input.project_id)
+        .bind(input.gate)
+        .bind(input.status)
+        .bind(&input.meta)
+        .fetch_one(&mut *conn)
+        .await?;
+    let decision = if input.status == "rejected" {
+        "reject"
+    } else {
+        "approve"
+    };
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, note, decided_by_kind)
+         VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(row.id)
+    .bind(input.decided_by)
+    .bind(decision)
+    .bind(input.note)
+    .bind(input.decided_by_kind)
+    .execute(&mut *conn)
+    .await?;
+    row.into_approval(1)
+}
+
 /// Open a gate on a run: `running → waiting_approval`, then the pending approval row.
 ///
 /// The order is the invariant. The run is moved through the **domain** transition table

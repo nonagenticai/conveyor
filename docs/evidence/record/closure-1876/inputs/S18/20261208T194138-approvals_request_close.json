@@ -1,0 +1,20 @@
+{
+ "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+ "gate": "projects.close",
+ "kind": "action",
+ "action": "projects.close",
+ "input": {
+  "id": "01a1d039-0d30-7f95-9d93-30eaabfec6da"
+ },
+ "proposed_input": {
+  "id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+  "reason": "S18 closes with its published closure review after #12 landed"
+ },
+ "description": "Close S18 after its published closure review (2026-12-08)",
+ "evidence": [
+  {
+   "kind": "governed_asset",
+   "id": "01a2572c-5df2-7b8b-8bd0-56b701ba221a"
+  }
+ ]
+}
