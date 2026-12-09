@@ -9,6 +9,7 @@
 # @verify=REGREV.3 — the four-group register gate and the evidence ratchet pass on the same pack:
 #                    check-registers --check exits 0 and the ratchet reports no growth or new
 #                    finding class.
+# @verify=U7B.1 — #1557's acceptance: the four-group check exits 0 over the published pack.
 # @verify=REGREV.4 — a PR's merge group passes both gates on the installed pack. The tag binds
 #                    this test; the evidence is the merge-group run named on the issue.
 #
