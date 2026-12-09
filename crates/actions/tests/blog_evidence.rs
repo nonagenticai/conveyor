@@ -438,6 +438,41 @@ ref = "metrics/queue-depth.json"
 date = "2026-12-09"
 "#;
 
+/// A vocabulary with no pinned entries: the pinned checker rows still run, but every label set is
+/// empty, so the differential compares the dossier ledger rather than a taxonomy fixture.
+fn empty_vocabulary() -> conveyor_blog::Vocabulary {
+    use std::collections::{BTreeMap, BTreeSet};
+    conveyor_blog::Vocabulary {
+        content_ref: "test-pin".to_owned(),
+        digests: BTreeMap::new(),
+        taxonomy: conveyor_blog::Taxonomy {
+            beats: Vec::new(),
+            series: BTreeMap::new(),
+            audience: BTreeSet::new(),
+            evidence: BTreeSet::new(),
+            stance: BTreeSet::new(),
+            relevance: BTreeSet::new(),
+            topics: BTreeSet::new(),
+        },
+        roles: BTreeSet::new(),
+        rqs: BTreeMap::new(),
+        sources: BTreeSet::new(),
+        i18n_basenames: BTreeSet::new(),
+    }
+}
+
+/// A `blog.check` article whose `dossier_toml` is the ledger bytes to resolve.
+fn check_input(slug: &str, dossier_toml: String) -> conveyor_blog::CheckInput {
+    conveyor_blog::CheckInput {
+        slug: slug.to_owned(),
+        source: "The line sets its own pace.\n".to_owned(),
+        og_cards: Vec::new(),
+        dossier_toml: Some(dossier_toml),
+        dossier_present: true,
+        sources_toml: None,
+    }
+}
+
 /// @verify=R09.5 — the same fixture merged once, then validated and sliced from the rows and from
 /// the document, returns identical findings. The rows are the authority; the document is the
 /// second read proving the ledger reconstructs it.
@@ -529,6 +564,131 @@ async fn rows_and_document_agree() {
     assert_eq!(
         produced, expected_slice.dossier,
         "the row-derived slice equals the document's slice"
+    );
+
+    // blog.check row 15: the ledger findings from the rows equal the document's.
+    let vocabulary = empty_vocabulary();
+    let article = check_input("r095-differential", toml.clone());
+    let expected_check = conveyor_blog::check(&article, &vocabulary);
+    let checked = invoke_body(
+        &pg,
+        &seeded,
+        "blog.check",
+        json!({
+            "vocabulary": serde_json::to_value(&vocabulary).unwrap(),
+            "article": serde_json::to_value(&article).unwrap(),
+        }),
+    )
+    .await;
+    assert_eq!(
+        checked["output"]["findings"],
+        serde_json::to_value(&expected_check.findings).unwrap(),
+        "row 15's findings from the rows equal the document's"
+    );
+    assert_eq!(checked["output"]["ok"], json!(expected_check.ok));
+
+    // blog.claim_map: the row-derived join equals the document's.
+    let body =
+        "A bounded queue sets the pace of the whole line. A sentence the dossier never evidences.";
+    let expected_map = conveyor_blog::claim_map(&conveyor_blog::ClaimMapInput {
+        slug: "r095-differential".to_owned(),
+        body: body.to_owned(),
+        dossier_toml: toml.clone(),
+    })
+    .expect("the merged dossier parses");
+    let mapped = invoke_body(
+        &pg,
+        &seeded,
+        "blog.claim_map",
+        json!({
+            "slug": "r095-differential",
+            "body": body,
+            "dossier_toml": toml,
+        }),
+    )
+    .await;
+    assert_eq!(
+        mapped["output"],
+        serde_json::to_value(&expected_map).unwrap(),
+        "the claim map's rows read equals the document's"
+    );
+}
+
+/// The reader switch has no TOML fallback: a dossier the ledger has no rows for is a typed
+/// `dossier_not_merged` refusal from both `blog.check` and `blog.claim_map`, never a document read.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unmerged_dossier_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-unmerged", "alice", "Alice").await;
+
+    let unmerged = r#"
+[meta]
+slug = "never-merged"
+title = "Never merged"
+
+[[source]]
+id = "msp-9"
+
+[[source.claim]]
+text = "A claim that was never merged into the ledger."
+chapters = "ch. 1"
+pages = "p. 1"
+"#;
+
+    let claim_map_error = match invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.claim_map",
+            seeded.user_id,
+            json!({
+                "slug": "never-merged",
+                "body": "A sentence.",
+                "dossier_toml": unmerged,
+            }),
+        ),
+    )
+    .await
+    {
+        Ok(outcome) => panic!(
+            "expected dossier_not_merged, got {} {}",
+            outcome.status, outcome.body
+        ),
+        Err(error) => error,
+    };
+    assert_eq!(
+        claim_map_error.code, "dossier_not_merged",
+        "{}",
+        claim_map_error.detail
+    );
+
+    let article = check_input("never-merged", unmerged.to_owned());
+    let check_error = match invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.check",
+            seeded.user_id,
+            json!({
+                "vocabulary": serde_json::to_value(empty_vocabulary()).unwrap(),
+                "article": serde_json::to_value(&article).unwrap(),
+            }),
+        ),
+    )
+    .await
+    {
+        Ok(outcome) => panic!(
+            "expected dossier_not_merged, got {} {}",
+            outcome.status, outcome.body
+        ),
+        Err(error) => error,
+    };
+    assert_eq!(
+        check_error.code, "dossier_not_merged",
+        "{}",
+        check_error.detail
     );
 }
 

@@ -295,7 +295,7 @@ async fn read_merged_dossier(
     reference: &DossierRef,
 ) -> Result<Dossier, ActionError> {
     let text = read_dossier_text(&mut *tx, ctx, reference).await?;
-    let (id, _sha256) = dossier_identity(ctx.tenant, &text);
+    let (id, sha256) = dossier_identity(ctx.tenant, &text);
     let rows = blog_evidence::read_dossier_tx(&mut *tx, ctx.tenant, &id.to_string())
         .await
         .map_err(|error| {
@@ -306,6 +306,17 @@ async fn read_merged_dossier(
         return Err(bad(
             "dossier_not_merged",
             format!("dossier {id} has no evidence rows; run blog.dossier_merge first"),
+        ));
+    }
+    // The bytes identify the dossier; the rows assert it. A stored sha that disagrees with the
+    // bytes the caller holds is a typed refusal, never a silent second authority.
+    let stored_sha = rows.claims[0].dossier_sha256.as_str();
+    if stored_sha != sha256 {
+        return Err(bad(
+            "dossier_sha_mismatch",
+            format!(
+                "the input bytes hash to {sha256}, but the merged rows for {id} record {stored_sha}"
+            ),
         ));
     }
     let meta = Dossier::parse_toml(&text)
@@ -1497,11 +1508,30 @@ pub struct BlogCheckIn {
     tenancy = "tenant"
 )]
 async fn blog_check(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: BlogCheckIn,
 ) -> Result<conveyor_blog::CheckReport, ActionError> {
-    Ok(conveyor_blog::check(&input.article, &input.vocabulary))
+    let BlogCheckIn {
+        vocabulary,
+        mut article,
+    } = input;
+    // The dossier bytes the caller holds identify the merged dossier; the rows are the ledger.
+    // Re-render the row-derived dossier to its canonical TOML so the pure checker sees exactly the
+    // evidence the ledger asserts, never the raw input bytes as a second authority.
+    if let Some(toml) = article.dossier_toml.take() {
+        let reference = DossierRef {
+            toml: Some(toml),
+            document_id: None,
+        };
+        let dossier = read_merged_dossier(&mut *tx, &ctx, &reference).await?;
+        article.dossier_toml = Some(
+            dossier
+                .to_toml()
+                .map_err(|error| bad("dossier_render_failed", error.to_string()))?,
+        );
+    }
+    Ok(conveyor_blog::check(&article, &vocabulary))
 }
 
 /// Join an article body's sentences to the dossier's claims (row 5).
@@ -1517,17 +1547,22 @@ async fn blog_check(
     tenancy = "tenant"
 )]
 async fn blog_claim_map(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: conveyor_blog::ClaimMapInput,
 ) -> Result<conveyor_blog::ClaimMapResult, ActionError> {
-    conveyor_blog::claim_map(&input).map_err(|error| {
-        ActionError::invalid_input(vec![FieldError {
-            field: "dossier_toml".to_owned(),
-            code: error.code().to_owned(),
-            detail: error.to_string(),
-        }])
-    })
+    // The input bytes identify the merged dossier; the rows are the ledger. There is no fallback to
+    // parsing the TOML as authority: a dossier with no rows is `dossier_not_merged`.
+    let reference = DossierRef {
+        toml: Some(input.dossier_toml),
+        document_id: None,
+    };
+    let dossier = read_merged_dossier(&mut *tx, &ctx, &reference).await?;
+    Ok(conveyor_blog::claim_map_dossier(
+        &input.slug,
+        &input.body,
+        &dossier,
+    ))
 }
 
 /// Check the committed `dist/` tree, sitemap, feed and tracked assets (rows 10, 11, 13, 14, 16).
