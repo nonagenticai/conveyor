@@ -6,9 +6,9 @@
 #                    carry a resolution citing that commit.
 # @verify=REGREV.2 — no open issue row is overdue at the review day, and every open row carries
 #                    a review date after it.
-# @verify=REGREV.3 — the issue-register gate and the evidence ratchet pass on the same pack:
-#                    check-registers --check --only issue exits 0 and the ratchet reports no
-#                    growth or new finding class.
+# @verify=REGREV.3 — the four-group register gate and the evidence ratchet pass on the same pack:
+#                    check-registers --check exits 0 and the ratchet reports no growth or new
+#                    finding class.
 # @verify=REGREV.4 — a PR's merge group passes both gates on the installed pack. The tag binds
 #                    this test; the evidence is the merge-group run named on the issue.
 #
@@ -89,6 +89,6 @@ PY
 # REGREV.3 — the two gates on the same pack. `--check` exits 1 only on a P0/P1 finding.
 report="$(mktemp)"
 trap 'rm -f "$report"' EXIT
-"$py" -I scripts/check-registers.py --snapshot "$snap" --out "$report" --check --only issue >/dev/null
+"$py" -I scripts/check-registers.py --snapshot "$snap" --out "$report" --check >/dev/null
 "$py" -I scripts/check-evidence-ratchet.py --registers "$report"
-echo "register_review: REGREV.3 PASS — the issue gate and the ratchet agree the gap did not grow"
+echo "register_review: REGREV.3 PASS — the four-group gate and the ratchet agree the gap did not grow"

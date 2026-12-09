@@ -12,8 +12,8 @@ returns findings — it never writes a row.
 Usage:
     python3 scripts/check-registers.py --snapshot docs/design/data
     python3 scripts/check-registers.py --snapshot /tmp/snap/data --out /tmp/registers.json
-    python3 scripts/check-registers.py --check            # exit 1 on any P0/P1 finding
-    python3 scripts/check-registers.py --check --only issue  # one group — CI's scope
+    python3 scripts/check-registers.py --check            # every group — CI's gate (#1557)
+    python3 scripts/check-registers.py --check --only issue  # one group — a diagnostic scope
     python3 scripts/check-registers.py --self-test
 
 Verdicts are honest about what the projection cannot show: the governed-asset projection
@@ -893,7 +893,8 @@ def self_test() -> int:
         report = run_checks(snapshot, root, today)
         expect("issue_review_overdue" in checks(report), "an overdue issue review is refused")
 
-        # The scoped strict verdict: CI's `--only issue` cannot inherit the risk findings.
+        # The scoped strict verdict: `--only issue` cannot inherit the risk findings. It is a
+        # diagnostic scope, not CI's gate (#1557).
         write(risks=[{**good_risk, "owner_job_id": None}], issues=[good_issue])
         report = run_checks(snapshot, root, today, only={"issue"})
         expect(not checks(report), "--only issue ignores a bad risk")
@@ -965,6 +966,23 @@ def self_test() -> int:
             capture_output=True, text=True, timeout=120,
         )
         expect(dirty.returncode == 1, "--only issue's CLI exits 1 on a bad issue register")
+
+        # The full-scope CLI path — the exact command CI runs (#1557): a clean four-group
+        # snapshot exits 0; a bad risk exits 1 without `--only`.
+        write(risks=[good_risk], issues=[good_issue])
+        clean_all = subprocess.run(
+            [sys.executable, script, "--snapshot", str(snapshot), "--repo-root", str(root),
+             "--check"],
+            capture_output=True, text=True, timeout=120,
+        )
+        expect(clean_all.returncode == 0, "the full check's CLI exits 0 on four clean groups")
+        write(risks=[{**good_risk, "owner_job_id": None}], issues=[good_issue])
+        dirty_all = subprocess.run(
+            [sys.executable, script, "--snapshot", str(snapshot), "--repo-root", str(root),
+             "--check"],
+            capture_output=True, text=True, timeout=120,
+        )
+        expect(dirty_all.returncode == 1, "the full check's CLI exits 1 on a bad risk")
 
     print(f"check-registers: self-test OK ({passed} checks)")
     return 0
