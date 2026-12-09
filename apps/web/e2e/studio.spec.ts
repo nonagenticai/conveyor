@@ -176,7 +176,7 @@ const STATE = /^(granted|not in this role's manifest)$/;
 // with no pane and no owner cannot land silently.
 const STUDIO_ROUTES = PANES.map(({ slug }) => `/studio/${slug}`);
 
-test("@verify=P3.1 every w2v family is a pane or another unit's", () => {
+test("@verify=studio-families-1 every w2v family is a pane or another unit's", () => {
   const result = sweepFamilies(families.families as Family[], STUDIO_ROUTES);
   expect(
     result.problems,
@@ -185,7 +185,7 @@ test("@verify=P3.1 every w2v family is a pane or another unit's", () => {
   expect(result.ok, "a family with no disposition must fail the sweep").toBe(true);
 });
 
-test("@verify=P3.2 the sweep fails on an unassigned family", () => {
+test("@verify=studio-families-2 the sweep fails on an unassigned family", () => {
   const unassigned: Family = {
     family: "An unowned w2v family",
     register: "§3 P3.2 fixture, not a real family",
@@ -379,7 +379,7 @@ test("@verify=studio-asr-1 @verify=studio-asr-2 the transcribe pane picks a stor
   await expect(text).toBeHidden();
 });
 
-test("@verify=P1.1 the captions pane is a planned state naming media.captions", async ({ page }) => {
+test("@verify=studio-captions-1 the captions pane is a planned state naming media.captions", async ({ page }) => {
   // A role whose manifest lacks the grant: media.captions stays registered server-side, but the
   // console must not see it. No form, no submit and no request is drawn.
   await hideActions(page, ["media.captions"]);
@@ -397,7 +397,7 @@ test("@verify=P1.1 the captions pane is a planned state naming media.captions", 
   await expect(page.getByTestId("studio-captions")).toBeHidden();
 });
 
-test("@verify=P1.2 the captions pane renders media.captions once granted", async ({ page, request }) => {
+test("@verify=studio-captions-2 the captions pane renders media.captions once granted", async ({ page, request }) => {
   // A real audio document in the tenant: the picker is only a picker if it has something to
   // select, and the action is only exercised if a document actually reaches it.
   const title = `studio captions ${Date.now()}`;
@@ -655,10 +655,10 @@ test("@verify=review-inbox-9 the reviews pane lists and dismisses an item", asyn
   ).toBeVisible();
 });
 
-// @verify=P2.1 — #1822 ships the real annotation surface; the Planned state is the role that
+// @verify=studio-annotations-1 — #1822 ships the real annotation surface; the Planned state is the role that
 // does NOT hold the actions. The seam removes the grants from the console's manifest; the server
 // still grants them, so the panel must render the named planned state and nothing fabricated.
-test("@verify=P2.1 the annotations panel is a planned state naming annotations.create", async ({ page }) => {
+test("@verify=studio-annotations-1 the annotations panel is a planned state naming annotations.create", async ({ page }) => {
   await hideActions(page, ["annotations.list", "annotations.create", "annotations.dismiss"]);
   await page.goto("/studio/video");
   await expect(
@@ -682,10 +682,10 @@ test("@verify=P2.1 the annotations panel is a planned state naming annotations.c
   await expect(panel.locator("input, select, textarea, li, tr")).toHaveCount(0);
 });
 
-// @verify=P2.2 — the granted annotations surface: a caller creates one annotation on a video
+// @verify=studio-annotations-2 — the granted annotations surface: a caller creates one annotation on a video
 // result and the panel lists it with its author, timecode and open state. The stage fixture is
 // the suite's psql seam (annotation-8's); every call the panel drives is the real annotations.*.
-test("@verify=P2.2 the annotations panel creates and lists annotations once granted", async ({ page, request }) => {
+test("@verify=studio-annotations-2 the annotations panel creates and lists annotations once granted", async ({ page, request }) => {
   const body = `e2e panel annotation ${Date.now()}`;
   const stage = execFileSync(
     "psql",

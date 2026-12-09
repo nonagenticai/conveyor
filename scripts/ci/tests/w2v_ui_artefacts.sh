@@ -11,8 +11,9 @@
 #   model carries the captions-job and annotations sequences.
 # @verify=P4.2 — the artefact checks run at this unit's head; the only model-check failure is the
 #   recorded unbound-draft line.
-# @verify=P3.1 — the sweep's data file covers exactly the register: every §1 capability row has a
-#   family, every family's register fragment resolves, and the §2 gap rows are exactly 1-10.
+# the sweep's data file coverage (its tagged test is apps/web/e2e/studio.spec.ts) — exactly the
+#   register: every §1 capability row has a family, every family's register fragment resolves, and
+#   the §2 gap rows are exactly 1-10.
 #
 # The artefact set is a DRAFT: no artefact binds the model, so the model check's only acceptable
 # failure is the exact "no artefact binds this model" line. Publication is programme-architect's
