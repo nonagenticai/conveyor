@@ -1167,7 +1167,11 @@ fn the_registry_is_exactly_the_declared_set() {
 }
 
 #[test]
-fn the_analysis_family_is_the_six_declared_verbs() {
+fn the_analysis_family_is_the_declared_verbs() {
+    // SPEC_V2 §10.4's table lists six verbs. The M5T estate (#1725, merged 2026-12-09) added
+    // `analyse.assess` and `analyse.extract_frames`; the table does not yet record them and the
+    // SPEC_V2 digest pin has not moved. Until the standards update lands (tracked as a finding),
+    // this test pins the DELIVERED set so an accidental ninth verb still reds.
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
     let mut names: Vec<&str> = registry
         .names()
@@ -1179,13 +1183,15 @@ fn the_analysis_family_is_the_six_declared_verbs() {
         names,
         [
             "analyse.app",
+            "analyse.assess",
             "analyse.brand",
             "analyse.content",
+            "analyse.extract_frames",
             "analyse.report",
             "analyse.site",
             "analyse.video",
         ],
-        "SPEC_V2 §10.4 declares exactly six analysis verbs"
+        "the analysis family is exactly the delivered verbs (SPEC_V2 §10.4's table lags the M5T estate)"
     );
 }
 
