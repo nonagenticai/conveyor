@@ -71,19 +71,20 @@ impl Stub {
 
 async fn created(State(stub): State<Stub>, body: Json<Value>) -> impl IntoResponse {
     let body = body.0;
-    if body["kind"] == "Job" {
-        stub.jobs.lock().expect("jobs").push(body.clone());
-    }
-    if body["kind"] == "Secret" {
-        if let (Some(name), Some(token)) = (
-            body["metadata"]["name"].as_str(),
-            body["stringData"]["token"].as_str(),
-        ) {
-            stub.secrets
-                .lock()
-                .expect("secrets")
-                .insert(name.to_owned(), token.to_owned());
+    match body["kind"].as_str() {
+        Some("Job") => stub.jobs.lock().expect("jobs").push(body.clone()),
+        Some("Secret") => {
+            if let (Some(name), Some(token)) = (
+                body["metadata"]["name"].as_str(),
+                body["stringData"]["token"].as_str(),
+            ) {
+                stub.secrets
+                    .lock()
+                    .expect("secrets")
+                    .insert(name.to_owned(), token.to_owned());
+            }
         }
+        _ => {}
     }
     (axum::http::StatusCode::CREATED, Json(body))
 }
