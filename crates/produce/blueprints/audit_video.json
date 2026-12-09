@@ -8,5 +8,5 @@
     { "id": "vision_verification", "action": "analyse.video", "params": {} },
     { "id": "report", "action": "analyse.report", "params": {} }
   ],
-  "unresolved": ["extract_frames", "vision_verification", "report"]
+  "unresolved": []
 }

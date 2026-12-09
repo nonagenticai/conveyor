@@ -2347,6 +2347,47 @@ async fn seed_parity_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     id
 }
 
+/// A 16-byte ISO-BMFF header; the `ftyp` box is what a stored `video/mp4` is verified by.
+fn parity_mp4() -> Vec<u8> {
+    let mut bytes = vec![0x00, 0x00, 0x00, 0x18];
+    bytes.extend_from_slice(b"ftypisom");
+    bytes.extend_from_slice(&[0x00, 0x00, 0x02, 0x00]);
+    bytes
+}
+
+/// Seed an object-backed, active document so the S11 actions can read verified bytes.
+async fn seed_parity_bytes_document(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    content_type: &str,
+    bytes: &[u8],
+) -> Uuid {
+    let id = Uuid::now_v7();
+    let hash = conveyor_actions::spec::sha256_hex(bytes);
+    let key = conveyor_actions::integrations::objects::key_for(ctx.tenant_id, id, &hash);
+    let objects = conveyor_actions::integrations::objects::Objects::from_env()
+        .expect("the test object backend");
+    objects
+        .put(&key, bytes.to_vec().into())
+        .await
+        .expect("store the document bytes");
+    let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
+    sqlx::query(
+        "INSERT INTO document (id, tenant_id, kind, title, status, object_key, content_hash, meta)
+         VALUES ($1, $2, 'document', 'Parity S11 source', 'active', $3, $4, $5)",
+    )
+    .bind(id)
+    .bind(ctx.tenant_id)
+    .bind(&key)
+    .bind(&hash)
+    .bind(json!({"content_type": content_type, "size_bytes": bytes.len() as i64}))
+    .execute(&mut *tx)
+    .await
+    .expect("insert the object-backed document");
+    tx.commit().await.expect("commit");
+    id
+}
+
 /// Seed the rows the sample's input will name, once per round.
 /// One artefact row for a T9 sample, at version 1. A link needs both ends in one project.
 async fn seed_arch_artifact(
@@ -2908,6 +2949,27 @@ async fn seed_promotion_fixture(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
 
 async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
     match sample.name {
+        // ── #1725 P7 (S9): delivery reads a fresh active document each round ────────────
+        "produce.deliver" => {
+            let document = seed_parity_document(pg, ctx).await;
+            ctx.push("produce.deliver", document);
+        }
+        // ── #1725 P8 (S11): the analysis/redesign actions read stored bytes ──────────────
+        "analyse.assess" | "produce.redesign" => {
+            let document = seed_parity_bytes_document(
+                pg,
+                ctx,
+                "text/plain",
+                b"<html><head><title>Parity page</title></head>\
+                  <body><h1>Parity page</h1><p>A page the stub's rubric can read.</p></body></html>",
+            )
+            .await;
+            ctx.push(sample.name, document);
+        }
+        "analyse.extract_frames" => {
+            let document = seed_parity_bytes_document(pg, ctx, "video/mp4", &parity_mp4()).await;
+            ctx.push("analyse.extract_frames", document);
+        }
         // ── T15: tool authoring and BYO ───────────────────────────────────────────────────
         "tool_authoring.validate"
         | "tool_authoring.test"
@@ -4724,6 +4786,125 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("value_streams.list", json!({}), None),
         plain("value_streams.update", json!({}), None),
         // END registry-gen
+        // #1725 P7 (S8): the compose family. The stub reads the JSON user turn and answers a
+        // complete brief / one frame per shot id, so both transports exercise the local floor
+        // (the brief's required fields, the storyboard's binding) rather than the 502 path.
+        // These live OUTSIDE the generated block: `check-registry-invariants.py --write`
+        // removes everything between BEGIN and END, and the S8 samples were lost once that way.
+        expecting(
+            plain(
+                "produce.brief",
+                json!({
+                    "topic": "a twelve-second teaser for a talk about stable shot ids",
+                    "audience": "first-time editors"
+                }),
+                None,
+            ),
+            200,
+        ),
+        // Idempotent: the render job is enqueued once and the second transport joins it, so both
+        // bodies carry the same job id.
+        expecting(
+            plain(
+                "produce.still",
+                json!({"title": "Episode one: stable ids", "name": "episode-one"}),
+                None,
+            ),
+            200,
+        ),
+        expecting(
+            plain(
+                "produce.storyboard",
+                json!({
+                    "brief": "a ten-second explainer about stable shot ids",
+                    "shots": [
+                        {"id": "0a1b2c3d4e5f", "description": "the empty grid", "duration_ms": 4000},
+                        {"id": "1a2b3c4d5e6f", "description": "the camera pushes in", "duration_ms": 6000}
+                    ]
+                }),
+                None,
+            ),
+            200,
+        ),
+        // #1725 P7 (S9): an unknown job is a 200 verdict of fail with evidence_unavailable, not
+        // a transport error; the sample proves execution over both transports.
+        expecting(
+            plain(
+                "produce.qc",
+                json!({
+                    "jobs": ["00000000-0000-0000-0000-000000000000"],
+                    "requirements": {}
+                }),
+                None,
+            ),
+            200,
+        ),
+        // #1725 P7 (S9): delivery reads a document prepared for THIS round and writes one export
+        // manifest, so the compared bodies are one execution rather than a canned refusal.
+        Sample {
+            name: "produce.deliver",
+            input: Box::new(|ctx: &Ctx| json!({"documents": [ctx.pop("produce.deliver")]})),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        // #1725 P8 (S10): the video transport submits and stores a clip; the stub answers a
+        // terminal succeeded job so both transports exercise the real document write.
+        expecting(
+            plain(
+                "media.generate_video",
+                json!({"prompt": "a parity wave breaking in slow motion"}),
+                None,
+            ),
+            200,
+        ),
+        // #1725 P8 (S11): the inspection passthrough reaches the scraper's path through the stub.
+        expecting(
+            plain(
+                "analyse.inspect",
+                json!({"url": "https://example.com/"}),
+                None,
+            ),
+            200,
+        ),
+        // The three S11 actions read a document prepared for THIS round, so the compared bodies
+        // are one execution rather than a canned refusal.
+        Sample {
+            name: "analyse.assess",
+            input: Box::new(|ctx: &Ctx| {
+                json!({
+                    "document_id": ctx.pop("analyse.assess"),
+                    "url": "https://example.com/",
+                    "rubric": "content"
+                })
+            }),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        Sample {
+            name: "analyse.extract_frames",
+            input: Box::new(
+                |ctx: &Ctx| json!({"video_document": ctx.pop("analyse.extract_frames"), "count": 2}),
+            ),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        Sample {
+            name: "produce.redesign",
+            input: Box::new(|ctx: &Ctx| {
+                json!({"document_id": ctx.pop("produce.redesign"),
+                       "brief": "make the hero say what we do"})
+            }),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
         // ── #1804: the storyboard panel board ─────────────────────────────────────────────
         // The empty body is the deterministic 422 boundary for the writes; `storyboards.list`
         // is an empty page. A curated round-trip sample is the family's own test file.
@@ -7198,22 +7379,38 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             }),
             None,
         ),
-        // ── conveyor#160: the tenant's registered inference endpoint ─────────────────────
-        // The destination is the harness's inference stub, not an invented URL: a tenant row
-        // outranks `CONVEYOR_EXTERNAL_INFERENCE_URL`, so any later model call must still reach
-        // the stub rather than the network.
+        // ── conveyor#1725 P6: the tenant's registered service endpoints ───────────────────
+        // A tenant row must be https, and `video_gen` is registrable with no platform hint and
+        // no later sample that would call it: registering it here cannot disturb the harness's
+        // inference stub, which stays the environment fallback for every model call.
         {
-            let mut sample = plain("inference_endpoint.set", json!({}), None);
+            let mut sample = plain("service_endpoint.set", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| {
                 json!({
-                    "destination_url": std::env::var("CONVEYOR_EXTERNAL_INFERENCE_URL")
-                        .expect("the parity harness sets the inference stub"),
-                    "credential": "parity-inference-credential",
+                    "service": "video_gen",
+                    "destination_url": "https://video.parity.invalid/v1",
+                    "credential": "parity-video-credential",
                 })
             });
             expecting(sample, 200)
         },
-        expecting(plain("inference_endpoint.get", json!({}), None), 200),
+        expecting(
+            plain(
+                "service_endpoint.get",
+                json!({"service": "video_gen"}),
+                None,
+            ),
+            200,
+        ),
+        plain("service_endpoint.list", json!({}), None),
+        expecting(
+            plain(
+                "service_endpoint.delete",
+                json!({"service": "video_gen"}),
+                None,
+            ),
+            200,
+        ),
         plain("prompt_audits.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("prompt_audits.get", json!({}), None);
@@ -8765,7 +8962,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 | "fixtures.echo"
                 | "inference_calls.list"
                 | "inference_usage.report"
-                | "inference_endpoint.get"
+                | "service_endpoint.get"
                 | "prompt_audits.check"
                 | "prompt_findings.list"
                 | "analyse.video"
@@ -10322,6 +10519,10 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         "strata_rag",
         // S10: the copilot's model call.
         "inference",
+        // #1725 S11: the inspection passthrough.
+        "webscraper",
+        // #1725 S10: the video submit/poll transport.
+        "video_gen",
     ] {
         support::set_env(
             &format!("CONVEYOR_EXTERNAL_{}_URL", service.to_ascii_uppercase()),

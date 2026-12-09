@@ -11,6 +11,8 @@ review_date: 2027-01-15
 
 # D7 — Content creation and analysis: v1 capability scope
 
+> Superseded in part by D10 (2026-12-06): video/render is in v1; the website review/redesign tools are in the first delivery. The remainder of this record stands; it is superseded in part by D10 only as to those two points.
+
 ## Context
 
 D2 fixed the w2v scope as tools plus database-resident procedures, and treated the production
