@@ -8,6 +8,9 @@
 # and nothing compares that output to the committed pack.
 #
 # Run: bash scripts/ci/tests/standards_pack.sh
+#
+#   @verify=E5 the write guard passes on the rebuilt pack (#1950)
+#   @verify=E6 the rebuilt record carries the full epic population (#1950)
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -136,6 +139,23 @@ print(
     f"evidence/epic population: {counts.get('evidence', 0)} evidence, "
     f"{counts.get('epic', 0)} epic rows, every page present"
 )
+# @verify=E6 — the record carries an epic for every in-flight project, and every absent epic row
+# names the package it owes. "In flight" is the trigger's own rule: active and not archived.
+with open("docs/design/data/programme.json", encoding="utf-8") as handle:
+    programme = json.load(handle)
+in_flight = [
+    project for project in programme.get("projects") or []
+    if str(project.get("status")) == "active"
+    and str((project.get("meta") or {}).get("measured_status") or "") != "archived"
+]
+epic_rows = [artefact for artefact in artefacts if artefact["category"] == "epic"]
+assert len(epic_rows) == len(in_flight), (
+    f"epic rows {len(epic_rows)} != in-flight projects {len(in_flight)}")
+for row in epic_rows:
+    if row.get("status") != "absent":
+        continue
+    assert str(row.get("package_key") or "").strip(), f"{row['id']}: absent without a package"
+print(f"epic population: {len(epic_rows)} rows for {len(in_flight)} in-flight projects")
 
 print(
     "docs library source: "
