@@ -2420,20 +2420,11 @@ def applies(
         if str(meta.get("measured_status") or "") == "archived":
             return False
         if category == "epic":
-            # The epic is an on-demand SAFe category. An in-flight project carrying an epic
-            # document owes the typed artefact; a closed project is history and a draft is not
-            # yet in flight. A project with no epic document is a separate population: instancing
-            # it here derives packages the published register cannot carry before a live publish
-            # (publish-standards.sh's write guard), so the absent-epic unit is its own delivery.
-            if str(subject.get("status") or "") != "active":
-                return False
-            return any(
-                str(document.get("category") or "") == "epic"
-                and str(document.get("project_id") or "") == str(subject.get("id"))
-                and is_published(document)
-                for document in (snapshot.get("artefacts") or {}).get("documents") or []
-                if isinstance(document, dict)
-            )
+            # #1950: every in-flight project owes an epic (§8.2). A published epic document
+            # evidences the subject; a project with none is instanced and declared absent, named
+            # with its package, never left out of the record. A closed project is history and an
+            # archived one is not work (handled above), so neither is instanced.
+            return str(subject.get("status") or "") == "active"
         declared_class = (class_by_key or {}).get(str(subject.get("key")))
         if declared_class is not None:
             # One declaration: the class's `now` set, plus its `closure` set once the project
@@ -3401,6 +3392,10 @@ def self_test_fixture() -> dict[str, Any]:
                 {"id": "p2", "key": "T1", "programme_id": "pg1", "status": "closed",
                  "meta": {"track": "v2", "tranche": 1, "expected_outputs": ["evidence"],
                           "closure_outputs": ["closure-review"]}},
+                # #1950: an in-flight project with no epic document is the absent population.
+                {"id": "p4", "key": "P9", "programme_id": "pg1", "status": "active",
+                 "meta": {"track": "v2", "tranche": 1, "expected_outputs": [],
+                          "closure_outputs": []}},
             ],
         },
         "msp": {
@@ -4023,7 +4018,8 @@ def self_test_computed_sources(fixture: dict[str, Any]) -> None:
     )
     summary = rows[0]
     assert summary["archived"] == 1, summary
-    assert summary["projects"] == sum(summary["status_counts"].values()) == 3, summary
+    # Four projects: the fixture's P0 and T1, #1950's absent-epic P9, and the appended T9.
+    assert summary["projects"] == sum(summary["status_counts"].values()) == 4, summary
 
     snap = json.loads(json.dumps(fixture))
     snap["artefacts"]["governed_assets"] = [{
@@ -4599,6 +4595,13 @@ def self_test() -> int:
         # @verify=P2.3 the existing epic document evidences the subject.
         assert epic_by_key["P0"]["status"] == "evidenced", epic_by_key["P0"]["status"]
         # @verify=P2.2 a closed or archived project is not instanced.
+        assert "T1" not in epic_by_key, "a closed project is history, not an epic"
+        # @verify=E1 an in-flight project with no epic document is instanced absent.
+        assert "P9" in epic_by_key, "an active project with no epic document still owes an epic"
+        assert epic_by_key["P9"]["status"] == "absent", epic_by_key["P9"]["status"]
+        # @verify=E2 an in-flight project whose epic document is published is evidenced.
+        assert epic_by_key["P0"]["status"] == "evidenced", epic_by_key["P0"]["status"]
+        # @verify=E3 a closed project carrying an epic document is not instanced.
         assert "T1" not in epic_by_key, "a closed project is history, not an epic"
         assert template_is_computed(std["templates"]["evidence"]), (
             "the evidence artefact is composed from runs, not from a document")
