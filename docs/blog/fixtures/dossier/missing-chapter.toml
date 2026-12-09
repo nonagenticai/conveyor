@@ -1,0 +1,12 @@
+# B04.3: the source claim names no chapter.
+[meta]
+slug = "b04-missing-chapter"
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "Goldratt defines throughput as the rate at which the system generates money through sales."
+pages = "pp. 66–67"
+quote = "Through sales—not production"
+page = 66

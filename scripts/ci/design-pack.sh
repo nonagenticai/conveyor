@@ -228,6 +228,9 @@ DATA=(
   "node docs/design/scripts/check-outputs.cjs --self-test"
   "node docs/design/scripts/check-outputs.cjs"
   "node docs/design/scripts/check-docs.cjs"
+  # #1915: the P3.2 refusal wait is a shared helper; its unit test pins the order, the bound
+  # and the non-throwing timeout, none of which the browser half can fail on for the right reason.
+  "node --test docs/design/scripts/p32-refusal.test.js"
   "node docs/design/scripts/check-vocabulary.cjs --self-test"
   "node docs/design/scripts/check-vocabulary.cjs"
   "python3 docs/design/scripts/build-docs.py --check"
