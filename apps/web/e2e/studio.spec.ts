@@ -501,29 +501,6 @@ test("@verify=studio-video-1 @verify=studio-video-2 the video pane shows the kin
   ).toHaveCount(0);
 });
 
-test("@verify=P2.1 the annotations panel is a planned state naming annotations.create", async ({ page }) => {
-  await page.goto("/studio/video");
-  await expect(
-    page.getByTestId("studio-video-kind"),
-    "no media executor kind is granted to dev:alice; the result area never rendered",
-  ).toBeVisible({ timeout: 15_000 });
-
-  // The panel must be IN the result area, not merely in the pane: the locator is scoped to the
-  // artefacts/result section, so a panel rendered elsewhere fails this test.
-  const panel = page
-    .getByTestId("studio-video-artifacts")
-    .getByTestId("studio-video-annotations");
-  await expect(panel, "the video result area carries the annotations panel").toBeVisible();
-  await expect(panel.getByText("Annotations are planned", { exact: true })).toBeVisible();
-  await expect(
-    panel.getByText(/annotations\.create/),
-    "the planned panel names the action it waits on",
-  ).toBeVisible();
-  // No fabricated surface: the panel holds no control and no annotation row.
-  await expect(panel.getByRole("button")).toHaveCount(0);
-  await expect(panel.locator("input, select, textarea, li, tr")).toHaveCount(0);
-});
-
 test("@verify=studio-shell-2 an unknown studio pane is a named planned state", async ({ page }) => {
   await page.goto("/studio/not-a-tool");
 

@@ -5,7 +5,6 @@
 //! panes add no action and no fixture row; a pane whose action is not in the caller's manifest
 //! renders its planned state and names the action, and every server refusal is shown verbatim.
 
-pub mod annotations;
 pub mod artifact;
 pub mod captions;
 pub mod decks;

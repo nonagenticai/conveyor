@@ -12,7 +12,6 @@ use crate::api::InvokeOptions;
 use crate::components::Planned;
 use crate::state::AppCtx;
 
-use super::annotations::AnnotationsPanel;
 use super::artifact::{Artifact, JobStatus, RunArtifact, job_status, run_artifacts, sleep_ms};
 
 /// Polls of the durable queue before the pane stops following (each 2 s).
@@ -280,11 +279,6 @@ pub fn VideoPane() -> impl IntoView {
                         {serde_json::to_string_pretty(&value).unwrap_or_default()}
                     </pre>
                 })}
-
-                // The annotations panel is U4's (#1822): with the actions absent it renders the
-                // typed planned state naming them; once granted it lists and creates rows on the
-                // stage the caller names — no form and no row is fabricated either way.
-                <AnnotationsPanel/>
             </section>
         </section>
     }
