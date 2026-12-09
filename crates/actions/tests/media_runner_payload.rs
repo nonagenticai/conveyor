@@ -369,9 +369,10 @@ async fn run_gherkin_card_mode_enqueues_the_specs_scenario() {
         !feature.contains("the second part"),
         "the unselected scenario is not in the job: {payload}"
     );
-    assert!(
-        params.get("card_id").is_none(),
-        "the card id is input-only: {payload}"
+    assert_eq!(
+        params["card_id"],
+        json!(card),
+        "the card id binds the job to the card that asked for it: {payload}"
     );
     assert_eq!(
         payload["outputs"][0]["name"],
