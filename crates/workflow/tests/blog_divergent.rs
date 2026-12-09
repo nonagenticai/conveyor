@@ -571,3 +571,41 @@ fn definition_in_seed_matches_the_rust_builder() {
     );
     assert_eq!(seeded.edges, rust.edges, "edges drift");
 }
+
+/// R01 (#1941): the render node sits between the synthesiser and the shape guard.
+///
+/// The node is appended as node 11 but the edges place it before the guard, so the shape guard
+/// still joins the false branches and the synthesiser no longer reaches it directly.
+#[test]
+fn render_node_follows_the_synthesiser() {
+    let definition = divergent_authoring_definition();
+    let render = definition
+        .node("render")
+        .expect("the render node is declared");
+    assert_eq!(
+        render.action.as_deref(),
+        Some("blog.render"),
+        "the render node calls blog.render"
+    );
+    assert!(
+        definition
+            .edges
+            .iter()
+            .any(|edge| edge.from == "synthesise" && edge.to == "render"),
+        "synthesise feeds render"
+    );
+    assert!(
+        definition
+            .edges
+            .iter()
+            .any(|edge| edge.from == "render" && edge.to == "shape.guard"),
+        "render feeds shape.guard"
+    );
+    assert!(
+        !definition
+            .edges
+            .iter()
+            .any(|edge| edge.from == "synthesise" && edge.to == "shape.guard"),
+        "synthesise no longer edges directly to shape.guard"
+    );
+}
