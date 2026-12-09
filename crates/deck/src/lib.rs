@@ -130,27 +130,29 @@ impl Slide {
     /// slide without a title does not carry [`ShapeRole::Title`]; an animation may not target
     /// either.
     pub fn has_shape(&self, role: ShapeRole) -> bool {
-        match (self, role) {
-            (Self::Title { .. }, ShapeRole::Title) => true,
-            (
-                Self::Title {
-                    subtitle: Some(_), ..
-                },
-                ShapeRole::Subtitle,
-            ) => true,
-            (Self::Bullets { title: Some(_), .. }, ShapeRole::Title) => true,
-            (Self::Bullets { .. }, ShapeRole::Body) => true,
-            (Self::Image { title: Some(_), .. }, ShapeRole::Title) => true,
-            (Self::Image { .. }, ShapeRole::Picture) => true,
-            (
-                Self::Image {
-                    caption: Some(_), ..
-                },
-                ShapeRole::Caption,
-            ) => true,
-            (Self::Notes { .. }, ShapeRole::Title) => true,
-            _ => false,
-        }
+        matches!(
+            (self, role),
+            (Self::Title { .. }, ShapeRole::Title)
+                | (
+                    Self::Title {
+                        subtitle: Some(_),
+                        ..
+                    },
+                    ShapeRole::Subtitle
+                )
+                | (Self::Bullets { title: Some(_), .. }, ShapeRole::Title)
+                | (Self::Bullets { .. }, ShapeRole::Body)
+                | (Self::Image { title: Some(_), .. }, ShapeRole::Title)
+                | (Self::Image { .. }, ShapeRole::Picture)
+                | (
+                    Self::Image {
+                        caption: Some(_),
+                        ..
+                    },
+                    ShapeRole::Caption
+                )
+                | (Self::Notes { .. }, ShapeRole::Title)
+        )
     }
 }
 
@@ -779,14 +781,14 @@ fn check_entries(
                 role: entry.shape,
             });
         }
-        if let Some(previous) = previous_order {
-            if entry.order <= previous {
-                return Err(DeckError::AnimationOrder {
-                    slide: slide_number,
-                    order: entry.order,
-                    previous,
-                });
-            }
+        if let Some(previous) = previous_order
+            && entry.order <= previous
+        {
+            return Err(DeckError::AnimationOrder {
+                slide: slide_number,
+                order: entry.order,
+                previous,
+            });
         }
         previous_order = Some(entry.order);
         if entry.duration_ms == 0 || entry.duration_ms > MAX_ANIMATION_DURATION_MS {
@@ -845,14 +847,12 @@ fn check_transition(slide_number: usize, transition: &Transition) -> Result<(), 
         transition.kind,
         TransitionType::Cut | TransitionType::Fade | TransitionType::Dissolve
     );
-    if directionless {
-        if let Some(direction) = transition.direction {
-            return Err(DeckError::TransitionDirection {
-                slide: slide_number,
-                kind: transition.kind,
-                direction,
-            });
-        }
+    if directionless && let Some(direction) = transition.direction {
+        return Err(DeckError::TransitionDirection {
+            slide: slide_number,
+            kind: transition.kind,
+            direction,
+        });
     }
     Ok(())
 }
