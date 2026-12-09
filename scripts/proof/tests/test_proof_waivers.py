@@ -1,6 +1,6 @@
 """The #1521 certificate's bindings: the waiver mechanism and the certified report.
 
-Three checks, each tagged with the issue's `@verify` id:
+Four checks, each tagged with the issue's `@verify` id:
 
 - `proof-waiver.1` — the collector's self-test replays a recorded, dated waiver: the unit leaves
   the certified population and the report names it (the self-test's waiver case asserts the table
@@ -8,6 +8,7 @@ Three checks, each tagged with the issue's `@verify` id:
 - `proof-waiver.2` — a malformed or unknown-rule waiver fails closed, naming the entry.
 - `proof-waiver.3` — the committed 2026-12-08 certified report shows every chunk proven and no
   unwaived failure.
+- `RENDERKEY.1` — a certificate key binds the waiver set, not only the corpus digest.
 
 Run directly (`python3 scripts/proof/tests/test_proof_waivers.py`) or under pytest.
 """
@@ -63,8 +64,59 @@ def test_the_certified_report_has_no_unwaived_failure():
     assert certificates["programme"]["verdict"] == "proven", certificates["programme"]
 
 
+def _scoped_corpus(waivers):
+    """A minimal `apply_waivers` input: two units, each failing one rule the waiver names."""
+    corpus = {
+        "corpus_sha256": cu.sha256_text("the unit corpus"),
+        "counts": {},
+        "units": [
+            {
+                "key": "x/y#1",
+                "rules": {"oneBranch": False, "verifyParts": True},
+                "failed_rules": ["oneBranch"],
+                "facts": {},
+            },
+            {
+                "key": "x/y#2",
+                "rules": {"oneBranch": True, "verifyParts": False},
+                "failed_rules": ["verifyParts"],
+                "facts": {},
+            },
+        ],
+    }
+    return cu.apply_waivers(corpus, waivers)
+
+
+def test_certificate_scope_binds_waivers():
+    """@verify=RENDERKEY.1 — a certificate key binds the waiver set as well as the corpus."""
+    no_waivers = {"corpus_sha256": cu.sha256_text("the unit corpus")}
+    assert cu.certificate_scope(no_waivers) == no_waivers["corpus_sha256"]
+
+    empty = _scoped_corpus({})
+    assert empty["waivers"] == []
+    assert cu.certificate_scope(empty) == empty["corpus_sha256"]
+
+    waiver_one = cu.parse_waivers(
+        {"waived": {"x/y#1": {"rules": ["oneBranch"], "date": "2026-12-09", "reason": "one"}}}
+    )
+    waiver_two = cu.parse_waivers(
+        {"waived": {"x/y#2": {"rules": ["verifyParts"], "date": "2026-12-09", "reason": "two"}}}
+    )
+    first = _scoped_corpus(waiver_one)
+    second = _scoped_corpus(waiver_two)
+    assert first["corpus_sha256"] == second["corpus_sha256"]
+    assert cu.certificate_scope(first) != cu.certificate_scope(second)
+    assert cu.certificate_scope(first) != first["corpus_sha256"]
+    assert cu.certificate_scope(first) == cu.sha256_text(
+        first["corpus_sha256"] + ":" + first["waiver_sha256"]
+    )
+    again = _scoped_corpus(waiver_one)
+    assert cu.certificate_scope(again) == cu.certificate_scope(first)
+
+
 if __name__ == "__main__":
     test_the_waiver_self_test_passes()
     test_a_malformed_waiver_fails_closed()
     test_the_certified_report_has_no_unwaived_failure()
-    print("proof-waiver tests: 3 passed")
+    test_certificate_scope_binds_waivers()
+    print("proof-waiver tests: 4 passed")
