@@ -240,6 +240,34 @@ fn bad(code: &'static str, message: String) -> ActionError {
     ActionError::new(422, code, message)
 }
 
+/// Parse a value arriving at a post-agent action as either the typed JSON object or the model text
+/// an `agent.run` node returns.
+///
+/// A production authoring or review definition passes `{{nodes.<agent>.output.output}}`, which is
+/// `AgentRunOut.output` — the model's final text, i.e. a JSON **string**, not the object it decodes
+/// to. A hand-fed caller (the B05/B06 tests, or an earlier action's object output) passes the
+/// object directly. Both are accepted: a string is parsed with `serde_json::from_str`, anything else
+/// with `serde_json::from_value`. A value that is neither is a typed `invalid_input` naming `field`,
+/// so the typed check is enforced in the handler rather than relaxed.
+pub(crate) fn parse_object_or_text<T>(value: &Value, field: &str) -> Result<T, ActionError>
+where
+    T: serde::de::DeserializeOwned,
+{
+    let parsed: Result<T, serde_json::Error> = match value {
+        Value::String(text) => serde_json::from_str(text),
+        other => serde_json::from_value(other.clone()),
+    };
+    parsed.map_err(|error| {
+        ActionError::invalid_input(vec![FieldError {
+            field: field.to_owned(),
+            code: "invalid_input".to_owned(),
+            detail: format!(
+                "{field} is neither a typed object nor JSON text that parses as one: {error}"
+            ),
+        }])
+    })
+}
+
 /// The dossier bytes a [`DossierRef`] names: the inline TOML, or the stored document's text body.
 ///
 /// Kept separate from [`read_dossier`] because the row-backed readers need the exact bytes to
@@ -1337,8 +1365,9 @@ fn unresolved_slice(beat: &str, slice_id: &str) -> ActionError {
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CheckMergePlanIn {
-    /// The judge's verdict.
-    pub judgement: conveyor_workflow::blog::Judgement,
+    /// The judge's verdict: the `Judgement` object, or the model's JSON text for it (the
+    /// production `{{nodes.judge.output.output}}` string). [`parse_object_or_text`] accepts both.
+    pub judgement: serde_json::Value,
     /// The collected cores the judge ranked. Each is a loop iteration's terminal output, which is
     /// `{"output": <ArgumentCore>}`; [`unwrap_core`] accepts either the wrapper or a bare core.
     pub cores: Vec<serde_json::Value>,
@@ -1365,9 +1394,10 @@ async fn blog_check_merge_plan(
         .iter()
         .map(unwrap_core)
         .collect::<Result<Vec<_>, _>>()?;
+    let judgement: conveyor_workflow::blog::Judgement =
+        parse_object_or_text(&input.judgement, "judgement")?;
     Ok(conveyor_workflow::blog::check_merge_plan(
-        &input.judgement,
-        &cores,
+        &judgement, &cores,
     ))
 }
 
@@ -1455,8 +1485,10 @@ async fn blog_cores_compose(
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CheckShapeIn {
-    /// The one article draft.
-    pub draft: conveyor_workflow::blog::ArticleDraft,
+    /// The one article draft: the `ArticleDraft` object, or the model's JSON text for it (the
+    /// production `{{nodes.synthesise.output.output}}` string). [`parse_object_or_text`] accepts
+    /// both.
+    pub draft: serde_json::Value,
     /// The manifest `claim:` field the claim section must equal verbatim.
     pub manifest_claim: String,
 }
@@ -1477,8 +1509,9 @@ async fn blog_check_shape(
     _ctx: HandlerCtx,
     input: CheckShapeIn,
 ) -> Result<conveyor_workflow::blog::ShapeReport, ActionError> {
+    let draft: conveyor_workflow::blog::ArticleDraft = parse_object_or_text(&input.draft, "draft")?;
     Ok(conveyor_workflow::blog::check_shape(
-        &input.draft,
+        &draft,
         &input.manifest_claim,
     ))
 }
@@ -1593,8 +1626,10 @@ pub struct ReviewCertifyIn {
     pub writer_run: String,
     /// The fresh run that produced the verdict (the review run's identity).
     pub verifier_run: String,
-    /// The editor's verdict with its quoted evidence.
-    pub verdict: conveyor_blog::EditorVerdict,
+    /// The editor's verdict with its quoted evidence: the `EditorVerdict` object, or the model's
+    /// JSON text for it (the production `{{nodes.editor.output.output}}` string).
+    /// [`parse_object_or_text`] accepts both.
+    pub verdict: serde_json::Value,
     /// R08: the deterministic convergence result. It is required in practice: an absent result is
     /// refused on the same rejection path as a non-`ok` result, so a caller cannot bypass the fact
     /// gate by omitting it.
@@ -1649,7 +1684,8 @@ async fn blog_review_certify(
             detail: error.to_string(),
         }])
     })?;
-    conveyor_blog::validate_verdict(&input.verdict).map_err(|error| {
+    let verdict: conveyor_blog::EditorVerdict = parse_object_or_text(&input.verdict, "verdict")?;
+    conveyor_blog::validate_verdict(&verdict).map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
             field: "verdict".to_owned(),
             code: "verdict_requires_quote".to_owned(),
@@ -1660,7 +1696,7 @@ async fn blog_review_certify(
     // verifier text. A non-`ok` convergence can never certify, even when the editor returned PASS.
     let convergence = input.convergence.as_ref();
     let convergence_ok = convergence.is_some_and(|result| result.ok);
-    let accepted = input.verdict.verdict.clears() && convergence_ok;
+    let accepted = verdict.verdict.clears() && convergence_ok;
     if accepted {
         // R09.7: a pass certifies the exact dossier bytes it reviewed. The bytes arrive on the
         // input, or — for a production run — on the run's own `inputs.dossier_toml`. Neither on a
@@ -1685,7 +1721,7 @@ async fn blog_review_certify(
                 "a pass needs the fact-verification convergence it certified".to_owned(),
             )
         })?;
-        let findings = certify_findings(&input.verdict, convergence);
+        let findings = certify_findings(&verdict, convergence);
         // The stored dossier document, when this tenant has one, shares the content address the
         // bytes derive; link it so the review row names the export it was merged with.
         let document_id = get_document_tx(&mut *tx, ctx.tenant, id)
@@ -1759,13 +1795,13 @@ async fn blog_review_certify(
                 ),
             }
         } else {
-            let checklist_row = input.verdict.row.checklist_row().to_owned();
-            let reason = if input.verdict.reason.trim().is_empty() {
+            let checklist_row = verdict.row.checklist_row().to_owned();
+            let reason = if verdict.reason.trim().is_empty() {
                 format!("the article failed review row {checklist_row}")
             } else {
-                input.verdict.reason.clone()
+                verdict.reason.clone()
             };
-            (checklist_row, reason, vec![input.verdict.quote.clone()])
+            (checklist_row, reason, vec![verdict.quote.clone()])
         };
         let run_id = input.writer_run.trim().parse::<Uuid>().ok();
         let decided_by = resolve_review_decider_tx(tx, ctx.tenant, run_id, ctx.actor_id).await?;
@@ -1788,7 +1824,7 @@ async fn blog_review_certify(
         .await?;
     }
     Ok(ReviewCertifyOut {
-        publication_state: input.verdict.verdict.publication_state().to_string(),
+        publication_state: verdict.verdict.publication_state().to_string(),
         accepted,
     })
 }
@@ -1974,8 +2010,10 @@ async fn blog_split_refuse(
 pub struct ReviewFixIn {
     /// The article beats.
     pub sections: conveyor_blog::ArticleSections,
-    /// The fixer's patch: the failing beat, its replacement, and the sliced claims it saw.
-    pub request: conveyor_blog::FixerRequest,
+    /// The fixer's patch: the failing beat, its replacement, and the sliced claims it saw. A
+    /// `FixerRequest` object, or the model's JSON text for it (the production
+    /// `{{nodes.fixN.output.output}}` string). [`parse_object_or_text`] accepts both.
+    pub request: serde_json::Value,
 }
 
 /// The fixed article and the beats that changed.
@@ -2004,7 +2042,8 @@ async fn blog_review_fix(
     _ctx: HandlerCtx,
     input: ReviewFixIn,
 ) -> Result<ReviewFixOut, ActionError> {
-    let next = conveyor_blog::apply_fixer(&input.sections, &input.request).map_err(|error| {
+    let request: conveyor_blog::FixerRequest = parse_object_or_text(&input.request, "request")?;
+    let next = conveyor_blog::apply_fixer(&input.sections, &request).map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
             field: "request.failing_beat".to_owned(),
             code: "unknown_beat".to_owned(),
@@ -2024,8 +2063,9 @@ async fn blog_review_fix(
 pub struct ReviewRecheckIn {
     /// The bounded loop state carried forward from the previous attempt.
     pub state: conveyor_blog::RecheckLoop,
-    /// This attempt's outcome.
-    pub attempt: conveyor_blog::Attempt,
+    /// This attempt's outcome: an `Attempt` object, or the model's JSON text for it (the
+    /// production `{{nodes.fixN.output.output}}` string). [`parse_object_or_text`] accepts both.
+    pub attempt: serde_json::Value,
 }
 
 /// The loop state after the attempt and the next decision.
@@ -2055,7 +2095,8 @@ async fn blog_review_recheck(
     input: ReviewRecheckIn,
 ) -> Result<ReviewRecheckOut, ActionError> {
     let mut state = input.state;
-    state.record(input.attempt).map_err(|error| {
+    let attempt: conveyor_blog::Attempt = parse_object_or_text(&input.attempt, "attempt")?;
+    state.record(attempt).map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
             field: "state".to_owned(),
             code: "recheck_exhausted".to_owned(),

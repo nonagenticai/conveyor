@@ -16,9 +16,16 @@
 //!   **recorded**. The test asserts 6 verifier iterations, a passing convergence, and exactly one
 //!   `blog_review` pass row.
 //!
-//! The authoring lane and publish preparation are out of scope (the next slice). Where the review
-//! definition continues past `certify` into the bounded fix/recheck chain, this test stops after
-//! `certify`; that chain is not part of the review-lane convergence proof.
+//! * **authoring** (`blog.divergent_authoring`): five framings. `blog.framings_plan`,
+//!   `blog.cores_compose`, `blog.check_merge_plan`, `blog.check_shape` and `blog.render` are the
+//!   **real actions**; the five writers, the judge and the synthesiser are **recorded** in their
+//!   production shape (`{"output": "<model JSON text>"}`). The scheduler drives the whole lane
+//!   through `synthesise`, `render` and `shape_guard`. Publish preparation proves the refusal order
+//!   (`publish_not_configured` before the transport) and the idempotent beat→claim evidence write;
+//!   a replay proves the article bytes and dossier identity.
+//!
+//! Where the review definition continues past `certify` into the bounded fix/recheck chain, this
+//! test stops after `certify`; that chain is not part of the review-lane convergence proof.
 
 mod blog_support;
 mod support;
@@ -27,6 +34,9 @@ use base64::Engine as _;
 use conveyor_actions::{invoke, registry};
 use conveyor_domain::template::{StepOutcome, TemplateCtx};
 use conveyor_workflow::Engine;
+use conveyor_workflow::blog::{
+    DRAFT_BEATS, WORKFLOW_KEY as AUTHORING_KEY, divergent_authoring_definition,
+};
 use conveyor_workflow::blog_research::{
     WORKFLOW_KEY as RESEARCH_KEY, definition as research_definition,
 };
@@ -664,4 +674,726 @@ async fn review_lane_drives_six_verifiers_through_real_actions() {
     )
     .await;
     assert_eq!(pass_rows, 1, "certify wrote exactly one pass row");
+}
+
+// ── authoring lane ──────────────────────────────────────────────────────────────────────────
+
+const AUTHORING_N: usize = 5;
+/// The article's claim: the render contract's `claim`, the draft's claim beat and the manifest
+/// claim the shape guard compares against are one string.
+const CLAIM: &str = "The goal is throughput, not local efficiency.";
+const SLUG: &str = "bounded-queue";
+/// The source the render contract registers and the evidence beat cites.
+const SOURCE_ID: &str = "msp-5";
+
+const SLOTS: [&str; AUTHORING_N] = ["A", "B", "C", "D", "E"];
+const FRAMINGS: [&str; AUTHORING_N] = [
+    "constraint-first",
+    "practitioner-lesson",
+    "measured-mechanism",
+    "contrarian-case",
+    "decision-trajectory",
+];
+
+/// The render contract, copied from `blog_seam.rs`'s working fixture: a 120-character
+/// description, one registered source and the claim the draft's claim beat repeats.
+fn authoring_contract() -> Value {
+    json!({
+        "title": "The Bounded Queue",
+        "description": "x".repeat(120),
+        "claim": CLAIM,
+        "series": "origins",
+        "audience": "engineering leaders",
+        "roles": "leader:high, consultant:medium",
+        "topics": "queues, throughput",
+        "rqs": "rq1:supports",
+        "evidence": "measurement",
+        "sources": SOURCE_ID,
+        "published": "2026-12-09",
+        "updated": "2026-12-09",
+        "og_slug": SLUG,
+        "share_text": "The bounded queue sets the pace."
+    })
+}
+
+/// One recorded writer output: a bare `ArgumentCore` for slot `index`. The boundary is repeated
+/// in `transfer` and the falsifier in `frontier`, which is exactly what the merge guard checks.
+fn core_value(index: usize) -> Value {
+    let slot = SLOTS[index];
+    let boundary = format!("local efficiency at slot {slot}");
+    let falsifier = format!("a shallower queue that still saturates at slot {slot}");
+    json!({
+        "slot": slot,
+        "framing": FRAMINGS[index],
+        "sections": [
+            {"id": "claim", "text": format!("Slot {slot}: a bounded queue sets the pace of the whole line.")},
+            {"id": "transfer", "text": format!("The analogy does not transfer past {boundary}.")},
+            {"id": "mechanism", "text": format!("A bounded queue bounds the work in flight ({slot}).")},
+            {"id": "frontier", "text": format!("Observing {falsifier} would prove the claim wrong.")},
+        ],
+        "boundary": boundary,
+        "falsifier": falsifier,
+    })
+}
+
+/// The recorded judge verdict. It assigns all seven beats across all five slots, so the merge
+/// guard's vocabulary — derived from the collected cores — must contain every slot to pass.
+fn judgement_value() -> Value {
+    let merge_plan: Vec<Value> = DRAFT_BEATS
+        .iter()
+        .enumerate()
+        .map(|(index, beat)| {
+            json!({
+                "beat": beat,
+                "source": {"kind": "slot", "slot": SLOTS[index % AUTHORING_N]},
+            })
+        })
+        .collect();
+    let mut scores = serde_json::Map::new();
+    for slot in SLOTS {
+        scores.insert(
+            slot.to_owned(),
+            json!({
+                "falsifiable_claim": 9,
+                "named_boundary": 8,
+                "evidence_coverage": 7,
+                "audience_fit": 9,
+                "retrieval_headings": 8,
+            }),
+        );
+    }
+    json!({
+        "ranking": SLOTS,
+        "scores": Value::Object(scores),
+        "disqualifications": [],
+        "merge_plan": merge_plan,
+        "reconciliation_notes": "one bounded, falsifiable core per framing",
+    })
+}
+
+/// The recorded synthesiser output: the seven beats in fixed order (the claim beat equals
+/// [`CLAIM`]) and three questions. The mechanism beat repeats [`CLAIM`], so the claim map resolves
+/// it against the dossier artefact and `write_article_evidence` has a real beat→claim row.
+fn article_draft() -> Value {
+    json!({
+        "sections": [
+            {"id": "claim", "text": CLAIM},
+            {"id": "classical", "text": "The classical account says a faster station raises throughput."},
+            {"id": "transfer", "text": "The analogy does not transfer to the constrained resource."},
+            {"id": "mechanism", "text": CLAIM},
+            {"id": "evidence", "text": "The measurement holds {{cite:msp-5, ch. 4, pp. 61-74}}."},
+            {"id": "frontier", "text": "A shallower queue that still saturates would prove this wrong."},
+            {"id": "action", "text": "Measure the queue, not the station."},
+        ],
+        "questions": [
+            {"question": "Why a queue?", "answer": "It bounds the work in flight."},
+            {"question": "What breaks it?", "answer": "An unbounded producer."},
+            {"question": "How is it measured?", "answer": "By queue depth and wait time."},
+        ],
+    })
+}
+
+/// Every `<section class="block" id="…">` id, in document order.
+fn section_ids(html: &str) -> Vec<String> {
+    const OPEN: &str = "<section class=\"block\" id=\"";
+    let mut ids = Vec::new();
+    let mut rest = html;
+    while let Some(start) = rest.find(OPEN) {
+        let after = &rest[start + OPEN.len()..];
+        let end = after.find('"').expect("the id is quoted");
+        ids.push(after[..end].to_owned());
+        rest = &after[end..];
+    }
+    ids
+}
+
+/// What one authoring pass produced.
+struct AuthoringRun {
+    seeds: Vec<Value>,
+    /// `(iteration, resolved writer user prompt)`, one per writer run.
+    writer_prompts: Vec<(u32, String)>,
+    composer_prompt: String,
+    /// The merge guard's resolved input (its `cores` is the five collected writer outputs).
+    guard_input: Value,
+    guard: Value,
+    shape: Value,
+    html: String,
+    html_sha: String,
+    article_document: String,
+    emitted: Vec<String>,
+}
+
+/// Drive `blog.divergent_authoring` through the scheduler: `framings_plan`, `cores_compose`,
+/// `check_merge_plan`, `check_shape` and `render` are real actions; the five writers, the judge
+/// and the synthesiser are recorded. Every recorded agent output uses its production shape,
+/// `{"output": "<model JSON text>"}`: the writer outputs are parsed by `cores_compose` and
+/// `check_merge_plan`, the judge output is embedded as a scalar in the synthesiser prompt and
+/// parsed by `check_merge_plan`, and the synthesiser output is parsed by `check_shape` and
+/// `render`. The scheduler therefore drives the whole lane to `shape_guard`.
+async fn drive_authoring(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    slice_docs: &[String],
+) -> AuthoringRun {
+    let beats = [
+        "claim",
+        "transfer",
+        "mechanism",
+        "frontier",
+        "classical",
+        "evidence",
+        "action",
+    ];
+    let beat_slices: std::collections::BTreeMap<String, String> = beats
+        .iter()
+        .zip(slice_docs)
+        .map(|(beat, id)| ((*beat).to_owned(), id.clone()))
+        .collect();
+    let inputs = json!({
+        "commission": {
+            "series": "origins",
+            "audience": "engineering leaders",
+            "word_target": 1800,
+            "requested_framings": AUTHORING_N,
+        },
+        "outline": "A bounded queue sets the pace of the whole line.",
+        "beat_slices": beat_slices,
+        "claim": CLAIM,
+        "contract": authoring_contract(),
+    });
+
+    let definition = divergent_authoring_definition();
+    let mut engine = Engine::new(&definition).expect("the authoring graph starts");
+    let run_id = Uuid::now_v7();
+    let mut rows: Vec<RecordedStep> = Vec::new();
+    let mut emitted = Vec::new();
+    let mut seeds = Vec::new();
+    let mut writer_prompts: Vec<(u32, String)> = Vec::new();
+    let mut composer_prompt = String::new();
+    let mut guard_input = json!(null);
+    let mut guard = json!(null);
+    let mut shape = json!(null);
+    let mut rendered = json!(null);
+
+    for _ in 0..512 {
+        let c = ctx(run_id, AUTHORING_KEY, &inputs, &rows);
+        let positions = Positions::new(&rows);
+        let step = sched_plan(&definition, &mut engine, run_id, &c, &positions)
+            .expect("plans an authoring step");
+        match step {
+            Plan::Execute(request) => {
+                emitted.push(request.node_id.clone());
+                let output = match request.node_id.as_str() {
+                    "framings" => {
+                        let output =
+                            invoke_action(pg, seeded, "blog.framings_plan", request.input.clone())
+                                .await;
+                        seeds = output["plan"]["seeds"]
+                            .as_array()
+                            .cloned()
+                            .unwrap_or_default();
+                        output
+                    }
+                    "core" => {
+                        let iteration = request
+                            .iteration
+                            .expect("a loop-body writer carries its iteration");
+                        let prompt = request.input["messages"][1]["content"]
+                            .as_str()
+                            .expect("the writer user prompt")
+                            .to_owned();
+                        writer_prompts.push((iteration, prompt));
+                        let core = core_value((iteration as usize) - 1);
+                        json!({"output": serde_json::to_string(&core).expect("json")})
+                    }
+                    "cores_compose" => {
+                        let output =
+                            invoke_action(pg, seeded, "blog.cores_compose", request.input.clone())
+                                .await;
+                        composer_prompt = output["prompt"]
+                            .as_str()
+                            .expect("the composed judge prompt")
+                            .to_owned();
+                        output
+                    }
+                    // A real judge output is `{"output": "<Judgement JSON text>"}`: the merge
+                    // guard parses the text and the synthesiser prompt embeds it as a scalar.
+                    "judge" => json!({
+                        "output": serde_json::to_string(&judgement_value()).expect("judge json")
+                    }),
+                    "merge_guard" => {
+                        guard_input = request.input.clone();
+                        let output = invoke_action(
+                            pg,
+                            seeded,
+                            "blog.check_merge_plan",
+                            request.input.clone(),
+                        )
+                        .await;
+                        guard = output.clone();
+                        output
+                    }
+                    // A real synthesiser output is `{"output": "<ArticleDraft JSON text>"}`;
+                    // `render` and `shape_guard` parse the text.
+                    "synthesise" => json!({
+                        "output": serde_json::to_string(&article_draft()).expect("draft json")
+                    }),
+                    "render" => {
+                        let output =
+                            invoke_action(pg, seeded, "blog.render", request.input.clone()).await;
+                        rendered = output.clone();
+                        output
+                    }
+                    "shape_guard" => {
+                        let output =
+                            invoke_action(pg, seeded, "blog.check_shape", request.input.clone())
+                                .await;
+                        shape = output.clone();
+                        output
+                    }
+                    other => panic!("unexpected authoring node {other}"),
+                };
+                let row = apply(
+                    &definition,
+                    &mut engine,
+                    &request,
+                    HostResult::succeeded(output),
+                )
+                .expect("applies the authoring outcome");
+                rows.push(row);
+            }
+            Plan::Recorded(row) => rows.push(row),
+            Plan::Finished(status) => {
+                assert_eq!(
+                    status,
+                    conveyor_workflow::RunStatus::Succeeded,
+                    "the authoring run completed"
+                );
+                assert!(emitted.contains(&"merge_guard".to_string()));
+                return AuthoringRun {
+                    seeds,
+                    writer_prompts,
+                    composer_prompt,
+                    guard_input,
+                    guard,
+                    shape,
+                    html: rendered["html"].as_str().expect("html").to_owned(),
+                    html_sha: rendered["sha256"].as_str().expect("sha256").to_owned(),
+                    article_document: rendered["document_id"]
+                        .as_str()
+                        .expect("article document id")
+                        .to_owned(),
+                    emitted,
+                };
+            }
+            other => panic!("unexpected authoring plan {other:?}"),
+        }
+    }
+    panic!("the authoring run did not finish within 512 steps");
+}
+
+/// Seven stored beat-slice documents (the framings plan resolves every slice id through the
+/// documents store before a writer starts).
+async fn slice_documents(pg: &support::Pg, seeded: &support::Seeded) -> Vec<String> {
+    let beats = [
+        "claim",
+        "transfer",
+        "mechanism",
+        "frontier",
+        "classical",
+        "evidence",
+        "action",
+    ];
+    let mut ids = Vec::with_capacity(beats.len());
+    for beat in beats {
+        ids.push(
+            document(
+                pg,
+                seeded,
+                &format!("{beat} slice"),
+                format!("Evidence for the {beat} beat.\n").as_bytes(),
+            )
+            .await,
+        );
+    }
+    ids
+}
+
+/// @verify=R06.1/R06.2/R06.3/R09.8 — five framings through real authoring actions.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn authoring_lane_drives_five_framings_through_real_actions() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let slice_docs = slice_documents(&pg, &seeded).await;
+
+    let run = drive_authoring(&pg, &seeded, &slice_docs).await;
+
+    // (a) The real plan resolved five seeds, A..E, in order.
+    assert_eq!(run.seeds.len(), AUTHORING_N, "five framing seeds");
+    for (index, seed) in run.seeds.iter().enumerate() {
+        assert_eq!(
+            seed["slot"],
+            json!(SLOTS[index]),
+            "seed {index} keeps its slot"
+        );
+        assert_eq!(
+            seed["framing_id"],
+            json!(FRAMINGS[index]),
+            "seed {index} keeps its framing"
+        );
+    }
+
+    // (b) Five writer iterations, each bound to its own slot only.
+    assert_eq!(
+        run.writer_prompts.len(),
+        AUTHORING_N,
+        "one writer run per seed"
+    );
+    for (iteration, prompt) in &run.writer_prompts {
+        let slot = SLOTS[(*iteration as usize) - 1];
+        assert!(
+            prompt.contains(&format!("Framing {slot}")),
+            "iteration {iteration} binds its own slot {slot}: {prompt}"
+        );
+        for other in SLOTS {
+            if other == slot {
+                continue;
+            }
+            assert!(
+                !prompt.contains(&format!("Framing {other}")),
+                "iteration {iteration} leaks slot {other}"
+            );
+        }
+        // The writer prompt names the four core-beat slices and only those: `classical`,
+        // `evidence` and `action` are not a writer's to write.
+        for id in slice_docs.iter().take(4) {
+            assert!(
+                prompt.contains(id),
+                "iteration {iteration} carries the resolved core slice id {id}"
+            );
+        }
+        for id in slice_docs.iter().skip(4) {
+            assert!(
+                !prompt.contains(id),
+                "iteration {iteration} must not carry the non-core slice id {id}"
+            );
+        }
+    }
+
+    // (c) The real composer saw all five cores and emitted five core headings.
+    assert_eq!(
+        run.composer_prompt.matches("## Core ").count(),
+        AUTHORING_N,
+        "the judge prompt carries five core headings"
+    );
+    for (index, slot) in SLOTS.iter().enumerate() {
+        assert!(
+            run.composer_prompt
+                .contains(&format!("## Core {slot} ({})", FRAMINGS[index])),
+            "the composer prompt names core {slot}"
+        );
+    }
+
+    // (d) The merge guard received all five collected cores and passed with all five qualifying.
+    let cores = run.guard_input["cores"]
+        .as_array()
+        .expect("the guard input carries the loop outputs");
+    assert_eq!(cores.len(), AUTHORING_N, "the merge guard sees five cores");
+    assert_eq!(run.guard["ok"], json!(true), "the merge plan passed");
+    assert_eq!(run.guard["verdict"], json!("pass"));
+    assert!(
+        run.guard["beat_unassigned"]
+            .as_array()
+            .is_some_and(Vec::is_empty),
+        "every beat is assigned"
+    );
+    let qualifying: Vec<&str> = run.guard["qualifying_slots"]
+        .as_array()
+        .expect("qualifying slots")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    for slot in SLOTS {
+        assert!(
+            qualifying.contains(&slot),
+            "slot {slot} qualified: {qualifying:?}"
+        );
+    }
+
+    // (e) The real shape guard passed the recorded draft.
+    assert_eq!(run.shape["ok"], json!(true), "the shape guard passed");
+    assert_eq!(
+        run.shape["sections_ok"],
+        json!(true),
+        "seven sections in order"
+    );
+    assert_eq!(
+        run.shape["claim_matches"],
+        json!(true),
+        "claim matches manifest"
+    );
+
+    // (f) The lane drove every remaining node: the production agent shape (`{"output": "<JSON
+    //     text>"}`) is embedded as a scalar in the synthesiser prompt and parsed by the typed
+    //     actions, so `synthesise`, `render` and `shape_guard` all executed.
+    for node in ["synthesise", "render", "shape_guard"] {
+        assert!(
+            run.emitted.contains(&node.to_string()),
+            "the engine drove {node}"
+        );
+    }
+
+    // (g) The scheduler drove the plan, the five writers, the composer and the merge guard.
+    for node in ["framings", "core", "cores_compose", "judge", "merge_guard"] {
+        assert!(
+            run.emitted.contains(&node.to_string()),
+            "the engine drove {node}"
+        );
+    }
+
+    // (h) The real render produced the article document with the seven beat sections.
+    Uuid::parse_str(&run.article_document).expect("the render stored a tenant document");
+    assert_eq!(
+        section_ids(&run.html),
+        [
+            "claim",
+            "classical",
+            "transfer",
+            "mechanism",
+            "evidence",
+            "frontier",
+            "action"
+        ],
+        "the article carries one section per beat, in the fixed order"
+    );
+    assert_eq!(
+        conveyor_blog::sha256_hex(run.html.as_bytes()),
+        run.html_sha,
+        "the article sha256 is the digest of its bytes"
+    );
+}
+
+// ── publish preparation ────────────────────────────────────────────────────────────────────
+
+/// A one-source, one-artefact dossier given inline. The claim text is repeated in the article's
+/// mechanism beat, so the claim map resolves it; the artefact makes it a *resolved* claim the
+/// evidence writer can insert.
+const AUTHORING_DOSSIER: &str = r#"
+[meta]
+slug = "bounded-queue"
+title = "Bounded queue"
+
+[[source]]
+id = "src-1"
+kind = "secondary"
+
+[[source.claim]]
+text = "The goal is throughput, not local efficiency."
+chapters = "ch. 4"
+
+[[artefact]]
+claim = "The goal is throughput, not local efficiency."
+kind = "measurement"
+ref = "measurement 2026-12-01"
+date = "2026-12-01"
+"#;
+
+/// The tenant's stored beat→claim rows for one article.
+async fn count_evidence(pg: &support::Pg, seeded: &support::Seeded, slug: &str) -> i64 {
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("begin a tenant-scoped read");
+    sqlx::query_scalar(
+        "SELECT count(*) FROM blog_article_evidence WHERE tenant_id = $1 AND article_slug = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(slug)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count the article evidence rows")
+}
+
+/// @verify=R09.8/R10.2 — the publish order: no credential refuses before any transport.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_refuses_without_a_credential_before_any_github_call() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    // A repository row with no sealed write credential.
+    let repository_id = {
+        let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+            .await
+            .expect("begin a tenant-scoped write");
+        let repo = conveyor_store::repository::create_repository_tx(
+            &mut tx,
+            seeded.tenant,
+            &conveyor_store::repository::NewRepository {
+                provider: "github".to_owned(),
+                url: "https://github.com/nonagenticai/homepage".to_owned(),
+                default_branch: "main".to_owned(),
+                installation_ref: None,
+                credential_secret_id: None,
+            },
+        )
+        .await
+        .expect("the repository row");
+        tx.commit().await.expect("commit the repository");
+        repo.id
+    };
+
+    // A schema-valid four-artefact plan. `check_plan` runs first and passes; the repository is
+    // then read and its missing `credential_secret_id` refuses `publish_not_configured` before
+    // `GitHub::with_api` is constructed, so no branch, blob, commit or PR call can occur.
+    let plan = json!({
+        "repository_id": repository_id,
+        "base": "main",
+        "slug": SLUG,
+        "files": [
+            {"repo_path": format!("blog/{SLUG}.html"), "document_id": Uuid::now_v7()},
+            {"repo_path": format!("docs/blog/research/{SLUG}.toml"), "document_id": Uuid::now_v7()},
+            {"repo_path": format!("assets/og/blog-{SLUG}.png"), "document_id": Uuid::now_v7()},
+            {"repo_path": "docs/blog/BACKLOG.md", "backlog_edit": {
+                "anchor": "## Published",
+                "row": format!("| {SLUG} |"),
+            }},
+        ],
+    });
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, plan),
+    )
+    .await
+    .expect_err("a repository with no write credential cannot publish");
+    assert_eq!(error.code, "publish_not_configured", "{}", error.detail);
+    assert_eq!(error.status, 422);
+}
+
+/// @verify=R09.8 — the evidence writer records beat→claim rows after a certified pass, idempotently.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn evidence_rows_are_written_after_a_certified_pass_and_a_rerun_is_idempotent() {
+    use conveyor_actions::blog::publish::write_article_evidence;
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let slice_docs = slice_documents(&pg, &seeded).await;
+    let authoring = drive_authoring(&pg, &seeded, &slice_docs).await;
+
+    // Merge the inline dossier: one claim and one dated artefact, so the claim map resolves.
+    let merged = invoke_action(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({"documents": [{"toml": AUTHORING_DOSSIER}]}),
+    )
+    .await;
+    assert_eq!(merged["stats"]["claims"], json!(1), "one merged claim");
+    assert_eq!(
+        merged["stats"]["artefacts"],
+        json!(1),
+        "one merged artefact"
+    );
+    let dossier_toml = merged["dossier"]["toml"]
+        .as_str()
+        .expect("the merged dossier TOML")
+        .to_owned();
+
+    // A fresh review run certifies a pass over exactly these dossier bytes.
+    let certified = invoke_action(
+        &pg,
+        &seeded,
+        "blog.review_certify",
+        json!({
+            "writer_run": "authoring-run-1",
+            "verifier_run": "review-run-1",
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The analogy does not transfer to the constrained resource.",
+                "reason": "the transfer beat names its boundary",
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "dossier_toml": dossier_toml,
+        }),
+    )
+    .await;
+    assert_eq!(certified["accepted"], json!(true), "the review passed");
+    assert_eq!(certified["publication_state"], json!("pass"));
+
+    // The publish-side evidence writer is driven directly (it is private to the publish path).
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("begin a tenant-scoped write");
+    let inserted =
+        write_article_evidence(&mut tx, seeded.tenant, SLUG, &authoring.html, &dossier_toml)
+            .await
+            .expect("the certified pass admits the evidence write");
+    tx.commit().await.expect("commit the evidence rows");
+    assert!(inserted >= 1, "at least one beat→claim row was new");
+    let after_first = count_evidence(&pg, &seeded, SLUG).await;
+    assert_eq!(after_first, inserted as i64, "the new rows are readable");
+
+    // A re-run inserts nothing and leaves the count unchanged.
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("begin a second tenant-scoped write");
+    let inserted_again =
+        write_article_evidence(&mut tx, seeded.tenant, SLUG, &authoring.html, &dossier_toml)
+            .await
+            .expect("a second identical write is a no-op");
+    tx.commit().await.expect("commit the no-op");
+    assert_eq!(inserted_again, 0, "no new rows on a re-run");
+    assert_eq!(
+        count_evidence(&pg, &seeded, SLUG).await,
+        after_first,
+        "the row count is unchanged"
+    );
+}
+
+// ── replay ────────────────────────────────────────────────────────────────────────────────
+
+/// @verify=R05.2/R06.5 — the authoring lane replays byte-identically, and so does the dossier.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn authoring_replay_is_byte_identical() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let slice_docs = slice_documents(&pg, &seeded).await;
+
+    let first = drive_authoring(&pg, &seeded, &slice_docs).await;
+    let second = drive_authoring(&pg, &seeded, &slice_docs).await;
+
+    assert_eq!(
+        first.html, second.html,
+        "the rendered article bytes are identical across replays"
+    );
+    assert_eq!(
+        first.html_sha, second.html_sha,
+        "the article sha256 is identical across replays"
+    );
+
+    // The dossier is content-addressed: the same inline bytes merge to the same identity.
+    let one = invoke_action(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({"documents": [{"toml": AUTHORING_DOSSIER}]}),
+    )
+    .await;
+    let two = invoke_action(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({"documents": [{"toml": AUTHORING_DOSSIER}]}),
+    )
+    .await;
+    assert_eq!(
+        one["dossier"]["document_id"], two["dossier"]["document_id"],
+        "the dossier identity is identical across replays"
+    );
+    assert_eq!(
+        one["dossier"]["sha256"], two["dossier"]["sha256"],
+        "the dossier digest is identical across replays"
+    );
 }
