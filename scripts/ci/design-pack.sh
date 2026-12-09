@@ -126,6 +126,9 @@ DATA=(
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
+  # #1929: the freshness check's transfer fixtures (slow, retry, exhausted exit 3) and the
+  # agreement divergence case, offline against a local stub.
+  "bash scripts/ci/tests/record_transfer.sh"
   # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
   "bash scripts/ci/tests/documents_library.sh"
   "bash scripts/ci/tests/publish_audit.sh"
