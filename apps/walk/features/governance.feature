@@ -1,0 +1,55 @@
+Feature: the walk's governance routes are grounded
+
+  @route=/architecture
+  Scenario: /architecture mounts its destination
+    Given I open "{{WALK_ORIGIN}}/architecture"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/copilot
+  Scenario: /copilot mounts its destination
+    Given I open "{{WALK_ORIGIN}}/copilot"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/design/adm
+  Scenario: /design/adm mounts its destination
+    Given I open "{{WALK_ORIGIN}}/design/adm"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/design/models
+  Scenario: /design/models mounts its destination
+    Given I open "{{WALK_ORIGIN}}/design/models"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/design/models/:model_id
+  Scenario: /design/models/:model_id mounts its detail view
+    Given I open "{{WALK_ORIGIN}}/design/models/model-demo"
+    Then I expect the page to have a "h1" element
+    And I expect not to see "No walk destination for"
+
+  @route=/design/requirements
+  Scenario: /design/requirements mounts its destination
+    Given I open "{{WALK_ORIGIN}}/design/requirements"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/design/requirements/:id
+  Scenario: /design/requirements/:id mounts its detail view
+    Given I open "{{WALK_ORIGIN}}/design/requirements/requirement-demo"
+    Then I expect the page to have a "h1" element
+    And I expect not to see "No walk destination for"
+
+  @route=/documents
+  Scenario: /documents mounts its destination
+    Given I open "{{WALK_ORIGIN}}/documents"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"

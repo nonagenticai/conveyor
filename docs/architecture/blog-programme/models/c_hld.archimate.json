@@ -52,6 +52,30 @@
       "documentation": "Fetches one URL statically and stores Markdown."
     },
     {
+      "key": "svc-render",
+      "kind": "application_service",
+      "name": "Article render service",
+      "documentation": "blog.render: renders the article contract and the synthesised draft into the typed article document; refuses a malformed beat set, an unregistered citation or a cap breach."
+    },
+    {
+      "key": "svc-figure",
+      "kind": "application_service",
+      "name": "Figure splice service",
+      "documentation": "Validates the figure plan and splices each committed render into its beat section; refuses an unknown kind, an unknown id or an unassigned beat."
+    },
+    {
+      "key": "svc-ingest",
+      "kind": "application_service",
+      "name": "Typed research ingestion",
+      "documentation": "blog.dossier_merge: builds a typed research reference from a research result; requires a captured source and a locator and accepts only a secondary book claim."
+    },
+    {
+      "key": "svc-slices",
+      "kind": "application_service",
+      "name": "Slice resolution",
+      "documentation": "blog.framings_plan: resolves every beat slice id to a stored document before the writers run, refusing an unresolved id."
+    },
+    {
       "key": "app-github",
       "kind": "application_component",
       "name": "GitHub transport",
@@ -175,7 +199,25 @@
       "key": "obj-document",
       "kind": "data_object",
       "name": "document",
-      "documentation": ""
+      "documentation": "The document row; in the pilot the merged dossier and every producing step's output are stored as documents."
+    },
+    {
+      "key": "obj-article",
+      "kind": "data_object",
+      "name": "article document",
+      "documentation": "media type text/html, format blog-article; the deterministic render of the contract and the draft, addressed by sha256 and spliced with its figures."
+    },
+    {
+      "key": "obj-figure-plan",
+      "kind": "data_object",
+      "name": "figure plan",
+      "documentation": "Each figure's id, kind, beat, committed source path and committed render path; the typed plan the splice consumes."
+    },
+    {
+      "key": "obj-contract",
+      "kind": "data_object",
+      "name": "article contract",
+      "documentation": "The title, description, claim, series, audience, sources and og-slug the render and publish steps read (B09)."
     }
   ],
   "relationships": [
@@ -370,6 +412,84 @@
       "kind": "access",
       "source": "app-doc",
       "target": "obj-document"
+    },
+    {
+      "key": "c33",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-render"
+    },
+    {
+      "key": "c34",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-figure"
+    },
+    {
+      "key": "c35",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-ingest"
+    },
+    {
+      "key": "c36",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-slices"
+    },
+    {
+      "key": "c37",
+      "kind": "serving",
+      "source": "svc-render",
+      "target": "svc-figure"
+    },
+    {
+      "key": "c38",
+      "kind": "access",
+      "source": "svc-render",
+      "target": "obj-article"
+    },
+    {
+      "key": "c39",
+      "kind": "access",
+      "source": "svc-render",
+      "target": "obj-contract"
+    },
+    {
+      "key": "c40",
+      "kind": "access",
+      "source": "svc-figure",
+      "target": "obj-figure-plan"
+    },
+    {
+      "key": "c41",
+      "kind": "access",
+      "source": "svc-ingest",
+      "target": "obj-artefact"
+    },
+    {
+      "key": "c42",
+      "kind": "access",
+      "source": "svc-slices",
+      "target": "obj-document"
+    },
+    {
+      "key": "c43",
+      "kind": "association",
+      "source": "obj-article",
+      "target": "obj-document"
+    },
+    {
+      "key": "c44",
+      "kind": "association",
+      "source": "obj-article",
+      "target": "obj-contract"
+    },
+    {
+      "key": "c45",
+      "kind": "association",
+      "source": "obj-figure-plan",
+      "target": "obj-contract"
     }
   ],
   "views": [
@@ -502,6 +622,46 @@
             "h": 70
           },
           "position": 11
+        },
+        {
+          "element": "svc-render",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "svc-figure",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "svc-ingest",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "svc-slices",
+          "bounds": {
+            "x": 820,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
         }
       ],
       "connections": [
@@ -515,7 +675,12 @@
         "c8",
         "c9",
         "c10",
-        "c11"
+        "c11",
+        "c33",
+        "c34",
+        "c35",
+        "c36",
+        "c37"
       ]
     },
     {
@@ -786,12 +951,90 @@
             "h": 70
           },
           "position": 10
+        },
+        {
+          "element": "svc-render",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "svc-figure",
+          "bounds": {
+            "x": 300,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "svc-ingest",
+          "bounds": {
+            "x": 560,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "svc-slices",
+          "bounds": {
+            "x": 820,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "obj-article",
+          "bounds": {
+            "x": 40,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
+        },
+        {
+          "element": "obj-figure-plan",
+          "bounds": {
+            "x": 300,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 16
+        },
+        {
+          "element": "obj-contract",
+          "bounds": {
+            "x": 560,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 17
         }
       ],
       "connections": [
         "c30",
         "c31",
-        "c32"
+        "c32",
+        "c38",
+        "c39",
+        "c40",
+        "c41",
+        "c42",
+        "c43",
+        "c44",
+        "c45"
       ]
     }
   ]
