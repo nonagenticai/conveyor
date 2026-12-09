@@ -50,6 +50,7 @@ Output: one document, `text/html`, `format = blog-article`, whose body is the `a
 - Determinism is a property of the output, not of a timestamp, so the stored bytes must exclude any clock or run id.
 - The template lives in the homepage repository; conveyor consumes its shape at a pinned ref, and B09 owns that contract. R01 must not fork the template.
 - The `blog.publish` seam already demands a `document_id` per file, so storing the article as a document is required by an existing contract, not a new one.
+- The render node runs before `shape.guard`, so a draft the guard would reject still stores a document when the renderer's own refusals do not catch the same defect, and `idempotent = false` means a retry stores another. The renderer enforces the same beat, order, question-count and claim rules, which bounds the overlap; a future change may move the guard ahead of the render rather than duplicating the rules.
 
 ## Tools and engine changes
 

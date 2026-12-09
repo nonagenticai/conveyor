@@ -168,7 +168,7 @@ use serde_json::{Value, json};
 /// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
 /// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
 /// `media.captions`): 782 → **790**, internal 746 → **754**.
-const EXPECTED: [&str; 824] = [
+const EXPECTED: [&str; 825] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -291,6 +291,7 @@ const EXPECTED: [&str; 824] = [
     "blog.og_render",
     "blog.pr_status",
     "blog.publish",
+    "blog.render",
     "blog.review_certify",
     "blog.review_fix",
     "blog.review_recheck",
@@ -1135,7 +1136,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
     // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
     // 36 external; 782 -> 790 total.
-    assert_eq!((internal, external), (788, 36));
+    assert_eq!((internal, external), (789, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

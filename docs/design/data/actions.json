@@ -122,6 +122,7 @@
     "blog.og_render",
     "blog.pr_status",
     "blog.publish",
+    "blog.render",
     "blog.review_certify",
     "blog.review_fix",
     "blog.review_recheck",

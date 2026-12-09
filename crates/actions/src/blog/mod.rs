@@ -43,6 +43,7 @@ use crate::spec::HandlerOutput;
 pub mod og;
 pub mod pr_status;
 pub mod publish;
+pub mod render;
 pub mod verify;
 
 /// Map a GitHub transport failure onto the action's status surface.

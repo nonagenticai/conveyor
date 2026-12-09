@@ -16,6 +16,9 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
 use crate::model::MAX_QUOTE_WORDS;
 
 /// The seven argument beats, in the only order the article shape allows.
@@ -73,7 +76,7 @@ const DESCRIPTION_MIN_CHARS: usize = 110;
 const DESCRIPTION_MAX_CHARS: usize = 160;
 
 /// The article contract: the manifest keys the renderer emits.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RenderContract {
     /// `title:` — the article's display title (≤ 60 characters).
     pub title: String,
