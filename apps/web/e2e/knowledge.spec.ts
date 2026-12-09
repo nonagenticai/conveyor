@@ -77,7 +77,7 @@ test("knowledge design shows the effective configuration and the department conf
   await expect(conflicts).toContainText("model_ref");
 });
 
-test("sources & retrieval asks the packs and shows the server's refusal", async ({
+test("@verify=SRC.1 sources & retrieval asks the packs and shows the server's refusal", async ({
   page,
   request,
 }) => {
