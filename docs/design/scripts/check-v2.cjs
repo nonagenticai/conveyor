@@ -236,14 +236,20 @@ const controlStaleFixture = {
     // #1328 merge group, run 47038138459, where the 5 s bound lost while the same check passed
     // on the PR run). Wait, bounded, for the expected text; a genuine failure still fails the
     // check that follows.
-    const waitForText = async (text, timeout = 20000) =>
-      page
-        .waitForFunction(
+    // @verify=qa-override.2
+    const waitForText = async (text, timeout = 20000) => {
+      try {
+        await page.waitForFunction(
           (t) => (document.querySelector("#main")?.innerText || "").includes(t),
           text,
           { timeout },
-        )
-        .catch(() => {});
+        );
+      } catch {
+        // A swallowed timeout is indistinguishable from success and the next read then sees
+        // stale text — the #1176, #1328 and #1962 false reds. Name what was waited for.
+        throw new Error(`timed out after ${timeout}ms waiting for ${JSON.stringify(text)}`);
+      }
+    };
     const sidebar = async () => page.locator("#sidebar").innerText();
     const overflow = async () =>
       page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
@@ -1734,38 +1740,48 @@ const controlStaleFixture = {
     // #1129: a reload-time mutation of the served snapshot. The studio renders each route from a
     // full load (no hash router), so the override rides sessionStorage — which survives the
     // reload — into an init script registered AFTER the fixture's, before v2.js reads it.
+    // @verify=qa-override.1
     // The fixture defines CONVEYOR_SNAPSHOT as a getter returning a FRESH object, so a mutation
     // must wrap that getter: the override is applied to each instance just before v2.js reads it.
     await page.addInitScript(() => {
       try {
         const mode = sessionStorage.getItem("qa-progress");
         if (!mode) return;
-        const descriptor = Object.getOwnPropertyDescriptor(window, "CONVEYOR_SNAPSHOT");
-        const base = descriptor && descriptor.get;
-        if (!base) return;
-        Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
-          configurable: true,
-          set() {},
-          get() {
-            const snapshot = base();
-            const progress = snapshot && snapshot.work ? snapshot.work.progress : null;
-            if (progress) {
-              const empty = {
-                execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
-                scenarios: { evidenced: 0, total: 0 },
-                unproven: 0,
-                inconsistent: 0,
-              };
-              if (mode === "mutated") {
-                progress.portfolio = { ...empty, done: 3, total: 5, state: "in_progress" };
+        // The snapshot fixture installs its getter AFTER this init script runs, so a single read
+        // here can find nothing and silently leave the progress unmoved — exactly the false red
+        // the wait below cannot repair. Poll briefly for the getter, then wrap it.
+        const install = (attempt = 0) => {
+          const descriptor = Object.getOwnPropertyDescriptor(window, "CONVEYOR_SNAPSHOT");
+          const base = descriptor && descriptor.get;
+          if (!base) {
+            if (attempt < 250) setTimeout(() => install(attempt + 1), 20);
+            return;
+          }
+          Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+            configurable: true,
+            set() {},
+            get() {
+              const snapshot = base();
+              const progress = snapshot && snapshot.work ? snapshot.work.progress : null;
+              if (progress) {
+                const empty = {
+                  execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                  scenarios: { evidenced: 0, total: 0 },
+                  unproven: 0,
+                  inconsistent: 0,
+                };
+                if (mode === "mutated") {
+                  progress.portfolio = { ...empty, done: 3, total: 5, state: "in_progress" };
+                }
+                if (mode === "empty") {
+                  progress.portfolio = { ...empty, done: 0, total: 0, state: "empty" };
+                }
               }
-              if (mode === "empty") {
-                progress.portfolio = { ...empty, done: 0, total: 0, state: "empty" };
-              }
-            }
-            return snapshot;
-          },
-        });
+              return snapshot;
+            },
+          });
+        };
+        install();
       } catch {}
     });
 

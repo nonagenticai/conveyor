@@ -9,5 +9,5 @@
     { "id": "render", "action": "media.compile_video", "params": {} },
     { "id": "publish", "action": "youtube.upload", "params": {} }
   ],
-  "unresolved": ["brief", "narration"]
+  "unresolved": []
 }

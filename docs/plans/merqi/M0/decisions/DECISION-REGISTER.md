@@ -71,6 +71,15 @@ is autonomous with the action audit trail as the control; no per-asset approval.
 programme carries a spend budget, and crossing it requires a person's approval. External publishing
 is out of v1. Record: `D9-autonomous-content-and-budget.md`.
 
+**D10 — M5T content tool estate: decided 2026-12-06.** M5T is a delivery project — the content tool
+estate — delivered before M5A–M5C, which keep their D8 outcomes and consume it. Video/render is in
+v1 and the website review/redesign tools are in the first delivery (D7 superseded in part).
+Per-tenant service credentials are a conveyor capability: tenant row → deployment environment →
+`unconfigured`, with w2v reference only and no runtime dependency. The owner's 2026-12-06 direction
+authorises #1725 and runs the full implementation as a full SAFe project; D6's "no implementation
+before M2" is superseded in part for M5T only, and M5A–M5C remain gated by M2 and the owner's
+implementation decision. Record: `D10-m5t-content-tool-estate.md`.
+
 | ID | Decision | Decided by | Decided | Decision point | Status |
 |---|---|---|---|---|---|
 | D1 | Gemba Marketing/Sales placement | Owner/SRO | 2026-12-04 | D5 withdraws the rooms; campaign-as-programme stands | decided, amended in part |
@@ -82,6 +91,7 @@ is out of v1. Record: `D9-autonomous-content-and-budget.md`.
 | D7 | Content creation and analysis scope | Owner/SRO | 2026-12-04 | M1 inventory; M2 design; M5A–M5C delivery | decided |
 | D8 | Three content projects: M5A, M5B, M5C | Owner/SRO | 2026-12-04 | M2 covers all three; M3/M4 on M5A; M7 on M5A–M5C | decided |
 | D9 | Autonomous content, audit and per-programme budget | Owner/SRO | 2026-12-04 | M2 budget design; M5A enforcement | decided |
+| D10 | M5T content tool estate | Owner/SRO | 2026-12-06 | M5T delivery; full SAFe project; D6 superseded in part for M5T | decided |
 
 **Authority.** Per `M0/governance.md` §2, the owner/SRO decides Gemba placement, the consolidation
 posture, the operating model and the implementation gate; the Programme Board approves the
@@ -125,6 +135,7 @@ decision record, not a fork.
 - `D7-content-capability-scope.md`
 - `D8-three-content-projects.md`
 - `D9-autonomous-content-and-budget.md`
+- `D10-m5t-content-tool-estate.md`
 - `../autonomy-governance-coverage.md`
 - `../owner-vision-coverage.md`
 - `../governance.md`

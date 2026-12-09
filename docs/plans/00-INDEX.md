@@ -123,13 +123,19 @@ reviewed and changed by data PR; the live rows are the record after install:
   `snapshot --strict`, then the deletions). Its stages become separate units only after the
   owner's decision on #783.
 - M0 — Programme registration for the merqi consolidation increment (`docs/plans/merqi/`, issue
-  #1513): the definition set, the decision register (D1–D9; D1/D3 amended in part, D2 amended in
+  #1513): the definition set, the decision register (D1–D10; D1/D3 amended in part, D2 amended in
   part by D8), the reuse and dependency map, the as-is evidence register, the project briefs
   (M1–M4, M5A–M5C, M6–M7), the owner-vision coverage map, the autonomy-governance coverage note and
   the session playbook that starts them. The four source repositories are read-only inputs; conveyor
   takes no runtime dependency, and the old applications stay untouched. The increment's delivery
   projects stay dossier candidates until their first unit is opened — the design-pack gate refuses a
   non-built project with no open unit.
+- M5T — Content tool estate — content analysis and creation (`docs/plans/merqi/M5T/tool-estate-spec.md`,
+  issue #1725): D10's delivery project. The per-tenant service endpoint registry, the production and
+  analysis tools, and the platform exposure and conveyor-tenant licences, run as a full SAFe project
+  with the `merqi-proposed` artefact set. Registered now (tranche 15) because D10 authorises its
+  definition/SAFe unit; M3, M4 and M5A–M5C remain gated by M2 and the owner's implementation
+  decision.
 
 Each project carries `meta.plan`, `meta.track` and `meta.issues`; each slice plan carries a
 one-line `Programme project:` header. Each delivery unit's issue carries the same context in four

@@ -11,6 +11,8 @@ review_date: 2027-01-15
 
 # D8 — Three content projects: M5A, M5B and M5C
 
+> Superseded in part by D10 (2026-12-06): M5T precedes M5A–M5C; their outcomes stand; D6 still gates their build. The remainder of this record stands; it is superseded in part by D10 only as to the precedence of M5T.
+
 ## Context
 
 D2 defined one delivery project, M5, whose outcome was the three missing production actions plus
