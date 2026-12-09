@@ -11,6 +11,16 @@ use uuid::Uuid;
 
 const TITLE: &str = "One branch, one commit, one pull request, no merge";
 
+fn card_input(title: &str) -> Value {
+    json!({
+        "title": title,
+        "claim": "A reviewed article about publishing exactly one pull request.",
+        "series": "Lineage",
+        "audience": "engineers",
+        "og_slug": "lineage-article",
+    })
+}
+
 fn request(action: &str, user_id: Uuid, input: Value) -> conveyor_actions::InvokeRequest {
     conveyor_actions::InvokeRequest {
         credential_alias: None,
@@ -176,5 +186,122 @@ async fn stores_card_png() {
     assert_eq!(
         documents_after, documents_before,
         "a refused card writes no document"
+    );
+}
+
+/// @verify=R04.3 — the fourth-line refusal is removed as unreachable.
+///
+/// Measured: a title needs at least 63 characters to greedy-wrap to four lines at 30 characters
+/// per line — two adjacent line pairs each summing to at least 30, plus the three break spaces;
+/// the minimum is word lengths 1/29/1/29 (1 + 29 + 1 + 29 + 3 = 63). The 60-character cap makes
+/// that unreachable, so a title that *would* need four lines uncapped is refused by the cap code,
+/// never `title_too_many_lines`; a title exactly at the cap renders three lines or fewer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn fourth_line_refused_or_removed() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    // The shortest title that wraps to four lines uncapped, at the current wrap width.
+    let four_lines = format!(
+        "{} {} {} {}",
+        "x".repeat(1),
+        "x".repeat(29),
+        "x".repeat(1),
+        "x".repeat(29)
+    );
+    assert_eq!(four_lines.chars().count(), 63);
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request("blog.og_render", seeded.user_id, card_input(&four_lines)),
+    )
+    .await
+    .expect_err("a title needing a fourth line is over the cap and refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "title" && error.code == "title_too_long"),
+        "the cap refuses the four-line title: {refused:?}"
+    );
+    assert!(
+        !refused
+            .errors
+            .iter()
+            .any(|error| error.code == "title_too_many_lines"),
+        "the fourth-line branch is removed: {refused:?}"
+    );
+
+    // A 61-character title is refused by the cap, not by a fourth-line check.
+    let over_cap = "x".repeat(61);
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request("blog.og_render", seeded.user_id, card_input(&over_cap)),
+    )
+    .await
+    .expect_err("a 61-character title is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "title" && error.code == "title_too_long"),
+        "a 61-character title is refused with the cap code: {refused:?}"
+    );
+
+    // A title exactly at the cap, worded to force the most lines it can, still renders three or
+    // fewer. 15/15/15 copies plus a 12 make exactly 60 characters.
+    let at_cap = format!(
+        "{} {} {} {}",
+        "x".repeat(15),
+        "x".repeat(15),
+        "x".repeat(15),
+        "x".repeat(12)
+    );
+    assert_eq!(at_cap.chars().count(), 60);
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request("blog.og_render", seeded.user_id, card_input(&at_cap)),
+    )
+    .await
+    .expect("a title at the cap renders");
+    assert!(outcome.status == 201, "{}", outcome.body);
+    let lines = outcome.body["output"]["title_lines"]
+        .as_array()
+        .expect("title lines");
+    assert!(
+        lines.len() <= 3,
+        "a title at the cap renders three lines or fewer: {lines:?}"
+    );
+}
+
+/// @verify=R04.4 — the 60-character cap is still enforced.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn title_cap_enforced() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let over_cap = "x".repeat(61);
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request("blog.og_render", seeded.user_id, card_input(&over_cap)),
+    )
+    .await
+    .expect_err("a 61-character title is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "title" && error.code == "title_too_long"),
+        "the refusal is the title-cap code: {refused:?}"
     );
 }

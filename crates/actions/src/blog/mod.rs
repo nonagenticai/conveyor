@@ -820,11 +820,44 @@ async fn blog_dossier_export(
     tenancy = "tenant"
 )]
 async fn blog_framings_plan(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: conveyor_workflow::blog::FramingsPlanIn,
 ) -> Result<conveyor_workflow::blog::FramingsPlanResult, ActionError> {
-    Ok(conveyor_workflow::blog::framings_plan(&input))
+    let result = conveyor_workflow::blog::framings_plan(&input);
+    // B05's presence check is key-only. R04 resolves every beat slice id through the documents
+    // store before the plan is returned, so an id naming no stored document blocks the run here
+    // instead of reaching writer A as an empty prompt. The `framings.ok` condition gates every
+    // writer on the `plan` kind, so a refusal returns no plan and no writer starts.
+    if let conveyor_workflow::blog::FramingsPlanResult::Plan { plan } = &result {
+        for (beat, slice_id) in &plan.beat_slices {
+            let Ok(document_id) = Uuid::parse_str(slice_id.trim()) else {
+                return Err(unresolved_slice(beat, slice_id));
+            };
+            let stored = get_document_tx(&mut *tx, ctx.tenant, document_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "blog.framings_plan: resolve a beat slice");
+                    ActionError::internal()
+                })?;
+            if stored.is_none() {
+                return Err(unresolved_slice(beat, slice_id));
+            }
+        }
+    }
+    Ok(result)
+}
+
+/// A beat slice id that names no document stored in the tenant. The field is the beat, so the
+/// refusal says which beat failed as well as which id.
+fn unresolved_slice(beat: &str, slice_id: &str) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: beat.to_owned(),
+        code: "slice_unresolved".to_owned(),
+        detail: format!(
+            "beat '{beat}' names slice '{slice_id}', which is not a document stored in the tenant"
+        ),
+    }])
 }
 
 /// `blog.check_merge_plan`: the deterministic boundary/falsifier/beat-assignment guard.
