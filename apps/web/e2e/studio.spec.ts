@@ -531,6 +531,8 @@ test("@verify=review-inbox-9 the reviews pane lists and dismisses an item", asyn
     page.getByText(/No review item is open in this tenant/),
     "an empty queue renders its named empty state",
   ).toBeVisible();
+});
+
 // @verify=annotation-8 — the video pane lists one open annotation on the stage the operator
 // names, dismisses it with a reason, and renders the named empty state once nothing is open.
 // The run stage and its probe result are inserted through the suite's superuser seam (the
