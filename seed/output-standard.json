@@ -972,61 +972,35 @@
       "mandatory": true,
       "spec": "§8.5",
       "document_category": "evidence",
-      "due": false,
       "sources": {
         "Claim": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "evidence",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "evidence_runs"
           }
         ],
         "Evidence": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "evidence",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "evidence_runs"
           }
         ],
         "Verification": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "evidence",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "evidence_runs"
           }
         ],
         "Links": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "evidence",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "evidence_runs"
           }
         ],
         "Gap": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "evidence",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "evidence_gap"
           }
         ]
       },

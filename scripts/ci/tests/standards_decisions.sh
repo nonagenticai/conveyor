@@ -41,7 +41,7 @@ spec.loader.exec_module(gen)
 card = {"id": "c1", "key": "C1", "title": "Card one", "board_id": "b1", "archived_at": None}
 archived = {**card, "id": "c2", "key": "C2", "archived_at": "2026-12-02T00:00:00Z"}
 documented = {**card, "id": "c3", "key": "C3"}
-reworked = {**card, "id": "c4", "key": "C4", "rework_key": "RK1"}
+reworked = {**card, "id": "c4", "key": "C4", "meta": {"rework_key": "RK1"}}
 pending_card = {**card, "id": "c5", "key": "C5"}
 approval = {
     "id": "ap1", "card_id": "c1", "project_id": "p1", "gate": "deploy", "kind": "release",
@@ -76,18 +76,22 @@ snapshot = {
     }]},
 }
 
-subjects = {row["id"] for row in gen.build_subjects(snapshot)["card"]}
-# DEC.1.1: the approval-carrying live card is a decision subject.
-assert "c1" in subjects, "an approval-carrying live card is a decision subject"
-# DEC.1.2: no approval, no subject — a card_id document or a rework key is not a decision.
-assert "c3" not in subjects, "a card_id document alone is not a decision subject"
-assert "c4" not in subjects, "a rework key alone is not a decision subject"
-# DEC.1.3: an archived card is history, even when an approval names it.
-assert "c2" not in subjects, "an archived card is not a decision subject"
-# A pending approval is an open decision, so the card is a subject; the decision is not stated.
-assert "c5" in subjects, "a pending approval still makes the card a decision subject"
-
+card_subjects = {row["id"]: row for row in gen.build_subjects(snapshot)["card"]}
 template = json.loads(Path("seed/output-standard.json").read_text(encoding="utf-8"))["templates"]["decision"]
+# DEC.1.1: the approval-carrying live card is a decision subject.
+assert "c1" in card_subjects and gen.applies(
+    template, "decision", card_subjects["c1"], snapshot, {}
+), "an approval-carrying live card is a decision subject"
+# DEC.1.2: no approval, no decision — a card_id document or a rework key instances the card for
+# its document category but is not a recorded decision.
+for card_id, why in (("c3", "a card_id document"), ("c4", "a rework key")):
+    assert card_id in card_subjects, f"{why} instances the card for its document category"
+    assert not gen.applies(template, "decision", card_subjects[card_id], snapshot, {}), (
+        f"{why} alone is not a decision subject")
+# DEC.1.3: an archived card is history, even when an approval names it.
+assert "c2" not in card_subjects, "an archived card is not a decision subject"
+# A pending approval is an open decision, so the card is a subject; the decision is not stated.
+assert "c5" in card_subjects, "a pending approval still makes the card a decision subject"
 approved_subject = {"kind": "card", "id": "c1", "key": "C1", "title": "Card one", "project_id": "p1"}
 rows = gen.computed_rows("card_decisions", {}, snapshot, approved_subject, {})
 assert len(rows) == 1, rows
