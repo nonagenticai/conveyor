@@ -10,6 +10,10 @@
 //! `<span class="cite">(<text>)</span>`. Raw HTML in prose is refused before escaping, so the
 //! substitution is the only HTML the renderer ever injects from authored text.
 //!
+//! Figures are spliced by [`render_with_figures`]: a `{{figure:<id>}}` marker in a beat's prose is
+//! replaced by that beat's committed `<figure>` element, whose `markup` is trusted and inserted
+//! verbatim. [`render`] splices no figures and keeps the two-argument call sites working.
+//!
 //! Every malformed input is refused with a stable [`RenderError::code`] rather than degraded to
 //! markdown-only output.
 
@@ -127,6 +131,24 @@ pub struct Question {
     pub answer: String,
 }
 
+/// One committed figure the renderer splices into a beat.
+///
+/// The renderer is pure: `markup` is the committed render's HTML snippet, supplied by the caller,
+/// so the renderer never reads the render file. `beat` is the beat the figure belongs to; the
+/// figure's marker must sit in that beat. `alt` is escaped on insertion; `markup` is inserted
+/// verbatim because it is a committed, reviewed render.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SplicedFigure {
+    /// The stable id the prose refers to with `{{figure:<id>}}`.
+    pub id: String,
+    /// The beat id the figure is assigned to; the marker must sit in this beat.
+    pub beat: String,
+    /// The figure's alternative text, escaped when inserted.
+    pub alt: String,
+    /// The committed render's HTML snippet, inserted verbatim.
+    pub markup: String,
+}
+
 /// The draft: the seven beats in order plus the question block.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Draft {
@@ -171,13 +193,30 @@ impl fmt::Display for RenderError {
 impl std::error::Error for RenderError {}
 
 /// Render the contract and draft into the article HTML, or refuse with a stable code.
+///
+/// This entry point splices no figures; use [`render_with_figures`] to carry committed figures.
 pub fn render(contract: &RenderContract, draft: &Draft) -> Result<String, RenderError> {
+    render_with_figures(contract, draft, &[])
+}
+
+/// Render the contract, draft and committed figures into the article HTML, or refuse with a
+/// stable code.
+///
+/// A [`SplicedFigure`] is emitted in the beat its marker names, in marker order. Its `markup` is a
+/// committed, reviewed render and is inserted verbatim; only its `alt` is escaped. The figure
+/// element replaces its `{{figure:<id>}}` marker in the prose, so the marker never survives.
+pub fn render_with_figures(
+    contract: &RenderContract,
+    draft: &Draft,
+    figures: &[SplicedFigure],
+) -> Result<String, RenderError> {
     validate_title(contract)?;
     validate_description(contract)?;
     validate_beats(draft)?;
     validate_prose(contract, draft)?;
     validate_claim(contract, draft)?;
     validate_questions(draft)?;
+    validate_figures(draft, figures)?;
 
     let mut out = String::new();
 
@@ -222,9 +261,22 @@ pub fn render(contract: &RenderContract, draft: &Draft) -> Result<String, Render
         out.push_str(&escape_html(beat_heading(&beat.id)));
         out.push_str("</h2>\n");
         for paragraph in paragraphs(&beat.prose) {
-            out.push_str("        <p>");
-            out.push_str(&render_prose(&paragraph));
-            out.push_str("</p>\n");
+            // Detect markers on the raw prose before escaping; the element is trusted markup and
+            // is emitted outside the paragraph so the article keeps valid block structure.
+            let ids = figure_marker_ids(&paragraph, &beat.id)?;
+            let text = strip_figure_markers(&paragraph);
+            if !text.trim().is_empty() {
+                out.push_str("        <p>");
+                out.push_str(&render_prose(&text));
+                out.push_str("</p>\n");
+            }
+            for id in ids {
+                if let Some(figure) = figures.iter().find(|figure| figure.id.as_str() == id) {
+                    out.push_str("        ");
+                    out.push_str(&figure_element(figure));
+                    out.push('\n');
+                }
+            }
         }
         out.push_str("      </div>\n");
         out.push_str("    </div>\n");
@@ -422,6 +474,47 @@ fn validate_questions(draft: &Draft) -> Result<(), RenderError> {
     Ok(())
 }
 
+/// Refuse the figure splice unless every marker names a supplied figure, sits in that figure's
+/// assigned beat, and closes; and every supplied figure is referenced by a marker.
+fn validate_figures(draft: &Draft, figures: &[SplicedFigure]) -> Result<(), RenderError> {
+    let mut referenced: Vec<&str> = Vec::new();
+    for beat in &draft.beats {
+        for id in figure_marker_ids(&beat.prose, &beat.id)? {
+            let Some(figure) = figures.iter().find(|figure| figure.id.as_str() == id) else {
+                return Err(RenderError::new(
+                    "figure_unknown",
+                    format!(
+                        "beat '{}' refers to figure '{id}', which is not supplied",
+                        beat.id
+                    ),
+                ));
+            };
+            if figure.beat != beat.id {
+                return Err(RenderError::new(
+                    "figure_unassigned",
+                    format!(
+                        "figure '{id}' is assigned to beat '{}' but its marker sits in beat '{}'",
+                        figure.beat, beat.id
+                    ),
+                ));
+            }
+            referenced.push(id);
+        }
+    }
+    for figure in figures {
+        if !referenced.contains(&figure.id.as_str()) {
+            return Err(RenderError::new(
+                "figure_unreferenced",
+                format!(
+                    "figure '{}' is supplied but no marker refers to it",
+                    figure.id
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 // ── rendering ─────────────────────────────────────────────────────────────────────────
 
 /// The contract's keys in the manifest key order: `SITE_KEYS` then `BLOG_KEYS`, filtered to the
@@ -508,6 +601,65 @@ fn paragraphs(text: &str) -> Vec<String> {
     if !current.is_empty() {
         out.push(current.join("\n").trim().to_string());
     }
+    out
+}
+
+/// The opening delimiter of a figure marker.
+const FIGURE_OPEN: &str = "{{figure:";
+
+/// The ids of every closed `{{figure:<id>}}` marker in `text`, in author order. An opening
+/// delimiter with no closing `}}` is refused as `figure_marker_survives`.
+fn figure_marker_ids<'a>(text: &'a str, label: &str) -> Result<Vec<&'a str>, RenderError> {
+    let mut ids = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find(FIGURE_OPEN) {
+        let after = &rest[start + FIGURE_OPEN.len()..];
+        let Some(end) = after.find("}}") else {
+            return Err(RenderError::new(
+                "figure_marker_survives",
+                format!(
+                    "{label} carries an unclosed figure marker: {}",
+                    &rest[start..]
+                ),
+            ));
+        };
+        ids.push(after[..end].trim());
+        rest = &after[end + 2..];
+    }
+    Ok(ids)
+}
+
+/// Remove every `{{figure:<id>}}` marker from raw prose. The figure element is emitted separately,
+/// so the marker never reaches the escaped paragraph.
+fn strip_figure_markers(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find(FIGURE_OPEN) {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + FIGURE_OPEN.len()..];
+        let Some(end) = after.find("}}") else {
+            out.push_str(&rest[start..]);
+            return out;
+        };
+        rest = &after[end + 2..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The exact `<figure>` element for a spliced figure. `markup` is a committed, reviewed render and
+/// is inserted verbatim; the alt text is escaped. The kind label is the constant "Figure" because
+/// the splice needs no kind — the typed plan owns it.
+fn figure_element(figure: &SplicedFigure) -> String {
+    let mut out = String::new();
+    out.push_str("<figure class=\"figure\" id=\"");
+    out.push_str(&figure.id);
+    out.push_str("\"><figcaption><span class=\"figure-kind\">Figure</span> ");
+    out.push_str("<span class=\"figure-alt\">");
+    out.push_str(&escape_html(&figure.alt));
+    out.push_str("</span></figcaption>");
+    out.push_str(&figure.markup);
+    out.push_str("</figure>");
     out
 }
 

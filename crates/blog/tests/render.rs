@@ -1,6 +1,7 @@
 //! Unit tests for the pure `blog.render` core (R01). The action-level acceptance tests carrying
 //! the `@verify=R01.x` tags arrive in the next slice.
 
+use conveyor_blog::render::{SplicedFigure, render_with_figures};
 use conveyor_blog::{Beat, Draft, Question, RenderContract, render, sha256_hex};
 
 const CLAIM: &str = "The site consumes one deterministic article shape.";
@@ -295,4 +296,122 @@ fn render_is_byte_identical_across_runs() {
 
     assert_eq!(first, second);
     assert_eq!(sha256_hex(first.as_bytes()), sha256_hex(second.as_bytes()));
+}
+
+// ── figures ──────────────────────────────────────────────────────────────────────────
+
+const FIGURE_MARKUP: &str = "<svg viewBox=\"0 0 10 10\"></svg>";
+
+fn figure(id: &str, beat: &str, alt: &str) -> SplicedFigure {
+    SplicedFigure {
+        id: id.to_string(),
+        beat: beat.to_string(),
+        alt: alt.to_string(),
+        markup: FIGURE_MARKUP.to_string(),
+    }
+}
+
+fn mechanism_with(marker: &str) -> Draft {
+    let mut d = draft();
+    d.beats[3].prose = format!("A fixed emitter turns prose into the shape from code. {marker}");
+    d
+}
+
+#[test]
+fn figure_splices_into_its_beat() {
+    let draft = mechanism_with("{{figure:fig-mechanism}}");
+    let figures = vec![figure(
+        "fig-mechanism",
+        "mechanism",
+        "A diagram of the emitter.",
+    )];
+
+    let html = render_with_figures(&contract(), &draft, &figures).expect("a valid render");
+
+    let element = format!(
+        "<figure class=\"figure\" id=\"fig-mechanism\"><figcaption><span class=\"figure-kind\">Figure</span> <span class=\"figure-alt\">A diagram of the emitter.</span></figcaption>{FIGURE_MARKUP}</figure>"
+    );
+    assert!(
+        html.contains(&element),
+        "the exact figure element is emitted with the markup verbatim and the alt escaped"
+    );
+    assert!(!html.contains("{{figure:"), "the marker must not survive");
+
+    let mechanism = html
+        .find("<section class=\"block\" id=\"mechanism\">")
+        .expect("mechanism section");
+    let element_at = html.find(element.as_str()).expect("the figure element");
+    let evidence = html
+        .find("<section class=\"block\" id=\"evidence\">")
+        .expect("evidence section");
+    assert!(
+        mechanism < element_at && element_at < evidence,
+        "the splice sits in the mechanism beat"
+    );
+}
+
+#[test]
+fn figure_marker_in_the_wrong_beat_is_refused() {
+    let draft = mechanism_with("{{figure:fig-mechanism}}");
+    let figures = vec![figure("fig-mechanism", "evidence", "A diagram.")];
+
+    assert_eq!(
+        code(render_with_figures(&contract(), &draft, &figures).unwrap_err()),
+        "figure_unassigned"
+    );
+}
+
+#[test]
+fn unknown_figure_id_is_refused() {
+    let draft = mechanism_with("{{figure:missing}}");
+    let figures = vec![figure("fig-mechanism", "mechanism", "A diagram.")];
+
+    assert_eq!(
+        code(render_with_figures(&contract(), &draft, &figures).unwrap_err()),
+        "figure_unknown"
+    );
+}
+
+#[test]
+fn unreferenced_figure_is_refused() {
+    let draft = mechanism_with("No marker in this prose.");
+    let figures = vec![figure("fig-mechanism", "mechanism", "A diagram.")];
+
+    assert_eq!(
+        code(render_with_figures(&contract(), &draft, &figures).unwrap_err()),
+        "figure_unreferenced"
+    );
+}
+
+#[test]
+fn unclosed_figure_marker_is_refused() {
+    let draft = mechanism_with("{{figure:fig-mechanism");
+    let figures = vec![figure("fig-mechanism", "mechanism", "A diagram.")];
+
+    assert_eq!(
+        code(render_with_figures(&contract(), &draft, &figures).unwrap_err()),
+        "figure_marker_survives"
+    );
+}
+
+#[test]
+fn figures_are_emitted_in_marker_order_deterministically() {
+    let draft = mechanism_with("The mechanism carries {{figure:fig-b}} and then {{figure:fig-a}}.");
+    let figures = vec![
+        figure("fig-a", "mechanism", "The first diagram."),
+        figure("fig-b", "mechanism", "The second diagram."),
+    ];
+
+    let first = render_with_figures(&contract(), &draft, &figures).expect("first render");
+    let second = render_with_figures(&contract(), &draft, &figures).expect("second render");
+
+    assert_eq!(first, second);
+    assert_eq!(sha256_hex(first.as_bytes()), sha256_hex(second.as_bytes()));
+
+    let b = first.find("id=\"fig-b\"").expect("fig-b");
+    let a = first.find("id=\"fig-a\"").expect("fig-a");
+    assert!(
+        b < a,
+        "marker order decides emission order, not the order of the figures slice"
+    );
 }
