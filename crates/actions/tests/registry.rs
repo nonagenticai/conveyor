@@ -174,7 +174,7 @@ use serde_json::{Value, json};
 /// family joins at the 2026-12-09 merge, and **#1802 adds 4 internal**: `produce.walkthrough`
 /// (the detached one-run composer), `media.mux_video`, `media.generate_deck` and
 /// `youtube.consent_url`. The merged head: **845 actions, 808 internal + 37 external**.
-const EXPECTED: [&str; 846] = [
+const EXPECTED: [&str; 847] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -300,6 +300,7 @@ const EXPECTED: [&str; 846] = [
     "blog.og_render",
     "blog.pr_status",
     "blog.publish",
+    "blog.render",
     "blog.review_certify",
     "blog.review_fix",
     "blog.review_recheck",
@@ -1168,7 +1169,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // adds four internal actions — `produce.walkthrough`, `media.mux_video`,
     // `media.generate_deck` and `youtube.consent_url`. The merged head:
     // 808 internal + 37 external = 845.
-    assert_eq!((internal, external), (809, 37));
+    assert_eq!((internal, external), (810, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

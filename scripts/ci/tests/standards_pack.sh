@@ -117,6 +117,59 @@ for artefact in artefacts:
     path = str((artefact.get("document") or {}).get("path") or "")
     assert path.startswith("docs/standards/") and path.endswith(".html"), (
         f"{artefact.get('id')}: no published document path")
+# @verify=STD5B.P4.1 — the rebuilt record carries the evidence and epic populations, and each such row
+# has a published page. The page-hash check above covers every row; this asserts the two
+# categories the unit delivers are no longer zero (the exemptions they replace are gone).
+counts = {}
+for artefact in artefacts:
+    category = artefact["category"]
+    counts[category] = counts.get(category, 0) + 1
+assert counts.get("evidence", 0) > 0, "the record carries no evidence artefact"
+# The epic population follows the trigger's rule — an in-flight project carrying a published
+# epic document — so it is derived, never pinned: GEMBA-WALK closed on 2026-12-09 and the live
+# population is legitimately zero until #1950 instances every in-flight project (the coverage
+# check carries that zero with a dated exemption). This asserts the record maps the rule exactly.
+with open("docs/design/data/programme.json", encoding="utf-8") as handle:
+    programme = json.load(handle)
+with open("docs/design/data/artefacts.json", encoding="utf-8") as handle:
+    documents = json.load(handle)
+
+
+def epic_is_published(document):
+    # The generator's is_published rule (#537): a timestamp when present, the old flag otherwise.
+    if "published_at" in document:
+        return bool(document.get("published_at"))
+    return bool(document.get("publishable", True))
+
+
+published_epic_projects = {
+    str(document.get("project_id"))
+    for document in documents.get("documents") or []
+    if document.get("category") == "epic" and epic_is_published(document)
+}
+expected_epics = {
+    str(project.get("key"))
+    for project in programme.get("projects") or []
+    if str(project.get("status")) == "active"
+    and str((project.get("meta") or {}).get("measured_status") or "") != "archived"
+    and str(project.get("id")) in published_epic_projects
+}
+epic_keys = {
+    str(artefact["subject"]["key"]) for artefact in artefacts if artefact["category"] == "epic"
+}
+assert epic_keys == expected_epics, (
+    f"epic rows {sorted(epic_keys)} != the trigger's population {sorted(expected_epics)}")
+for artefact in artefacts:
+    if artefact["category"] not in {"evidence", "epic"}:
+        continue
+    path = str((artefact.get("document") or {}).get("path") or "")
+    assert path.startswith("docs/standards/") and path.endswith(".html"), (
+        f"{artefact['id']}: no published page")
+print(
+    f"evidence/epic population: {counts.get('evidence', 0)} evidence, "
+    f"{counts.get('epic', 0)} epic rows, every page present"
+)
+
 print(
     "docs library source: "
     f"{len(artefacts)} artefact rows with title, category and document.path "
@@ -192,6 +245,21 @@ assert gen.work_package_spec_rows(full, {"part": "scenarios"})[0]["title"].start
 assert gen.work_package_spec_rows(full, {"part": "dor"})[0]["title"].startswith("independent · met")
 assert gen.work_package_spec_rows(full, {"part": "dod"})[0]["title"].startswith("one · open")
 
+# @verify=record-tasks-section — the Tasks part renders the card's checklists in position order with their done
+# state; a card with no checklists yields no rows (the optional section stays empty, never a
+# fabricated task).
+full["task_lists"] = [
+    {"id": "l1", "name": "Checklist", "hide_completed": False, "show_on_front": True, "tasks": [
+        {"id": "t1", "name": "First", "done": True, "position": 1},
+        {"id": "t2", "name": "Second", "done": False, "position": 2},
+    ]},
+]
+tasks = gen.work_package_spec_rows(full, {"part": "tasks"})
+assert [row["name"] for row in tasks] == ["First", "Second"], tasks
+assert [row["done"] for row in tasks] == [True, False], tasks
+assert tasks[0]["title"].endswith("done") and tasks[1]["title"].endswith("open"), tasks
+assert gen.work_package_spec_rows({"task_lists": []}, {"part": "tasks"}) == []
+
 snapshot = {
     "programme": {
         "programme": [{"id": "p", "name": "P"}],
@@ -233,11 +301,17 @@ absent = next(
     if row["category"] == "work-package-spec" and row["subject"]["id"] == card_id
 )
 assert absent["status"] == "absent", absent["status"]
-assert all(
-    any("422 work_package_dor_unmet" in str(item) for item in (section.get("missing") or []))
-    for section in absent["sections"]
-), absent["sections"]
-print("work_package_spec source: 4/4 parts; non-work-package cards excluded; a spec-less WP is absent with the 422")
+# Every REQUIRED section names the 422 refusal. The optional Tasks section (#1927) is empty when
+# the card has no checklists and owes no refusal — it is an honest empty absence.
+for section in absent["sections"]:
+    if section.get("required", True):
+        assert any(
+            "422 work_package_dor_unmet" in str(item)
+            for item in (section.get("missing") or [])
+        ), section
+    else:
+        assert section.get("heading") == "Tasks", section
+print("work_package_spec source: 5/5 parts (four spec + tasks); non-work-package cards excluded; a spec-less WP is absent with the 422")
 PY
 
 # #1479 ST.1-ST.3: an evidenced section needs its cited page in the pack AND a body under the
