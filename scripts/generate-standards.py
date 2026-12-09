@@ -555,12 +555,12 @@ def build_subjects(
         })
 
     work = snapshot.get("work") or {}
-    artefacts = snapshot.get("artefacts") or {}
-    document_cards = {str(doc.get("card_id")) for doc in artefacts.get("documents") or [] if doc.get("card_id")}
-    # A card whose gate was exercised is a decision subject even when no document names it:
-    # the approval record is the supply (measured 2026-12-08: 347 card-scoped approvals while
-    # the decision category carried 0 artefacts). A pending approval counts too, so the page
-    # states the open decision rather than hiding the card until someone decides.
+    # A card is a decision subject only when its gate was exercised: the approval record is the
+    # supply (measured 2026-12-08: 347 card-scoped approvals while the decision category carried
+    # 0 artefacts). A card_id document or a rework key is not a recorded decision, and instancing
+    # those cards produced 102 decision artefacts whose decision could never exist. A pending
+    # approval counts, so the page states the open decision rather than hiding the card until
+    # someone decides.
     approval_cards = {
         str(row.get("card_id"))
         for row in work.get("approvals") or []
@@ -606,12 +606,9 @@ def build_subjects(
         # An archived card is history, not work: it owes no live decision page.
         if card.get("archived_at"):
             continue
-        if (
-            card_id not in document_cards
-            and not meta.get("rework_key")
-            and not card.get("rework_key")
-            and card_id not in approval_cards
-        ):
+        # Only an approval makes a card a decision subject; a card_id document or a rework key
+        # is not a recorded decision.
+        if card_id not in approval_cards:
             continue
         project = project_by_id.get(
             str(
@@ -3979,12 +3976,29 @@ def self_test_card_decisions(fixture: dict[str, Any]) -> None:
     composed = section["sources"][0]["rows"]
     assert composed[0]["gate"] == "deploy" and composed[0]["decision"] == "approved", composed
 
-    # No document, no rework key and no approval: the card is not a decision subject.
+    # Only a card-scoped approval makes a card a decision subject. A card_id document or a rework
+    # key is not a recorded decision: instancing those cards produced 102 decision artefacts
+    # whose decision could never exist (measured 2026-12-08).
     bare = snapshot_with_work({"cards": [card], "approvals": [], "approval_decisions": []})
     assert not any(row["id"] == "c1" for row in build_subjects(bare)["card"]), (
-        "a card with no supply is not a decision subject"
+        "a card with no approval is not a decision subject"
     )
     assert computed_rows("card_decisions", {}, bare, {"kind": "card", "id": "c1"}, {}) == []
+    documented = snapshot_with_work({
+        "cards": [card], "approvals": [], "approval_decisions": [],
+    })
+    documented["artefacts"]["documents"] = [{
+        "id": "d-card", "category": "evidence", "card_id": "c1", "project_id": "p1",
+    }]
+    assert not any(row["id"] == "c1" for row in build_subjects(documented)["card"]), (
+        "a card_id document alone is not a decision subject"
+    )
+    reworked = snapshot_with_work({
+        "cards": [{**card, "rework_key": "RK1"}], "approvals": [], "approval_decisions": [],
+    })
+    assert not any(row["id"] == "c1" for row in build_subjects(reworked)["card"]), (
+        "a rework key alone is not a decision subject"
+    )
 
     # An archived card is history: no subject even with an approval and a decision.
     archived = {**card, "archived_at": "2026-12-02T00:00:00Z"}

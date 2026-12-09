@@ -14,6 +14,9 @@ Baseline exemptions (embedded below; a --exemptions file REPLACES this table):
 
     evidence, epic -> "the multi-level hierarchy is not instanced yet" (#1777)
 
+The live seed declares `evidence` `due: false` until its own unit (#1928), so it is scheduled
+rather than exempted, and `decision` is covered by the card approvals the record now carries
+(conveyor#1925). The evidence exemption stays named for a seed that declares it due.
 `project-dossier` and `tranche-summary` are declared `due: false` in the standard, so they are out
 of scope and need no exemption.
 
@@ -378,6 +381,16 @@ def self_test() -> int:
               sorted(baseline) == ["epic", "evidence"], str(sorted(baseline)))
         check("every baseline exemption names #1777",
               all(entry["owner"] == "#1777" for entry in baseline.values()), json.dumps(baseline))
+
+        # conveyor#1925: the live seed is the truth this self-test must not misstate. Decision is
+        # in scope and covered by the record's card decisions; evidence is declared due:false
+        # until its own unit (#1928), so the live gate schedules it rather than exempting it.
+        live = load_seed(DEFAULT_SEED)
+        check("the live seed keeps decision in scope",
+              in_scope(live["decision"]), json.dumps(live.get("decision")))
+        check("the live seed schedules evidence out of scope",
+              live["evidence"].get("due") is False and not in_scope(live["evidence"]),
+              json.dumps(live.get("evidence")))
 
     print(f"standards-coverage: self-test {'OK' if failures == 0 else f'FAILED ({failures})'}")
     return EXIT_OK if failures == 0 else EXIT_ZERO

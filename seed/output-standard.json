@@ -972,6 +972,7 @@
       "mandatory": true,
       "spec": "§8.5",
       "document_category": "evidence",
+      "due": false,
       "sources": {
         "Claim": [
           {

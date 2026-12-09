@@ -9,6 +9,13 @@
 #   @verify=coverage-zero-category  an in-scope zero with no exemption exits 1 naming it
 #   @verify=coverage-exempt         an exempt zero exits 0 printing its reason and owner
 #
+# The conveyor#1925 ids bind here (the --self-test half proves them):
+#   @verify=DEC.3.1  decision is in scope and covered by the record's card decisions — never an
+#       exempt zero — and the live seed declares evidence due:false, so it is scheduled, not
+#       exempted.
+#   @verify=DEC.3.2  the baseline still names evidence and epic (#1777), and an exempt zero
+#       prints its reason and owner.
+#
 # The coverage check's exit codes are the contract: 0 covered (exempt zeros printed), 1 an
 # in-scope zero with no exemption, 2 unreadable/malformed input. An absent record is exit 2 with
 # a named remedy — the pack is a build output, and a fresh checkout legitimately has none, so it

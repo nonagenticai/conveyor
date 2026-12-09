@@ -114,6 +114,8 @@ DATA=(
   # the record before this list runs; an absent record is exit 2 with a named remedy, never a pass.
   "bash scripts/ci/tests/standards_coverage.sh --self-test"
   "bash scripts/ci/tests/standards_coverage.sh"
+  # conveyor#1925: the decision artefact's subject and section cases.
+  "bash scripts/ci/tests/standards_decisions.sh"
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
