@@ -56,7 +56,7 @@ fn truncation_notice(total: usize) -> Option<String> {
 /// the mail panel; the destination screen keeps them because a poll landing mid-typing otherwise
 /// costs the player their scroll position and the values they had typed.
 #[derive(Debug, Default, PartialEq)]
-struct Preserved {
+pub(in crate::destinations) struct Preserved {
     /// The instance path the preserved state belongs to. A different path is a different screen:
     /// everything resets.
     open: Option<String>,
@@ -116,7 +116,8 @@ pub fn board_form_key() -> &'static str {
 }
 
 /// Rebuilds the panel when the screen state, the theme or the manifest moved.
-pub fn sync(
+#[allow(clippy::too_many_arguments)]
+pub(in crate::destinations) fn sync(
     mut commands: Commands,
     theme: Res<Theme>,
     existing: Query<Entity, With<ScreenRoot>>,
@@ -178,13 +179,18 @@ fn drafts_of(
         if !forms.0.contains_key(form) {
             continue;
         }
-        if text.value().is_empty() {
+        // `EditableText::value()` is platform-shaped — parley's `SplitString` on wasm, a
+        // `String` natively — so read it the way `form.rs` reads it: through `to_string()`,
+        // which both shapes carry. (Measured: the direct `is_empty()` native-checks green
+        // and wasm-clippy-reds.)
+        let value = text.value().to_string();
+        if value.is_empty() {
             continue;
         }
         drafts
             .entry((*form).to_string())
             .or_default()
-            .insert(field.to_string(), text.value().to_string());
+            .insert(field.to_string(), value);
     }
     drafts
 }

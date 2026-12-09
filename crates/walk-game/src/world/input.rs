@@ -38,7 +38,7 @@ thread_local! {
     static SEATS: RefCell<SeatCache> = RefCell::new(SeatCache::default());
     /// The thread of the colleague whose card is open: the seat, the last `messages.list`
     /// answer and the outcome line.
-    static THREAD: RefCell<Option<ThreadState>> = RefCell::new(None);
+    static THREAD: RefCell<Option<ThreadState>> = const { RefCell::new(None) };
 }
 
 #[derive(Default)]
@@ -416,7 +416,7 @@ pub(crate) const POSTED_KEY: &str = "world.colleague.posted";
 /// The colleague thread's world inputs, bundled to keep `interact` inside Bevy's
 /// sixteen-parameter limit — the bridge's publish groups do the same (`ui/render/bridge.rs`).
 #[derive(SystemParam)]
-struct ColleagueThread<'w, 's> {
+pub(super) struct ColleagueThread<'w, 's> {
     commands: Commands<'w, 's>,
     theme: Res<'w, Theme>,
     stack: ResMut<'w, ModalStack>,
@@ -644,11 +644,11 @@ impl WorldPrompt {
 
 /// A thread line, repainted in place while the thread is open: the history or the outcome.
 #[derive(Component)]
-struct ThreadLine;
+pub(super) struct ThreadLine;
 
 /// The outcome line's marker (the post's result, or empty); the history line lacks it.
 #[derive(Component)]
-struct PostedLine;
+pub(super) struct PostedLine;
 
 /// Opens the colleague's thread: the modal with the question form and the message history.
 /// `messages.open_thread` needs a card/approval subject and is never called — the thread is the
