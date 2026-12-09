@@ -524,6 +524,18 @@ pub(super) fn close_item(object: Value) {
     write("meetings.close_item", input, "Item closed.", drive_done);
 }
 
+/// `meetings.close`: the convener ends the meeting. No form — the meeting id is already known,
+/// so asking the player to type it would be asking them to type a uuid.
+pub(super) fn close_meeting() {
+    let Some(input) =
+        detail().and_then(|detail| runtime::with(|rt| detail.close_meeting(rt.principal_id())))
+    else {
+        refusal("A seated participant can close a live meeting.");
+        return;
+    };
+    write("meetings.close", input, "Meeting closed.", drive_done);
+}
+
 pub(super) fn publish_minutes(object: Value) {
     let approval = object
         .get("approval_id")

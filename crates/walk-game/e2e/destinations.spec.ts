@@ -419,8 +419,9 @@ test("@verify=P1.1 a read-table row opens the record it names", async ({ page })
   await openScreen(page, screen);
   await settle(page, screen.reads?.length ?? 0);
 
-  // programmes.list is the second read, so its table is dest.read.1.table.
-  const rect = await waitForKey(page, "dest.read.1.table.row.0");
+  // programmes.list is the second read, so its table is dest.read.1.table. The panel is a
+  // ScrollArea, so the row is scrolled into view before it is clicked.
+  const rect = await ensureVisible(page, "dest.read.1.table.row.0");
   await clickRect(page, rect);
   await page.waitForFunction(
     (want) => window.__walkGame.destinations().open === want,
@@ -450,7 +451,7 @@ test("@verify=P1.2 a row with no route to fill stays plain", async ({ page }) =>
   await settle(page, screen.reads?.length ?? 0);
 
   // The row renders; nothing navigates when it is clicked.
-  const rect = await waitForKey(page, "dest.read.0.table.row.0");
+  const rect = await ensureVisible(page, "dest.read.0.table.row.0");
   const before = (await page.evaluate(() => window.__walkGame.destinations().open)) as string;
   await clickRect(page, rect);
   await page.waitForTimeout(1500);

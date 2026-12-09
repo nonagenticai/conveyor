@@ -200,6 +200,17 @@ impl Detail {
         Some(input)
     }
 
+    /// `meetings.close`: the convener ends the meeting. Only a live meeting closes and only for
+    /// a participant who holds a seat — the same guard the item drive uses. The store decides
+    /// who was actually authorised to convene it; a refusal there is shown verbatim rather than
+    /// guessed at here.
+    pub fn close_meeting(&self, principal: Option<&str>) -> Option<Value> {
+        if self.own_seat(principal).is_none() || !self.is_live() {
+            return None;
+        }
+        Some(json!({"meeting_id": self.meeting.id}))
+    }
+
     /// `meetings.minutes_publish`: the chair's approval id and a title; the store checks the
     /// approval is approved and names this meeting. The lines default to empty.
     pub fn minutes_publish(

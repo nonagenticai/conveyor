@@ -496,7 +496,8 @@ fn driving(
             .into_iter()
             .any(runtime::granted);
     let minutes = runtime::granted("meetings.minutes_publish") && detail.takes_minutes();
-    if !(agenda_open || item_drive || minutes) {
+    let can_close = live && runtime::granted("meetings.close");
+    if !(agenda_open || item_drive || minutes || can_close) {
         return;
     }
     style::spawn_line(
@@ -669,6 +670,17 @@ fn driving(
                 || session::set_drive(Drive::Minutes),
             );
         }
+    }
+    if can_close {
+        // No form: the meeting id is already known, so this is a button, not a uuid to type.
+        action(
+            commands,
+            parent,
+            tokens,
+            "dest.meeting.drive.close-meeting",
+            "Close meeting",
+            || session::close_meeting(),
+        );
     }
 }
 
