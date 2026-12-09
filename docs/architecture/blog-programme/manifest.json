@@ -6,6 +6,7 @@
   "sources": [
     "BLOG-SPEC.md v1, 2026-12-06 (homepage docs/BLOG-SPEC.md)",
     "docs/plans/blog/00-INDEX.md and B01–B10",
+    "docs/plans/blog/R01–R05 (the phase-2 render, figure, ingestion and integration seam)",
     "docs/SPEC_V2.md §8.1 (the artefact standard)",
     "the conveyor-native blog design, 2026-12-06"
   ],
