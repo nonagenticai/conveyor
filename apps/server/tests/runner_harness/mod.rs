@@ -33,6 +33,7 @@ pub const JOB_KEY_HEX: &str = "2a3b4c5d6e7f8091a2b3c4d5e6f70819a2b3c4d5e6f70819a
 #[derive(Clone, Default)]
 pub struct Stub {
     jobs: Arc<Mutex<Vec<Value>>>,
+    secrets: Arc<Mutex<HashMap<String, String>>>,
     status: Arc<Mutex<HashMap<String, Value>>>,
     deleted: Arc<Mutex<Vec<String>>>,
 }
@@ -45,6 +46,11 @@ impl Stub {
             .iter()
             .filter_map(|job| job["metadata"]["name"].as_str().map(str::to_owned))
             .collect()
+    }
+
+    /// The job token the dispatch wrote into the Job's Secret, by object name.
+    pub fn pod_token(&self, name: &str) -> Option<String> {
+        self.secrets.lock().expect("secrets").get(name).cloned()
     }
 
     pub fn fail(&self, name: &str, reason: &str) {
@@ -67,6 +73,17 @@ async fn created(State(stub): State<Stub>, body: Json<Value>) -> impl IntoRespon
     let body = body.0;
     if body["kind"] == "Job" {
         stub.jobs.lock().expect("jobs").push(body.clone());
+    }
+    if body["kind"] == "Secret" {
+        if let (Some(name), Some(token)) = (
+            body["metadata"]["name"].as_str(),
+            body["stringData"]["token"].as_str(),
+        ) {
+            stub.secrets
+                .lock()
+                .expect("secrets")
+                .insert(name.to_owned(), token.to_owned());
+        }
     }
     (axum::http::StatusCode::CREATED, Json(body))
 }

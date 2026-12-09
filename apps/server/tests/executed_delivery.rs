@@ -31,7 +31,6 @@ use chrono::Utc;
 use conveyor_actions::media::RUN_GHERKIN;
 use conveyor_actions::verify::VERIFY_COMMAND;
 use conveyor_api::Config;
-use conveyor_auth::job_token::{self, JobClaims, JobTokenKey};
 use conveyor_domain::TenantId;
 use conveyor_server::runner_dispatch;
 use conveyor_store as store;
@@ -77,21 +76,6 @@ fn deployment_config(pg: &support::Pg) -> Config {
         _ => None,
     })
     .expect("test config")
-}
-
-/// The pod's token: the dispatcher mints it into the Job's Secret with the configured key; the
-/// test re-mints the same claims the pod would receive, because the Secret is never stored.
-fn pod_token(tenant: TenantId, job: &store::jobs::Job) -> String {
-    let key = JobTokenKey::parse(JOB_KEY_HEX).expect("the configured 32-byte key");
-    job_token::mint(
-        &key,
-        &JobClaims {
-            job_id: job.id,
-            tenant,
-            attempt: job.attempts,
-            expires_at: job_token::expires_at(Utc::now(), std::time::Duration::from_secs(300)),
-        },
-    )
 }
 
 /// The project the board belongs to (`workflow_runs.start` requires it).
@@ -195,7 +179,9 @@ async fn tick(pg: &support::Pg, tenant: TenantId, run: &str) {
     .expect("the workflow tick");
 }
 
-/// Claim exactly the executor's job (never a `workflow.node` tick) and dispatch it.
+/// Claim exactly the executor's job (never a `workflow.node` tick), dispatch it, and read the pod
+/// token the dispatch itself minted into the Job's Secret — the test plays the pod with the
+/// dispatcher's token, not a re-mint of the same claims.
 async fn claim_executor_job(
     pg: &support::Pg,
     tenant: TenantId,
@@ -203,7 +189,7 @@ async fn claim_executor_job(
     cluster: &conveyor_runner::Cluster,
     stub: &runner_harness::Stub,
     kind: &str,
-) -> (store::jobs::Job, store::runner::Run) {
+) -> (store::jobs::Job, store::runner::Run, String) {
     let job = store::jobs::claim_with(&pg.runtime, tenant, 300, Some(&[kind]))
         .await
         .expect("claim the executor job")
@@ -224,7 +210,10 @@ async fn claim_executor_job(
         Some(&attempt.job_name),
         "the dispatch created the attempt's Job in the API server"
     );
-    (job, attempt)
+    let token = stub
+        .pod_token(&attempt.job_name)
+        .expect("the dispatch wrote the pod token into the Job's Secret");
+    (job, attempt, token)
 }
 
 /// Upload the declared report and post the pod's succeeded result through the real job routes,
@@ -236,13 +225,13 @@ async fn report_and_finish(
     running: &support::Running,
     cluster: &conveyor_runner::Cluster,
     job: &store::jobs::Job,
+    token: &str,
 ) {
-    let token = pod_token(tenant, job);
     let (status, stored) = running
         .http(
             reqwest::Method::POST,
             &format!("/api/jobs/{}/outputs/{REPORT}", job.id),
-            Some(token.as_str()),
+            Some(token),
             &[],
             Some(json!({ "passed": true })),
         )
@@ -272,7 +261,7 @@ async fn report_and_finish(
         .http(
             reqwest::Method::POST,
             &format!("/api/jobs/{}/result", job.id),
-            Some(token.as_str()),
+            Some(token),
             &[],
             Some(result),
         )
@@ -394,15 +383,24 @@ async fn a_dispatched_verify_command_and_gherkin_job_close_the_card_done_gate_as
 
     // Tick 1 runs verify.command: the step succeeds and the runner job is enqueued.
     tick(&pg, seeded.tenant, &run).await;
-    let (verify_job, verify_attempt) =
+    let (verify_job, verify_attempt, verify_token) =
         claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, VERIFY_COMMAND).await;
     let verify_expected = scenario_params(&pg, &seeded, &card, VERIFY_KEY).await;
     assert_instruction_binding(&verify_attempt, VERIFY_COMMAND, &verify_expected);
-    report_and_finish(&pg, seeded.tenant, &config, &running, &cluster, &verify_job).await;
+    report_and_finish(
+        &pg,
+        seeded.tenant,
+        &config,
+        &running,
+        &cluster,
+        &verify_job,
+        &verify_token,
+    )
+    .await;
 
     // Tick 2 runs media.run_gherkin; tick 3 finds no ready node and settles the run.
     tick(&pg, seeded.tenant, &run).await;
-    let (gherkin_job, gherkin_attempt) =
+    let (gherkin_job, gherkin_attempt, gherkin_token) =
         claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, RUN_GHERKIN).await;
     let gherkin_expected = scenario_params(&pg, &seeded, &card, GHERKIN_KEY).await;
     assert_instruction_binding(&gherkin_attempt, RUN_GHERKIN, &gherkin_expected);
@@ -413,6 +411,7 @@ async fn a_dispatched_verify_command_and_gherkin_job_close_the_card_done_gate_as
         &running,
         &cluster,
         &gherkin_job,
+        &gherkin_token,
     )
     .await;
     tick(&pg, seeded.tenant, &run).await;
@@ -521,9 +520,8 @@ async fn a_failed_pod_result_proves_no_scenario() {
     let run = start_run(&pg, &seeded, &workflow, project, &card, &[VERIFY_KEY]).await;
     tick(&pg, seeded.tenant, &run).await;
 
-    let (job, _attempt) =
+    let (job, _attempt, token) =
         claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, VERIFY_COMMAND).await;
-    let token = pod_token(seeded.tenant, &job);
     let started = Utc::now();
     let result = json!({
         "schema": "runner/v1",
@@ -594,6 +592,108 @@ async fn a_failed_pod_result_proves_no_scenario() {
     let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
         .await
         .expect_err("a failed attempt proves no scenario");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert!(
+        refused.detail.contains(VERIFY_KEY),
+        "the refusal names the scenario: {}",
+        refused.detail
+    );
+}
+
+/// A succeeded result that omits the declared `report.json` artefact proves nothing: `runner/v1`
+/// refuses it, the attempt is failed, and the gate refuses with the scenario named.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_succeeded_result_without_the_declared_report_proves_no_scenario() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    let spec = put_spec(&pg, &seeded, &card, ONE_SCENARIO_FEATURE, None).await;
+    assert_eq!(spec.status, 200, "{}", spec.body);
+
+    let project = project_of(&pg, &seeded, &board).await;
+    let config = deployment_config(&pg);
+    let running = support::Running::start_with_config(config.clone()).await;
+    let (stub, api_url) = start_stub().await;
+    let cluster = cluster(&api_url);
+
+    let definition = json!({
+        "schema": 1,
+        "nodes": [{
+            "id": "verify-command",
+            "kind": "action",
+            "action": VERIFY_COMMAND,
+            "input_template": {
+                "card_id": "{{ run.card_id }}",
+                "scenario": VERIFY_KEY,
+                "command": ["true"],
+                "timeout_ms": 60000,
+            },
+            "scenario_keys": [VERIFY_KEY],
+        }],
+        "edges": [],
+    });
+    let workflow = publish_workflow(&pg, &seeded, definition).await;
+    let run = start_run(&pg, &seeded, &workflow, project, &card, &[VERIFY_KEY]).await;
+    tick(&pg, seeded.tenant, &run).await;
+
+    let (job, _attempt, token) =
+        claim_executor_job(&pg, seeded.tenant, &config, &cluster, &stub, VERIFY_COMMAND).await;
+    let started = Utc::now();
+    let result = json!({
+        "schema": "runner/v1",
+        "job_id": job.id,
+        "attempt": job.attempts,
+        "status": "succeeded",
+        "error": null,
+        "artefacts": [],
+        "metrics": {},
+        "started_at": started.to_rfc3339(),
+        "finished_at": (started + chrono::Duration::seconds(1)).to_rfc3339(),
+    });
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/jobs/{}/result", job.id),
+            Some(token.as_str()),
+            &[],
+            Some(result),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "a success without the declared report is refused: {body}"
+    );
+    let detail = text(&body, "detail");
+    assert!(
+        detail.contains("must carry every declared output"),
+        "the refusal names the declared output: {detail}"
+    );
+    let attempt = store::runner::attempt(&pg.runtime, seeded.tenant, job.id, job.attempts)
+        .await
+        .expect("read the attempt")
+        .expect("the attempt exists");
+    assert_eq!(
+        attempt.status, "dispatched",
+        "the invalid result was never recorded"
+    );
+    let dead = store::jobs::finish_dead(
+        &pg.runtime,
+        seeded.tenant,
+        job.id,
+        job.lease_token.expect("the claim's lease"),
+        &detail,
+    )
+    .await
+    .expect("dead-letter the job");
+    assert!(dead, "the lease holder dead-letters the job");
+
+    // The action step succeeded, so the run itself settles succeeded — and still proves nothing.
+    tick(&pg, seeded.tenant, &run).await;
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("an invalid result proves no scenario");
     assert_eq!(refused.status, 422, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
