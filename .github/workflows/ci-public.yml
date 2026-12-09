@@ -933,6 +933,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # This is the only job the merge queue waits on, and it runs Postgres plus the diff's tests
+      # on the same root volume as its compile. ubuntu-latest ships roughly ten gigabytes of
+      # toolchains it never uses; reclaiming them before the gate is cheaper than the alternative,
+      # which was measured on 2026-12-08: #1913 (twice), #1868 (twice) and #1920 each left the
+      # queue UNMERGEABLE when this job died about twenty minutes into `gate-affected.sh`, and the
+      # failed job left no log at all because the runner itself was gone.
+      - name: reclaim the runner disk before the gate
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+            /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
+            /usr/share/miniconda /usr/local/aws
+          sudo docker image prune -af || true
+          df -h /
+
       - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
         run: |
           set -euo pipefail
