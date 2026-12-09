@@ -3500,6 +3500,21 @@
       ]
     },
     {
+      "table": "review_item",
+      "context": "work",
+      "created_in": "0156_review_item.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "revision",
       "context": "architecture",
       "created_in": "0002_domain.sql",
@@ -3716,7 +3731,7 @@
     {
       "table": "storyboard_branch",
       "context": "knowledge",
-      "created_in": "0157_storyboard_branch.sql",
+      "created_in": "0160_storyboard_branch.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -3735,7 +3750,7 @@
     {
       "table": "storyboard_merge",
       "context": "knowledge",
-      "created_in": "0157_storyboard_branch.sql",
+      "created_in": "0160_storyboard_branch.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -3870,25 +3885,6 @@
       "relationships": []
     },
     {
-      "table": "tenant_inference_endpoint",
-      "context": "inference",
-      "created_in": "0043_tenant_inference_endpoint.sql",
-      "tenancy": "force",
-      "lifecycle": "mutable (updated in place)",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "app_user",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "tenant",
-          "kind": "foreign_key"
-        }
-      ]
-    },
-    {
       "table": "tenant_role_scope",
       "context": "spine",
       "created_in": "0028_rbac_provisioning.sql",
@@ -3897,6 +3893,25 @@
       "core": false,
       "notes": "",
       "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "tenant_service_endpoint",
+      "context": "inference",
+      "created_in": "0157_tenant_service_endpoint.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "One destination per (tenant, service); the credential is the sealed <service>.token secret, never a column.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
         {
           "to": "tenant",
           "kind": "foreign_key"

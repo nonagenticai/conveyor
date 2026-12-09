@@ -25,7 +25,10 @@ project row exists in the live register, and is never a substitute for the repo 
 No M1, M2, M5A–M5C, M6 or M7 unit is claimed before the owner records acceptance of the M0
 definition set and authorises tranche 14 (`M0-programme-registration.md` §7, §9; `governance.md`
 §2); M3, M4, M5A–M5C and M6 also wait
-for the tranche-14 review to record continue, and M7 for the tranche-15 review. Check the decision sources; absence is not a yes:
+for the tranche-14 review to record continue, and M7 for the tranche-15 review. **M5T is the
+exception:** D10 (2026-12-06) authorises the M5T definition and SAFe unit (#1725) directly; M5A–M5C
+remain gated by M2 and the owner's implementation decision. D10 authorises that definition/SAFe
+unit only, not any other merqi unit. Check the decision sources; absence is not a yes:
 
 1. The owner's recorded acceptance on issue #1513 or PR #1517 (a comment, not an inference).
 2. The tranche-14 decision: `programme-manager` reads `tranches.review_list` for tranche 14. A
@@ -67,7 +70,7 @@ Do this in a session whose prompt names the project (`M1`, `M2`, …):
    (`gh issue list --label rollup --label programme` → currently **#1290**). Require exactly one
    result; link the unit as its native sub-issue and read the parent back through GraphQL. No
    T14–T16 milestone exists; record that in the issue, never create one.
-5. **`## Programme` fields.** Use the project's actual tranche: M1/M2 = `14`, M3/M4/M5A–M5C/M6 =
+5. **`## Programme` fields.** Use the project's actual tranche: M1/M2 = `14`, M3/M4/M5A–M5C/M5T/M6 =
    `15`, M7 = `16`. Brief = the project's `M#`/`M5x` brief path. ADM phase/plateau and Benefits are
    in the card.
 6. **Create the unit** with `issue-create` (load `bdd-delivery`). The source substitution for
@@ -82,8 +85,8 @@ Do this in a session whose prompt names the project (`M1`, `M2`, …):
    `issue/<n>-<slug>`. Push the branch as the claim before the work (an empty marker commit is
    enough; the branch is the claim).
 9. **Deliver.** Docs-only projects (M0–M2) use `issue-deliver`: PR body carries the issue's story,
-   Gherkin and one evidence row per `@verify`; no draft, one PR. Build projects (M3, M4, M5A–M5C,
-   M6, M7) use
+   Gherkin and one evidence row per `@verify`; no draft, one PR. Build projects (M5T, M3, M4,
+   M5A–M5C, M6, M7) use
    `delivery-unit` when a deploy/live check is in scope (§5).
 10. **Verify independently.** `validator-deep` once before push; for a GitHub PR, `aa-pr-auditor`;
     where the user-level agents are absent, `quality-manager`'s independent acceptance is the repo
@@ -139,6 +142,24 @@ Each card is a starting point, not a substitute for the brief's Gherkin.
   the requester). The owner decides implementation after the fresh-agent verdict.
 - **Verifier:** `programme-architect` for Phase-G; `validator-deep` then `aa-pr-auditor` for the
   design; `check-modelling-skills` with `--require-model` is the modelling gate.
+
+### M5T — Content tool estate (tranche 15)
+
+- **First unit:** #1725, `M5T: the content tool estate and per-tenant service credentials` — the
+  one work package; multi-session slices are commits on `issue/1725-m5t-definition`, one PR.
+- **Sources:** `M0/briefs/M5T-content-tool-estate.md`, `M5T/tool-estate-spec.md`,
+  `M0/decisions/D10-m5t-content-tool-estate.md` and the D7/D8 amendments.
+- **Skills in order:** `solution-architect`, `programme-architect` (contract/Phase-G),
+  `bdd-delivery`, `project-manager`, `issue-create`, `rust-build`, `delivery-unit`.
+- **Registration:** `G` / `delivery`; `merqi-proposed` until closure, then `merqi-built`; the seed
+  row registers now with issue #1725.
+- **Benefits:** enabling — no direct benefit; M1 measures the candidate baselines.
+- **Authorisation:** D10 authorises the M5T definition/SAFe unit only; M5A–M5C stay gated by M2 and
+  the owner's implementation decision.
+- **Owner decision:** the platform exposure and conveyor-tenant licences; video stays blocked until
+  an external provider is designated.
+- **Verifier:** `validator-deep` → `aa-pr-auditor`; Phase-G compliance is prepared, the Board/owner
+  signs.
 
 ### M3 — Sales capability in conveyor (tranche 15)
 
@@ -228,12 +249,12 @@ Each card is a starting point, not a substitute for the brief's Gherkin.
 
 ## 4. Registering a project (when its first unit opens)
 
-Only the project whose first unit exists is registered — never a placeholder. Use M0's registration
-as the worked precedent (`M0-programme-registration.md` §8 and its commits).
+Only the project whose first unit exists is registered — never a placeholder. M0
+(`M0-programme-registration.md` §8 and its commits) and M5T (D10, #1725) are the worked precedents.
 
 1. `seed/programme-definition.json` — add the project with its `{adm_phase, plateau}` from the
    card (M0: `Preliminary`/`definition`; M1: `B`/`capability`; M2: `A`/`definition`; M3, M4,
-   M5A–M5C, M6, M7: `G`/`delivery`). Do not invent a parallel project list.
+   M5A–M5C, M5T, M6, M7: `G`/`delivery`). Do not invent a parallel project list.
 2. `seed/programme.json` — add the row: `status: "active"`, `meta.track: "merqi"`,
    `meta.tranche`, `meta.plan` (the project's plan/ brief path), `meta.issues: [<n>]` (the open
    unit), `meta.depends_on`, `meta.plan_status`, `meta.measured_status: "proposed"`,
@@ -253,7 +274,7 @@ as the worked precedent (`M0-programme-registration.md` §8 and its commits).
 - **M0–M2 (documents):** `issue-deliver`. The DoD is the per-scenario evidence at the PR head plus
   an independent verdict; there is no deploy and no `development_projects` charter. A
   `delivery-unit` closure requires `deploy` and `live_verify`, so it does not apply.
-- **M3, M4, M5A–M5C, M6, M7 (build):** `delivery-unit` once a deploy/live check is in scope; record
+- **M3, M4, M5A–M5C, M5T, M6, M7 (build):** `delivery-unit` once a deploy/live check is in scope; record
   branch → PR → CI →
   review gate → merge → rollback plan → deploy → live check, in order. A red CI verdict is never
   retried into green.

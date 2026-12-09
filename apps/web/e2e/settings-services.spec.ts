@@ -1,0 +1,110 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+
+import { invoke } from "./helpers";
+
+// Screen — services (M5T P6). One row per tenant-registrable content service. The destination
+// is ordinary configuration and is shown; the credential is write-only end to end, so the
+// screen reads the server's `credential_present` badge and never the secret itself.
+
+type ServiceRow = {
+  service: string;
+  source: string;
+  resolved_url?: string | null;
+  credential_present: boolean;
+  platform_default_url?: string | null;
+};
+
+const REGISTRABLE = ["inference", "tts", "asr", "image_gen", "video_gen", "laya"];
+const SECRET = "e2e-credential-must-never-be-rendered";
+
+/** `service_endpoint.list` as the screen reads it; follows the page (`items`) or a row list. */
+async function listRows(request: APIRequestContext): Promise<ServiceRow[]> {
+  const output = await invoke<
+    ServiceRow[] | { items?: ServiceRow[]; rows?: ServiceRow[]; services?: ServiceRow[] }
+  >(request, "service_endpoint.list", {});
+  if (Array.isArray(output)) return output;
+  return output.items ?? output.rows ?? output.services ?? [];
+}
+
+function row(page: Page, service: string) {
+  return page.locator(`[data-testid="service-row"][data-service="${service}"]`);
+}
+
+/** The destination the row shows for a server row, mirroring the screen's own precedence. */
+function shownUrl(item: ServiceRow): string {
+  return item.resolved_url || item.platform_default_url || "unconfigured";
+}
+
+test("every registrable service is one row showing its server-reported source and destination", async ({
+  page,
+  request,
+}) => {
+  const listed = await listRows(request);
+  expect(listed.map((item) => item.service)).toEqual(REGISTRABLE);
+
+  await page.goto("/settings/services");
+  await expect(page.getByRole("heading", { name: "Services" })).toBeVisible();
+  await expect(page.getByTestId("service-row")).toHaveCount(listed.length);
+  await expect(page.locator(".problem")).toHaveCount(0);
+
+  for (const item of listed) {
+    const element = row(page, item.service);
+    await expect(element).toBeVisible();
+    await expect(element).toHaveAttribute("data-source", item.source);
+    await expect(element.getByTestId("source-badge")).toHaveText(item.source);
+    await expect(element.getByTestId("resolved-url")).toHaveAttribute("data-url", shownUrl(item));
+    await expect(element.getByTestId("credential-badge")).toHaveText(
+      item.credential_present ? "credential set" : "no credential set",
+    );
+    if (item.platform_default_url) {
+      await expect(element.getByTestId("platform-hint")).toContainText(item.platform_default_url);
+    }
+  }
+});
+
+test("a set URL and credential show the tenant source and a credential badge, and reset restores the default", async ({
+  page,
+  request,
+}) => {
+  const before = (await listRows(request)).find((item) => item.service === "tts");
+  expect(before, "the seed serves tts as a registrable row").toBeTruthy();
+
+  await page.goto("/settings/services");
+  const element = row(page, "tts");
+  await expect(element).toBeVisible();
+
+  const url = "https://tts.e2e.example/v1";
+  await element.getByTestId("destination").fill(url);
+  await element.getByTestId("credential").fill(SECRET);
+  await element.getByTestId("save").click();
+
+  // The screen's write is the action's own write: prove it at the server first.
+  await expect
+    .poll(async () => (await listRows(request)).find((item) => item.service === "tts"))
+    .toMatchObject({ source: "tenant", resolved_url: url, credential_present: true });
+
+  await expect(element).toHaveAttribute("data-source", "tenant");
+  await expect(element.getByTestId("source-badge")).toHaveText("tenant");
+  await expect(element.getByTestId("resolved-url")).toHaveAttribute("data-url", url);
+  await expect(element.getByTestId("credential-badge")).toHaveText("credential set");
+
+  // Write-only end to end: the secret is never rendered back, not in the row and not anywhere
+  // on the page, even though the credential is now present on the server.
+  await expect(element).not.toContainText(SECRET);
+  await expect(page.getByText(SECRET, { exact: true })).toHaveCount(0);
+
+  await element.getByTestId("reset").click();
+
+  await expect
+    .poll(async () => (await listRows(request)).find((item) => item.service === "tts"))
+    .toMatchObject({ credential_present: false });
+  const after = (await listRows(request)).find((item) => item.service === "tts")!;
+  expect(after.source).not.toBe("tenant");
+
+  await expect(element).toHaveAttribute("data-source", after.source);
+  await expect(element.getByTestId("source-badge")).toHaveText(after.source);
+  await expect(element.getByTestId("resolved-url")).toHaveAttribute("data-url", shownUrl(after));
+  await expect(element.getByTestId("credential-badge")).toHaveText("no credential set");
+  await expect(element).not.toContainText(SECRET);
+  await expect(page.getByText(SECRET, { exact: true })).toHaveCount(0);
+});

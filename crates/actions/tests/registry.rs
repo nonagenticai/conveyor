@@ -168,14 +168,17 @@ use serde_json::{Value, json};
 /// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
 /// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
 /// `media.captions`): 782 → **790**, internal 746 → **754**.
-const EXPECTED: [&str; 829] = [
+const EXPECTED: [&str; 845] = [
     "actions.available",
     "actions.describe",
     "actions.list",
     "agent.run",
     "analyse.app",
+    "analyse.assess",
     "analyse.brand",
     "analyse.content",
+    "analyse.extract_frames",
+    "analyse.inspect",
     "analyse.report",
     "analyse.site",
     "analyse.video",
@@ -497,8 +500,6 @@ const EXPECTED: [&str; 829] = [
     "industries.list",
     "inference.chat",
     "inference_calls.list",
-    "inference_endpoint.get",
-    "inference_endpoint.set",
     "inference_usage.report",
     "invites.create",
     "invites.list",
@@ -568,6 +569,7 @@ const EXPECTED: [&str; 829] = [
     "media.concat_audio",
     "media.generate_image",
     "media.generate_svg",
+    "media.generate_video",
     "media.ocr",
     "media.probe_video",
     "media.produce_video",
@@ -742,8 +744,14 @@ const EXPECTED: [&str; 829] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.brief",
+    "produce.deliver",
+    "produce.qc",
+    "produce.redesign",
     "produce.script",
     "produce.speech",
+    "produce.still",
+    "produce.storyboard",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -842,7 +850,11 @@ const EXPECTED: [&str; 829] = [
     "retrieval.query",
     "retros.close",
     "retros.record_findings",
+    "review.dismiss",
+    "review.inbox",
     "review.reject",
+    "review.remind",
+    "review.request",
     "review.waive",
     "roles.policy_get",
     "roles.policy_reset",
@@ -869,6 +881,10 @@ const EXPECTED: [&str; 829] = [
     "secrets.get",
     "secrets.list",
     "secrets.rotate",
+    "service_endpoint.delete",
+    "service_endpoint.get",
+    "service_endpoint.list",
+    "service_endpoint.set",
     "sheets.export",
     "sheets.import",
     "stakeholders.create",
@@ -1140,7 +1156,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
     // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
     // 36 external; 782 -> 790 total.
-    assert_eq!((internal, external), (793, 36));
+    assert_eq!((internal, external), (808, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

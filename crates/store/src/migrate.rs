@@ -667,10 +667,21 @@ mod tests {
                 // conveyor#1820 U2: the tenant music library and the run's one attached bed
                 // (0155_music_track.sql).
                 (155, "music track".to_owned()),
+                // conveyor#1821 (W2V gap U3): the needs-review queue — one open item per
+                // (tenant, run) and the once-only 24-hour reminder stamp (0156_review_item.sql).
+                (156, "review item".to_owned()),
+                // conveyor#1725 P6 (M5T): the per-tenant service endpoint registry — one
+                // destination per (tenant, service), the inference row copied, and the
+                // rolling-deploy compatibility view (0157_tenant_service_endpoint.sql; renumbered
+                // above main's 0156 at the 2026-12-09 merge; CR-M5T-007).
+                (157, "tenant service endpoint".to_owned()),
+                // conveyor#1725 P6 (M5T): the contract step — the compatibility view and the
+                // retired single-purpose table are dropped (0158_drop_tenant_inference_view.sql).
+                (158, "drop tenant inference view".to_owned()),
                 // conveyor#1953 U5: storyboard branches — the hidden child project columns, the
                 // branch link (root, base, head) and the recorded three-way merge
-                // (0157_storyboard_branch.sql; 0156 is #1822's while that lane is open).
-                (157, "storyboard branch".to_owned()),
+                // (0160_storyboard_branch.sql; 0156–0159 belong to main/#1822 at the 2026-12-09 merges).
+                (160, "storyboard branch".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

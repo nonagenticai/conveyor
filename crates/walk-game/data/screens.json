@@ -2775,6 +2775,38 @@
       }
     },
     {
+      "path": "/settings/services",
+      "title": "Settings",
+      "lede": "The tenant's registered service endpoints and their sealed credentials.",
+      "level": 6,
+      "reads": [
+        {
+          "action": "service_endpoint.list",
+          "input": {},
+          "title": "Service endpoints",
+          "columns": [
+            {
+              "label": "Service",
+              "key": "service"
+            },
+            {
+              "label": "URL",
+              "key": "url"
+            },
+            {
+              "label": "Credential",
+              "key": "credential_present"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "service_endpoint.set",
+        "label": "Register an endpoint",
+        "destructive": true
+      }
+    },
+    {
       "path": "/tools",
       "title": "Tools",
       "lede": "The published catalogue, its versions and probes, the grants that bind a toolkit to a job or run, the call ledger and the path that brings a new tool in.",
@@ -2912,16 +2944,43 @@
       "title": "Storyboards",
       "lede": "The tenant's storyboard boards: the ordered scene/panel set, its versions and the reviewer's panel approvals.",
       "level": 3,
-      "note": "console-only: the walk renders no storyboard board; the review screen (apps/web/src/screens/storyboard_review.rs) and its e2e are the assertion today",
-      "reads": []
+      "reads": [
+        {
+          "action": "storyboards.list",
+          "input": {
+            "page": {
+              "limit": 50
+            }
+          },
+          "title": "Storyboards",
+          "columns": [
+            { "label": "Key", "key": "key" },
+            { "label": "Title", "key": "title" },
+            { "label": "Draft", "key": "draft" },
+            { "label": "Approved", "key": "approved" }
+          ]
+        }
+      ]
     },
     {
       "path": "/storyboards/:id",
       "title": "Storyboard review",
       "lede": "One board version: the ordered panels, the per-line voice-over with speeds, the audition and the reviewer's feedback.",
       "level": 3,
-      "note": "console-only: the walk renders no storyboard board; the review screen (apps/web/src/screens/storyboard_review.rs) and its e2e are the assertion today",
-      "reads": []
+      "reads": [
+        {
+          "action": "storyboards.get",
+          "input": {
+            "id": "$id"
+          },
+          "title": "Board",
+          "columns": [
+            { "label": "Status", "key": "status" },
+            { "label": "Version", "key": "version" },
+            { "label": "Lock", "key": "lock_version" }
+          ]
+        }
+      ]
     },
     {
       "path": "/studio",
