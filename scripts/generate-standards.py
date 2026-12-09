@@ -2434,6 +2434,18 @@ def applies(
                 for document in (snapshot.get("artefacts") or {}).get("documents") or []
                 if isinstance(document, dict)
             )
+        if category == "project-dossier":
+            # The dossier is the project's authored record (#1982): any project carrying a
+            # published dossier document owes the typed artefact. A project without one is the
+            # supply gap the publish path authors (publish-choice-documents.py), never an
+            # invented row; the category-level zero is the coverage gate's declared check.
+            return any(
+                str(document.get("category") or "") == "project-dossier"
+                and str(document.get("project_id") or "") == str(subject.get("id"))
+                and is_published(document)
+                for document in (snapshot.get("artefacts") or {}).get("documents") or []
+                if isinstance(document, dict)
+            )
         declared_class = (class_by_key or {}).get(str(subject.get("key")))
         if declared_class is not None:
             # One declaration: the class's `now` set, plus its `closure` set once the project
