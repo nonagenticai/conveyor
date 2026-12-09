@@ -749,6 +749,12 @@ def documents_for(
                 # every project-scoped evidence document to every card in the project.
                 if str(doc.get("card_id") or "") != str(subject.get("id") or ""):
                     continue
+            elif subject.get("kind") == "tranche":
+                # A tranche's summary is the document authored for that tranche (#1982): the
+                # compositor's unit is the tranche key (tranche-N); the programme project is the
+                # same for every tranche, so the project id cannot discriminate.
+                if str(doc.get("unit") or "") != str(subject.get("key") or ""):
+                    continue
             elif project_id != subject.get("project_id"):
                 continue
         else:
