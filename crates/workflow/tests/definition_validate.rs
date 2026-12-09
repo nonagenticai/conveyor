@@ -411,6 +411,9 @@ fn the_seeded_blog_workflows_pass_publish_validation() {
         "agent.run",
         "blog.check",
         "blog.claim_map",
+        "blog.dossier_merge",
+        "blog.research_compose",
+        "blog.research_plan",
         "blog.review_plan",
         "blog.review_converge",
         "blog.review_certify",
@@ -435,7 +438,7 @@ fn the_seeded_blog_workflows_pass_publish_validation() {
         gates: &[],
     };
 
-    for key in ["blog.review", "blog.divergent_authoring"] {
+    for key in ["blog.research", "blog.review", "blog.divergent_authoring"] {
         let definition = envelope
             .workflows
             .iter()

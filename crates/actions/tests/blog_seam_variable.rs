@@ -1354,7 +1354,7 @@ async fn evidence_rows_are_written_after_a_certified_pass_and_a_rerun_is_idempot
 
 // ── replay ────────────────────────────────────────────────────────────────────────────────
 
-/// @verify=R05.2/R06.5 — the authoring lane replays byte-identically, and so does the dossier.
+/// @verify=R05.2 — the authoring lane replays byte-identically, and so does the dossier.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn authoring_replay_is_byte_identical() {
     let pg = support::Pg::fresh().await;

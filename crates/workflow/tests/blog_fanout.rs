@@ -10,9 +10,15 @@ use std::path::PathBuf;
 
 use conveyor_blog::{Candidate, ClaimMapResult, ClaimState, SentenceMapping};
 use conveyor_domain::template::{StepOutcome, TemplateCtx};
+use conveyor_workflow::blog::{
+    ArgumentCore, AxisScores, BeatAssignment, BeatSource, CORE_BEATS, Commission, CoreSection,
+    DRAFT_BEATS, FRAMING_CAP, FramingsPlanIn, FramingsPlanResult, Judgement, MergeVerdict,
+    check_merge_plan, divergent_authoring_definition, framings_plan,
+};
 use conveyor_workflow::blog_review::{
     ReviewConvergeIn, ReviewPlanIn, WORKFLOW_KEY, review_converge, review_definition, review_plan,
 };
+use conveyor_workflow::engine::NodeOutcome;
 use conveyor_workflow::scheduler::{HostResult, Plan, Positions};
 use conveyor_workflow::{Definition, Engine, RunStatus};
 use serde_json::{Value, json};
@@ -313,4 +319,242 @@ fn conveyed_loop_ids(definition: &Definition) -> BTreeSet<String> {
         .filter(|node| node.kind == conveyor_workflow::definition::NodeKindTag::Loop)
         .map(|node| node.id.clone())
         .collect()
+}
+
+// ── R06: the variable-N fan-out ──────────────────────────────────────────────────────────
+
+fn fanout_core(slot: &str, boundary: Option<&str>, falsifier: Option<&str>) -> ArgumentCore {
+    let transfer = match boundary {
+        Some(boundary) => {
+            format!("Conveyor keeps the constraint, but {boundary} does not transfer.")
+        }
+        None => "Conveyor keeps the constraint and the analogy holds.".to_owned(),
+    };
+    let frontier = match falsifier {
+        Some(falsifier) => format!("The claim would be disproved if {falsifier}."),
+        None => "No observation is named that could disprove the claim.".to_owned(),
+    };
+    ArgumentCore {
+        slot: slot.to_owned(),
+        framing: "constraint-first".to_owned(),
+        sections: vec![
+            CoreSection {
+                id: "claim".to_owned(),
+                text: "The goal is throughput, not local efficiency.".to_owned(),
+            },
+            CoreSection {
+                id: "transfer".to_owned(),
+                text: transfer,
+            },
+            CoreSection {
+                id: "mechanism".to_owned(),
+                text: "A bounded queue sets the pace of the whole system.".to_owned(),
+            },
+            CoreSection {
+                id: "frontier".to_owned(),
+                text: frontier,
+            },
+        ],
+        boundary: boundary.map(str::to_owned),
+        falsifier: falsifier.map(str::to_owned),
+    }
+}
+
+fn fanout_judgement(selected: &str, slots: &[&str]) -> Judgement {
+    let scores = AxisScores {
+        falsifiable_claim: 8,
+        named_boundary: 7,
+        evidence_coverage: 6,
+        audience_fit: 5,
+        retrieval_headings: 4,
+    };
+    let merge_plan = DRAFT_BEATS
+        .iter()
+        .map(|beat| BeatAssignment {
+            beat: (*beat).to_owned(),
+            source: if CORE_BEATS.contains(beat) {
+                BeatSource::Slot {
+                    slot: selected.to_owned(),
+                }
+            } else {
+                BeatSource::Slice {
+                    document_id: format!("slice-{beat}"),
+                }
+            },
+        })
+        .collect();
+    Judgement {
+        ranking: slots.iter().map(|slot| (*slot).to_owned()).collect(),
+        scores: slots
+            .iter()
+            .map(|slot| ((*slot).to_owned(), scores.clone()))
+            .collect(),
+        disqualifications: Vec::new(),
+        merge_plan,
+        reconciliation_notes: String::new(),
+    }
+}
+
+/// @verify=R06.4 — the merge guard derives its slot vocabulary from the collected cores: with five
+/// cores it inspects all five, disqualifies a core with no boundary or falsifier, and refuses a
+/// slot that is not in that set (`slot_unknown`), never a fixed A/B/C list.
+#[test]
+fn merge_guard_sees_n_cores() {
+    let cores = vec![
+        fanout_core(
+            "A",
+            Some("write-once storage"),
+            Some("a faster non-bottleneck raises throughput"),
+        ),
+        fanout_core(
+            "B",
+            Some("the licence boundary"),
+            Some("a cheaper licence changes the bound"),
+        ),
+        fanout_core(
+            "C",
+            Some("the queue depth"),
+            Some("a shallower queue raises throughput"),
+        ),
+        fanout_core(
+            "D",
+            Some("the cache size"),
+            Some("a smaller cache raises throughput"),
+        ),
+        fanout_core("E", None, None),
+    ];
+    assert_eq!(cores.len(), 5);
+
+    // Each of the four bounded, falsifiable cores is visible to the guard and qualifies.
+    for slot in ["A", "B", "C", "D"] {
+        let result = check_merge_plan(&fanout_judgement(slot, &["A", "B", "C", "D", "E"]), &cores);
+        assert!(result.ok, "{slot} qualifies: {result:?}");
+        // One entry per selected core beat, all naming the same slot.
+        assert!(
+            !result.qualifying_slots.is_empty()
+                && result.qualifying_slots.iter().all(|name| name == slot),
+            "{slot}: {result:?}"
+        );
+        assert!(result.disqualifications.is_empty(), "{slot}: {result:?}");
+    }
+
+    // E carries neither a boundary nor a falsifier: the guard inspects the fifth core among the
+    // five and disqualifies it, so no synthesiser start is licensed by that selection.
+    let bad = check_merge_plan(&fanout_judgement("E", &["A", "B", "C", "D", "E"]), &cores);
+    assert!(!bad.ok, "{bad:?}");
+    assert_eq!(bad.verdict, MergeVerdict::NoQualifyingCore);
+    assert_eq!(bad.reasons, vec!["boundary_missing".to_owned()]);
+    assert!(
+        bad.disqualifications
+            .iter()
+            .any(|entry| entry.slot == "E" && entry.reason == "boundary_missing"),
+        "{bad:?}"
+    );
+    assert!(bad.qualifying_slots.is_empty(), "{bad:?}");
+
+    // The vocabulary is the five collected cores, not a fixed list: a sixth slot is
+    // `slot_unknown`, which proves E was resolved against the passed set.
+    let unknown = check_merge_plan(&fanout_judgement("F", &["A", "B", "C", "D", "E"]), &cores);
+    assert_eq!(unknown.reasons, vec!["slot_unknown".to_owned()]);
+}
+
+fn fanout_input(requested: u32) -> FramingsPlanIn {
+    let mut beat_slices = std::collections::BTreeMap::new();
+    for beat in DRAFT_BEATS {
+        beat_slices.insert((*beat).to_owned(), format!("slice-{beat}"));
+    }
+    FramingsPlanIn {
+        commission: Commission {
+            series: "origins".to_owned(),
+            audience: "engineering leaders".to_owned(),
+            word_target: 1800,
+            requested_framings: requested,
+        },
+        outline:
+            "1. Claim\n2. Classical\n3. Transfer\n4. Mechanism\n5. Evidence\n6. Frontier\n7. Action"
+                .to_owned(),
+        beat_slices,
+    }
+}
+
+/// Drive the authoring graph with a single seed: the loop body runs once, then the composer, judge
+/// and synthesiser follow.
+fn drive_one_framing() -> (Vec<String>, RunStatus) {
+    let definition = divergent_authoring_definition();
+    let mut engine = Engine::new(&definition).expect("the authoring graph has one start");
+    let mut emitted = Vec::new();
+    loop {
+        let advance = engine.advance(&definition);
+        if advance.status.is_terminal() {
+            return (emitted, advance.status);
+        }
+        let Some(step) = advance.steps.first() else {
+            return (emitted, advance.status);
+        };
+        let id = step.node_id.clone();
+        emitted.push(id.clone());
+        match id.as_str() {
+            "framings.ok" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(true)))
+                .expect("advance"),
+            "cores" => engine
+                .succeeded(
+                    &definition,
+                    &id,
+                    Some(NodeOutcome::LoopItems(vec![json!({
+                        "slot": "A",
+                        "framing_id": "A"
+                    })])),
+                )
+                .expect("advance"),
+            "merge.ok" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(true)))
+                .expect("advance"),
+            _ => engine.succeeded(&definition, &id, None).expect("advance"),
+        }
+    }
+}
+
+/// @verify=R06.5 — a one-framing commission is explicit: one seed, one writer iteration, one core,
+/// and the judge and synthesiser still run; the plan records one divergence slot.
+#[test]
+fn one_framing_is_explicit() {
+    let plan = match framings_plan(&fanout_input(1)) {
+        FramingsPlanResult::Plan { plan } => plan,
+        other => panic!("a one-framing commission must produce a plan: {other:?}"),
+    };
+    assert_eq!(
+        plan.divergence_slots, 1,
+        "the plan records one divergence slot"
+    );
+    assert_eq!(plan.seeds.len(), 1);
+    assert_eq!(plan.seeds[0].slot, "A");
+
+    // The loop binds the plan's seeds, so one seed is one writer iteration (the cap is not a
+    // floor); the judge and synthesiser are downstream of the same composer either way.
+    let definition = divergent_authoring_definition();
+    assert_eq!(
+        definition.node("cores").and_then(|node| node.items.clone()),
+        Some(json!("{{steps.1.output.plan.seeds}}"))
+    );
+    assert_eq!(
+        definition
+            .node("cores")
+            .and_then(|node| node.max_iterations),
+        Some(FRAMING_CAP)
+    );
+
+    let (emitted, status) = drive_one_framing();
+    assert_eq!(status, RunStatus::Succeeded, "{emitted:?}");
+    assert_eq!(
+        emitted.iter().filter(|id| id.as_str() == "core").count(),
+        1,
+        "one writer iteration: {emitted:?}"
+    );
+    for node in ["cores_compose", "judge", "synthesise"] {
+        assert!(
+            emitted.iter().any(|id| id == node),
+            "{node} runs after the single core: {emitted:?}"
+        );
+    }
 }

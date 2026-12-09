@@ -361,11 +361,20 @@ pub fn definition() -> Definition {
             "blog.dossier_merge",
             json!({"research": "{{nodes.research_compose.output.research}}"}),
         ),
+        // A refused plan (`needs_split` / `missing_slice`) must reach a terminal typed refusal;
+        // without the false edge the condition cannot be published and a split would leave every
+        // downstream node Pending while the run reported `Succeeded`.
+        action_node(
+            "split_refuse",
+            "blog.split_refuse",
+            json!({"kind": "{{steps.1.output.kind}}"}),
+        ),
     ];
 
     let edges = vec![
         edge("research_plan", "research.ok"),
         branch("research.ok", "research", EdgeWhen::True),
+        branch("research.ok", "split_refuse", EdgeWhen::False),
         branch("research", "researcher", EdgeWhen::Each),
         edge("researcher", "research"),
         branch("research", "research_compose", EdgeWhen::Done),

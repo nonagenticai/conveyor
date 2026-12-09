@@ -270,8 +270,8 @@ where
 
 /// The dossier bytes a [`DossierRef`] names: the inline TOML, or the stored document's text body.
 ///
-/// Kept separate from [`read_dossier`] because the row-backed readers need the exact bytes to
-/// derive the content-addressed identity before they read the ledger.
+/// Kept separate from the row-backed readers because they need the exact bytes to derive the
+/// content-addressed identity before they read the ledger.
 async fn read_dossier_text(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -299,15 +299,6 @@ async fn read_dossier_text(
             "pass document_id or inline toml".to_owned(),
         )),
     }
-}
-
-async fn read_dossier(
-    tx: &mut PgConnection,
-    ctx: &HandlerCtx,
-    reference: &DossierRef,
-) -> Result<Dossier, ActionError> {
-    let text = read_dossier_text(&mut *tx, ctx, reference).await?;
-    Dossier::parse_toml(&text).map_err(|error| bad("dossier_invalid_toml", error.to_string()))
 }
 
 /// Read a dossier from the typed evidence rows, deriving its identity from the bytes the caller
@@ -605,7 +596,13 @@ async fn blog_dossier_merge(
 ) -> Result<HandlerOutput<DossierMergeOut>, ActionError> {
     let mut dossiers = Vec::with_capacity(input.documents.len());
     for reference in &input.documents {
-        dossiers.push(read_dossier(&mut *tx, &ctx, reference).await?);
+        // The merge writer reads the bytes it is about to merge: the ledger rows do not exist
+        // until this action writes them, so this is the one caller that parses a fresh dossier.
+        let text = read_dossier_text(&mut *tx, &ctx, reference).await?;
+        dossiers.push(
+            Dossier::parse_toml(&text)
+                .map_err(|error| bad("dossier_invalid_toml", error.to_string()))?,
+        );
     }
 
     // R03 (#1941): build the typed research references into an evidence document. §4 requires a

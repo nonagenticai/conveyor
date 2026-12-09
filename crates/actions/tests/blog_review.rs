@@ -305,8 +305,8 @@ async fn b06_3_failed_review_is_counted_as_rework() {
         .expect("count the approvals");
     assert_eq!(after, before, "a PASS writes no rejection");
 
-    // R08.5: an absent convergence cannot bypass the fact gate — a PASS verdict without one is
-    // refused through the same review.reject path (row C5), never certified.
+    // An absent convergence cannot bypass the fact gate — a PASS verdict without one is refused
+    // through the same review.reject path (row C5), never certified.
     let missing = call(
         &fixture,
         "blog.review_certify",
@@ -343,4 +343,34 @@ async fn b06_3_failed_review_is_counted_as_rework() {
     .expect("the absent-convergence rejection");
     assert_eq!(absent_status, "rejected");
     assert_eq!(absent_row, "C5", "the fact gate owns the refusal");
+}
+
+/// `blog.split_refuse` is a real action, not only a graph topology: invoked through the action
+/// harness it returns a typed 422 with the named code, so the engine records `Failed` rather than
+/// `Succeeded` when the false branch reaches it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn split_refuse_returns_the_named_typed_error() {
+    let fixture = fixture().await;
+
+    // The default (absent code) is the authoring plan's split.
+    let needs_split = call(
+        &fixture,
+        "blog.split_refuse",
+        json!({"kind": "missing_slice", "sentences": ["a sentence with no slice"]}),
+    )
+    .await
+    .expect_err("blog.split_refuse never succeeds");
+    assert_eq!(needs_split.status, 422, "{needs_split:?}");
+    assert_eq!(needs_split.code, "needs_split", "{needs_split:?}");
+
+    // The merge guard's false branch names `merge_disqualified` and carries its result as detail.
+    let merge = call(
+        &fixture,
+        "blog.split_refuse",
+        json!({"code": "merge_disqualified", "detail": {"ok": false, "reasons": ["boundary_missing"]}}),
+    )
+    .await
+    .expect_err("a merge refusal never succeeds");
+    assert_eq!(merge.status, 422, "{merge:?}");
+    assert_eq!(merge.code, "merge_disqualified", "{merge:?}");
 }

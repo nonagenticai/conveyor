@@ -282,9 +282,15 @@ workflows:
           action: blog.dossier_merge
           input_template:
             research: "{{nodes.research_compose.output.research}}"
+        - id: split_refuse
+          kind: action
+          action: blog.split_refuse
+          input_template:
+            kind: "{{steps.1.output.kind}}"
       edges:
         - {from: research_plan, to: research.ok}
         - {from: research.ok, to: research, when: "true"}
+        - {from: research.ok, to: split_refuse, when: "false"}
         - {from: research, to: researcher, when: "each"}
         - {from: researcher, to: research}
         - {from: research, to: research_compose, when: "done"}
