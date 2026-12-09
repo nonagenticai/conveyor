@@ -61,8 +61,14 @@ EXIT_ZERO = 1
 EXIT_INPUT = 2
 
 DECISION_REASON = "the decision category is delivered by the multi-level hierarchy slice"
+# #1928's trigger instances an epic only for an in-flight project that carries a published epic
+# document. GEMBA-WALK, the one such project, closed on 2026-12-09, so the live population is
+# legitimately zero until #1950 instances every in-flight project. The exemption is the bridge;
+# #1950 removes it when the trigger lands.
+EPIC_REASON = "the epic population is the absent-epic trigger, delivered by #1950"
 DEFAULT_EXEMPTIONS: dict[str, dict[str, str]] = {
     "decision": {"reason": DECISION_REASON, "owner": "#1925", "review_at": "2027-01-08"},
+    "epic": {"reason": EPIC_REASON, "owner": "#1950", "review_at": "2027-01-08"},
 }
 
 
