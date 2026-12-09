@@ -3496,6 +3496,21 @@
       ]
     },
     {
+      "table": "review_item",
+      "context": "work",
+      "created_in": "0156_review_item.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "revision",
       "context": "architecture",
       "created_in": "0002_domain.sql",
@@ -3564,7 +3579,7 @@
     {
       "table": "run_annotation",
       "context": "work",
-      "created_in": "0156_run_annotation.sql",
+      "created_in": "0157_run_annotation.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,

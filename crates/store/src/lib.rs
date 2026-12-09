@@ -194,6 +194,9 @@ pub mod quality;
 pub mod rbac;
 pub mod repository;
 pub mod retire;
+// conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
+// and dismissed with a recorded reason, and reminded once after 24 hours.
+pub mod review;
 pub mod revision;
 // #1212: the served standards record's version, snapshot and refresh outbox.
 pub mod record;

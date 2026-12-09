@@ -137,8 +137,8 @@
         "prompt_recipe": "agent@1",
         "knowledge": "base → software → operations",
         "memory": "incident hot + postmortem digest",
-        "grants": [{"op": "ops.k8s_read", "max_side_effect": "read"}, {"op": "ops.k8s_restart", "max_side_effect": "destructive"}, {"op": "ops.git_read", "max_side_effect": "read"}],
-        "binding": "toolkit ops@5 · ceiling destructive · credential ops.namespace",
+        "grants": [{"op": "ops.pods", "max_side_effect": "read"}, {"op": "ops.deployments", "max_side_effect": "read"}, {"op": "ops.events", "max_side_effect": "read"}, {"op": "ops.logs", "max_side_effect": "read"}, {"op": "ops.flux_status", "max_side_effect": "read"}],
+        "binding": "toolkit ops · ceiling read · credential ops.namespace",
         "limits": {"max_iterations": 10, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 30000, "cost_budget_usd": 3},
         "gates": "destructive action · postmortem",
         "authority": "read-first; write behind a gate"

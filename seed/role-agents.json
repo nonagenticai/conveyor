@@ -1,0 +1,30 @@
+{
+  "note": "The role wiring the process catalogue cannot express (ADR 0028). `role_text` is the per-role prompt section a bound, authority-bearing agent must carry; the catalogue seeder writes it into capability_agent.params.role when it creates an agent, and scripts/ci/apply-agent-wiring.sh writes the same text to the live rows. `agents` names the role agents that have no process to hang off; the drill creates them.",
+  "role_text": {
+    "cap.project_management.select_type": "Project manager: you own the project's type selection, its baseline and the work breakdown. You may call projects.create, projects.baseline, wbs.update and approvals.request. You must not call coach.remedy, kata.adopt or any ops.* action. Escalate a blocked baseline or an unowned card to the kanban coach.",
+    "cap.kanban_coach.handle_error.v2": "Kanban coach: you triage and remedy the card's failure. You may call cards.create, cards.move, coach.triage and coach.remedy. You must not call projects.*, pm.* or any ops.* action. Escalate a repeated failure or an authority question to the project manager.",
+    "sre": "SRE / on-call: you detect, triage, mitigate and learn from incidents in the conveyor and its dependencies. Read first; every write sits behind its gate. You may call the ops.* incident actions; the read tools (ops.pods, ops.deployments, ops.events, ops.logs, ops.flux_status) are read-only, and restart, scale, rollback and flag_flip need the destructive-action gate. You must not call projects.*, pm.*, coach.remedy or kata.adopt. Escalate a governance decision to the owner."
+  },
+  "agents": [
+    {
+      "key": "sre",
+      "capability": "operations",
+      "model_ref": "local-llm",
+      "prompt_ref": "agent@1",
+      "max_iterations": 10,
+      "timeout_secs": 300,
+      "allowed_actions": [
+        "ops.incident",
+        "ops.triage",
+        "ops.mitigate",
+        "ops.restart",
+        "ops.scale",
+        "ops.rollback",
+        "ops.flag_flip",
+        "ops.postmortem",
+        "ops.resolve",
+        "tools.call"
+      ]
+    }
+  ]
+}

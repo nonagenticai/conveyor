@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-09",
-    "git_sha": "8155c85796f1a723b27331ebf19a979055d21348",
+    "git_sha": "f823ff9baa1206eebb9a04cbdad31b553ac1199b",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 65,
-    "actions": 830,
-    "attrs": 788,
+    "actions": 834,
+    "attrs": 792,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "7ebe70950675e267e4244036d8a73f84b2bbbd17611d882f14461296f8c8704b",
-    "actions_sha256": "d695a14c161d98e7cd3a936c11bb4a6e02546e4211562b184bb989cb8b885535",
-    "actions_json_sha256": "b7e1fcc630a427e809698d30cd3271f048128dd0d0e33b2a007bf32ac1acf6dc",
+    "actions_sha256": "4284e86a8bd8a1251ab836086c91ac2e3cfb7eeefcee49365f8a72237d460d7d",
+    "actions_json_sha256": "a809a44c60267f8751247683958cec6b611ed847076616683aff16d5d1901e20",
     "scope_map_entries": 80
   },
   "routes": [
@@ -10754,6 +10754,36 @@
       "status": "absent"
     },
     {
+      "name": "review.dismiss",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "review.inbox",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "review.reject",
       "source": "attr",
       "kind": "internal",
@@ -10764,6 +10794,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "approvals:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "review.remind",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "review.request",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:write"
       ],
       "metadata_complete": true,
       "status": "absent"
