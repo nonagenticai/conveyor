@@ -14,7 +14,7 @@ const reads = [
 const writes = [
   "meetings.respond", "meetings.invite", "messages.open_thread", "messages.post",
   "meetings.agenda_add", "meetings.position", "meetings.defer", "meetings.close_item",
-  "meetings.minutes_publish",
+  "meetings.minutes_publish", "messages.resolve", "meetings.close",
 ];
 
 type Rect = [number, number, number, number];
@@ -83,7 +83,7 @@ async function text(page: Page, key: string, value: string) {
   await expect.poll(async () => (await ui(page)).texts[key]).toContain(value);
 }
 
-async function fixture(page: Page, { mayWrite = true, ownSeat = true } = {}) {
+async function fixture(page: Page, { mayWrite = true, ownSeat = true, openThread = false } = {}) {
   await page.context().addCookies([{
     name: "conveyor_dev", value: "meeting-contract-fixture", url: "http://127.0.0.1:8977",
   }]);
@@ -108,7 +108,11 @@ async function fixture(page: Page, { mayWrite = true, ownSeat = true } = {}) {
   const agenda: ActionInput[] = [
     { id: "item1", sequence: 1, resolved_kind: "card", resolved_id: "c2", outcome: null },
   ];
-  const threads: ActionInput[] = [];
+  // Seeded only when a scenario needs an open thread to resolve; the other specs start with
+  // none, so their thread list stays empty exactly as before.
+  const threads: ActionInput[] = openThread
+    ? [{ id: "thread1", subject_kind: "card", subject_id: meeting.card_id, position_id: "pos1", status: "open" }]
+    : [];
   const notes: ActionInput[] = [];
   const positions: ActionInput[] = [];
   await page.route("**/api/actions/*/invocations", async route => {
@@ -192,6 +196,16 @@ async function fixture(page: Page, { mayWrite = true, ownSeat = true } = {}) {
       }
       case "meetings.minutes_publish": {
         return send({ asset_id: "asset1", status: "approved", title: String(input.title) });
+      }
+      case "messages.resolve": {
+        const thread = threads.find(row => row.id === input.id)!;
+        thread.status = "resolved";
+        return send(thread);
+      }
+      case "meetings.close": {
+        // Deliberately does not mutate `meeting`: that object is module state shared by every
+        // test in this file, and closing it here would leave later tests reading a closed meeting.
+        return send({ ...meeting });
       }
       default: return route.fulfill({ status: 404, json: { detail: `Unexpected action ${action}` } });
     }
@@ -297,5 +311,27 @@ test("the seated player drives the meeting: agenda, position and minutes", async
     { action: "meetings.agenda_add", input: { meeting_id: "m1", resolved_kind: "cadence", resolved_id: "c9" } },
     { action: "meetings.position", input: { meeting_id: "m1", agenda_item_id: "item1", stance: "approve", rationale: "The plan holds." } },
     { action: "meetings.minutes_publish", input: { meeting_id: "m1", approval_id: "ap1", title: "Delivery review minutes" } },
+  ]);
+});
+
+test("@verify=P2.1 the convener closes the meeting and resolves an open thread", async ({ page }) => {
+  test.setTimeout(t(100_000));
+  const calls = await fixture(page, { openThread: true });
+  await page.goto(`${meetingPath}/m1`);
+  await signIn(page);
+
+  // A thread's controls belong to the selected thread, so the thread is opened first.
+  await click(page, "dest.meeting.thread.thread1");
+  // A thread that can be answered can also be finished, and a meeting that can be driven can
+  // also end. Neither had a control before: the room could open threads and drive items to the
+  // last one, then leave both open forever.
+  await click(page, "dest.meeting.drive.resolve");
+  await text(page, "dest.meeting.outcome", "Thread resolved.");
+  await click(page, "dest.meeting.drive.close-meeting");
+  await text(page, "dest.meeting.outcome", "Meeting closed.");
+
+  expect(calls).toEqual([
+    { action: "messages.resolve", input: { id: "thread1" } },
+    { action: "meetings.close", input: { meeting_id: "m1" } },
   ]);
 });
