@@ -122,7 +122,7 @@ async fn publish_workflow(pg: &support::Pg, seeded: &support::Seeded, definition
     .await
     .expect("workflows.create runs");
     assert_eq!(created.status, 201, "{}", created.body);
-    let workflow = text(output(&created.body), "id");
+    let workflow = text(output(&created.body), "workflow_id");
     let published = call(
         pg,
         seeded,
@@ -418,7 +418,7 @@ async fn a_dispatched_verify_command_and_gherkin_job_close_the_card_done_gate_as
     .expect("runs.get runs");
     assert_eq!(trace.status, 200, "{}", trace.body);
     let out = output(&trace.body);
-    assert_eq!(out["status"], json!("succeeded"), "{}", trace.body);
+    assert_eq!(out["run"]["status"], json!("succeeded"), "{}", trace.body);
     let steps = out["steps"].as_array().expect("the run's trace");
     assert_eq!(steps.len(), 2, "{}", trace.body);
     assert_eq!(steps[0]["action"], json!(VERIFY_COMMAND));
@@ -577,7 +577,7 @@ async fn a_failed_pod_result_proves_no_scenario() {
     .await
     .expect("runs.get runs");
     assert_eq!(
-        output(&refreshed.body)["status"],
+        output(&refreshed.body)["run"]["status"],
         json!("succeeded"),
         "{}",
         refreshed.body
