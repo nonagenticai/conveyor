@@ -168,7 +168,12 @@ use serde_json::{Value, json};
 /// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
 /// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
 /// `media.captions`): 782 → **790**, internal 746 → **754**.
-const EXPECTED: [&str; 836] = [
+/// **#1725 (M5T) adds 14 internal**: `service_endpoint.get|set|list|delete`,
+/// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
+/// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
+/// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**. The merged head:
+/// **837 actions, 800 internal + 37 external**.
+const EXPECTED: [&str; 837] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -967,6 +972,7 @@ const EXPECTED: [&str; 836] = [
     "value_streams.get",
     "value_streams.list",
     "value_streams.update",
+    "verify.command",
     "view_connections.create",
     "view_connections.delete",
     "view_connections.update",
@@ -1147,7 +1153,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
     // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
     // 36 external; 782 -> 790 total.
-    assert_eq!((internal, external), (799, 37));
+    // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
+    // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
+    // inference_endpoint.get|set; #1693 adds the internal verify.command. Merged head:
+    // 800 internal + 37 external = 837.
+    assert_eq!((internal, external), (800, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
