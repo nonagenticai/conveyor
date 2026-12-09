@@ -189,6 +189,9 @@ DATA=(
   "bash scripts/ci/tests/t20_delivery.sh"
   # #1808: the T20 design document states its delivered typed rows; the check binds it to the pack.
   "REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh"
+  # #1987: the live backing's committed receipts (the operator path cannot run in CI), tagged
+  # T20LIVE.1-4 so the PR contract binds every scenario of the unit.
+  "bash scripts/ci/tests/t20_live_evidence.sh"
   # #1769: the YAML swap keeps unsafe-libyaml (RUSTSEC-2024-0449) out of the lock, never ignored.
   "bash scripts/ci/tests/yaml_lock.sh"
   "bash scripts/ci/tests/design_pack.sh"
