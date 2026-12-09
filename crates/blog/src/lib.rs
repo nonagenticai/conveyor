@@ -35,6 +35,7 @@
 pub mod context;
 pub mod contract;
 pub mod export;
+pub mod figure;
 pub mod finding;
 pub mod manifest;
 pub mod merge;
