@@ -62,15 +62,12 @@ EXIT_OK = 0
 EXIT_ZERO = 1
 EXIT_INPUT = 2
 
-# #1928's trigger instances an epic only for an in-flight project that carries a published epic
-# document. GEMBA-WALK, the one such project, closed on 2026-12-09, so the live population is
-# legitimately zero until #1950 instances every in-flight project. The epic exemption is the
-# bridge and #1950 removes it when the trigger lands. Every other declared category is supplied
-# by the record (decision by #1925's recorded approvals, evidence by #1928's terminal runs), so
-# no other embedded entry remains; #1982 supplies project-dossier and tranche-summary.
-EPIC_REASON = "the epic population is the absent-epic trigger, delivered by #1950"
+# Every declared category is supplied by its own unit's population: decision by #1925's recorded
+# approvals, evidence by #1928's terminal runs, epic by #1950's absent-epic trigger, and
+# project-dossier / tranche-summary by #1982. The embedded baseline therefore names no exemption;
+# a dated exemption exists only while a category is legitimately zero, and both bridges
+# (#1928's epic bridge, #1925's decision bridge) retired when their triggers landed.
 DEFAULT_EXEMPTIONS: dict[str, dict[str, str]] = {
-    "epic": {"reason": EPIC_REASON, "owner": "#1950", "review_at": "2027-01-08"},
 }
 
 
@@ -473,17 +470,13 @@ def self_test() -> int:
                   payload.get("schema") == SCHEMA and payload.get("zero") == ["hollow"]
                   and payload.get("ok") is False, json.dumps(payload))
 
-        # The embedded baseline names only the epic bridge: every other declared category is
-        # supplied, scheduled by its standard, or carried by its own unit's dated exemption.
+        # The embedded baseline names no exemption: decision is supplied by #1925's recorded
+        # approvals, evidence by #1928's terminal runs, and epic by #1950's absent-epic trigger
+        # (owner #1950, 2026-12-09). A category's zero is carried by a dated exemption only while
+        # it has no population; none remains.
         baseline = load_exemptions(None)
-        check("the embedded baseline names only the epic bridge",
-              sorted(baseline) == ["epic"], json.dumps(baseline))
-        epic = baseline.get("epic") or {}
-        check("the epic exemption names #1950 and is live on the review day",
-              epic.get("owner") == "#1950"
-              and exemption_active(epic, date(2026, 12, 9)), json.dumps(epic))
-        check("no other embedded exemption remains",
-              set(baseline) == {"epic"}, json.dumps(baseline))
+        check("the embedded baseline names no exemption",
+              sorted(baseline) == [], json.dumps(baseline))
 
         # conveyor#1925: the live seed is the truth this self-test must not misstate. Decision is
         # in scope and covered by the record's card decisions; evidence is declared due:false
