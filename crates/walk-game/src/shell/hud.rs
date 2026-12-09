@@ -327,7 +327,7 @@ pub(crate) fn sync_prompt(
     existing: Query<Entity, With<PromptHud>>,
     mut last: Local<String>,
 ) {
-    let line = if capture.0 {
+    let line = if capture.blocked {
         String::new()
     } else if !prompt.dialogue.is_empty() {
         format!("{}\n{}", prompt.dialogue, prompt.hint)

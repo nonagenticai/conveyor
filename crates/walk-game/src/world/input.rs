@@ -47,7 +47,7 @@ pub(super) fn sample_controls(
     mut input: ResMut<GroundInput>,
     mut presses: ResMut<Presses>,
 ) {
-    input.captured = capture.0;
+    input.captured = capture.blocked;
     if input.captured {
         presses.0.clear();
         return;
@@ -167,7 +167,7 @@ pub(super) fn orbit(
     capture: Res<crate::ui::render::KeyboardCapture>,
     mut boom: ResMut<Boom>,
 ) {
-    if capture.0 {
+    if capture.blocked {
         return;
     }
     if keys.just_pressed(KeyCode::KeyV) {
@@ -258,7 +258,7 @@ pub(super) fn interact(
     walk: Res<ClickWalk>,
 ) {
     let presses = std::mem::take(&mut inspect.0);
-    if capture.0 {
+    if capture.blocked {
         prompt.set_hint("");
         if prompt.speaking.is_some() {
             prompt.clear_dialogue();

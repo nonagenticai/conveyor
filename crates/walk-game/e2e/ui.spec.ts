@@ -366,6 +366,53 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   await waitUi(page, { contrast: "normal", hudBackground: before.hudBackground });
 });
 
+// #1970 P4.3: the framework and shell keys yield to a focused text field. A bracket typed into a
+// field is that field's character — never a zoom step, and never a palette or directory toggle.
+//
+// The palette's search box is the surface that takes focus without a walk to a destination
+// screen, and it is the same path a destination form takes: `InputFocus` landing on an entity
+// that carries `TextInput`. The lab's input tab then repeats the proof inside a modal that owns
+// fields, and the closing steps prove the gate is not so broad that the keys stop working.
+test("@verify=P4.3 a bracket typed into a field is not a zoom", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  await openGame(page);
+  const before = await snapshot(page);
+
+  // The palette opens with its search box focused. `[` and `]` belong to the query.
+  await tap(page, "Control+Shift+P");
+  await waitUi(page, { paletteOpen: true, modal: "palette" });
+  await page.keyboard.type("[]");
+  await waitUi(page, { value: { key: "palette.search", text: "[]" } });
+  let after = await snapshot(page);
+  expect(after.palette.query).toBe("[]");
+  expect(after.zoom, "a bracket typed into the palette is not a zoom").toBe(before.zoom);
+
+  // The toggle over the open surface stays live: the palette is up and its field holds focus,
+  // and Ctrl/Cmd+Shift+P still closes it rather than being swallowed by the field.
+  await tap(page, "Control+Shift+P");
+  await waitUi(page, { paletteOpen: false, modal: null });
+
+  // The same inside a modal that owns fields. F4 is silenced by the same gate as the brackets.
+  await tap(page, "F2");
+  await waitUi(page, { modal: "lab", tab: "lab.tab.widgets" });
+  await clickNode(page, "lab.tab.input");
+  await waitUi(page, { tab: "lab.tab.input" });
+  await waitNode(page, "lab.input.first");
+  await typeInto(page, "lab.input.first", "[]");
+  await waitUi(page, { value: { key: "lab.input.first", text: "[]" } });
+  await tap(page, "F4");
+  after = await snapshot(page);
+  expect(after.zoom, "a bracket typed into the lab's field is not a zoom").toBe(before.zoom);
+  expect(after.contrast, "F4 over a focused field is not a contrast toggle").toBe(before.contrast);
+
+  // With the field gone the keys work exactly as before: P4.1 asserts the same `]`/`[`/`F4`
+  // sequence, and this is its control.
+  await tap(page, "Escape");
+  await waitUi(page, { modal: null });
+  await tap(page, "]");
+  await waitUi(page, { zoomAbove: before.zoom });
+});
+
 test("P4.2 every floor and room is reachable by keyboard without walking", async ({ page }) => {
   // 9 floors and 71 rooms, each reopening the directory: the traversal is cost-bound at
   // ~1 s/frame (56 rooms took 60 min in run 47428364105) and missed even a 90-min budget on

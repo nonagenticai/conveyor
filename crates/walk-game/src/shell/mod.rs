@@ -127,9 +127,14 @@ fn shortcuts(
             continue;
         }
         let command = held.control || held.command;
+        // A chord typed into a focused text field is text, not a shortcut (#1970 P4.3). The
+        // exception is the key that closes the surface already open: the palette's search box and
+        // the lab's fields hold focus while their modal is up, and the toggles must still close
+        // them. With no modal open, a text field silences every shell key below.
+        let in_field = capture.typing && stack.top().is_none();
         // Ctrl/Cmd+Shift+P is the portable palette binding: Chrome reserves Ctrl/Cmd+K for its
         // omnibox search and never delivers it to the page, so K is only an alias where it does.
-        if command && held.shift && event.key_code == KeyCode::KeyP {
+        if !in_field && command && held.shift && event.key_code == KeyCode::KeyP {
             toggle_palette(
                 &mut commands,
                 &theme.tokens,
@@ -138,7 +143,7 @@ fn shortcuts(
                 &entries.0,
             );
         }
-        if command && !held.shift && event.key_code == KeyCode::KeyK {
+        if !in_field && command && !held.shift && event.key_code == KeyCode::KeyK {
             toggle_palette(
                 &mut commands,
                 &theme.tokens,
@@ -147,7 +152,7 @@ fn shortcuts(
                 &entries.0,
             );
         }
-        if !capture.0 && !command && stack.top().is_none() {
+        if !capture.blocked && !command && stack.top().is_none() {
             match event.key_code {
                 KeyCode::KeyI => {
                     inbox::toggle(&mut commands, &theme.tokens, &mut stack, &mut inbox_panel)
@@ -157,7 +162,7 @@ fn shortcuts(
                 _ => {}
             }
         }
-        if event.key_code == KeyCode::F3 {
+        if !in_field && event.key_code == KeyCode::F3 {
             if stack.is_open("directory") {
                 modal::close_modal(&mut commands, &mut stack, "directory");
             } else {
@@ -171,7 +176,7 @@ fn shortcuts(
                 );
             }
         }
-        if event.key_code == KeyCode::F2 {
+        if !in_field && event.key_code == KeyCode::F2 {
             if stack.is_open("lab") {
                 modal::close_modal(&mut commands, &mut stack, "lab");
             } else {

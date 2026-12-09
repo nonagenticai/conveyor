@@ -185,7 +185,7 @@ fn stream_frames() {
 
 /// Esc closes the destination (unless a modal or a text field has the keyboard).
 fn escape(keys: Res<ButtonInput<KeyCode>>, capture: Res<KeyboardCapture>, stack: Res<ModalStack>) {
-    if !keys.just_pressed(KeyCode::Escape) || !state::is_open() || capture.0 {
+    if !keys.just_pressed(KeyCode::Escape) || !state::is_open() || capture.blocked {
         return;
     }
     if stack.top().is_some() {
