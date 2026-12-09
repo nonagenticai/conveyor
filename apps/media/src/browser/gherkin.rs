@@ -276,6 +276,9 @@ impl Options {
             match key.as_str() {
                 "feature"
                 | "scenario"
+                // conveyor#1693: the card that dispatched the job, carried for the close gate's
+                // binding; the executor itself matches on the scenario name, never the card.
+                | "card_id"
                 | "target_url"
                 | "timeout_per_test_ms"
                 | "retries"

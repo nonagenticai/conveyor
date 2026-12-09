@@ -1,0 +1,3 @@
+# M5T — Content tool estate component view
+
+Action `architecture.artifacts_create` for type application_communication at c/hld. Model 01a25011-4158-78c5-a649-026391177b2b, view 01a25012-5b5e-7592-903b-6ec6a71e0148, graph 84f2996da243.

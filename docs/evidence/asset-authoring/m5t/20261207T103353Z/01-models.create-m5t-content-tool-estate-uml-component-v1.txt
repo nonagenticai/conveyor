@@ -1,0 +1,3 @@
+# M5T — Content tool estate (component)
+
+Action `models.create` for project M5T, uml 2.5.1 at c/hld. Source docs/architecture/m5t/models/m5t-component-estate.uml.json (f991d8da3e38).

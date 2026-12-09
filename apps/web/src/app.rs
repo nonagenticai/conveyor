@@ -30,7 +30,6 @@ use crate::screens::execution::ExecutionScreen;
 use crate::screens::feedback::FeedbackScreen;
 use crate::screens::improve::Improve;
 use crate::screens::improvement::Improvement;
-use crate::screens::inference::InferenceEndpoint;
 use crate::screens::jobs::JobsScreen;
 use crate::screens::knowledge::KnowledgeScreen;
 use crate::screens::measure::MeasureScreen;
@@ -55,6 +54,7 @@ use crate::screens::roles::Roles;
 use crate::screens::run_detail::RunDetail;
 use crate::screens::runs::RunQueue;
 use crate::screens::search::SearchScreen;
+use crate::screens::services::Services;
 use crate::screens::sign_in::SignIn;
 use crate::screens::sources::SourcesScreen;
 use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
@@ -125,6 +125,17 @@ pub fn App() -> impl IntoView {
             Some(Err(error)) => view! { <Fatal error=error/> }.into_any(),
         }}
     }
+}
+
+/// The retired inference-only settings page (conveyor#160): `/settings/inference` now redirects
+/// to the services screen that carries every registrable service.
+#[component]
+fn LegacyInferenceRoute() -> impl IntoView {
+    let navigate = use_navigate();
+    Effect::new(move |_| {
+        navigate("/settings/services", NavigateOptions::default());
+    });
+    view! { <p class="muted">"Moved to /settings/services."</p> }
 }
 
 #[component]
@@ -219,7 +230,8 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/evals/:eval_id/:tab") view=EvalDetail/>
                             <Route path=path!("/settings/members") view=Members/>
                             <Route path=path!("/settings/roles") view=Roles/>
-                            <Route path=path!("/settings/inference") view=InferenceEndpoint/>
+                            <Route path=path!("/settings/services") view=Services/>
+                            <Route path=path!("/settings/inference") view=LegacyInferenceRoute/>
                             <Route path=path!("/settings/admin") view=AdminScreen/>
                             <Route path=path!("/copilot") view=CopilotScreen/>
                             <Route path=path!("/procedures") view=ProceduresScreen/>
@@ -514,7 +526,8 @@ fn destination_label(path: &str) -> &'static str {
         ("/organisation", "Organisation"),
         ("/settings/members", "Members"),
         ("/settings/roles", "Roles & permissions"),
-        ("/settings/inference", "Inference endpoint"),
+        ("/settings/services", "Services"),
+        ("/settings/inference", "Services"),
         ("/settings/admin", "Admin"),
         ("/design/requirements", "Requirements"),
         ("/design/models", "Architecture"),

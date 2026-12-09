@@ -467,10 +467,9 @@ mod tests {
         // #1819 adds the internal `media.captions`: 781 -> 782. #1804 adds the eight internal
         // storyboard actions (`storyboards.*` seven and `vo_lines.set`): 782 -> 790,
         // 754 internal + 36 external.
-        // #1941 adds the internal `blog.render`: 824 -> 825.
         assert_eq!(
             registry.len(),
-            825,
+            842,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

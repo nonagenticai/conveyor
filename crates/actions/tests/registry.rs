@@ -168,14 +168,23 @@ use serde_json::{Value, json};
 /// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
 /// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
 /// `media.captions`): 782 → **790**, internal 746 → **754**.
-const EXPECTED: [&str; 825] = [
+/// **#1725 (M5T) adds 14 internal**: `service_endpoint.get|set|list|delete`,
+/// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
+/// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
+/// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
+/// family joins at the 2026-12-09 merge. The merged head:
+/// **841 actions, 804 internal + 37 external**.
+const EXPECTED: [&str; 842] = [
     "actions.available",
     "actions.describe",
     "actions.list",
     "agent.run",
     "analyse.app",
+    "analyse.assess",
     "analyse.brand",
     "analyse.content",
+    "analyse.extract_frames",
+    "analyse.inspect",
     "analyse.report",
     "analyse.site",
     "analyse.video",
@@ -498,8 +507,6 @@ const EXPECTED: [&str; 825] = [
     "industries.list",
     "inference.chat",
     "inference_calls.list",
-    "inference_endpoint.get",
-    "inference_endpoint.set",
     "inference_usage.report",
     "invites.create",
     "invites.list",
@@ -569,6 +576,7 @@ const EXPECTED: [&str; 825] = [
     "media.concat_audio",
     "media.generate_image",
     "media.generate_svg",
+    "media.generate_video",
     "media.ocr",
     "media.probe_video",
     "media.produce_video",
@@ -743,8 +751,14 @@ const EXPECTED: [&str; 825] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.brief",
+    "produce.deliver",
+    "produce.qc",
+    "produce.redesign",
     "produce.script",
     "produce.speech",
+    "produce.still",
+    "produce.storyboard",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -843,7 +857,11 @@ const EXPECTED: [&str; 825] = [
     "retrieval.query",
     "retros.close",
     "retros.record_findings",
+    "review.dismiss",
+    "review.inbox",
     "review.reject",
+    "review.remind",
+    "review.request",
     "review.waive",
     "roles.policy_get",
     "roles.policy_reset",
@@ -870,6 +888,10 @@ const EXPECTED: [&str; 825] = [
     "secrets.get",
     "secrets.list",
     "secrets.rotate",
+    "service_endpoint.delete",
+    "service_endpoint.get",
+    "service_endpoint.list",
+    "service_endpoint.set",
     "sheets.export",
     "sheets.import",
     "stakeholders.create",
@@ -956,6 +978,7 @@ const EXPECTED: [&str; 825] = [
     "value_streams.get",
     "value_streams.list",
     "value_streams.update",
+    "verify.command",
     "view_connections.create",
     "view_connections.delete",
     "view_connections.update",
@@ -1136,7 +1159,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
     // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
     // 36 external; 782 -> 790 total.
-    assert_eq!((internal, external), (789, 36));
+    // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
+    // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
+    // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
+    // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
+    assert_eq!((internal, external), (805, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1146,7 +1173,7 @@ fn the_registry_is_exactly_the_declared_set() {
 }
 
 #[test]
-fn the_analysis_family_is_the_six_declared_verbs() {
+fn the_analysis_family_is_the_nine_declared_verbs() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
     let mut names: Vec<&str> = registry
         .names()
@@ -1158,13 +1185,16 @@ fn the_analysis_family_is_the_six_declared_verbs() {
         names,
         [
             "analyse.app",
+            "analyse.assess",
             "analyse.brand",
             "analyse.content",
+            "analyse.extract_frames",
+            "analyse.inspect",
             "analyse.report",
             "analyse.site",
             "analyse.video",
         ],
-        "SPEC_V2 §10.4 declares exactly six analysis verbs"
+        "SPEC_V2 §10.4's six verbs plus the three S11 analysis actions"
     );
 }
 

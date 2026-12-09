@@ -65,6 +65,19 @@ SLICE_EVIDENCE = {
         ],
         "gap": None,
     },
+    "M0": {
+        # The merqi M0 definition project: its pack landed (#1513 closed, PR #1517) and the
+        # definition set is published; it declares no tables/actions/modules of its own. The row
+        # was `planned` only because the closed unit left it with no open unit — measured
+        # 2026-12-06 when the M5T registration refreshed the design pack.
+        "status": "built",
+        "evidence": [
+            "docs/plans/merqi/M0-programme-registration.md",
+            "docs/plans/merqi/M0/projects-dossier.md",
+            "docs/design/docs/plans/merqi/M0-programme-registration.html",
+        ],
+        "gap": None,
+    },
     "S00": {
         "status": "built",
         "evidence": ["parity/parity.yaml", "parity/SUMMARY.md"],

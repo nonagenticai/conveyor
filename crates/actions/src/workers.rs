@@ -256,8 +256,8 @@ pub struct ProvidersOut {
 /// The tenant's provider inventory.
 ///
 /// The conveyor owns exactly one provider fact — the tenant's inference destination
-/// (`tenant_inference_endpoint`, #160) — so that is what this reports. A model catalogue would
-/// be a second owner of inference routing, which §11.2 rules out.
+/// (`tenant_service_endpoint` row `inference`, #1725) — so that is what this reports. A model
+/// catalogue would be a second owner of inference routing, which §11.2 rules out.
 #[crate::action(
     name = "providers.list",
     version = 1,
@@ -274,9 +274,13 @@ async fn providers_list(
     ctx: HandlerCtx,
     _input: InventoryIn,
 ) -> Result<ProvidersOut, ActionError> {
-    let destination = store::tenant_inference::destination(&mut *tx, ctx.tenant)
-        .await
-        .map_err(|error| store_failure(error, ctx.action))?;
+    let destination = store::tenant_service_endpoint::destination(
+        &mut *tx,
+        ctx.tenant,
+        crate::integrations::inference::SERVICE,
+    )
+    .await
+    .map_err(|error| store_failure(error, ctx.action))?;
     Ok(ProvidersOut {
         providers: vec![ProviderOut {
             key: "inference".to_owned(),

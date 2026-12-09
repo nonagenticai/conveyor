@@ -296,7 +296,7 @@
       "number": 15,
       "state": "planned",
       "entry": "the tranche-14 review decides continue",
-      "exit": "M3, M4, M5 and M6 meet their BDD acceptance with published evidence; the review records continue, pause or stop",
+      "exit": "M3, M4, M5A, M5B, M5C, M5T and M6 meet their BDD acceptance with published evidence; the review records continue, pause or stop",
       "review_at": null
     },
     {
@@ -524,6 +524,10 @@
     "M0": {
       "adm_phase": "Preliminary",
       "programme_stage": "definition"
+    },
+    "M5T": {
+      "adm_phase": "G",
+      "programme_stage": "delivery"
     }
   }
 }

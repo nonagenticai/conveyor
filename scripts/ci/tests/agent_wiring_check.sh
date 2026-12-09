@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# conveyor#1921 P4 — the repository wiring check, as one gate entry.
+#
+# @verify=AGWIRE.1.2 (every active seeded role and every programme-governance job carries a
+# disposition, and the recorded grant subject agrees with the shipped grant) and
+# @verify=AGWIRE.4.1 (the check is red on each forbidden state and green on this tree).
+#
+# The check body is scripts/check-agent-wiring.py; this wrapper is its one entry in
+# scripts/ci/design-pack.sh, so scripts/ci/gate.sh and scripts/ci/gate-affected.sh run the same
+# self-test and the same tree check.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+python3 -I scripts/check-agent-wiring.py --self-test
+python3 -I scripts/check-agent-wiring.py

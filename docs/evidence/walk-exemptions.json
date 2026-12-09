@@ -212,6 +212,20 @@
       "expires": "2027-03-06"
     },
     {
+      "surface": "capability_agents.get",
+      "disposition": "exempt",
+      "reason": "web-only: the Jobs screen's role-wiring panel reads the executor agent's params.role for its prompt-readiness cell; the walk does not visit the wiring panel",
+      "signer": "conveyor#1921 delivery author",
+      "expires": "2027-03-09"
+    },
+    {
+      "surface": "capability_agents.usage",
+      "disposition": "exempt",
+      "reason": "web-only: the Agents screen's use columns (runs by outcome, last run, bound tool grants, principal); the walk does not visit the usage view",
+      "signer": "conveyor#1921 delivery author",
+      "expires": "2027-03-09"
+    },
+    {
       "surface": "cards.comment",
       "disposition": "exempt",
       "reason": "web-only: commenting is the board's affordance; the walk hosts no board (\u00a713 out of scope)",
@@ -478,18 +492,11 @@
       "expires": "2027-03-04"
     },
     {
-      "surface": "inference_endpoint.get",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Utilities names the /settings/inference room and its corresponding reads",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "inference_endpoint.set",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Utilities names the /settings/inference room and its corresponding writes",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
+      "surface": "job_authorities.get",
+      "disposition": "exempt",
+      "reason": "web-only: the Jobs screen's role-wiring panel reads the meta-role's authority matrix for its authority count; the walk does not visit the wiring panel",
+      "signer": "conveyor#1921 delivery author",
+      "expires": "2027-03-09"
     },
     {
       "surface": "jobs.list",
@@ -546,6 +553,27 @@
       "reason": "web-only read: the walk's trace affordance uses trace_links.list both ends (P3); models.traceability is the console's convenience read",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
+    },
+    {
+      "surface": "music.attach",
+      "disposition": "plan",
+      "reason": "web-first: the Studio Music pane attaches an attested bed to a run (conveyor#1820); the walk renders no media station yet",
+      "signer": "conveyor#1820 delivery author",
+      "expires": "2027-03-08"
+    },
+    {
+      "surface": "music.list",
+      "disposition": "plan",
+      "reason": "web-first: the Studio Music pane lists the tenant's rights-attested track library (conveyor#1820); the walk renders no media station yet",
+      "signer": "conveyor#1820 delivery author",
+      "expires": "2027-03-08"
+    },
+    {
+      "surface": "music.register",
+      "disposition": "plan",
+      "reason": "web-first: the Studio Music pane registers the tenant's rights-attested track library (conveyor#1820); the walk renders no media station yet",
+      "signer": "conveyor#1820 delivery author",
+      "expires": "2027-03-08"
     },
     {
       "surface": "ops.host_logs",
@@ -630,6 +658,41 @@
       "reason": "web-first: the studio's seat-queue surface; the walk's organisation wing adopts it with the seat destination",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
+    },
+    {
+      "surface": "service_endpoint.delete",
+      "disposition": "plan",
+      "reason": "web-first: /settings/services (#1725) replaces the inference-only settings screen; the walk's Utilities wing (GEMBA-WALK S3) adopts the endpoint-registry delete with its settings destination",
+      "signer": "conveyor#1725 delivery author",
+      "expires": "2027-03-08"
+    },
+    {
+      "surface": "service_endpoint.list",
+      "disposition": "plan",
+      "reason": "web-first: /settings/services (#1725) replaces the inference-only settings screen; the walk's Utilities wing (GEMBA-WALK S3) adopts the endpoint-registry read with its settings destination",
+      "signer": "conveyor#1725 delivery author",
+      "expires": "2027-03-08"
+    },
+    {
+      "surface": "service_endpoint.set",
+      "disposition": "plan",
+      "reason": "web-first: /settings/services (#1725) replaces the inference-only settings screen; the walk's Utilities wing (GEMBA-WALK S3) adopts the endpoint-registry write with its settings destination",
+      "signer": "conveyor#1725 delivery author",
+      "expires": "2027-03-08"
+    },
+    {
+      "surface": "review.dismiss",
+      "disposition": "exempt",
+      "reason": "web-only: dismissing a review item is the operator console's Studio Reviews pane; the walk's content-tool destination lists and runs actions, not review state",
+      "signer": "conveyor#1821 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "review.inbox",
+      "disposition": "exempt",
+      "reason": "web-only: the tenant review queue is the operator console's Studio Reviews pane; the walk's content-tool destination lists and runs actions, not review state",
+      "signer": "conveyor#1821 delivery author",
+      "expires": "2027-03-04"
     },
     {
       "surface": "stakeholders.profile_create",
@@ -812,27 +875,6 @@
       "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
-    },
-    {
-      "surface": "music.register",
-      "disposition": "plan",
-      "reason": "web-first: the Studio Music pane registers the tenant's rights-attested track library (conveyor#1820); the walk renders no media station yet",
-      "signer": "conveyor#1820 delivery author",
-      "expires": "2027-03-08"
-    },
-    {
-      "surface": "music.list",
-      "disposition": "plan",
-      "reason": "web-first: the Studio Music pane lists the tenant's rights-attested track library (conveyor#1820); the walk renders no media station yet",
-      "signer": "conveyor#1820 delivery author",
-      "expires": "2027-03-08"
-    },
-    {
-      "surface": "music.attach",
-      "disposition": "plan",
-      "reason": "web-first: the Studio Music pane attaches an attested bed to a run (conveyor#1820); the walk renders no media station yet",
-      "signer": "conveyor#1820 delivery author",
-      "expires": "2027-03-08"
     }
   ]
 }
