@@ -2,9 +2,10 @@
 //! T16's one model call — the prose-SOP converter behind `procedures.ingest_sop`.
 //!
 //! This is a **transport**, exactly like `ingest.rs` (#156), `youtube.rs` (#182) and
-//! `produce.rs` (#163): the action needs a model call *and* local work no `HandlerRef::External`
-//! passthrough could do — the asset, the draft SOP, the derived process, its capability/agent/job
-//! drafts and their PDDL validation all happen in the caller's transaction, around this call.
+//! `produce/compose.rs` (#163, #1725 P7): the action needs a model call *and* local work no
+//! `HandlerRef::External` passthrough could do — the asset, the draft SOP, the derived process, its
+//! capability/agent/job drafts and their PDDL validation all happen in the caller's transaction,
+//! around this call.
 //! `crates/api/tests/externals_declared.rs` lists this file by name because that list is compared
 //! exactly: speaking HTTP from a handler bypasses the engine's timeout, breaker, idempotency claim
 //! and audit row, so the exemption is a decision someone made, not a detail.
@@ -172,7 +173,7 @@ pub async fn convert(request: &ConvertRequest<'_>) -> Result<ModelDraft, ActionE
     });
 
     // The exemption from the no-reqwest rule is this transport owning its own timeout and error
-    // mapping, exactly as `produce.rs` does.
+    // mapping, exactly as `produce/compose.rs` does.
     let response = reqwest::Client::new()
         .post(&url)
         .timeout(Duration::from_millis(u64::from(TIMEOUT_MS)))

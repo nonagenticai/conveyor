@@ -100,18 +100,25 @@ pub const GENERATE_IMAGE: &str = "media.generate_image";
 /// (#1746). No executor envelope, no job row: the engine calls the host and stores the SVG.
 pub const GENERATE_SVG: &str = "media.generate_svg";
 
+/// `media.generate_video` — the v1 video-provider transport served directly by the engine
+/// (submit, bounded poll, stored clip; conveyor#1725 S10). It has no executor envelope or job
+/// row, and it spends the tenant's money.
+pub const GENERATE_VIDEO: &str = "media.generate_video";
+
 /// The capability kinds [`KINDS`] does not cover: declared here so the probe's test can name them.
 ///
 /// `media.transcribe` joins `media.generate_image`: both are served directly by an external model
 /// host rather than by an executor job, and both spend the tenant's money instead of writing the
 /// store alone (#173). `media.generate_svg` is the third (#1746). `media.captions` is the fourth
 /// (#1819): the engine calls the ASR host, maps its segments onto the shot windows and stores the
-/// export — again no executor envelope and no job row.
-pub const DIRECT_KINDS: [&str; 4] = [
+/// export — again no executor envelope and no job row. `media.generate_video` is the fifth
+/// (#1725 S10).
+pub const DIRECT_KINDS: [&str; 5] = [
     GENERATE_IMAGE,
     "media.transcribe",
     GENERATE_SVG,
     crate::captions::ACTION,
+    GENERATE_VIDEO,
 ];
 
 /// The kinds that produce an artefact. The other four only measure.
@@ -1290,8 +1297,37 @@ async fn media_render_html(
     ctx: HandlerCtx,
     input: RenderHtmlIn,
 ) -> Result<MediaJobOut, ActionError> {
+    enqueue_render_html(tx, &ctx, input).await
+}
+
+/// Enqueue a `media.render_html` job from outside this action family — the `produce.still` seam
+/// (#1725 P7).
+///
+/// `produce.still` composes its own HTML and rides this executor; sharing this function keeps the
+/// job's declared inputs, outputs and dedupe key identical to the `media.render_html` action's, so
+/// one executor has one enqueue path.
+pub(crate) async fn enqueue_render_html(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: RenderHtmlIn,
+) -> Result<MediaJobOut, ActionError> {
     let documents = input.documents.clone();
-    enqueue_job(tx, &ctx, RENDER_HTML, input.params()?, documents).await
+    enqueue_job(tx, ctx, RENDER_HTML, input.params()?, documents).await
+}
+
+/// Enqueue a `media.thumbnail` job from outside this action family — the `analyse.extract_frames`
+/// seam (#1725 S11).
+///
+/// `analyse.extract_frames` resolves a stored video to a declared input and rides this executor;
+/// sharing this function keeps the job's declared inputs, outputs and dedupe key identical to the
+/// `media.thumbnail` action's, so one executor has one enqueue path.
+pub(crate) async fn enqueue_thumbnail(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: ThumbnailIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, ctx, THUMBNAIL, input.params()?, documents).await
 }
 
 /// Compile shots into one encoded video.

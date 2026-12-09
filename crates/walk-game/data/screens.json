@@ -2775,6 +2775,38 @@
       }
     },
     {
+      "path": "/settings/services",
+      "title": "Settings",
+      "lede": "The tenant's registered service endpoints and their sealed credentials.",
+      "level": 6,
+      "reads": [
+        {
+          "action": "service_endpoint.list",
+          "input": {},
+          "title": "Service endpoints",
+          "columns": [
+            {
+              "label": "Service",
+              "key": "service"
+            },
+            {
+              "label": "URL",
+              "key": "url"
+            },
+            {
+              "label": "Credential",
+              "key": "credential_present"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "service_endpoint.set",
+        "label": "Register an endpoint",
+        "destructive": true
+      }
+    },
+    {
       "path": "/tools",
       "title": "Tools",
       "lede": "The published catalogue, its versions and probes, the grants that bind a toolkit to a job or run, the call ledger and the path that brings a new tool in.",

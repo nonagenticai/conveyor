@@ -492,20 +492,6 @@
       "expires": "2027-03-04"
     },
     {
-      "surface": "inference_endpoint.get",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Utilities names the /settings/inference room and its corresponding reads",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "inference_endpoint.set",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Utilities names the /settings/inference room and its corresponding writes",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
       "surface": "job_authorities.get",
       "disposition": "exempt",
       "reason": "web-only: the Jobs screen's role-wiring panel reads the meta-role's authority matrix for its authority count; the walk does not visit the wiring panel",
@@ -672,6 +658,27 @@
       "reason": "web-first: the studio's seat-queue surface; the walk's organisation wing adopts it with the seat destination",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
+    },
+    {
+      "surface": "service_endpoint.delete",
+      "disposition": "plan",
+      "reason": "web-first: /settings/services (#1725) replaces the inference-only settings screen; the walk's Utilities wing (GEMBA-WALK S3) adopts the endpoint-registry delete with its settings destination",
+      "signer": "conveyor#1725 delivery author",
+      "expires": "2027-03-08"
+    },
+    {
+      "surface": "service_endpoint.list",
+      "disposition": "plan",
+      "reason": "web-first: /settings/services (#1725) replaces the inference-only settings screen; the walk's Utilities wing (GEMBA-WALK S3) adopts the endpoint-registry read with its settings destination",
+      "signer": "conveyor#1725 delivery author",
+      "expires": "2027-03-08"
+    },
+    {
+      "surface": "service_endpoint.set",
+      "disposition": "plan",
+      "reason": "web-first: /settings/services (#1725) replaces the inference-only settings screen; the walk's Utilities wing (GEMBA-WALK S3) adopts the endpoint-registry write with its settings destination",
+      "signer": "conveyor#1725 delivery author",
+      "expires": "2027-03-08"
     },
     {
       "surface": "review.dismiss",

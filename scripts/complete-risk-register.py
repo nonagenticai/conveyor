@@ -34,6 +34,9 @@ Usage:
   python3 scripts/complete-risk-register.py --write-sources
   python3 scripts/complete-risk-register.py --apply --snapshot docs/design/data \\
       --evidence docs/evidence/register-1483-apply.jsonl
+  python3 scripts/complete-risk-register.py --renew --plan --snapshot docs/design/data
+  python3 scripts/complete-risk-register.py --renew --apply --snapshot docs/design/data \\
+      --evidence docs/evidence/risk-renew.jsonl
   python3 scripts/complete-risk-register.py --self-test
 
 ``--apply`` requires ``CONVEYOR_SSH_KEY`` and ``CONVEYOR_HOST`` (the operator transport's own
@@ -43,7 +46,9 @@ contract). ``--check``, ``--plan``, ``--write-sources`` and ``--self-test`` neve
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
+import io
 import json
 import os
 import pathlib
@@ -65,6 +70,9 @@ PLACEHOLDER_RESPONSE = (
     "retired by conveyor#1483."
 )
 HORIZON_DAYS = 180
+# How far before its review date an open risk row is re-dated, so it never crosses while a
+# merge group is being checked (conveyor#1980).
+RENEWAL_LOOKAHEAD_DAYS = 14
 
 # The owner policy. The role text recorded in `meta.owner` maps to one of the organisation's 22
 # jobs; the list is ordered most-specific first. A row with no role text falls back to the
@@ -453,6 +461,129 @@ def apply(rows: list[dict[str, Any]], jobs: dict[str, str], today: dt.date, hori
     return 0
 
 
+# ── renewal (conveyor#1980) ────────────────────────────────────────────────────
+
+
+def renewal_plan(
+    rows: list[dict[str, Any]], today: dt.date, lookahead_days: int
+) -> list[dict[str, Any]]:
+    """The open risk rows whose review date falls at or before the look-ahead cutoff.
+
+    A null ``review_at`` is out of scope: that row is ``risk_incomplete``, not overdue.
+    """
+    cutoff = today + dt.timedelta(days=lookahead_days)
+    selected: list[dict[str, Any]] = []
+    for row in rows:
+        if str(row.get("status") or "") not in OPEN_RISK_STATES:
+            continue
+        reviewed = as_date(row.get("review_at"))
+        if reviewed is not None and reviewed <= cutoff:
+            selected.append(row)
+    return selected
+
+
+def renew(
+    rows: list[dict[str, Any]],
+    today: dt.date,
+    lookahead_days: int,
+    horizon: dt.date,
+    evidence: pathlib.Path,
+    limit: int | None,
+) -> int:
+    """Re-date every open risk row whose review falls inside the look-ahead window.
+
+    Mirrors ``apply``: the live row is read, the write names the version it read, the row is
+    read back at the horizon and a receipt is appended. A write the transport refuses is
+    receipted as ``refused`` with its error and the next row is tried — never a blind retry.
+    """
+    if not os.environ.get("CONVEYOR_SSH_KEY") or not os.environ.get("CONVEYOR_HOST"):
+        raise RegisterError(
+            "the live renew needs CONVEYOR_SSH_KEY and CONVEYOR_HOST (the operator transport)"
+        )
+    evidence.parent.mkdir(parents=True, exist_ok=True)
+    evidence.touch()
+    cutoff = today + dt.timedelta(days=lookahead_days)
+    selected = renewal_plan(rows, today, lookahead_days)
+    renewed = skipped = refused = 0
+    for row in selected:
+        if limit is not None and (renewed + skipped + refused) >= limit:
+            break
+        live = read_live(str(row["id"]))
+        receipt: dict[str, Any] = {
+            "row_id": live.get("id"),
+            "code": live.get("code"),
+            "title": live.get("title"),
+            "version": live.get("version"),
+            "before": {"review_at": live.get("review_at")},
+        }
+        reviewed = as_date(live.get("review_at"))
+        if reviewed is None or reviewed > cutoff:
+            skipped += 1
+            receipt["outcome"] = "already-renewed"
+            with evidence.open("a", encoding="utf-8") as out:
+                out.write(json.dumps(receipt) + "\n")
+            continue
+        patch = {"review_at": horizon.isoformat()}
+        receipt["patch"] = patch
+        payload = payload_for(live, patch)
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", suffix=".json", delete=False
+        ) as handle:
+            json.dump(payload, handle)
+            payload_path = handle.name
+        try:
+            written = record(
+                [
+                    "--action",
+                    "registers.update",
+                    "--input",
+                    f"@{payload_path}",
+                    "--read-action",
+                    "registers.get",
+                    "--read-input",
+                    json.dumps({"id": live["id"]}),
+                    "--if-match",
+                    str(live.get("version")),
+                    "--quiet",
+                ],
+                evidence=evidence,
+            )
+        except RegisterError as error:
+            refused += 1
+            receipt["outcome"] = "refused"
+            receipt["error"] = str(error)
+            with evidence.open("a", encoding="utf-8") as out:
+                out.write(json.dumps(receipt) + "\n")
+            continue
+        finally:
+            os.unlink(payload_path)
+        if as_date(written.get("review_at")) != horizon:
+            receipt["outcome"] = "read-back-mismatch"
+            receipt["read_back"] = written
+            with evidence.open("a", encoding="utf-8") as out:
+                out.write(json.dumps(receipt) + "\n")
+            raise RegisterError(
+                f"{live.get('code') or live.get('id')}: review_at read back as "
+                f"{written.get('review_at')!r}, expected {horizon.isoformat()!r}"
+            )
+        renewed += 1
+        receipt["outcome"] = "renewed"
+        receipt["read_back_version"] = written.get("version")
+        with evidence.open("a", encoding="utf-8") as out:
+            out.write(json.dumps(receipt) + "\n")
+        if (renewed + skipped + refused) % 20 == 0:
+            print(
+                f"renew: {renewed} renewed / {skipped} already renewed / {refused} refused "
+                f"({renewed + skipped + refused}/{len(selected)})",
+                flush=True,
+            )
+    print(
+        f"renew: {renewed} renewed / {skipped} already renewed / {refused} refused",
+        flush=True,
+    )
+    return 0
+
+
 # ── self-test ──────────────────────────────────────────────────────────────────
 
 
@@ -597,6 +728,197 @@ def self_test() -> int:
         programme = json.loads(risk.read_text(encoding="utf-8"))
         expect(programme["review_at"] == horizon.isoformat(), "the programme input is refreshed")
         expect(write_sources(root, jobs, today, horizon) == [], "a second source write is a no-op")
+
+    # ── renewal (conveyor#1980) ──
+    renewal_today = dt.date(2026, 12, 9)
+    renewal_horizon = renewal_today + dt.timedelta(days=HORIZON_DAYS)
+    expect(RENEWAL_LOOKAHEAD_DAYS == 14, "the look-ahead window is 14 days")
+    near = {
+        "id": "r-near",
+        "kind": "risk",
+        "code": "RN1",
+        "title": "Near",
+        "status": "open",
+        "version": 7,
+        "review_at": "2026-12-11",
+        "links": {"cards": ["c1"], "requirements": [], "decisions": []},
+    }
+    far = {
+        **near,
+        "id": "r-far",
+        "code": "RN2",
+        "title": "Far",
+        "version": 3,
+        "review_at": "2027-01-31",
+        "links": {"cards": ["c2"], "requirements": [], "decisions": []},
+    }
+    closed = {
+        **near,
+        "id": "r-closed",
+        "code": "RN3",
+        "title": "Closed",
+        "version": 4,
+        "status": "mitigated",
+        "review_at": "2026-12-01",
+        "links": {"cards": ["c3"], "requirements": [], "decisions": []},
+    }
+    undated = {**near, "id": "r-undated", "code": "RN4", "title": "Undated", "review_at": None}
+    rows = [near, far, closed, undated]
+    selected = renewal_plan(rows, renewal_today, RENEWAL_LOOKAHEAD_DAYS)
+    expect(
+        [row["id"] for row in selected] == ["r-near"],
+        "only the open row inside the look-ahead is selected",
+    )
+
+    saved_env = {key: os.environ.get(key) for key in ("CONVEYOR_SSH_KEY", "CONVEYOR_HOST")}
+    real_record, real_read_live = record, read_live
+    os.environ["CONVEYOR_SSH_KEY"] = "self-test-key"
+    os.environ["CONVEYOR_HOST"] = "self-test-host"
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            # (a) the near row is selected, its write names the version it read and it reads
+            # back at the horizon; (b) the far, closed and undated rows get no write.
+            evidence = pathlib.Path(tmp) / "renew.jsonl"
+            live = {row["id"]: dict(row) for row in rows}
+            calls: list[list[str]] = []
+
+            def stub_read_live(row_id: str) -> dict[str, Any]:
+                return dict(live[row_id])
+
+            def stub_record(
+                args: list[str],
+                evidence: pathlib.Path | None = None,
+                timeout: int = 120,
+            ) -> dict[str, Any]:
+                calls.append(list(args))
+                payload_path = pathlib.Path(args[args.index("--input") + 1][1:])
+                payload = json.loads(payload_path.read_text(encoding="utf-8"))
+                updated = dict(live[str(payload["id"])])
+                updated.update({key: value for key, value in payload.items() if key != "id"})
+                live[str(payload["id"])] = updated
+                return dict(updated)
+
+            globals()["read_live"] = stub_read_live
+            globals()["record"] = stub_record
+            expect(
+                renew(
+                    rows, renewal_today, RENEWAL_LOOKAHEAD_DAYS, renewal_horizon, evidence, None
+                )
+                == 0,
+                "the renewal run succeeds",
+            )
+            expect(
+                live["r-near"]["review_at"] == renewal_horizon.isoformat(),
+                "the in-window row is renewed to the horizon",
+            )
+            updates = [call for call in calls if call[:2] == ["--action", "registers.update"]]
+            expect(len(updates) == 1, "exactly one write is attempted")
+            expect(
+                updates[0][updates[0].index("--if-match") + 1] == "7",
+                "the write carries the version it read",
+            )
+            expect(
+                updates[0][updates[0].index("--read-action") + 1] == "registers.get",
+                "the write reads the row back",
+            )
+            for row_id, expected_at in (
+                ("r-far", "2027-01-31"),
+                ("r-closed", "2026-12-01"),
+                ("r-undated", None),
+            ):
+                expect(
+                    live[row_id]["review_at"] == expected_at,
+                    f"{row_id} is outside the window and untouched",
+                )
+            receipts = [
+                json.loads(line)
+                for line in evidence.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            expect(
+                len(receipts) == 1 and receipts[0]["outcome"] == "renewed",
+                "the renewal is receipted",
+            )
+            expect(receipts[0]["before"]["review_at"] == "2026-12-11", "the before date is kept")
+            expect(
+                receipts[0]["patch"]["review_at"] == renewal_horizon.isoformat(),
+                "the patch date is kept",
+            )
+            expect(receipts[0]["read_back_version"] == 7, "the read-back version is kept")
+
+            # (c) a refused write is receipted and the row is left unchanged.
+            refused_live = {"r-near": dict(near)}
+            refused_evidence = pathlib.Path(tmp) / "renew-refused.jsonl"
+
+            def failing_record(
+                args: list[str],
+                evidence: pathlib.Path | None = None,
+                timeout: int = 120,
+            ) -> dict[str, Any]:
+                raise RegisterError("programme-record exited 1: version conflict")
+
+            globals()["read_live"] = lambda row_id: dict(refused_live[row_id])
+            globals()["record"] = failing_record
+            expect(
+                renew(
+                    [near],
+                    renewal_today,
+                    RENEWAL_LOOKAHEAD_DAYS,
+                    renewal_horizon,
+                    refused_evidence,
+                    None,
+                )
+                == 0,
+                "a refused write does not abort the run",
+            )
+            expect(
+                refused_live["r-near"]["review_at"] == "2026-12-11",
+                "a refused write leaves the row unchanged",
+            )
+            refused = [
+                json.loads(line)
+                for line in refused_evidence.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            expect(
+                len(refused) == 1 and refused[0]["outcome"] == "refused",
+                "the refusal is receipted",
+            )
+            expect("version conflict" in refused[0]["error"], "the receipt carries the error")
+
+            # (d) the plan names the selected row and nothing else.
+            snapshot = pathlib.Path(tmp) / "snapshot"
+            snapshot.mkdir()
+            (snapshot / "msp.json").write_text(
+                json.dumps({"register_items": rows}), encoding="utf-8"
+            )
+            (snapshot / "organisation.json").write_text(json.dumps({"jobs": []}), encoding="utf-8")
+            globals()["record"] = real_record
+            globals()["read_live"] = real_read_live
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                code = main(
+                    ["--renew", "--plan", "--snapshot", str(snapshot), "--today", "2026-12-09"]
+                )
+            text = printed.getvalue()
+            expect(code == 0, "the renewal plan exits 0")
+            expect(
+                "RN1" in text and "2026-12-11" in text and renewal_horizon.isoformat() in text,
+                "the plan names the selected row, its date and the horizon",
+            )
+            expect(
+                "RN2" not in text and "RN3" not in text and "RN4" not in text,
+                "the plan excludes the out-of-window, terminal and undated rows",
+            )
+    finally:
+        globals()["record"] = real_record
+        globals()["read_live"] = real_read_live
+        for key, value in saved_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
     print(f"complete-risk-register: self-test OK ({passed} checks)")
     return 0
 
@@ -616,6 +938,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--plan", action="store_true", help="print the per-row plan")
     parser.add_argument("--write-sources", action="store_true", help="complete the source JSON")
     parser.add_argument("--apply", action="store_true", help="write the live rows")
+    parser.add_argument(
+        "--renew", action="store_true", help="re-date open rows inside the look-ahead window"
+    )
+    parser.add_argument("--lookahead-days", type=int, default=RENEWAL_LOOKAHEAD_DAYS)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
 
@@ -624,6 +950,26 @@ def main(argv: list[str]) -> int:
 
     today = dt.date.fromisoformat(args.today) if args.today else dt.datetime.now(dt.timezone.utc).date()
     horizon = today + dt.timedelta(days=args.horizon_days)
+
+    if args.renew:
+        rows, _jobs = load_snapshot(args.snapshot)
+        selected = renewal_plan(rows, today, args.lookahead_days)
+        cutoff = today + dt.timedelta(days=args.lookahead_days)
+        if args.plan:
+            print(
+                f"renew: {len(selected)} open risk rows review at or before {cutoff}; "
+                f"the horizon is {horizon.isoformat()}"
+            )
+            for row in selected:
+                print(
+                    f"  {row.get('code') or row.get('id')}: review_at {row.get('review_at')} "
+                    f"-> {horizon.isoformat()}"
+                )
+            return 0
+        if args.apply:
+            return renew(rows, today, args.lookahead_days, horizon, args.evidence, args.limit)
+        parser.print_usage()
+        return 2
 
     if args.write_sources:
         rows, jobs = load_snapshot(args.snapshot)

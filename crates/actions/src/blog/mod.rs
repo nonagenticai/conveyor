@@ -31,7 +31,7 @@ use serde_json::{Value, json};
 
 use conveyor_blog::export::{ExportClaim, ExportRows, export};
 use conveyor_blog::merge::merge;
-use conveyor_blog::model::{Artefact, Dossier, Meta, OpenQuestion, SourceClaim};
+use conveyor_blog::model::{Artefact, Dossier, Meta, OpenQuestion, Source, SourceClaim};
 use conveyor_blog::slice::slice;
 use conveyor_blog::validate::{ArticleCitations, ValidateInput, validate};
 use conveyor_store::document::{NewDocument, create_document_tx, get_document_tx};
@@ -43,6 +43,7 @@ use crate::spec::HandlerOutput;
 pub mod og;
 pub mod pr_status;
 pub mod publish;
+pub mod render;
 pub mod verify;
 
 /// Map a GitHub transport failure onto the action's status surface.
@@ -274,7 +275,24 @@ async fn write_dossier(
     toml: &str,
     sha256: &str,
 ) -> Result<Uuid, ActionError> {
-    let id = Uuid::now_v7();
+    // The dossier id is content-addressed: UUIDv5 over the tenant and the canonical TOML's sha256.
+    // The tenant is part of the name because `document.id` is a global primary key — without it two
+    // tenants with identical dossier bytes would produce the same id and the second insert would
+    // collide. A repeat merge of unchanged evidence maps to the same row, so `blog.dossier_merge`
+    // is idempotent as its spec declares.
+    let name = format!("conveyor:blog.dossier:{}:{sha256}", ctx.tenant);
+    let id = Uuid::new_v5(&Uuid::NAMESPACE_URL, name.as_bytes());
+    // Read before inserting: the same id in this tenant is the same document, so return it rather
+    // than relying on a conflicting insert.
+    if let Some(existing) = get_document_tx(&mut *tx, ctx.tenant, id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the existing blog dossier document");
+            ActionError::internal()
+        })?
+    {
+        return Ok(existing.id);
+    }
     create_document_tx(
         &mut *tx,
         ctx.tenant,
@@ -306,12 +324,54 @@ async fn write_dossier(
     Ok(id)
 }
 
+/// A captured source a research reference rests on.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Capture {
+    /// A captured evidence document, read through the documents store.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
+    /// The captured page, when the capture is a URL rather than a stored document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
+/// One claim drawn from a research reference, with its locator.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimIn {
+    /// The claim, in the author's words.
+    pub text: String,
+    /// The section heading or `ch. N, pp. X–Y` the claim draws on (§4).
+    pub locator: String,
+}
+
+/// A typed research reference, built from a `research.*` result rather than hand-written TOML.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ResearchRef {
+    /// The source id; it must resolve in `sources.toml`.
+    pub source_id: String,
+    /// The source kind (§4). A book is a secondary source, so a `book` must be `secondary`.
+    pub kind: String,
+    /// The captured source the claims rest on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capture: Option<Capture>,
+    /// The claims drawn from this source.
+    #[serde(default)]
+    pub claims: Vec<ClaimIn>,
+}
+
 /// `blog.dossier_merge` input.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DossierMergeIn {
     /// The evidence documents, in the author's order. The first occurrence wins.
     pub documents: Vec<DossierRef>,
+    /// Typed research references, in the author's order. Each becomes one `[[source]]` with its
+    /// capture and one `[[source.claim]]` per claim, merged after the documents.
+    #[serde(default)]
+    pub research: Vec<ResearchRef>,
     /// The title of the stored merged dossier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
@@ -386,6 +446,121 @@ async fn blog_dossier_merge(
     for reference in &input.documents {
         dossiers.push(read_dossier(&mut *tx, &ctx, reference).await?);
     }
+
+    // R03 (#1941): build the typed research references into an evidence document. §4 requires a
+    // captured source with a locator, and a book claim to be secondary; the seam refuses what the
+    // old hand-written TOML let through.
+    let mut research_sources: Vec<Source> = Vec::with_capacity(input.research.len());
+    for reference in &input.research {
+        let (url, document_id) = match reference.capture.as_ref() {
+            None => {
+                return Err(bad(
+                    "source_uncaptured",
+                    format!(
+                        "research source '{}' carries no capture; name a captured document or url",
+                        reference.source_id
+                    ),
+                ));
+            }
+            Some(capture) => {
+                let url = capture
+                    .url
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|url| !url.is_empty())
+                    .map(str::to_owned);
+                if capture.document_id.is_none() && url.is_none() {
+                    return Err(bad(
+                        "source_uncaptured",
+                        format!(
+                            "research source '{}' carries no captured document and no url",
+                            reference.source_id
+                        ),
+                    ));
+                }
+                if let Some(document_id) = capture.document_id {
+                    let captured = get_document_tx(&mut *tx, ctx.tenant, document_id)
+                        .await
+                        .map_err(|error| {
+                            tracing::error!(%error, "read the research capture document");
+                            ActionError::internal()
+                        })?;
+                    if captured.is_none() {
+                        return Err(bad(
+                            "source_uncaptured",
+                            format!(
+                                "research source '{}' names document {document_id}, which does not \
+                                 exist in the tenant",
+                                reference.source_id
+                            ),
+                        ));
+                    }
+                }
+                (url, capture.document_id.map(|id| id.to_string()))
+            }
+        };
+
+        // §4: a claim drawn from a book is secondary evidence. A reference that names a book id
+        // directly (`kind = "book"`) is not a captured secondary; the caller submits the captured
+        // secondary with `kind = "secondary"` instead.
+        if reference.kind == "book" {
+            return Err(bad(
+                "secondary_source_required",
+                format!(
+                    "research source '{}' is a book cited directly; a book claim must be \
+                     secondary (kind = \"secondary\")",
+                    reference.source_id
+                ),
+            ));
+        }
+
+        // §4 allows only a captured secondary source. Any other kind (`primary`, an empty kind, a
+        // value outside the closed set) is not a captured secondary and is refused by name.
+        if reference.kind != "secondary" {
+            return Err(bad(
+                "source_kind_invalid",
+                format!(
+                    "research source '{}' has kind '{}'; §4 accepts only a captured secondary \
+                     source (kind = \"secondary\")",
+                    reference.source_id, reference.kind
+                ),
+            ));
+        }
+
+        let mut claims = Vec::with_capacity(reference.claims.len());
+        for claim in &reference.claims {
+            if claim.locator.trim().is_empty() {
+                return Err(bad(
+                    "locator_missing",
+                    format!(
+                        "research source '{}' has a claim with no locator; §4 requires a section \
+                         heading or ch./pp.",
+                        reference.source_id
+                    ),
+                ));
+            }
+            claims.push(SourceClaim {
+                text: claim.text.clone(),
+                sections: Some(claim.locator.clone()),
+                ..Default::default()
+            });
+        }
+
+        research_sources.push(Source {
+            id: reference.source_id.clone(),
+            kind: Some(reference.kind.clone()),
+            url,
+            document_id,
+            claim: claims,
+        });
+    }
+    if !research_sources.is_empty() {
+        dossiers.push(Dossier {
+            source: research_sources,
+            ..Default::default()
+        });
+    }
+
     let merged = merge(&dossiers);
     let toml = merged
         .dossier
@@ -645,11 +820,44 @@ async fn blog_dossier_export(
     tenancy = "tenant"
 )]
 async fn blog_framings_plan(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: conveyor_workflow::blog::FramingsPlanIn,
 ) -> Result<conveyor_workflow::blog::FramingsPlanResult, ActionError> {
-    Ok(conveyor_workflow::blog::framings_plan(&input))
+    let result = conveyor_workflow::blog::framings_plan(&input);
+    // B05's presence check is key-only. R04 resolves every beat slice id through the documents
+    // store before the plan is returned, so an id naming no stored document blocks the run here
+    // instead of reaching writer A as an empty prompt. The `framings.ok` condition gates every
+    // writer on the `plan` kind, so a refusal returns no plan and no writer starts.
+    if let conveyor_workflow::blog::FramingsPlanResult::Plan { plan } = &result {
+        for (beat, slice_id) in &plan.beat_slices {
+            let Ok(document_id) = Uuid::parse_str(slice_id.trim()) else {
+                return Err(unresolved_slice(beat, slice_id));
+            };
+            let stored = get_document_tx(&mut *tx, ctx.tenant, document_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "blog.framings_plan: resolve a beat slice");
+                    ActionError::internal()
+                })?;
+            if stored.is_none() {
+                return Err(unresolved_slice(beat, slice_id));
+            }
+        }
+    }
+    Ok(result)
+}
+
+/// A beat slice id that names no document stored in the tenant. The field is the beat, so the
+/// refusal says which beat failed as well as which id.
+fn unresolved_slice(beat: &str, slice_id: &str) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: beat.to_owned(),
+        code: "slice_unresolved".to_owned(),
+        detail: format!(
+            "beat '{beat}' names slice '{slice_id}', which is not a document stored in the tenant"
+        ),
+    }])
 }
 
 /// `blog.check_merge_plan`: the deterministic boundary/falsifier/beat-assignment guard.
