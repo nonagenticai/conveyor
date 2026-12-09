@@ -1,0 +1,3 @@
+# Relationship r-asr-realizes (realization)
+
+Action `model_relationships.create` in model 01a25011-4158-78c5-a649-026391177b2b. Source docs/architecture/m5t/models/m5t-component-estate.uml.json.

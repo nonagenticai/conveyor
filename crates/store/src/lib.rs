@@ -192,6 +192,9 @@ pub mod quality;
 pub mod rbac;
 pub mod repository;
 pub mod retire;
+// conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
+// and dismissed with a recorded reason, and reminded once after 24 hours.
+pub mod review;
 pub mod revision;
 // #1212: the served standards record's version, snapshot and refresh outbox.
 pub mod record;
@@ -218,9 +221,9 @@ pub mod tool;
 // T15 (#86, SPEC_V2 §11.3–§11.6, §11.8): the tool authoring drafts, the registered sources and
 // the immutable publication the broker's registered-destination dispatch resolves.
 pub mod tool_authoring;
-// #160: the tenant's registered inference destination — one row per tenant, read by the executor
-// before it falls back to the platform environment.
-pub mod tenant_inference;
+// #1725 (M5T): the per-tenant service endpoint registry — one destination per (tenant, service),
+// read before the environment default (`None` → `CONVEYOR_EXTERNAL_<SERVICE>_URL` → unconfigured).
+pub mod tenant_service_endpoint;
 pub mod tenants;
 pub mod trace_link;
 pub mod validation;

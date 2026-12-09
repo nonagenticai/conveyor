@@ -1354,6 +1354,69 @@ pub async fn job_binding_get_tx(
         .ok_or(OrganisationStoreError::NotFound("binding"))
 }
 
+/// The executor agents a binding would leave unjustified under ADR 0028.
+///
+/// The ADR's trigger: the first active binding for a role authors the role's prompt section, and
+/// a bound, authority-bearing agent left on the generic prompt is an unexplained authority. This
+/// resolves the agents a run under the binding would execute — the direct agent, or the process's
+/// agent steps — and returns the keys of those whose `params->>'role'` is blank. Empty when the
+/// role holds no `job_authority` row (nothing to justify) or names no agent.
+pub async fn role_prompt_gaps_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    binding: &BindingRow,
+) -> Result<Vec<String>, sqlx::Error> {
+    let family: Option<String> =
+        sqlx::query_scalar("SELECT family FROM job_catalogue WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(binding.job_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let meta_role = binding
+        .meta
+        .get("meta_role")
+        .and_then(Value::as_str)
+        .filter(|role| !role.is_empty())
+        .map(str::to_owned)
+        .or_else(|| family.filter(|family| !family.is_empty()))
+        .unwrap_or_default();
+    if meta_role.is_empty() {
+        return Ok(Vec::new());
+    }
+    let authorities: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job_authority WHERE tenant_id = $1 AND meta_role = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&meta_role)
+    .fetch_one(&mut *conn)
+    .await?;
+    if authorities == 0 {
+        return Ok(Vec::new());
+    }
+    let agent_ids: Vec<Uuid> = match binding.capability_agent_id {
+        Some(agent) => vec![agent],
+        None => match binding.process_id {
+            Some(process_id) => {
+                crate::process::process_agent_ids_tx(conn, tenant, process_id).await?
+            }
+            None => Vec::new(),
+        },
+    };
+    if agent_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    sqlx::query_scalar(
+        "SELECT key FROM capability_agent
+          WHERE tenant_id = $1 AND id = ANY($2)
+            AND btrim(coalesce(params->>'role', '')) = ''
+          ORDER BY key",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&agent_ids)
+    .fetch_all(&mut *conn)
+    .await
+}
+
 /// A job's bindings, newest first.
 pub async fn job_bindings_list_tx(
     conn: &mut PgConnection,

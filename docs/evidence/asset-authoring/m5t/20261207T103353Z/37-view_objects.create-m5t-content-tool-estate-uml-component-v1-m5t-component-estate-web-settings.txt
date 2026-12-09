@@ -1,0 +1,3 @@
+# web-settings on M5T — Content tool estate (component)
+
+Action `view_objects.create`.

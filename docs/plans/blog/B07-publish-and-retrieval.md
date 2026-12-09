@@ -47,11 +47,16 @@ Three new builtin actions, all under the `blog.` prefix, plus one platform read 
 ### `blog.og_render`
 
 Input: the reviewed manifest fields that matter to the card (`title`, `claim`, `series`, `audience`,
-`og_slug`) and a template reference. Composes the 1200×630 card HTML (title ≤ 60 chars, at most three
-lines), calls `media.render_html`, and stores the resulting PNG via `documents.create` as a binary
-document. Output: the document id plus width/height. Because the render may outlive a single call,
-this action needs either a synchronous helper or `jobs.get` (B08) to await the render; it does not
-guess the output shape.
+`og_slug`) and a template reference. Composes the 1200×630 card **SVG** (title ≤ 60 chars, at most
+three lines) and rasterises it through the workspace's in-tree renderer (`conveyor-render`, `usvg` +
+`resvg`), then stores the PNG via `documents.create` as a binary document. Output: the document id
+plus width/height, pinned to exactly 1200×630.
+
+**Correction (B07 delivery).** The original design named `media.render_html`. That action enqueues a
+media job (a browser pod) and cannot return a document id inside one synchronous action; awaiting it
+would need B08's `jobs.get` and a poll, which the 1200 s loop ceiling forbids. The slice direction is
+explicit that an in-tree rendering library is the reuse and no browser dependency is added, so the
+card is rasterised by `conveyor-render`. The acceptance scenario below is corrected to match.
 
 ### `blog.publish`
 
@@ -160,10 +165,10 @@ Feature: Publish a reviewed article as one pull request and prove its retrieval 
   @verify=B07.1
   Scenario: The OG card is rendered and stored
     Given a reviewed manifest with title, claim, series, audience and og-slug
-    When blog.og_render composes the 1200x630 card HTML and renders it through media.render_html
+    When blog.og_render composes the 1200x630 card SVG and rasterises it through the in-tree resvg renderer
     Then it stores one PNG document and reports width 1200 and height 630
     And the card title is at most 60 characters over at most three lines
-  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_1` stores a PNG document with `width=1200, height=630` for a fixture manifest.
+  Verify: `cargo test -p conveyor-actions --test blog_og_render -- stores_card_png` stores a PNG document with `width=1200, height=630` for a fixture manifest.
 
   @verify=B07.2
   Scenario: One branch, one commit, one pull request, no merge
@@ -172,7 +177,7 @@ Feature: Publish a reviewed article as one pull request and prove its retrieval 
     Then it creates exactly one branch, one commit and one pull request carrying all four paths
     And it returns the PR number and URL
     And it makes no merge call
-  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_2` sees one commit, all four paths in the tree, `state=open`, `merged=false`.
+  Verify: `cargo test -p conveyor-actions --test blog_publish -- one_pr_no_merge` sees one commit, all four paths in the tree, `state=open`, `merged=false`.
 
   @verify=B07.3
   Scenario: A second publish adopts the same pull request
@@ -180,7 +185,7 @@ Feature: Publish a reviewed article as one pull request and prove its retrieval 
     When blog.publish runs again with the same snapshot
     Then it reports adopted=true with the same PR number and branch
     And the repository still has exactly one open PR for that branch
-  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_3` opens PR N once and returns `adopted=true, pr_number=N` on the second run.
+  Verify: `cargo test -p conveyor-actions --test blog_publish -- second_publish_adopts_pr` opens PR N once and returns `adopted=true, pr_number=N` on the second run.
 
   @verify=B07.4
   Scenario: PR status exposes merge state and check runs
@@ -188,7 +193,7 @@ Feature: Publish a reviewed article as one pull request and prove its retrieval 
     When blog.pr_status reads the PR and its check runs
     Then it returns state, merged, merged_sha and each check's conclusion
     And an unfinished check is reported as pending, never as success
-  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_4` returns `merged=false`, `merged_sha=null`, and a check with `conclusion=pending`.
+  Verify: `cargo test -p conveyor-actions --test blog_pr_status -- pending_check_not_success` returns `merged=false`, `merged_sha=null`, and a check with `conclusion=pending`.
 
   @verify=B07.5
   Scenario: Verify is a second run pinned to the merge SHA
@@ -196,7 +201,7 @@ Feature: Publish a reviewed article as one pull request and prove its retrieval 
     When blog.verify_retrieval starts
     Then it reads the merged tree at M, not the branch head or the PR head
     And it records M as the evidence SHA
-  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_5` reads commit M and reports `evidence_sha=M`.
+  Verify: `cargo test -p conveyor-actions --test blog_verify_retrieval -- reads_merge_sha` reads commit M and reports `evidence_sha=M`.
 
   @verify=B07.6
   Scenario: An unmerged PR cannot verify and a non-terminal run is unverified
@@ -204,7 +209,7 @@ Feature: Publish a reviewed article as one pull request and prove its retrieval 
     When blog.verify_retrieval is asked to verify it
     Then it refuses with merged=false and no evidence SHA
     And when the resync run is still queued, the result is UNVERIFIED, never PASS
-  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_6` returns a refusal for the open PR and `UNVERIFIED` for a queued run.
+  Verify: `cargo test -p conveyor-actions --test blog_verify_retrieval -- unmerged_refused_queued_unverified` returns a refusal for the open PR and `UNVERIFIED` for a queued run.
 
   @verify=B07.7
   Scenario: Retrieval is confirmed end to end after merge
@@ -216,15 +221,15 @@ Feature: Publish a reviewed article as one pull request and prove its retrieval 
     And the resync run reaches a terminal state
     And the site chat answer states this article's argument and cites this page
     And the run fires and stops without waiting on the 1200 s loop ceiling
-  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_7` records `sitemap=present`, `resync=202|409`, `run=terminal`, `citation=this-page`, and returns without a parked wait.
+  Verify: `cargo test -p conveyor-actions --test blog_verify_retrieval -- retrieval_confirmed_after_merge` records `sitemap=present`, `resync=202|409`, `run=terminal`, `citation=this-page`, and returns without a parked wait.
 ```
-Verify B07.1: `crates/actions/tests/blog_og_render.rs::stores_card_png (to create)`
-Verify B07.2: `crates/actions/tests/blog_publish.rs::one_pr_no_merge (to create)`
-Verify B07.3: `crates/actions/tests/blog_publish.rs::second_publish_adopts_pr (to create)`
-Verify B07.4: `crates/actions/tests/blog_pr_status.rs::pending_check_not_success (to create)`
-Verify B07.5: `crates/actions/tests/blog_verify_retrieval.rs::reads_merge_sha (to create)`
-Verify B07.6: `crates/actions/tests/blog_verify_retrieval.rs::unmerged_refused_queued_unverified (to create)`
-Verify B07.7: `crates/actions/tests/blog_verify_retrieval.rs::retrieval_confirmed_after_merge (to create)`
+Verify B07.1: `crates/actions/tests/blog_og_render.rs::stores_card_png`
+Verify B07.2: `crates/actions/tests/blog_publish.rs::one_pr_no_merge`
+Verify B07.3: `crates/actions/tests/blog_publish.rs::second_publish_adopts_pr`
+Verify B07.4: `crates/actions/tests/blog_pr_status.rs::pending_check_not_success`
+Verify B07.5: `crates/actions/tests/blog_verify_retrieval.rs::reads_merge_sha`
+Verify B07.6: `crates/actions/tests/blog_verify_retrieval.rs::unmerged_refused_queued_unverified`
+Verify B07.7: `crates/actions/tests/blog_verify_retrieval.rs::retrieval_confirmed_after_merge`
 
 ## Reuse sources
 

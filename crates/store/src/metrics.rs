@@ -105,6 +105,7 @@ pub struct BenefitAtRisk {
 /// One tranche and its latest review decision.
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct TrancheRow {
+    pub id: Uuid,
     pub number: i32,
     pub state: String,
     pub decision: Option<String>,
@@ -331,7 +332,7 @@ pub async fn tranche_rows_tx(
     tenant: TenantId,
     programme_id: Uuid,
 ) -> Result<Vec<TrancheRow>, MetricsStoreError> {
-    let sql = "SELECT t.number, t.state, r.decision
+    let sql = "SELECT t.id, t.number, t.state, r.decision
                  FROM programme_tranche t
                  LEFT JOIN LATERAL (
                      SELECT decision
@@ -1418,6 +1419,190 @@ struct FlowAgg {
     queue_avg: Option<f64>,
     block_avg: Option<f64>,
     efficiency: Option<f64>,
+}
+
+// ── blog programme governance (B10, #1722) ───────────────────────────────────────────────
+
+/// One defect class's rework over a window: the checklist row named in a rejected approval's
+/// `meta`, the runs in the window (the denominator) and the distinct runs returned under that
+/// row (the numerator). The class is a read-time join over the recorded row, never a counter.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct ReworkClassTotals {
+    pub checklist_row: String,
+    pub total: i64,
+    pub rework: i64,
+}
+
+/// Rework grouped by the review checklist row the rejection names (`C1`…`C19`).
+///
+/// The `rework_totals_tx` terms grouped by defect class: `total` is every run in the window and
+/// `rework` is the distinct runs a rejected approval returned under that row. A run rejected on
+/// two rows appears in both classes; a rejection with free-text reasons and no `checklist_row`
+/// contributes to no class, which is why the class is recorded rather than inferred. Nothing is
+/// stored (D37): the grouping is a `GROUP BY` over the approval rows at read time.
+pub async fn rework_by_checklist_row_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    since: DateTime<Utc>,
+    until: DateTime<Utc>,
+) -> Result<Vec<ReworkClassTotals>, MetricsStoreError> {
+    let sql = "WITH window_runs AS (
+                   SELECT id
+                     FROM run
+                    WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3
+                      AND ($4::uuid IS NULL OR project_id = $4)
+               ), classed AS (
+                   SELECT DISTINCT a.run_id AS run_id, a.meta ->> 'checklist_row' AS checklist_row
+                     FROM approval a
+                     JOIN window_runs r ON r.id = a.run_id
+                    WHERE a.tenant_id = $1
+                      AND a.status = 'rejected'
+                      AND a.meta ->> 'checklist_row' ~ '^C([1-9]|1[0-9])$'
+               )
+               SELECT c.checklist_row,
+                      (SELECT count(*) FROM window_runs)::bigint AS total,
+                      count(DISTINCT c.run_id)::bigint AS rework
+                 FROM classed c
+                GROUP BY c.checklist_row
+                ORDER BY c.checklist_row";
+    Ok(
+        sqlx::query_as::<_, ReworkClassTotals>(AssertSqlSafe(sql.to_owned()))
+            .bind(tenant.as_uuid())
+            .bind(since)
+            .bind(until)
+            .bind(project_id)
+            .fetch_all(&mut *conn)
+            .await?,
+    )
+}
+
+/// The blog measures' scope. At least one id narrows the read to the blog programme/its tranche/
+/// the article project; an unscoped read is refused by the action (it is not a tenant-wide dump).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BlogMetricsFilter {
+    pub project_id: Option<Uuid>,
+    pub programme_id: Option<Uuid>,
+    pub tranche_id: Option<Uuid>,
+}
+
+/// The five programme-governance measures, every term derived from ledger rows at read time.
+#[derive(Debug, Clone)]
+pub struct BlogMetrics {
+    /// Average cycle time per article that reached done in the window, from `flow_tx`.
+    pub cycle_time_seconds: Option<f64>,
+    /// Articles that reached a `done` list in the window — the accepted-article grain.
+    pub articles_done: i64,
+    /// Rework grouped by the checklist row a rejection named, from `rework_totals_tx`'s terms.
+    pub rework_by_class: Vec<ReworkClassTotals>,
+    /// Inference + tool spend over the window, at the article project's grain. `None` when the
+    /// read is not project-scoped — an unmeasured figure is never reported as zero.
+    pub cost_usd: Option<f64>,
+    /// `cost_usd` ÷ accepted articles; `None` when either term has no evidence.
+    pub cost_per_accepted_article_usd: Option<f64>,
+    /// `refused / (decided + refused)` across the gates in the window.
+    pub gate_refusal_rate: Option<f64>,
+    /// Per-gate counts, the refusal rate's terms.
+    pub gates: Vec<GateCount>,
+    /// The blog tranche and its latest recorded review decision.
+    pub tranche: Option<TrancheRow>,
+    /// Cards that reached done in the window, scoped to the blog programme/tranche.
+    pub tranche_throughput: i64,
+    /// The pilot reads the measures as queries only until the trust threshold (n, window) is
+    /// set (B10 § Open questions 4); no cadence automation is permitted before then.
+    pub cadence_allowed: bool,
+}
+
+/// Compose the blog programme's five measures from the existing read models.
+///
+/// This is a read: it writes nothing and stores no roll-up (D37, SPEC_V2 §7.5). Cycle time and
+/// throughput are `flow_tx` over the blog card population; cost is `usage_by_level_tx` at the
+/// project grain over `inference_call` and `tool_call`; the refusal rate is `gate_counts_tx`'s
+/// terms; rework is [`rework_by_checklist_row_tx`]; the tranche row is `tranche_rows_tx`'s.
+pub async fn blog_metrics_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    filter: &BlogMetricsFilter,
+    since: DateTime<Utc>,
+    until: DateTime<Utc>,
+) -> Result<BlogMetrics, MetricsStoreError> {
+    let flow = flow_tx(
+        &mut *conn,
+        tenant,
+        &FlowFilter {
+            project_id: filter.project_id,
+            programme_id: filter.programme_id,
+            tranche_id: filter.tranche_id,
+            team_id: None,
+        },
+        since,
+        until,
+    )
+    .await?;
+    let rework_by_class =
+        rework_by_checklist_row_tx(&mut *conn, tenant, filter.project_id, since, until).await?;
+    let gates = gate_counts_tx(&mut *conn, tenant, since, until).await?;
+    let decided: i64 = gates.iter().map(|gate| gate.decided).sum();
+    let refused: i64 = gates.iter().map(|gate| gate.refused).sum();
+    let gate_refusal_rate = if decided + refused == 0 {
+        None
+    } else {
+        Some(refused as f64 / (decided + refused) as f64)
+    };
+    // Cost is only meaningful at a named project: a programme- or tranche-scoped read has no
+    // single usage bucket, and summing every project would charge the blog for unrelated work.
+    let cost_usd = match filter.project_id {
+        Some(project_id) => {
+            let usage = usage_by_level_tx(
+                &mut *conn,
+                tenant,
+                MeteringLevel::Project,
+                since,
+                until,
+                Some(project_id),
+            )
+            .await?;
+            Some(
+                usage
+                    .iter()
+                    .map(|row| row.cost_usd + row.tool_cost_usd)
+                    .sum::<f64>(),
+            )
+        }
+        None => None,
+    };
+    let articles_done = flow.throughput;
+    let cost_per_accepted_article_usd = match cost_usd {
+        Some(total) if articles_done > 0 => Some(total / articles_done as f64),
+        _ => None,
+    };
+    // The tranche row is the blog tranche when it is named; with one tranche in the programme the
+    // roll-up carries that row so the review decision sits beside the throughput.
+    let tranche = match filter.programme_id {
+        Some(programme_id) => {
+            let rows = tranche_rows_tx(&mut *conn, tenant, programme_id).await?;
+            match filter.tranche_id {
+                Some(tranche_id) => rows.into_iter().find(|row| row.id == tranche_id),
+                None if rows.len() == 1 => rows.into_iter().next(),
+                None => None,
+            }
+        }
+        None => None,
+    };
+    Ok(BlogMetrics {
+        cycle_time_seconds: flow.cycle_time_seconds,
+        articles_done,
+        rework_by_class,
+        cost_usd,
+        cost_per_accepted_article_usd,
+        gate_refusal_rate,
+        gates,
+        tranche,
+        tranche_throughput: flow.throughput,
+        // Open question 4 fixes the pilot default: the measures are queries only, and a scheduled
+        // review or automatic roll-up is refused until the metrics are adjudged trustworthy.
+        cadence_allowed: false,
+    })
 }
 
 // ── predictability (P7.1) ──────────────────────────────────────────────────────────────

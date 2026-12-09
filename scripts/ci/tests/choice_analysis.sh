@@ -2,13 +2,17 @@
 # conveyor#1485 — the choice analysis, bound to executed checks.
 #
 # The unit's scenarios and where this test witnesses them:
-#   @verify=CHA.1  a dossier is authored for every project from the record (55 plans, each with the
+#   @verify=CHA.1  a dossier is authored for every project from the record (56 plans, each with the
 #                 Why / What was delivered / Outcome / Links headings), and a project without a
 #                 decision record is named as such rather than omitted (the seeder's fixture)
 #   @verify=CHA.2  a summary is authored for every tranche (17 plans), its Metrics naming the
 #                 review rows it counts (the seeder's fixture and the plan built from the pack)
 #   @verify=SPF.3  the choice-analysis pins follow the installed snapshot's dossier and tranche
 #                 counts; the pin moves only with the pack that carries them (#1781)
+#   @verify=choice-dossier.1  the installed pack carries 56 dossiers and 17 tranche summaries, and
+#                 the analysis's pinned counts agree with the live record (#1960)
+#   @verify=choice-dossier.2  a pack whose dossier count differs from the pin is refused with the
+#                 counts and the pin's expectation named, never a silent grep exit (#1960)
 #   @verify=CHA.3  the shortcut register gives every measured finding exactly one disposition, and
 #                 every code-owned finding names an executable test (the committed register)
 #   @verify=CHA.4  every anomaly carries a disposition: the three non-conformant reviews are
@@ -31,14 +35,44 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 "$py" -I scripts/publish-choice-documents.py --self-test >/dev/null
 "$py" -I scripts/build-choice-analysis.py --self-test >/dev/null
 
-# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 55 dossiers and 17 summaries.
+# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 56 dossiers and 17 summaries.
 # The 2026-12-06 refresh added M0/T20 and tranches 14–16; the 2026-12-07 publish added
-# DESIGN-PUBLISH, the 2026-12-07 snapshot adds BLOG-PROGRAMME. The pins follow the record,
-# never the reverse.
+# DESIGN-PUBLISH; the 2026-12-09 snapshot adds CONVEYOR-1921-SRE-GRANT-PROBE (the #1921 live
+# probe) and carries M5T (#1725), taking the dossiers from 55 to 56. The pins follow the
+# record, never the reverse.
+expected_dossiers=56
+expected_summaries=17
+
+check_plan_counts() {
+  local plan="$1" header dossiers summaries
+  header="$(printf '%s\n' "$plan" | head -1)"
+  dossiers="$(printf '%s\n' "$plan" | grep -c '^  project-dossier' || true)"
+  summaries="$(printf '%s\n' "$plan" | grep -c '^  tranche-summary' || true)"
+  if [ "$header" != "dossiers: ${expected_dossiers} · tranche summaries: ${expected_summaries}" ] \
+      || [ "$dossiers" -ne "$expected_dossiers" ] \
+      || [ "$summaries" -ne "$expected_summaries" ]; then
+    echo "choice-analysis: the pack carries ${dossiers} dossiers and ${summaries} tranche" \
+         "summaries but the plan header reads '${header}'; the pins expect" \
+         "${expected_dossiers} and ${expected_summaries}" >&2
+    return 1
+  fi
+}
+
+# @verify=choice-dossier.1 — the installed pack is the expected population.
 plan="$("$py" -I scripts/publish-choice-documents.py --check --snapshot docs/design/data)"
-echo "$plan" | head -1 | grep -q "dossiers: 55 · tranche summaries: 17"
-echo "$plan" | grep -c "^  project-dossier" | grep -q "^55$"
-echo "$plan" | grep -c "^  tranche-summary" | grep -q "^17$"
+check_plan_counts "$plan"
+
+# @verify=choice-dossier.2 — a pack with a different dossier count fails loudly. The fixture is
+# the pre-2026-12-09 population (55); the refusal must name the counts and the pins.
+fixture_header="dossiers: 55 · tranche summaries: 17"
+fixture_plan="${fixture_header}"
+for n in $(seq 1 55); do fixture_plan+=$'\n'"  project-dossier P${n}"; done
+for n in $(seq 1 17); do fixture_plan+=$'\n'"  tranche-summary tranche-${n}"; done
+if refusal="$(check_plan_counts "$fixture_plan" 2>&1)"; then
+  echo "choice-analysis: the count check accepted a 55-dossier pack" >&2
+  exit 1
+fi
+printf '%s\n' "$refusal" | grep -q "the pack carries 55 dossiers and 17 tranche summaries"
 
 "$py" -I <<'PY'
 import importlib.util
