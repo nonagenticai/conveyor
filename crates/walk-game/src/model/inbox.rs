@@ -94,11 +94,24 @@ pub(crate) struct Position {
     pub status: String,
     pub holder_user_id: Option<String>,
     pub binding_id: Option<String>,
+    /// The position's free-form metadata. The dev seed stamps every agent seat with
+    /// `{"station": <room slug>, "role": <role>}`; the game joins a figure to its seat by
+    /// `meta.station`, never by name. Absent on rows the server answers without it.
+    #[serde(default)]
+    pub meta: Value,
 }
 
 impl Position {
+    /// The building room this seat belongs to, when its metadata names one.
+    pub fn station(&self) -> Option<&str> {
+        self.meta.get("station").and_then(Value::as_str)
+    }
+
     pub fn accepts_messages(&self) -> bool {
-        self.status != "closed" && (self.holder_user_id.is_some() || self.binding_id.is_some())
+        self.status != "closed"
+            && (self.holder_user_id.is_some()
+                || self.binding_id.is_some()
+                || self.station().is_some())
     }
 
     pub fn message(&self, intent: &str, body: &str) -> Result<Value, &'static str> {
@@ -158,11 +171,51 @@ mod tests {
         assert_eq!(approvals.next_cursor.as_deref(), Some("page2"));
         assert_eq!(positions[0].holder_user_id.as_deref(), Some("user"));
         assert!(positions[0].accepts_messages());
+        assert_eq!(positions[0].station(), None);
         assert_eq!(
             positions[0].message("ask", "  Which release?  ").unwrap(),
             json!({"to_position_id":"operators", "intent":"ask", "body":"Which release?"})
         );
         assert!(notes.messages.is_empty());
+    }
+
+    #[test]
+    fn a_seeded_agent_seat_answers_on_its_station_alone() {
+        // The dev seed's shape (crates/store/src/seed.rs `seed_game_world`): an active tenant
+        // seat, VACANT — no holder, no binding — whose meta names the room it staffs.
+        let seat: Position = serde_json::from_value(json!({
+            "id": "0195f4e1-0000-7000-8000-000000000001",
+            "title": "Ada Chen", "status": "active",
+            "meta": {"station": "ceo", "role": "CEO"}
+        }))
+        .unwrap();
+        assert!(seat.holder_user_id.is_none() && seat.binding_id.is_none());
+        assert_eq!(seat.station(), Some("ceo"));
+        assert!(seat.accepts_messages());
+        assert_eq!(
+            seat.message("ask", "What ships first?").unwrap(),
+            json!({
+                "to_position_id": "0195f4e1-0000-7000-8000-000000000001",
+                "intent": "ask", "body": "What ships first?"
+            })
+        );
+        // A closed seat is refused even with a station, and a seat with neither holder,
+        // binding nor station takes no messages.
+        let mut closed = seat.clone();
+        closed.status = "closed".into();
+        assert!(!closed.accepts_messages());
+        let unstaffed: Position = serde_json::from_value(json!({
+            "id": "backoffice", "title": "Back office", "status": "active", "meta": {}
+        }))
+        .unwrap();
+        assert!(!unstaffed.accepts_messages());
+        // A non-string station is not a station.
+        let odd: Position = serde_json::from_value(json!({
+            "id": "odd", "title": "Odd", "status": "active", "meta": {"station": 7}
+        }))
+        .unwrap();
+        assert_eq!(odd.station(), None);
+        assert!(!odd.accepts_messages());
     }
 
     #[test]

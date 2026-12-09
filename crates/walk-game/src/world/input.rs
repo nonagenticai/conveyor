@@ -1,20 +1,180 @@
 //! Keyboard and pointer input: movement with collision and sliding, the boom's orbit, the lift
 //! keys and E to inspect.
 
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+
+use bevy::ecs::system::SystemParam;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
+use serde_json::{Value, json};
+use wasm_bindgen_futures::spawn_local;
 
 use crate::building::scene::{COLLEAGUE_CONTEXT_RANGE, FigureMarker, near_andon_cord};
 use crate::model::collision::{COLLEAGUE_RADIUS, CharacterBody, CollisionMap};
+use crate::model::inbox::{Note, Position};
 use crate::model::layout::map_floor;
 use crate::model::locomotion::{GroundMotion, GroundStep};
 use crate::model::navigation::{ClickWalk, NavigationStep};
 use crate::model::simulation::{Press, PressOutcome, Presses};
 use crate::model::traversal::{Mouth, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP};
+use crate::platform::runtime;
 use crate::ui::render::KeyboardCapture;
+use crate::ui::render::Theme;
+use crate::ui::render::focus::UiKey;
+use crate::ui::render::style::{self, TextRole, ascii};
+use crate::ui::render::widgets::form::{self, FormSpec, Forms};
+use crate::ui::render::widgets::modal::{self, ModalSpec, ModalStack};
+use crate::ui::schema::{FieldKind, FieldSpec};
 
 use super::travel::{LiftPhase, Travel, near_lift};
 use super::{ActiveFloor, Avatar, Boom, BuildingData, PendingFloor, PhysicalArrival, Selection};
+
+thread_local! {
+    /// The `positions.list` read the seat map comes from, refreshed by [`refresh_seats`].
+    ///
+    /// A thread-local mirror of the inbox's poll pattern: the world systems below read it, and
+    /// the async fetch has no Bevy resource to write into until it answers.
+    static SEATS: RefCell<SeatCache> = RefCell::new(SeatCache::default());
+    /// The thread of the colleague whose card is open: the seat, the last `messages.list`
+    /// answer and the outcome line.
+    static THREAD: RefCell<Option<ThreadState>> = RefCell::new(None);
+}
+
+#[derive(Default)]
+struct SeatCache {
+    /// The session the read belongs to; a change (sign-in/out) drops the read.
+    session: Option<(String, String)>,
+    /// `None` while the read is in flight or not started, then the answer.
+    result: Read<BTreeMap<String, Position>>,
+    loading: bool,
+}
+
+struct ThreadState {
+    seat: Position,
+    notes: Read<Vec<Note>>,
+    status: Option<(String, bool)>,
+}
+
+type Read<T> = Option<Result<T, String>>;
+
+/// Refreshes the room→seat map from `positions.list`, once per session. Fire-and-forget: while
+/// the fetch is in flight the card reads "still loading", a failure reads "could not be read" —
+/// neither ever claims a seat the record does not name.
+pub(super) fn refresh_seats() {
+    let session = runtime::session_key();
+    let proceed = SEATS.with(|seats| {
+        let mut cache = seats.borrow_mut();
+        if cache.session != session {
+            *cache = SeatCache {
+                session: session.clone(),
+                ..default()
+            };
+        }
+        session.is_some()
+            && runtime::granted("positions.list")
+            && cache.result.is_none()
+            && !cache.loading
+    });
+    if !proceed {
+        return;
+    }
+    let session = session.unwrap();
+    SEATS.with(|seats| seats.borrow_mut().loading = true);
+    spawn_local(async move {
+        let fetched: Result<Vec<Position>, String> = async {
+            if runtime::session_key().as_ref() != Some(&session) {
+                return Err("The active session changed.".into());
+            }
+            let body = runtime::invoke_action("positions.list", json!({}), None, None)
+                .await
+                .map_err(|problem| problem.line())?;
+            serde_json::from_value(body)
+                .map_err(|error| format!("Unreadable positions.list response: {error}"))
+        }
+        .await;
+        if runtime::session_key().as_ref() != Some(&session) {
+            return;
+        }
+        let map = fetched.map(|positions| {
+            positions
+                .into_iter()
+                .filter_map(|position| Some((position.station()?.to_owned(), position)))
+                .collect()
+        });
+        SEATS.with(|seats| {
+            let mut cache = seats.borrow_mut();
+            cache.loading = false;
+            cache.result = Some(map);
+        });
+    });
+}
+
+/// What the record says about a room's seat — the card never guesses between these.
+enum SeatView {
+    Loading,
+    Unreadable,
+    Found(Position),
+    Missing,
+}
+
+fn seat_view(room: &str) -> SeatView {
+    SEATS.with(|seats| match &seats.borrow().result {
+        None => SeatView::Loading,
+        Some(Err(_)) => SeatView::Unreadable,
+        Some(Ok(map)) => match map.get(room) {
+            Some(position) => SeatView::Found(position.clone()),
+            None => SeatView::Missing,
+        },
+    })
+}
+
+fn thread_status() -> Option<(String, bool)> {
+    THREAD.with(|thread| {
+        thread
+            .borrow()
+            .as_ref()
+            .and_then(|state| state.status.clone())
+    })
+}
+
+fn set_thread_status(status: Option<(String, bool)>) {
+    THREAD.with(|thread| {
+        if let Some(state) = thread.borrow_mut().as_mut() {
+            state.status = status;
+        }
+    });
+}
+
+fn refresh_thread(session: (String, String), position_id: String) {
+    spawn_local(async move {
+        let read: Result<Vec<Note>, String> = async {
+            if runtime::session_key().as_ref() != Some(&session) {
+                return Err("The active session changed.".into());
+            }
+            let body = runtime::invoke_action(
+                "messages.list",
+                serde_json::json!({"to_position_id": position_id}),
+                None,
+                None,
+            )
+            .await
+            .map_err(|problem| problem.line())?;
+            let page: crate::model::inbox::Notes = serde_json::from_value(body)
+                .map_err(|error| format!("Unreadable messages.list response: {error}"))?;
+            Ok(page.messages)
+        }
+        .await;
+        if runtime::session_key().as_ref() != Some(&session) {
+            return;
+        }
+        THREAD.with(|thread| {
+            if let Some(state) = thread.borrow_mut().as_mut() {
+                state.notes = Some(read);
+            }
+        });
+    });
+}
 
 /// How close the avatar must stand for E to open a room's sheet.
 const INSPECT_RANGE: f32 = 3.5;
@@ -241,9 +401,35 @@ pub(crate) struct WorldPrompt {
     pub speaking: Option<Entity>,
 }
 
-/// E acts on the current fixture or person; Esc restores the walk.
+/// The colleague thread's modal layer key.
+pub(crate) const COLLEAGUE_MODAL: &str = "world.colleague";
+
+/// The question form's stable key inside that modal.
+pub(crate) const ASK_FORM: &str = "world.colleague.ask";
+
+/// The history's stable read key, for the spec surface (`world.colleague.thread`).
+pub(crate) const THREAD_KEY: &str = "world.colleague.thread";
+
+/// The last posted question's stable read key, for the spec surface.
+pub(crate) const POSTED_KEY: &str = "world.colleague.posted";
+
+/// The colleague thread's world inputs, bundled to keep `interact` inside Bevy's
+/// sixteen-parameter limit — the bridge's publish groups do the same (`ui/render/bridge.rs`).
+#[derive(SystemParam)]
+struct ColleagueThread<'w, 's> {
+    commands: Commands<'w, 's>,
+    theme: Res<'w, Theme>,
+    stack: ResMut<'w, ModalStack>,
+    forms: ResMut<'w, Forms>,
+    lines: Query<'w, 's, (&'static mut Text, Option<&'static PostedLine>), With<ThreadLine>>,
+}
+
+/// E acts on the current fixture or person; Esc restores the walk. The colleague thread's
+/// sync runs first: the modal it owns holds the keyboard (`capture.blocked`), so the repaint
+/// and the post consumption must happen before the block check below.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn interact(
+    mut thread: ColleagueThread,
     keys: Res<ButtonInput<KeyCode>>,
     building: Res<BuildingData>,
     active: Res<ActiveFloor>,
@@ -257,6 +443,8 @@ pub(super) fn interact(
     mut andon: ResMut<crate::shell::andon::AndonPanelState>,
     walk: Res<ClickWalk>,
 ) {
+    refresh_seats();
+    sync_thread(&thread.stack, &mut thread.forms, &mut thread.lines);
     let presses = std::mem::take(&mut inspect.0);
     if capture.blocked {
         prompt.set_hint("");
@@ -270,6 +458,10 @@ pub(super) fn interact(
         return;
     }
     if keys.just_pressed(KeyCode::Escape) {
+        if thread.stack.is_open(COLLEAGUE_MODAL) {
+            modal::close_modal(&mut thread.commands, &mut thread.stack, COLLEAGUE_MODAL);
+            close_thread();
+        }
         selection.room = None;
         prompt.clear_dialogue();
     }
@@ -348,8 +540,22 @@ pub(super) fn interact(
         .map(|(entity, figure, _)| (entity, figure));
     if let Some((entity, person)) = active_colleague.or(nearby_colleague) {
         if prompt.speaking == Some(entity) {
-            prompt.set_hint("E  Open their workstation    Esc  Leave");
-            if presses > 0 {
+            // The card names the seat the record holds; while the read is in flight the line
+            // changes, so it is recomputed each frame until it settles.
+            let card = colleague_card(person);
+            if prompt.dialogue != card {
+                prompt.dialogue = card;
+            }
+            prompt.set_hint("E  Open their workstation    Q  Ask a question    Esc  Leave");
+            if keys.just_pressed(KeyCode::KeyQ) {
+                open_thread(
+                    &mut thread.commands,
+                    &thread.theme,
+                    &mut thread.stack,
+                    &mut thread.forms,
+                    person,
+                );
+            } else if presses > 0 {
                 selection.room = Some(person.room.clone());
                 prompt.clear_dialogue();
             }
@@ -389,14 +595,39 @@ pub(super) fn interact(
     }
 }
 
+/// The colleague's card: name · role, the task, and the seat the record holds for the room.
+/// `positions.list` (keyed by `meta.station`) is the only source — when it names no seat the
+/// card says so; a join is never invented.
+fn colleague_card(person: &FigureMarker) -> String {
+    let seat_line = match seat_view(&person.room) {
+        SeatView::Found(seat) => format!(
+            "Assigned workstation · {} · seat on record: {}",
+            person.workstation, seat.title
+        ),
+        SeatView::Missing => format!(
+            "Assigned workstation · {} · No seat on record for this room",
+            person.workstation
+        ),
+        SeatView::Loading => format!(
+            "Assigned workstation · {} · seat record still loading",
+            person.workstation
+        ),
+        SeatView::Unreadable => format!(
+            "Assigned workstation · {} · the seat record could not be read",
+            person.workstation
+        ),
+    };
+    format!(
+        "{} · {}\n{}\n{}",
+        person.name, person.role, person.task, seat_line
+    )
+}
+
 impl WorldPrompt {
     pub(crate) fn begin_colleague(&mut self, entity: Entity, person: &FigureMarker) {
         self.speaking = Some(entity);
-        self.dialogue = format!(
-            "{} · {}\n{}\nAssigned workstation · {}",
-            person.name, person.role, person.task, person.workstation,
-        );
-        self.set_hint("E  Open their workstation    Esc  Leave");
+        self.dialogue = colleague_card(person);
+        self.set_hint("E  Open their workstation    Q  Ask a question    Esc  Leave");
     }
 
     fn set_hint(&mut self, value: &str) {
@@ -408,5 +639,231 @@ impl WorldPrompt {
     pub(crate) fn clear_dialogue(&mut self) {
         self.speaking = None;
         self.dialogue.clear();
+    }
+}
+
+/// A thread line, repainted in place while the thread is open: the history or the outcome.
+#[derive(Component)]
+struct ThreadLine;
+
+/// The outcome line's marker (the post's result, or empty); the history line lacks it.
+#[derive(Component)]
+struct PostedLine;
+
+/// Opens the colleague's thread: the modal with the question form and the message history.
+/// `messages.open_thread` needs a card/approval subject and is never called — the thread is the
+/// `messages.list` history of the seat. When the record holds no seat for the room the modal
+/// says so; a join is never invented.
+pub(super) fn open_thread(
+    commands: &mut Commands,
+    theme: &Theme,
+    stack: &mut ResMut<ModalStack>,
+    forms: &mut ResMut<Forms>,
+    person: &FigureMarker,
+) {
+    if stack.is_open(COLLEAGUE_MODAL) {
+        return;
+    }
+    // No thread without a seat: the modal says what the record does — a join is never
+    // invented, and a read still in flight is not claimed as an absent seat.
+    let view = seat_view(&person.room);
+    let seat = match view {
+        SeatView::Found(seat) => seat,
+        SeatView::Missing | SeatView::Loading | SeatView::Unreadable => {
+            let line = match view {
+                SeatView::Missing => "No seat on record for this room",
+                SeatView::Loading => "The seat record is still loading - try again",
+                SeatView::Unreadable => "The seat record could not be read",
+                SeatView::Found(_) => "",
+            };
+            let dialog = modal::open_modal(
+                commands,
+                &theme.tokens,
+                stack,
+                ModalSpec {
+                    key: COLLEAGUE_MODAL,
+                    title: format!("Thread · {}", person.name),
+                    width: 480.0,
+                },
+            );
+            let entity = style::spawn_line(commands, dialog, &theme.tokens, TextRole::Body, line);
+            commands.entity(entity).insert(UiKey::new(THREAD_KEY));
+            return;
+        }
+    };
+    if let Some(session) = runtime::session_key() {
+        refresh_thread(session.clone(), seat.id.clone());
+    }
+    THREAD.with(|thread| {
+        *thread.borrow_mut() = Some(ThreadState {
+            seat: seat.clone(),
+            notes: None,
+            status: None,
+        });
+    });
+    let dialog = modal::open_modal(
+        commands,
+        &theme.tokens,
+        stack,
+        ModalSpec {
+            key: COLLEAGUE_MODAL,
+            title: format!("Thread · {} · {}", person.name, seat.title),
+            width: 560.0,
+        },
+    );
+    style::spawn_line(
+        commands,
+        dialog,
+        &theme.tokens,
+        TextRole::Hint,
+        ascii("The thread is the message history of this seat."),
+    );
+    let history = style::spawn_line(
+        commands,
+        dialog,
+        &theme.tokens,
+        TextRole::Body,
+        "Loading the thread...",
+    );
+    commands
+        .entity(history)
+        .insert((UiKey::new(THREAD_KEY), ThreadLine));
+    let posted = style::spawn_line(commands, dialog, &theme.tokens, TextRole::Hint, "");
+    commands
+        .entity(posted)
+        .insert((UiKey::new(POSTED_KEY), ThreadLine, PostedLine));
+    if runtime::granted("messages.post") {
+        form::spawn_form(
+            commands,
+            dialog,
+            &theme.tokens,
+            forms,
+            FormSpec {
+                key: ASK_FORM,
+                fields: vec![FieldSpec {
+                    name: "body".into(),
+                    label: "Your question".into(),
+                    hint: "Posted into the thread as an ask.".into(),
+                    required: true,
+                    kind: FieldKind::LongText,
+                }],
+                submit: "Ask".into(),
+                notify: false,
+                initial: BTreeMap::new(),
+            },
+        );
+    } else {
+        style::spawn_line(
+            commands,
+            dialog,
+            &theme.tokens,
+            TextRole::Hint,
+            "This tenant role cannot post messages.",
+        );
+    }
+}
+
+/// Forgets the open thread. The modal's own close path (Esc, the backdrop) drops the layer;
+/// this clears the state and the form runtime the thread owned.
+pub(super) fn close_thread() {
+    THREAD.with(|thread| *thread.borrow_mut() = None);
+}
+
+/// Consumes a validated question form, posts it into the open colleague's thread and repaints
+/// the history and outcome lines. Called from [`interact`] every frame — ahead of the keyboard
+/// block, because the modal holds the keyboard while the player types.
+pub(super) fn sync_thread(
+    stack: &ModalStack,
+    forms: &mut Forms,
+    thread_lines: &mut Query<(&mut Text, Option<&PostedLine>), With<ThreadLine>>,
+) {
+    if !stack.is_open(COLLEAGUE_MODAL) {
+        // The layer closed underneath (Esc or the backdrop): forget the thread and its form.
+        if THREAD.with(|thread| thread.borrow().is_some()) {
+            close_thread();
+        }
+        forms.0.remove(ASK_FORM);
+        return;
+    }
+    if let Some(object) = forms.take_submitted(ASK_FORM) {
+        post_question(object);
+    }
+    let state = THREAD.with(|thread| {
+        thread
+            .borrow()
+            .as_ref()
+            .map(|state| (state.notes.clone(), state.status.clone()))
+    });
+    let Some((notes, status)) = state else {
+        return;
+    };
+    let line = match &notes {
+        Some(Ok(notes)) if notes.is_empty() => "No messages in this thread yet.".to_owned(),
+        Some(Ok(notes)) => history_line(notes),
+        Some(Err(error)) => error.clone(),
+        None => "Loading the thread...".into(),
+    };
+    let outcome = status.map_or(String::new(), |(line, _)| line);
+    for (mut text, posted) in thread_lines.iter_mut() {
+        let next = if posted.is_some() { &outcome } else { &line };
+        if text.0 != *next {
+            text.0 = next.clone();
+        }
+    }
+}
+
+/// Posts the typed question as an `ask` into the open thread's seat, then re-reads the history
+/// so the question is visible in it. `messages.open_thread` needs a card/approval subject and
+/// is never called — the thread is the message history.
+fn post_question(object: Value) {
+    let Some(session) = runtime::session_key() else {
+        return;
+    };
+    let Some(seat) = THREAD.with(|thread| thread.borrow().as_ref().map(|state| state.seat.clone()))
+    else {
+        return;
+    };
+    let text = object.get("body").and_then(Value::as_str).unwrap_or("");
+    match seat.message("ask", text) {
+        Ok(body) if runtime::granted("messages.post") => {
+            set_thread_status(None);
+            spawn_local(async move {
+                if runtime::session_key().as_ref() != Some(&session) {
+                    return;
+                }
+                match runtime::invoke_action("messages.post", body, None, None).await {
+                    Ok(_) => set_thread_status(Some(("Question posted.".into(), true))),
+                    Err(problem) => set_thread_status(Some((problem.line(), false))),
+                }
+                if thread_status().is_some_and(|(_, ok)| ok) {
+                    refresh_thread(session.clone(), seat.id.clone());
+                }
+            });
+        }
+        Ok(_) => set_thread_status(Some((
+            "This tenant role does not grant access.".into(),
+            false,
+        ))),
+        Err(error) => set_thread_status(Some((error.into(), false))),
+    }
+}
+
+fn history_line(notes: &[Note]) -> String {
+    if notes.is_empty() {
+        "No messages in this thread yet.".to_owned()
+    } else {
+        notes
+            .iter()
+            .rev()
+            .take(6)
+            .map(|note| {
+                format!(
+                    "{} · {}",
+                    note.intent.as_deref().unwrap_or("message"),
+                    note.body
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 }
