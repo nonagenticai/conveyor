@@ -1,7 +1,7 @@
 {
   "unit": "conveyor#1921",
   "tenant": "nonagentic",
-  "recorded_at": "2026-12-08T19:29:50Z",
+  "recorded_at": "2026-12-09T02:37:47Z",
   "declaration": "seed/role-agents.json",
   "agents": [
     {
@@ -46,10 +46,49 @@
         "ops.rollback",
         "ops.flag_flip",
         "ops.postmortem",
-        "ops.resolve"
+        "ops.resolve",
+        "tools.call"
       ],
-      "model_ref": "router/medium",
+      "model_ref": "local-llm",
       "prompt_ref": "agent@1"
+    }
+  ],
+  "grant_declaration": "seed/agent-grants.json",
+  "grants": [
+    {
+      "agent_key": "sre",
+      "agent_id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+      "binding_id": "01a2589f-17c7-74bc-9e6c-d32fabf8e9d9",
+      "toolkit_key": "ops",
+      "toolkit_version": 1,
+      "effect_ceiling": "read",
+      "enabled": true,
+      "resolved_tools": [
+        "deployments",
+        "events",
+        "flux_status",
+        "logs",
+        "pods"
+      ],
+      "expected_tools": [
+        "deployments",
+        "events",
+        "flux_status",
+        "logs",
+        "pods"
+      ],
+      "allowed_actions": [
+        "ops.incident",
+        "ops.triage",
+        "ops.mitigate",
+        "ops.restart",
+        "ops.scale",
+        "ops.rollback",
+        "ops.flag_flip",
+        "ops.postmortem",
+        "ops.resolve",
+        "tools.call"
+      ]
     }
   ]
 }

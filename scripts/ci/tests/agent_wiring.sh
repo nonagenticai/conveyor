@@ -178,11 +178,10 @@ def collect(evidence: Path) -> list[str]:
         errors.append("wiring-live.json: no usage row for the sre agent")
     else:
         row = usage[0]
-        if (row.get("bound_tools") or 0) < len(FIVE):
-            errors.append(
-                f"wiring-live.json: the sre usage row shows {row.get('bound_tools')} bound tools, "
-                f"fewer than the five reads"
-            )
+        # `bound_tools` counts the agent's enabled tool_binding grants (one toolkit grant), not
+        # the number of tool keys it resolves; the five-key set is asserted from grant.json.
+        if (row.get("bound_tools") or 0) < 1:
+            errors.append("wiring-live.json: the sre usage row shows no bound tool grant")
         if not row.get("principal_subject"):
             errors.append("wiring-live.json: the sre usage row carries no principal")
 

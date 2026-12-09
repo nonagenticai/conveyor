@@ -41,7 +41,14 @@ ROOT = Path(__file__).resolve().parents[1]
 EFFECTS = ("read", "write", "spend", "destructive")
 DISPOSITIONS = ("bound", "governance-only", "standby")
 RECORDED_COUNTS = {"bound": 3, "governance-only": 4, "standby": 19}
-UNSERVED_MODELS = {"claude-sonnet-5-5"}  # #1704: the router does not serve this alias
+UNSERVED_MODELS = {
+    # #1704: the router does not serve this alias.
+    "claude-sonnet-5-5",
+    # Measured 2026-12-09 on #1921 P3: the first router/medium call was refused
+    # `404 configuration`; the router's providers.yaml serves local-llm (and the tier-* aliases
+    # that map to it) and has no `router/medium` alias.
+    "router/medium",
+}
 
 
 def load_json(path: Path) -> dict:

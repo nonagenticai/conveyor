@@ -80,9 +80,9 @@ def invoke(action: str, payload: dict) -> dict:
     return {}
 
 
-def rows(body: dict) -> list[dict]:
-    """The action output's row list (a page envelope or a bare array)."""
-    out = body.get("output", body)
+def rows(body) -> list[dict]:
+    """The action output's row list (a page envelope, a bare array, or an output envelope)."""
+    out = body.get("output", body) if isinstance(body, dict) else body
     if isinstance(out, list):
         return out
     if isinstance(out, dict):

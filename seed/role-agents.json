@@ -9,7 +9,7 @@
     {
       "key": "sre",
       "capability": "operations",
-      "model_ref": "router/medium",
+      "model_ref": "local-llm",
       "prompt_ref": "agent@1",
       "max_iterations": 10,
       "timeout_secs": 300,
