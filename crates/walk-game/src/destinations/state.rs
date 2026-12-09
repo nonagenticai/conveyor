@@ -1114,6 +1114,14 @@ pub fn snapshot() -> Value {
                 "fields": fields,
             })
         });
+        // The console carries the same describe-driven form as the write, so it publishes the same
+        // field list. Without it a caller sees an action it is asked to fill in and no way to know
+        // which fields that is.
+        let console_fields = state
+            .console
+            .as_ref()
+            .map(fields_snapshot)
+            .unwrap_or_default();
         let console = state.console.as_ref().map(|form| {
             json!({
                 "action": form.action,
@@ -1121,6 +1129,7 @@ pub fn snapshot() -> Value {
                 "destructive": form.destructive,
                 "attempts": form.attempts,
                 "outcome": form.outcome,
+                "fields": console_fields,
             })
         });
         let board = state.open.as_ref().and_then(|open| {
