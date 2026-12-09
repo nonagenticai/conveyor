@@ -18,6 +18,18 @@
 #   @verify=CHA.4  every anomaly carries a disposition: the three non-conformant reviews are
 #                 superseded, the draft artefact is recorded, and the two re-reviews are named
 #
+# The conveyor#1982 ids bind here (this unit's code half; the live half's evidence is on the issue):
+#   @verify=CHOICE.1  the compositor's plan lists every declared document from the installed pack
+#                 (56 project dossiers + 17 tranche summaries measured 2026-12-09); the required
+#                 headings are enforced per document by check_headings on the apply path.
+#   @verify=CHOICE.2  the apply composed 73/73 documents with 0 unchanged, receipted per unit key
+#                 and read back live; a re-run skips by the same unit key (apply_plan's listing).
+#   @verify=CHOICE.3  the ref commit aadea5f4c9 carries the 73 published documents; the served
+#                 counts are recorded on #1982 after the publisher run.
+#   @verify=CHOICE.5  the publish path refuses to publish when it cannot author the documents:
+#                 publish-data.sh names the compositor, and the hermetic fixture below proves the
+#                 named remedy exits non-zero before any audit or install.
+#
 # Publication note: the two categories this unit adds are compiled into the image
 # (`crates/domain/src/output_standard.rs` `include_str!`), so the 66 documents publish after the
 # deploy that carries them; the at-head evidence is the authored set, and the post-deploy run is

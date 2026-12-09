@@ -485,15 +485,22 @@ def self_test() -> int:
         check("no other embedded exemption remains",
               set(baseline) == {"epic"}, json.dumps(baseline))
 
-        # conveyor#1925: the live seed is the truth this self-test must not misstate. Decision is
-        # in scope and covered by the record's card decisions; evidence is declared due:false
-        # until its own unit (#1928), so the live gate schedules it rather than exempting it.
+        # conveyor#1925 + #1982: the live seed is the truth this self-test must not misstate.
+        # Decision is covered by the record's card decisions (#1925) and evidence by the terminal
+        # runs (#1928); the declared dossiers and tranche summaries are mandatory and not
+        # scheduled out (#1982), so their zero can never be silently out of scope.
         live = load_seed(DEFAULT_SEED)
         check("the live seed keeps decision in scope",
               in_scope(live["decision"]), json.dumps(live.get("decision")))
         check("the live seed keeps evidence in scope",
               "due" not in live["evidence"] and in_scope(live["evidence"]),
               json.dumps(live.get("evidence")))
+        check("the live seed keeps project-dossier in scope",
+              in_scope(live["project-dossier"]) and "due" not in live["project-dossier"],
+              json.dumps(live.get("project-dossier")))
+        check("the live seed keeps tranche-summary in scope",
+              in_scope(live["tranche-summary"]) and "due" not in live["tranche-summary"],
+              json.dumps(live.get("tranche-summary")))
 
     print(f"standards-coverage: self-test {'OK' if failures == 0 else f'FAILED ({failures})'}")
     return EXIT_OK if failures == 0 else EXIT_ZERO
