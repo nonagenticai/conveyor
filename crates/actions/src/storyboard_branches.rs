@@ -6,10 +6,11 @@
 //! a fork writes a NEW key, so the one-draft/one-approved invariants of 0154 still hold for both
 //! sides.
 //!
-//! Diff and merge are positional: a panel's identity is `(scene.position, panel.position)`,
-//! because a copy re-ids every row. A merge never mutates an approved version — an approved
-//! target is copy-forwarded into a new draft first — and a panel edited differently on both sides
-//! refuses the merge with `409 storyboard.merge_conflict`, naming every conflicting panel.
+//! Diff and merge identify a panel by its shot when that shot is unique board-wide, else by
+//! `(scene.position, panel.position)`, because a copy re-ids every row. A merge never mutates an
+//! approved version — an approved target is merged through its live draft, or copy-forwarded into
+//! a new one when it has none — and a panel edited differently on both sides commits a
+//! `conflicted` merge row and answers `409`, naming every conflicting panel.
 
 use chrono::{DateTime, Utc};
 use conveyor_store as store;
@@ -356,5 +357,16 @@ async fn storyboards_merge(
         target_storyboard_id: outcome.target.id.to_string(),
         target_lock_version: outcome.target.lock_version,
     };
-    Ok(HandlerOutput::created(out))
+    // A conflicted merge is committed (so the row is auditable) but answered as `409` with the
+    // same body shape; a clean merge is `201 Created`.
+    let status = if out.merge.status == "conflicted" {
+        409
+    } else {
+        201
+    };
+    Ok(HandlerOutput {
+        value: out,
+        status,
+        etag: None,
+    })
 }

@@ -128,6 +128,9 @@ pub enum StoryboardStoreError {
     /// No such branch in this tenant.
     #[error("the storyboard branch does not exist in this tenant")]
     BranchNotFound,
+    /// A merge named a target that is not this branch's root or another branch of that root.
+    #[error("the merge target is not this branch's root or another branch of the same root")]
+    InvalidMergeTarget,
     /// A merge found panels edited differently on both sides.
     #[error("{} panel(s) conflict: {}", panels.len(), panels.join(", "))]
     Conflicted {
@@ -1111,15 +1114,27 @@ pub async fn list_versions_tx(
 }
 
 /// Every live board in the tenant: one row per key carrying its draft and/or approved version.
+///
+/// A branch's board is hidden: its head (and frozen base) live under their own keys in the
+/// branch's child project, so any key named by a branch row is excluded from the listing.
 pub async fn list_live_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<Vec<LiveBoard>, StoryboardStoreError> {
     let rows: Vec<LiveSummaryRow> = sqlx::query_as(
-        "SELECT id, key, title, version, lock_version, status, approved_by, approved_at
-           FROM storyboard
-          WHERE tenant_id = $1 AND status IN ('draft', 'approved')
-          ORDER BY key, status",
+        "SELECT s.id, s.key, s.title, s.version, s.lock_version, s.status,
+                s.approved_by, s.approved_at
+           FROM storyboard s
+          WHERE s.tenant_id = $1 AND s.status IN ('draft', 'approved')
+            AND NOT EXISTS (
+                SELECT 1
+                  FROM storyboard_branch b
+                  JOIN storyboard branch_version
+                    ON branch_version.id IN (b.head_storyboard_id, b.base_storyboard_id)
+                 WHERE b.tenant_id = $1
+                   AND branch_version.key = s.key
+            )
+          ORDER BY s.key, s.status",
     )
     .bind(tenant.as_uuid())
     .fetch_all(&mut *conn)
@@ -2003,7 +2018,10 @@ impl DiffAgainst {
     }
 }
 
-/// One panel's entry in a diff, named by its stable positional identity.
+/// One entry in a diff, named by its stable positional identity.
+///
+/// A panel entry carries the panel content. A scene-prose entry carries `{title, synopsis}` and
+/// uses the sentinel `panel_position` `-1`; its `scene_position` names the scene.
 #[derive(Clone, Debug)]
 pub struct PanelEntry {
     /// The scene's position.
@@ -2029,7 +2047,7 @@ pub struct BranchDiff {
     pub reference_storyboard_id: Uuid,
     /// The sibling branch compared, when one was named.
     pub sibling_branch_id: Option<Uuid>,
-    /// True when no panel was added, changed or removed.
+    /// True when no panel or scene prose was added, changed or removed.
     pub clean: bool,
     /// Panels the branch added.
     pub added: Vec<PanelEntry>,
@@ -2064,17 +2082,38 @@ pub struct StoryboardMergeRecord {
     pub created_at: DateTime<Utc>,
 }
 
-/// The outcome of a merge that applied.
+/// The outcome of a merge.
+///
+/// A clean merge carries the draft the changes landed in; a conflicted merge carries the named
+/// target unchanged and `merge.status == "conflicted"`. Both rows are committed — a conflict is
+/// an auditable outcome, not a rolled-back error.
 #[derive(Clone, Debug)]
 pub struct MergeOutcome {
     /// The recorded merge.
     pub merge: StoryboardMergeRecord,
-    /// The draft the branch's changes landed in.
+    /// The draft the branch's changes landed in, or the unchanged named target when conflicted.
     pub target: StoryboardRecord,
 }
 
+/// A scene's content, keyed by its position across a copy.
+///
+/// Two scenes are equal when their prose (`title`, `synopsis`) is equal; the position is the
+/// key, not the content.
+#[derive(Clone, Debug)]
+struct SceneCopy {
+    position: i32,
+    title: String,
+    synopsis: String,
+}
+
+impl PartialEq for SceneCopy {
+    fn eq(&self, other: &Self) -> bool {
+        self.title == other.title && self.synopsis == other.synopsis
+    }
+}
+
 /// A panel's content, keyed positionally across a copy.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 struct PanelCopy {
     scene_position: i32,
     panel_position: i32,
@@ -2091,6 +2130,27 @@ struct PanelCopy {
     props: Vec<Uuid>,
     location_id: Option<Uuid>,
     vo_lines: Vec<VoCopy>,
+}
+
+/// Two panels are equal when their **content** is equal. Positions are excluded deliberately:
+/// an insertion reassigns every position contiguously, so comparing them would report every
+/// untouched panel below the insertion as changed — a false diff entry and a false conflict.
+impl PartialEq for PanelCopy {
+    fn eq(&self, other: &Self) -> bool {
+        self.action_description == other.action_description
+            && self.dialogue == other.dialogue
+            && self.vo_text == other.vo_text
+            && self.shot_number == other.shot_number
+            && self.shot_size == other.shot_size
+            && self.angle == other.angle
+            && self.movement == other.movement
+            && self.transition_out == other.transition_out
+            && self.duration_seconds == other.duration_seconds
+            && self.characters == other.characters
+            && self.props == other.props
+            && self.location_id == other.location_id
+            && self.vo_lines == other.vo_lines
+    }
 }
 
 /// One voice-over line's content, keyed by its position within the panel.
@@ -2128,46 +2188,60 @@ fn panel_projection(panel: &PanelCopy) -> Value {
     })
 }
 
-/// A version's panels keyed by `(scene position, panel position)`, plus each scene's prose.
-/// A panel's cross-copy identity: its shot number when it has one (the stable id a producer
-/// keeps across an edit), else its position. Two blank or duplicated shots are disambiguated by
-/// their positions so a whole board always yields distinct keys.
-fn panel_key(scene_position: i32, panel_position: i32, shot_number: &str) -> String {
-    let shot = shot_number.trim();
-    if shot.is_empty() {
-        format!("scene:{scene_position}:panel:{panel_position}")
-    } else {
-        format!("shot:{shot}")
-    }
+/// The visible projection of a scene's prose, for a diff payload.
+fn scene_projection(scene: &SceneCopy) -> Value {
+    json!({
+        "title": scene.title,
+        "synopsis": scene.synopsis,
+    })
 }
 
+/// A version's panels keyed by their identity, plus each scene's prose.
+///
+/// A panel's cross-copy identity is its shot number when that shot occurs exactly **once on the
+/// whole board** — the stable id a producer keeps across an edit. A blank shot, or a shot that
+/// appears more than once, is keyed by its position instead (`scene:{sp}:panel:{pp}`, the
+/// migration's stated identity). Disambiguation is by position, never by occurrence order: an
+/// occurrence-numbered key (`shot:X#2`) renumbers when an earlier duplicate is added or removed,
+/// which would read unchanged panels as changed.
 fn panel_copies(
     view: &StoryboardView,
 ) -> (
     std::collections::BTreeMap<String, PanelCopy>,
-    std::collections::BTreeMap<i32, (String, String)>,
+    std::collections::BTreeMap<i32, SceneCopy>,
 ) {
     let mut scenes = std::collections::BTreeMap::new();
     for scene in &view.scenes {
         scenes.insert(
             scene.scene.position,
-            (scene.scene.title.clone(), scene.scene.synopsis.clone()),
+            SceneCopy {
+                position: scene.scene.position,
+                title: scene.scene.title.clone(),
+                synopsis: scene.scene.synopsis.clone(),
+            },
         );
     }
+    // Pass one: how often each non-blank shot occurs board-wide.
+    let mut shot_counts: HashMap<&str, usize> = HashMap::new();
+    for scene in &view.scenes {
+        for panel in &scene.panels {
+            let shot = panel.panel.shot_number.trim();
+            if !shot.is_empty() {
+                *shot_counts.entry(shot).or_insert(0) += 1;
+            }
+        }
+    }
     let mut panels = std::collections::BTreeMap::new();
-    let mut seen: HashMap<String, usize> = HashMap::new();
     for scene in &view.scenes {
         for panel in &scene.panels {
             let record = &panel.panel;
-            // A duplicated shot number (or two blank ones) is disambiguated by occurrence order,
-            // so every panel still has one key and the first occurrence keeps the plain one.
-            let base = panel_key(scene.scene.position, record.position, &record.shot_number);
-            let occurrence = seen.entry(base.clone()).or_insert(0);
-            *occurrence += 1;
-            let key = if *occurrence == 1 {
-                base
+            // Pass two: a unique shot is the key; a blank or duplicated one falls back to its
+            // position, which is unique board-wide.
+            let shot = record.shot_number.trim();
+            let key = if !shot.is_empty() && shot_counts.get(shot) == Some(&1) {
+                format!("shot:{shot}")
             } else {
-                format!("{base}#{occurrence}")
+                format!("scene:{}:panel:{}", scene.scene.position, record.position)
             };
             panels.insert(
                 key,
@@ -2245,13 +2319,13 @@ pub async fn get_branch_tx(
     Ok(row)
 }
 
-/// Every branch of one storyboard, oldest first.
+/// Every branch of one storyboard, oldest first, with each branch's **current** head.
 pub async fn list_branches_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     storyboard_id: Uuid,
 ) -> Result<Vec<StoryboardBranchRecord>, StoryboardStoreError> {
-    let rows = sqlx::query_as::<_, StoryboardBranchRecord>(
+    let mut rows = sqlx::query_as::<_, StoryboardBranchRecord>(
         "SELECT id, root_storyboard_id, base_storyboard_id, head_storyboard_id,
                 child_project_id, name, hidden, merged_into_storyboard_id, merged_at,
                 created_by, created_at, updated_at
@@ -2263,6 +2337,10 @@ pub async fn list_branches_tx(
     .bind(storyboard_id)
     .fetch_all(&mut *conn)
     .await?;
+    // The stored head is frozen at fork time; a caller edits the live draft, so report that.
+    for row in &mut rows {
+        row.head_storyboard_id = current_head_tx(&mut *conn, tenant, row).await?;
+    }
     Ok(rows)
 }
 
@@ -2403,7 +2481,16 @@ pub async fn fork_branch_tx(
     .bind(format!("{} — branch {}", root.storyboard.title, name))
     .bind(root.storyboard.project_id)
     .fetch_one(&mut *conn)
-    .await?;
+    .await
+    .map_err(|error| {
+        // Two branch names can slug to one project key (`alt cut` and `alt-cut`); that is a
+        // duplicate branch, not a server fault.
+        if is_unique_violation(&error, "project_tenant_key_key") {
+            StoryboardStoreError::BranchExists(name.to_owned())
+        } else {
+            StoryboardStoreError::Database(error)
+        }
+    })?;
 
     // Freeze the merge base. The version the caller forked from may itself be a mutable draft,
     // so the base is copied into its own `superseded` row — no edit path accepts that status,
@@ -2476,6 +2563,48 @@ pub async fn fork_branch_tx(
     Ok(branch)
 }
 
+/// A branch's **current** head, resolved at read time.
+///
+/// `head_storyboard_id` is frozen when the fork is made. Once the branch's draft is approved (and
+/// restored into a new draft) the stored id is no longer the live head, so a diff or merge that
+/// read it directly would compare against stale content. Resolve the head row's key instead: its
+/// live draft, else its live approved version, else the stored id (the same shape as the root arm
+/// of [`reference_version_tx`]).
+async fn current_head_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    branch: &StoryboardBranchRecord,
+) -> Result<Uuid, StoryboardStoreError> {
+    let Some(head) = get_version_tx(&mut *conn, tenant, branch.head_storyboard_id).await? else {
+        return Ok(branch.head_storyboard_id);
+    };
+    Ok(live_version_tx(&mut *conn, tenant, &head.storyboard.key)
+        .await?
+        .unwrap_or(branch.head_storyboard_id))
+}
+
+/// One key's live version row: its draft when it has one, else its approved version.
+///
+/// The branch lookup reads this directly rather than through [`list_live_tx`], which hides a
+/// branch's own keys from the ordinary board listing.
+async fn live_version_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+) -> Result<Option<Uuid>, StoryboardStoreError> {
+    let id = sqlx::query_scalar(
+        "SELECT id FROM storyboard
+          WHERE tenant_id = $1 AND key = $2 AND status IN ('draft', 'approved')
+          ORDER BY CASE status WHEN 'draft' THEN 0 ELSE 1 END
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(key)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(id)
+}
+
 /// The version a comparison reads: the branch's base, the root's live head, or a sibling's head.
 async fn reference_version_tx(
     conn: &mut PgConnection,
@@ -2489,25 +2618,15 @@ async fn reference_version_tx(
             let root = get_version_tx(&mut *conn, tenant, branch.root_storyboard_id)
                 .await?
                 .ok_or(StoryboardStoreError::NotFound)?;
-            let live = list_live_tx(&mut *conn, tenant).await?;
-            for board in &live {
-                if board.key != root.storyboard.key {
-                    continue;
-                }
-                if let Some(draft) = &board.draft {
-                    return Ok(draft.id);
-                }
-                if let Some(approved) = &board.approved {
-                    return Ok(approved.id);
-                }
-            }
-            Ok(branch.root_storyboard_id)
+            Ok(live_version_tx(&mut *conn, tenant, &root.storyboard.key)
+                .await?
+                .unwrap_or(branch.root_storyboard_id))
         }
         DiffAgainst::Sibling(id) => {
             let sibling = get_branch_tx(&mut *conn, tenant, id)
                 .await?
                 .ok_or(StoryboardStoreError::BranchNotFound)?;
-            Ok(sibling.head_storyboard_id)
+            current_head_tx(&mut *conn, tenant, &sibling).await
         }
     }
 }
@@ -2523,14 +2642,15 @@ pub async fn diff_branch_tx(
         .await?
         .ok_or(StoryboardStoreError::BranchNotFound)?;
     let reference_id = reference_version_tx(&mut *conn, tenant, &branch, against).await?;
-    let head = get_version_tx(&mut *conn, tenant, branch.head_storyboard_id)
+    let head_id = current_head_tx(&mut *conn, tenant, &branch).await?;
+    let head = get_version_tx(&mut *conn, tenant, head_id)
         .await?
         .ok_or(StoryboardStoreError::NotFound)?;
     let reference = get_version_tx(&mut *conn, tenant, reference_id)
         .await?
         .ok_or(StoryboardStoreError::NotFound)?;
-    let (head_panels, _) = panel_copies(&head);
-    let (reference_panels, _) = panel_copies(&reference);
+    let (head_panels, head_scenes) = panel_copies(&head);
+    let (reference_panels, reference_scenes) = panel_copies(&reference);
 
     let mut added = Vec::new();
     let mut changed = Vec::new();
@@ -2549,6 +2669,26 @@ pub async fn diff_branch_tx(
     for (key, panel) in &reference_panels {
         if !head_panels.contains_key(key) {
             removed.push(panel_entry(panel, Some(panel_projection(panel)), None));
+        }
+    }
+    // A scene's prose is content the branch carries: a title/synopsis edit dirties the diff and
+    // is reported in `changed`, identified by the scene's position. The entry uses the sentinel
+    // panel position `-1` (stored panel positions are non-negative) and carries the prose in
+    // `reference`/`head`, the same shape a panel entry carries its content.
+    let mut scene_positions: std::collections::BTreeSet<i32> = std::collections::BTreeSet::new();
+    scene_positions.extend(head_scenes.keys().copied());
+    scene_positions.extend(reference_scenes.keys().copied());
+    for position in scene_positions {
+        let head_scene = head_scenes.get(&position);
+        let reference_scene = reference_scenes.get(&position);
+        if head_scene != reference_scene {
+            changed.push(PanelEntry {
+                scene_position: position,
+                panel_position: -1,
+                shot_number: String::new(),
+                reference: reference_scene.map(scene_projection),
+                head: head_scene.map(scene_projection),
+            });
         }
     }
     let order = |a: &PanelEntry, b: &PanelEntry| {
@@ -2583,27 +2723,113 @@ fn panel_entry(panel: &PanelCopy, reference: Option<Value>, head: Option<Value>)
     }
 }
 
-/// The draft a merge writes into: the target itself when it is a draft, else a copy-forward.
+/// The target a merge reads and, when the merge is clean, writes into.
+struct MergeTarget {
+    /// The version the caller named. Unchanged by a conflicted merge.
+    named: StoryboardRecord,
+    /// The content the three-way merge compares against: the named draft, an approved target's
+    /// existing live draft, or the approved version itself when the key has no draft.
+    view: StoryboardView,
+    /// True when a draft must be copy-forwarded from the approved target before writing.
+    restore: bool,
+}
+
+/// The live draft of one key, when it has one (the partial unique index allows at most one).
+async fn live_draft_id_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+) -> Result<Option<Uuid>, StoryboardStoreError> {
+    let id = sqlx::query_scalar(
+        "SELECT id FROM storyboard
+          WHERE tenant_id = $1 AND key = $2 AND status = 'draft'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(key)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(id)
+}
+
+/// Refuse a target that is neither this branch's root key nor another branch head of that root.
+///
+/// A version id alone is not enough: a branch's head may have been approved and restored, so the
+/// sibling is matched by its **current** head's key, not by the frozen id.
+async fn ensure_merge_target_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    branch: &StoryboardBranchRecord,
+    target_id: Uuid,
+) -> Result<(), StoryboardStoreError> {
+    let target = get_version_tx(&mut *conn, tenant, target_id)
+        .await?
+        .ok_or(StoryboardStoreError::NotFound)?;
+    let root = get_version_tx(&mut *conn, tenant, branch.root_storyboard_id)
+        .await?
+        .ok_or(StoryboardStoreError::NotFound)?;
+    if target.storyboard.key == root.storyboard.key {
+        return Ok(());
+    }
+    for sibling in list_branches_tx(&mut *conn, tenant, branch.root_storyboard_id).await? {
+        if sibling.id == branch.id {
+            continue;
+        }
+        let Some(head) = get_version_tx(&mut *conn, tenant, sibling.head_storyboard_id).await?
+        else {
+            continue;
+        };
+        if head.storyboard.key == target.storyboard.key {
+            return Ok(());
+        }
+    }
+    Err(StoryboardStoreError::InvalidMergeTarget)
+}
+
+/// Resolve the target a merge reads: the target draft, an approved target's live draft, or an
+/// approved target that must be copy-forwarded.
 async fn merge_target_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     target_id: Uuid,
-    created_by: &str,
-) -> Result<StoryboardRecord, StoryboardStoreError> {
-    let target = get_version_tx(&mut *conn, tenant, target_id)
+) -> Result<MergeTarget, StoryboardStoreError> {
+    let named = get_version_tx(&mut *conn, tenant, target_id)
         .await?
         .ok_or(StoryboardStoreError::NotFound)?;
-    if target.storyboard.status == "draft" {
-        return Ok(target.storyboard);
+    if named.storyboard.status == "draft" {
+        return Ok(MergeTarget {
+            named: named.storyboard.clone(),
+            view: named,
+            restore: false,
+        });
     }
-    if target.storyboard.status != "approved" {
-        return Err(StoryboardStoreError::NotDraft(target.storyboard.status));
+    if named.storyboard.status != "approved" {
+        return Err(StoryboardStoreError::NotDraft(named.storyboard.status));
     }
-    restore_tx(&mut *conn, tenant, target_id, created_by).await
+    // An approved target is never mutated. Its key's live draft, when there is one, is the
+    // editable head: merge into that draft rather than asking `restore_tx` for a second one
+    // (the one-draft invariant would refuse it).
+    if let Some(draft_id) = live_draft_id_tx(&mut *conn, tenant, &named.storyboard.key).await? {
+        let draft = get_version_tx(&mut *conn, tenant, draft_id)
+            .await?
+            .ok_or(StoryboardStoreError::NotFound)?;
+        return Ok(MergeTarget {
+            named: named.storyboard.clone(),
+            view: draft,
+            restore: false,
+        });
+    }
+    Ok(MergeTarget {
+        named: named.storyboard.clone(),
+        view: named,
+        restore: true,
+    })
 }
 
 /// Merge a branch's head into a target version (the root or a sibling). An approved target gets a
-/// copy-forward draft; a panel edited differently on both sides refuses the merge and names it.
+/// copy-forward draft, or is merged through its existing live draft. Panels and scene prose are
+/// each three-wayed; an edit made differently on both sides records a `conflicted` merge (with no
+/// target change) and names the panel or scene. Every surviving scene is written, including one
+/// whose panels the branch removed.
 pub async fn merge_branch_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2614,20 +2840,20 @@ pub async fn merge_branch_tx(
     let branch = get_branch_tx(&mut *conn, tenant, branch_id)
         .await?
         .ok_or(StoryboardStoreError::BranchNotFound)?;
-    let target = merge_target_tx(&mut *conn, tenant, target_storyboard_id, created_by).await?;
-    let source = get_version_tx(&mut *conn, tenant, branch.head_storyboard_id)
+    ensure_merge_target_tx(&mut *conn, tenant, &branch, target_storyboard_id).await?;
+    let source_id = current_head_tx(&mut *conn, tenant, &branch).await?;
+    let source = get_version_tx(&mut *conn, tenant, source_id)
         .await?
         .ok_or(StoryboardStoreError::NotFound)?;
     let base = get_version_tx(&mut *conn, tenant, branch.base_storyboard_id)
         .await?
         .ok_or(StoryboardStoreError::NotFound)?;
-    let target_view = get_version_tx(&mut *conn, tenant, target.id)
-        .await?
-        .ok_or(StoryboardStoreError::NotFound)?;
+    let target = merge_target_tx(&mut *conn, tenant, target_storyboard_id).await?;
+    let target_view = &target.view;
 
     let (source_panels, source_scenes) = panel_copies(&source);
-    let (base_panels, _) = panel_copies(&base);
-    let (target_panels, target_scenes) = panel_copies(&target_view);
+    let (base_panels, base_scenes) = panel_copies(&base);
+    let (target_panels, target_scenes) = panel_copies(target_view);
 
     let mut merged: std::collections::BTreeMap<String, PanelCopy> =
         std::collections::BTreeMap::new();
@@ -2673,12 +2899,62 @@ pub async fn merge_branch_tx(
         }
     }
 
+    // The prose is three-wayed exactly as a panel: the source's edit lands when the target kept
+    // the base, the target's edit wins otherwise, and two different edits conflict, naming the
+    // scene. A scene deleted on one side and untouched on the other is deleted.
+    let mut merged_scenes: std::collections::BTreeMap<i32, SceneCopy> =
+        std::collections::BTreeMap::new();
+    let mut scene_positions: std::collections::BTreeSet<i32> = std::collections::BTreeSet::new();
+    scene_positions.extend(base_scenes.keys().copied());
+    scene_positions.extend(source_scenes.keys().copied());
+    scene_positions.extend(target_scenes.keys().copied());
+    for position in scene_positions {
+        let base_scene = base_scenes.get(&position);
+        let source_scene = source_scenes.get(&position);
+        let target_scene = target_scenes.get(&position);
+        let source_changed = source_scene != base_scene;
+        let target_changed = target_scene != base_scene;
+        let chosen = if !source_changed {
+            target_scene
+        } else if !target_changed {
+            source_scene
+        } else if source_scene == target_scene {
+            target_scene
+        } else {
+            conflicts.push(format!("scene {position} prose"));
+            None
+        };
+        if let Some(scene) = chosen {
+            merged_scenes.insert(position, scene.clone());
+        }
+    }
+    // Every merged panel needs its scene row even when the prose merge did not name one (a panel
+    // that landed in a scene the other side deleted). This also keeps a source-only scene whose
+    // panel lands, and preserves a target scene the branch emptied of panels.
+    for panel in merged.values() {
+        merged_scenes
+            .entry(panel.scene_position)
+            .or_insert_with(|| {
+                target_scenes
+                    .get(&panel.scene_position)
+                    .or_else(|| source_scenes.get(&panel.scene_position))
+                    .cloned()
+                    .unwrap_or(SceneCopy {
+                        position: panel.scene_position,
+                        title: String::new(),
+                        synopsis: String::new(),
+                    })
+            });
+    }
+
     if !conflicts.is_empty() {
+        // A conflicted merge is an outcome, not a rolled-back error: the row must survive so the
+        // conflict is auditable, while no target row is touched.
         let merge = sqlx::query_as::<_, StoryboardMergeRecord>(
             "INSERT INTO storyboard_merge
                  (tenant_id, branch_id, base_storyboard_id, source_storyboard_id,
                   target_storyboard_id, result_storyboard_id, status, conflicting_panels, created_by)
-             VALUES ($1, $2, $3, $4, $5, $5, 'conflicted', $6, $7)
+             VALUES ($1, $2, $3, $4, $5, $6, 'conflicted', $7, $8)
              RETURNING id, branch_id, base_storyboard_id, source_storyboard_id,
                        target_storyboard_id, result_storyboard_id, status,
                        conflicting_panels, created_by, created_at",
@@ -2686,21 +2962,33 @@ pub async fn merge_branch_tx(
         .bind(tenant.as_uuid())
         .bind(branch_id)
         .bind(branch.base_storyboard_id)
-        .bind(branch.head_storyboard_id)
-        .bind(target.id)
+        .bind(source_id)
+        .bind(target_storyboard_id)
+        .bind(target_view.storyboard.id)
         .bind(json!(conflicts))
         .bind(created_by)
         .fetch_one(&mut *conn)
         .await?;
-        let _ = merge;
-        return Err(StoryboardStoreError::Conflicted { panels: conflicts });
+        return Ok(MergeOutcome {
+            merge,
+            target: target.named.clone(),
+        });
     }
 
+    // The draft the merge writes into: the target itself, an approved target's live draft, or a
+    // fresh copy-forward of the approved target when it has none.
+    let draft = if target.restore {
+        restore_tx(&mut *conn, tenant, target_storyboard_id, created_by).await?
+    } else {
+        target_view.storyboard.clone()
+    };
+    let draft_id = draft.id;
+
     // Rewrite the target draft from the merged panel set. The draft is editable; an approved
-    // version was already copy-forwarded above and is never mutated.
+    // version was copy-forwarded above and is never mutated.
     sqlx::query("DELETE FROM storyboard_scene WHERE tenant_id = $1 AND storyboard_id = $2")
         .bind(tenant.as_uuid())
-        .bind(target.id)
+        .bind(draft_id)
         .execute(&mut *conn)
         .await?;
 
@@ -2708,29 +2996,21 @@ pub async fn merge_branch_tx(
     // the same stored position, and the merged draft needs one unique board-wide order.
     let mut ordered: Vec<&PanelCopy> = merged.values().collect();
     ordered.sort_by_key(|panel| (panel.scene_position, panel.panel_position));
+    // Every scene of the merged result is written, including one with no panels left.
     let mut scene_ids: HashMap<i32, Uuid> = HashMap::new();
-    for panel in &ordered {
-        let scene_position = panel.scene_position;
-        if scene_ids.contains_key(&scene_position) {
-            continue;
-        }
-        let (title, synopsis) = target_scenes
-            .get(&scene_position)
-            .or_else(|| source_scenes.get(&scene_position))
-            .cloned()
-            .unwrap_or_default();
+    for (scene_position, scene) in &merged_scenes {
         let scene_id: Uuid = sqlx::query_scalar(
             "INSERT INTO storyboard_scene (tenant_id, storyboard_id, position, title, synopsis)
              VALUES ($1, $2, $3, $4, $5) RETURNING id",
         )
         .bind(tenant.as_uuid())
-        .bind(target.id)
-        .bind(scene_position)
-        .bind(&title)
-        .bind(&synopsis)
+        .bind(draft_id)
+        .bind(scene.position)
+        .bind(&scene.title)
+        .bind(&scene.synopsis)
         .fetch_one(&mut *conn)
         .await?;
-        scene_ids.insert(scene_position, scene_id);
+        scene_ids.insert(*scene_position, scene_id);
     }
     for (next_position, panel) in ordered.iter().enumerate() {
         let next_position = i32::try_from(next_position).unwrap_or(i32::MAX);
@@ -2746,7 +3026,7 @@ pub async fn merge_branch_tx(
              RETURNING id",
         )
         .bind(tenant.as_uuid())
-        .bind(target.id)
+        .bind(draft_id)
         .bind(scene_id)
         .bind(next_position)
         .bind(&panel.action_description)
@@ -2785,7 +3065,7 @@ pub async fn merge_branch_tx(
           WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
-    .bind(target.id)
+    .bind(draft_id)
     .execute(&mut *conn)
     .await?;
 
@@ -2801,9 +3081,9 @@ pub async fn merge_branch_tx(
     .bind(tenant.as_uuid())
     .bind(branch_id)
     .bind(branch.base_storyboard_id)
-    .bind(branch.head_storyboard_id)
+    .bind(source_id)
     .bind(target_storyboard_id)
-    .bind(target.id)
+    .bind(draft_id)
     .bind(created_by)
     .fetch_one(&mut *conn)
     .await?;
@@ -2815,11 +3095,11 @@ pub async fn merge_branch_tx(
     )
     .bind(tenant.as_uuid())
     .bind(branch_id)
-    .bind(target.id)
+    .bind(draft_id)
     .execute(&mut *conn)
     .await?;
 
-    let target_record = get_version_tx(&mut *conn, tenant, target.id)
+    let target_record = get_version_tx(&mut *conn, tenant, draft_id)
         .await?
         .ok_or(StoryboardStoreError::NotFound)?
         .storyboard;

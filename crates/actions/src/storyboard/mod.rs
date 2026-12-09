@@ -559,6 +559,11 @@ pub(crate) fn storyboard_error(
             "storyboard.branch_not_found",
             "the storyboard branch does not exist in this tenant",
         ),
+        E::InvalidMergeTarget => invalid(
+            "target_storyboard_id",
+            "not_a_branch_target",
+            "the target must be this branch's root storyboard or another branch of the same root",
+        ),
         E::Conflicted { panels } => ActionError::new(
             409,
             "storyboard.merge_conflict",
