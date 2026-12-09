@@ -1,0 +1,57 @@
+# assurance-catchup — dispatch a daily workflow whose scheduled fire is stale (#1978).
+#
+# WHY THIS EXISTS
+# ---------------
+# GitHub's scheduler has measurably dropped and delayed this repository's daily crons (#314 is
+# the earlier precedent; measured again 2026-12-09: acceptance's 06:20Z fire absent, the
+# 2026-12-08 18:39Z schedule run failed, and schedule events landing 9-13 h late). The hourly
+# workflows self-heal within the hour; the two daily ones — acceptance and pmo-review — cannot,
+# and a missed daily run is a silent gap in the record's freshness control and the register
+# review. This catch-up runs every hour at :45, reads each target's newest run and dispatches the
+# one more than 26 hours stale. On a normal day both are fresh and it dispatches nothing.
+#
+# `actions: write` is the one write `gh workflow run` needs; `contents: read` is the checkout.
+# The concurrency group serialises two catch-ups so the second sees the first's dispatch and
+# suppresses instead of queueing a duplicate.
+name: assurance-catchup
+
+on:
+  schedule:
+    - cron: "45 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Dispatch both daily workflows even when their newest run is fresh"
+        type: boolean
+        default: false
+      stale_after_hours:
+        description: "Dispatch a workflow when no run has started within this many hours"
+        type: string
+        default: "26"
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: assurance-catchup
+  cancel-in-progress: false
+
+jobs:
+  catchup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: dispatch the stale daily workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force || 'false' }}
+          STALE_AFTER_HOURS: ${{ inputs.stale_after_hours || '26' }}
+        run: |
+          set -euo pipefail
+          args=(--stale-after-hours "$STALE_AFTER_HOURS")
+          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          python3 -I scripts/ci/assurance-catchup.py "${args[@]}"

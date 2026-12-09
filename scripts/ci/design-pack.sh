@@ -89,6 +89,10 @@ DATA=(
   # #1944: the scheduled PMO review card lists exactly the due cohort, updates the one card and
   # mutates no register.
   "bash scripts/ci/tests/pmo_review_card.sh"
+  # #1978: the hourly catch-up dispatches a daily workflow only when its newest run is stale (and
+  # suppresses fresh and in-flight runs); the fake gh covers stale, fresh, missing, in-flight and
+  # forced, and the workflow's shape is asserted in the same fixture.
+  "bash scripts/ci/tests/assurance_catchup.sh"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
