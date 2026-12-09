@@ -435,9 +435,10 @@ impl Worker {
         let renewal = self.spawn_renewal(tenant, job.id, token);
 
         // A runner-backed kind takes the pod path: dispatch once, then poll the attempt it created.
-        // It is decided from the deployment's image map, not from a name pattern, so a kind is
-        // runner-backed exactly when an image exists for it.
-        let outcome = if crate::runner_dispatch::handles(&self.config, &job.kind) {
+        // A configured image decides it; a known runner kind with no image is routed here too, so
+        // the dispatcher's permanent "no image is configured" refusal fires by name instead of the
+        // job falling through to the ordinary handler (conveyor#1693).
+        let outcome = if crate::runner_dispatch::routes_to_runner(&self.config, &job.kind) {
             crate::runner_dispatch::step(&self.pool, &self.config, tenant, job).await
         } else {
             run_job(&self.pool, &self.config, self.licence.as_ref(), tenant, job).await

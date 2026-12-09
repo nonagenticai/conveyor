@@ -49,7 +49,7 @@ assert s["control"] + s["gate"] + s["palette"] + s["machine_only"] == s["actions
 assert s["unclassified"] == 0, s
 classes = {"control", "gate", "palette", "machine-only"}
 assert all(row["reach"] in classes for row in d["actions"]), "an action has no class"
-assert all(row["class"] in {"nav", "detail", "missing-nav"} for row in d["routes"]), \
+assert all(row["class"] in {"nav", "detail", "missing-nav", "redirect"} for row in d["routes"]), \
     "a route has no class"
 print("ok:", s["routes"], "routes /", s["actions"], "actions, every row classed")
 '; then

@@ -70,6 +70,9 @@ DATA=(
   "bash scripts/ci/tests/prepush_actionlint.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
   "bash scripts/ci/tests/acceptance_pages.sh"
+  # #1939: the queue gate's disk budget — the floor and account at the gate boundary, and
+  # check 2b's cache-compatible whole-workspace nextest build filtered to the affected packages.
+  "bash scripts/ci/tests/merge_gate_budget.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
@@ -80,6 +83,12 @@ DATA=(
   "python3 -I scripts/check-registers.py --self-test"
   "python3 -I scripts/check-registers.py --snapshot docs/design/data --out \"\$RUNNER_TEMP/conformance/registers.json\""
   "python3 -I scripts/check-evidence-ratchet.py --registers \"\$RUNNER_TEMP/conformance/registers.json\""
+  # #1943: every open register issue carries a review date after the review day, the three
+  # evidence-resolved rows are closed, and the two register gates agree on the same pack.
+  "bash scripts/ci/tests/register_review.sh"
+  # #1944: the scheduled PMO review card lists exactly the due cohort, updates the one card and
+  # mutates no register.
+  "bash scripts/ci/tests/pmo_review_card.sh"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
@@ -124,6 +133,9 @@ DATA=(
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
+  # #1929: the freshness check's transfer fixtures (slow, retry, exhausted exit 3) and the
+  # agreement divergence case, offline against a local stub.
+  "bash scripts/ci/tests/record_transfer.sh"
   # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
   "bash scripts/ci/tests/documents_library.sh"
   "bash scripts/ci/tests/publish_audit.sh"
@@ -215,6 +227,10 @@ DATA=(
   "bash scripts/ci/tests/live_contract_reviews.sh"
   # #1607: the role bindings — three bound roles, the authority matrix and the refusal probe.
   "bash scripts/ci/tests/role_bindings.sh"
+  # #1921: the agent layer's durable wiring — the repo check (dispositions, grants, role text,
+  # models) and the committed live receipts the operator path recorded, plus their negative arms.
+  "bash scripts/ci/tests/agent_wiring_check.sh"
+  "SELFTEST=1 bash scripts/ci/tests/agent_wiring.sh"
   # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
   "bash scripts/ci/tests/coach_run_proof.sh"
   # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,
