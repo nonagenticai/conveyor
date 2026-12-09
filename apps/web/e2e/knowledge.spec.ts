@@ -93,6 +93,8 @@ test("@verify=SRC.1 sources & retrieval asks the packs and shows the server's re
     "capabilities.list",
     { limit: 100 },
   );
+  // The tenant is seeded: an empty list would make the loop below vacuous.
+  expect(listed.items.length).toBeGreaterThan(0);
   const select = page.locator('label.field:has-text("Capability") select');
   await expect(select).toBeVisible();
   for (const row of listed.items) {
@@ -100,7 +102,8 @@ test("@verify=SRC.1 sources & retrieval asks the packs and shows the server's re
       `${row.code} · ${row.label}`,
     );
   }
-  await expect(select.locator("option", { hasText: "—" })).toHaveCount(0);
+  // The exact placeholder the old key/name read produced — not any em-dash in a label.
+  await expect(select.locator('option:text-is("— · —")')).toHaveCount(0);
 
   // An empty capability is refused by the server's input validation, and the screen shows it.
   await page.getByRole("button", { name: "Ask the packs" }).click();
