@@ -11,11 +11,31 @@ use serde_json::json;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use conveyor_blog::render::{Beat, Draft, Question, RenderContract};
+use conveyor_blog::render::{Beat, Draft, Question, RenderContract, SplicedFigure};
 use conveyor_store::document::{NewDocument, create_document_tx};
 
+use crate::documents::actions::fetch_bytes;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
+
+/// One committed figure the action splices, as stored content rather than a repository path.
+///
+/// The action never reads the target repository: the committed render snippet's bytes are the
+/// `document_id`'s bytes, and the figure's beat is named here. The source/render *paths* and the
+/// kind are the typed figure plan's concern (`conveyor_blog::figure`); `blog.publish` owns whether
+/// those paths exist in the base tree.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FigureIn {
+    /// The stable id the prose refers to with `{{figure:<id>}}`.
+    pub id: String,
+    /// The beat id the figure is assigned to; its marker must sit in this beat.
+    pub beat: String,
+    /// The figure's alternative text, escaped on insertion.
+    pub alt: String,
+    /// The document holding the committed render snippet's UTF-8 bytes.
+    pub document_id: Uuid,
+}
 
 /// `blog.render` input: the article contract and the authored draft.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -25,6 +45,9 @@ pub struct RenderIn {
     pub contract: RenderContract,
     /// The one article draft: the seven beats and the question block.
     pub draft: conveyor_workflow::blog::ArticleDraft,
+    /// The figures to splice, each carrying its committed render as stored document bytes.
+    #[serde(default)]
+    pub figures: Vec<FigureIn>,
 }
 
 /// `blog.render` output.
@@ -75,7 +98,44 @@ async fn blog_render(
             })
             .collect(),
     };
-    let html = conveyor_blog::render::render(&input.contract, &draft)
+    // Load each figure's committed render snippet from the document store. The action does not
+    // read the repository; the snippet reaches the renderer as these stored bytes.
+    let mut figures = Vec::with_capacity(input.figures.len());
+    for figure in &input.figures {
+        let loaded = fetch_bytes(&mut *tx, ctx.tenant, figure.document_id, "blog.render")
+            .await
+            .map_err(|error| {
+                if error.status == 404 {
+                    ActionError::new(
+                        422,
+                        "figure_document_missing",
+                        format!(
+                            "figure '{}' names document {}, which is not a readable document",
+                            figure.id, figure.document_id
+                        ),
+                    )
+                } else {
+                    error
+                }
+            })?;
+        let markup = String::from_utf8(loaded.bytes).map_err(|_| {
+            ActionError::new(
+                422,
+                "figure_document_not_text",
+                format!(
+                    "figure '{}' names document {}, whose bytes are not UTF-8 text",
+                    figure.id, figure.document_id
+                ),
+            )
+        })?;
+        figures.push(SplicedFigure {
+            id: figure.id.clone(),
+            beat: figure.beat.clone(),
+            alt: figure.alt.clone(),
+            markup,
+        });
+    }
+    let html = conveyor_blog::render::render_with_figures(&input.contract, &draft, &figures)
         .map_err(|error| ActionError::new(422, error.code(), error.message()))?;
     let sha256 = conveyor_blog::sha256_hex(html.as_bytes());
     let id = write_article(&mut *tx, &ctx, &input.contract.title, &html, &sha256).await?;
