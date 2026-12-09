@@ -749,6 +749,12 @@ def documents_for(
                 # every project-scoped evidence document to every card in the project.
                 if str(doc.get("card_id") or "") != str(subject.get("id") or ""):
                     continue
+            elif subject.get("kind") == "tranche":
+                # A tranche's summary is the document authored for that tranche (#1982): the
+                # compositor's unit is the tranche key (tranche-N); the programme project is the
+                # same for every tranche, so the project id cannot discriminate.
+                if str(doc.get("unit") or "") != str(subject.get("key") or ""):
+                    continue
             elif project_id != subject.get("project_id"):
                 continue
         else:
@@ -2425,6 +2431,18 @@ def applies(
             # with its package, never left out of the record. A closed project is history and an
             # archived one is not work (handled above), so neither is instanced.
             return str(subject.get("status") or "") == "active"
+        if category == "project-dossier":
+            # The dossier is the project's authored record (#1982): any project carrying a
+            # published dossier document owes the typed artefact. A project without one is the
+            # supply gap the publish path authors (publish-choice-documents.py), never an
+            # invented row; the category-level zero is the coverage gate's declared check.
+            return any(
+                str(document.get("category") or "") == "project-dossier"
+                and str(document.get("project_id") or "") == str(subject.get("id"))
+                and is_published(document)
+                for document in (snapshot.get("artefacts") or {}).get("documents") or []
+                if isinstance(document, dict)
+            )
         declared_class = (class_by_key or {}).get(str(subject.get("key")))
         if declared_class is not None:
             # One declaration: the class's `now` set, plus its `closure` set once the project

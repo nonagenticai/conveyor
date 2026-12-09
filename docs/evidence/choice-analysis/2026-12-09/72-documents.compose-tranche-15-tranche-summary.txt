@@ -1,0 +1,56 @@
+# documents.compose — tranche-15-tranche-summary
+
+at: 2026-12-09T18:28:12.911972+00:00
+
+## input
+
+```json
+{
+ "body": "# Tranche summary \u2014 tranche-15\n\nState: planned; authorised: not recorded; review due: not recorded.\n\n## Decisions\n\n- No tranche review row is recorded for this tranche.\n\n## Reviews\n\n- Tranche reviews recorded: 0.\n- Compliance reviews on this tranche's projects: 0.\n\n## Metrics\n\n- Tranche reviews per tranche: 0 for tranche-15 (none); programme total 16 reviews for 17 tranches.\n- Non-conformant compliance reviews: 3 of 124 (`01a2028e-a1be-779d-a762-8d118fc2ec0b`, `01a20204-542b-77bb-846a-183671a18675`, `01a2005d-20eb-72af-a5de-4606c0b16008`).\n- Active architecture waivers: 0 (none).\n- Refusals (a decision other than continue or close): 0 (none).\n- Projects in this tranche: 0 active, 0 archived, 0 closed, 0 total; declared state planned.\n\n## Exceptions\n\n- No exception is recorded for this tranche.\n",
+ "category": "tranche-summary",
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "publishable": true,
+ "title": "Tranche summary \u2014 tranche-15 (retrospective, issue #1485)",
+ "unit": "tranche-15"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Tranche summary \u2014 tranche-15\n\nState: planned; authorised: not recorded; review due: not recorded.\n\n## Decisions\n\n- No tranche review row is recorded for this tranche.\n\n## Reviews\n\n- Tranche reviews recorded: 0.\n- Compliance reviews on this tranche's projects: 0.\n\n## Metrics\n\n- Tranche reviews per tranche: 0 for tranche-15 (none); programme total 16 reviews for 17 tranches.\n- Non-conformant compliance reviews: 3 of 124 (`01a2028e-a1be-779d-a762-8d118fc2ec0b`, `01a20204-542b-77bb-846a-183671a18675`, `01a2005d-20eb-72af-a5de-4606c0b16008`).\n- Active architecture waivers: 0 (none).\n- Refusals (a decision other than continue or close): 0 (none).\n- Projects in this tranche: 0 active, 0 archived, 0 closed, 0 total; declared state planned.\n\n## Exceptions\n\n- No exception is recorded for this tranche.\n",
+ "card_id": null,
+ "category": "tranche-summary",
+ "content_hash": "043eba89001933250ea4437dc30e5792cf7bdca32da1322896427ba4f1019c9f",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-09T18:28:12.300952Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a25c10-27e4-7723-9a35-657ae3547d10",
+ "kind": "document",
+ "meta": {
+  "category": "tranche-summary",
+  "content_type": "text/markdown",
+  "sha256": "043eba89001933250ea4437dc30e5792cf7bdca32da1322896427ba4f1019c9f",
+  "size_bytes": 807,
+  "unit": "tranche-15"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-09T18:28:12.300952Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 807,
+ "status": "active",
+ "title": "Tranche summary \u2014 tranche-15 (retrospective, issue #1485)",
+ "unit": "tranche-15",
+ "updated_at": "2026-12-09T18:28:12.300952Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

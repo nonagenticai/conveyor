@@ -33,7 +33,9 @@ from pathlib import Path
 doc = Path("docs/plans/T20/architecture-design.md").read_text()
 flat = " ".join(doc.split())
 pack = json.loads(Path("docs/design/data/architecture.json").read_text())
-rows = [a for a in pack.get("artifacts") or [] if "T20" in (a.get("title") or "")]
+rows = [a for a in pack.get("artifacts") or []
+        if "T20" in (a.get("title") or "")
+        and str(a.get("status") or "").lower() not in {"superseded", "archived"}]
 
 live = [row for row in rows if row.get("status") != "superseded"]
 superseded = len(rows) - len(live)
