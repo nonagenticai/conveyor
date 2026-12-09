@@ -632,6 +632,20 @@
       "expires": "2027-03-06"
     },
     {
+      "surface": "review.dismiss",
+      "disposition": "exempt",
+      "reason": "web-only: dismissing a review item is the operator console's Studio Reviews pane; the walk's content-tool destination lists and runs actions, not review state",
+      "signer": "conveyor#1821 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "review.inbox",
+      "disposition": "exempt",
+      "reason": "web-only: the tenant review queue is the operator console's Studio Reviews pane; the walk's content-tool destination lists and runs actions, not review state",
+      "signer": "conveyor#1821 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
       "surface": "stakeholders.profile_create",
       "disposition": "plan",
       "reason": "web-first: the studio's stakeholder-profile surface; the walk's portfolio wing adopts it with the programme destination",

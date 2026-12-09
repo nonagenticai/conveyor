@@ -667,6 +667,10 @@ mod tests {
                 // conveyor#1820 U2: the tenant music library and the run's one attached bed
                 // (0155_music_track.sql).
                 (155, "music track".to_owned()),
+                // conveyor#1821 (W2V gap U3): the needs-review queue — one open item per
+                // (tenant, run) and the once-only 24-hour reminder stamp (0156_review_item.sql;
+                // renumbered above main's 0155_music_track.sql).
+                (156, "review item".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
