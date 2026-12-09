@@ -276,6 +276,11 @@ pub async fn dev(pool: &PgPool) -> Result<(), SeedError> {
     // create. S07 owns the FULL catalogue seed; this is the worked row plus one template.
     catalogue(pool).await?;
 
+    // The GEMBA-WALK game fixtures (#1970): the building's agents hold real seats and one
+    // meeting type exists, so the game world can join a figure to a position and a board
+    // lane can convene a meeting. dev-b stays empty like every other fixture.
+    seed_game_world(pool).await?;
+
     Ok(())
 }
 
@@ -1126,6 +1131,172 @@ async fn seed_eval(
     .bind(alice)
     .execute(&mut *conn)
     .await?;
+    Ok(())
+}
+
+/// One seat per agent room in the game's building, in `building.json` order.
+/// The ids and names mirror `crates/walk-game/data/building.json` (its room ids are
+/// stable slugs); the game joins a figure to its seat by `meta.station`, never by name.
+const GAME_SEATS: [(&str, &str, &str); 71] = [
+    ("ceo", "Ada Chen", "CEO"),
+    ("bmc", "Jonas Beck", "Chief strategy officer"),
+    ("om", "Mira Shah", "Chief operating officer"),
+    ("gtm", "Ivo Klein", "Chief commercial officer"),
+    ("cfo", "Noor Park", "Chief financial officer"),
+    ("senior", "Lena Vale", "Senior operations director"),
+    ("ea", "Pavel Lin", "Chief enterprise architect"),
+    ("board", "Aya Silva", "Architecture Board chair"),
+    ("lead0", "Nora Reed", "Finance director"),
+    ("lead1", "Milo Hart", "HR director"),
+    ("lead2", "Eli Novak", "Marketing director"),
+    ("lead3", "Sofia Moss", "IT Operations director"),
+    ("lead4", "Omar Hale", "Sales director"),
+    ("lead5", "Liv Moreau", "Procurement director"),
+    ("lead6", "Ari Kim", "R&D Management director"),
+    ("lead7", "Leon Costa", "Product Management director"),
+    ("lead8", "Eva Meyer", "Legal director"),
+    ("ccmo", "Sam Lake", "Central change director"),
+    (
+        "pf0",
+        "Iris Cole",
+        "Portfolio manager · Enterprise development",
+    ),
+    (
+        "pmo0",
+        "Max Solis",
+        "Portfolio office lead · Enterprise development",
+    ),
+    ("pf1", "Nia Ellis", "Portfolio manager · Service excellence"),
+    (
+        "pmo1",
+        "Theo Wynn",
+        "Portfolio office lead · Service excellence",
+    ),
+    ("ko", "Lea West", "Head of Kata"),
+    ("staff1", "Ravi Sen", "HR partner"),
+    ("staff0", "Mika Frost", "Finance specialist"),
+    ("staff2", "Jules Day", "Marketing specialist"),
+    ("staff4", "Alia Moon", "Sales specialist"),
+    ("staff5", "Bo Grant", "Procurement specialist"),
+    ("pm0", "June Fox", "Programme manager · Market intelligence"),
+    (
+        "pgmo0",
+        "Remy Stone",
+        "Programme office lead · Market intelligence",
+    ),
+    ("pm1", "Tara Ng", "Programme manager · Service reliability"),
+    (
+        "pgmo1",
+        "Kai Ford",
+        "Programme office lead · Service reliability",
+    ),
+    ("km", "Anya Liu", "Kata manager"),
+    ("it0", "Bram King", "Security lead"),
+    ("it1", "Zoe Mills", "Incidents lead"),
+    ("it2", "Otto Lang", "Requests lead"),
+    ("it3", "Maya Cruz", "Monitoring lead"),
+    ("it4", "Leo Finch", "Standards management lead"),
+    ("it5", "Rosa Pace", "Domain architecture lead"),
+    ("it6", "Ezra Long", "Solution architecture lead"),
+    (
+        "project0",
+        "Jin Park",
+        "Project manager · Audience research",
+    ),
+    (
+        "project1",
+        "Liv Bell",
+        "Project manager · Delivery assurance",
+    ),
+    ("coach", "Ida Dune", "Kanban coach"),
+    ("op0", "Teo Gray", "Business analysis agent"),
+    ("op1", "Amal Ray", "Administration agent"),
+    ("op2", "Zara Lane", "Work processing agent"),
+    ("op3", "Hugo Marsh", "Security analysis agent"),
+    ("op4", "Pia Field", "Incident triage agent"),
+    ("op5", "Luca Nash", "Request fulfilment agent"),
+    ("op6", "Uma Page", "Telemetry analysis agent"),
+    ("op7", "Tess May", "Standards review agent"),
+    ("op8", "Jae Hill", "Domain modelling agent"),
+    ("op9", "Lily Banks", "Solution design agent"),
+    ("team0", "Nico Moss", "Research team coordinator"),
+    ("team1", "Finn Birch", "Media & analysis team coordinator"),
+    ("team2", "Rae Cruz", "Engineering team coordinator"),
+    ("run", "Mara Lane", "Run observer"),
+    ("svc", "Nils Holm", "Service owner"),
+    ("queue", "Devi Tran", "Runtime operator"),
+    ("ns", "Alex Chen", "Cluster operator"),
+    ("pod", "Sana Ford", "Workload operator"),
+    ("node", "Tom Lake", "Node observer"),
+    ("host", "Noa May", "Hardware steward"),
+    ("os", "Mai Lane", "OS administrator"),
+    ("disk", "Kai Day", "Hardware observer"),
+    (
+        "lab6",
+        "Lin Moss",
+        "Improvement engineer · Application intelligence",
+    ),
+    (
+        "lab7",
+        "Ada Chen 1",
+        "Improvement engineer · Cluster intelligence",
+    ),
+    (
+        "lab8",
+        "Jonas Beck 1",
+        "Improvement engineer · Hardware intelligence",
+    ),
+    ("cellWP-101", "Mira Shah 1", "Work package lead · WP-101"),
+    ("cellWP-102", "Ivo Klein 1", "Work package lead · WP-102"),
+    ("cellWP-103", "Noor Park 1", "Work package lead · WP-103"),
+];
+
+/// The GEMBA-WALK game fixtures (#1970): one seat per agent room and one meeting type.
+///
+/// The game (`crates/walk-game`) is a surface over the record: a figure in a room joins to
+/// the tenant's seat whose `meta.station` names that room, and a board lane convenes a
+/// meeting under a type the tenant already has. Without these rows the game can show the
+/// building but cannot ask a colleague a question or convene from a lane. The seats are
+/// tenant-scoped and vacant — the agents are the building's staff, not app users, and a
+/// holder would be invented.
+///
+/// Idempotent: fixed ids and `ON CONFLICT DO NOTHING`; a second `--dev-seed` changes nothing.
+async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
+    let tenant_id: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'dev-a'")
+        .fetch_optional(pool)
+        .await?
+        .ok_or(SeedError::Missing("tenant", "dev-a"))?;
+
+    // The board lane's "Convene" action names this key; a tenant without the type could
+    // only schedule with a full policy, which a game form cannot type.
+    sqlx::query(
+        "INSERT INTO meeting_type
+             (id, tenant_id, key, name, purpose, status, version)
+         VALUES ('0195f4e0-0000-7000-8000-000000000001'::uuid, $1, 'decision_review',
+                 'Decision review', 'A forum that decides a card''s next step', 'active', 1)
+         ON CONFLICT (tenant_id, key, version) DO NOTHING",
+    )
+    .bind(tenant_id)
+    .execute(pool)
+    .await?;
+
+    for (n, (room, agent, role)) in GAME_SEATS.iter().enumerate() {
+        let id = format!("0195f4e1-0000-7000-8000-{:012x}", n + 1);
+        sqlx::query(
+            "INSERT INTO position
+                 (id, tenant_id, chain, scope_kind, title, status, meta, version)
+             VALUES ($1::uuid, $2, 'line', 'tenant', $3, 'active',
+                     jsonb_build_object('station', $4, 'role', $5), 1)
+             ON CONFLICT (id) DO NOTHING",
+        )
+        .bind(id)
+        .bind(tenant_id)
+        .bind(agent)
+        .bind(room)
+        .bind(role)
+        .execute(pool)
+        .await?;
+    }
     Ok(())
 }
 
