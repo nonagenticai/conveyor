@@ -21,9 +21,9 @@
 #   @verify=STD5B.P3.2 an expired or undated exemption fails and is named
 #
 # The conveyor#1982 ids bind here:
-#   @verify=CHOICE.4  a synthetic zero in a declared category fails the gate (the existing
-#       zero-category case), and the live seed keeps the flipped project-dossier and
-#       tranche-summary categories in scope (the live-seed checks in the --self-test half).
+#   @verify=CHOICE.4  a declared category at zero fails the gate even when its template is
+#       scheduled out (mandatory:false / due:false), a supplied one passes, and the live seed
+#       declares the five covered categories (the declared-category cases in the --self-test half).
 #
 # The coverage check's exit codes are the contract: 0 covered (exempt zeros printed), 1 an
 # in-scope zero with no exemption, 2 unreadable/malformed input. An absent record is exit 2 with
