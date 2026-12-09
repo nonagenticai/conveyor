@@ -112,6 +112,7 @@
     "blog.check_merge_plan",
     "blog.check_shape",
     "blog.claim_map",
+    "blog.claims_query",
     "blog.commission_check",
     "blog.contract_check",
     "blog.cores_compose",

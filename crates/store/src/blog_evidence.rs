@@ -508,6 +508,154 @@ pub async fn claims_by_article_tx(
     Ok(rows)
 }
 
+/// Filters for [`claims_query_tx`]. Every field is optional; an absent field is no constraint.
+#[derive(Clone, Debug, Default)]
+pub struct ClaimsQueryFilter {
+    /// One claim's deterministic stable id.
+    pub stable_id: Option<String>,
+    /// The source the claim cites, across every dossier.
+    pub source_id: Option<String>,
+    /// An article the claim is placed in, through `blog_article_evidence`.
+    pub article_slug: Option<String>,
+    /// A `blog_artefact.kind` one of the claim's artefacts carries.
+    pub kind: Option<String>,
+    /// Only claims written at or after this instant.
+    pub since: Option<DateTime<Utc>>,
+    /// Join each claim's artefacts into the returned row.
+    pub include_artefacts: bool,
+    /// Join the latest review of the claim's dossier into the returned row.
+    pub include_review: bool,
+}
+
+/// One claim with the joined rows, as [`claims_query_tx`] returns it.
+#[derive(Clone, Debug, Serialize)]
+pub struct ClaimQueryRow {
+    /// The claim.
+    pub claim: ClaimRow,
+    /// The claim's artefacts, when `include_artefacts` was set (empty otherwise).
+    pub artefacts: Vec<ArtefactRow>,
+    /// The latest review of the claim's dossier, when `include_review` was set.
+    pub review: Option<ReviewRow>,
+}
+
+/// Query this tenant's claims with the optional filters, in a deterministic order.
+///
+/// The filters compose (every present one narrows the set); `article_slug` and `kind` are `EXISTS`
+/// predicates so a claim is returned once however many matching rows it has. The order is
+/// `(dossier_id, ordinal, stable_id)`. Artefacts and the dossier's latest review are joined only
+/// when asked, so a filter-only read stays one statement.
+pub async fn claims_query_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    filter: &ClaimsQueryFilter,
+) -> Result<Vec<ClaimQueryRow>, BlogEvidenceError> {
+    let mut sql = format!("SELECT {CLAIM_COLUMNS} FROM blog_claim c WHERE c.tenant_id = $1");
+    let mut next = 1u32;
+    if filter.stable_id.is_some() {
+        next += 1;
+        sql.push_str(&format!(" AND c.stable_id = ${next}"));
+    }
+    if filter.source_id.is_some() {
+        next += 1;
+        sql.push_str(&format!(" AND c.source_id = ${next}"));
+    }
+    if filter.article_slug.is_some() {
+        next += 1;
+        sql.push_str(&format!(
+            " AND EXISTS (SELECT 1 FROM blog_article_evidence e \
+              WHERE e.tenant_id = $1 AND e.claim_id = c.id AND e.article_slug = ${next})"
+        ));
+    }
+    if filter.kind.is_some() {
+        next += 1;
+        sql.push_str(&format!(
+            " AND EXISTS (SELECT 1 FROM blog_artefact a \
+              WHERE a.tenant_id = $1 AND a.claim_id = c.id AND a.kind = ${next})"
+        ));
+    }
+    if filter.since.is_some() {
+        next += 1;
+        sql.push_str(&format!(" AND c.created_at >= ${next}"));
+    }
+    sql.push_str(" ORDER BY c.dossier_id ASC, c.ordinal ASC, c.stable_id ASC");
+
+    let mut query = sqlx::query_as::<_, ClaimRow>(AssertSqlSafe(sql)).bind(tenant.as_uuid());
+    if let Some(value) = filter.stable_id.as_deref() {
+        query = query.bind(value);
+    }
+    if let Some(value) = filter.source_id.as_deref() {
+        query = query.bind(value);
+    }
+    if let Some(value) = filter.article_slug.as_deref() {
+        query = query.bind(value);
+    }
+    if let Some(value) = filter.kind.as_deref() {
+        query = query.bind(value);
+    }
+    if let Some(value) = filter.since {
+        query = query.bind(value);
+    }
+    let claims = query.fetch_all(&mut *conn).await?;
+    if claims.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let claim_ids: Vec<Uuid> = claims.iter().map(|claim| claim.id).collect();
+    let mut artefacts_by_claim: HashMap<Uuid, Vec<ArtefactRow>> = HashMap::new();
+    if filter.include_artefacts {
+        let rows = sqlx::query_as::<_, ArtefactRow>(AssertSqlSafe(format!(
+            "SELECT {ARTEFACT_COLUMNS} FROM blog_artefact \
+              WHERE tenant_id = $1 AND claim_id = ANY($2) \
+              ORDER BY claim_id ASC, kind ASC, ref ASC"
+        )))
+        .bind(tenant.as_uuid())
+        .bind(claim_ids.as_slice())
+        .fetch_all(&mut *conn)
+        .await?;
+        for row in rows {
+            artefacts_by_claim
+                .entry(row.claim_id)
+                .or_default()
+                .push(row);
+        }
+    }
+
+    let mut review_by_dossier: HashMap<String, ReviewRow> = HashMap::new();
+    if filter.include_review {
+        let mut dossiers: Vec<String> = claims
+            .iter()
+            .map(|claim| claim.dossier_id.clone())
+            .collect();
+        dossiers.sort();
+        dossiers.dedup();
+        let rows = sqlx::query_as::<_, ReviewRow>(AssertSqlSafe(format!(
+            "SELECT DISTINCT ON (dossier_id) {REVIEW_COLUMNS} FROM blog_review \
+              WHERE tenant_id = $1 AND dossier_id = ANY($2) \
+              ORDER BY dossier_id ASC, created_at DESC, id ASC"
+        )))
+        .bind(tenant.as_uuid())
+        .bind(dossiers.as_slice())
+        .fetch_all(&mut *conn)
+        .await?;
+        for row in rows {
+            review_by_dossier.insert(row.dossier_id.clone(), row);
+        }
+    }
+
+    Ok(claims
+        .into_iter()
+        .map(|claim| {
+            let artefacts = artefacts_by_claim.remove(&claim.id).unwrap_or_default();
+            let review = review_by_dossier.get(&claim.dossier_id).cloned();
+            ClaimQueryRow {
+                claim,
+                artefacts,
+                review,
+            }
+        })
+        .collect())
+}
+
 /// Record one review verdict, idempotently.
 ///
 /// The unique key `(tenant, article, checklist version, dossier sha256)` is the idempotency: a

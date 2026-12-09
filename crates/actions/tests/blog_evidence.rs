@@ -386,3 +386,252 @@ fn executor_refuses_a_tool_outside_the_research_surface() {
         "a tool the model invents is refused before dispatch"
     );
 }
+
+/// Invoke any read/creation action and return its body; a 2xx of either kind is success.
+async fn invoke_body(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    action: &str,
+    input: Value,
+) -> Value {
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(action, seeded.user_id, input),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("{action} refused: {} — {}", error.code, error.detail));
+    assert!(
+        (200..300).contains(&outcome.status),
+        "{action} failed {}: {}",
+        outcome.status,
+        outcome.body
+    );
+    outcome.body
+}
+
+/// A merged dossier fixture whose evidence survives the row round-trip: two primary claims with
+/// chapters and page spans, and an artefact that resolves to the first claim.
+const DIFF_TOML: &str = r#"
+[meta]
+slug = "r095-differential"
+title = "R09.5 differential"
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A bounded queue sets the pace of the whole line."
+chapters = "ch. 4"
+pages = "pp. 61-74"
+
+[[source.claim]]
+text = "Throughput is set by the slowest station."
+chapters = "ch. 5"
+pages = "pp. 90-92"
+
+[[artefact]]
+claim = "A bounded queue sets the pace of the whole line."
+kind = "metric"
+ref = "metrics/queue-depth.json"
+date = "2026-12-09"
+"#;
+
+/// @verify=R09.5 — the same fixture merged once, then validated and sliced from the rows and from
+/// the document, returns identical findings. The rows are the authority; the document is the
+/// second read proving the ledger reconstructs it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rows_and_document_agree() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-r095", "alice", "Alice").await;
+
+    let merged = invoke_ok(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({ "documents": [{ "toml": DIFF_TOML }] }),
+    )
+    .await;
+    let document_id = merged["output"]["dossier"]["document_id"]
+        .as_str()
+        .expect("the dossier document id")
+        .to_owned();
+    let toml = merged["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the dossier toml")
+        .to_owned();
+    let from_document = conveyor_blog::model::Dossier::parse_toml(&toml).expect("the merged toml");
+
+    // Validate: the pure verdict on the document, and both row-backed reads (by id and inline).
+    let expected = conveyor_blog::validate::validate(&conveyor_blog::validate::ValidateInput {
+        dossier: &from_document,
+        sources_registry: None,
+        article: None,
+    });
+    let by_id = invoke_body(
+        &pg,
+        &seeded,
+        "blog.dossier_validate",
+        json!({ "dossier": { "document_id": document_id } }),
+    )
+    .await;
+    let inline = invoke_body(
+        &pg,
+        &seeded,
+        "blog.dossier_validate",
+        json!({ "dossier": { "toml": toml } }),
+    )
+    .await;
+    assert_eq!(
+        by_id["output"]["ok"],
+        json!(expected.ok),
+        "the rows path ok verdict equals the document's"
+    );
+    assert_eq!(
+        by_id["output"]["errors"],
+        serde_json::to_value(&expected.errors).unwrap(),
+        "the rows path findings equal the document's"
+    );
+    assert_eq!(
+        by_id["output"]["warnings"],
+        serde_json::to_value(&expected.warnings).unwrap()
+    );
+    assert_eq!(
+        by_id["output"]["coverage"],
+        serde_json::to_value(&expected.coverage).unwrap()
+    );
+    assert_eq!(
+        by_id["output"], inline["output"],
+        "the document_id and inline-toml reads agree"
+    );
+
+    // Slice: requesting one of the two claims proves the row-derived slice equals the document's.
+    let claim_ids = conveyor_blog::slice::claim_ids(&from_document);
+    assert_eq!(claim_ids.len(), 2, "the fixture carries two claims");
+    let wanted = vec![claim_ids[0].clone()];
+    let expected_slice =
+        conveyor_blog::slice::slice(&from_document, &wanted, None).expect("a partial slice");
+    let sliced = invoke_body(
+        &pg,
+        &seeded,
+        "blog.dossier_slice",
+        json!({ "dossier": { "document_id": document_id }, "claim_ids": wanted }),
+    )
+    .await;
+    assert_eq!(sliced["output"]["claim_ids"], json!(claim_ids[..1]));
+    let produced = conveyor_blog::model::Dossier::parse_toml(
+        sliced["output"]["dossier"]["toml"]
+            .as_str()
+            .expect("the slice toml"),
+    )
+    .expect("the produced slice toml");
+    assert_eq!(
+        produced, expected_slice.dossier,
+        "the row-derived slice equals the document's slice"
+    );
+}
+
+/// @verify=R09.6 — `blog.claims_query` returns one source's claims across two merged dossiers, and
+/// the artefact-kind filter narrows to the dossier that evidences that kind.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn claims_query_by_source_across_dossiers() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-r096", "alice", "Alice").await;
+
+    let dossier_a = r#"
+[meta]
+slug = "r096-a"
+title = "A"
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "Alpha claim about the queue."
+chapters = "ch. 1"
+pages = "pp. 1-2"
+
+[[artefact]]
+claim = "Alpha claim about the queue."
+kind = "metric"
+ref = "metrics/alpha.json"
+date = "2026-12-09"
+"#;
+    let dossier_b = r#"
+[meta]
+slug = "r096-b"
+title = "B"
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "Beta claim about the queue."
+chapters = "ch. 2"
+pages = "pp. 3-4"
+"#;
+    for toml in [dossier_a, dossier_b] {
+        invoke_ok(
+            &pg,
+            &seeded,
+            "blog.dossier_merge",
+            json!({ "documents": [{ "toml": toml }] }),
+        )
+        .await;
+    }
+
+    // By source, across both dossiers.
+    let by_source = invoke_body(
+        &pg,
+        &seeded,
+        "blog.claims_query",
+        json!({ "source_id": "msp-5", "include_artefacts": true }),
+    )
+    .await;
+    assert_eq!(
+        by_source["output"]["count"],
+        json!(2),
+        "two claims, one per dossier"
+    );
+    let claims = by_source["output"]["claims"]
+        .as_array()
+        .expect("the claim rows");
+    let slugs: Vec<&str> = claims
+        .iter()
+        .map(|claim| claim["claim"]["dossier_slug"].as_str().expect("a slug"))
+        .collect();
+    assert!(slugs.contains(&"r096-a") && slugs.contains(&"r096-b"));
+    let dossier_ids: std::collections::HashSet<&str> = claims
+        .iter()
+        .map(|claim| claim["claim"]["dossier_id"].as_str().expect("a dossier id"))
+        .collect();
+    assert_eq!(dossier_ids.len(), 2, "the claims come from two dossiers");
+    let with_artefact = claims
+        .iter()
+        .find(|claim| claim["claim"]["dossier_slug"] == json!("r096-a"))
+        .expect("the dossier-a claim");
+    assert_eq!(
+        with_artefact["artefacts"].as_array().map(Vec::len),
+        Some(1),
+        "the included artefact is joined"
+    );
+
+    // By artefact kind: only dossier A carries a `metric`.
+    let by_kind = invoke_body(
+        &pg,
+        &seeded,
+        "blog.claims_query",
+        json!({ "source_id": "msp-5", "kind": "metric" }),
+    )
+    .await;
+    assert_eq!(
+        by_kind["output"]["count"],
+        json!(1),
+        "only dossier A evidences a metric"
+    );
+    assert_eq!(
+        by_kind["output"]["claims"][0]["claim"]["dossier_slug"],
+        json!("r096-a")
+    );
+}

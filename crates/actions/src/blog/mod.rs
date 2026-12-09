@@ -240,13 +240,17 @@ fn bad(code: &'static str, message: String) -> ActionError {
     ActionError::new(422, code, message)
 }
 
-async fn read_dossier(
+/// The dossier bytes a [`DossierRef`] names: the inline TOML, or the stored document's text body.
+///
+/// Kept separate from [`read_dossier`] because the row-backed readers need the exact bytes to
+/// derive the content-addressed identity before they read the ledger.
+async fn read_dossier_text(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     reference: &DossierRef,
-) -> Result<Dossier, ActionError> {
-    let text = match (&reference.toml, reference.document_id) {
-        (Some(text), _) => text.clone(),
+) -> Result<String, ActionError> {
+    match (&reference.toml, reference.document_id) {
+        (Some(text), _) => Ok(text.clone()),
         (None, Some(id)) => {
             let document = get_document_tx(&mut *tx, ctx.tenant, id)
                 .await
@@ -260,16 +264,121 @@ async fn read_dossier(
                     "dossier_not_text",
                     format!("document {id} carries no text body, so it is not a dossier"),
                 )
-            })?
+            })
         }
-        (None, None) => {
-            return Err(bad(
-                "dossier_missing",
-                "pass document_id or inline toml".to_owned(),
-            ));
-        }
-    };
+        (None, None) => Err(bad(
+            "dossier_missing",
+            "pass document_id or inline toml".to_owned(),
+        )),
+    }
+}
+
+async fn read_dossier(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    reference: &DossierRef,
+) -> Result<Dossier, ActionError> {
+    let text = read_dossier_text(&mut *tx, ctx, reference).await?;
     Dossier::parse_toml(&text).map_err(|error| bad("dossier_invalid_toml", error.to_string()))
+}
+
+/// Read a dossier from the typed evidence rows, deriving its identity from the bytes the caller
+/// holds and refusing `dossier_not_merged` when no rows exist.
+///
+/// The rows are the authority for the dossier's evidence (claims, artefacts, open questions); the
+/// input bytes are used only to derive the shared content-addressed id and to carry the article
+/// `meta` (title, series, research questions), which the ledger does not store. There is no
+/// fallback to the document: the bytes identify, the rows assert.
+async fn read_merged_dossier(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    reference: &DossierRef,
+) -> Result<Dossier, ActionError> {
+    let text = read_dossier_text(&mut *tx, ctx, reference).await?;
+    let (id, _sha256) = dossier_identity(ctx.tenant, &text);
+    let rows = blog_evidence::read_dossier_tx(&mut *tx, ctx.tenant, &id.to_string())
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the dossier evidence rows");
+            ActionError::internal()
+        })?;
+    if rows.claims.is_empty() {
+        return Err(bad(
+            "dossier_not_merged",
+            format!("dossier {id} has no evidence rows; run blog.dossier_merge first"),
+        ));
+    }
+    let meta = Dossier::parse_toml(&text)
+        .map_err(|error| bad("dossier_invalid_toml", error.to_string()))?
+        .meta;
+    Ok(dossier_from_rows(meta, &rows))
+}
+
+/// Rebuild the pure [`Dossier`] the evidence rows record. The ledger stores every field the read-
+/// only engine consults for a primary claim; the article `meta` is supplied by the caller.
+fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows) -> Dossier {
+    let mut sources: Vec<Source> = Vec::new();
+    let mut stable_by_row: std::collections::HashMap<Uuid, String> =
+        std::collections::HashMap::new();
+    for claim in &rows.claims {
+        stable_by_row.insert(claim.id, claim.stable_id.clone());
+        let source_id = claim.source_id.clone().unwrap_or_default();
+        let chapters = claim
+            .chapters
+            .as_deref()
+            .and_then(|chapters| chapters.first().cloned())
+            .unwrap_or_default();
+        let source_claim = SourceClaim {
+            text: claim.claim_text.clone(),
+            chapters,
+            pages: claim.pages.clone(),
+            quote: claim.quote.clone(),
+            page: claim.quote_page.and_then(|page| u32::try_from(page).ok()),
+            stable_id: Some(claim.stable_id.clone()),
+            ..Default::default()
+        };
+        match sources.iter_mut().find(|source| source.id == source_id) {
+            Some(source) => source.claim.push(source_claim),
+            None => sources.push(Source {
+                id: source_id,
+                claim: vec![source_claim],
+                ..Default::default()
+            }),
+        }
+    }
+    let artefact = rows
+        .artefacts
+        .iter()
+        .map(|row| Artefact {
+            claim: stable_by_row
+                .get(&row.claim_id)
+                .cloned()
+                .unwrap_or_else(|| row.claim_id.to_string()),
+            // Merge stored an absent kind as the empty string; map it back to `None` so the
+            // validator sees the same shape the document carried.
+            kind: if row.kind.is_empty() {
+                None
+            } else {
+                Some(row.kind.clone())
+            },
+            reference: row.reference.clone(),
+            date: row.observed_date.format("%Y-%m-%d").to_string(),
+            note: row.note.clone(),
+        })
+        .collect();
+    let open_question = rows
+        .open_questions
+        .iter()
+        .map(|row| OpenQuestion {
+            text: row.question_text.clone(),
+        })
+        .collect();
+    Dossier {
+        meta,
+        source: sources,
+        artefact,
+        open_question,
+    }
 }
 
 /// The content address of a dossier rendered to `toml`: its sha256 and the tenant-scoped UUIDv5 id.
@@ -758,7 +867,7 @@ async fn blog_dossier_validate(
     ctx: HandlerCtx,
     input: DossierValidateIn,
 ) -> Result<HandlerOutput<DossierValidateOut>, ActionError> {
-    let dossier = read_dossier(&mut *tx, &ctx, &input.dossier).await?;
+    let dossier = read_merged_dossier(&mut *tx, &ctx, &input.dossier).await?;
     let article = if input.citations.is_some() || input.declared_sources.is_some() {
         Some(ArticleCitations {
             citations: input.citations.unwrap_or_default(),
@@ -822,7 +931,7 @@ async fn blog_dossier_slice(
     ctx: HandlerCtx,
     input: DossierSliceIn,
 ) -> Result<HandlerOutput<DossierSliceOut>, ActionError> {
-    let dossier = read_dossier(&mut *tx, &ctx, &input.dossier).await?;
+    let dossier = read_merged_dossier(&mut *tx, &ctx, &input.dossier).await?;
     let out =
         slice(&dossier, &input.claim_ids, input.beat.as_deref()).map_err(|error| match error {
             conveyor_blog::slice::SliceError::CoversWholeDossier => {
@@ -846,6 +955,244 @@ async fn blog_dossier_slice(
             toml,
         },
         claim_ids: out.claim_ids,
+    }))
+}
+
+/// `blog.claims_query` input. Every filter is optional and they compose.
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimsQueryIn {
+    /// One claim's deterministic stable id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stable_id: Option<String>,
+    /// The source the claim cites, across every dossier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_id: Option<String>,
+    /// An article the claim is placed in, through `blog_article_evidence`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub article_slug: Option<String>,
+    /// A `blog_artefact.kind` one of the claim's artefacts carries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// Lower bound on `created_at`, as RFC 3339.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<String>,
+    /// Join each claim's artefacts into its row.
+    #[serde(default)]
+    pub include_artefacts: bool,
+    /// Join the latest review of the claim's dossier into its row.
+    #[serde(default)]
+    pub include_review: bool,
+}
+
+/// One claim row as `blog.claims_query` returns it.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct ClaimRowOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The content-addressed dossier id.
+    pub dossier_id: String,
+    /// The human article slug.
+    pub dossier_slug: String,
+    /// The dossier bytes that first wrote the row.
+    pub dossier_sha256: String,
+    /// The stored export document, when one was written.
+    pub document_id: Option<Uuid>,
+    /// The deterministic content id.
+    pub stable_id: String,
+    /// The claim's position in the merged dossier.
+    pub ordinal: i32,
+    /// The claim text.
+    pub claim_text: String,
+    /// The resolved source id; `None` is a conveyor claim.
+    pub source_id: Option<String>,
+    /// The source's chapter(s).
+    pub chapters: Option<Vec<String>>,
+    /// The cited span.
+    pub pages: Option<String>,
+    /// The quote, when present.
+    pub quote: Option<String>,
+    /// The quote's page.
+    pub quote_page: Option<i32>,
+    /// When the row was written, RFC 3339.
+    pub created_at: String,
+}
+
+/// One artefact row as `blog.claims_query` returns it.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct ArtefactRowOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The claim the artefact evidences.
+    pub claim_id: Uuid,
+    /// One of the five artefact kinds.
+    pub kind: String,
+    /// The dated reference.
+    #[serde(rename = "ref")]
+    pub reference: String,
+    /// When the artefact was observed, `YYYY-MM-DD`.
+    pub observed_date: String,
+    /// An optional note.
+    pub note: Option<String>,
+    /// When the row was written, RFC 3339.
+    pub created_at: String,
+}
+
+/// One review row as `blog.claims_query` returns it.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct ReviewRowOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The content-addressed dossier id.
+    pub dossier_id: String,
+    /// The article reviewed.
+    pub article_slug: String,
+    /// The checklist version applied.
+    pub checklist_version: String,
+    /// The exact dossier bytes reviewed.
+    pub dossier_sha256: String,
+    /// Who reviewed.
+    pub reviewer: String,
+    /// `pass` | `fail` | `waived`.
+    pub verdict: String,
+    /// Per §13 row: check, verdict, evidence.
+    pub findings: Value,
+    /// When the row was written, RFC 3339.
+    pub created_at: String,
+}
+
+/// One claim with its joined artefacts and review.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct ClaimQueryRowOut {
+    /// The claim.
+    pub claim: ClaimRowOut,
+    /// The claim's artefacts, when `include_artefacts` was set.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub artefacts: Vec<ArtefactRowOut>,
+    /// The latest review of the claim's dossier, when `include_review` was set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub review: Option<ReviewRowOut>,
+}
+
+/// `blog.claims_query` output.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct ClaimsQueryOut {
+    /// How many claims matched.
+    pub count: usize,
+    /// The matched claims, in `(dossier_id, ordinal, stable_id)` order.
+    pub claims: Vec<ClaimQueryRowOut>,
+}
+
+impl From<&blog_evidence::ClaimRow> for ClaimRowOut {
+    fn from(row: &blog_evidence::ClaimRow) -> Self {
+        Self {
+            id: row.id,
+            dossier_id: row.dossier_id.clone(),
+            dossier_slug: row.dossier_slug.clone(),
+            dossier_sha256: row.dossier_sha256.clone(),
+            document_id: row.document_id,
+            stable_id: row.stable_id.clone(),
+            ordinal: row.ordinal,
+            claim_text: row.claim_text.clone(),
+            source_id: row.source_id.clone(),
+            chapters: row.chapters.clone(),
+            pages: row.pages.clone(),
+            quote: row.quote.clone(),
+            quote_page: row.quote_page,
+            created_at: row.created_at.to_rfc3339(),
+        }
+    }
+}
+
+impl From<&blog_evidence::ArtefactRow> for ArtefactRowOut {
+    fn from(row: &blog_evidence::ArtefactRow) -> Self {
+        Self {
+            id: row.id,
+            claim_id: row.claim_id,
+            kind: row.kind.clone(),
+            reference: row.reference.clone(),
+            observed_date: row.observed_date.format("%Y-%m-%d").to_string(),
+            note: row.note.clone(),
+            created_at: row.created_at.to_rfc3339(),
+        }
+    }
+}
+
+impl From<&blog_evidence::ReviewRow> for ReviewRowOut {
+    fn from(row: &blog_evidence::ReviewRow) -> Self {
+        Self {
+            id: row.id,
+            dossier_id: row.dossier_id.clone(),
+            article_slug: row.article_slug.clone(),
+            checklist_version: row.checklist_version.clone(),
+            dossier_sha256: row.dossier_sha256.clone(),
+            reviewer: row.reviewer.clone(),
+            verdict: row.verdict.clone(),
+            findings: row.findings.clone(),
+            created_at: row.created_at.to_rfc3339(),
+        }
+    }
+}
+
+impl From<&blog_evidence::ClaimQueryRow> for ClaimQueryRowOut {
+    fn from(row: &blog_evidence::ClaimQueryRow) -> Self {
+        Self {
+            claim: ClaimRowOut::from(&row.claim),
+            artefacts: row.artefacts.iter().map(ArtefactRowOut::from).collect(),
+            review: row.review.as_ref().map(ReviewRowOut::from),
+        }
+    }
+}
+
+/// Query this tenant's claims across dossiers, with optional artefact and review joins.
+#[crate::action(
+    name = "blog.claims_query",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_claims_query(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimsQueryIn,
+) -> Result<HandlerOutput<ClaimsQueryOut>, ActionError> {
+    let since = match input.since.as_deref() {
+        Some(text) => Some(
+            chrono::DateTime::parse_from_rfc3339(text)
+                .map_err(|error| {
+                    bad(
+                        "since_invalid",
+                        format!("since {text:?} is not RFC 3339: {error}"),
+                    )
+                })?
+                .with_timezone(&chrono::Utc),
+        ),
+        None => None,
+    };
+    let filter = blog_evidence::ClaimsQueryFilter {
+        stable_id: input.stable_id,
+        source_id: input.source_id,
+        article_slug: input.article_slug,
+        kind: input.kind,
+        since,
+        include_artefacts: input.include_artefacts,
+        include_review: input.include_review,
+    };
+    let rows = blog_evidence::claims_query_tx(&mut *tx, ctx.tenant, &filter)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "query the blog claims");
+            ActionError::internal()
+        })?;
+    let claims: Vec<ClaimQueryRowOut> = rows.iter().map(ClaimQueryRowOut::from).collect();
+    Ok(HandlerOutput::ok(ClaimsQueryOut {
+        count: claims.len(),
+        claims,
     }))
 }
 
