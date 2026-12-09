@@ -10,7 +10,9 @@ mod support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
-use conveyor_store::benchmark::{SessionInstance, session_instance_tx};
+use conveyor_store::benchmark::{
+    SessionInstance, list_cases_tx, record_produced_tx, session_instance_tx,
+};
 use uuid::Uuid;
 
 /// A string only the gold patch carries; it must never appear in the projection.
@@ -130,4 +132,73 @@ async fn the_session_projection_omits_the_gold_patch_and_pass_to_pass() {
         !rendered.contains(PASS_SENTINEL),
         "the projection leaked PASS_TO_PASS"
     );
+}
+
+/// `@verify=PRODNOTE.1` (conveyor#1942 P3): the producer's note is persisted on the case in the
+/// same write as the status and returned by the case read path, not only written to the log.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn produce_note_is_persisted() {
+    let db = support::TestDb::fresh().await;
+
+    let tenant_row: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('bench-note', 'Bench Note') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed tenant");
+    let tenant = TenantId::from_uuid(tenant_row).expect("non-nil tenant");
+
+    let suite: Uuid = sqlx::query_scalar(
+        "INSERT INTO benchmark_suite
+             (tenant_id, slug, dataset, dataset_revision, seed_sha256, image_lock_sha256,
+              swebench_version, parser_version)
+         VALUES ($1, 'verified50', 'SWE-bench/SWE-bench_Verified', 'pinned', 'seed', 'lock',
+                 '5.0.2', '1')
+         RETURNING id",
+    )
+    .bind(tenant_row)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed suite");
+
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO benchmark_run (tenant_id, suite_id, arm, label)
+         VALUES ($1, $2, 'baseline', 'produce-note') RETURNING id",
+    )
+    .bind(tenant_row)
+    .bind(suite)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed run");
+
+    let case: Uuid = sqlx::query_scalar(
+        "INSERT INTO benchmark_case (tenant_id, benchmark_run_id, instance_id)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(tenant_row)
+    .bind(run)
+    .bind(INSTANCE)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed case");
+
+    const NOTE: &str = "the producer attempt budget is spent";
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let wrote = record_produced_tx(&mut tx, tenant, case, "no_attempt", None, None, NOTE)
+        .await
+        .expect("record the produced case");
+    tx.commit().await.expect("commit");
+    assert!(wrote, "a still-pending case is written once");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let cases = list_cases_tx(&mut tx, tenant, run, None, None, 10)
+        .await
+        .expect("read the cases back");
+    tx.commit().await.expect("commit");
+
+    assert_eq!(cases.len(), 1);
+    assert_eq!(cases[0].id, case);
+    assert_eq!(cases[0].produce_status, "no_attempt");
+    assert_eq!(cases[0].produce_note.as_deref(), Some(NOTE));
 }

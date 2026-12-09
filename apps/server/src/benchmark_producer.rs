@@ -1596,6 +1596,7 @@ async fn record(
         produce_status,
         patch.map(|(text, _)| text),
         patch.map(|(_, hash)| hash),
+        note,
     )
     .await
     .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
