@@ -82,6 +82,10 @@ class Malformed(Exception):
         super().__init__(f"{path}:{line}: {message}")
 
 
+# A deployment can lag the repository: a scenario for a route the live record does not yet
+# carry is a note there, not a defect. The repository record stays strict.
+ALLOW_ORPHANS = False
+
 def run_git(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", *args], capture_output=True, text=True, check=False)
 
@@ -293,7 +297,11 @@ def check_scenario(path: Path, scenario: dict, patterns: list[str], findings: li
             f"{where}: scenario {route!r} has no observable outcome (positive={positive}, negative={negative})"
         )
     if route not in patterns:
-        findings.append(f"{where}: orphan @route={route} — the record does not carry that route")
+        message = f"{where}: orphan @route={route} — the record does not carry that route"
+        if ALLOW_ORPHANS:
+            print(f"note: {message}")
+        else:
+            findings.append(message)
     return route
 
 
@@ -309,7 +317,14 @@ def main(argv: list[str] | None = None) -> int:
         help="feature directory (default: apps/walk/features)",
     )
     parser.add_argument("--json", action="store_true", help="machine-readable output")
+    parser.add_argument(
+        "--allow-orphans",
+        action="store_true",
+        help="print a scenario for a route outside the record as a note, not a finding",
+    )
     args = parser.parse_args(argv)
+    global ALLOW_ORPHANS
+    ALLOW_ORPHANS = args.allow_orphans
 
     if not args.routes:
         parser.error("--routes is required (the only mode this checker implements)")
