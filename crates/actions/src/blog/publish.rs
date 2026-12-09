@@ -133,7 +133,27 @@ fn valid_slug(slug: &str) -> bool {
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'))
 }
 
-/// Validate the plan's shape and require all four artefacts.
+/// Is `path` one of the publish plan's allowed artefacts for `slug`?
+///
+/// The allowed set is exactly the four artefacts plus the figure set R02 splices: a figure's
+/// committed source under `docs/blog/figures/<slug>/` and its committed render under
+/// `assets/blog/figures/<slug>/`. A path outside this set is refused, so the plan cannot publish
+/// an arbitrary file (R10.2).
+fn allowed_plan_path(path: &str, slug: &str) -> bool {
+    let article = format!("blog/{slug}.html");
+    let research = format!("docs/blog/research/{slug}.toml");
+    let og = format!("assets/og/blog-{slug}.png");
+    let figure_source = format!("docs/blog/figures/{slug}/");
+    let figure_render = format!("assets/blog/figures/{slug}/");
+    path == article
+        || path == research
+        || path == og
+        || path == BACKLOG_PATH
+        || (path.starts_with(&figure_source) && path.len() > figure_source.len())
+        || (path.starts_with(&figure_render) && path.len() > figure_render.len())
+}
+
+/// Validate the plan's shape, its allowed artefact set, and require all four artefacts.
 fn check_plan(input: &BlogPublishIn) -> Result<(), ActionError> {
     if !valid_slug(&input.slug) {
         return Err(invalid(
@@ -159,6 +179,17 @@ fn check_plan(input: &BlogPublishIn) -> Result<(), ActionError> {
                 &format!("files[{index}].repo_path"),
                 "invalid_path",
                 "the path is repository-relative and has no '..' or leading '/'",
+            ));
+        }
+        if !allowed_plan_path(&file.repo_path, &input.slug) {
+            return Err(invalid(
+                &format!("files[{index}].repo_path"),
+                "invalid_path",
+                format!(
+                    "{} is outside the publish plan: the four artefacts plus the figure set \
+                     under docs/blog/figures/<slug>/ and assets/blog/figures/<slug>/",
+                    file.repo_path
+                ),
             ));
         }
         if seen.insert(file.repo_path.as_str(), ()).is_some() {
@@ -438,6 +469,8 @@ async fn blog_publish(
     input: BlogPublishIn,
 ) -> Result<HandlerOutput<BlogPublishOut>, ActionError> {
     let action = "blog.publish";
+    // R10.2: validate the plan first — before the evidence write and before any transport call —
+    // so a plan outside the four artefacts plus the figure set leaves no branch, commit or PR.
     check_plan(&input)?;
 
     // The write credential is the target repository's sealed secret; it never appears in input.
