@@ -131,22 +131,59 @@ pub(crate) async fn action_registry_fingerprint(pool: &sqlx::PgPool) -> Result<S
     let tenants = conveyor_store::tenants::active_ids(pool)
         .await
         .map_err(|error| error.to_string())?;
-    let mut parts = Vec::with_capacity(tenants.len());
-    for tenant in tenants {
-        let mut tx = conveyor_store::begin_scoped(pool, tenant)
-            .await
-            .map_err(|error| error.to_string())?;
-        let row: Result<(String,), sqlx::Error> = sqlx::query_as(
-            "SELECT count(*)::text || ':' || coalesce(max(approved_at)::text, '') \
-               FROM action_registry WHERE approved_at IS NOT NULL",
-        )
-        .fetch_one(&mut *tx)
-        .await;
-        let _ = tx.rollback().await;
-        let (fingerprint,) = row.map_err(|error| error.to_string())?;
-        parts.push(format!("{}={}", tenant.as_uuid(), fingerprint));
+    // The tenants fan out. Serially this cost four round trips each on EVERY probe — the
+    // database sits in another site than the pods, measured 2026-12-09 at 0.78 s per probe for
+    // five tenants while the aggregate itself is 1.7 ms (#1971). The pool holds ten connections,
+    // so five in flight cost one round-trip set instead of five in series.
+    let mut set = tokio::task::JoinSet::new();
+    for (index, tenant) in tenants.into_iter().enumerate() {
+        let pool = pool.clone();
+        set.spawn(async move { (index, tenant_fingerprint(&pool, tenant).await) });
     }
-    Ok(parts.join(";"))
+    let mut parts = Vec::with_capacity(set.len());
+    while let Some(joined) = set.join_next().await {
+        match joined {
+            Ok(part) => parts.push(part),
+            Err(error) => return Err(format!("the fingerprint task failed: {error}")),
+        }
+    }
+    assemble_fingerprint(parts)
+}
+
+/// One tenant's part of the fingerprint: its approved-row count and newest approval.
+async fn tenant_fingerprint(
+    pool: &sqlx::PgPool,
+    tenant: conveyor_store::TenantId,
+) -> Result<String, String> {
+    let mut tx = conveyor_store::begin_scoped(pool, tenant)
+        .await
+        .map_err(|error| error.to_string())?;
+    let row: Result<(String,), sqlx::Error> = sqlx::query_as(
+        "SELECT count(*)::text || ':' || coalesce(max(approved_at)::text, '') \
+           FROM action_registry WHERE approved_at IS NOT NULL",
+    )
+    .fetch_one(&mut *tx)
+    .await;
+    let _ = tx.rollback().await;
+    let (fingerprint,) = row.map_err(|error| error.to_string())?;
+    Ok(format!("{}={}", tenant.as_uuid(), fingerprint))
+}
+
+/// The fingerprint from per-tenant parts, in active-tenant order.
+///
+/// The fan-out completes out of order, so each part carries its index and the fingerprint is
+/// reassembled in tenant order: the value must not depend on which task finished first, because
+/// the cache compares it byte for byte. The first failure **in tenant order** is the one
+/// reported, so an unhealthy tenant still names itself the way the serial loop did.
+#[doc(hidden)]
+pub fn assemble_fingerprint(parts: Vec<(usize, Result<String, String>)>) -> Result<String, String> {
+    let mut ordered = parts;
+    ordered.sort_by_key(|(index, _)| *index);
+    Ok(ordered
+        .into_iter()
+        .map(|(_, part)| part)
+        .collect::<Result<Vec<_>, _>>()?
+        .join(";"))
 }
 
 /// The health document.

@@ -4,7 +4,7 @@
 
 use std::time::{Duration, Instant};
 
-use conveyor_api::routes::health::{READINESS_TTL, ReadinessCache};
+use conveyor_api::routes::health::{READINESS_TTL, ReadinessCache, assemble_fingerprint};
 
 /// @verify=READYCACHE.1
 #[test]
@@ -78,5 +78,45 @@ fn a_stored_failure_is_not_masked() {
     assert_eq!(
         cache.last(),
         Some(Err("the action surface is not ready: tenant x".to_owned()))
+    );
+}
+
+/// @verify=readyfp.1
+#[test]
+fn the_fingerprint_parts_reassemble_in_tenant_order() {
+    // The fan-out completes in whatever order the pool answers, so the parts arrive out of
+    // order; the cache compares the fingerprint byte for byte and it must not depend on that.
+    let parts = vec![
+        (2, Ok("t3=2:x".to_owned())),
+        (0, Ok("t1=5:y".to_owned())),
+        (1, Ok("t2=1:z".to_owned())),
+    ];
+
+    assert_eq!(
+        assemble_fingerprint(parts).expect("a complete fingerprint"),
+        "t1=5:y;t2=1:z;t3=2:x"
+    );
+}
+
+/// @verify=readyfp.2
+#[test]
+fn the_first_failing_tenant_in_order_is_reported() {
+    let parts = vec![
+        (1, Err("tenant b: read failed".to_owned())),
+        (0, Err("tenant a: read failed".to_owned())),
+    ];
+
+    assert_eq!(
+        assemble_fingerprint(parts).expect_err("a failing part fails the fingerprint"),
+        "tenant a: read failed",
+        "the first failure in tenant order is the one reported, as the serial loop did"
+    );
+    assert!(
+        assemble_fingerprint(vec![
+            (0, Ok("t1=1:x".to_owned())),
+            (1, Err("boom".to_owned()))
+        ])
+        .is_err(),
+        "one failing tenant never yields a partial fingerprint"
     );
 }
