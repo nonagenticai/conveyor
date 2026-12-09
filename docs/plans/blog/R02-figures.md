@@ -21,7 +21,7 @@ A figure plan document plus a splice.
 - **Splice.** A `{{figure:id}}` marker in prose is spliced by `blog.render` into that figure's beat section as the figure element; an unknown id is refused.
 - **Committed pair.** Both the `source` and the `render` are committed in the same PR; a plan missing either path is refused.
 - **Refusals.** An unknown kind is refused; a figure whose beat is not one of the seven or is not assigned is refused.
-- **Publish acceptance.** `blog.publish`'s file plan carries the figure `source`/`render` paths alongside the four publish artefacts; the check is a test that they are accepted, not a loosening. The render action consumes the committed render as a stored document and never reads the target repository; the base-tree existence check is publish's, which is the only step with tree access.
+- **Publish acceptance.** `blog.publish`'s file plan carries the figure `source`/`render` paths alongside the four publish artefacts; the check is a test that they are accepted, not a loosening. The render action consumes the committed render as a stored document and never reads the target repository. No runtime step checks that the figure's source and render paths exist in the base tree: the typed plan refuses an empty path, and the committed pair is a review-time fact the plan records rather than a gate it can enforce. A tree check would need publish's credential and is deliberately not added here.
 
 ## Critical assessment
 
