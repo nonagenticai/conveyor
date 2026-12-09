@@ -192,6 +192,21 @@ assert gen.work_package_spec_rows(full, {"part": "scenarios"})[0]["title"].start
 assert gen.work_package_spec_rows(full, {"part": "dor"})[0]["title"].startswith("independent · met")
 assert gen.work_package_spec_rows(full, {"part": "dod"})[0]["title"].startswith("one · open")
 
+# @verify=P3.1 — the Tasks part renders the card's checklists in position order with their done
+# state; a card with no checklists yields no rows (the optional section stays empty, never a
+# fabricated task).
+full["task_lists"] = [
+    {"id": "l1", "name": "Checklist", "hide_completed": False, "show_on_front": True, "tasks": [
+        {"id": "t1", "name": "First", "done": True, "position": 1},
+        {"id": "t2", "name": "Second", "done": False, "position": 2},
+    ]},
+]
+tasks = gen.work_package_spec_rows(full, {"part": "tasks"})
+assert [row["name"] for row in tasks] == ["First", "Second"], tasks
+assert [row["done"] for row in tasks] == [True, False], tasks
+assert tasks[0]["title"].endswith("done") and tasks[1]["title"].endswith("open"), tasks
+assert gen.work_package_spec_rows({"task_lists": []}, {"part": "tasks"}) == []
+
 snapshot = {
     "programme": {
         "programme": [{"id": "p", "name": "P"}],

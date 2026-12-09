@@ -8,9 +8,14 @@ mod common;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use chrono::Utc;
-use conveyor_domain::TenantId;
+use conveyor_domain::{ListKind, TenantId};
+use conveyor_store as store;
 use conveyor_store::begin_scoped;
+use conveyor_store::begin_scoped_read_only;
 use conveyor_store::record;
+use conveyor_store::task::{NewTask, NewTaskList, insert_task_list_tx, insert_task_tx};
+use rust_decimal::Decimal;
+use serde_json::Value;
 use uuid::Uuid;
 
 async fn a_tenant(db: &common::TestDb, slug: &str) -> TenantId {
@@ -611,5 +616,174 @@ async fn a_completion_whose_snapshot_was_pruned_still_succeeds() {
         state.current_snapshot_id,
         Some(v3),
         "the newer pointer survives the lost race"
+    );
+}
+
+/// The card a projection carries, by id.
+fn projected_card(cards: &[Value], id: Uuid) -> &Value {
+    let want = id.to_string();
+    cards
+        .iter()
+        .find(|card| card.get("id").and_then(Value::as_str) == Some(want.as_str()))
+        .expect("the card is projected into the work dataset")
+}
+
+/// One card on the fixture board.
+async fn a_card(
+    conn: &mut sqlx::PgConnection,
+    tenant: TenantId,
+    list: Uuid,
+    card_type: Uuid,
+    name: &str,
+    position: i64,
+) -> Uuid {
+    store::card::insert_card_tx(
+        conn,
+        tenant,
+        &store::card::NewCard {
+            list_id: list,
+            card_type_id: card_type,
+            name: name.to_owned(),
+            description: String::new(),
+            position: Decimal::new(position, 0),
+            parent_card_id: None,
+            due_at: None,
+            assignee_id: None,
+            created_by: None,
+            job_binding_id: None,
+            feature_id: None,
+            meta: serde_json::json!({}),
+        },
+    )
+    .await
+    .expect("insert the card")
+    .id
+}
+
+/// @verify=P1.1 @verify=P1.2 @verify=P4.1 — the snapshot projects each card's checklists.
+///
+/// P1.1: a card's task list and its tasks are projected in position order with their done state.
+/// P1.2: a card with no task rows carries an empty list, never an invented task.
+/// P4.1: this is the store-boundary test the issue's Definition of Done names; it runs against
+/// the real query shape (task_list/task rows in a migrated database), never a hand-built fixture.
+#[tokio::test]
+async fn task_projection() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-tasks").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let project = store::project::insert_project_tx(
+        &mut tx,
+        tenant,
+        &store::project::NewProject::new("TASKS", "Tasks project"),
+    )
+    .await
+    .expect("insert the project");
+    let board = store::board::insert_board_tx(
+        &mut tx,
+        tenant,
+        &store::board::NewBoard::new(project.id, "Tasks board"),
+    )
+    .await
+    .expect("insert the board");
+    let list = store::list::insert_list_tx(
+        &mut tx,
+        tenant,
+        &store::list::NewList::new(board.id, "Active", Decimal::ZERO, ListKind::Active),
+    )
+    .await
+    .expect("insert the lane");
+    let card_type: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'feature', 'Feature')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("upsert the card type");
+    let with_tasks = a_card(&mut tx, tenant, list.id, card_type, "With tasks", 0).await;
+    let bare = a_card(&mut tx, tenant, list.id, card_type, "Bare card", 1).await;
+
+    let checklist = insert_task_list_tx(
+        &mut tx,
+        tenant,
+        &NewTaskList {
+            card_id: with_tasks,
+            name: "Checklist".to_owned(),
+            position: Decimal::ZERO,
+        },
+    )
+    .await
+    .expect("insert the checklist");
+    let first = insert_task_tx(
+        &mut tx,
+        tenant,
+        &NewTask {
+            task_list_id: checklist.id,
+            name: "First".to_owned(),
+            position: Decimal::new(1, 0),
+        },
+    )
+    .await
+    .expect("insert the first task");
+    insert_task_tx(
+        &mut tx,
+        tenant,
+        &NewTask {
+            task_list_id: checklist.id,
+            name: "Second".to_owned(),
+            position: Decimal::new(2, 0),
+        },
+    )
+    .await
+    .expect("insert the second task");
+    sqlx::query("UPDATE task SET done = true WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(first.id)
+        .execute(&mut *tx)
+        .await
+        .expect("mark the first task done");
+    tx.commit().await.expect("commit the fixture");
+
+    let mut tx = begin_scoped_read_only(&db.runtime, tenant)
+        .await
+        .expect("scoped read-only tx");
+    let data = store::snapshot::snapshot_tx(&mut tx, tenant)
+        .await
+        .expect("the snapshot");
+    tx.rollback().await.expect("roll back the read");
+
+    let cards = data
+        .work
+        .get("cards")
+        .and_then(Value::as_array)
+        .expect("the work dataset carries cards");
+    let lists = projected_card(cards, with_tasks)
+        .get("task_lists")
+        .and_then(Value::as_array)
+        .expect("the card carries its task lists");
+    assert_eq!(lists.len(), 1, "one checklist");
+    let tasks = lists[0]
+        .get("tasks")
+        .and_then(Value::as_array)
+        .expect("the checklist carries its tasks");
+    let names: Vec<&str> = tasks
+        .iter()
+        .filter_map(|task| task.get("name").and_then(Value::as_str))
+        .collect();
+    assert_eq!(names, vec!["First", "Second"], "tasks in position order");
+    let done: Vec<bool> = tasks
+        .iter()
+        .filter_map(|task| task.get("done").and_then(Value::as_bool))
+        .collect();
+    assert_eq!(done, vec![true, false], "the done state travels");
+
+    let bare_lists = projected_card(cards, bare)
+        .get("task_lists")
+        .and_then(Value::as_array)
+        .expect("a card with no tasks still carries the key");
+    assert!(
+        bare_lists.is_empty(),
+        "a card with no task rows carries an empty list, never an invented task"
     );
 }
