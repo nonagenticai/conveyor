@@ -236,7 +236,6 @@ const controlStaleFixture = {
     // #1328 merge group, run 47038138459, where the 5 s bound lost while the same check passed
     // on the PR run). Wait, bounded, for the expected text; a genuine failure still fails the
     // check that follows.
-    // @verify=qa-override.1
     // @verify=qa-override.2
     const waitForText = async (text, timeout = 20000) => {
       try {
@@ -1741,6 +1740,7 @@ const controlStaleFixture = {
     // #1129: a reload-time mutation of the served snapshot. The studio renders each route from a
     // full load (no hash router), so the override rides sessionStorage — which survives the
     // reload — into an init script registered AFTER the fixture's, before v2.js reads it.
+    // @verify=qa-override.1
     // The fixture defines CONVEYOR_SNAPSHOT as a getter returning a FRESH object, so a mutation
     // must wrap that getter: the override is applied to each instance just before v2.js reads it.
     await page.addInitScript(() => {
