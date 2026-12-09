@@ -66,7 +66,12 @@ were created and approved in the record on 2026-12-07 (the `approve-*.md`, `arti
 `01a25031-00d1-7a2b-8ad4-4703fd7156c5` Stakeholder map;
 `01a25034-d3c5-7b7d-bd0e-b6331fd116b7` Business capability map;
 `01a25034-e2d0-7740-9f2e-85a75831a7a5` Data entity catalog;
-`01a25034-f203-76fa-bdaf-31380cda2858` Technology standards. All seven are status `approved`;
+`01a25034-f203-76fa-bdaf-31380cda2858` Technology standards. All seven were status `approved`;
+the Solution concept and Business capability map were superseded on 2026-12-09 by the model-backed
+rows `01a25c4c-6bc8-726a-97b5-b61a04d6fee3` Command structure solution concept and
+`01a25c4f-b1ca-7c89-9b89-19137b4afb59` Command structure capability map, both status `approved`;
+their superseded predecessors remain named as `01a25c44-f597-7715-b54b-d9b89ff5de87` and
+`01a25c48-449d-748b-bc4c-ed10807fef30`;
 the Solution concept and Business capability map link the composed document
 `01a25037-b0b2-73e5-a452-c0f871c6a97f` (T20 — Architecture artifact (the typed TOGAF set)), and the
 rest publish through this file. The Architecture Board's sitting on 2026-12-07 remains the

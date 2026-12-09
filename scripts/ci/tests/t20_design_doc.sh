@@ -41,6 +41,10 @@ for phrase in (
     assert phrase not in flat, f"stale claim still in the document: {phrase!r}"
 for row in rows:
     assert row["id"] in doc, f"{row['id']} ({row.get('title')}) is not named in the document"
-    assert row.get("status") == "approved", f"{row['id']} is {row.get('status')!r}, not approved"
-print(f"t20 design doc: {len(rows)} delivered rows named and approved; no to-create claim (T20DOC.1)")
+    if row.get("status") != "superseded":
+        assert row.get("status") == "approved", f"{row['id']} is {row.get('status')!r}, not approved"
+print(
+    f"t20 design doc: {len(rows)} rows named; every current row approved; "
+    "no to-create claim (T20DOC.1)"
+)
 PY
