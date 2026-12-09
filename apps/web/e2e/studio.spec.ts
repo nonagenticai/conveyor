@@ -526,7 +526,7 @@ test("an unknown studio pane is a named planned state", async ({ page }) => {
   ).toBeVisible();
   await expect(
     page.getByText(/voice, transcribe, captions, music, record, design, decks, video and reviews/),
-    "the planned detail names the eight panes that do exist",
+    "the planned detail names the nine panes that do exist",
   ).toBeVisible();
 
   for (const { slug, root } of PANES) {
