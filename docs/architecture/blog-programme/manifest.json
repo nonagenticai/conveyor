@@ -27,6 +27,12 @@
       "path": "models/c_hld.uml.json"
     },
     {
+      "path": "models/c_hld-evidence.uml.json"
+    },
+    {
+      "path": "models/c_hld-fanout.uml.json"
+    },
+    {
       "path": "models/e_hld.archimate.json"
     }
   ],
@@ -39,13 +45,16 @@
     "artefacts/project_context_diagram.json",
     "artefacts/benefits_diagram.json",
     "artefacts/business_use_case.json",
-    "artefacts/application_use_case.json"
+    "artefacts/application_use_case.json",
+    "artefacts/conceptual_data.json",
+    "artefacts/processing.json"
   ],
   "processes": [
     "artefacts/process-blog-article-production.json",
     "artefacts/process-blog-editorial-review.json",
     "artefacts/process-blog-publish-verify.json",
-    "artefacts/process-blog-programme-cadence.json"
+    "artefacts/process-blog-programme-cadence.json",
+    "artefacts/process-blog-research-review-fanout.json"
   ],
   "notation": {
     "uml": {
@@ -54,7 +63,7 @@
         "application_use_case"
       ],
       "required": true,
-      "reason": "the spec names actors and goals for an article, so UML use-case diagrams are bound",
+      "reason": "the spec names actors and goals for an article, so UML use-case diagrams are bound. The class diagram of the typed evidence model and the sequence of the research/review fan-out are carried by the approved conceptual_data and processing rows, because the standard carries no UML class or sequence key; the precedent is the M5T sequence bound under process_application_realization.",
       "sources": [
         "BLOG-SPEC §15 (the workflow's parties and goals)",
         "docs/plans/blog/B01-programme-and-delivery-model.md"
