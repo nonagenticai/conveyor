@@ -104,10 +104,16 @@ git -C "$REPO" commit -q -m head
 # (gate-affected.sh:34-35), and the sandbox repo builds its own history — so a value set by the
 # caller (CI's checks-merge exports the merge_group base/head SHAs) would be applied to THESE
 # fixtures and check 1a would refuse on a branch the sandbox never had (#1885).
+#
+# The queue route is dropped for the same reason (#1939): checks-merge exports
+# MERGE_GATE_NEXTEST=1 and NEXTEST_BIN job-wide, and this fixture's subject is the LOCAL gate —
+# without the drop, check 2b takes the queue route and prints the nextest argv, so the assertion
+# reads a route it is not testing (measured on #1957's merge group, 2026-12-09).
 run_gate() { # $1 = the affected closure the stub returns
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/test-invocations"
-  ( cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+  ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       TEST_DATABASE_URL="postgres://fixture/db" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
@@ -115,7 +121,8 @@ run_gate() { # $1 = the affected closure the stub returns
 run_gate_no_db() { # as run_gate, with no test Postgres in the environment
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/test-invocations"
-  ( cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+  ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
