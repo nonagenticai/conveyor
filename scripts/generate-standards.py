@@ -337,6 +337,13 @@ WSJF_FIELDS = ("business_value", "time_criticality", "risk_reduction", "job_size
 WSJF_VALUE_FIELDS = WSJF_FIELDS[:3]
 SEVERITY_RANK = {"": 0, "P2": 1, "P1": 2, "P0": 3}
 
+# A run is terminal when it has stopped. The vocabulary is the actions engine's `run_terminal`
+# predicate (crates/actions/src/blog/verify.rs) so the record and the runtime cannot disagree:
+# a queued or running run proves nothing yet.
+TERMINAL_RUN_STATUSES = frozenset({
+    "succeeded", "success", "completed", "failed", "cancelled", "dead", "error",
+})
+
 
 def json_integer(value: Any) -> int | None:
     """The value when it is a JSON integer, else None (a bool or float is not an input)."""
@@ -575,6 +582,23 @@ def build_subjects(
         for board in work.get("boards") or []
         if isinstance(board, dict) and board.get("id")
     }
+    # A card's own row carries no project in the public projection (card.project_id is null; the
+    # card row carries its board instead), but its runs carry the project that owned the work. A
+    # card with a terminal run is an evidence subject, and the run's project binds it.
+    runs = work.get("runs") or []
+    terminal_run_cards = {
+        str(run.get("card_id")) for run in runs
+        if isinstance(run, dict)
+        and run.get("card_id")
+        and str(run.get("status") or "") in TERMINAL_RUN_STATUSES
+    }
+    run_project: dict[str, str] = {}
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        card_id = str(run.get("card_id") or "")
+        if card_id and card_id not in run_project and run.get("project_id"):
+            run_project[card_id] = str(run.get("project_id"))
     # One typed page per TOGAF architecture artefact (catalog, matrix or diagram). The old
     # `architecture-artifact` category summarised every artefact of a project on one page; a
     # reader could not see an individual artefact's entries, links or document. Each artefact
@@ -603,31 +627,46 @@ def build_subjects(
     for card in sorted(work.get("cards") or [], key=lambda item: str(item.get("id"))):
         card_id = str(card.get("id"))
         meta = card.get("meta") or {}
-        # An archived card is history, not work: it owes no live decision page.
-        if card.get("archived_at"):
+        # #1925: a card is a decision subject only when its gate was exercised — the approval
+        # record is the supply (measured 2026-12-08: 347 card-scoped approvals while the decision
+        # category carried 0 artefacts). A card_id document or a rework key is not a recorded
+        # decision; instancing those cards produced 102 decision artefacts whose decision could
+        # never exist. A pending approval counts, so the page states the open decision.
+        #
+        # #1928: a card whose work actually ran owes the evidence artefact, whether or not a
+        # document names it. A card may be both; an archived card is history and is neither.
+        approval_backed = card_id in approval_cards and not card.get("archived_at")
+        run_backed = card_id in terminal_run_cards and not card.get("archived_at")
+        # `document_backed` is the marker applies() reads as the decision population; after #1925
+        # that population is the approval-backed set, so a mere document or rework key without a
+        # recorded gate is not a decision subject.
+        document_backed = approval_backed
+        if not approval_backed and not run_backed:
             continue
-        # Only an approval makes a card a decision subject; a card_id document or a rework key
-        # is not a recorded decision.
-        if card_id not in approval_cards:
-            continue
-        project = project_by_id.get(
-            str(
-                card.get("project_id")
-                or board_project.get(str(card.get("board_id") or ""))
+        project_id = str(card.get("project_id") or "")
+        if not project_id:
+            project_id = (
+                board_project.get(str(card.get("board_id") or ""))
+                or run_project.get(card_id)
                 or ""
             )
-        )
+        project = project_by_id.get(project_id)
         if project is None:
             continue
+        markers = {}
+        if run_backed:
+            markers["run_backed"] = True
+        if document_backed:
+            markers["document_backed"] = True
         subjects["card"].append({
             "kind": "card",
             "id": card_id,
             "key": str(card.get("key") or card_id),
-            "title": str(card.get("title") or card_id),
+            "title": str(card.get("title") or card.get("name") or card_id),
             "programme_id": project["programme_id"],
             "project_id": project["id"],
             "project_key": project["key"],
-            "meta": meta,
+            "meta": {**meta, **markers} if markers else meta,
         })
     # #1232: the work package's §5.8 spec is its own standards subject. The card row carries the
     # spec once (#1202); the board is the project link (a card's own `project_id` may be null).
@@ -991,6 +1030,94 @@ def kata_candidate_rows(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     return unique
 
 
+def card_terminal_runs(
+    snapshot: dict[str, Any],
+    subject: dict[str, Any],
+) -> list[tuple[str, str, str, dict[str, Any]]]:
+    """One card's terminal runs, oldest first: (run id, status, finished_at, row).
+
+    A run is the execution attempt (SPEC_V2 §5.1); a queued or running run has not stopped and
+    proves nothing. Every section the evidence category builds reads this one selection, so the
+    subject population and the rows can never disagree about what counts.
+    """
+    runs = (snapshot.get("work") or {}).get("runs") or []
+    card_id = str(subject.get("id") or "")
+    selected: list[tuple[str, str, str, dict[str, Any]]] = []
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        if str(run.get("card_id") or "") != card_id:
+            continue
+        status = str(run.get("status") or "")
+        if status not in TERMINAL_RUN_STATUSES:
+            continue
+        selected.append((
+            str(run.get("id") or ""),
+            status,
+            str(run.get("finished_at") or ""),
+            run,
+        ))
+    return sorted(selected, key=lambda item: (item[2], item[0]))
+
+
+def evidence_runs_rows(
+    snapshot: dict[str, Any],
+    subject: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """The terminal runs of one card: what the work executed and how it ended.
+
+    The row names the run's status and its evidence pointer (`run/<id>`), so a reader can resolve
+    the record the claim rests on. A queued or running run is not a row.
+    """
+    return [
+        {
+            "kind": "run",
+            "id": run_id,
+            "run_id": run_id,
+            "status": status,
+            "finished_at": finished,
+            "evidence": f"run/{run_id}",
+            "scenario_keys": [str(key) for key in (run.get("scenario_keys") or [])],
+            "title": (
+                f"run {run_id} · {status} · evidence run/{run_id} · "
+                f"finished {finished or 'unrecorded'}"
+            ),
+        }
+        for run_id, status, finished, run in card_terminal_runs(snapshot, subject)
+    ]
+
+
+def evidence_gap_rows(
+    snapshot: dict[str, Any],
+    subject: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """The gap the card's runs leave: every run that did not succeed, or the explicit `none`.
+
+    The Gap heading is required, so a card whose terminal runs all succeeded still carries it and
+    says `none`; a failed or cancelled run is the gap, named with its status and pointer.
+    """
+    rows: list[dict[str, Any]] = []
+    for run_id, status, _finished, _run in card_terminal_runs(snapshot, subject):
+        if status in {"succeeded", "success", "completed"}:
+            continue
+        rows.append({
+            "kind": "gap",
+            "id": run_id,
+            "run_id": run_id,
+            "status": status,
+            "evidence": f"run/{run_id}",
+            "title": f"run {run_id} · {status} · evidence run/{run_id} · did not succeed",
+        })
+    if rows:
+        return rows
+    return [{
+        "kind": "gap",
+        "id": "none",
+        "status": "none",
+        "title": "none — every terminal run succeeded",
+    }]
+
+
 def work_package_spec_rows(
     subject: dict[str, Any], source: dict[str, Any]
 ) -> list[dict[str, Any]]:
@@ -1132,6 +1259,10 @@ def computed_rows(
         return refinement_cadence_rows(snapshot, source, subject, category, phase)
     if name == "kata_candidates":
         return kata_candidate_rows(snapshot)
+    if name == "evidence_runs":
+        return evidence_runs_rows(snapshot, subject)
+    if name == "evidence_gap":
+        return evidence_gap_rows(snapshot, subject)
     if name == "wsjf_order":
         # The plan's candidate set is `status: accepted` unless the source narrows it further.
         wanted = substitute(
@@ -2234,6 +2365,15 @@ def applies(
         # The typed page for one architecture artefact; the category names the instance.
         return category == "architecture-artifact-instance"
     if subject["kind"] == "card":
+        # Two card populations: a document-backed card owes the document categories (decision),
+        # and a run-backed card owes the computed evidence artefact. A card may be both; a
+        # run-only card is not a member of the decision population (#1925), and a document-only
+        # card has no runs, so it owes no evidence subject (P1.3).
+        meta = subject.get("meta") or {}
+        if category == "evidence":
+            return bool(meta.get("run_backed"))
+        if meta.get("run_backed") and not meta.get("document_backed"):
+            return False
         return True
     if subject["kind"] == "work_package":
         # #1232: the work package owes its §5.8 spec artefact; a card with no spec is absent and
@@ -2246,6 +2386,21 @@ def applies(
         # ask an archived project to produce anything.
         if str(meta.get("measured_status") or "") == "archived":
             return False
+        if category == "epic":
+            # The epic is an on-demand SAFe category. An in-flight project carrying an epic
+            # document owes the typed artefact; a closed project is history and a draft is not
+            # yet in flight. A project with no epic document is a separate population: instancing
+            # it here derives packages the published register cannot carry before a live publish
+            # (publish-standards.sh's write guard), so the absent-epic unit is its own delivery.
+            if str(subject.get("status") or "") != "active":
+                return False
+            return any(
+                str(document.get("category") or "") == "epic"
+                and str(document.get("project_id") or "") == str(subject.get("id"))
+                and is_published(document)
+                for document in (snapshot.get("artefacts") or {}).get("documents") or []
+                if isinstance(document, dict)
+            )
         declared_class = (class_by_key or {}).get(str(subject.get("key")))
         if declared_class is not None:
             # One declaration: the class's `now` set, plus its `closure` set once the project
@@ -3248,7 +3403,25 @@ def self_test_fixture() -> dict[str, Any]:
             "maturity": [],
             "skills": [],
         },
-        "work": {"cards": [], "approvals": []},
+        "work": {
+            "cards": [
+                {"id": "c-run", "name": "Run-backed card", "project_id": None,
+                 "board_id": None, "archived_at": None},
+                {"id": "c-running", "name": "Running card", "project_id": None,
+                 "board_id": None, "archived_at": None},
+                {"id": "c-none", "name": "No-run card", "project_id": None,
+                 "board_id": None, "archived_at": None},
+            ],
+            "runs": [
+                {"id": "r1", "card_id": "c-run", "project_id": "p1", "status": "succeeded",
+                 "finished_at": "2026-11-20T01:00:00Z", "scenario_keys": []},
+                {"id": "r2", "card_id": "c-run", "project_id": "p1", "status": "failed",
+                 "finished_at": "2026-11-20T02:00:00Z", "scenario_keys": []},
+                {"id": "r3", "card_id": "c-running", "project_id": "p1", "status": "running",
+                 "finished_at": None, "scenario_keys": []},
+            ],
+            "approvals": [],
+        },
         "artefacts": {"documents": [
             {"id": "d1", "category": "vision", "project_id": "p1", "publishable": True,
              "created_at": "2026-11-20T00:00:00Z", "title": "Vision"},
@@ -3264,6 +3437,10 @@ def self_test_fixture() -> dict[str, Any]:
              "created_at": "2026-11-20T00:00:00Z", "title": "PI plan"},
             {"id": "d7", "category": "pi-objectives", "project_id": "p1", "publishable": True,
              "created_at": "2026-11-20T00:00:00Z", "title": "PI objectives"},
+            {"id": "d8", "category": "epic", "project_id": "p1", "publishable": True,
+             "created_at": "2026-11-20T00:00:00Z", "title": "P0 epic"},
+            {"id": "d9", "category": "epic", "project_id": "p2", "publishable": True,
+             "created_at": "2026-11-20T00:00:00Z", "title": "T1 epic"},
         ], "governed_assets": []},
     }
 
@@ -3300,6 +3477,22 @@ def self_test_outputs(outputs: Path) -> None:
     (outputs / "output-d7.html").write_text(
         "<main><h1>PI objectives</h1><p>The objectives.</p>"
         "<h2>Objectives</h2><p>The objectives.</p></main>",
+        encoding="utf-8",
+    )
+    (outputs / "output-d8.html").write_text(
+        "<main><h1>P0 epic</h1><p>The epic.</p>"
+        "<h2>Epic</h2><p>The outcome.</p>"
+        "<h2>Features</h2><p>The features.</p>"
+        "<h2>Enablers</h2><p>The enablers.</p>"
+        "<h2>WSJF</h2><p>The order.</p></main>",
+        encoding="utf-8",
+    )
+    (outputs / "output-d9.html").write_text(
+        "<main><h1>T1 epic</h1><p>The epic.</p>"
+        "<h2>Epic</h2><p>The outcome.</p>"
+        "<h2>Features</h2><p>The features.</p>"
+        "<h2>Enablers</h2><p>The enablers.</p>"
+        "<h2>WSJF</h2><p>The order.</p></main>",
         encoding="utf-8",
     )
 
@@ -4335,6 +4528,51 @@ def self_test() -> int:
         # gap is visible and packaged instead of silently omitted.
         pmp_gap = by_id.get("std-pmp-project-registers-t1")
         assert pmp_gap is not None and pmp_gap["status"] == "absent", "PMP set instances per project"
+        # @verify=P1.1 a card with a terminal run is evidenced, naming the status and the pointer.
+        evidence = [row for row in document["artefacts"] if row["category"] == "evidence"]
+        assert {row["subject"]["id"] for row in evidence} == {"c-run"}, (
+            "only the card carrying a terminal run is an evidence subject")
+        run_evidence = evidence[0]
+        assert run_evidence["status"] == "evidenced", run_evidence["status"]
+        evidence_section = next(
+            section for section in run_evidence["sections"] if section["heading"] == "Evidence")
+        titles = [item["title"] for item in evidence_section["sources"][0]["items"]]
+        assert any("succeeded" in title and "run/r1" in title for title in titles), titles
+        assert any("failed" in title and "run/r2" in title for title in titles), titles
+        gap_section = next(
+            section for section in run_evidence["sections"] if section["heading"] == "Gap")
+        gap_titles = [item["title"] for item in gap_section["sources"][0]["items"]]
+        assert gap_titles and all("r2" in title for title in gap_titles), gap_titles
+        # @verify=P1.2 a card whose only run is running or queued is not instanced.
+        assert not any(row["subject"]["id"] == "c-running" for row in evidence), (
+            "a running run proves nothing")
+        # @verify=P1.3 a card with no runs has no evidence subject.
+        assert not any(row["subject"]["id"] == "c-none" for row in evidence), (
+            "a card with no runs owes no evidence artefact")
+        # @verify=P2.1 an in-flight project is instanced.
+        epics = [row for row in document["artefacts"] if row["category"] == "epic"]
+        epic_by_key = {row["subject"]["key"]: row for row in epics}
+        assert "P0" in epic_by_key, "an active project owes an epic"
+        # @verify=P2.3 the existing epic document evidences the subject.
+        assert epic_by_key["P0"]["status"] == "evidenced", epic_by_key["P0"]["status"]
+        # @verify=P2.2 a closed or archived project is not instanced.
+        assert "T1" not in epic_by_key, "a closed project is history, not an epic"
+        assert template_is_computed(std["templates"]["evidence"]), (
+            "the evidence artefact is composed from runs, not from a document")
+        assert template_is_computed(std["templates"]["decision"]), (
+            "the decision artefact is composed from the card's approvals (#1925)")
+        # A card's two populations are disjoint unless the card carries both: a run-only card
+        # owes evidence and no decision; a document-only card owes decision and no evidence.
+        run_only = {"kind": "card", "id": "c-run", "meta": {"run_backed": True}}
+        doc_only = {"kind": "card", "id": "c-doc", "meta": {"document_backed": True}}
+        both = {"kind": "card", "id": "c-both",
+                "meta": {"run_backed": True, "document_backed": True}}
+        assert applies(std["templates"]["evidence"], "evidence", run_only, fixture, {})
+        assert not applies(std["templates"]["decision"], "decision", run_only, fixture, {})
+        assert applies(std["templates"]["decision"], "decision", doc_only, fixture, {})
+        assert not applies(std["templates"]["evidence"], "evidence", doc_only, fixture, {})
+        assert applies(std["templates"]["evidence"], "evidence", both, fixture, {})
+        assert applies(std["templates"]["decision"], "decision", both, fixture, {})
         again, findings2 = generate(std, fixture, outputs, covered_keys=covered)
         first_ids = {item["id"] for item in findings["findings"]}
         second_ids = {item["id"] for item in findings2["findings"]}
@@ -4483,6 +4721,21 @@ def instance_documents(
     )
 
 
+def template_is_computed(template: dict[str, Any]) -> bool:
+    """Every required heading is declared by a computed source: the composed page is the artefact.
+
+    Such an artefact owns no separate document row. The pack's project-scoped documents of the
+    same category (55 evidence documents at the 2026-12-08 supply) must not be read as its
+    document, or the check would verify a record the artefact never claimed.
+    """
+    required = [str(heading) for heading in template.get("required") or []]
+    sources = template.get("sources") or {}
+    return bool(required) and all(
+        any(str(source.get("kind") or "") == "computed" for source in sources.get(heading) or [])
+        for heading in required
+    )
+
+
 def check_instance(
     gen: types.SimpleNamespace,
     composer,
@@ -4496,7 +4749,9 @@ def check_instance(
 ) -> list[str]:
     subject = instance.get("subject") or {}
     where = str(instance.get("id") or "")
-    documents = instance_documents(snapshot, template, category, subject)
+    documents = [] if template_is_computed(template) else instance_documents(
+        snapshot, template, category, subject
+    )
     if not documents:
         # A computed artefact has no separate document row: its composed page is built from the
         # resolved sections. The document-backed rule still applies to every other artefact.

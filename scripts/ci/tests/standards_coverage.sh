@@ -11,10 +11,13 @@
 #
 # The conveyor#1925 ids bind here (the --self-test half proves them):
 #   @verify=DEC.3.1  decision is in scope and covered by the record's card decisions — never an
-#       exempt zero — and the live seed declares evidence due:false, so it is scheduled, not
-#       exempted.
-#   @verify=DEC.3.2  the baseline still names evidence and epic (#1777), and an exempt zero
-#       prints its reason and owner.
+#       exempt zero; evidence is delivered by #1928 and is in scope too.
+#   @verify=DEC.3.2  the baseline still names evidence (#1777) and epic (#1950), and an exempt
+#       zero prints its reason and owner.
+# The #1928 P3 ids bind here (the date half; the GitHub-backed owner half is
+# check-exemptions.sh, run by the record-agreement workflow):
+#   @verify=STD5B.P3.1 a dated exemption passes and prints its review date
+#   @verify=STD5B.P3.2 an expired or undated exemption fails and is named
 #
 # The coverage check's exit codes are the contract: 0 covered (exempt zeros printed), 1 an
 # in-scope zero with no exemption, 2 unreadable/malformed input. An absent record is exit 2 with
