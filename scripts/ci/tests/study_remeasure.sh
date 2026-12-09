@@ -12,6 +12,7 @@ bad() { echo "FAIL: $1"; fail=1; }
 
 # 1. the checker fixture reads and compares all three sections (parity and drift).
 # @verify=study-snapshot-sections
+# @verify=REMEASURE.3
 if log="$(bash scripts/ci/tests/check_study_freshness.sh 2>&1)"; then
   ok "the freshness fixture reads and compares the three sections"
 else
@@ -88,6 +89,55 @@ if [ -f "$PAGE" ] && ! grep -qF 'The public snapshot carries no iteration sectio
   ok "the design page no longer declares the iteration gap"
 else
   bad "the design page must exist and must not carry 'The public snapshot carries no iteration section'"
+fi
+
+# ── #1946: the 2026-12-09 re-measure — the evidence schema, the page's measured instant and the
+# moved figures, and the acceptance step's static binding. ─────────────────────────────────────
+# @verify=REMEASURE.1
+if [ -n "$LATEST" ] && [ -f "$figures" ]; then
+  if jq -e '.schema == "study-snapshot/v1"
+            and (.measured_at | type == "string" and length > 0)
+            and (.command | type == "string" and length > 0)
+            and (.transport | type == "string" and length > 0)
+            and (.manifest.generated_at | type == "string")
+            and (.manifest.git_sha | type == "string")
+            and (.manifest.migration.version | type == "number")
+            and (.source_files | length == 4)
+            and (.figures.projects.total | type == "number")' "$figures" >/dev/null; then
+    ok "the newest evidence ($LATEST) carries the schema, measured_at, command, transport, manifest and four source hashes"
+  else
+    bad "the newest evidence ($LATEST) must carry the schema, measured_at, command, transport, manifest and four source hashes"
+  fi
+fi
+
+# @verify=REMEASURE.2
+if [ -n "$LATEST" ] && [ -f "$figures" ] && [ -f "$PAGE" ]; then
+  measured_date="$(jq -r '.measured_at[0:10]' "$figures")"
+  projects_total="$(jq -r '.figures.projects.total' "$figures")"
+  closed="$(jq -r '.figures.projects.status.closed' "$figures")"
+  active="$(jq -r '.figures.projects.status.active' "$figures")"
+  issue_open="$(jq -r '.figures.registers.issue.open' "$figures")"
+  issue_closed="$(jq -r '.figures.registers.issue.closed' "$figures")"
+  unassigned="$(jq -r '.figures.streams.unassigned' "$figures")"
+  missing=""
+  grep -qF "measured $measured_date" "$PAGE" || missing="$missing measured-date($measured_date)"
+  grep -qF "$projects_total projects" "$PAGE" || missing="$missing projects-total($projects_total)"
+  grep -qF "$closed closed, $active active" "$PAGE" || missing="$missing status-split($closed/$active)"
+  grep -qF "$issue_open open, 21 accepted, $issue_closed closed" "$PAGE" \
+    || missing="$missing issue-register($issue_open/$issue_closed)"
+  grep -qF "$unassigned unassigned project" "$PAGE" || missing="$missing unassigned($unassigned)"
+  if [ -z "$missing" ]; then
+    ok "the design page states the newest evidence's measured date and moved figures"
+  else
+    bad "the design page lags the newest evidence:$missing"
+  fi
+fi
+
+# @verify=REMEASURE.4
+if grep -qF 'check-study-freshness.py --live' .github/workflows/acceptance.yml; then
+  ok "the acceptance workflow runs the live study freshness step"
+else
+  bad "the acceptance workflow must run the live study freshness step"
 fi
 
 exit "$fail"
