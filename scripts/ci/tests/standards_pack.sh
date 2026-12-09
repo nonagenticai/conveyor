@@ -248,11 +248,17 @@ absent = next(
     if row["category"] == "work-package-spec" and row["subject"]["id"] == card_id
 )
 assert absent["status"] == "absent", absent["status"]
-assert all(
-    any("422 work_package_dor_unmet" in str(item) for item in (section.get("missing") or []))
-    for section in absent["sections"]
-), absent["sections"]
-print("work_package_spec source: 4/4 parts; non-work-package cards excluded; a spec-less WP is absent with the 422")
+# Every REQUIRED section names the 422 refusal. The optional Tasks section (#1927) is empty when
+# the card has no checklists and owes no refusal — it is an honest empty absence.
+for section in absent["sections"]:
+    if section.get("required", True):
+        assert any(
+            "422 work_package_dor_unmet" in str(item)
+            for item in (section.get("missing") or [])
+        ), section
+    else:
+        assert section.get("heading") == "Tasks", section
+print("work_package_spec source: 5/5 parts (four spec + tasks); non-work-package cards excluded; a spec-less WP is absent with the 422")
 PY
 
 # #1479 ST.1-ST.3: an evidenced section needs its cited page in the pack AND a body under the
