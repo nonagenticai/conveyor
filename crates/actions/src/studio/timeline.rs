@@ -20,7 +20,7 @@
 //! old post-image into a new version through the one document revision writer; nothing is
 //! deleted or rewritten.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -1325,12 +1325,42 @@ struct PatchFailure {
     test: bool,
 }
 
-fn apply_one(value: &mut Value, op: &TimelinePatchOp) -> Result<(), String> {
+/// Every element id carried by a value an operation takes out of the document. A `remove`
+/// names its target and a `move`'s source is removed first (RFC 6902 §4.4), so the ids of the
+/// removed value are the explicitly removed ids — not renames.
+fn collect_removed_ids(value: &Value, removed: &mut HashSet<String>) {
+    match value {
+        Value::Object(map) => {
+            if let Some(id) = map.get("id").and_then(Value::as_str) {
+                removed.insert(id.to_owned());
+            }
+            for child in map.values() {
+                collect_removed_ids(child, removed);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                collect_removed_ids(item, removed);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn apply_one(
+    value: &mut Value,
+    op: &TimelinePatchOp,
+    removed: &mut HashSet<String>,
+) -> Result<(), String> {
     match op {
         TimelinePatchOp::Add { path, value: new } => {
             add_at(value, &parse_pointer(path)?, new.clone())
         }
-        TimelinePatchOp::Remove { path } => remove_at(value, &parse_pointer(path)?).map(|_| ()),
+        TimelinePatchOp::Remove { path } => {
+            let taken = remove_at(value, &parse_pointer(path)?)?;
+            collect_removed_ids(&taken, removed);
+            Ok(())
+        }
         TimelinePatchOp::Replace { path, value: new } => {
             replace_at(value, &parse_pointer(path)?, new.clone())
         }
@@ -1345,6 +1375,7 @@ fn apply_one(value: &mut Value, op: &TimelinePatchOp) -> Result<(), String> {
                 ));
             }
             let moved = remove_at(value, &from_tokens)?;
+            collect_removed_ids(&moved, removed);
             add_at(value, &path_tokens, moved)
         }
         TimelinePatchOp::Copy { path, from } => {
@@ -1372,10 +1403,16 @@ fn apply_one(value: &mut Value, op: &TimelinePatchOp) -> Result<(), String> {
     }
 }
 
-/// Apply every operation in order; the first failure aborts the whole apply (§4.6).
-fn apply_patch(value: &mut Value, ops: &[TimelinePatchOp]) -> Result<(), PatchFailure> {
+/// Apply every operation in order; the first failure aborts the whole apply (§4.6). The
+/// returned set is every id an explicitly removed value carried (`remove` targets and `move`
+/// sources), which the post-image id-stability guard sanctions.
+fn apply_patch(
+    value: &mut Value,
+    ops: &[TimelinePatchOp],
+) -> Result<HashSet<String>, PatchFailure> {
+    let mut removed = HashSet::new();
     for (index, op) in ops.iter().enumerate() {
-        if let Err(detail) = apply_one(value, op) {
+        if let Err(detail) = apply_one(value, op, &mut removed) {
             return Err(PatchFailure {
                 index,
                 path: op.path().to_owned(),
@@ -1384,7 +1421,7 @@ fn apply_patch(value: &mut Value, ops: &[TimelinePatchOp]) -> Result<(), PatchFa
             });
         }
     }
-    Ok(())
+    Ok(removed)
 }
 
 /// The locked track an operation addresses, when the head body has it locked (§4.2).
@@ -1430,6 +1467,54 @@ fn locked_track_changed(pre: &Value, post: &Value) -> Option<String> {
         });
         if !unchanged {
             return Some(id.to_owned());
+        }
+    }
+    None
+}
+
+/// The clip id a patch's post-image renames (§4.6): with every track present in both the pre-
+/// and post-image matched by its own id, a base clip id must either still exist in the result
+/// track or have been taken out by an explicit `remove`/`move` source. A broad replace —
+/// whole-`/tracks`, a root replace or a replaced clip object — cannot swap an old id for a new
+/// one and call it a removal. A track absent from the result has been removed with its clips,
+/// which is its own operation.
+fn renamed_clip_id(
+    pre: &Value,
+    post: &Value,
+    removed: &HashSet<String>,
+) -> Option<(String, String)> {
+    let pre_tracks = pre.get("tracks")?.as_array()?;
+    let post_tracks = post.get("tracks")?.as_array()?;
+    for track in pre_tracks {
+        let Some(track_id) = track.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(post_track) = post_tracks
+            .iter()
+            .find(|candidate| candidate.get("id").and_then(Value::as_str) == Some(track_id))
+        else {
+            continue;
+        };
+        let result_ids: HashSet<&str> = post_track
+            .get("clips")
+            .and_then(Value::as_array)
+            .map(|clips| {
+                clips
+                    .iter()
+                    .filter_map(|clip| clip.get("id").and_then(Value::as_str))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let Some(clips) = track.get("clips").and_then(Value::as_array) else {
+            continue;
+        };
+        for clip in clips {
+            let Some(clip_id) = clip.get("id").and_then(Value::as_str) else {
+                continue;
+            };
+            if !result_ids.contains(clip_id) && !removed.contains(clip_id) {
+                return Some((track_id.to_owned(), clip_id.to_owned()));
+            }
         }
     }
     None
@@ -1548,7 +1633,7 @@ fn derive_duration(body: &mut TimelineBody) -> Result<(), String> {
     if frame == 0 {
         return Ok(());
     }
-    let rounded = ((u128::from(max_end) + frame - 1) / frame) * frame;
+    let rounded = u128::from(max_end).div_ceil(frame) * frame;
     let derived = u64::try_from(rounded).unwrap_or(u64::MAX);
     if body.duration_ticks < derived {
         body.duration_ticks = derived;
@@ -1883,46 +1968,61 @@ async fn studio_timeline_apply(
     }
 
     let mut candidate = head_value.clone();
-    if let Err(failure) = apply_patch(&mut candidate, &input.patch) {
-        if input.dry_run {
-            let conflict = json!({
-                "schema": CONFLICT_SCHEMA,
-                "document_id": input.document_id,
-                "base_version": input.expected_version,
-                "head_version": head_version,
-                "ops": patch_value,
-                "failed_op": failure.index,
-                "path": failure.path,
-                "detail": failure.detail,
-                "paths": conflict_paths(
-                    &input.patch[failure.index],
-                    base_value.as_ref(),
-                    &head_value,
-                ),
-            });
-            return Ok(HandlerOutput::ok(TimelineApplyOut {
-                version: head_version,
-                revision_seq: head_version,
-                operation: json!({"kind": "dry_run", "ops": input.patch.len()}),
-                dry_run: true,
-                body: None,
-                conflict: Some(conflict),
-            }));
+    let removed_ids = match apply_patch(&mut candidate, &input.patch) {
+        Ok(removed_ids) => removed_ids,
+        Err(failure) => {
+            if input.dry_run {
+                let conflict = json!({
+                    "schema": CONFLICT_SCHEMA,
+                    "document_id": input.document_id,
+                    "base_version": input.expected_version,
+                    "head_version": head_version,
+                    "ops": patch_value,
+                    "failed_op": failure.index,
+                    "path": failure.path,
+                    "detail": failure.detail,
+                    "paths": conflict_paths(
+                        &input.patch[failure.index],
+                        base_value.as_ref(),
+                        &head_value,
+                    ),
+                });
+                return Ok(HandlerOutput::ok(TimelineApplyOut {
+                    version: head_version,
+                    revision_seq: head_version,
+                    operation: json!({"kind": "dry_run", "ops": input.patch.len()}),
+                    dry_run: true,
+                    body: None,
+                    conflict: Some(conflict),
+                }));
+            }
+            let (status, code) = if failure.test {
+                (409, "patch_test_failed")
+            } else {
+                (422, "invalid_patch")
+            };
+            return Err(ActionError::new(status, code, failure.detail));
         }
-        let (status, code) = if failure.test {
-            (409, "patch_test_failed")
-        } else {
-            (422, "invalid_patch")
-        };
-        return Err(ActionError::new(status, code, failure.detail));
-    }
+    };
     // The path checks above catch a direct edit; this post-image check catches a rewrite that
-    // reaches a locked track through a broader path (a whole-`/tracks` or root replace).
+    // reaches a locked track through a broader path (a whole-`/tracks`, an `add` that replaces
+    // the tracks member, or a root replace).
     if let Some(track) = locked_track_changed(&head_value, &candidate) {
         return Err(ActionError::new(
             409,
             "track_locked",
             format!("the track {track} is locked; unlock it before its clips change"),
+        ));
+    }
+    // Id stability is a post-image property too: a broad replace that renames a clip id on an
+    // unlocked track is refused like a direct id edit (§4.6).
+    if let Some((track, clip_id)) = renamed_clip_id(&head_value, &candidate, &removed_ids) {
+        return Err(ActionError::new(
+            422,
+            "id_not_assignable",
+            format!(
+                "the clip id {clip_id:?} disappears from the track {track} without an explicit remove; an id is stable and a patch may not rename it"
+            ),
         ));
     }
 
