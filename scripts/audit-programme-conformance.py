@@ -4341,8 +4341,9 @@ def self_test() -> None:
 
     # WP11: every standard rule is covered by exactly one category, source and verifier. The
     # coverage instrument owns that property; this self-test proves that instrument's offline
-    # mechanism. The repository-wide `--check` runs in the repository gate — never here, because
-    # a self-test that reads the generated pack turns a stale pack into an instrument failure.
+    # mechanism. The repository-wide `--check` is advisory — it has no CI invoker; the gated
+    # population check is `scripts/ci/standards_coverage.py` — and it never runs here, because a
+    # self-test that reads the generated pack turns a stale pack into an instrument failure.
     coverage = ROOT / "scripts" / "check-standards-coverage.py"
     if not coverage.is_file():
         raise SystemExit(
