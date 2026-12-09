@@ -1256,9 +1256,15 @@ const GAME_SEATS: [(&str, &str, &str); 71] = [
 /// The game (`crates/walk-game`) is a surface over the record: a figure in a room joins to
 /// the tenant's seat whose `meta.station` names that room, and a board lane convenes a
 /// meeting under a type the tenant already has. Without these rows the game can show the
-/// building but cannot ask a colleague a question or convene from a lane. The seats are
-/// tenant-scoped and vacant — the agents are the building's staff, not app users, and a
-/// holder would be invented.
+/// building but cannot ask a colleague a question or convene from a lane.
+///
+/// The seat model follows the org's own uniqueness rule: `uq_position` is
+/// (tenant, chain, scope, scope ids, job, parent) with NULLS NOT DISTINCT, so tenant-scoped
+/// seats are told apart only by their `job_id` — each agent's seat *is* the agent's job
+/// (`PositionCreateIn` §4.2). The fixture therefore seeds one industry, then the 71
+/// `job_catalogue` rows (job_key = the room slug normalised to the catalogue's format),
+/// then the 71 seats that reference them. The seats stay vacant — the agents are the
+/// building's staff, not app users, and a holder would be invented.
 ///
 /// Idempotent: fixed ids and `ON CONFLICT DO NOTHING`; a second `--dev-seed` changes nothing.
 async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
@@ -1280,13 +1286,46 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
     .execute(pool)
     .await?;
 
+    // Every job belongs to an industry; the game's roster is the tenant's internal operations.
+    sqlx::query(
+        "INSERT INTO industry
+             (id, tenant_id, key, name, status, meta, version)
+         VALUES ('0195f4e3-0000-7000-8000-000000000001'::uuid, $1, 'internal',
+                 'Internal operations', 'active', '{}'::jsonb, 1)
+         ON CONFLICT (id) DO NOTHING",
+    )
+    .bind(tenant_id)
+    .execute(pool)
+    .await?;
+
     for (n, (room, agent, role)) in GAME_SEATS.iter().enumerate() {
+        // The job_key must match `^[a-z][a-z0-9_]{1,63}$`, so the room slug is normalised
+        // (`cellWP-101` -> `cellwp_101`); `meta.station` keeps the ORIGINAL slug — the game
+        // joins a figure to its seat by the room id building.json gives.
+        let job_key = room.to_lowercase().replace('-', "_");
+        let job_id = format!("0195f4e2-0000-7000-8000-{:012x}", n + 1);
+        sqlx::query(
+            "INSERT INTO job_catalogue
+                 (id, tenant_id, job_key, industry_id, family, title, status, definition,
+                  meta, version)
+             VALUES ($1::uuid, $2, $3,
+                     '0195f4e3-0000-7000-8000-000000000001'::uuid, 'game', $4, 'active',
+                     '{}'::jsonb, '{}'::jsonb, 1)
+             ON CONFLICT (tenant_id, job_key) DO NOTHING",
+        )
+        .bind(job_id.clone())
+        .bind(tenant_id)
+        .bind(job_key)
+        .bind(agent)
+        .execute(pool)
+        .await?;
+
         let id = format!("0195f4e1-0000-7000-8000-{:012x}", n + 1);
         sqlx::query(
             "INSERT INTO position
-                 (id, tenant_id, chain, scope_kind, title, status, meta, version)
+                 (id, tenant_id, chain, scope_kind, title, status, meta, job_id, version)
              VALUES ($1::uuid, $2, 'line', 'tenant', $3, 'active',
-                     jsonb_build_object('station', $4, 'role', $5), 1)
+                     jsonb_build_object('station', $4, 'role', $5), $6::uuid, 1)
              ON CONFLICT (id) DO NOTHING",
         )
         .bind(id)
@@ -1294,6 +1333,7 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
         .bind(agent)
         .bind(room)
         .bind(role)
+        .bind(job_id)
         .execute(pool)
         .await?;
     }
