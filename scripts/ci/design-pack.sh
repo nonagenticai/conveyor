@@ -39,6 +39,10 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #1987: the corpus finish line — every approved diagram row is backed or authored+evidenced,
+  # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
+  # self-test above proves the refusal's negative arm.
+  "python3 -I scripts/model-artefacts.py --coverage --complete"
   # #1633: P0's standing notation findings are asserted over the committed models (the
   # profile check does not police layer-skipping serving, parallel edges, row layers or the
   # pinned motivation edges of the two principle views), and the two live scenarios assert
