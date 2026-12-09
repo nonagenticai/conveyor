@@ -791,6 +791,7 @@
     "value_streams.get",
     "value_streams.list",
     "value_streams.update",
+    "verify.command",
     "view_connections.create",
     "view_connections.delete",
     "view_connections.update",

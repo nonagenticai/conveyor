@@ -142,6 +142,8 @@ pub mod rbac;
 pub mod registry;
 // S04 P1: one tenant-aware resolution model for compiled and approved imported actions.
 pub mod resolve;
+// SPEC_V2 §5.8 (conveyor#1693): the actions whose runner attempt may prove a `@verify` scenario.
+pub mod scenario_executor;
 // T1 (SPEC_V2 §5, §8.2, §8.3): the plan spine and the MSP rows.
 pub mod spec;
 pub mod spine;
@@ -158,6 +160,8 @@ pub mod tool_authoring;
 // T2 (SPEC_V2 §7): the decision ladder — `ladder.*` over `decision_policies.*`,
 // `refinements.*` and `laya_configs.*`.
 pub mod ladder;
+// #1693: `verify.command` — the second scenario executor, a non-browser argv command.
+pub mod verify;
 pub mod views;
 // #450 (SPEC_V2 §11.2): the worker and provider inventory — the durable queue and the host
 // registry, served where the retired `worker-management` external used to be read.
