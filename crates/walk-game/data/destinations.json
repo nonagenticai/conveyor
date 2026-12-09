@@ -352,7 +352,7 @@
     },
     {
       "path": "/settings/inference",
-      "view": "InferenceEndpoint",
+      "view": "LegacyInferenceRoute",
       "room": "utilities",
       "owner": "S3"
     },
@@ -365,6 +365,12 @@
     {
       "path": "/settings/roles",
       "view": "Roles",
+      "room": "utilities",
+      "owner": "S3"
+    },
+    {
+      "path": "/settings/services",
+      "view": "Services",
       "room": "utilities",
       "owner": "S3"
     },

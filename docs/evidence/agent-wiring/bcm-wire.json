@@ -1,0 +1,14 @@
+{
+  "unit": "conveyor#1921",
+  "recorded_at": "2026-12-09T02:31:00Z",
+  "tenant": "kata",
+  "job_key": "bcm",
+  "job_id": "01a232e3-e73f-7b99-a91f-d8c6e46394b4",
+  "binding_id": "01a232e5-2a0e-76b8-8686-2999288f10e6",
+  "binding_version_before": 2,
+  "status_before": "active",
+  "status_after": "retired",
+  "retired_version": 3,
+  "action": "job_bindings.retire",
+  "note": "The inherited kata.open bcm wire measured in P1 (release anatomy {}, agent model claude-sonnet-5-5 which #1704 proves unserved, 0 authority rows). P4 retires it; no bcm wire is created. The bcm role's disposition stays governance-only."
+}
