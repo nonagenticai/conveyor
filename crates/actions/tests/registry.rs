@@ -170,7 +170,7 @@ use serde_json::{Value, json};
 /// `media.captions`): 782 → **790**, internal 746 → **754**.
 /// **#1802 adds 4 internal**: `produce.walkthrough`, `media.mux_video`, `media.generate_deck`
 /// and `youtube.consent_url`. The counts below are re-derived from the registry source.
-const EXPECTED: [&str; 797] = [
+const EXPECTED: [&str; 828] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -276,10 +276,31 @@ const EXPECTED: [&str; 797] = [
     "benefits.update",
     "billing.rollup",
     "billing.summary",
+    "blog.check",
+    "blog.check_merge_plan",
+    "blog.check_shape",
+    "blog.claim_map",
+    "blog.commission_check",
+    "blog.contract_check",
     "blog.dossier_export",
     "blog.dossier_merge",
     "blog.dossier_slice",
     "blog.dossier_validate",
+    "blog.framings_plan",
+    "blog.index_check",
+    "blog.manifest_parse",
+    "blog.metrics",
+    "blog.og_render",
+    "blog.pr_status",
+    "blog.publish",
+    "blog.review_certify",
+    "blog.review_fix",
+    "blog.review_recheck",
+    "blog.rq",
+    "blog.spec_bundle",
+    "blog.start",
+    "blog.verify_retrieval",
+    "blog.vocabulary_load",
     "boards.get",
     "boards.set_member",
     "business_capabilities.create",
@@ -815,9 +836,19 @@ const EXPECTED: [&str; 797] = [
     "requirements.list",
     "requirements.transition",
     "requirements.update",
+    "research.artifact_lookup",
+    "research.book_query",
+    "research.media_search",
+    "research.media_transcript",
+    "research.papers_search",
+    "research.repo_read",
+    "research.repo_snapshot",
+    "research.web_capture",
     "retrieval.query",
     "retros.close",
     "retros.record_findings",
+    "review.reject",
+    "review.waive",
     "roles.policy_get",
     "roles.policy_reset",
     "roles.policy_set",
@@ -1112,7 +1143,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1802 adds four internal actions — `produce.walkthrough` (the detached one-run composer),
     // `media.mux_video` (the narration mux), `media.generate_deck` (the persisted PPTX) and
     // `youtube.consent_url` (the declared consent URL). The tuple is re-derived from source.
-    assert_eq!((internal, external), (761, 36));
+    assert_eq!((internal, external), (792, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

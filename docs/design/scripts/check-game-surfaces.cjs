@@ -15,6 +15,7 @@
 
 const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
+const { REFUSAL, waitForRefusal } = require("./p32-refusal.cjs");
 const fs = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
@@ -216,8 +217,12 @@ async function state(page) {
     await submitWall(page, "move", { id: "WP-105", to: "1" });
     const after = (await state(page)).jobs.find((j) => j.id === "WP-105").stage;
     assert.equal(after, 0, "the unready card moved");
-    const toast = await page.evaluate(() => document.querySelector("#toast")?.textContent || "");
-    assert.match(toast, /Definition of Ready is unmet|422 work_package_dor_unmet/, "the refusal did not name the rule");
+    // The refusal is written by mutate() after its IndexedDB transaction resolves, so a fixed
+    // sleep can read an empty toast on a loaded shard. Wait for the rule, then assert it whole.
+    // The wait is a shared, unit-tested helper (#1915): a timeout never throws, so the failure
+    // below names the text actually read instead of being replaced by a Playwright timeout.
+    const toast = await waitForRefusal(page);
+    assert.match(toast, REFUSAL, "the refusal did not name the rule");
   });
 
   await passes("P3.3", "Done with an unevidenced scenario is done_unproven", async () => {

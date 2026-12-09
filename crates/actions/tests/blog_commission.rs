@@ -1,0 +1,238 @@
+//! B02 (#1714): commissioning and claim.
+//!
+//! The two scenarios are [`unclaimed_row_starts`] and [`duplicate_subject_refused`]; each carries
+//! its own `@verify` tag on the test function. The GitHub/path reads are faked by a local
+//! listener supplied through `IntegrationSources`; the project, card and run are real DB rows.
+
+mod support;
+
+#[path = "support/blog_claim.rs"]
+mod blog_claim;
+
+use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke_with_build, registry};
+use conveyor_auth::Role;
+use conveyor_store as store;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+const ROW: &str = "B-042";
+const SLUG: &str = "rework-is-the-only-measure-that-matters";
+
+struct Fixture {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    stub: blog_claim::BlogStub,
+}
+
+/// A tenant, and when `full` is set the catalogue and the four blog processes, so the article
+/// run can really start.
+async fn fixture(full: bool) -> Fixture {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    if full {
+        store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+            .await
+            .expect("the catalogue seed");
+        store::process_seed::apply_type(&pg.owner, seeded.tenant, "blog_article")
+            .await
+            .expect("the blog_article processes publish");
+    }
+    let stub = blog_claim::BlogStub::start().await;
+    Fixture { pg, seeded, stub }
+}
+
+fn request(actor: Uuid, action: &str, input: Value) -> InvokeRequest {
+    InvokeRequest {
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: "user".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        credential_alias: None,
+        request_id: Some(format!("rid-{action}")),
+        trace_id: Some(format!("trace-{action}")),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    }
+}
+
+async fn call(fixture: &Fixture, action: &str, input: Value) -> Result<InvokeOutcome, ActionError> {
+    invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        request(fixture.seeded.user_id, action, input),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+}
+
+fn output(outcome: &InvokeOutcome) -> &Value {
+    &outcome.body["output"]
+}
+
+async fn count(fixture: &Fixture, table: &str) -> i64 {
+    let sql = match table {
+        "project" => "SELECT count(*) FROM project WHERE tenant_id = $1",
+        "card" => "SELECT count(*) FROM card WHERE tenant_id = $1",
+        "run" => "SELECT count(*) FROM run WHERE tenant_id = $1",
+        other => panic!("unknown count table {other}"),
+    };
+    sqlx::query_scalar(sql)
+        .bind(fixture.seeded.tenant_id)
+        .fetch_one(&fixture.pg.super_pool)
+        .await
+        .expect("count")
+}
+
+async fn precreate_project(fixture: &Fixture, key: &str) -> Uuid {
+    let mut tx = store::begin_scoped(&fixture.pg.owner, fixture.seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let mut project = store::project::NewProject::new(key, "Pre-created article project");
+    project.project_type_code = Some("blog_article".to_owned());
+    project.owner_user_id = Some(fixture.seeded.user_id);
+    let project = store::project::ensure_project_tx(&mut tx, fixture.seeded.tenant, &project)
+        .await
+        .expect("pre-create the project");
+    tx.commit().await.expect("commit");
+    project.id
+}
+
+/// @verify=B02.1 — an unclaimed row commissions: `unclaimed` with four clear signals, and one
+/// project/card/run through the by-key read.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unclaimed_row_starts() {
+    let fixture = fixture(true).await;
+    fixture
+        .stub
+        .set_backlog(blog_claim::backlog(&[blog_claim::backlog_row(
+            ROW,
+            SLUG,
+            "research",
+            "`goldratt-goal`",
+            "RQ-1",
+            "open",
+        )]));
+
+    let check = call(
+        &fixture,
+        "blog.commission_check",
+        json!({"backlog_row": ROW, "slug": SLUG, "source_ref": "main"}),
+    )
+    .await
+    .expect("the check runs");
+    let check = output(&check);
+    assert_eq!(check["verdict"], "unclaimed", "{check}");
+    assert_eq!(check["assignment_count"], 1, "{check}");
+    for signal in ["branches", "prs", "commits", "paths"] {
+        assert_eq!(
+            check["signals"][signal]["state"], "clear",
+            "all four signals are recorded: {signal} in {check}"
+        );
+    }
+
+    // The project exists BEFORE the start, so the start has to resolve it through the
+    // tenant-scoped by-key read rather than create a second one.
+    let key = conveyor_actions::blog_start::binding_key(ROW, SLUG);
+    let existing = precreate_project(&fixture, &key).await;
+
+    let started = call(
+        &fixture,
+        "blog.start",
+        json!({
+            "backlog_row": ROW,
+            "slug": SLUG,
+            "series": "research",
+            "project_key": key,
+            "brief": {
+                "claim": "The rework on a card predicts its lead time better than a utilisation figure.",
+                "rqs": ["RQ-1:supports"],
+                "sources": ["goldratt-goal"],
+                "artefacts": ["conveyor/pull/1", "metric:rework_rate"],
+                "dependency": "the first ledger reading",
+                "why_now": "the reading landed this tranche"
+            },
+            "claim_batches": 1
+        }),
+    )
+    .await
+    .expect("the row commissions");
+    assert_eq!(started.status, 201, "{}", started.body);
+    let started = output(&started);
+    assert_eq!(
+        started["project_id"],
+        existing.to_string(),
+        "the start resolved the pre-existing project by key"
+    );
+    assert!(started["card_id"].as_str().is_some(), "{started}");
+    assert!(started["run_id"].as_str().is_some(), "{started}");
+
+    assert_eq!(count(&fixture, "project").await, 1);
+    assert_eq!(count(&fixture, "card").await, 1);
+    assert_eq!(count(&fixture, "run").await, 1);
+
+    let lane: Uuid = sqlx::query_scalar("SELECT list_id FROM card WHERE tenant_id = $1")
+        .bind(fixture.seeded.tenant_id)
+        .fetch_one(&fixture.pg.super_pool)
+        .await
+        .expect("the card's lane");
+    assert_eq!(
+        started["lanes"]["DOING"],
+        lane.to_string(),
+        "the card moved to DOING"
+    );
+}
+
+/// @verify=B02.2 — a subject assigned twice is `duplicate_subject` before any claim signal, and
+/// the start writes no project, card or run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn duplicate_subject_refused() {
+    let fixture = fixture(false).await;
+    fixture.stub.set_backlog(blog_claim::backlog(&[
+        blog_claim::backlog_row(ROW, SLUG, "research", "—", "RQ-1", "open"),
+        blog_claim::backlog_row("B-057", SLUG, "research", "—", "RQ-6", "open"),
+    ]));
+
+    for row in [ROW, "B-057"] {
+        let check = call(
+            &fixture,
+            "blog.commission_check",
+            json!({"backlog_row": row, "slug": SLUG, "source_ref": "main"}),
+        )
+        .await
+        .expect("the check runs");
+        let check = output(&check);
+        assert_eq!(check["verdict"], "duplicate_subject", "{check}");
+        assert_eq!(check["assignment_count"], 2, "{check}");
+        assert_eq!(
+            check["signals"]["branches"]["state"], "not_read",
+            "a duplicate subject reads no claim signal: {check}"
+        );
+    }
+
+    let refused = call(
+        &fixture,
+        "blog.start",
+        json!({
+            "backlog_row": ROW,
+            "slug": SLUG,
+            "series": "research",
+            "claim_batches": 1
+        }),
+    )
+    .await
+    .expect_err("a duplicate subject is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "blog.duplicate_subject", "{refused:?}");
+    assert_eq!(count(&fixture, "project").await, 0);
+    assert_eq!(count(&fixture, "card").await, 0);
+    assert_eq!(count(&fixture, "run").await, 0);
+}

@@ -1,0 +1,180 @@
+//! @verify=B07.1 — `blog.og_render` stores a 1200×630 PNG document.
+//!
+//! Then: the action stores one PNG document and reports `width = 1200`, `height = 630`; the
+//! stored PNG's own IHDR carries those dimensions, and the title is at most three lines.
+
+mod support;
+
+use conveyor_actions::{invoke, registry};
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+const TITLE: &str = "One branch, one commit, one pull request, no merge";
+
+fn request(action: &str, user_id: Uuid, input: Value) -> conveyor_actions::InvokeRequest {
+    conveyor_actions::InvokeRequest {
+        credential_alias: None,
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: user_id,
+        actor_kind: "user".to_owned(),
+        role: conveyor_auth::Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        request_id: Some(format!("rid-{}", action.replace('.', "-"))),
+        trace_id: Some("trace-b07".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None,
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stores_card_png() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "blog.og_render",
+            seeded.user_id,
+            json!({
+                "title": TITLE,
+                "claim": "A reviewed article about publishing exactly one pull request.",
+                "series": "Lineage",
+                "audience": "engineers",
+                "og_slug": "lineage-article",
+            }),
+        ),
+    )
+    .await
+    .expect("the card renders");
+
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert_eq!(output["width"], json!(1200));
+    assert_eq!(output["height"], json!(630));
+    assert_eq!(output["content_type"], json!("image/png"));
+    let lines = output["title_lines"].as_array().expect("title lines");
+    assert!(
+        lines.len() <= 3,
+        "the title is at most three lines: {lines:?}"
+    );
+    assert!(TITLE.chars().count() <= 60);
+    assert!(
+        output["document_id"]
+            .as_str()
+            .is_some_and(|id| Uuid::parse_str(id).is_ok()),
+        "the action returns the stored document id"
+    );
+
+    // The stored bytes are a real PNG whose own header is 1200×630 — not merely the report.
+    let id = Uuid::parse_str(output["document_id"].as_str().expect("id")).expect("uuid");
+    let (object_key, content_hash): (String, String) =
+        sqlx::query_as("SELECT object_key, content_hash FROM document WHERE id = $1")
+            .bind(id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the stored document row");
+    assert_eq!(content_hash.len(), 64, "the content hash is sha256");
+    let objects = conveyor_actions::integrations::objects::Objects::from_env()
+        .expect("the in-memory object backend");
+    let bytes = objects
+        .get(&object_key)
+        .await
+        .expect("the stored PNG bytes");
+    assert_eq!(
+        &bytes[..8],
+        &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]
+    );
+    assert_eq!(&bytes[12..16], b"IHDR");
+    let width = u32::from_be_bytes(bytes[16..20].try_into().expect("width"));
+    let height = u32::from_be_bytes(bytes[20..24].try_into().expect("height"));
+    assert_eq!(
+        (width, height),
+        (1200, 630),
+        "the stored PNG is the OG card size"
+    );
+
+    // The success above wrote exactly one document; the refusals below must write none.
+    let documents_before: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM document WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the documents");
+
+    // A 61-character title is refused, never truncated.
+    let long_title = "a".repeat(61);
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "blog.og_render",
+            seeded.user_id,
+            json!({
+                "title": long_title,
+                "claim": "A reviewed article about publishing exactly one pull request.",
+                "series": "Lineage",
+                "audience": "engineers",
+                "og_slug": "lineage-article",
+            }),
+        ),
+    )
+    .await
+    .expect_err("a 61-character title is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "title" && error.code == "title_too_long"),
+        "the refusal names the over-long title: {refused:?}"
+    );
+
+    // A title that would need a fourth line is refused too: four 15-character words do not fit
+    // in three 30-character lines. It is refused, not truncated to three lines.
+    let four_lines = "aaaaaaaaaaaaaaa bbbbbbbbbbbbbbb ccccccccccccccc ddddddddddddddd";
+    assert_eq!(four_lines.chars().count(), 63);
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "blog.og_render",
+            seeded.user_id,
+            json!({
+                "title": four_lines,
+                "claim": "A reviewed article about publishing exactly one pull request.",
+                "series": "Lineage",
+                "audience": "engineers",
+                "og_slug": "lineage-article",
+            }),
+        ),
+    )
+    .await
+    .expect_err("a title needing a fourth line is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused.errors.iter().any(|error| error.field == "title"),
+        "the refusal names the title: {refused:?}"
+    );
+
+    let documents_after: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM document WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the documents");
+    assert_eq!(
+        documents_after, documents_before,
+        "a refused card writes no document"
+    );
+}
