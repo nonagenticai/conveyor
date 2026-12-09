@@ -465,15 +465,20 @@ def self_test() -> int:
                   payload.get("schema") == SCHEMA and payload.get("zero") == ["hollow"]
                   and payload.get("ok") is False, json.dumps(payload))
 
-        # The baseline is the decision slice's exemption, live on the reference review day: the
-        # evidence and epic categories now carry a population and need no exemption.
+        # The baseline is the decision slice's exemption (live on the reference review day) plus
+        # the epic bridge: the evidenced-only trigger's one project closed on 2026-12-09, so the
+        # zero is #1950's to remove when the absent-epic trigger lands.
         baseline = load_exemptions(None)
-        check("the baseline exemption is decision only",
-              sorted(baseline) == ["decision"], str(sorted(baseline)))
+        check("the baseline exemptions are decision and epic",
+              sorted(baseline) == ["decision", "epic"], str(sorted(baseline)))
         decision = baseline.get("decision") or {}
         check("the decision exemption names its slice and is live on the reference day",
               decision.get("owner") == "#1925"
               and exemption_active(decision, date(2026, 12, 9)), json.dumps(decision))
+        epic = baseline.get("epic") or {}
+        check("the epic exemption names its slice and is live on the reference day",
+              epic.get("owner") == "#1950"
+              and exemption_active(epic, date(2026, 12, 9)), json.dumps(epic))
 
     print(f"standards-coverage: self-test {'OK' if failures == 0 else f'FAILED ({failures})'}")
     return EXIT_OK if failures == 0 else EXIT_ZERO
