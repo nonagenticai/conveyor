@@ -1,0 +1,566 @@
+//! R01 — `blog.render`: the pure core that turns authored prose into the article HTML the
+//! nonagentic.ai site consumes.
+//!
+//! The renderer emits one fixed shape from code; it is not a template engine, and it does not
+//! call `render_markdown`. It is pure: no I/O, no clock, no network, no unordered iteration, so
+//! identical input produces identical bytes.
+//!
+//! Prose handling is deliberately narrow: escape `&`, `<`, `>` first, split on blank lines into
+//! paragraphs, then substitute `{{cite:<text>}}` markers in the escaped text with the known-safe
+//! `<span class="cite">(<text>)</span>`. Raw HTML in prose is refused before escaping, so the
+//! substitution is the only HTML the renderer ever injects from authored text.
+//!
+//! Every malformed input is refused with a stable [`RenderError::code`] rather than degraded to
+//! markdown-only output.
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use crate::model::MAX_QUOTE_WORDS;
+
+/// The seven argument beats, in the only order the article shape allows.
+pub const BEATS: [&str; 7] = [
+    "claim",
+    "classical",
+    "transfer",
+    "mechanism",
+    "evidence",
+    "frontier",
+    "action",
+];
+
+/// The site's fixed `<h2>` for a beat id. The author writes prose; the heading is the shape's.
+fn beat_heading(id: &str) -> &'static str {
+    match id {
+        "claim" => "The claim",
+        "classical" => "What the classical account says",
+        "transfer" => "What transfers, and what does not",
+        "mechanism" => "What conveyor actually does",
+        "evidence" => "The evidence",
+        "frontier" => "What is still unproven",
+        "action" => "What you can do next",
+        _ => "The argument",
+    }
+}
+
+/// The series label the eyebrow shows; the manifest carries the id.
+fn series_label(id: &str) -> &'static str {
+    match id {
+        "origins" => "Origins",
+        "development" => "Development",
+        "progress" => "Progress",
+        "lessons" => "Lessons",
+        "research" => "Research",
+        _ => "The blog",
+    }
+}
+
+/// The audience label the eyebrow shows; the manifest's first audience is the primary.
+fn audience_label(id: &str) -> &'static str {
+    match id.split(',').next().unwrap_or("").trim() {
+        "leader" => "leaders",
+        "consultant" => "consultants",
+        "technical" => "technical readers",
+        _ => "readers",
+    }
+}
+
+/// The title cap; mirrors `contract.rs`'s title range check (≤ 60 characters).
+const TITLE_MAX_CHARS: usize = 60;
+
+// The description bounds; mirrors `contract.rs`'s desc range check (110–160 characters).
+const DESCRIPTION_MIN_CHARS: usize = 110;
+const DESCRIPTION_MAX_CHARS: usize = 160;
+
+/// The article contract: the manifest keys the renderer emits.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RenderContract {
+    /// `title:` — the article's display title (≤ 60 characters).
+    pub title: String,
+    /// `desc:` — the article's description (110–160 characters).
+    pub description: String,
+    /// `claim:` — the one-sentence claim the lede repeats verbatim.
+    pub claim: String,
+    /// `series:` — the taxonomy series.
+    pub series: String,
+    /// `audience:` — the comma-separated audience list.
+    pub audience: String,
+    /// `roles:` — the `id:relevance` role pairs.
+    pub roles: String,
+    /// `topics:` — the comma-separated topic list.
+    pub topics: String,
+    /// `rqs:` — the `id:stance` research-question pairs.
+    pub rqs: String,
+    /// `evidence:` — the evidence kind.
+    pub evidence: String,
+    /// `sources:` — the comma-separated declared source ids.
+    pub sources: String,
+    /// `published:` — `YYYY-MM-DD`.
+    pub published: String,
+    /// `updated:` — `YYYY-MM-DD`.
+    pub updated: String,
+    /// `og-slug:` — the social-card slug.
+    pub og_slug: String,
+    /// `share-text:` — the standalone share copy.
+    pub share_text: String,
+}
+
+/// One argument beat: its fixed id and its authored prose. The `<h2>` is the site's fixed
+/// heading for that beat, so the author cannot rename a section of the argument.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Beat {
+    /// The beat id, one of [`BEATS`].
+    pub id: String,
+    /// The authored prose; blank lines separate paragraphs.
+    pub prose: String,
+}
+
+/// One retrieval question and its answer.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Question {
+    /// The question shown in the closing block.
+    pub question: String,
+    /// The answer paired with it.
+    pub answer: String,
+}
+
+/// The draft: the seven beats in order plus the question block.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Draft {
+    /// Exactly the seven [`BEATS`], in order.
+    pub beats: Vec<Beat>,
+    /// Three to five question pairs.
+    pub questions: Vec<Question>,
+}
+
+/// A refusal: a stable code and a human message. No HTML is returned alongside it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RenderError {
+    code: &'static str,
+    message: String,
+}
+
+impl RenderError {
+    fn new(code: &'static str, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+        }
+    }
+
+    /// The stable refusal code, e.g. `beats_missing`.
+    pub fn code(&self) -> &'static str {
+        self.code
+    }
+
+    /// The human-readable explanation.
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+}
+
+impl fmt::Display for RenderError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.code, self.message)
+    }
+}
+
+impl std::error::Error for RenderError {}
+
+/// Render the contract and draft into the article HTML, or refuse with a stable code.
+pub fn render(contract: &RenderContract, draft: &Draft) -> Result<String, RenderError> {
+    validate_title(contract)?;
+    validate_description(contract)?;
+    validate_beats(draft)?;
+    validate_prose(contract, draft)?;
+    validate_claim(contract, draft)?;
+    validate_questions(draft)?;
+
+    let mut out = String::new();
+
+    // -- the build manifest: the contract's keys in the manifest key order ---------------
+    out.push_str("<!--build\n");
+    for (key, value) in manifest_fields(contract) {
+        out.push_str(key);
+        out.push_str(": ");
+        out.push_str(value);
+        out.push('\n');
+    }
+    out.push_str("-->\n");
+
+    // -- the shell and hero -------------------------------------------------------------
+    out.push_str("<main id=\"main\">\n");
+    out.push_str("  <div class=\"hero\">\n");
+    out.push_str("    <div class=\"wrap hero-inner\">\n");
+    out.push_str("      <span class=\"eyebrow\"><span class=\"dot\"></span>");
+    out.push_str(&escape_html(&format!(
+        "{} · for {}",
+        series_label(&contract.series),
+        audience_label(&contract.audience)
+    )));
+    out.push_str("</span>\n");
+    out.push_str("      <h1>");
+    out.push_str(&escape_html(&contract.title));
+    out.push_str("</h1>\n");
+    out.push_str("      <p class=\"lede measure\">");
+    out.push_str(&render_prose(&contract.claim));
+    out.push_str("</p>\n");
+    out.push_str("    </div>\n");
+    out.push_str("  </div>\n");
+
+    // -- one block per beat, in the fixed order -----------------------------------------
+    for beat in &draft.beats {
+        out.push_str("  <section class=\"block\" id=\"");
+        out.push_str(&beat.id);
+        out.push_str("\">\n");
+        out.push_str("    <div class=\"wrap\">\n");
+        out.push_str("      <div class=\"measure\">\n");
+        out.push_str("        <h2>");
+        out.push_str(&escape_html(beat_heading(&beat.id)));
+        out.push_str("</h2>\n");
+        for paragraph in paragraphs(&beat.prose) {
+            out.push_str("        <p>");
+            out.push_str(&render_prose(&paragraph));
+            out.push_str("</p>\n");
+        }
+        out.push_str("      </div>\n");
+        out.push_str("    </div>\n");
+        out.push_str("  </section>\n");
+    }
+
+    // -- the closing question block -----------------------------------------------------
+    out.push_str("  <section class=\"block tight\" id=\"questions\">\n");
+    out.push_str("    <div class=\"wrap\">\n");
+    out.push_str("      <div class=\"measure\">\n");
+    out.push_str("        <h2>Questions this answers</h2>\n");
+    out.push_str("        <dl>\n");
+    for question in &draft.questions {
+        out.push_str("          <dt>");
+        out.push_str(&render_prose(question.question.trim()));
+        out.push_str("</dt>\n");
+        out.push_str("          <dd>");
+        out.push_str(&render_prose(question.answer.trim()));
+        out.push_str("</dd>\n");
+    }
+    out.push_str("        </dl>\n");
+    out.push_str("      </div>\n");
+    out.push_str("    </div>\n");
+    out.push_str("  </section>\n");
+    out.push_str("</main>\n");
+
+    Ok(out)
+}
+
+// ── validation ─────────────────────────────────────────────────────────────────────────
+
+fn validate_title(contract: &RenderContract) -> Result<(), RenderError> {
+    let chars = contract.title.chars().count();
+    if chars > TITLE_MAX_CHARS {
+        return Err(RenderError::new(
+            "title_too_long",
+            format!("title is {chars} characters; the cap is {TITLE_MAX_CHARS}"),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_description(contract: &RenderContract) -> Result<(), RenderError> {
+    let chars = contract.description.chars().count();
+    if !(DESCRIPTION_MIN_CHARS..=DESCRIPTION_MAX_CHARS).contains(&chars) {
+        return Err(RenderError::new(
+            "description_out_of_range",
+            format!(
+                "description is {chars} characters; expected \
+                 {DESCRIPTION_MIN_CHARS}–{DESCRIPTION_MAX_CHARS}"
+            ),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_beats(draft: &Draft) -> Result<(), RenderError> {
+    let ids: Vec<&str> = draft.beats.iter().map(|beat| beat.id.as_str()).collect();
+
+    let missing: Vec<&str> = BEATS
+        .iter()
+        .copied()
+        .filter(|id| !ids.contains(id))
+        .collect();
+    let unknown: Vec<&str> = ids
+        .iter()
+        .copied()
+        .filter(|id| !BEATS.contains(id))
+        .collect();
+    let mut seen = BTreeSet::new();
+    let duplicated = ids.iter().any(|id| !seen.insert(*id));
+
+    if !missing.is_empty() || !unknown.is_empty() || duplicated {
+        let mut message = String::from("the beat set is not the seven argument beats");
+        if !missing.is_empty() {
+            message.push_str(&format!("; missing: {}", missing.join(", ")));
+        }
+        if !unknown.is_empty() {
+            message.push_str(&format!("; unknown: {}", unknown.join(", ")));
+        }
+        if duplicated {
+            message.push_str("; a beat id is repeated");
+        }
+        return Err(RenderError::new("beats_missing", message));
+    }
+
+    if ids.as_slice() != BEATS.as_slice() {
+        return Err(RenderError::new(
+            "beats_out_of_order",
+            format!("beats must appear in the fixed order: {}", BEATS.join(", ")),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_prose(contract: &RenderContract, draft: &Draft) -> Result<(), RenderError> {
+    for beat in &draft.beats {
+        if paragraphs(&beat.prose).is_empty() {
+            return Err(RenderError::new(
+                "empty_prose",
+                format!("beat '{}' has no prose", beat.id),
+            ));
+        }
+    }
+    for question in &draft.questions {
+        if paragraphs(&question.question).is_empty() {
+            return Err(RenderError::new("empty_prose", "a question has no text"));
+        }
+        if paragraphs(&question.answer).is_empty() {
+            return Err(RenderError::new("empty_prose", "an answer has no text"));
+        }
+    }
+
+    let mut texts: Vec<(&str, &str)> = Vec::new();
+    texts.push(("claim", contract.claim.as_str()));
+    for beat in &draft.beats {
+        texts.push((beat.id.as_str(), beat.prose.as_str()));
+    }
+    for question in &draft.questions {
+        texts.push(("question", question.question.as_str()));
+        texts.push(("answer", question.answer.as_str()));
+    }
+
+    for (label, text) in &texts {
+        if text.contains('<') || text.contains('>') {
+            return Err(RenderError::new(
+                "raw_html_in_prose",
+                format!(
+                    "{label} prose carries raw HTML; author plain prose and let the renderer \
+                     escape it"
+                ),
+            ));
+        }
+    }
+
+    for (label, text) in &texts {
+        if let Some((quotation, words)) = overlong_quotation(text) {
+            return Err(RenderError::new(
+                "quotation_too_long",
+                format!(
+                    "{label} quotes {words} words; the cap is {MAX_QUOTE_WORDS}: \"{quotation}\""
+                ),
+            ));
+        }
+    }
+
+    for (label, text) in &texts {
+        if let Some(marker) = unclosed_citation(text) {
+            return Err(RenderError::new(
+                "citation_unclosed",
+                format!("{label} carries an unclosed citation marker: {marker}"),
+            ));
+        }
+    }
+
+    let sources = source_set(contract);
+    for (label, text) in &texts {
+        for id in citation_ids(text) {
+            if !sources.contains(id) {
+                return Err(RenderError::new(
+                    "citation_unregistered",
+                    format!("{label} cites '{id}', which is not in the contract sources"),
+                ));
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn validate_claim(contract: &RenderContract, draft: &Draft) -> Result<(), RenderError> {
+    let Some(beat) = draft.beats.iter().find(|beat| beat.id == "claim") else {
+        return Err(RenderError::new(
+            "claim_absent_from_lede",
+            "there is no claim beat to carry the lede",
+        ));
+    };
+    if contract.claim.trim().is_empty() || !beat.prose.contains(contract.claim.as_str()) {
+        return Err(RenderError::new(
+            "claim_absent_from_lede",
+            "the contract claim does not appear verbatim in the claim beat's prose",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_questions(draft: &Draft) -> Result<(), RenderError> {
+    let count = draft.questions.len();
+    if !(3..=5).contains(&count) {
+        return Err(RenderError::new(
+            "questions_out_of_range",
+            format!("{count} question pairs; expected 3 to 5"),
+        ));
+    }
+    Ok(())
+}
+
+// ── rendering ─────────────────────────────────────────────────────────────────────────
+
+/// The contract's keys in the manifest key order: `SITE_KEYS` then `BLOG_KEYS`, filtered to the
+/// keys the contract carries (see `crates/blog/src/manifest.rs`).
+fn manifest_fields(contract: &RenderContract) -> [(&'static str, &str); 14] {
+    [
+        ("title", &contract.title),
+        ("desc", &contract.description),
+        ("claim", &contract.claim),
+        ("series", &contract.series),
+        ("audience", &contract.audience),
+        ("roles", &contract.roles),
+        ("topics", &contract.topics),
+        ("rqs", &contract.rqs),
+        ("evidence", &contract.evidence),
+        ("sources", &contract.sources),
+        ("published", &contract.published),
+        ("updated", &contract.updated),
+        ("og-slug", &contract.og_slug),
+        ("share-text", &contract.share_text),
+    ]
+}
+
+/// Escape, then substitute citation markers — in that order, so a marker is never escaped and
+/// the injected span is never escaped again.
+fn render_prose(text: &str) -> String {
+    substitute_cites(&escape_html(text))
+}
+
+/// Escape the three characters that can open markup. Quotes are left alone; the renderer never
+/// emits authored quotes as attributes.
+fn escape_html(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            _ => out.push(character),
+        }
+    }
+    out
+}
+
+/// Replace every `{{cite:<text>}}` marker in already-escaped text with a cite span. The marker
+/// does not survive; the span's text is the escaped marker body, once.
+fn substitute_cites(escaped: &str) -> String {
+    const OPEN: &str = "{{cite:";
+
+    let mut out = String::with_capacity(escaped.len());
+    let mut rest = escaped;
+    while let Some(start) = rest.find(OPEN) {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + OPEN.len()..];
+        let Some(end) = after.find("}}") else {
+            out.push_str(&rest[start..]);
+            return out;
+        };
+        let inner = after[..end].trim();
+        out.push_str("<span class=\"cite\">(");
+        out.push_str(inner);
+        out.push_str(")</span>");
+        rest = &after[end + 2..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Split prose into paragraphs on blank lines. A run of non-blank lines is one paragraph; the
+/// paragraph's internal newlines are preserved for the HTML to collapse.
+fn paragraphs(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut current: Vec<&str> = Vec::new();
+    for line in text.lines() {
+        if line.trim().is_empty() {
+            if !current.is_empty() {
+                out.push(current.join("\n").trim().to_string());
+                current.clear();
+            }
+        } else {
+            current.push(line);
+        }
+    }
+    if !current.is_empty() {
+        out.push(current.join("\n").trim().to_string());
+    }
+    out
+}
+
+// ── prose inspection helpers ─────────────────────────────────────────────────────────
+
+/// The first quoted segment longer than [`MAX_QUOTE_WORDS`], with its word count.
+fn overlong_quotation(text: &str) -> Option<(&str, usize)> {
+    for chunk in text.split('"').skip(1).step_by(2) {
+        let words = chunk.split_whitespace().count();
+        if words > MAX_QUOTE_WORDS {
+            return Some((chunk, words));
+        }
+    }
+    None
+}
+
+/// The declared source ids, parsed the way the contract parses `sources:` (comma-separated,
+/// with `none` meaning none).
+fn source_set(contract: &RenderContract) -> BTreeSet<&str> {
+    contract
+        .sources
+        .split(',')
+        .map(str::trim)
+        .filter(|id| !id.is_empty() && *id != "none")
+        .collect()
+}
+
+/// The author's unclosed `{{cite:` marker, if the text carries one.
+fn unclosed_citation(text: &str) -> Option<&str> {
+    const OPEN: &str = "{{cite:";
+
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        let after = &rest[start + OPEN.len()..];
+        match after.find("}}") {
+            Some(end) => rest = &after[end + 2..],
+            None => return Some(&rest[start..]),
+        }
+    }
+    None
+}
+
+/// The source id of every `{{cite:<id>, …}}` marker in `text`, in order.
+fn citation_ids(text: &str) -> Vec<&str> {
+    const OPEN: &str = "{{cite:";
+
+    let mut ids = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        let after = &rest[start + OPEN.len()..];
+        let Some(end) = after.find("}}") else {
+            break;
+        };
+        let id = after[..end].split(',').next().unwrap_or("").trim();
+        ids.push(id);
+        rest = &after[end + 2..];
+    }
+    ids
+}

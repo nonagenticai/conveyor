@@ -1,0 +1,298 @@
+//! Unit tests for the pure `blog.render` core (R01). The action-level acceptance tests carrying
+//! the `@verify=R01.x` tags arrive in the next slice.
+
+use conveyor_blog::{Beat, Draft, Question, RenderContract, render, sha256_hex};
+
+const CLAIM: &str = "The site consumes one deterministic article shape.";
+
+fn contract() -> RenderContract {
+    RenderContract {
+        title: "Rendering prose into one article".to_string(),
+        description: "Deterministic rendering turns authored prose into the article shape the site consumes, with registered citations, the seven beats in order, and typed refusals.".to_string(),
+        claim: CLAIM.to_string(),
+        series: "lineage".to_string(),
+        audience: "architects".to_string(),
+        roles: "architect:primary".to_string(),
+        topics: "rendering,contract".to_string(),
+        rqs: "rq-1:supports".to_string(),
+        evidence: "demonstrated".to_string(),
+        sources: "msp-5".to_string(),
+        published: "2026-12-01".to_string(),
+        updated: "2026-12-09".to_string(),
+        og_slug: "blog-rendering-prose".to_string(),
+        share_text: "A deterministic renderer turns prose into the article shape.".to_string(),
+    }
+}
+
+fn beat(id: &str, prose: &str) -> Beat {
+    Beat {
+        id: id.to_string(),
+        prose: prose.to_string(),
+    }
+}
+
+fn draft() -> Draft {
+    Draft {
+        beats: vec![
+            beat(
+                "claim",
+                &format!("{CLAIM} It then explains why that matters."),
+            ),
+            beat(
+                "classical",
+                "The classical view treats rendering as a template problem.",
+            ),
+            beat(
+                "transfer",
+                "The same shape transfers to every article in the programme.",
+            ),
+            beat(
+                "mechanism",
+                "A fixed emitter turns prose into the shape from code.",
+            ),
+            beat(
+                "evidence",
+                "The tests show the same input yields the same bytes.",
+            ),
+            beat(
+                "frontier",
+                "The frontier is a renderer that refuses rather than guesses.",
+            ),
+            beat(
+                "action",
+                "The team adopts one deterministic renderer for every article.",
+            ),
+        ],
+        questions: vec![
+            Question {
+                question: "What does it emit?".to_string(),
+                answer: "The fixed article shape.".to_string(),
+            },
+            Question {
+                question: "Is it deterministic?".to_string(),
+                answer: "Yes, byte for byte.".to_string(),
+            },
+            Question {
+                question: "What does it refuse?".to_string(),
+                answer: "Malformed drafts, with stable codes.".to_string(),
+            },
+        ],
+    }
+}
+
+fn code(error: conveyor_blog::RenderError) -> &'static str {
+    error.code()
+}
+
+// ── the shape ─────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn valid_draft_renders_the_full_shape() {
+    let html = render(&contract(), &draft()).expect("a valid render");
+
+    assert!(html.starts_with("<!--build\n"), "manifest block leads");
+    assert!(html.contains("<main id=\"main\">"));
+    assert!(html.contains("class=\"hero\""));
+    assert!(html.contains("class=\"eyebrow\""));
+    assert!(html.contains("<p class=\"lede measure\">"));
+
+    for id in [
+        "claim",
+        "classical",
+        "transfer",
+        "mechanism",
+        "evidence",
+        "frontier",
+        "action",
+    ] {
+        assert!(
+            html.contains(&format!("<section class=\"block\" id=\"{id}\">")),
+            "missing block for {id}"
+        );
+    }
+    assert!(html.contains("<section class=\"block tight\" id=\"questions\">"));
+
+    // The manifest keys appear in the manifest key order (title, desc, then the blog keys).
+    let title = html.find("title: ").expect("title key");
+    let claim = html.find("claim: ").expect("claim key");
+    let og = html.find("og-slug: ").expect("og-slug key");
+    assert!(
+        title < claim && claim < og,
+        "manifest keys keep their order"
+    );
+}
+
+#[test]
+fn citation_marker_becomes_an_exact_span() {
+    let mut draft = draft();
+    draft.beats[4].prose =
+        "The page cites {{cite:msp-5, ch. 4, pp. 61-74}} and the marker is gone.".to_string();
+
+    let html = render(&contract(), &draft).expect("a valid render");
+
+    assert!(html.contains("<span class=\"cite\">(msp-5, ch. 4, pp. 61-74)</span>"));
+    assert!(!html.contains("{{cite:"), "the marker must not survive");
+}
+
+#[test]
+fn blank_lines_split_into_paragraphs() {
+    let mut draft = draft();
+    draft.beats[1].prose = "First paragraph.\n\nSecond paragraph.".to_string();
+
+    let html = render(&contract(), &draft).expect("a valid render");
+
+    assert!(html.contains("<p>First paragraph.</p>"));
+    assert!(html.contains("<p>Second paragraph.</p>"));
+}
+
+#[test]
+fn ampersands_are_escaped_once() {
+    let mut draft = draft();
+    draft.beats[1].prose = "Research and development at AT&T.".to_string();
+
+    let html = render(&contract(), &draft).expect("a valid render");
+
+    assert!(html.contains("AT&amp;T"));
+    assert!(!html.contains("AT&T"));
+}
+
+// ── refusals ──────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn missing_beat_is_refused() {
+    let mut draft = draft();
+    draft.beats.pop();
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "beats_missing"
+    );
+}
+
+#[test]
+fn out_of_order_beats_are_refused() {
+    let mut draft = draft();
+    draft.beats.swap(0, 1);
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "beats_out_of_order"
+    );
+}
+
+#[test]
+fn unregistered_citation_is_refused() {
+    let mut draft = draft();
+    draft.beats[1].prose = "It cites {{cite:missing, ch. 1, pp. 1-2}} here.".to_string();
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "citation_unregistered"
+    );
+}
+
+#[test]
+fn unclosed_citation_is_refused() {
+    let mut draft = draft();
+    draft.beats[1].prose = "It cites {{cite:msp-5, ch. 4 and never closes the marker.".to_string();
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "citation_unclosed"
+    );
+}
+
+#[test]
+fn overlong_quotation_is_refused() {
+    let mut draft = draft();
+    draft.beats[1].prose = "He said \"one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen\" and stopped.".to_string();
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "quotation_too_long"
+    );
+}
+
+#[test]
+fn overlong_title_is_refused() {
+    let mut contract = contract();
+    contract.title = "x".repeat(61);
+    assert_eq!(
+        code(render(&contract, &draft()).unwrap_err()),
+        "title_too_long"
+    );
+}
+
+#[test]
+fn description_out_of_range_is_refused() {
+    let mut contract = contract();
+    contract.description = "too short".to_string();
+    assert_eq!(
+        code(render(&contract, &draft()).unwrap_err()),
+        "description_out_of_range"
+    );
+}
+
+#[test]
+fn raw_html_in_prose_is_refused() {
+    let mut draft = draft();
+    draft.beats[1].prose = "This carries <b>bold</b> markup.".to_string();
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "raw_html_in_prose"
+    );
+}
+
+#[test]
+fn claim_absent_from_the_lede_is_refused() {
+    let mut contract = contract();
+    contract.claim = "A claim that the prose never repeats.".to_string();
+    assert_eq!(
+        code(render(&contract, &draft()).unwrap_err()),
+        "claim_absent_from_lede"
+    );
+}
+
+#[test]
+fn too_few_questions_is_refused() {
+    let mut draft = draft();
+    draft.questions.truncate(2);
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "questions_out_of_range"
+    );
+}
+
+#[test]
+fn too_many_questions_is_refused() {
+    let mut draft = draft();
+    while draft.questions.len() < 6 {
+        draft.questions.push(Question {
+            question: "Another question?".to_string(),
+            answer: "Another answer.".to_string(),
+        });
+    }
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "questions_out_of_range"
+    );
+}
+
+#[test]
+fn empty_prose_is_refused() {
+    let mut draft = draft();
+    draft.beats[1].prose = "   \n\n  ".to_string();
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "empty_prose"
+    );
+}
+
+// ── determinism ──────────────────────────────────────────────────────────────────────
+
+#[test]
+fn render_is_byte_identical_across_runs() {
+    let contract = contract();
+    let draft = draft();
+
+    let first = render(&contract, &draft).expect("first render");
+    let second = render(&contract, &draft).expect("second render");
+
+    assert_eq!(first, second);
+    assert_eq!(sha256_hex(first.as_bytes()), sha256_hex(second.as_bytes()));
+}

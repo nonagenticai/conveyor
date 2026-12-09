@@ -48,6 +48,7 @@ pub mod vocabulary;
 pub mod check;
 pub mod claim_map;
 pub mod index_check;
+pub mod render;
 pub mod review;
 
 pub use check::{CheckEvidence, CheckInput, CheckReport, check};
@@ -56,6 +57,7 @@ pub use claim_map::{
     SentenceMapping, claim_map, claim_map_dossier,
 };
 pub use index_check::{IndexArticle, IndexCheckInput, IndexCheckReport, index_check};
+pub use render::{Beat, Draft, Question, RenderContract, RenderError, render};
 pub use review::{
     ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FixerError,
     FixerRequest, LoopError, MAX_ATTEMPTS, RecheckLoop, Row, Verdict, VerdictError, apply_fixer,

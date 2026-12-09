@@ -33,6 +33,7 @@ Output: one document, `text/html`, `format = blog-article`, whose body is the `a
 
 - the beat set or order differs from the seven fixed beats in order;
 - a citation id not registered in the contract `sources`;
+- a citation marker with no closing `}}` (`citation_unclosed`);
 - a quotation longer than 15 words;
 - a title over 60 characters (the card cap, `crates/actions/src/blog/og.rs:35`) or a description outside the contract bounds (B09 owns the bounds);
 - raw HTML present in prose;
