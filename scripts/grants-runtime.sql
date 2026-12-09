@@ -91,3 +91,12 @@ REVOKE UPDATE, DELETE ON development_step, development_closure FROM conveyor_run
 -- once and never edited. A re-verification re-reads the row; neither UPDATE nor DELETE is granted,
 -- because either would make a stored certificate describable as something the prover never said.
 REVOKE UPDATE, DELETE ON proof FROM conveyor_runtime;
+
+-- R09 (#1979, 0159): the typed blog evidence ledger. The schema-wide GRANT above already covers
+-- the five new tables; the explicit line keeps the names in this file (and the
+-- check-migration-ledger gate) so a new table cannot quietly arrive ungranted. UPDATE stays
+-- because `blog_open_question.status` is a transition ('open' -> 'resolved' | 'waived'); the
+-- other rows are written once and re-inserted with ON CONFLICT DO NOTHING.
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+    blog_claim, blog_artefact, blog_open_question, blog_article_evidence, blog_review
+    TO conveyor_runtime;
