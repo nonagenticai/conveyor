@@ -679,7 +679,7 @@ fn driving(
             tokens,
             "dest.meeting.drive.close-meeting",
             "Close meeting",
-            || session::close_meeting(),
+            session::close_meeting,
         );
     }
 }
@@ -768,6 +768,19 @@ fn conversation(
                     notify: false,
                     initial: BTreeMap::from([("body".into(), room.draft.clone())]),
                 },
+            );
+        }
+        if thread.status == "open" && !room.pending && runtime::granted("messages.resolve") {
+            // A thread that can be answered can also be finished. Without this the room could
+            // open threads and post into them but never close one.
+            let id = thread.id.clone();
+            action(
+                commands,
+                parent,
+                tokens,
+                "dest.meeting.drive.resolve",
+                "Resolve thread",
+                move || session::resolve_thread(id.clone()),
             );
         }
     }

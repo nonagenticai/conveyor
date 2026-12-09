@@ -536,6 +536,17 @@ pub(super) fn close_meeting() {
     write("meetings.close", input, "Meeting closed.", drive_done);
 }
 
+/// `messages.resolve`: the thread is finished, so it stops asking for an answer. The store
+/// records who resolved it; the client sends only the thread it is showing.
+pub(super) fn resolve_thread(id: String) {
+    write(
+        "messages.resolve",
+        json!({"id": id}),
+        "Thread resolved.",
+        |_| refresh(),
+    );
+}
+
 pub(super) fn publish_minutes(object: Value) {
     let approval = object
         .get("approval_id")
