@@ -70,6 +70,9 @@ DATA=(
   "bash scripts/ci/tests/prepush_actionlint.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
   "bash scripts/ci/tests/acceptance_pages.sh"
+  # #1939: the queue gate's disk budget — the floor and account at the gate boundary, and
+  # check 2b's cache-compatible whole-workspace nextest build filtered to the affected packages.
+  "bash scripts/ci/tests/merge_gate_budget.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"

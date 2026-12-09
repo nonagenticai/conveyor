@@ -104,10 +104,16 @@ git -C "$REPO" commit -q -m head
 # (gate-affected.sh:34-35), and the sandbox repo builds its own history — so a value set by the
 # caller (CI's checks-merge exports the merge_group base/head SHAs) would be applied to THESE
 # fixtures and check 1a would refuse on a branch the sandbox never had (#1885).
+#
+# The queue route is dropped for the same reason (#1939): checks-merge exports
+# MERGE_GATE_NEXTEST=1 and NEXTEST_BIN job-wide, and this fixture's subject is the LOCAL gate —
+# without the drop, check 2b takes the queue route and prints the nextest argv, so the assertion
+# reads a route it is not testing (measured on #1957's merge group, 2026-12-09).
 run_gate() { # $1 = the affected closure the stub returns
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/test-invocations"
-  ( cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+  ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       TEST_DATABASE_URL="postgres://fixture/db" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
@@ -115,7 +121,8 @@ run_gate() { # $1 = the affected closure the stub returns
 run_gate_no_db() { # as run_gate, with no test Postgres in the environment
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/test-invocations"
-  ( cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+  ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
@@ -128,7 +135,8 @@ grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
   && ok "the shape removes no const, so check 2 selects nothing (the measured miss)" \
   || bad "the shape must not trip check 2's constant selection"
 # @verify=GATEAFFECTED.2
-grep -q 'check 2b: cargo test -p demo-pkg --lib --tests -- --test-threads=1' "$SB/out.log" \
+grep -q 'check 2b: demo-pkg; disk free' "$SB/out.log" \
+  && grep -q 'route: test -p demo-pkg --lib --tests -- --test-threads=1' "$SB/out.log" \
   && ok "check 2b runs the affected package's tests" \
   || bad "check 2b must run the affected package's tests"
 # @verify=GATEAFFECTED.1
