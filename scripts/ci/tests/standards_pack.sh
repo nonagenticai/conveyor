@@ -192,7 +192,7 @@ assert gen.work_package_spec_rows(full, {"part": "scenarios"})[0]["title"].start
 assert gen.work_package_spec_rows(full, {"part": "dor"})[0]["title"].startswith("independent · met")
 assert gen.work_package_spec_rows(full, {"part": "dod"})[0]["title"].startswith("one · open")
 
-# @verify=P3.1 — the Tasks part renders the card's checklists in position order with their done
+# @verify=record-tasks-section — the Tasks part renders the card's checklists in position order with their done
 # state; a card with no checklists yields no rows (the optional section stays empty, never a
 # fabricated task).
 full["task_lists"] = [

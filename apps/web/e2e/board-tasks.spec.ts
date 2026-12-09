@@ -2,7 +2,8 @@ import { expect, test } from "./fixture";
 
 import { createBoardCard, invoke } from "./helpers";
 
-// #1927 P2.1 — the board card shows the checklist its card read projects, with the done state.
+// @verify=board-card-tasks — #1927 P2.1: the board card shows the checklist its card read
+// projects, with the done state.
 // The suite forbids route mocks: the checklist is real `task_lists.create`/`tasks.create` rows,
 // read back through `GET /api/boards/{id}/cards` by the app itself.
 test("the board card shows its checklist and done state", async ({ page, request }) => {

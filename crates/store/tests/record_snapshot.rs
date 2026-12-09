@@ -660,7 +660,8 @@ async fn a_card(
     .id
 }
 
-/// @verify=P1.1 @verify=P1.2 @verify=P4.1 — the snapshot projects each card's checklists.
+/// @verify=tasks-projection-order @verify=tasks-projection-empty @verify=task-projection-test —
+/// the snapshot projects each card's checklists.
 ///
 /// P1.1: a card's task list and its tasks are projected in position order with their done state.
 /// P1.2: a card with no task rows carries an empty list, never an invented task.
