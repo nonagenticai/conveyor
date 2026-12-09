@@ -5,16 +5,27 @@
 # ancestor-or-self of the base it claims. Anything else is named and exits 1 — a stale record is
 # never silently current.
 #
+# The fetch carries the real record: the served file is ~12 MB, so the default budget is 120 s
+# with two retries on a transient failure (#1929). An exhausted transfer exits 3 — a transport
+# problem, never reported as a record divergence.
+#
 # Usage:
 #   scripts/ci/check-record-freshness.sh --url https://conveyor.nonagentic.ai/design/data/standards.json --base origin/main
 #   scripts/ci/check-record-freshness.sh --file docs/design/data/standards.json
 #   scripts/ci/check-record-freshness.sh --self-test
+#
+# Exit: 0 fresh and on the base; 1 a named record failure (age, ancestry); 2 input trouble (an
+# unreadable or unparseable record, a bad argument); 3 the URL could not be transferred after
+# every attempt (a transport failure, never a divergence).
 set -euo pipefail
 
 max_age=30
 url=""
 file=""
 base=""
+timeout=120
+retries=2
+retry_delay=2
 self_test=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -22,8 +33,11 @@ while [ $# -gt 0 ]; do
     --file) file="$2"; shift 2 ;;
     --base) base="$2"; shift 2 ;;
     --max-age-minutes) max_age="$2"; shift 2 ;;
+    --timeout) timeout="$2"; shift 2 ;;
+    --retries) retries="$2"; shift 2 ;;
+    --retry-delay) retry_delay="$2"; shift 2 ;;
     --self-test) self_test=1; shift ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "check-record-freshness: unknown argument $1" >&2; exit 2 ;;
   esac
 done
@@ -125,6 +139,133 @@ if [ "$self_test" = 1 ]; then
       exit 1
     }
   fi
+  # The transfer cases (#1929) run against a local stub: no network and no 12 MB fixture.
+  # The default budget must fit the real record (~12 MB; measured 2026-12-08: 1,889,047 bytes in
+  # 15 s before the old fixed timeout fired).
+  grep -Eq '^timeout=1[2-9][0-9]$|^timeout=[2-9][0-9][0-9]$' "$0" || {
+    echo "self-test: the default fetch timeout is below 120 s" >&2
+    exit 1
+  }
+  port_file="$tmp/stub-port"
+  python3 -I - "$port_file" <<'PY' &
+import http.server
+import json
+import socketserver
+import sys
+import time
+from datetime import datetime, timezone
+
+BODY = json.dumps({
+    "generated_at": datetime.now(timezone.utc).isoformat(),
+    "git_sha": "",
+}).encode()
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    hits = 0
+
+    def log_message(self, *args):
+        pass
+
+    def send_record(self):
+        self.send_response(200)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(BODY)))
+        self.end_headers()
+
+    def do_GET(self):
+        if self.path == "/record":
+            self.send_record()
+            self.wfile.write(BODY)
+        elif self.path == "/slow":
+            # Two chunks with a pause between them: the transfer completes only when the budget
+            # permits it, and the run reports the bytes it received.
+            self.send_record()
+            half = len(BODY) // 2
+            self.wfile.write(BODY[:half])
+            self.wfile.flush()
+            time.sleep(2)
+            self.wfile.write(BODY[half:])
+        elif self.path == "/flaky":
+            Handler.hits += 1
+            if Handler.hits <= 2:
+                self.send_response(503)
+                self.send_header("content-length", "0")
+                self.end_headers()
+            else:
+                self.send_record()
+                self.wfile.write(BODY)
+        elif self.path == "/hang":
+            time.sleep(30)
+        else:
+            self.send_response(404)
+            self.send_header("content-length", "0")
+            self.end_headers()
+
+
+with socketserver.TCPServer(("127.0.0.1", 0), Handler) as server:
+    with open(sys.argv[1], "w", encoding="utf-8") as handle:
+        handle.write(str(server.server_address[1]))
+    server.serve_forever()
+PY
+  stub=$!
+  trap 'kill "$stub" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+  for _ in $(seq 1 50); do
+    [ -s "$port_file" ] && break
+    sleep 0.1
+  done
+  [ -s "$port_file" ] || {
+    echo "self-test: the transfer stub did not start" >&2
+    exit 1
+  }
+  port="$(cat "$port_file")"
+  # @verify=P1.1 — a slow transfer completes within the configured budget and reports the bytes.
+  if ! "$0" --url "http://127.0.0.1:$port/slow" --timeout 5 > "$tmp/slow.log" 2>&1; then
+    echo "self-test: a slow transfer failed within the configured timeout" >&2
+    cat "$tmp/slow.log" >&2
+    exit 1
+  fi
+  grep -q 'fetched' "$tmp/slow.log" || {
+    echo "self-test: the slow transfer did not report the bytes it received" >&2
+    cat "$tmp/slow.log" >&2
+    exit 1
+  }
+  # @verify=P1.2 — the first two attempts fail and the third succeeds; the run names the attempts.
+  if ! "$0" --url "http://127.0.0.1:$port/flaky" --retries 2 --retry-delay 0 > "$tmp/flaky.log" 2>&1; then
+    echo "self-test: a transient failure was not retried to success" >&2
+    cat "$tmp/flaky.log" >&2
+    exit 1
+  fi
+  grep -q '3 attempt(s)' "$tmp/flaky.log" || {
+    echo "self-test: the retry did not report three attempts" >&2
+    cat "$tmp/flaky.log" >&2
+    exit 1
+  }
+  # @verify=P2.1 — every attempt times out: exit 3, naming the bytes and the attempts, never the
+  # divergence wording.
+  status=0
+  "$0" --url "http://127.0.0.1:$port/hang" --timeout 1 --retries 1 --retry-delay 0 \
+    > "$tmp/hang.out" 2> "$tmp/hang.log" || status=$?
+  [ "$status" -eq 3 ] || {
+    echo "self-test: an exhausted transfer exited $status, not 3" >&2
+    cat "$tmp/hang.log" >&2
+    exit 1
+  }
+  grep -q 'TRANSFER FAILURE' "$tmp/hang.log" || {
+    echo "self-test: the transfer failure did not name its cause" >&2
+    cat "$tmp/hang.log" >&2
+    exit 1
+  }
+  grep -q '2 attempt(s)' "$tmp/hang.log" || {
+    echo "self-test: the transfer failure did not name the attempts" >&2
+    cat "$tmp/hang.log" >&2
+    exit 1
+  }
+  if grep -qi 'divergen' "$tmp/hang.log"; then
+    echo "self-test: a transfer failure used the divergence wording" >&2
+    cat "$tmp/hang.log" >&2
+    exit 1
+  fi
   echo "check-record-freshness: self-test ok"
   exit 0
 fi
@@ -132,10 +273,32 @@ fi
 if [ -n "$url" ]; then
   tmp="$(mktemp)"
   trap 'rm -f "$tmp"' EXIT
-  curl -fsS --max-time 15 "$url" -o "$tmp" || {
-    echo "check-record-freshness: $url did not answer" >&2
-    exit 2
-  }
+  attempts=0
+  max_attempts=$((retries + 1))
+  bytes=0
+  fetched=0
+  while [ "$attempts" -lt "$max_attempts" ]; do
+    attempts=$((attempts + 1))
+    status=0
+    # `--write-out` prints the bytes received even when the transfer fails (a timeout keeps the
+    # partial count), so a red can name what actually arrived instead of "did not answer".
+    bytes="$(curl -fsS --max-time "$timeout" --write-out '%{size_download}' -o "$tmp" "$url")" \
+      || status=$?
+    if [ "$status" -eq 0 ]; then
+      fetched=1
+      break
+    fi
+    bytes="${bytes:-0}"
+    echo "check-record-freshness: attempt $attempts/$max_attempts transferred ${bytes} bytes from $url (curl exit $status)" >&2
+    if [ "$attempts" -lt "$max_attempts" ]; then
+      sleep "$retry_delay"
+    fi
+  done
+  if [ "$fetched" -ne 1 ]; then
+    echo "check-record-freshness: TRANSFER FAILURE: $url did not answer after $attempts attempt(s); ${bytes:-0} bytes received (timeout ${timeout}s)" >&2
+    exit 3
+  fi
+  echo "check-record-freshness: fetched ${bytes:-0} bytes in $attempts attempt(s)" >&2
   inspect "$tmp"
   exit $?
 fi

@@ -128,6 +128,8 @@ PY
   # Equal copies pass.
   expect 0 "$0" --live-file "$tmp/live2.json" --fallback-file "$tmp/export2.json"
 
+  # @verify=P2.2 — a genuine divergence still fails as a divergence (exit 1, the cause named),
+  # never as the transfer failure the freshness check now reports with exit 3.
   # An export with rows the canonical record lacks fails and names the export lead.
   expect 1 "$0" --live-file "$tmp/live1.json" --fallback-file "$tmp/export2.json"
   grep -q 'export leads the canonical record' "$tmp/err" || fail "the export lead was not named"
