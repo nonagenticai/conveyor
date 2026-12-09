@@ -1258,7 +1258,7 @@
       "key": "S18",
       "name": "Kata continuous improvement",
       "description": "Plan: docs/plans/slices/S18-kata-improvement.md",
-      "status": "closed",
+      "status": "active",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S18-kata-improvement.md",
@@ -2932,7 +2932,7 @@
       "key": "GEMBA-WALK",
       "name": "The Gemba Walk — a separate game-style client",
       "description": "Programme-level unit (plan: docs/plans/GEMBA-WALK.md)",
-      "status": "closed",
+      "status": "active",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/GEMBA-WALK.md",
@@ -3046,7 +3046,7 @@
       "key": "PLATFORM",
       "name": "CI, runners and platform",
       "description": "Programme-level unit (plan: docs/plans/development-process-speed.md)",
-      "status": "closed",
+      "status": "active",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/development-process-speed.md",
