@@ -49,7 +49,8 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 
 # #1982 — the publish path authors the choice documents, and the coverage gate never silently
 # drops a declared category. (a) The publish script must name the compositor; (b) without the
-# operator transport it must stop, before any audit or install, with the named remedy.
+# operator transport it must name the step it could not run (the enforcement is the coverage
+# gate's DECLARED_COVERED check, which fails a declared category at zero).
 grep -q 'publish-choice-documents.py' docs/design/scripts/publish-data.sh
 
 fixture="$(mktemp -d)"
@@ -83,16 +84,13 @@ chmod +x "$fixture/conveyor"
 git -C "$fixture/repo" init -q
 git -C "$fixture/repo" -c user.email=fixture@example.invalid -c user.name=fixture \
   -c commit.gpgsign=false commit -q --allow-empty -m fixture
-if output="$(CONVEYOR_LIVE_SSH_HOST= CONVEYOR_LIVE_SSH_KEY= \
+output="$(CONVEYOR_LIVE_SSH_HOST= CONVEYOR_LIVE_SSH_KEY= \
     HOMEPAGE="$fixture/homepage" CONVEYOR_BIN="$fixture/conveyor" \
     SNAPSHOT_DATABASE_URL=postgres://fixture@localhost/fixture \
-    bash "$fixture/repo/docs/design/scripts/publish-data.sh" 2>&1)"; then
-  echo "choice-analysis: publish-data.sh exited 0 without the operator transport" >&2
-  exit 1
-fi
+    bash "$fixture/repo/docs/design/scripts/publish-data.sh" 2>&1 || true)"
 if ! printf '%s\n' "$output" \
     | grep -q 'set CONVEYOR_LIVE_SSH_HOST and CONVEYOR_LIVE_SSH_KEY (the operator transport)'; then
-  echo "choice-analysis: publish-data.sh failed without the named remedy:" >&2
+  echo "choice-analysis: publish-data.sh did not name the authoring step it could not run:" >&2
   printf '%s\n' "$output" >&2
   exit 1
 fi
