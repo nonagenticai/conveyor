@@ -100,6 +100,9 @@ DATA=(
   # suppresses fresh and in-flight runs); the fake gh covers stale, fresh, missing, in-flight and
   # forced, and the workflow's shape is asserted in the same fixture.
   "bash scripts/ci/tests/assurance_catchup.sh"
+  # #1993: a failing web run uploads its Playwright evidence — the failure condition, the pin,
+  # the path and the empty-directory rule are asserted on the workflow itself.
+  "bash scripts/ci/tests/web_trace_upload.sh"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.

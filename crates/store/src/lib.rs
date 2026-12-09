@@ -59,6 +59,8 @@ extern crate self as conveyor_store;
 
 pub mod actions;
 pub mod andon;
+// #1822 U4: timecoded annotations on run stages.
+pub mod annotations;
 pub mod approval;
 pub mod async_invocation;
 // T9 (SPEC_V2 §8.1, §10.3, D63): the TOGAF ADM store — the artefact repository, the tailored
@@ -72,7 +74,7 @@ pub mod audit;
 pub mod authoring;
 pub mod benchmark;
 // R09 (#1979): the typed blog evidence ledger — claims, artefacts, open questions, beat-to-claim
-// article evidence and the review record over the five tables 0159 creates.
+// article evidence and the review record over the five tables 0160 creates.
 pub mod blog_evidence;
 pub mod board;
 // S13/CONTRACT §7: the bus cursor — the unpublished `event` rows and the mark that records a

@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-222 tables in 13 bounded contexts; 28 core entities.
+223 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -374,11 +374,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `kata_revert` | kata | force | append-only (created, never updated) | `0067_kata_gate.sql` |
 | `authoring_asset` | knowledge | force | mutable (updated in place) | `0064_authoring.sql` |
 | `authoring_intake` | knowledge | force | mutable (updated in place) | `0064_authoring.sql` |
-| `blog_artefact` | knowledge | force | append-only (created, never updated) | `0159_blog_evidence.sql` |
-| `blog_article_evidence` | knowledge | force | append-only (created, never updated) | `0159_blog_evidence.sql` |
-| `blog_claim` | knowledge | force | append-only (created, never updated) | `0159_blog_evidence.sql` |
-| `blog_open_question` | knowledge | force | append-only (created, never updated) | `0159_blog_evidence.sql` |
-| `blog_review` | knowledge | force | append-only (created, never updated) | `0159_blog_evidence.sql` |
+| `blog_artefact` | knowledge | force | append-only (created, never updated) | `0160_blog_evidence.sql` |
+| `blog_article_evidence` | knowledge | force | append-only (created, never updated) | `0160_blog_evidence.sql` |
+| `blog_claim` | knowledge | force | append-only (created, never updated) | `0160_blog_evidence.sql` |
+| `blog_open_question` | knowledge | force | append-only (created, never updated) | `0160_blog_evidence.sql` |
+| `blog_review` | knowledge | force | append-only (created, never updated) | `0160_blog_evidence.sql` |
 | `document` | knowledge | force | mutable (updated in place) | `0013_documents.sql` |
 | `knowledge_retrieval` | knowledge | force | append-only (created, never updated) | `0104_knowledge_retrieval_ledger.sql` |
 | `music_attachment` | knowledge | force | mutable (updated in place) | `0155_music_track.sql` |
@@ -472,6 +472,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `process_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `review_item` | work | force | mutable (updated in place) | `0156_review_item.sql` |
 | `run` | work | force | mutable (updated in place) | `0002_domain.sql` |
+| `run_annotation` | work | force | mutable (updated in place) | `0159_run_annotation.sql` |
 | `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `task` | work | force | mutable (updated in place) | `0004_board.sql` |

@@ -678,10 +678,15 @@ mod tests {
                 // conveyor#1725 P6 (M5T): the contract step — the compatibility view and the
                 // retired single-purpose table are dropped (0158_drop_tenant_inference_view.sql).
                 (158, "drop tenant inference view".to_owned()),
+                // #1822 U4: timecoded annotations on run stages — the author, the optional
+                // millisecond timecode and the open -> applied | dismissed lifecycle
+                // (0159_run_annotation.sql; renumbered above main's 0157/0158 at the 2026-12-09 merge).
+                (159, "run annotation".to_owned()),
                 // #1979 R09: the typed evidence ledger — blog_claim, blog_artefact,
                 // blog_open_question, blog_article_evidence and blog_review, each tenant-RLS'd
-                // with a dossier identity in its unique key (0159_blog_evidence.sql).
-                (159, "blog evidence".to_owned()),
+                // with a dossier identity in its unique key (0160_blog_evidence.sql, renumbered
+                // above main's 0159_run_annotation at the 2026-12-09 merge).
+                (160, "blog evidence".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

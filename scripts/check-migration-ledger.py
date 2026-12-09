@@ -30,7 +30,7 @@ GRANTS = ROOT / "scripts" / "grants-runtime.sql"
 LEDGER_FN = "fn embedded_migrations_are_exactly_the_s0_set()"
 ENTRY = re.compile(r'\((\d+),\s*"([^"]+)"\.to_owned\(\)\)')
 
-# R09.3: the five tables 0159_blog_evidence.sql creates.
+# R09.3: the five tables 0160_blog_evidence.sql creates.
 BLOG_EVIDENCE_TABLES = (
     "blog_claim",
     "blog_artefact",
