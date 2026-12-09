@@ -77,11 +77,30 @@ test("knowledge design shows the effective configuration and the department conf
   await expect(conflicts).toContainText("model_ref");
 });
 
-test("sources & retrieval asks the packs and shows the server's refusal", async ({ page }) => {
+test("sources & retrieval asks the packs and shows the server's refusal", async ({
+  page,
+  request,
+}) => {
   await page.goto("/knowledge/sources");
   await expect(page.locator('[data-testid="sources-retrieval"]')).toBeVisible();
   // The source catalogue is the real authoring.assets read; an empty tenant says what creates one.
   await expect(page.locator('[data-testid="sources-catalogue"]')).toBeVisible();
+
+  // conveyor#1967: each option names the capability by its own fields — `capabilities.list`
+  // returns code/label, and the screen read key/name until this unit, so every option read "— · —".
+  const listed = await invoke<{ items: { id: string; code: string; label: string }[] }>(
+    request,
+    "capabilities.list",
+    { limit: 100 },
+  );
+  const select = page.locator('label.field:has-text("Capability") select');
+  await expect(select).toBeVisible();
+  for (const row of listed.items) {
+    await expect(select.locator(`option[value="${row.id}"]`)).toHaveText(
+      `${row.code} · ${row.label}`,
+    );
+  }
+  await expect(select.locator("option", { hasText: "—" })).toHaveCount(0);
 
   // An empty capability is refused by the server's input validation, and the screen shows it.
   await page.getByRole("button", { name: "Ask the packs" }).click();
