@@ -7,5 +7,5 @@
     { "id": "score", "action": "analyse.content", "params": {} },
     { "id": "report", "action": "analyse.report", "params": {} }
   ],
-  "unresolved": ["gather", "score", "report"]
+  "unresolved": []
 }

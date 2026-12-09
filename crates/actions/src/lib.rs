@@ -145,6 +145,9 @@ pub mod resolve;
 pub mod review;
 // SPEC_V2 §5.8 (conveyor#1693): the actions whose runner attempt may prove a `@verify` scenario.
 pub mod scenario_executor;
+// #1725 P6 (M5T): the per-tenant service endpoint registry — destination, source and the
+// write-only `<service>.token` credential.
+pub mod service_endpoint;
 // T1 (SPEC_V2 §5, §8.2, §8.3): the plan spine and the MSP rows.
 pub mod spec;
 pub mod spine;

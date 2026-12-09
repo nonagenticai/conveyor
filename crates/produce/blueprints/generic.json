@@ -4,10 +4,10 @@
   "family": "production",
   "phases": [
     { "id": "brief", "action": "produce.brief", "params": {} },
-    { "id": "source_ingest", "action": "produce.asset", "params": {} },
+    { "id": "source_ingest", "action": "webscraper.scrape_bulk", "params": {} },
     { "id": "script", "action": "produce.script", "params": {} },
     { "id": "storyboard", "action": "produce.storyboard", "params": {} },
-    { "id": "asset_search", "action": "produce.asset", "params": {} },
+    { "id": "asset_search", "action": "media_discovery.search", "params": {} },
     { "id": "site_capture", "action": "media.record_browser", "params": {} },
     { "id": "stills", "action": "media.generate_image", "params": {} },
     { "id": "generated_video", "action": "media.produce_video", "params": {} },
@@ -15,5 +15,5 @@
     { "id": "narration", "action": "produce.speech", "params": {} },
     { "id": "render", "action": "media.compile_video", "params": {} }
   ],
-  "unresolved": ["brief", "source_ingest", "script", "storyboard", "asset_search", "narration"]
+  "unresolved": []
 }

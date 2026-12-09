@@ -1,0 +1,3 @@
+# r-store-db on M5T — Content tool estate (component)
+
+Action `view_connections.create`.

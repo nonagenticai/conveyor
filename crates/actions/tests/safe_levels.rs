@@ -258,7 +258,7 @@ async fn project_tranche_backfill_covers_the_seed() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("count the linked projects");
-    assert_eq!(linked, 54, "all 54 seeded projects carry a tranche");
+    assert_eq!(linked, 55, "all 55 seeded projects carry a tranche");
 
     let odd_tranche: Option<Uuid> =
         sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")

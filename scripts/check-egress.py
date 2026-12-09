@@ -35,7 +35,8 @@ ALLOW: dict[str, str] = {
     # The engine: the one action path that calls an external engine, with timeout, breaker,
     # idempotency and audit (docs/plans/slices/S09-documents-integrations.md, property f).
     "crates/actions/src/invoke.rs": "engine",
-    "crates/actions/src/produce.rs": "declared transport: streaming producer",
+    "crates/actions/src/produce/compose.rs": "declared transport: the production family's one model transport",
+    "crates/actions/src/integrations/video.rs": "declared transport: the video submit/poll/result transport",
     # The captions composition (#1819): the ASR call is one leg beside the shot-window mapping,
     # the blank-text refusal and the stored export, which no `HandlerRef::External` passthrough
     # can express; the transport owns its own timeout and error mapping.
