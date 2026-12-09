@@ -128,7 +128,8 @@ grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
   && ok "the shape removes no const, so check 2 selects nothing (the measured miss)" \
   || bad "the shape must not trip check 2's constant selection"
 # @verify=GATEAFFECTED.2
-grep -q 'check 2b: cargo test -p demo-pkg --lib --tests -- --test-threads=1' "$SB/out.log" \
+grep -q 'check 2b: demo-pkg; disk free' "$SB/out.log" \
+  && grep -q 'route: test -p demo-pkg --lib --tests -- --test-threads=1' "$SB/out.log" \
   && ok "check 2b runs the affected package's tests" \
   || bad "check 2b must run the affected package's tests"
 # @verify=GATEAFFECTED.1
