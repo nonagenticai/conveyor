@@ -114,6 +114,7 @@
     "blog.claim_map",
     "blog.commission_check",
     "blog.contract_check",
+    "blog.cores_compose",
     "blog.dossier_export",
     "blog.dossier_merge",
     "blog.dossier_slice",

@@ -866,8 +866,9 @@ fn unresolved_slice(beat: &str, slice_id: &str) -> ActionError {
 pub struct CheckMergePlanIn {
     /// The judge's verdict.
     pub judgement: conveyor_workflow::blog::Judgement,
-    /// The three argument cores the judge ranked.
-    pub cores: Vec<conveyor_workflow::blog::ArgumentCore>,
+    /// The collected cores the judge ranked. Each is a loop iteration's terminal output, which is
+    /// `{"output": <ArgumentCore>}`; [`unwrap_core`] accepts either the wrapper or a bare core.
+    pub cores: Vec<serde_json::Value>,
 }
 
 #[crate::action(
@@ -886,10 +887,89 @@ async fn blog_check_merge_plan(
     _ctx: HandlerCtx,
     input: CheckMergePlanIn,
 ) -> Result<conveyor_workflow::blog::MergeGuardResult, ActionError> {
+    let cores = input
+        .cores
+        .iter()
+        .map(unwrap_core)
+        .collect::<Result<Vec<_>, _>>()?;
     Ok(conveyor_workflow::blog::check_merge_plan(
         &input.judgement,
-        &input.cores,
+        &cores,
     ))
+}
+
+/// One loop iteration's terminal output is `{"output": <ArgumentCore>}`. Accept that wrapper or a
+/// bare argument core, so the merge guard sees the cores whether or not a caller pre-unwrapped them.
+fn unwrap_core(
+    value: &serde_json::Value,
+) -> Result<conveyor_workflow::blog::ArgumentCore, ActionError> {
+    let inner = value.get("output").unwrap_or(value);
+    serde_json::from_value(inner.clone()).map_err(|error| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "cores".to_owned(),
+            code: "invalid_core".to_owned(),
+            detail: format!("a collected core did not deserialize: {error}"),
+        }])
+    })
+}
+
+/// `blog.cores_compose`: the N collected cores and the rubric, composed into one judge prompt under
+/// the judge-prompt budget. An over-budget composition is refused `prompt_over_budget`, and the
+/// `judge` node downstream never starts.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ComposeCoresIn {
+    /// The collected cores, each `{"output": <ArgumentCore>}` (the loop's `outputs`).
+    pub cores: Vec<serde_json::Value>,
+    /// The rubric guidance prepended to every judge prompt.
+    #[serde(default)]
+    pub rubric: String,
+}
+
+/// The composer's output: one judge prompt in iteration order.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+pub struct ComposeCoresOut {
+    /// The composed judge prompt.
+    pub prompt: String,
+}
+
+#[crate::action(
+    name = "blog.cores_compose",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_cores_compose(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: ComposeCoresIn,
+) -> Result<ComposeCoresOut, ActionError> {
+    let cores = input
+        .cores
+        .iter()
+        .map(unwrap_core)
+        .collect::<Result<Vec<_>, _>>()?;
+    let prompt = conveyor_workflow::blog::compose_cores(
+        &cores,
+        &input.rubric,
+        conveyor_workflow::blog::JUDGE_PROMPT_BUDGET,
+    )
+    .map_err(|refusal| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "cores".to_owned(),
+            code: refusal.code,
+            detail: format!(
+                "the composed judge prompt is {} chars, over the {}-char budget",
+                refusal.measured, refusal.limit
+            ),
+        }])
+    })?;
+    Ok(ComposeCoresOut { prompt })
 }
 
 /// `blog.check_shape`: the seven-section order, questions bounds and claim equality.

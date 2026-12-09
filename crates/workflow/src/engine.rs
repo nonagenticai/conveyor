@@ -752,6 +752,21 @@ impl Engine {
             .map(|state| state.outputs.as_slice())
     }
 
+    /// Every completed node's recorded output, keyed by node id, as the `nodes` template root.
+    ///
+    /// Each entry is `{ "<id>": { "output": <value> } }`, so a template names
+    /// `nodes.<id>.output[.<path>]`. The map is the engine's own `outputs`, which is keyed by node
+    /// id; a loop body's entries are removed when the body is reset, so a completed non-body node
+    /// is addressable by id after the loop. An id absent from the map has not run, and the resolver
+    /// refuses it (`UnknownPath`) rather than yielding an empty value (conveyor#1979, R06).
+    pub fn completed_outputs(&self) -> Value {
+        let mut nodes = serde_json::Map::with_capacity(self.outputs.len());
+        for (id, output) in &self.outputs {
+            nodes.insert(id.clone(), serde_json::json!({ "output": output }));
+        }
+        Value::Object(nodes)
+    }
+
     /// The ready nodes in deterministic document order.
     fn ready_nodes(&self, definition: &Definition) -> Vec<String> {
         let mut ready = Vec::new();

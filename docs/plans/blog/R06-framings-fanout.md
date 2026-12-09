@@ -160,7 +160,7 @@ Verify: R06.2 — `crates/workflow/tests/blog_fanout.rs::above_cap_is_a_typed_sp
 Verify: R06.3 — `crates/workflow/tests/blog_fanout.rs::judge_prompt_budget_refused` (to create)
 Verify: R06.4 — `crates/workflow/tests/blog_fanout.rs::merge_guard_sees_n_cores` (to create)
 Verify: R06.5 — `crates/workflow/tests/blog_fanout.rs::one_framing_is_explicit` (to create)
-Verify: R06.6 — `crates/workflow/tests/blog_fanout.rs::completed_node_is_addressable_by_id` (to create)
+Verify: R06.6 — `crates/workflow/tests/blog_fanout.rs::completed_node_is_addressable_by_id` and `::post_loop_templates_resolve_with_the_builtin_resolver` (to create)
 
 ## Dependencies
 

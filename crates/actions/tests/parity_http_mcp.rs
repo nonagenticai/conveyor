@@ -4689,6 +4689,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("blog.claim_map", json!({}), None),
         plain("blog.commission_check", json!({}), None),
         plain("blog.contract_check", json!({}), None),
+        plain("blog.cores_compose", json!({}), None),
         plain("blog.dossier_export", json!({}), None),
         plain("blog.dossier_merge", json!({}), None),
         plain("blog.dossier_slice", json!({}), None),
