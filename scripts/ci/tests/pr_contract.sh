@@ -3,7 +3,7 @@
 # one issue `@verify` row fails and names it; a linked issue created before the contract is
 # skipped, not reddened; a PR that names no unit issue is not applicable; and (#1475) every
 # `@verify` id binds a test in the tree (or a cited successful run) while a DoD row carries a
-# command, a passing result and the PR head SHA.
+# command, a passing result and a SHA the PR carries (its head or any commit on it).
 # No network, no git, no clock: the workflow's live half is the run on the pull request.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -507,6 +507,55 @@ else
   bad "PC.4b expected exit 1 naming the head SHA and CI-x1, got exit $rc: $out"
 fi
 
+# PC.4c/PC.4d — a DoD row may name ANY commit the PR carries, not only its head.
+# @verify=ci-throughput.1
+# @verify=ci-throughput.2 The evidence
+# records when it was produced; a later push that did not change the tested code must not
+# invalidate it. A SHA outside the PR's commits still fails, so a foreign citation cannot pass.
+C2() {
+  local pr="$1" issue="$2" shas="$3"
+  $P --pr-body "$pr" --issue-body "$issue" --issue-number 1233 \
+    --issue-created 2026-12-02 --tree "$bound_tree" --head-sha abc1234 \
+    --commit-shas "$shas"
+}
+
+commits="$tmp/pc-commits.txt"
+printf 'abc1234\nbeef00100\nc0ffee1\n' >"$commits"
+
+earlier_pr="$tmp/pc-earlier-sha-pr.md"
+python3 - "$pc_pr" "$earlier_pr" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+text = text.replace(
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | abc1234 |",
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | beef0010 |",
+)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+if out=$(C2 "$earlier_pr" "$pc_issue" "$commits" 2>&1); then
+  ok "PC.4c a row naming an earlier commit on the PR passes"
+else
+  bad "PC.4c an earlier-commit row was refused: $out"
+fi
+
+foreign_pr="$tmp/pc-foreign-sha-pr.md"
+python3 - "$pc_pr" "$foreign_pr" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+text = text.replace(
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | abc1234 |",
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | cafef00 |",
+)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C2 "$foreign_pr" "$pc_issue" "$commits" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"the PR head SHA"* ]] && [[ "$out" == *"CI-x1"* ]]; then
+  ok "PC.4d a row naming a SHA outside the PR's commits is refused"
+else
+  bad "PC.4d expected exit 1 naming the SHA gap and CI-x1, got exit $rc: $out"
+fi
+
 # A PR naming no issue (a small fix) is not applicable, not red.
 small_pr="$tmp/small-fix.md"
 cat >"$small_pr" <<'EOF'
@@ -532,6 +581,110 @@ if grep -qF 'gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body' "$workflow" \
   ok "the pr-contract job reads the live PR body from the API, not the event payload"
 else
   bad "the pr-contract job does not read the live PR body from the API"
+fi
+
+# T1/T2 — a `.cjs` design-pack proof under docs/design/scripts binds its id; the same id in a
+# non-test file does not (#1930, live case #1916).
+# @verify=cjs-binding.1 the executed .cjs design proof binds its id
+# @verify=cjs-binding.2 the prose mention in a non-test file is not a binding
+design_issue="$tmp/design-issue.md"
+cat >"$design_issue" <<'EOF'
+## Goal
+One design-pack scenario, bound by its executed proof.
+
+## User story
+As a maintainer, I want the browser proof checked, so that the gate is evidenced.
+
+## Parts and acceptance criteria
+
+### P1 — the surface
+
+@verify=cjs-binding.1
+Scenario: the proof binds
+  Given a tree with an executed proof
+  When the contract runs
+  Then the id binds
+
+## Definition of ready
+- [x] **Independent** — one script under docs/design/scripts
+- [x] **Negotiable** — the outcome is fixed; the tag placement is settled at delivery
+- [x] **Valuable** — the gate is evidenced without a fabricated tag
+- [x] **Estimable** — baseline main@28449e8e and one script
+- [x] **Small** — one script, one PR
+- [x] **Testable** — the fixture matrix runs the binding
+
+## Definition of done
+| Scenario | Evidence at completion | Verify: |
+|---|---|---|
+| cjs-binding.1 | to fill | `bash scripts/ci/tests/pr_contract.sh` |
+EOF
+
+design_pr="$tmp/design-pr.md"
+cat >"$design_pr" <<'EOF'
+Closes #1930
+
+## User story
+As a maintainer, I want the browser proof checked, so that the gate is evidenced.
+
+## Acceptance criteria
+
+```gherkin
+@verify=cjs-binding.1
+Scenario: the proof binds
+  Given a tree with an executed proof
+  When the contract runs
+  Then the id binds
+```
+
+## Definition of ready
+- [x] **Independent** — one script under docs/design/scripts, no blocked-by
+- [x] **Negotiable** — the outcome is fixed; the tag placement is settled at delivery
+- [x] **Valuable** — the gate is evidenced without a fabricated tag
+- [x] **Estimable** — baseline main@28449e8e and one script
+- [x] **Small** — one script, one PR
+- [x] **Testable** — the fixture matrix runs the binding
+
+## Definition of done
+| Scenario | Command / test | Result | SHA |
+|---|---|---|---|
+| cjs-binding.1 | `node docs/design/scripts/check-foo.cjs` | pass | abc1234 |
+EOF
+
+tree="$tmp/tree"
+mkdir -p "$tree/docs/design/scripts"
+printf '%s\n' '// @verify=cjs-binding.1' >"$tree/docs/design/scripts/check-foo.cjs"
+if out=$($P --pr-body "$design_pr" --issue-body "$design_issue" --issue-number 1930 \
+        --issue-created 2026-12-02 --tree "$tree" --head-sha abc1234 2>&1); then
+  ok "T1 an executed .cjs design proof binds its id"
+else
+  bad "T1 the executed .cjs proof was refused: $out"
+fi
+
+prose_tree="$tmp/prose-tree"
+mkdir -p "$prose_tree/docs/design/scripts"
+printf '%s\n' 'the proof mentions @verify=cjs-binding.1 in prose' >"$prose_tree/docs/design/scripts/notes.txt"
+rc=0
+out=$($P --pr-body "$design_pr" --issue-body "$design_issue" --issue-number 1930 \
+        --issue-created 2026-12-02 --tree "$prose_tree" --head-sha abc1234 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"cjs-binding.1"* ]]; then
+  ok "T2 a prose mention in a non-test file is still not a binding"
+else
+  bad "T2 expected exit 1 naming cjs-binding.1, got exit $rc: $out"
+fi
+
+# T3 — a tag inside a proof's fixture STRING is data, not a declaration: check-console.cjs carries
+# `@verify=SPEC.1` in its own fixtures, and counting it would make SPEC.1 ambiguous with
+# crates/store/tests/snapshot_scope.rs.
+fixture_tree="$tmp/fixture-tree"
+mkdir -p "$fixture_tree/docs/design/scripts"
+printf '%s\n' 'const spec = "@verify=cjs-binding.1";' >"$fixture_tree/docs/design/scripts/check-bar.cjs"
+rc=0
+out=$($P --pr-body "$design_pr" --issue-body "$design_issue" --issue-number 1930 \
+        --issue-created 2026-12-02 --tree "$fixture_tree" --head-sha abc1234 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"cjs-binding.1"* ]]; then
+  ok "T3 a tag inside a proof's fixture string is not a declaration"
+else
+  bad "T3 expected exit 1 naming cjs-binding.1, got exit $rc: $out"
 fi
 
 if [ "$fail" -ne 0 ]; then

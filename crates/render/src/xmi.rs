@@ -303,20 +303,31 @@ pub fn export_xmi(model: &ModelSnapshot) -> Result<ExportedXmi, RenderError> {
     let mut writer = Writer::new_with_indent(Vec::new(), b' ', 2);
     let mut unsupported = Vec::new();
     write_declaration(&mut writer)?;
-    match profile.language {
-        Language::Archimate => write_archimate(model, profile, &mut writer, &mut unsupported)?,
-        Language::Uml => write_uml(model, profile, &mut writer, &mut unsupported)?,
-    }
+    // XMI has two dialects here. A BPMN model is refused by name rather than written as one
+    // of them: XMI is a UML/MDA format and this codec has no BPMN dialect.
+    type WriterFn = fn(
+        &ModelSnapshot,
+        &'static Profile,
+        &mut Writer<Vec<u8>>,
+        &mut Vec<Unsupported>,
+    ) -> Result<(), RenderError>;
+    let (write, namespace): (WriterFn, &'static str) = match profile.language {
+        Language::Archimate => (write_archimate, ARCHIMATE_NS),
+        Language::Uml => (write_uml, UML_NS),
+        Language::Bpmn => {
+            return Err(RenderError::XmiLanguage {
+                language: profile.language.as_str(),
+            });
+        }
+    };
+    write(model, profile, &mut writer, &mut unsupported)?;
     let mut xml = into_string(writer)?;
     // One trailing newline, always: a document that ends without one is a diff waiting to
     // happen, and its presence is a pure function of the writer either way.
     xml.push('\n');
     Ok(ExportedXmi {
         xml,
-        namespace: match profile.language {
-            Language::Archimate => ARCHIMATE_NS,
-            Language::Uml => UML_NS,
-        },
+        namespace,
         version: profile.language_version.to_owned(),
         unsupported,
     })

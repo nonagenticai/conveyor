@@ -1,0 +1,10 @@
+{
+  "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+  "gate": "projects.close",
+  "kind": "action",
+  "action": "projects.close",
+  "input": {"id": "01a21af4-f064-79b3-b302-7d9d81f9d072"},
+  "proposed_input": {"id": "01a21af4-f064-79b3-b302-7d9d81f9d072", "reason": "GEMBA-WALK closes with its published closure review GW-A9"},
+  "description": "Close GEMBA-WALK after its published closure review GW-A9",
+  "evidence": [{"kind": "governed_asset", "id": "01a2543e-7ab4-7eee-837d-2cc888e87318"}]
+}

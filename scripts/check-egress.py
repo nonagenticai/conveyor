@@ -35,7 +35,12 @@ ALLOW: dict[str, str] = {
     # The engine: the one action path that calls an external engine, with timeout, breaker,
     # idempotency and audit (docs/plans/slices/S09-documents-integrations.md, property f).
     "crates/actions/src/invoke.rs": "engine",
-    "crates/actions/src/produce.rs": "declared transport: streaming producer",
+    "crates/actions/src/produce/compose.rs": "declared transport: the production family's one model transport",
+    "crates/actions/src/integrations/video.rs": "declared transport: the video submit/poll/result transport",
+    # The captions composition (#1819): the ASR call is one leg beside the shot-window mapping,
+    # the blank-text refusal and the stored export, which no `HandlerRef::External` passthrough
+    # can express; the transport owns its own timeout and error mapping.
+    "crates/actions/src/captions.rs": "declared transport: captions composition",
     "crates/actions/src/tool_authoring.rs": "declared transport: tool authoring probes",
     "crates/actions/src/toolkits/probe.rs": "declared transport: toolkit probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",
@@ -50,8 +55,19 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/integrations/imagegen.rs": "declared transport: integration",
     "crates/actions/src/integrations/inference.rs": "declared transport: integration",
     "crates/actions/src/integrations/ingest.rs": "declared transport: integration",
+    "crates/actions/src/integrations/registry.rs": "declared transport: integration (closure receipt)",
+    "crates/actions/src/integrations/research_evidence.rs": (
+        "declared transport: integration (research reads reach only the tenant's sealed "
+        "credentials and the shared read-only clients)"
+    ),
     "crates/actions/src/integrations/strata.rs": "declared transport: integration",
     "crates/actions/src/integrations/youtube.rs": "declared transport: integration",
+    # B07's blog verification reads the merge commit through the tenant's sealed credential and
+    # the read-only GitHub client, so it is a declared transport.
+    "crates/actions/src/blog/verify.rs": (
+        "declared transport: blog verification reads the tenant's sealed credential and the "
+        "read-only GitHub client"
+    ),
     # Identity-provider and licence calls: Keycloak discovery/JWKS, machine tokens, licence
     # introspection. These are authentication, not product egress through the engine.
     "crates/auth/src/jwks.rs": "declared transport: identity provider",
@@ -67,6 +83,9 @@ ALLOW: dict[str, str] = {
     # Operations probes (read-only CI and health queries).
     "crates/ops/src/ci.rs": "declared transport: ops probe",
     "crates/ops/src/lib.rs": "declared transport: ops probe",
+    # #1444: the dependency health probe — http GET / tcp connect, 2 s timeout, destinations
+    # from dependency_registry rows (never caller-supplied).
+    "crates/actions/src/ops/stack.rs": "declared transport: ops dependency health probe",
     # The runner's cluster control-plane client.
     "crates/runner/src/cluster.rs": "declared transport: runner cluster",
     # Each app under apps/ is its own deployable service with its own clients; they are not
@@ -93,6 +112,8 @@ ALLOW: dict[str, str] = {
     "apps/research/src/discovery/adapters/pubmed.rs": "service client: research discovery",
     "apps/research/src/discovery/adapters/semantic_scholar.rs": "service client: research discovery",
     "apps/research/src/discovery/router.rs": "service client: research discovery",
+    "apps/research/src/media/adapters/mod.rs": "service client: research media",
+    "apps/research/src/media/adapters/youtube.rs": "service client: research media",
     "apps/research/src/media/mod.rs": "service client: research",
     "apps/scientific/src/clients/embeddings.rs": "service client: scientific",
     "apps/scientific/src/clients/inference.rs": "service client: scientific",

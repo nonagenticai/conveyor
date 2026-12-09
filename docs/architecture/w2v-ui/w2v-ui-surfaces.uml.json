@@ -1,0 +1,1096 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "W2V-UI",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "w2v-ui-surfaces-uml-c-hld-v1",
+  "title": "W2V-UI — w2v content capabilities in the conveyor UIs (C / HLD)",
+  "description": "The six w2v content action families as one component surface over the existing conveyor action engine, media executor, store and object storage, reached from two UI clients — the Leptos web studio (/studio panes) and the Bevy walk-game destinations — through the action invocation route family and the tenant-scoped job-artefact read routes. Two sequence views record the primary ordered runs: a studio pane invoke → job → artefact read → render, and a walk destination palette/open → invoke → job → artefact read. The two artefact GET routes are to create by #1814; they are recorded here as the intended read surface.",
+  "elements": [
+    {
+      "key": "cmp-web-studio",
+      "kind": "component",
+      "name": "Leptos web studio (apps/web /studio panes)",
+      "documentation": "The same-origin Leptos application: the /studio and /studio/:tool routes, the shell, the content panes (voice, transcribe, record, design, decks, video) and the shared artefact viewer. Each pane checks its action in the manifest and renders a typed Planned state when the action is absent; invocations go through apps/web/src/api.rs."
+    },
+    {
+      "key": "cmp-walk-game",
+      "kind": "component",
+      "name": "Bevy walk-game client (crates/walk-game destinations)",
+      "documentation": "The game client's destination panel: the palette opens a destination, its reads are actions from the manifest, and its write form and action console invoke through platform/runtime.rs. It renders the same honest states (loading, empty, denied, happy) and no fixture."
+    },
+    {
+      "key": "cmp-walk-artefact-panel",
+      "kind": "component",
+      "name": "Walk studio artefact panel (crates/walk-game destinations)",
+      "documentation": "The game studio destination's artefact panel (#1824): after a console action answers {job_id}, it reads GET /api/jobs/{job_id}/artefacts through the literal JSON read path and lists each artefact's name, content type and human size with an authenticated download control. A 404 unknown job and a 503 unconfigured store are drawn verbatim; inline audio/video playback is out of scope (the Bevy pin enables neither bevy_audio nor a video decoder)."
+    },
+    {
+      "key": "cmp-api",
+      "kind": "component",
+      "name": "Conveyor API server (crates/api)",
+      "documentation": "The action invocation route family POST /api/actions/{name}/invocations and the tenant-scoped job-artefact read routes GET /api/jobs/{job_id}/artefacts[/{name}]. The artefact routes are to create by #1814; this model records the intended surface, not a HEAD source."
+    },
+    {
+      "key": "cmp-actions",
+      "kind": "component",
+      "name": "Conveyor action engine (crates/actions)",
+      "documentation": "Hosts the six w2v action families, each a registered handler: the video jobs, browser recording, Gherkin runs, transcription, deck rendering and speech synthesis."
+    },
+    {
+      "key": "cmp-media",
+      "kind": "component",
+      "name": "Media executor (apps/media worker)",
+      "documentation": "Executes the queued media job kinds, writes their bytes to object storage and records one runner_artefact row per output."
+    },
+    {
+      "key": "cmp-store",
+      "kind": "component",
+      "name": "Conveyor store (crates/store)",
+      "documentation": "The job queue and runner rows; artefacts_for_job reads the latest attempt's runner_artefact rows for the caller's tenant."
+    },
+    {
+      "key": "cmp-objects",
+      "kind": "component",
+      "name": "Object storage (CONVEYOR_S3_*)",
+      "documentation": "Conveyor's own object store; a runner_artefact's object_key addresses its bytes."
+    },
+    {
+      "key": "cmp-f-video",
+      "kind": "component",
+      "name": "Video job family (media.compile_video|produce_video|thumbnail|probe_video)",
+      "documentation": "Validates the media request and enqueues one job of the action's kind; the invocation response is {job_id} only."
+    },
+    {
+      "key": "cmp-f-record",
+      "kind": "component",
+      "name": "Browser recording family (media.record_browser)",
+      "documentation": "Validates the public http(s) URL and enqueues one browser-capture job; the capture is a run artefact."
+    },
+    {
+      "key": "cmp-f-gherkin",
+      "kind": "component",
+      "name": "Gherkin run family (media.run_gherkin)",
+      "documentation": "Validates the feature text and enqueues one browser run that writes its run outputs, including report.json."
+    },
+    {
+      "key": "cmp-f-transcribe",
+      "kind": "component",
+      "name": "Transcription family (media.transcribe)",
+      "documentation": "A direct capability (media.rs DIRECT_KINDS): it calls the speech-recognition host on a stored audio document and stores the transcript as a document. It is not a queue job."
+    },
+    {
+      "key": "cmp-f-decks",
+      "kind": "component",
+      "name": "Deck render family (decks.render)",
+      "documentation": "Validates the deck model and renders it to pptx, pdf or a PNG-per-slide ZIP; the bytes are returned in the invocation output rather than a job."
+    },
+    {
+      "key": "cmp-f-speech",
+      "kind": "component",
+      "name": "Speech synthesis family (produce.speech)",
+      "documentation": "A direct capability: it calls the text-to-speech host on the narration text and stores the audio as a document. It is not a queue job."
+    },
+    {
+      "key": "iface-invoke",
+      "kind": "interface",
+      "name": "Action invocation API",
+      "documentation": "POST /api/actions/{name}/invocations returning the action's output envelope."
+    },
+    {
+      "key": "iface-artefacts",
+      "kind": "interface",
+      "name": "Job artefact API",
+      "documentation": "GET /api/jobs/{job_id}/artefacts (JSON list) and /{name} (bytes, ETag sha256), tenant scoped. To create by #1814."
+    },
+    {
+      "key": "iface-documents",
+      "kind": "interface",
+      "name": "Document API",
+      "documentation": "documents.get|download; the byte read path for the direct speech and transcription families, whose outputs are documents rather than job artefacts."
+    },
+    {
+      "key": "iface-objects",
+      "kind": "interface",
+      "name": "Object store API",
+      "documentation": "The put/get contract over CONVEYOR_S3_*."
+    },
+    {
+      "key": "ll-operator",
+      "kind": "lifeline",
+      "name": "Tenant operator",
+      "documentation": "The human driving a studio pane or a walk destination."
+    },
+    {
+      "key": "ll-web-pane",
+      "kind": "lifeline",
+      "name": "Studio pane (e.g. /studio/video)",
+      "documentation": "Validates the pane's inputs locally, invokes the chosen action, follows the job and renders the artefacts it produced."
+    },
+    {
+      "key": "ll-web-client",
+      "kind": "lifeline",
+      "name": "Web client (apps/web/src/api.rs)",
+      "documentation": "The authenticated same-origin client: invoke() for actions, direct GET and byte reads for the artefact routes."
+    },
+    {
+      "key": "ll-walk-destination",
+      "kind": "lifeline",
+      "name": "Walk destination panel (palette open)",
+      "documentation": "The game client's destination screen and action console: a read table, a schema-driven write form and any granted action."
+    },
+    {
+      "key": "ll-walk-client",
+      "kind": "lifeline",
+      "name": "Walk client (crates/walk-game platform/runtime.rs)",
+      "documentation": "The game client's platform bridge: invoke_action(), actions.describe and literal GET reads, with the same session headers and verbatim refusal mapping as an action."
+    },
+    {
+      "key": "ll-api",
+      "kind": "lifeline",
+      "name": "API server",
+      "documentation": "The invocation route and the job-artefact routes."
+    },
+    {
+      "key": "ll-action-handler",
+      "kind": "lifeline",
+      "name": "w2v action handler (crates/actions)",
+      "documentation": "The registered handler for the invoked family; it validates the request and either enqueues a job or returns a direct result."
+    },
+    {
+      "key": "ll-queue",
+      "kind": "lifeline",
+      "name": "Job queue (store::jobs)",
+      "documentation": "The durable queue the media executor claims from."
+    },
+    {
+      "key": "ll-worker",
+      "kind": "lifeline",
+      "name": "Media executor",
+      "documentation": "Executes the claimed job and records its outputs."
+    },
+    {
+      "key": "ll-store",
+      "kind": "lifeline",
+      "name": "Conveyor store",
+      "documentation": "runner_run, runner_artefact and the job result projection."
+    },
+    {
+      "key": "ll-objects",
+      "kind": "lifeline",
+      "name": "Object storage",
+      "documentation": "Where a runner_artefact's bytes live."
+    },
+    {
+      "key": "ll-artefact-route",
+      "kind": "lifeline",
+      "name": "Job artefact route (crates/api)",
+      "documentation": "GET /api/jobs/{job_id}/artefacts (JSON list) and /{name} (bytes, ETag sha256), tenant scoped. To create by #1814."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "c1",
+      "kind": "dependency",
+      "source": "cmp-web-studio",
+      "target": "iface-invoke"
+    },
+    {
+      "key": "c2",
+      "kind": "dependency",
+      "source": "cmp-web-studio",
+      "target": "iface-artefacts"
+    },
+    {
+      "key": "c3",
+      "kind": "dependency",
+      "source": "cmp-web-studio",
+      "target": "iface-documents"
+    },
+    {
+      "key": "c4",
+      "kind": "dependency",
+      "source": "cmp-walk-game",
+      "target": "iface-invoke"
+    },
+    {
+      "key": "c5",
+      "kind": "dependency",
+      "source": "cmp-walk-game",
+      "target": "iface-artefacts"
+    },
+    {
+      "key": "c6",
+      "kind": "dependency",
+      "source": "cmp-walk-game",
+      "target": "iface-documents"
+    },
+    {
+      "key": "c7",
+      "kind": "realization",
+      "source": "cmp-api",
+      "target": "iface-invoke"
+    },
+    {
+      "key": "c8",
+      "kind": "realization",
+      "source": "cmp-api",
+      "target": "iface-artefacts"
+    },
+    {
+      "key": "c9",
+      "kind": "realization",
+      "source": "cmp-api",
+      "target": "iface-documents"
+    },
+    {
+      "key": "c10",
+      "kind": "realization",
+      "source": "cmp-objects",
+      "target": "iface-objects"
+    },
+    {
+      "key": "c11",
+      "kind": "dependency",
+      "source": "cmp-api",
+      "target": "cmp-actions"
+    },
+    {
+      "key": "c12",
+      "kind": "dependency",
+      "source": "cmp-api",
+      "target": "cmp-store"
+    },
+    {
+      "key": "c13",
+      "kind": "dependency",
+      "source": "cmp-actions",
+      "target": "cmp-store"
+    },
+    {
+      "key": "c14",
+      "kind": "dependency",
+      "source": "cmp-media",
+      "target": "cmp-store"
+    },
+    {
+      "key": "c15",
+      "kind": "dependency",
+      "source": "cmp-media",
+      "target": "cmp-objects"
+    },
+    {
+      "key": "c16",
+      "kind": "dependency",
+      "source": "cmp-store",
+      "target": "iface-objects"
+    },
+    {
+      "key": "c17",
+      "kind": "composition",
+      "source": "cmp-actions",
+      "target": "cmp-f-video"
+    },
+    {
+      "key": "c18",
+      "kind": "composition",
+      "source": "cmp-actions",
+      "target": "cmp-f-record"
+    },
+    {
+      "key": "c19",
+      "kind": "composition",
+      "source": "cmp-actions",
+      "target": "cmp-f-gherkin"
+    },
+    {
+      "key": "c20",
+      "kind": "composition",
+      "source": "cmp-actions",
+      "target": "cmp-f-transcribe"
+    },
+    {
+      "key": "c21",
+      "kind": "composition",
+      "source": "cmp-actions",
+      "target": "cmp-f-decks"
+    },
+    {
+      "key": "c22",
+      "kind": "composition",
+      "source": "cmp-actions",
+      "target": "cmp-f-speech"
+    },
+    {
+      "key": "c23",
+      "kind": "dependency",
+      "source": "cmp-f-video",
+      "target": "cmp-media"
+    },
+    {
+      "key": "c24",
+      "kind": "dependency",
+      "source": "cmp-f-record",
+      "target": "cmp-media"
+    },
+    {
+      "key": "c25",
+      "kind": "dependency",
+      "source": "cmp-f-gherkin",
+      "target": "cmp-media"
+    },
+    {
+      "key": "c26",
+      "kind": "dependency",
+      "source": "cmp-f-video",
+      "target": "cmp-store"
+    },
+    {
+      "key": "c27",
+      "kind": "dependency",
+      "source": "cmp-f-record",
+      "target": "cmp-store"
+    },
+    {
+      "key": "c28",
+      "kind": "dependency",
+      "source": "cmp-f-gherkin",
+      "target": "cmp-store"
+    },
+    {
+      "key": "c29",
+      "kind": "dependency",
+      "source": "cmp-f-transcribe",
+      "target": "cmp-store"
+    },
+    {
+      "key": "c30",
+      "kind": "dependency",
+      "source": "cmp-f-speech",
+      "target": "cmp-store"
+    },
+    {
+      "key": "c31",
+      "kind": "composition",
+      "source": "cmp-walk-game",
+      "target": "cmp-walk-artefact-panel"
+    },
+    {
+      "key": "c32",
+      "kind": "dependency",
+      "source": "cmp-walk-artefact-panel",
+      "target": "iface-artefacts"
+    },
+    {
+      "key": "me1",
+      "kind": "message",
+      "source": "ll-operator",
+      "target": "ll-web-pane",
+      "name": "Choose a w2v media action in a studio pane and submit its JSON inputs"
+    },
+    {
+      "key": "me2",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-web-client",
+      "name": "Reject non-object JSON locally; invoke the chosen action"
+    },
+    {
+      "key": "me3",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/{name}/invocations"
+    },
+    {
+      "key": "me4",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action-handler",
+      "name": "{name} inputs (compile_video, produce_video, thumbnail, probe_video, record_browser or run_gherkin)"
+    },
+    {
+      "key": "me5",
+      "kind": "message",
+      "source": "ll-action-handler",
+      "target": "ll-queue",
+      "name": "Enqueue one job of the action's kind"
+    },
+    {
+      "key": "me6",
+      "kind": "message",
+      "source": "ll-action-handler",
+      "target": "ll-api",
+      "name": "output {job_id}"
+    },
+    {
+      "key": "me7",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-web-client",
+      "name": "200 output"
+    },
+    {
+      "key": "me8",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-web-pane",
+      "name": "job_id"
+    },
+    {
+      "key": "me9",
+      "kind": "message",
+      "source": "ll-queue",
+      "target": "ll-worker",
+      "name": "Claim the job"
+    },
+    {
+      "key": "me10",
+      "kind": "message",
+      "source": "ll-worker",
+      "target": "ll-objects",
+      "name": "Write the produced bytes to object storage"
+    },
+    {
+      "key": "me11",
+      "kind": "message",
+      "source": "ll-worker",
+      "target": "ll-store",
+      "name": "Record runner_run and one runner_artefact per output"
+    },
+    {
+      "key": "me12",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-web-client",
+      "name": "jobs.list (at most 30 reads, 2 s apart)"
+    },
+    {
+      "key": "me13",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/jobs.list/invocations"
+    },
+    {
+      "key": "me14",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-store",
+      "name": "Read the job projection"
+    },
+    {
+      "key": "me15",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-api",
+      "name": "status, last_error and payload.result"
+    },
+    {
+      "key": "me16",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-web-client",
+      "name": "200 output"
+    },
+    {
+      "key": "me17",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-web-pane",
+      "name": "The job status; succeeded, failed or dead"
+    },
+    {
+      "key": "me18",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-web-client",
+      "name": "GET /api/jobs/{job_id}/artefacts when succeeded"
+    },
+    {
+      "key": "me19",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-artefact-route",
+      "name": "GET /api/jobs/{job_id}/artefacts"
+    },
+    {
+      "key": "me20",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-store",
+      "name": "artefacts_for_job over the latest attempt"
+    },
+    {
+      "key": "me21",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-artefact-route",
+      "name": "[{name,content_type,bytes,sha256}] or []"
+    },
+    {
+      "key": "me22",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-web-client",
+      "name": "JSON list"
+    },
+    {
+      "key": "me23",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-web-pane",
+      "name": "Artefacts or an empty list"
+    },
+    {
+      "key": "me24",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-web-client",
+      "name": "GET /api/jobs/{job_id}/artefacts/{name} through the same-origin player"
+    },
+    {
+      "key": "me25",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-artefact-route",
+      "name": "GET /api/jobs/{job_id}/artefacts/{name}"
+    },
+    {
+      "key": "me26",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-objects",
+      "name": "Read the object_key bytes"
+    },
+    {
+      "key": "me27",
+      "kind": "message",
+      "source": "ll-objects",
+      "target": "ll-artefact-route",
+      "name": "Bytes"
+    },
+    {
+      "key": "me28",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-web-client",
+      "name": "Bytes, Content-Type, ETag sha256"
+    },
+    {
+      "key": "me29",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-web-pane",
+      "name": "The same-origin artefact URL"
+    },
+    {
+      "key": "me30",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-operator",
+      "name": "Render or play each artefact; a failed or dead job shows last_error; an empty list is stated"
+    },
+    {
+      "key": "bd1",
+      "kind": "message",
+      "source": "ll-operator",
+      "target": "ll-walk-destination",
+      "name": "Open the palette and choose a w2v destination and an action"
+    },
+    {
+      "key": "bd2",
+      "kind": "message",
+      "source": "ll-walk-destination",
+      "target": "ll-walk-client",
+      "name": "actions.describe {name} for the schema form"
+    },
+    {
+      "key": "bd3",
+      "kind": "message",
+      "source": "ll-walk-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/actions.describe/invocations"
+    },
+    {
+      "key": "bd4",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action-handler",
+      "name": "actions.describe {name}"
+    },
+    {
+      "key": "bd5",
+      "kind": "message",
+      "source": "ll-action-handler",
+      "target": "ll-api",
+      "name": "input/output schema, effect and tenancy"
+    },
+    {
+      "key": "bd6",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-walk-client",
+      "name": "200 output"
+    },
+    {
+      "key": "bd7",
+      "kind": "message",
+      "source": "ll-walk-client",
+      "target": "ll-walk-destination",
+      "name": "The schema form; an absent action draws no control"
+    },
+    {
+      "key": "bd8",
+      "kind": "message",
+      "source": "ll-walk-destination",
+      "target": "ll-walk-client",
+      "name": "invoke_action {name,input} (an idempotency key when the manifest names one)"
+    },
+    {
+      "key": "bd9",
+      "kind": "message",
+      "source": "ll-walk-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/{name}/invocations"
+    },
+    {
+      "key": "bd10",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action-handler",
+      "name": "{name} inputs"
+    },
+    {
+      "key": "bd11",
+      "kind": "message",
+      "source": "ll-action-handler",
+      "target": "ll-queue",
+      "name": "Enqueue one job of the action's kind"
+    },
+    {
+      "key": "bd12",
+      "kind": "message",
+      "source": "ll-action-handler",
+      "target": "ll-api",
+      "name": "output {job_id}"
+    },
+    {
+      "key": "bd13",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-walk-client",
+      "name": "200 output"
+    },
+    {
+      "key": "bd14",
+      "kind": "message",
+      "source": "ll-walk-client",
+      "target": "ll-walk-destination",
+      "name": "job_id"
+    },
+    {
+      "key": "bd15",
+      "kind": "message",
+      "source": "ll-walk-destination",
+      "target": "ll-walk-client",
+      "name": "jobs.list"
+    },
+    {
+      "key": "bd16",
+      "kind": "message",
+      "source": "ll-walk-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/jobs.list/invocations"
+    },
+    {
+      "key": "bd17",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-store",
+      "name": "Read the job projection"
+    },
+    {
+      "key": "bd18",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-api",
+      "name": "status and last_error"
+    },
+    {
+      "key": "bd19",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-walk-client",
+      "name": "200 output"
+    },
+    {
+      "key": "bd20",
+      "kind": "message",
+      "source": "ll-walk-client",
+      "target": "ll-walk-destination",
+      "name": "The job status; succeeded, failed or dead"
+    },
+    {
+      "key": "bd21",
+      "kind": "message",
+      "source": "ll-queue",
+      "target": "ll-worker",
+      "name": "Claim the job"
+    },
+    {
+      "key": "bd22",
+      "kind": "message",
+      "source": "ll-worker",
+      "target": "ll-objects",
+      "name": "Write the produced bytes to object storage"
+    },
+    {
+      "key": "bd23",
+      "kind": "message",
+      "source": "ll-worker",
+      "target": "ll-store",
+      "name": "Record runner_run and one runner_artefact per output"
+    },
+    {
+      "key": "bd24",
+      "kind": "message",
+      "source": "ll-walk-destination",
+      "target": "ll-walk-client",
+      "name": "GET /api/jobs/{job_id}/artefacts when succeeded"
+    },
+    {
+      "key": "bd25",
+      "kind": "message",
+      "source": "ll-walk-client",
+      "target": "ll-artefact-route",
+      "name": "GET /api/jobs/{job_id}/artefacts"
+    },
+    {
+      "key": "bd26",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-store",
+      "name": "artefacts_for_job over the latest attempt"
+    },
+    {
+      "key": "bd27",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-artefact-route",
+      "name": "[{name,content_type,bytes,sha256}] or []"
+    },
+    {
+      "key": "bd28",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-walk-client",
+      "name": "JSON list"
+    },
+    {
+      "key": "bd29",
+      "kind": "message",
+      "source": "ll-walk-client",
+      "target": "ll-walk-destination",
+      "name": "Artefacts or an empty list"
+    },
+    {
+      "key": "bd30",
+      "kind": "message",
+      "source": "ll-walk-destination",
+      "target": "ll-walk-client",
+      "name": "GET /api/jobs/{job_id}/artefacts/{name}"
+    },
+    {
+      "key": "bd31",
+      "kind": "message",
+      "source": "ll-walk-client",
+      "target": "ll-artefact-route",
+      "name": "GET /api/jobs/{job_id}/artefacts/{name}"
+    },
+    {
+      "key": "bd32",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-objects",
+      "name": "Read the object_key bytes"
+    },
+    {
+      "key": "bd33",
+      "kind": "message",
+      "source": "ll-objects",
+      "target": "ll-artefact-route",
+      "name": "Bytes"
+    },
+    {
+      "key": "bd34",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-walk-client",
+      "name": "Bytes, Content-Type, ETag sha256"
+    },
+    {
+      "key": "bd35",
+      "kind": "message",
+      "source": "ll-walk-client",
+      "target": "ll-walk-destination",
+      "name": "The same-origin artefact URL"
+    },
+    {
+      "key": "bd36",
+      "kind": "message",
+      "source": "ll-walk-destination",
+      "target": "ll-operator",
+      "name": "Draw or play each artefact; a failed or dead job shows last_error; an empty list is stated"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-w2v-ui-components",
+      "kind": "uml_diagram",
+      "name": "W2V-UI — w2v content capabilities component surface",
+      "meta": {
+        "viewpoint": "Component",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "component"
+      },
+      "objects": [
+        {
+          "element": "cmp-web-studio",
+          "bounds": {"x": 40, "y": 40, "w": 230, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "iface-invoke",
+          "bounds": {"x": 330, "y": 40, "w": 210, "h": 70},
+          "position": 1
+        },
+        {
+          "element": "cmp-api",
+          "bounds": {"x": 600, "y": 40, "w": 210, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "iface-objects",
+          "bounds": {"x": 870, "y": 40, "w": 210, "h": 70},
+          "position": 3
+        },
+        {
+          "element": "cmp-walk-game",
+          "bounds": {"x": 40, "y": 160, "w": 230, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "iface-artefacts",
+          "bounds": {"x": 330, "y": 160, "w": 210, "h": 70},
+          "position": 5
+        },
+        {
+          "element": "cmp-actions",
+          "bounds": {"x": 600, "y": 160, "w": 210, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "cmp-media",
+          "bounds": {"x": 870, "y": 160, "w": 210, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "iface-documents",
+          "bounds": {"x": 330, "y": 280, "w": 210, "h": 70},
+          "position": 8
+        },
+        {
+          "element": "cmp-store",
+          "bounds": {"x": 600, "y": 280, "w": 210, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "cmp-objects",
+          "bounds": {"x": 870, "y": 280, "w": 210, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "cmp-f-video",
+          "bounds": {"x": 40, "y": 420, "w": 230, "h": 90},
+          "position": 11
+        },
+        {
+          "element": "cmp-f-record",
+          "bounds": {"x": 300, "y": 420, "w": 230, "h": 90},
+          "position": 12
+        },
+        {
+          "element": "cmp-f-gherkin",
+          "bounds": {"x": 560, "y": 420, "w": 230, "h": 90},
+          "position": 13
+        },
+        {
+          "element": "cmp-f-transcribe",
+          "bounds": {"x": 820, "y": 420, "w": 230, "h": 90},
+          "position": 14
+        },
+        {
+          "element": "cmp-f-decks",
+          "bounds": {"x": 1080, "y": 420, "w": 230, "h": 90},
+          "position": 15
+        },
+        {
+          "element": "cmp-f-speech",
+          "bounds": {"x": 1340, "y": 420, "w": 230, "h": 90},
+          "position": 16
+        },
+        {
+          "element": "cmp-walk-artefact-panel",
+          "bounds": {"x": 40, "y": 540, "w": 230, "h": 90},
+          "position": 17
+        }
+      ],
+      "connections": [
+        "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10",
+        "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20",
+        "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c30",
+        "c31", "c32"
+      ]
+    },
+    {
+      "key": "view-studio-pane-sequence",
+      "kind": "uml_diagram",
+      "name": "W2V-UI — Leptos studio pane run (invoke → job → artefact read → render)",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/me1..me30"
+      },
+      "objects": [
+        {
+          "element": "ll-operator",
+          "bounds": {"x": 40, "y": 40, "w": 170, "h": 900},
+          "position": 0
+        },
+        {
+          "element": "ll-web-pane",
+          "bounds": {"x": 230, "y": 40, "w": 170, "h": 900},
+          "position": 1
+        },
+        {
+          "element": "ll-web-client",
+          "bounds": {"x": 420, "y": 40, "w": 170, "h": 900},
+          "position": 2
+        },
+        {
+          "element": "ll-api",
+          "bounds": {"x": 610, "y": 40, "w": 170, "h": 900},
+          "position": 3
+        },
+        {
+          "element": "ll-action-handler",
+          "bounds": {"x": 800, "y": 40, "w": 170, "h": 900},
+          "position": 4
+        },
+        {
+          "element": "ll-queue",
+          "bounds": {"x": 990, "y": 40, "w": 170, "h": 900},
+          "position": 5
+        },
+        {
+          "element": "ll-worker",
+          "bounds": {"x": 1180, "y": 40, "w": 170, "h": 900},
+          "position": 6
+        },
+        {
+          "element": "ll-store",
+          "bounds": {"x": 1370, "y": 40, "w": 170, "h": 900},
+          "position": 7
+        },
+        {
+          "element": "ll-objects",
+          "bounds": {"x": 1560, "y": 40, "w": 170, "h": 900},
+          "position": 8
+        },
+        {
+          "element": "ll-artefact-route",
+          "bounds": {"x": 1750, "y": 40, "w": 170, "h": 900},
+          "position": 9
+        }
+      ],
+      "connections": [
+        "me1", "me2", "me3", "me4", "me5", "me6", "me7", "me8", "me9", "me10",
+        "me11", "me12", "me13", "me14", "me15", "me16", "me17", "me18", "me19", "me20",
+        "me21", "me22", "me23", "me24", "me25", "me26", "me27", "me28", "me29", "me30"
+      ]
+    },
+    {
+      "key": "view-walk-destination-sequence",
+      "kind": "uml_diagram",
+      "name": "W2V-UI — Bevy walk destination run (palette/open → invoke → job → artefact read)",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/bd1..bd36"
+      },
+      "objects": [
+        {
+          "element": "ll-operator",
+          "bounds": {"x": 40, "y": 40, "w": 170, "h": 1100},
+          "position": 0
+        },
+        {
+          "element": "ll-walk-destination",
+          "bounds": {"x": 230, "y": 40, "w": 170, "h": 1100},
+          "position": 1
+        },
+        {
+          "element": "ll-walk-client",
+          "bounds": {"x": 420, "y": 40, "w": 170, "h": 1100},
+          "position": 2
+        },
+        {
+          "element": "ll-api",
+          "bounds": {"x": 610, "y": 40, "w": 170, "h": 1100},
+          "position": 3
+        },
+        {
+          "element": "ll-action-handler",
+          "bounds": {"x": 800, "y": 40, "w": 170, "h": 1100},
+          "position": 4
+        },
+        {
+          "element": "ll-queue",
+          "bounds": {"x": 990, "y": 40, "w": 170, "h": 1100},
+          "position": 5
+        },
+        {
+          "element": "ll-worker",
+          "bounds": {"x": 1180, "y": 40, "w": 170, "h": 1100},
+          "position": 6
+        },
+        {
+          "element": "ll-store",
+          "bounds": {"x": 1370, "y": 40, "w": 170, "h": 1100},
+          "position": 7
+        },
+        {
+          "element": "ll-objects",
+          "bounds": {"x": 1560, "y": 40, "w": 170, "h": 1100},
+          "position": 8
+        },
+        {
+          "element": "ll-artefact-route",
+          "bounds": {"x": 1750, "y": 40, "w": 170, "h": 1100},
+          "position": 9
+        }
+      ],
+      "connections": [
+        "bd1", "bd2", "bd3", "bd4", "bd5", "bd6", "bd7", "bd8", "bd9", "bd10",
+        "bd11", "bd12", "bd13", "bd14", "bd15", "bd16", "bd17", "bd18", "bd19", "bd20",
+        "bd21", "bd22", "bd23", "bd24", "bd25", "bd26", "bd27", "bd28", "bd29", "bd30",
+        "bd31", "bd32", "bd33", "bd34", "bd35", "bd36"
+      ]
+    }
+  ]
+}

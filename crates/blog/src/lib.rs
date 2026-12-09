@@ -1,0 +1,121 @@
+#![forbid(unsafe_code)]
+//! The typed blog dossier (B04), the blog content contract (B09), and the review rung (B06).
+//!
+//! ## B04 — the typed dossier
+//!
+//! One canonical evidence model — `[meta]`, `[[source]]`/`[[source.claim]]`, `[[artefact]]`,
+//! `[[open_question]]` — with four **pure** operations:
+//!
+//! - [`merge::merge`] dedupes evidence across documents, assigns deterministic stable ids, and
+//!   surfaces a conflict rather than silently choosing between two claims on one key.
+//! - [`validate::validate`] refuses an unresolvable citation, an unbounded quote, an undated
+//!   artefact, and proves declared/cited coverage. It returns a verdict; it never mutates.
+//! - [`slice::slice`] returns the minimal evidence a producing step needs, and refuses a slice
+//!   that covers the whole dossier.
+//! - [`export::export`] renders the TOML the site repository expects, round-tripping to the same
+//!   stable ids and sha256.
+//!
+//! No I/O, no clock, no network, no randomness: the same input bytes always produce the same
+//! output bytes. Wiring to documents and rows is the four `blog.dossier_*` builtin actions in
+//! `crates/actions`.
+//!
+//! ## B09 — the blog content contract
+//!
+//! **One** manifest parser ([`manifest::parse_manifest`]), **one** pinned vocabulary
+//! ([`vocabulary::load_vocabulary`]) and **one** contract check ([`contract::check_article`]).
+//! The contract exists today only as Python in the homepage repo; this crate is the port target
+//! and the drift's removal. The crate is pure: the vocabulary and the article bytes are inputs.
+//!
+//! ## B06 — the review rung
+//!
+//! The deterministic checker ([`check::check`]), the row-5 claim join ([`claim_map::claim_map`]),
+//! the built-output rows ([`index_check::index_check`]) and the L2 verdict / fixer-scope /
+//! bounded-recheck contract ([`review`]).
+
+pub mod context;
+pub mod contract;
+pub mod export;
+pub mod finding;
+pub mod manifest;
+pub mod merge;
+pub mod model;
+pub mod slice;
+pub mod validate;
+pub mod vocabulary;
+
+// B06 (#1718) — the review rung: the deterministic checker, the row-5 claim join, the built-output
+// rows, and the L2 verdict / fixer-scope / bounded-recheck contract.
+pub mod check;
+pub mod claim_map;
+pub mod index_check;
+pub mod review;
+
+pub use check::{CheckEvidence, CheckInput, CheckReport, check};
+pub use claim_map::{
+    Candidate, ClaimMapError, ClaimMapInput, ClaimMapResult, ClaimState, DatedArtefact,
+    SentenceMapping, claim_map, claim_map_dossier,
+};
+pub use index_check::{IndexArticle, IndexCheckInput, IndexCheckReport, index_check};
+pub use review::{
+    ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FixerError,
+    FixerRequest, LoopError, MAX_ATTEMPTS, RecheckLoop, Row, Verdict, VerdictError, apply_fixer,
+    changed_beats, request_verdict, validate_verdict,
+};
+
+pub use contract::{
+    ArticleEvidence, ArticleInput, ArticleReport, CorpusReport, OgVerdict, PinnedCheck,
+    SlugVerdict, check_article, check_corpus, check_pinned, contrast_ratio,
+};
+pub use finding::{Finding, Severity};
+pub use manifest::{
+    BLOG_KEYS, ManifestParseReport, ParsedManifest, SITE_KEYS, manifest_parse, parse_manifest,
+};
+pub use vocabulary::{LoadError, Taxonomy, Vocabulary, VocabularyInput, load_vocabulary};
+
+pub use model::{
+    ARTEFACT_KINDS, Artefact, Dossier, MAX_QUOTE_WORDS, Meta, OpenQuestion, Source, SourceClaim,
+};
+
+use sha2::{Digest, Sha256};
+
+/// The typed refusals of the model. Each one names what the caller must fix.
+#[derive(Debug, thiserror::Error)]
+pub enum BlogError {
+    /// The document is not a dossier this model can read.
+    #[error("the dossier is not valid TOML: {0}")]
+    Parse(#[from] toml::de::Error),
+    /// The dossier cannot be rendered.
+    #[error("the dossier cannot be rendered: {0}")]
+    Render(#[from] toml::ser::Error),
+}
+
+/// The sha256 of `bytes`, lowercase hex.
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+/// Case-fold and collapse runs of whitespace, so two quotes that differ only in spacing or case
+/// are one key. The identity of a claim is its content, not its formatting.
+pub fn normalize(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut space = false;
+    for ch in text.trim().chars() {
+        if ch.is_whitespace() {
+            if !out.is_empty() {
+                space = true;
+            }
+            continue;
+        }
+        if space {
+            out.push(' ');
+            space = false;
+        }
+        out.extend(ch.to_lowercase());
+    }
+    out
+}

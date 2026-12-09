@@ -345,6 +345,10 @@ pub struct HandlerCtx {
     /// The build identity of the process answering (#1317). The image's own stamp — a transport
     /// supplies the `Config` it started with, never a caller. `None` fields mean "not stamped".
     pub build: crate::build::BuildIdentity,
+    /// The integration credentials the transport supplied (#1480). The HTTP door takes them from
+    /// its `Config`; every other door reads the process environment. An unset token is `None`,
+    /// never a guess — an action that needs it refuses rather than calling anonymously.
+    pub sources: crate::sources::IntegrationSources,
 }
 
 impl HandlerCtx {
@@ -614,6 +618,20 @@ impl ActionError {
         )
     }
 
+    /// `503` for an external service that answered with a WAIT, not a refusal: 408 (request
+    /// timeout), 425 (too early) and 429 (too many requests).
+    ///
+    /// The ledger classifies these as an `outage`; the run executor retries an error whose status
+    /// is `>= 500`, so a 4xx status here would fail a run whose own row says outage (#1697). The
+    /// caller sees a 503 — try again later — which is the truth.
+    pub fn upstream_throttled(service: &str, status: u16) -> Self {
+        Self::new(
+            503,
+            "action-upstream-throttled",
+            format!("{service} is throttled with {status}"),
+        )
+    }
+
     /// `502` for a 5xx from an external service.
     pub fn upstream_failed(service: &str, status: u16) -> Self {
         Self::new(
@@ -847,28 +865,27 @@ pub fn service_url(service: &str) -> Option<String> {
 
 /// The destination a tenant registered for `service`, or `None` when it registered none.
 ///
-/// The tenant's own row wins over the platform environment: the credential was already
-/// per-tenant while the destination was process-global, and #160 removes that asymmetry. Only the
-/// inference service has tenant-scoped destinations today; every other external action keeps the
-/// environment-only resolution. A store error is logged and treated as "not registered", so a
-/// config-read failure cannot take the platform default away with it.
+/// The tenant's own row wins over the platform environment for **every** service in the
+/// vocabulary (conveyor#1725 P6): the credential was already per-tenant while the destination was
+/// process-global, and the registry removes that asymmetry. The legacy `llm` alias normalises to
+/// `inference` here, so a row is never looked up under the alias. A store error is logged and
+/// treated as "not registered", so a config-read failure cannot take the platform default away
+/// with it.
 async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> Option<String> {
-    if service != crate::integrations::inference::SERVICE {
-        return None;
-    }
+    let service = crate::service_endpoint::service::normalise(service);
     let mut tx = match store::begin_scoped(pool, tenant).await {
         Ok(tx) => tx,
         Err(error) => {
-            tracing::warn!(%error, service, "scope the tenant inference endpoint read");
+            tracing::warn!(%error, service, "scope the tenant service endpoint read");
             return None;
         }
     };
-    let registered = store::tenant_inference::destination(&mut tx, tenant).await;
+    let registered = store::tenant_service_endpoint::destination(&mut tx, tenant, service).await;
     let _ = tx.rollback().await;
     match registered {
         Ok(value) => value,
         Err(error) => {
-            tracing::warn!(%error, service, "read the tenant inference endpoint");
+            tracing::warn!(%error, service, "read the tenant service endpoint");
             None
         }
     }
@@ -878,8 +895,9 @@ async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> O
 ///
 /// A tenant's BYO credential is stored raw; a token written from the licences API is the JSON
 /// envelope `{"token": "...", "expires_at": "...", "source": "licences"}`. Both are one value to
-/// the service, so the engine accepts either shape and never guesses at a third.
-fn bearer_from_secret(bytes: Vec<u8>) -> Option<String> {
+/// the service, so the engine accepts either shape and never guesses at a third. `produce.script`
+/// shares this unwrap, so the envelope keeps working on its own transport.
+pub(crate) fn bearer_from_secret(bytes: Vec<u8>) -> Option<String> {
     let text = String::from_utf8(bytes).ok()?;
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -907,7 +925,11 @@ fn bearer_from_secret(bytes: Vec<u8>) -> Option<String> {
 /// same 401/402/503 from any other service is its own credential/outage answer and keeps the
 /// generic mapping. A 503 carrying no licence marker (a host that has not loaded its model, a
 /// restart) is the host's outage, not the tenant's licence.
-fn licence_refusal_marker(auth: Option<&str>, status: u16, body: &[u8]) -> Option<&'static str> {
+pub(crate) fn licence_refusal_marker(
+    auth: Option<&str>,
+    status: u16,
+    body: &[u8],
+) -> Option<&'static str> {
     if auth != Some(crate::integrations::audio::LICENCE_TOKEN_SECRET) {
         return None;
     }
@@ -1536,25 +1558,29 @@ pub async fn invoke(
         request,
         None,
         crate::build::BuildIdentity::from_env(),
+        crate::sources::IntegrationSources::from_env(),
     )
     .await
 }
 
-/// [`invoke`] with the serving process's build identity supplied by the transport.
+/// [`invoke`] with the serving process's build identity and integration sources supplied by the
+/// transport.
 ///
 /// The HTTP door knows the `Config` it was started with (parsed once from the image
 /// environment); a handler that reports the build must answer with THAT value, not re-read a
-/// mutable process environment. Tests use this seam to pin a build without `set_var`
-/// (`Running::start_with_config`). Every other transport keeps [`invoke`] and therefore the
-/// process environment — the same values in production, where `Config` came from it.
+/// mutable process environment, and a handler that calls GitHub must use THAT read token
+/// (#1480). Tests use this seam to pin both without `set_var` (`Running::start_with_config`).
+/// Every other transport keeps [`invoke`] and therefore the process environment — the same
+/// values in production, where `Config` came from it.
 pub async fn invoke_with_build(
     pool: &PgPool,
     registry: &Registry,
     tenant: TenantId,
     request: InvokeRequest,
     build: crate::build::BuildIdentity,
+    sources: crate::sources::IntegrationSources,
 ) -> Result<InvokeOutcome, ActionError> {
-    invoke_with_timeout(pool, registry, tenant, request, None, build).await
+    invoke_with_timeout(pool, registry, tenant, request, None, build, sources).await
 }
 
 /// [`invoke`] with a per-request ceiling on the action's own timeout.
@@ -1570,6 +1596,7 @@ pub async fn invoke_with_timeout(
     request: InvokeRequest,
     timeout_ms: Option<u64>,
     build: crate::build::BuildIdentity,
+    sources: crate::sources::IntegrationSources,
 ) -> Result<InvokeOutcome, ActionError> {
     // S04 P1: a name the binary does not compile resolves through the tenant's approved
     // registry rows. The compiled path is untouched, and both transports reach this function,
@@ -1610,6 +1637,7 @@ pub async fn invoke_with_timeout(
         approval_id: request.approval_id,
         usage: request.usage.clone(),
         build,
+        sources,
     };
 
     // T13 (SPEC_V2 §11.3): the tool broker is dispatched here, on the pool, because it must
@@ -2128,12 +2156,20 @@ async fn invoke_internal(
     }
 }
 
-/// The three non-token surfaces, keyed by the handler's service. Any other external (the router)
+/// The four non-token surfaces, keyed by the handler's service. Any other external (the router)
 /// returns `None` and keeps the token identity.
 fn media_surface(service: &str) -> Option<(&'static str, &'static str)> {
     match service {
         crate::integrations::imagegen::SERVICE => {
             Some((crate::integrations::imagegen::SERVICE, "image"))
+        }
+        // One SVG is one unit, and the unit is the image that was converted: the ledger's CHECK
+        // constraint admits `image`, `character` and `second`. The `unlimited_svg` model key is
+        // what separates this surface in the ledger — and it is UNPRICED until a
+        // `commercial_price` row exists for it, which the report counts as unpriced, never as $0.
+        // Adding that row is a commercial decision (a rate), not this unit's.
+        crate::integrations::svggen::SERVICE => {
+            Some((crate::integrations::svggen::SERVICE, "image"))
         }
         crate::integrations::audio::SPEECH_SERVICE => {
             Some((crate::integrations::audio::SPEECH_SERVICE, "character"))
@@ -2163,6 +2199,9 @@ fn media_units(
             .and_then(Value::as_str)
             .map(|text| Decimal::from(text.chars().count() as u64)),
         crate::integrations::audio::TRANSCRIBE_SERVICE => upload_seconds,
+        // One render is one unit: the host spends the same work whatever the image's size, and
+        // the SVG's byte count is an output property, not a commercial quantity.
+        crate::integrations::svggen::SERVICE => output.get("svg").map(|_| Decimal::ONE),
         _ => None,
     }
 }
@@ -2603,63 +2642,73 @@ async fn invoke_external(
     };
     let url = external_url(&base, call, &input)?;
 
-    // A per-tenant credential is opened under the caller's tenant, never compiled in and never
-    // read from the environment. The broker's binding alias wins over the action's own
-    // configured name: the alias is the credential the grant resolved, so the destination sees
-    // the binding's credential, not the tool's tenant-wide default. Without an alias, the
-    // spec's `auth` name is read exactly as before. A missing secret is a typed 503 (the caller
-    // treats an unreachable/unconfigured judge as an outage, never as a decision).
-    let secret_name = request.credential_alias.as_deref().or(auth);
-    let bearer: Option<String> = match secret_name {
-        None => None,
-        Some(name) => {
-            let mut tx = store::begin_scoped(pool, ctx.tenant)
-                .await
-                .map_err(|_| ActionError::internal())?;
-            let opened = store::secret::open_named_tx(&mut tx, ctx.tenant, name).await;
-            let _ = tx.rollback().await;
-            let token = match opened {
-                Ok(bytes) => bearer_from_secret(bytes),
-                Err(store::secret::SecretError::NotFound) => None,
-                Err(error) => {
-                    tracing::warn!(%error, action = call.name, "open the action's secret");
-                    None
-                }
-            };
-            match token {
-                Some(token) => Some(token),
-                // A tenant-BYO credential may legitimately be absent: the service decides
-                // whether an anonymous call is acceptable, and its 401 is a recorded failure.
-                None if auth_optional => None,
-                None => {
-                    let elapsed = started.elapsed().as_millis() as i32;
-                    record_failure(
-                        pool,
-                        call.name,
-                        call.version,
-                        ctx,
-                        &input_hash,
-                        request,
-                        "error",
-                        "error",
-                        elapsed,
-                        // A missing credential refuses before the call: nothing to classify.
-                        None,
-                    )
-                    .await;
-                    settle_claim(&claim_settled);
-                    // A licence-gated action names the secret the tenant must seal; every other
-                    // authenticated action keeps the generic base-URL refusal.
-                    let error = if name == crate::integrations::audio::LICENCE_TOKEN_SECRET {
-                        ActionError::licence_unconfigured(ctx.tenant)
-                    } else {
-                        ActionError::unconfigured(service)
-                    };
-                    return Err(error);
+    // Credential precedence (M5T spec §2): the run's `credential_alias` (the broker's grant),
+    // then the tenant's sealed `<service>.token`, then the action's declared `auth` secret. All
+    // are opened under the caller's tenant, never compiled in and never read from the
+    // environment; the first one that exists and carries a bearer wins. A licence JSON envelope
+    // is unwrapped by `bearer_from_secret`, so only the token goes on the wire. A missing
+    // required `auth` is a typed 503 (the caller treats an unreachable/unconfigured destination
+    // as an outage, never as a decision).
+    let tenant_secret = format!(
+        "{}.token",
+        crate::service_endpoint::service::normalise(service)
+    );
+    let mut candidates: Vec<&str> = Vec::new();
+    if let Some(alias) = request.credential_alias.as_deref() {
+        candidates.push(alias);
+    }
+    candidates.push(&tenant_secret);
+    if let Some(name) = auth
+        && !candidates.contains(&name)
+    {
+        candidates.push(name);
+    }
+    let mut bearer: Option<String> = None;
+    for name in candidates {
+        let mut tx = store::begin_scoped(pool, ctx.tenant)
+            .await
+            .map_err(|_| ActionError::internal())?;
+        let opened = store::secret::open_named_tx(&mut tx, ctx.tenant, name).await;
+        let _ = tx.rollback().await;
+        match opened {
+            Ok(bytes) => {
+                if let Some(token) = bearer_from_secret(bytes) {
+                    bearer = Some(token);
+                    break;
                 }
             }
+            Err(store::secret::SecretError::NotFound) => {}
+            Err(error) => {
+                tracing::warn!(%error, action = call.name, secret = name, "open the action's secret");
+            }
         }
-    };
+    }
+    if bearer.is_none() && auth.is_some() && !auth_optional {
+        let elapsed = started.elapsed().as_millis() as i32;
+        record_failure(
+            pool,
+            call.name,
+            call.version,
+            ctx,
+            &input_hash,
+            request,
+            "error",
+            "error",
+            elapsed,
+            // A missing credential refuses before the call: nothing to classify.
+            None,
+        )
+        .await;
+        settle_claim(&claim_settled);
+        // A licence-gated action names the secret the tenant must seal; every other
+        // authenticated action keeps the generic base-URL refusal.
+        let error = if auth == Some(crate::integrations::audio::LICENCE_TOKEN_SECRET) {
+            ActionError::licence_unconfigured(ctx.tenant)
+        } else {
+            ActionError::unconfigured(service)
+        };
+        return Err(error);
+    }
     let client = reqwest::Client::new();
     let correlation = request
         .usage
@@ -2958,6 +3007,17 @@ async fn invoke_external(
             "external service refused the call"
         );
         let cause = conveyor_domain::inference::classify_upstream_status(Some(status.as_u16()));
+        // 408/425/429 ask the caller to WAIT; every other 4xx is a refusal. The ledger classes
+        // them all as an outage, and the run executor retries `>= 500`, so a transient status
+        // must leave the arm as a retryable 5xx or a run fails while its row says outage (#1697).
+        if matches!(status.as_u16(), 408 | 425 | 429) {
+            return failure(
+                ActionError::upstream_throttled(service, status.as_u16()),
+                false,
+                Some((Some(status.as_u16()), cause.as_str())),
+            )
+            .await;
+        }
         return failure(
             ActionError::external_refused(service, status.as_u16(), cause.as_str()),
             false,

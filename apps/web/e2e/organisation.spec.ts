@@ -74,7 +74,7 @@ test("the organisation renders the tenant's positions", async ({ page, request }
   await expect(page.locator('[data-testid="organisation-jobs"]')).toContainText(title);
 });
 
-test("the organisation writes through its actions", async ({ page, request }) => {
+test("@verify=D1.department.1 the organisation writes through its actions", async ({ page, request }) => {
   const industryName = unique("e2e form industry");
   await industry(request, `e2e_form_industry_${Date.now()}`, industryName);
   await invoke(request, "approval_policies.set", {

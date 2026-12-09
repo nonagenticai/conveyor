@@ -1,0 +1,15 @@
+{
+ "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+ "closure": "# Closure \u2014 T19F (re-closure, 2026-12-07)\n\nT19F re-closes on the merged closure review `docs/evidence/standards-authoring/closure-review/T19F.md`, merged by PR #1782 (merge commit af1468728b65b4f2cb915b8b1ef349dc0d6e1db9, CI run 47806612094 on head f17a4d2). The project was reopened after the record-only closure cycle so that the closure gate cites the merged review and its run as typed evidence.\n\nDecision (from the merged review): Close the T19F rework project. Every P1\u2013P4 scenario is a checked-in test that runs in CI; the P5 live gate has a recorded 13-of-13 receipt; the artefacts, contracts and Phase-G reviews are live; and the rework register is zero. The strict publish, the tranche-6 closure and the benefit realisation are recorded as open items owned by those units, not fabricated as passes. The T19F programme row remains `active` until the tranche-6 review, exactly as the plan's closure note declares.\n\nThe delivered aggregate, contracts and Phase-G review are unchanged and live; the rework register carries no open package for T19F (0 measured 2026-12-07).",
+ "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+ "evidence": [
+  {
+   "id": "01a2121c-2155-7444-a8b9-842dff28cf56",
+   "kind": "document"
+  },
+  {
+   "id": "01a22872-7915-7078-81c6-532c8b9bcf86",
+   "kind": "baseline"
+  }
+ ]
+}

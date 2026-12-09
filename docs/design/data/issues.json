@@ -3,771 +3,9 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-07T07:13:17Z"
+    "generated_at": "2026-12-06T22:57:52Z"
   },
   "issues": [
-    {
-      "number": 1750,
-      "title": "study: re-measure the programme page at the 2026-12-07 record",
-      "state": "OPEN",
-      "url": "https://github.com/nonagenticai/conveyor/issues/1750",
-      "updatedAt": "2026-12-07T07:12:52Z",
-      "labels": [
-        {
-          "name": "unit",
-          "color": "1D76DB"
-        },
-        {
-          "name": "status:ready",
-          "color": "0E8A16"
-        },
-        {
-          "name": "T0",
-          "color": "6E7781"
-        }
-      ],
-      "readiness": {
-        "schema": "unit-readiness-detail/v1",
-        "story": "As a programme sponsor, I want the published study re-measured against the current record, so that the page's figures are true again after the record moved.",
-        "scenarios": [
-          {
-            "key": "study-remeasure-2026-12-07",
-            "name": "a read-only snapshot at the deployed build produces committed evidence",
-            "part": "P1",
-            "given": [
-              "the deployed engine at 794b936a8 and the live primary"
-            ],
-            "when": [
-              "the snapshot runs in a read-only transaction"
-            ],
-            "then": [
-              "docs/evidence/study-snapshot-2026-12-07/figures.json carries measured_at, the deployed sha and the four source hashes"
-            ]
-          },
-          {
-            "key": "study-page-2026-12-07",
-            "name": "every \u00a75 figure equals the evidence",
-            "part": "P2",
-            "given": [
-              "the new figures.json"
-            ],
-            "when": [
-              "\u00a75 is compared figure by figure"
-            ],
-            "then": [
-              "the page states 55 projects (46/7/1/1 draft), 1,781 of 1,781 documents, 51 of 55 contracts with the four named, 55 unassigned, measured 2026-12-07"
-            ]
-          },
-          {
-            "key": "study-published-2026-12-07",
-            "name": "the live page carries the new measurement",
-            "part": "P3",
-            "given": [
-              "the merge's design-pack-publish"
-            ],
-            "when": [
-              "the live page is read"
-            ],
-            "then": [
-              "it carries \"measured 2026-12-07\", 55 projects and 1,781 documents, with no 2026-12-06 counts"
-            ]
-          }
-        ],
-        "invest": [
-          {
-            "criterion": "Independent",
-            "evidence": "touches `docs/evidence/study-snapshot-2026-12-07/` (to create) and \u00a75 of the study page; no code, no migration, no other unit's files; no blocked-by.",
-            "met": true
-          },
-          {
-            "criterion": "Negotiable",
-            "evidence": "the figures are the record's; the page's wording is settled at delivery.",
-            "met": true
-          },
-          {
-            "criterion": "Valuable",
-            "evidence": "the live page currently misstates the project count (54 vs 55), the document total (1,746 vs 1,781) and the contract ratio; this restores the measured truth.",
-            "met": true
-          },
-          {
-            "criterion": "Estimable",
-            "evidence": "baseline `main@794b936a8`; the procedure, the schema, the evidence directory and the page are named, and the drift is measured.",
-            "met": true
-          },
-          {
-            "criterion": "Small",
-            "evidence": "one evidence directory plus one page file; one branch, one PR.",
-            "met": true
-          },
-          {
-            "criterion": "Testable",
-            "evidence": "the three tagged scenarios carry the exact snapshot, comparison and live commands.",
-            "met": true
-          }
-        ],
-        "dod": [
-          {
-            "scenario": "study-remeasure-2026-12-07",
-            "evidence": "to fill",
-            "evidenced": false
-          },
-          {
-            "scenario": "study-page-2026-12-07",
-            "evidence": "to fill",
-            "evidenced": false
-          },
-          {
-            "scenario": "study-published-2026-12-07",
-            "evidence": "to fill",
-            "evidenced": false
-          }
-        ]
-      }
-    },
-    {
-      "number": 1749,
-      "title": "M5V: the video editing studio \u2014 multi-track NLE, AI proposals and partial render",
-      "state": "OPEN",
-      "url": "https://github.com/nonagenticai/conveyor/issues/1749",
-      "updatedAt": "2026-12-07T07:07:45Z",
-      "labels": [
-        {
-          "name": "unit",
-          "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
-        },
-        {
-          "name": "T15",
-          "color": "6E7781"
-        },
-        {
-          "name": "M5V",
-          "color": "6E7781"
-        }
-      ],
-      "readiness": {
-        "schema": "unit-readiness-detail/v1",
-        "story": "As a content editor, I want a full multi-track video editor in the conveyor web app where AI proposes and I decide, so that a tenant can take a brief to a finished, captioned, mixed video without leaving the product or hand-editing ffmpeg commands.",
-        "scenarios": [
-          {
-            "key": "M5V.1",
-            "name": "a video project opens with a timeline and a media bin",
-            "part": "P1",
-            "given": [
-              "a tenant member on a board with a video project card"
-            ],
-            "when": [
-              "the studio opens the card and imports a stored document and a web URL"
-            ],
-            "then": [
-              "the project returns one timeline document at revision 1 and two media documents",
-              "a second tenant can read neither document"
-            ]
-          },
-          {
-            "key": "M5V.9",
-            "name": "a named version restores exactly after later edits",
-            "part": "P1",
-            "given": [
-              "a timeline with a named version \"approved cut\""
-            ],
-            "when": [
-              "the editor applies further edits and restores the named version"
-            ],
-            "then": [
-              "the timeline body equals the named version",
-              "the restore is recorded as a new revision"
-            ]
-          },
-          {
-            "key": "M5V.2",
-            "name": "a multi-track edit is persisted, undone and redone",
-            "part": "P2",
-            "given": [
-              "a timeline with video, audio and caption tracks"
-            ],
-            "when": [
-              "the editor trims a clip, splits it, moves a clip to another track and applies a transition"
-            ],
-            "then": [
-              "each operation writes a timeline revision with its operation record",
-              "undo restores the exact prior body and redo restores the edited body"
-            ]
-          },
-          {
-            "key": "M5V.3",
-            "name": "the preview composes two clips and an overlay at a requested time",
-            "part": "P3",
-            "given": [
-              "a timeline with two video clips and an overlay"
-            ],
-            "when": [
-              "the editor requests a preview frame at a given time"
-            ],
-            "then": [
-              "a proxy render job returns a frame showing the composed layers",
-              "the frame is within the design's declared preview tolerance"
-            ]
-          },
-          {
-            "key": "M5V.4",
-            "name": "narration, music and captions mix to the loudness contract",
-            "part": "P4",
-            "given": [
-              "a narration track, a music bed and word-timed captions"
-            ],
-            "when": [
-              "the timeline is rendered"
-            ],
-            "then": [
-              "ducking lowers the music under narration",
-              "the master measures -14 LUFS within the declared tolerance",
-              "the caption track burns in and exports as SRT"
-            ]
-          },
-          {
-            "key": "M5V.5",
-            "name": "an accepted proposal is an ordinary revision and a rejected one writes nothing",
-            "part": "P5",
-            "given": [
-              "a timeline and an AI actor"
-            ],
-            "when": [
-              "the AI proposes a cut and the human previews the diff and accepts it",
-              "the AI proposes a second cut and the human rejects it"
-            ],
-            "then": [
-              "the accepted patch writes a normal timeline revision attributed to the human decision",
-              "no timeline revision is written for the rejection"
-            ]
-          },
-          {
-            "key": "M5V.6",
-            "name": "editing one clip re-renders only the affected segments",
-            "part": "P6",
-            "given": [
-              "a rendered timeline with ten segments"
-            ],
-            "when": [
-              "one clip changes"
-            ],
-            "then": [
-              "the render plan reuses the nine unchanged segment artefacts",
-              "only the changed segment is rendered again",
-              "the final output document is produced from the concatenation"
-            ]
-          },
-          {
-            "key": "M5V.7",
-            "name": "a stale save is refused with a diff and rebased",
-            "part": "P7",
-            "given": [
-              "the same timeline open in two editors at revision 5"
-            ],
-            "when": [
-              "the first editor saves revision 6",
-              "the second editor saves a patch against revision 5"
-            ],
-            "then": [
-              "the second save is refused with a conflict and a diff",
-              "the second editor rebases and saves revision 7",
-              "presence and comments are visible to both"
-            ]
-          },
-          {
-            "key": "M5V.8",
-            "name": "generated media uses the tenant's service and sealed token",
-            "part": "P8",
-            "given": [
-              "a tenant that registered tts, image_gen and video_gen endpoints and tokens"
-            ],
-            "when": [
-              "the editor generates narration, a still and a clip"
-            ],
-            "then": [
-              "each call goes to the tenant's destination with the tenant's sealed credential",
-              "no credential appears in a response, event or log"
-            ]
-          },
-          {
-            "key": "M5V.10",
-            "name": "a 60-second multi-track deliverable is produced from brief to export",
-            "part": "P8",
-            "given": [
-              "a video project brief and tenant-registered media services"
-            ],
-            "when": [
-              "the AI drafts, the human edits, captions and mixes, and the render runs"
-            ],
-            "then": [
-              "a 60-second video document and its delivery manifest are produced",
-              "every phase resolves to a registered action with no unresolved reference"
-            ]
-          }
-        ],
-        "invest": [
-          {
-            "criterion": "Independent",
-            "evidence": "the unit's new files are `docs/plans/merqi/M5V/**`, `crates/actions/src/studio/**`, `apps/media/src/timeline/**` and `apps/web/src/screens/studio/**`; it does not edit M5T's action files. The #1725 dependency is `acceptance-blocked-by`, not a file conflict.",
-            "met": true
-          },
-          {
-            "criterion": "Negotiable",
-            "evidence": "the outcomes (multi-track NLE, AI proposals, human acceptance, partial re-render, collaboration) are fixed; the exact action names, executor split and UI layout are settled at delivery against the design.",
-            "met": true
-          },
-          {
-            "criterion": "Valuable",
-            "evidence": "M5V is the production vehicle for the video deliverables of M5A/M5B and closes the named gap that the previous studio stopped at: no export, no multi-track, no partial render, no human-reviewable AI edit.",
-            "met": true
-          },
-          {
-            "criterion": "Estimable",
-            "evidence": "baseline `main@794b936a8`, the design at `docs/plans/merqi/M5V/video-editor-design.md` (to create), WBS W1\u2013W8, the existing `media.*` kinds and the document/revision store are all named.",
-            "met": true
-          },
-          {
-            "criterion": "Small",
-            "evidence": "one project, one issue, one lane `issue/<n>-m5v-definition`, one PR; slices are commits on that lane.",
-            "met": true
-          },
-          {
-            "criterion": "Testable",
-            "evidence": "ten `@verify=M5V.N` scenarios, each with a `Verify:` line naming a test to create.",
-            "met": true
-          }
-        ],
-        "dod": [
-          {
-            "scenario": "M5V.1",
-            "evidence": "to fill",
-            "evidenced": false
-          },
-          {
-            "scenario": "M5V.2",
-            "evidence": "to fill",
-            "evidenced": false
-          },
-          {
-            "scenario": "M5V.3",
-            "evidence": "to fill",
-            "evidenced": false
-          },
-          {
-            "scenario": "M5V.4",
-            "evidence": "to fill",
-            "evidenced": false
-          },
-          {
-            "scenario": "M5V.5",
-            "evidence": "to fill",
-            "evidenced": false
-          },
-          {
-            "scenario": "M5V.6",
-            "evidence": "to fill",
-            "evidenced": false
-          },
-          {
-            "scenario": "M5V.7",
-            "evidence": "to fill",
-            "evidenced": false
-          },
-          {
-            "scenario": "M5V.8",
-            "evidence": "to fill",
-            "evidenced": false
-          },
-          {
-            "scenario": "M5V.9",
-            "evidence": "to fill",
-            "evidenced": false
-          },
-          {
-            "scenario": "M5V.10",
-            "evidence": "to fill",
-            "evidenced": false
-          }
-        ]
-      }
-    },
-    {
-      "number": 1748,
-      "title": "benchmark: the case session runs in the runner namespace, so every tool exec is forbidden",
-      "state": "OPEN",
-      "url": "https://github.com/nonagenticai/conveyor/issues/1748",
-      "updatedAt": "2026-12-07T06:53:39Z",
-      "labels": [
-        {
-          "name": "bug",
-          "color": "d73a4a"
-        },
-        {
-          "name": "unit",
-          "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
-        },
-        {
-          "name": "S18",
-          "color": "6E7781"
-        }
-      ],
-      "readiness": {
-        "schema": "unit-readiness-detail/v1",
-        "story": "As the programme's quality manager, I want the benchmark case session to run in the benchmark sandbox namespace, so that the pipeline agent's file and test tools can actually execute and the S18 comparison measures the pipeline instead of a permission failure.",
-        "scenarios": [
-          {
-            "key": "SANDBOXNS.1",
-            "name": "the sandbox namespace wins over the runner namespace",
-            "part": "P1",
-            "given": [
-              "a worker environment with RUNNER_NAMESPACE=conveyor-jobs and SANDBOX_NAMESPACE=swe-bench"
-            ],
-            "when": [
-              "a session client is built from that environment"
-            ],
-            "then": [
-              "its Job and ConfigMap name the swe-bench namespace",
-              "its pod lookup and exec path name swe-bench",
-              "a missing SANDBOX_NAMESPACE is a typed refusal, never a silent fallback"
-            ]
-          }
-        ],
-        "invest": [
-          {
-            "criterion": "Independent",
-            "evidence": "`crates/runner/src/session.rs`, its test and the module docs; no other open unit owns them.",
-            "met": true
-          },
-          {
-            "criterion": "Negotiable",
-            "evidence": "the outcome (the session runs in the sandbox namespace) is fixed; the helper's shape is settled at delivery.",
-            "met": true
-          },
-          {
-            "criterion": "Valuable",
-            "evidence": "without it every live tool call is a 403; the S18 instrument cannot measure.",
-            "met": true
-          },
-          {
-            "criterion": "Estimable",
-            "evidence": "baseline `main@794b936a8`; one namespace override, one test, one deploy.",
-            "met": true
-          },
-          {
-            "criterion": "Small",
-            "evidence": "one issue, one PR.",
-            "met": true
-          },
-          {
-            "criterion": "Testable",
-            "evidence": "`SANDBOXNS.1` names the command; the live re-probe is deployment-gated.",
-            "met": true
-          }
-        ],
-        "dod": [
-          {
-            "scenario": "SANDBOXNS.1",
-            "evidence": "to fill",
-            "evidenced": false
-          }
-        ]
-      }
-    },
-    {
-      "number": 1746,
-      "title": "T14: the SVG host is a conveyor action \u2014 media.generate_svg and its toolkit",
-      "state": "OPEN",
-      "url": "https://github.com/nonagenticai/conveyor/issues/1746",
-      "updatedAt": "2026-12-07T04:58:03Z",
-      "labels": [
-        {
-          "name": "unit",
-          "color": "1D76DB"
-        },
-        {
-          "name": "T14",
-          "color": "6E7781"
-        }
-      ],
-      "readiness": {
-        "schema": "unit-readiness-detail/v1",
-        "story": "As a conveyor job author, I want to turn a tenant image into an editable SVG through one declared action, so that a media pipeline produces vector output without implementing a vendor client.",
-        "scenarios": [
-          {
-            "key": "svg-action-registered",
-            "name": "the action is in the registry with its declared handler",
-            "part": "P1",
-            "given": [
-              "the action registry is built"
-            ],
-            "when": [
-              "media.generate_svg is looked up"
-            ],
-            "then": [
-              "its handler declares service unlimited_svg, POST /api/svg and a document upload"
-            ]
-          },
-          {
-            "key": "svg-action-renders",
-            "name": "a job renders a document to an SVG artefact",
-            "part": "P1",
-            "given": [
-              "a stub host answering POST /api/svg with {\"svg\": \"<svg/>\", \"bytes\": 6, \"seconds\": 0.1}"
-            ],
-            "when": [
-              "media.generate_svg is invoked with a document and max_tokens"
-            ],
-            "then": [
-              "the host receives a multipart part named file",
-              "the stored artefact is the SVG, content type image/svg+xml"
-            ]
-          },
-          {
-            "key": "svg-action-unconfigured",
-            "name": "an unconfigured host is a visible refusal, never a guess",
-            "part": "P1",
-            "given": [
-              "CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL is unset"
-            ],
-            "when": [
-              "media.generate_svg is invoked"
-            ],
-            "then": [
-              "the action fails with the unconfigured error and no request is sent"
-            ]
-          },
-          {
-            "key": "svg-toolkit-declared",
-            "name": "the toolkit declares the action as a draft",
-            "part": "P2",
-            "given": [
-              "the seed toolkits are loaded"
-            ],
-            "when": [
-              "the unlimited_svg toolkit is read"
-            ],
-            "then": [
-              "it is a draft and its generate tool names media.generate_svg"
-            ]
-          }
-        ],
-        "invest": [
-          {
-            "criterion": "Independent",
-            "evidence": "one new integration module plus two registry lines; no other open unit",
-            "met": true
-          },
-          {
-            "criterion": "Negotiable",
-            "evidence": "the action name, the handler and the artefact are fixed; the input schema's",
-            "met": true
-          },
-          {
-            "criterion": "Valuable",
-            "evidence": "vector output for a media pipeline without a per-job adapter.",
-            "met": true
-          },
-          {
-            "criterion": "Estimable",
-            "evidence": "baseline `conveyor main@262f85f5b`; the files are named in P1/P2; the gate is",
-            "met": true
-          },
-          {
-            "criterion": "Small",
-            "evidence": "one module, two seed/registry edits, one test file, one PR.",
-            "met": true
-          },
-          {
-            "criterion": "Testable",
-            "evidence": "every scenario carries `@verify` and a `Verify:` command.",
-            "met": true
-          }
-        ],
-        "dod": [
-          {
-            "scenario": "svg-action-registered",
-            "evidence": "pass \u2014 `the_action_is_registered_with_its_upload_handler`, `the_action_is_declared`",
-            "evidenced": true
-          },
-          {
-            "scenario": "svg-action-renders",
-            "evidence": "pass \u2014 `an_svg_render_stores_a_document`: one hit, one multipart part named `file` carrying the PNG, one `image/svg+xml` document, ledger `unlimited_svg`/`image`/1.0",
-            "evidenced": true
-          },
-          {
-            "scenario": "svg-action-unconfigured",
-            "evidence": "pass \u2014 `a_render_without_an_endpoint_refuses`: zero hits, typed refusal",
-            "evidenced": true
-          },
-          {
-            "scenario": "svg-toolkit-declared",
-            "evidence": "pass \u2014 draft; `every_published_toolkit_carries_a_live_probe_and_one_live_call` excludes it, `every_embedded_manifest_is_valid` passes",
-            "evidenced": true
-          }
-        ]
-      }
-    },
-    {
-      "number": 1744,
-      "title": "gate-affected.sh: checks 2/2b run cargo test in parallel, unlike CI nextest isolation",
-      "state": "CLOSED",
-      "url": "https://github.com/nonagenticai/conveyor/issues/1744",
-      "updatedAt": "2026-12-07T01:14:18Z",
-      "labels": [
-        {
-          "name": "bug",
-          "color": "d73a4a"
-        }
-      ]
-    },
-    {
-      "number": 1743,
-      "title": "T14: the discovery service has an image, a deployment and conveyor discovery.* actions",
-      "state": "OPEN",
-      "url": "https://github.com/nonagenticai/conveyor/issues/1743",
-      "updatedAt": "2026-12-07T07:04:36Z",
-      "labels": [
-        {
-          "name": "unit",
-          "color": "1D76DB"
-        },
-        {
-          "name": "status:ready",
-          "color": "0E8A16"
-        },
-        {
-          "name": "T14",
-          "color": "6E7781"
-        }
-      ],
-      "readiness": {
-        "schema": "unit-readiness-detail/v1",
-        "story": "As a conveyor job author, I want to call the discovery service through the conveyor action surface, so that a research or blog job searches nine scholarly sources without implementing a vendor protocol.",
-        "scenarios": [
-          {
-            "key": "discovery-image-published",
-            "name": "A merge publishes the image and the cluster runs it",
-            "part": "P1",
-            "given": [
-              "the service-image matrix names conveyor-research-discovery"
-            ],
-            "when": [
-              "a change to apps/research merges"
-            ],
-            "then": [
-              "the matrix selects the discovery image",
-              "the deployed pod answers GET /api/discovery/sources with nine adapters"
-            ]
-          },
-          {
-            "key": "discovery-action-search-deduped-live",
-            "name": "One call federates and deduplicates through the engine",
-            "part": "P2",
-            "given": [
-              "discovery.search is invoked with a query"
-            ],
-            "when": [
-              "two sources return the same DOI"
-            ],
-            "then": [
-              "the work appears once with both sources named",
-              "the row carries a request id"
-            ]
-          },
-          {
-            "key": "discovery-action-graph-refusal",
-            "name": "A source without a graph fails honestly through the engine",
-            "part": "P2",
-            "given": [
-              "discovery.references names a source that has no citation graph"
-            ],
-            "when": [
-              "the action runs"
-            ],
-            "then": [
-              "the answer is 422 with code source_lacks_graph",
-              "it is never an empty list"
-            ]
-          },
-          {
-            "key": "discovery-toolkit-published",
-            "name": "The toolkit is published and calls the service",
-            "part": "P2",
-            "given": [
-              "the seed declares the toolkit published"
-            ],
-            "when": [
-              "tools.probe runs for discovery"
-            ],
-            "then": [
-              "the row says live with http_status 200",
-              "one recorded discovery.search receipt exists"
-            ]
-          }
-        ],
-        "invest": [
-          {
-            "criterion": "Independent",
-            "evidence": "new `crates/actions/src/integrations/discovery.rs`, `seed/toolkits/discovery.json`,",
-            "met": true
-          },
-          {
-            "criterion": "Negotiable",
-            "evidence": "the action set and the 60 s timeout are fixed here; the client shape is delivery's.",
-            "met": true
-          },
-          {
-            "criterion": "Valuable",
-            "evidence": "#1732's service is unreachable from a conveyor job until this lands; #1726 measured",
-            "met": true
-          },
-          {
-            "criterion": "Estimable",
-            "evidence": "the matrix row, the five actions and the gitops files are named; the receipts are",
-            "met": true
-          },
-          {
-            "criterion": "Small",
-            "evidence": "the deployment and the actions only; the graph store and the scoring rubric are #1733",
-            "met": true
-          },
-          {
-            "criterion": "Testable",
-            "evidence": "four `@verify` ids, each with a command or a recorded live answer.",
-            "met": true
-          }
-        ],
-        "dod": [
-          {
-            "scenario": "discovery-image-published",
-            "evidence": "the matrix self-test selects the discovery row; the live `sources` answer",
-            "evidenced": true
-          },
-          {
-            "scenario": "discovery-action-search-deduped-live",
-            "evidence": "the recorded invocation with its request id",
-            "evidenced": true
-          },
-          {
-            "scenario": "discovery-action-graph-refusal",
-            "evidence": "the 422 `source_lacks_graph` body through the engine",
-            "evidenced": true
-          },
-          {
-            "scenario": "discovery-toolkit-published",
-            "evidence": "`tools.probe` \u2192 live and the published row",
-            "evidenced": true
-          }
-        ]
-      }
-    },
     {
       "number": 1737,
       "title": "record: the SPEC-V2 delivery-unit and close-gate artefacts are stale against their live processes and procedures",
@@ -961,9 +199,9 @@
     {
       "number": 1735,
       "title": "S18: executor tools \u2014 the pipeline agent reads, edits and tests in the case sandbox",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1735",
-      "updatedAt": "2026-12-07T06:20:48Z",
+      "updatedAt": "2026-12-06T22:43:27Z",
       "labels": [
         {
           "name": "unit",
@@ -1183,15 +421,15 @@
       "title": "research: the citation graph persists in a discovery-owned database; snowball over recursive CTEs",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1733",
-      "updatedAt": "2026-12-07T07:05:23Z",
+      "updatedAt": "2026-12-06T22:03:20Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:claimed",
-          "color": "FBCA04"
+          "name": "status:ready",
+          "color": "0E8A16"
         },
         {
           "name": "T14",
@@ -1341,17 +579,17 @@
     {
       "number": 1732,
       "title": "research: the discovery service runs inside conveyor \u2014 nine open sources, normalised, deduplicated",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1732",
-      "updatedAt": "2026-12-07T01:10:03Z",
+      "updatedAt": "2026-12-06T22:03:04Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:claimed",
-          "color": "FBCA04"
+          "name": "status:ready",
+          "color": "0E8A16"
         },
         {
           "name": "T14",
@@ -1481,9 +719,9 @@
     {
       "number": 1731,
       "title": "research: the webscraper service's capability list \u2014 every declared field real, acquisition beyond plain HTML",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1731",
-      "updatedAt": "2026-12-06T23:58:00Z",
+      "updatedAt": "2026-12-06T22:52:07Z",
       "labels": [
         {
           "name": "unit",
@@ -1905,7 +1143,7 @@
       "title": "T14: the media_discovery toolkit is published with its probe and one live call",
       "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1726",
-      "updatedAt": "2026-12-06T23:50:57Z",
+      "updatedAt": "2026-12-06T22:40:13Z",
       "labels": [
         {
           "name": "unit",
@@ -2026,7 +1264,7 @@
       "title": "M5T: the content tool estate and per-tenant service credentials",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1725",
-      "updatedAt": "2026-12-07T07:10:35Z",
+      "updatedAt": "2026-12-06T22:06:53Z",
       "labels": [
         {
           "name": "unit",
@@ -2195,10 +1433,10 @@
             "name": "the endpoint row is tenant-isolated and its secret is write-only",
             "part": "P6",
             "given": [
-              "migrations head 0149 carries only the inference endpoint table"
+              "migrations head 0143 carries only the inference endpoint table"
             ],
             "when": [
-              "0150 and 0151 add tenant_service_endpoint with RLS forced, and service_endpoint.get|set|list|delete land"
+              "0144 and 0145 add tenant_service_endpoint with RLS forced, and service_endpoint.get|set|list|delete land"
             ],
             "then": [
               "the store and action tests pass, get never returns the credential, and the outbox event carries no secret"
@@ -2223,10 +1461,10 @@
             "name": "the new actions are registered in every mirror",
             "part": "P7",
             "given": [
-              "the registry baseline is 768 actions (738 internal + 30 external)"
+              "the registry baseline is 714 actions (684 internal + 30 external)"
             ],
             "when": [
-              "produce.brief, produce.storyboard, produce.still, produce.qc and produce.deliver land in one commit set, and the asset phases bind to webscraper.scrape_bulk and media_discovery.search"
+              "produce.brief, produce.storyboard, produce.still, produce.source_ingest, produce.asset_search, produce.qc, produce.render and produce.deliver land in one commit set"
             ],
             "then": [
               "crates/actions/tests/registry.rs passes at the re-derived count and served-spec.lock.json, the action manifest and docs/design/data/actions.json agree"
@@ -2240,7 +1478,7 @@
               "a production blueprint reaches its asset, QC, render and delivery phases"
             ],
             "when": [
-              "the phases run against mock transports with the existing media render kinds"
+              "the new actions run against mock transports"
             ],
             "then": [
               "each phase completes with its observable output and no unresolved action reference"
@@ -2265,7 +1503,7 @@
             "name": "the blueprint reconciliation closes",
             "part": "P8",
             "given": [
-              "the remaining unresolved rows name the production and analysis actions"
+              "20 unresolved rows name the production and analysis actions"
             ],
             "when": [
               "the analysis actions, the website families and the render/generated-video phases resolve"
@@ -2306,7 +1544,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "lands in this repository only: the decision files, `docs/plans/merqi/M5T/`, migrations 0150/0151, `crates/store/src/tenant_service_endpoint.rs`, the action modules and `apps/web`; the platform exposure is two small PRs in estate infrastructure repositories, sequenced at P5 and outside this diff; no w2v file is edited.",
+            "evidence": "lands in this repository only: the decision files, `docs/plans/merqi/M5T/`, migrations 0144/0145, `crates/store/src/tenant_service_endpoint.rs`, the action modules and `apps/web`; the platform exposure is two small PRs in estate infrastructure repositories, sequenced at P5 and outside this diff; no w2v file is edited.",
             "met": true
           },
           {
@@ -2316,7 +1554,7 @@
           },
           {
             "criterion": "Valuable",
-            "evidence": "removes the measured gaps: no per-tenant endpoint registry (head 0149), no public tts/asr route, 20 unresolved blueprint rows, and M5T absent from the seed (0 matches), so M5A\u2013M5C cannot start.",
+            "evidence": "removes the measured gaps: no per-tenant endpoint registry (head 0143), no public tts/asr route, 20 unresolved blueprint rows, and M5T absent from the seed (0 matches), so M5A\u2013M5C cannot start.",
             "met": true
           },
           {
@@ -2432,9 +1670,9 @@
     {
       "number": 1724,
       "title": "record: the process-less SOP contract crashes the model-artefacts harness \u2014 apply and verify cannot complete",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1724",
-      "updatedAt": "2026-12-06T23:28:57Z",
+      "updatedAt": "2026-12-06T22:38:49Z",
       "labels": [
         {
           "name": "bug",
@@ -4590,9 +3828,9 @@
     {
       "number": 1711,
       "title": "blog: the programme inception publishes its plans, architecture and queue",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1711",
-      "updatedAt": "2026-12-07T00:57:24Z",
+      "updatedAt": "2026-12-06T22:18:42Z",
       "labels": [
         {
           "name": "unit",
@@ -5122,15 +4360,15 @@
       "title": "tests: the coach laya-judge test is order-dependent under cargo test",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1706",
-      "updatedAt": "2026-12-07T07:09:44Z",
+      "updatedAt": "2026-12-06T22:15:59Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:claimed",
-          "color": "FBCA04"
+          "name": "status:ready",
+          "color": "0E8A16"
         }
       ],
       "readiness": {
@@ -5413,9 +4651,9 @@
     {
       "number": 1702,
       "title": "studio: Wave 2 domains \u2014 programme, cadence, documents, collaboration",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1702",
-      "updatedAt": "2026-12-07T02:53:22Z",
+      "updatedAt": "2026-12-06T21:40:40Z",
       "labels": [
         {
           "name": "unit",
@@ -5982,15 +5220,15 @@
       "title": "agents: the refusal ledger is readable, retry-consistent and timeout-tested",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1697",
-      "updatedAt": "2026-12-07T07:09:46Z",
+      "updatedAt": "2026-12-06T18:34:53Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:claimed",
-          "color": "FBCA04"
+          "name": "status:ready",
+          "color": "0E8A16"
         }
       ],
       "readiness": {
@@ -8074,9 +7312,9 @@
     {
       "number": 1666,
       "title": "architecture: the live tranche-review rows carry the terminal close (after #1449)",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1666",
-      "updatedAt": "2026-12-06T23:35:28Z",
+      "updatedAt": "2026-12-06T22:45:24Z",
       "labels": [
         {
           "name": "unit",
@@ -8164,9 +7402,9 @@
     {
       "number": 1661,
       "title": "agents: the merged coach seed is proven on a tenant that applies it",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1661",
-      "updatedAt": "2026-12-07T00:13:01Z",
+      "updatedAt": "2026-12-06T20:08:53Z",
       "labels": [
         {
           "name": "unit",
@@ -8233,8 +7471,8 @@
         "dod": [
           {
             "scenario": "SEEDPROOF.1 \u2014 a fresh tenant runs the seeded coach process",
-            "evidence": "`bash scripts/ci/tests/seed_proof.sh` \u2192 `ok seedproof: 13 receipt files parsed; cap.kanban_coach.handle_error.v2 published from the seed with 2 steps \u2026; run 01a24da1-a76b-7429-b961-d4cc4382e76e succeeded on a failed run with 4 inference calls ok; triage conveyor_defect 0.85; verdict SEEDPROOF.1 PASS` at 78da74ea1. Receipt `docs/evidence/seedproof/2026-12-07T0020Z/`; deployed image `028dc07b4` (the #1704 seed fix); tenant `seedproof2` (01a24d26-\u2026), 125 agents on `local-llm`, process v1 with triage/remedy SOPs v1",
-            "evidenced": true
+            "evidence": "to fill",
+            "evidenced": false
           }
         ]
       }
@@ -9098,13 +8336,17 @@
     {
       "number": 1643,
       "title": "estate: the repeat cap holds over a day of live evidence (carried from #1610)",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1643",
-      "updatedAt": "2026-12-07T07:12:04Z",
+      "updatedAt": "2026-12-06T05:28:21Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
         },
         {
           "name": "programme",
@@ -9166,8 +8408,8 @@
         "dod": [
           {
             "scenario": "AGEST-DAY.1",
-            "evidence": "Window 2026-12-06T05:00Z \u2192 2026-12-07T05:00Z on the live primary: 24 terminal root runs (19 failed); max terminal runs of one process on one card in any hour bucket **1**, max failed **1** (cap 5); max per card+process over the day **2**; the previously hot card `01a1d4db-5153-7528-9a34-f826c99359c4` (`cap.kanban_coach.handle_error`, 361 runs/361 failed) had **zero** runs in the window \u2014 last run 2026-12-05T12:32:28Z",
-            "evidenced": true
+            "evidence": "to fill",
+            "evidenced": false
           }
         ]
       }

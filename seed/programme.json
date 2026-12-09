@@ -1258,7 +1258,7 @@
       "key": "S18",
       "name": "Kata continuous improvement",
       "description": "Plan: docs/plans/slices/S18-kata-improvement.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S18-kata-improvement.md",
@@ -2932,7 +2932,7 @@
       "key": "GEMBA-WALK",
       "name": "The Gemba Walk — a separate game-style client",
       "description": "Programme-level unit (plan: docs/plans/GEMBA-WALK.md)",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/GEMBA-WALK.md",
@@ -3046,7 +3046,7 @@
       "key": "PLATFORM",
       "name": "CI, runners and platform",
       "description": "Programme-level unit (plan: docs/plans/development-process-speed.md)",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/development-process-speed.md",
@@ -3197,6 +3197,51 @@
         "gate": "the definition set is published and adopted at the tranche-14 review; no M1–M7 unit is claimed before it"
       },
       "programme_stage": "definition"
+    },
+    {
+      "key": "M5T",
+      "name": "Content tool estate — content analysis and creation",
+      "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md)",
+      "status": "active",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "meta": {
+        "plan": "docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md",
+        "track": "merqi",
+        "issues": [
+          1725
+        ],
+        "depends_on": [
+          "M0"
+        ],
+        "plan_status": "active",
+        "measured_status": "proposed",
+        "tranche": 15,
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "adm_phase": "G",
+        "gate": "the M5T brief/spec adopted; the registry and tools green before closure"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "M5V",

@@ -244,6 +244,13 @@ if ! bash scripts/ci/design-pack.sh --data; then
 fi
 
 CHANGED="$(git diff --name-only "$BASE...$HEAD")"
+# The diff's Rust surface (#1762): skip check 2b only when EVERY changed path is CI config, a
+# script or documentation. Any other path — crates, apps, seed, migrations, fixtures, a root
+# manifest, the image inputs — can change a Rust test's behaviour and keeps today's refusal.
+# The local gate must not demand the workspace suite the owner's 2026-11-20 direction keeps off
+# this host; CI's checks-shard still runs it.
+RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
+  grep -Ev '^(\.github/|\.claude/|scripts/|docs/)|\.md$' || true)"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
 
 GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
@@ -308,6 +315,33 @@ run_guarded() {
   rm -f "$log"; return 1
 }
 
+run_package_tests() {
+  # The packages' tests (#1939). The queue's gate (MERGE_GATE_NEXTEST=1, checks-merge) builds
+  # the WHOLE workspace so its dependency unification is the one rust-cache restores from
+  # main's shards, and filters to these packages at run time; a `-p`-restricted build unifies
+  # features differently and misses that cache (run 48173009988 recompiled the whole
+  # dependency graph beside the cached one and filled the runner: 82 GB -> 58 MB). The local
+  # gate leaves the variable unset and keeps the `-p` form.
+  pkgs="$1"
+  if [ "${MERGE_GATE_NEXTEST:-0}" = "1" ] && [ -n "${NEXTEST_BIN:-}" ] && [ -x "${NEXTEST_BIN}" ]; then
+    filter=""
+    for p in $pkgs; do
+      [ -n "$filter" ] && filter="$filter + "
+      filter="${filter}package($p)"
+    done
+    echo "route: nextest --workspace, filtered to $pkgs (the queue gate's cache-compatible build)"
+    log="$(mktemp "${TMPDIR:-/tmp}/gate-affected-nextest.XXXXXX")"
+    if "$NEXTEST_BIN" nextest run --workspace --no-tests=fail --color never --locked \
+        -E "$filter" >"$log" 2>&1; then
+      tail -3 "$log"; rm -f "$log"; return 0
+    fi
+    cat "$log"; rm -f "$log"; return 1
+  fi
+  args=(); for p in $pkgs; do args+=(-p "$p"); done
+  echo "route: test -p $pkgs --lib --tests -- --test-threads=1"
+  run_guarded test "${args[@]}" --lib --tests -- --test-threads=1
+}
+
 # ── 1. clippy on the crates the diff affects ─────────────────────────────────────────────────
 if [ -n "$CHANGED" ]; then
   PKGS="$(bash scripts/ci/affected.sh --base "$BASE" --head "$HEAD" 2>/dev/null || true)"
@@ -351,9 +385,8 @@ $files"
         echo "REFUSED check 2: could not map the matching tests to a package"
         failed=1
       else
-        args=(); for p in $PKGS; do args+=(-p "$p"); done
-        echo "check 2: cargo test -p $PKGS --lib --tests -- --test-threads=1"
-        run_guarded test "${args[@]}" --lib --tests -- --test-threads=1 || failed=1
+        echo "check 2: the matching tests' packages: $PKGS"
+        run_package_tests "$PKGS" || failed=1
       fi
     fi
   else
@@ -375,13 +408,14 @@ fi
 if [ -n "$CHANGED" ]; then
   TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"
   if [ -n "$TEST_PKGS" ]; then
-    if [ -z "${TEST_DATABASE_URL:-}" ]; then
+    if [ -z "$RUST_SURFACE" ]; then
+      echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
+    elif [ -z "${TEST_DATABASE_URL:-}" ]; then
       echo "REFUSED check 2b: the affected packages' tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
       failed=1
     else
-      args=(); for p in $TEST_PKGS; do args+=(-p "$p"); done
-      echo "check 2b: cargo test -p $TEST_PKGS --lib --tests -- --test-threads=1"
-      run_guarded test "${args[@]}" --lib --tests -- --test-threads=1 || failed=1
+      echo "check 2b: $TEST_PKGS; disk free $(df -Pk / | awk 'NR==2 {printf "%.1f GB", $4/1048576}')"
+      run_package_tests "$TEST_PKGS" || failed=1
     fi
   else
     echo "check 2b: no Rust package is affected"

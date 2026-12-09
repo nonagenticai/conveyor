@@ -32,6 +32,8 @@ struct JobDetail {
     releases: Vec<Value>,
     bindings: Vec<Value>,
     agents: Vec<Value>,
+    /// One row per binding: the meta-role's authority cells and the executor agent's prompt.
+    wiring: Vec<Value>,
 }
 
 async fn load_detail(ctx: AppCtx, job_id: String) -> Result<JobDetail, ApiError> {
@@ -55,6 +57,73 @@ async fn load_detail(ctx: AppCtx, job_id: String) -> Result<JobDetail, ApiError>
             json!({ "page": { "limit": 50 } }),
         )
         .await?;
+    }
+    // #1921 P5: the operator sees each binding's role wiring — its meta-role's authority cells
+    // and its executor agent's ADR 0028 role text — from the actions the surface already serves.
+    for binding in &detail.bindings {
+        let meta_role = binding
+            .get("meta")
+            .and_then(|meta| meta.get("meta_role"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let (mut allowed, mut effective) = (0i64, 0i64);
+        if !meta_role.is_empty() && ctx.has_action("job_authorities.get") {
+            let out = ctx
+                .invoke(
+                    "job_authorities.get",
+                    json!({ "meta_role": meta_role.clone() }),
+                    InvokeOptions::default(),
+                )
+                .await
+                .map(|invocation| invocation.output)
+                .unwrap_or(Value::Null);
+            if let Some(cells) = out.get("effective").and_then(Value::as_array) {
+                for cell in cells {
+                    effective += 1;
+                    if cell
+                        .get("allowed")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false)
+                    {
+                        allowed += 1;
+                    }
+                }
+            }
+        }
+        let prompt = match binding.get("capability_agent_id").and_then(Value::as_str) {
+            Some(agent_id) if ctx.has_action("capability_agents.get") => {
+                let out = ctx
+                    .invoke(
+                        "capability_agents.get",
+                        json!({ "agent_id": agent_id }),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                    .map(|invocation| invocation.output)
+                    .unwrap_or(Value::Null);
+                let role = out
+                    .get("params")
+                    .and_then(|params| params.get("role"))
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                if role.trim().is_empty() {
+                    "missing"
+                } else {
+                    "ready"
+                }
+            }
+            Some(_) => "unknown",
+            // A procedure binding's agents are its process steps, not a row this screen reads.
+            None => "procedure",
+        };
+        detail.wiring.push(json!({
+            "meta_role": if meta_role.is_empty() { "—".to_owned() } else { meta_role },
+            "status": binding.get("status").cloned().unwrap_or(Value::Null),
+            "allowed": allowed,
+            "effective": effective,
+            "prompt": prompt,
+        }));
     }
     Ok(detail)
 }
@@ -158,6 +227,7 @@ fn JobDetailBody(detail: JobDetail, job_id: String, refresh: Callback<()>) -> im
     let releases = detail.releases;
     let bindings = detail.bindings;
     let agents = detail.agents;
+    let wiring = detail.wiring;
     let release_options = releases.clone();
     let card_id = RwSignal::new(String::new());
     let expected_hash = RwSignal::new(String::new());
@@ -308,6 +378,34 @@ fn JobDetailBody(detail: JobDetail, job_id: String, refresh: Callback<()>) -> im
                             on:input=move |event| expected_hash.set(event_target_value(&event))/></label>
                     <p class="muted">"Choose Start run on the binding above after filling the card id."</p>
                 </div>
+            }.into_any()
+        }}
+
+        <h2 id="wiring">"Role wiring"</h2>
+        {if wiring.is_empty() {
+            view! { <Empty message="No binding pins this position; no role wiring to report.".to_owned()/> }.into_any()
+        } else {
+            view! {
+                <table class="table" data-testid="jobs-wiring">
+                    <thead><tr><th>"Role"</th><th>"Binding"</th><th>"Authorities"</th><th>"Role prompt"</th></tr></thead>
+                    <tbody>
+                        {wiring.into_iter().map(|row| {
+                            let authorities = format!(
+                                "{} of {} allowed",
+                                int(&row, "allowed"),
+                                int(&row, "effective")
+                            );
+                            view! {
+                                <tr>
+                                    <td class="mono">{text(&row, "meta_role")}</td>
+                                    <td><StatusPill status=text(&row, "status")/></td>
+                                    <td>{authorities}</td>
+                                    <td data-testid="job-prompt">{text(&row, "prompt")}</td>
+                                </tr>
+                            }
+                        }).collect_view()}
+                    </tbody>
+                </table>
             }.into_any()
         }}
 

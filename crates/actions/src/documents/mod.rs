@@ -50,7 +50,7 @@ pub const MAX_OUTPUT_BYTES: usize = 1024 * 1024;
 /// `runner/v1` job reads its footage through `GET /api/jobs/{id}/inputs/{name}`, and that route
 /// resolves a document row. Without them a tenant had no way to put a video in a job at all
 /// (#185). A 10 MiB upload cap still applies, so this is for short clips and stills, not masters.
-pub const ALLOWED_CONTENT_TYPES: [&str; 12] = [
+pub const ALLOWED_CONTENT_TYPES: [&str; 15] = [
     "application/pdf",
     "application/json",
     "audio/mpeg",
@@ -59,6 +59,13 @@ pub const ALLOWED_CONTENT_TYPES: [&str; 12] = [
     "image/png",
     "image/svg+xml",
     "text/csv",
+    // conveyor#1819 U1 (`media.captions`): the two caption exports. Both are UTF-8 text with no
+    // signature, so `actions::bytes_match_type` checks them for UTF-8 like the other text types.
+    "application/x-subrip",
+    "text/vtt",
+    // conveyor#1720 (B08.4): the rendered article and its figure sources. Storage only — the
+    // serving boundary (sandbox/CSP) belongs to B09, and nothing in B08 serves this inline.
+    "text/html",
     "text/markdown",
     "text/plain",
     "video/mp4",

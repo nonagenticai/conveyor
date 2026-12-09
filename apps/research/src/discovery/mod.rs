@@ -16,5 +16,7 @@ pub mod ids;
 pub mod models;
 pub mod resilience;
 pub mod router;
+pub mod snowball;
+pub mod store;
 
 pub use router::{AppState, Config, ROUTES, build_app};

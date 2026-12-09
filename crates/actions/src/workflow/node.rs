@@ -18,7 +18,8 @@ use conveyor_domain::{RunStatus, TenantId};
 use conveyor_store as store;
 use conveyor_store::workflow::run::{
     NewWorkflowStep, RunStepRow, enqueue_workflow_node_tx, finish_step_tx, list_run_steps_tx,
-    next_position_tx, record_running_output_tx, start_step_tx, workflow_run_context_tx,
+    next_position_tx, record_running_output_tx, set_step_provenance_tx, start_step_tx,
+    workflow_run_context_tx,
 };
 use conveyor_workflow::trace::hash_value;
 use conveyor_workflow::{
@@ -157,6 +158,9 @@ pub async fn execute_node(
         process: json!({"key": workflow.key, "version": workflow.version}),
         // A workflow node is not card-scoped, so it has no board lanes to resolve.
         board: json!({}),
+        // A body node inside a loop resolves `loops.<id>.item`/`.outputs`; outside one the
+        // namespace is empty, so a stray reference resolves to nothing, never a wrong iteration.
+        loops: json!({}),
         position: usize::try_from(next).unwrap_or(usize::MAX),
     };
     let depth = context
@@ -390,6 +394,24 @@ async fn persist_tick(
     )
     .await
     .map_err(|error| NodeFailure::retryable(format!("run_step: {error}")))?;
+    // §B08.7: an `agent.run` step pins the compiled prompt and the model that produced its
+    // output. Both ride `AgentRunOut` in the recorded output; any other node kind's output
+    // carries neither key, so its row keeps both columns null.
+    let prompt_sha256 = row.output.get("prompt_sha256").and_then(Value::as_str);
+    let model_ref = row.output.get("model_ref").and_then(Value::as_str);
+    if prompt_sha256.is_some() || model_ref.is_some() {
+        set_step_provenance_tx(
+            &mut tx,
+            tenant,
+            run_id,
+            position,
+            attempt,
+            prompt_sha256,
+            model_ref,
+        )
+        .await
+        .map_err(|error| NodeFailure::retryable(format!("run_step provenance: {error}")))?;
+    }
     let terminal = status.is_terminal();
     if !terminal {
         enqueue_workflow_node_tx(&mut tx, tenant, run_id, 0)
@@ -494,6 +516,7 @@ fn handler_ctx(tenant: TenantId, app_key: &str) -> HandlerCtx {
         approval_id: None,
         usage: None,
         build: crate::build::BuildIdentity::from_env(),
+        sources: crate::sources::IntegrationSources::from_env(),
     }
 }
 
@@ -881,6 +904,8 @@ fn recorded_step(row: &RunStepRow) -> Option<RecordedStep> {
         output: row.output.clone(),
         duration_ms: row.duration_ms.unwrap_or(0),
         error: row.error.clone(),
+        prompt_sha256: row.prompt_sha256.clone(),
+        model_ref: row.model_ref.clone(),
     })
 }
 

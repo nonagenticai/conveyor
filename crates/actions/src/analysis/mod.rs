@@ -13,7 +13,10 @@
 
 pub mod actions;
 pub mod app;
+pub mod assess;
 pub mod brand;
 pub mod content;
+pub mod frames;
+pub mod inspect;
 pub mod report;
 pub mod video;

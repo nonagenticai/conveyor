@@ -37,6 +37,8 @@ pub struct TestDb {
     pub url: String,
     pub name: String,
     pub server_base: String,
+    /// Armed at `CREATE DATABASE`, dropped with the handle (see [`DbGuard`]).
+    guard: DbGuard,
 }
 
 async fn server() -> &'static Server {
@@ -182,6 +184,8 @@ pub async fn fresh() -> TestDb {
         .execute(&admin)
         .await
         .expect("create test database");
+    // Arm the guard the instant the database exists — before any step below that can panic.
+    let guard = DbGuard::new(&server.base, &name);
     admin.close().await;
 
     let mut url = with_database(&server.base, &name);
@@ -202,10 +206,30 @@ pub async fn fresh() -> TestDb {
         url,
         name,
         server_base: server.base.clone(),
+        guard,
     }
 }
 
-impl Drop for TestDb {
+/// A database created on the shared server, dropped on drop.
+///
+/// Armed the instant `CREATE DATABASE` succeeds — not when the rest of setup finishes — so a setup
+/// panic unwinds through this guard and still removes it. A failed drop is reported on stderr and
+/// never panics: this runs during unwinding too.
+struct DbGuard {
+    server_base: String,
+    name: String,
+}
+
+impl DbGuard {
+    fn new(server_base: &str, name: &str) -> DbGuard {
+        DbGuard {
+            server_base: server_base.to_owned(),
+            name: name.to_owned(),
+        }
+    }
+}
+
+impl Drop for DbGuard {
     fn drop(&mut self) {
         let base = self.server_base.clone();
         let name = self.name.clone();
@@ -214,16 +238,25 @@ impl Drop for TestDb {
                 .enable_all()
                 .build()
             else {
+                eprintln!("test-db guard: no runtime to drop database {name}");
                 return;
             };
             rt.block_on(async move {
-                if let Ok(admin) = PgPool::connect(&base).await {
-                    let _ = sqlx::query(AssertSqlSafe(format!(
-                        "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
-                    )))
-                    .execute(&admin)
-                    .await;
-                    admin.close().await;
+                match PgPool::connect(&base).await {
+                    Ok(admin) => {
+                        if let Err(error) = sqlx::query(AssertSqlSafe(format!(
+                            "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
+                        )))
+                        .execute(&admin)
+                        .await
+                        {
+                            eprintln!("test-db guard: DROP DATABASE {name} failed: {error}");
+                        }
+                        admin.close().await;
+                    }
+                    Err(error) => {
+                        eprintln!("test-db guard: could not connect to drop {name}: {error}");
+                    }
                 }
             });
         })
@@ -266,6 +299,14 @@ pub fn media_config() -> conveyor_research::media::Config {
         license_introspect_url: Some(introspect_url().to_string()),
         onbehalf_subjects: vec![VOUCH_SUBJECT.to_string()],
         license_introspect_timeout: Duration::from_secs(5),
+        // No YouTube credential: the adapter is not registered, so the captured `search_sources`
+        // and `search_no_sources` goldens still answer their empty shapes.
+        youtube_api_key: None,
+        youtube_oauth_client_id: None,
+        youtube_oauth_client_secret: None,
+        youtube_oauth_refresh_token: None,
+        youtube_api_base: "https://www.googleapis.com".to_string(),
+        youtube_oauth_token_url: "https://oauth2.googleapis.com/token".to_string(),
     }
 }
 

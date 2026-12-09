@@ -23,7 +23,7 @@ async fn seed_programme_is_idempotent() {
     assert_eq!(first.len(), 1, "one tenant targeted");
     let (slug, counts) = &first[0];
     assert_eq!(slug, "prog");
-    assert_eq!(counts.created, 56, "the programme and its 55 projects");
+    assert_eq!(counts.created, 57, "the programme and its 56 projects");
     assert_eq!(counts.updated, 0);
     assert_eq!(counts.skipped, 0);
 
@@ -33,7 +33,7 @@ async fn seed_programme_is_idempotent() {
     let counts = second[0].1;
     assert_eq!(counts.created, 0, "a second run creates nothing");
     assert_eq!(counts.updated, 0, "a second run updates nothing");
-    assert_eq!(counts.skipped, 56);
+    assert_eq!(counts.skipped, 57);
 
     let programmes: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM programme WHERE tenant_id = $1 AND name = 'conveyor buildout'",
@@ -52,7 +52,7 @@ async fn seed_programme_is_idempotent() {
     .fetch_one(&db.super_pool)
     .await
     .expect("count projects");
-    assert_eq!(projects, 55);
+    assert_eq!(projects, 56);
 
     let versions: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM project
@@ -184,7 +184,7 @@ async fn seed_programme_preserves_meta_the_seed_does_not_own() {
         second[0].1.updated, 0,
         "the seed does not rewrite its own rows"
     );
-    assert_eq!(second[0].1.skipped, 56);
+    assert_eq!(second[0].1.skipped, 57);
 
     let (plan, note): (Option<String>, Option<String>) = sqlx::query_as(
         "SELECT meta ->> 'plan', meta ->> 'owner_note'
@@ -196,6 +196,40 @@ async fn seed_programme_preserves_meta_the_seed_does_not_own() {
     .expect("read the merged meta");
     assert_eq!(plan.as_deref(), Some("docs/SPEC_V2.md#12"));
     assert_eq!(note.as_deref(), Some("written by a later job"));
+}
+
+/// @verify=RECLOSE.5.1
+#[tokio::test]
+async fn seed_programme_does_not_reopen_a_closed_project() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "status").await;
+
+    seed_programme(&db.super_pool, Some("status"))
+        .await
+        .expect("seed");
+    // S04's seed status is `active`; the live lifecycle closes it. A refresh must not rewrite
+    // the closed row back to the seed's plan status. S05 would not discriminate: its seed status
+    // is already `closed`, so closing it here would leave the old code's comparison equal.
+    sqlx::query("UPDATE project SET status = 'closed' WHERE tenant_id = $1 AND key = 'S04'")
+        .bind(seeded.tenant)
+        .execute(&db.super_pool)
+        .await
+        .expect("close S04, as the closure gate would");
+
+    let second = seed_programme(&db.super_pool, Some("status"))
+        .await
+        .expect("second seed");
+    assert_eq!(
+        second[0].1.updated, 0,
+        "the seed rewrote a row it does not own"
+    );
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM project WHERE tenant_id = $1 AND key = 'S04'")
+            .bind(seeded.tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the status");
+    assert_eq!(status, "closed", "a refresh reopened a closed project");
 }
 
 #[tokio::test]
@@ -217,7 +251,7 @@ async fn seed_programme_tx_is_idempotent_and_rolls_back_whole() {
         .await
         .expect("scoped tx");
     let first = seed_programme_tx(&mut tx, tenant).await.expect("first run");
-    assert_eq!(first.created, 56, "the programme and its 55 projects");
+    assert_eq!(first.created, 57, "the programme and its 56 projects");
     assert_eq!(first.skipped, 0);
     tx.commit().await.expect("commit");
 
@@ -229,7 +263,7 @@ async fn seed_programme_tx_is_idempotent_and_rolls_back_whole() {
         .expect("second run");
     assert_eq!(second.created, 0, "a second run creates nothing");
     assert_eq!(second.updated, 0, "a second run updates nothing");
-    assert_eq!(second.skipped, 56);
+    assert_eq!(second.skipped, 57);
     tx.commit().await.expect("commit");
 
     // A rollback publishes nothing: the caller owns the transaction.
@@ -246,7 +280,7 @@ async fn seed_programme_tx_is_idempotent_and_rolls_back_whole() {
     let pending = seed_programme_tx(&mut tx, other_tenant)
         .await
         .expect("pending run");
-    assert_eq!(pending.created, 56);
+    assert_eq!(pending.created, 57);
     tx.rollback().await.expect("rollback");
     let after: i64 = sqlx::query_scalar("SELECT count(*) FROM project WHERE tenant_id = $1")
         .bind(other.tenant)
@@ -269,7 +303,7 @@ async fn the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it() {
     let first = seed_programme(&db.super_pool, Some("parity"))
         .await
         .expect("seed the programme");
-    assert_eq!(first[0].1.created, 56);
+    assert_eq!(first[0].1.created, 57);
 
     let frozen: serde_json::Value =
         serde_json::from_str(include_str!("../../../seed/programme.json"))

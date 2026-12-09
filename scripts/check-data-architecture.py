@@ -88,6 +88,12 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^job$|^job_|^department$|^industry$|^organisation_|^position$|^position_|^meeting|"
      r"^raci_|^collaboration_|^message_thread$", "organisation"),
     (r"^andon_|^coach_|^feedback$|^metric_", "operations"),
+    # The storyboard board, its scenes/panels and voice-over lines are authored content, the
+    # same bounded context the document family belongs to (conveyor#1804).
+    (r"^storyboard", "knowledge"),
+    # The tenant's attested music library and the run's attached bed are authored content too:
+    # a track is a stored audio document plus its recorded rights claim (conveyor#1820).
+    (r"^music_", "knowledge"),
     (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$", "knowledge"),
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"
      r"^host_registry$|^audit_event$|^event$|^message$|^delivery$|^idempotency_key$|"
@@ -101,6 +107,11 @@ CONTEXT_OVERRIDES = {
     # A plan schedules benefit profiles: the edge belongs to the benefits context, not to the
     # architecture context its `governed_asset_` prefix would match.
     "governed_asset_benefit_binding": "benefits",
+    # #1444: the estate dependency registry is a platform fact like host_registry, not work data.
+    "dependency_registry": "spine",
+    # #1821: the needs-review queue a run enters belongs to the work context; it is not a `run_`
+    # child table, so no prefix rule sees it.
+    "review_item": "work",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`
@@ -110,6 +121,7 @@ TENANCY_REASONS = {
     "tenant": "the tenant root itself: its id is the scoping key, not a scoped row",
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
     "host_registry": "estate host registry; operator documentation, never tenant data",
+    "dependency_registry": "estate dependency registry; a platform fact, never tenant data",
     "commercial_price": "global commercial price list; shared by every tenant",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
 }

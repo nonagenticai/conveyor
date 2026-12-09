@@ -10,5 +10,5 @@
     { "id": "record", "action": "media.record_browser", "params": {} },
     { "id": "compile", "action": "media.compile_video", "params": {} }
   ],
-  "unresolved": ["script", "narration"]
+  "unresolved": []
 }

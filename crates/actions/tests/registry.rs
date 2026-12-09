@@ -165,14 +165,26 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
-const EXPECTED: [&str; 770] = [
+/// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
+/// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
+/// `media.captions`): 782 → **790**, internal 746 → **754**.
+/// **#1725 (M5T) adds 14 internal**: `service_endpoint.get|set|list|delete`,
+/// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
+/// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
+/// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
+/// family joins at the 2026-12-09 merge. The merged head:
+/// **841 actions, 804 internal + 37 external**.
+const EXPECTED: [&str; 845] = [
     "actions.available",
     "actions.describe",
     "actions.list",
     "agent.run",
     "analyse.app",
+    "analyse.assess",
     "analyse.brand",
     "analyse.content",
+    "analyse.extract_frames",
+    "analyse.inspect",
     "analyse.report",
     "analyse.site",
     "analyse.video",
@@ -271,6 +283,31 @@ const EXPECTED: [&str; 770] = [
     "benefits.update",
     "billing.rollup",
     "billing.summary",
+    "blog.check",
+    "blog.check_merge_plan",
+    "blog.check_shape",
+    "blog.claim_map",
+    "blog.commission_check",
+    "blog.contract_check",
+    "blog.dossier_export",
+    "blog.dossier_merge",
+    "blog.dossier_slice",
+    "blog.dossier_validate",
+    "blog.framings_plan",
+    "blog.index_check",
+    "blog.manifest_parse",
+    "blog.metrics",
+    "blog.og_render",
+    "blog.pr_status",
+    "blog.publish",
+    "blog.review_certify",
+    "blog.review_fix",
+    "blog.review_recheck",
+    "blog.rq",
+    "blog.spec_bundle",
+    "blog.start",
+    "blog.verify_retrieval",
+    "blog.vocabulary_load",
     "boards.get",
     "boards.set_member",
     "business_capabilities.create",
@@ -376,6 +413,11 @@ const EXPECTED: [&str; 770] = [
     "development_projects.record_step",
     "development_projects.review_gate",
     "development_projects.rollback",
+    "discovery.citations",
+    "discovery.paper",
+    "discovery.references",
+    "discovery.search",
+    "discovery.sources",
     "documents.compose",
     "documents.create",
     "documents.delete",
@@ -464,8 +506,6 @@ const EXPECTED: [&str; 770] = [
     "industries.list",
     "inference.chat",
     "inference_calls.list",
-    "inference_endpoint.get",
-    "inference_endpoint.set",
     "inference_usage.report",
     "invites.create",
     "invites.list",
@@ -484,6 +524,7 @@ const EXPECTED: [&str; 770] = [
     "job_releases.list",
     "job_releases.publish",
     "job_releases.retire",
+    "jobs.get",
     "jobs.list",
     "jobs.retry",
     "kata.adopt",
@@ -529,9 +570,12 @@ const EXPECTED: [&str; 770] = [
     "media.analyze_audio",
     "media.analyze_video",
     "media.capabilities",
+    "media.captions",
     "media.compile_video",
     "media.concat_audio",
     "media.generate_image",
+    "media.generate_svg",
+    "media.generate_video",
     "media.ocr",
     "media.probe_video",
     "media.produce_video",
@@ -597,6 +641,7 @@ const EXPECTED: [&str; 770] = [
     "models.completeness",
     "models.create",
     "models.delete",
+    "models.export_bpmn",
     "models.export_xmi",
     "models.gaps",
     "models.get",
@@ -608,6 +653,9 @@ const EXPECTED: [&str; 770] = [
     "models.traceability",
     "models.update",
     "models.validate",
+    "music.attach",
+    "music.list",
+    "music.register",
     "nonfunctional_requirements.create",
     "nonfunctional_requirements.get",
     "nonfunctional_requirements.list",
@@ -615,11 +663,13 @@ const EXPECTED: [&str; 770] = [
     "notifications.list",
     "notifications.update",
     "ops.ci_status",
+    "ops.dependency_health",
     "ops.deployments",
     "ops.events",
     "ops.flag_flip",
     "ops.flux_status",
     "ops.host_logs",
+    "ops.host_metrics",
     "ops.host_restart_unit",
     "ops.host_status",
     "ops.incident",
@@ -631,6 +681,7 @@ const EXPECTED: [&str; 770] = [
     "ops.restart",
     "ops.rollback",
     "ops.scale",
+    "ops.stack",
     "ops.triage",
     "organisation_layers.list",
     "organisation_layers.set",
@@ -699,8 +750,14 @@ const EXPECTED: [&str; 770] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.brief",
+    "produce.deliver",
+    "produce.qc",
+    "produce.redesign",
     "produce.script",
     "produce.speech",
+    "produce.still",
+    "produce.storyboard",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -788,9 +845,23 @@ const EXPECTED: [&str; 770] = [
     "requirements.list",
     "requirements.transition",
     "requirements.update",
+    "research.artifact_lookup",
+    "research.book_query",
+    "research.media_search",
+    "research.media_transcript",
+    "research.papers_search",
+    "research.repo_read",
+    "research.repo_snapshot",
+    "research.web_capture",
     "retrieval.query",
     "retros.close",
     "retros.record_findings",
+    "review.dismiss",
+    "review.inbox",
+    "review.reject",
+    "review.remind",
+    "review.request",
+    "review.waive",
     "roles.policy_get",
     "roles.policy_reset",
     "roles.policy_set",
@@ -816,6 +887,10 @@ const EXPECTED: [&str; 770] = [
     "secrets.get",
     "secrets.list",
     "secrets.rotate",
+    "service_endpoint.delete",
+    "service_endpoint.get",
+    "service_endpoint.list",
+    "service_endpoint.set",
     "sheets.export",
     "sheets.import",
     "stakeholders.create",
@@ -829,6 +904,13 @@ const EXPECTED: [&str; 770] = [
     "stakeholders.update",
     "storage.get",
     "storage.put",
+    "storyboards.approve",
+    "storyboards.create",
+    "storyboards.get",
+    "storyboards.list",
+    "storyboards.reorder",
+    "storyboards.restore",
+    "storyboards.update",
     "strategic_themes.create",
     "strategic_themes.get",
     "strategic_themes.list",
@@ -899,12 +981,14 @@ const EXPECTED: [&str; 770] = [
     "value_streams.get",
     "value_streams.list",
     "value_streams.update",
+    "verify.command",
     "view_connections.create",
     "view_connections.delete",
     "view_connections.update",
     "view_objects.create",
     "view_objects.delete",
     "view_objects.update",
+    "vo_lines.set",
     "wbs.create",
     "wbs.delete",
     "wbs.get",
@@ -1075,9 +1159,14 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
-    // #1749 (M5V W1) adds four internal studio actions — `studio.project_create|project_get`
-    // and `studio.timeline_create|timeline_get`: 736 -> 740 internal, 30 external; 770 total.
-    assert_eq!((internal, external), (740, 30));
+    // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
+    // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
+    // 36 external; 782 -> 790 total.
+    // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
+    // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
+    // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
+    // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
+    assert_eq!((internal, external), (808, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1087,7 +1176,7 @@ fn the_registry_is_exactly_the_declared_set() {
 }
 
 #[test]
-fn the_analysis_family_is_the_six_declared_verbs() {
+fn the_analysis_family_is_the_nine_declared_verbs() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
     let mut names: Vec<&str> = registry
         .names()
@@ -1099,13 +1188,16 @@ fn the_analysis_family_is_the_six_declared_verbs() {
         names,
         [
             "analyse.app",
+            "analyse.assess",
             "analyse.brand",
             "analyse.content",
+            "analyse.extract_frames",
+            "analyse.inspect",
             "analyse.report",
             "analyse.site",
             "analyse.video",
         ],
-        "SPEC_V2 §10.4 declares exactly six analysis verbs"
+        "SPEC_V2 §10.4's six verbs plus the three S11 analysis actions"
     );
 }
 

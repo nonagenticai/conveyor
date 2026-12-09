@@ -369,9 +369,10 @@ async fn run_gherkin_card_mode_enqueues_the_specs_scenario() {
         !feature.contains("the second part"),
         "the unselected scenario is not in the job: {payload}"
     );
-    assert!(
-        params.get("card_id").is_none(),
-        "the card id is input-only: {payload}"
+    assert_eq!(
+        params["card_id"],
+        json!(card),
+        "the card id binds the job to the card that asked for it: {payload}"
     );
     assert_eq!(
         payload["outputs"][0]["name"],
@@ -450,6 +451,8 @@ async fn run_gherkin_card_mode_expands_the_selected_outline_row() {
 /// A spec row written before the validator refused a `Background` cannot run in card mode: the
 /// stored feature is re-validated when the card is read, the refusal is typed, and no job is
 /// enqueued — the background steps can never be silently dropped.
+///
+/// @verify=spec-legacy-card-mode — card mode answers the stored row's typed 409, not a 422.
 #[tokio::test]
 async fn run_gherkin_card_mode_refuses_a_stored_rule_background_spec() {
     let pg = support::Pg::fresh().await;
@@ -488,10 +491,10 @@ async fn run_gherkin_card_mode_refuses_a_stored_rule_background_spec() {
             None,
         )
         .await;
-    assert_eq!(status, 422, "{body}");
+    assert_eq!(status, 409, "{body}");
     assert_eq!(
         body["type"],
-        json!("work_package_scenarios_missing"),
+        json!("work_package_spec_unsupported"),
         "{body}"
     );
     assert!(
@@ -500,6 +503,10 @@ async fn run_gherkin_card_mode_refuses_a_stored_rule_background_spec() {
             .unwrap_or_default()
             .contains("Background"),
         "the refusal names the Background: {body}"
+    );
+    assert!(
+        body["detail"].as_str().unwrap_or_default().contains(&card),
+        "the refusal names the card: {body}"
     );
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await

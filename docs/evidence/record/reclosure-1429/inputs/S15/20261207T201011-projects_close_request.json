@@ -1,0 +1,15 @@
+{
+ "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+ "closure": "# Closure \u2014 S15 (re-closure, 2026-12-07)\n\nS15 re-closes on the merged closure review `docs/evidence/standards-authoring/closure-review/S15.md`, merged by PR #1782 (merge commit af1468728b65b4f2cb915b8b1ef349dc0d6e1db9, CI run 47806612094 on head f17a4d2). The project was reopened after the record-only closure cycle so that the closure gate cites the merged review and its run as typed evidence.\n\nDecision (from the merged review): Close the S15 rework project. The CI-resident tests prove the memory, binding, readiness, caps and executor-config properties; the architecture contracts and Phase-G review are live; the rework register is zero. The live strata receipts and the stale no-vector-store grep are recorded as open items, not fabricated as passes.\n\nThe delivered aggregate, contracts and Phase-G review are unchanged and live; the rework register carries no open package for S15 (0 measured 2026-12-07).",
+ "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+ "evidence": [
+  {
+   "id": "01a23fc5-de4e-7259-8a6a-984d5528e755",
+   "kind": "document"
+  },
+  {
+   "id": "01a22912-5d90-7a53-b1e6-00b91a31bd70",
+   "kind": "baseline"
+  }
+ ]
+}

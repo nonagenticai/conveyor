@@ -46,6 +46,13 @@ const DESTINATIONS: &[Destination] = &[
         evidence: "mac-mini mlx-inference-server on :9204 — 2026-11-19",
     },
     Destination {
+        service: "unlimited_svg",
+        runtime: "Rust",
+        // The public socket is the Rust front; the MLX engine it supervises over loopback is
+        // Python, by upstream — the front owns every byte a caller sees.
+        evidence: "nonagenticai/unlimited-svg — axum front + MLX engine sidecar — 2026-12-07",
+    },
+    Destination {
         service: "inference",
         runtime: "Rust",
         evidence: "mac-mini mlx-inference-server / vLLM behind the router — 2026-11-19",
@@ -96,6 +103,13 @@ const DESTINATIONS: &[Destination] = &[
         service: "media_discovery",
         runtime: "Rust",
         evidence: "apps/research/src/media (Rust, `conveyor-research-media`); licence-gated /api/* — 2026-12-06",
+    },
+    // #1743: the third binary of the same workspace — `conveyor-research-discovery`, in-cluster
+    // and unauthenticated, dispatched by the `discovery.*` read actions.
+    Destination {
+        service: "discovery",
+        runtime: "Rust",
+        evidence: "apps/research/src/discovery (Rust, `conveyor-research-discovery`); unauthenticated /api/discovery/* — 2026-12-07",
     },
 ];
 

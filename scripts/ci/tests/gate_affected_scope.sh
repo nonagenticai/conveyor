@@ -100,12 +100,30 @@ printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m head
 
+# Every gate invocation drops an inherited BASE/HEAD. The gate reads them from the environment
+# (gate-affected.sh:34-35), and the sandbox repo builds its own history — so a value set by the
+# caller (CI's checks-merge exports the merge_group base/head SHAs) would be applied to THESE
+# fixtures and check 1a would refuse on a branch the sandbox never had (#1885).
+#
+# The queue route is dropped for the same reason (#1939): checks-merge exports
+# MERGE_GATE_NEXTEST=1 and NEXTEST_BIN job-wide, and this fixture's subject is the LOCAL gate —
+# without the drop, check 2b takes the queue route and prints the nextest argv, so the assertion
+# reads a route it is not testing (measured on #1957's merge group, 2026-12-09).
 run_gate() { # $1 = the affected closure the stub returns
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/test-invocations"
-  ( cd "$REPO" && PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+  ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       TEST_DATABASE_URL="postgres://fixture/db" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
+}
+
+run_gate_no_db() { # as run_gate, with no test Postgres in the environment
+  printf '%s\n' "$1" > "$SB/affected.txt"
+  rm -f "$SB/test-invocations"
+  ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+      env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
 if [ "$MODE" = all ]; then
@@ -117,7 +135,8 @@ grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
   && ok "the shape removes no const, so check 2 selects nothing (the measured miss)" \
   || bad "the shape must not trip check 2's constant selection"
 # @verify=GATEAFFECTED.2
-grep -q 'check 2b: cargo test -p demo-pkg --lib --tests -- --test-threads=1' "$SB/out.log" \
+grep -q 'check 2b: demo-pkg; disk free' "$SB/out.log" \
+  && grep -q 'route: test -p demo-pkg --lib --tests -- --test-threads=1' "$SB/out.log" \
   && ok "check 2b runs the affected package's tests" \
   || bad "check 2b must run the affected package's tests"
 # @verify=GATEAFFECTED.1
@@ -140,6 +159,32 @@ grep -q 'gate-affected: REFUSED' "$SB/out.log" \
   || bad "the gate must refuse after a failed package test"
 printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
 git -C "$REPO" checkout -q -- . 2>/dev/null || true
+
+# 2b-converse. A diff with a Rust surface and no test Postgres still refuses (#1762).
+# @verify=GATE2B-REFUSE
+if run_gate_no_db "demo-pkg"; then bad "a Rust-surface diff without the test Postgres must refuse"; else
+  ok "a Rust-surface diff without the test Postgres refuses"; fi
+grep -q 'REFUSED check 2b' "$SB/out.log" \
+  && ok "check 2b names its refusal when the Rust surface needs the test Postgres" \
+  || bad "check 2b must refuse a Rust-surface diff without the test Postgres"
+
+# 2b-skip. A CI-only diff has no Rust surface, so 2b skips with a named line and runs no test (#1762).
+# @verify=GATE2B-SKIP
+git -C "$REPO" checkout -q main
+git -C "$REPO" checkout -q -b ci-only
+mkdir -p "$REPO/.github/workflows"
+printf 'name: ci\n' > "$REPO/.github/workflows/ci.yml"
+printf '# example\n' > "$REPO/scripts/ci/example.sh"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m ci-only
+if run_gate_no_db "demo-pkg"; then ok "a CI-only diff passes the gate without the test Postgres"; else
+  bad "a CI-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -Fxq 'check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI'"'"'s checks-shard runs the full suite' "$SB/out.log" \
+  && ok "check 2b names the skip and the shard that still covers it" \
+  || bad "check 2b must print the exact skip line on a CI-only diff"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "a CI-only diff runs no package test target" \
+  || bad "a CI-only diff must run no package test target"
 fi
 
 # 3. a docs-only diff runs no test target.
@@ -161,7 +206,7 @@ grep -q 'check 2b: no Rust package is affected' "$SB/out.log" \
 # 4. the edited script's own self-test stays green (#1744).
 # @verify=GATEAFFECTED.3
 rm -f "$SB/affected.txt"
-if ( cd "$REPO" && PATH="$BIN:$PATH" bash scripts/ci/gate-affected.sh --self-test ) \
+if ( cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" bash scripts/ci/gate-affected.sh --self-test ) \
     > "$SB/selftest.log" 2>&1; then
   ok "the gate script's self-test passes"
   grep -q 'gate-affected self-test: passed=[0-9][0-9]* failed=0' "$SB/selftest.log" \

@@ -352,7 +352,7 @@
     },
     {
       "path": "/settings/inference",
-      "view": "InferenceEndpoint",
+      "view": "LegacyInferenceRoute",
       "room": "utilities",
       "owner": "S3"
     },
@@ -367,6 +367,36 @@
       "view": "Roles",
       "room": "utilities",
       "owner": "S3"
+    },
+    {
+      "path": "/settings/services",
+      "view": "Services",
+      "room": "utilities",
+      "owner": "S3"
+    },
+    {
+      "path": "/storyboards",
+      "view": "Storyboards",
+      "room": "knowledge",
+      "owner": "T15"
+    },
+    {
+      "path": "/storyboards/:id",
+      "view": "StoryboardReview",
+      "room": "knowledge",
+      "owner": "T15"
+    },
+    {
+      "path": "/studio",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15"
+    },
+    {
+      "path": "/studio/:tool",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15"
     }
   ]
 }

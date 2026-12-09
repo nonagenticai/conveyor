@@ -1,0 +1,161 @@
+# blog_article — one article is one card and one work package (B01, BLOG-SPEC §1, §15).
+#
+# Content sources: seed/catalogue.json (card_type blog_article: outputs draft/reviewed/published,
+# acceptance outline_within_card_scope, every_claim_cites_a_source, every_cited_source_exists,
+# no_unsupported_claims, capability_acceptance_met, artifact_is_qa_version) and the authored-
+# document precedent n8n-designs/design/choices/v4/capabilities/design.yaml, as narrative_design
+# records it. The card changes no code: its deliverable is the article document, so the ladder
+# judges what the text says, not a diff. The four list-stage processes are the standard matrix
+# (READY, DOING, QA, DONE); the B01 project type maps this card to the commission phase.
+card_type: blog_article
+capability: design
+outputs:
+  - draft_artifact_id
+  - reviewed_artifact_id
+  - published_artifact_id
+
+agent:
+  key: blog_article
+  role: process_agent
+  prompt: agent
+  model: local-llm
+  max_iterations: 12
+  timeout_secs: 300
+  allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]
+
+sops:
+  - key: blog_article.ready
+    title: Blog article — definition of ready
+    definition_of_ready: {checks: [outline_within_card_scope]}
+    definition_of_done: {checks: [article_outline_planned]}
+    acceptance_criteria:
+      - {name: outline_within_card_scope, text: "The outline holds only the article's brief — angle, audience and evidence plan — and claims nothing the BACKLOG row does not state."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: []
+
+  - key: blog_article.doing
+    title: Blog article — definition of doing
+    definition_of_ready: {checks: [article_outline_planned]}
+    definition_of_done: {checks: [every_claim_cites_a_source, every_cited_source_exists]}
+    acceptance_criteria:
+      - {name: every_claim_cites_a_source, text: "Every claim in the draft names the source that supports it."}
+      - {name: every_cited_source_exists, text: "Every cited source resolves to a recorded source row; a citation to nothing is refused."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: []
+
+  - key: blog_article.qa
+    title: Blog article — definition of QA
+    definition_of_ready: {checks: [every_claim_cites_a_source, every_cited_source_exists]}
+    definition_of_done: {checks: [no_unsupported_claims, no_open_approval_on_card]}
+    acceptance_criteria:
+      - {name: no_unsupported_claims, text: "The review finds no claim the cited sources do not support."}
+      - {name: capability_acceptance_met, text: "The design capability's acceptance holds for the article as a whole."}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: []
+
+  - key: blog_article.done
+    title: Blog article — definition of done
+    definition_of_ready: {checks: [no_unsupported_claims]}
+    definition_of_done: {checks: [artifact_is_qa_version]}
+    acceptance_criteria:
+      - {name: artifact_is_qa_version, text: "The reviewed artifact is the one carried forward; publishing it is B07's step, not this card's."}
+    inspection: {kind: checker, rule: non_empty}
+    outputs: []
+
+  - key: blog_article.system
+    title: Blog article — a computed move has no quality question
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: []}
+    acceptance_criteria: []
+    inspection: {kind: checker, rule: always}
+    outputs: []
+
+processes:
+  - key: blog_article.READY
+    list: ready
+    title: Blog article — ready
+    outputs: []
+    steps:
+      - position: 1
+        kind: agent
+        actor: process_agent
+        action: agent.run
+        process_agent: blog_article
+        sop: blog_article.ready
+        on_result: fail
+        max_attempts: 1
+        input_template: {stage: ready, phase: readying}
+      - position: 2
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: blog_article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.active}}"
+          _version: "{{card.version}}"
+
+  - key: blog_article.DOING
+    list: doing
+    title: Blog article — doing
+    outputs: []
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: readying, brief_document_id: "{{run.inputs.brief_document_id}}"}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: blog_article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.waiting}}"
+          _version: "{{card.version}}"
+
+  - key: blog_article.QA
+    list: qa
+    title: Blog article — QA
+    outputs: []
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.qa, on_result: fail, max_attempts: 1, input_template: {stage: qa, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: blog_article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.done}}"
+          _version: "{{card.version}}"
+
+  - key: blog_article.DONE
+    list: done
+    title: Blog article — done
+    outputs: []
+    steps:
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: readying}}
+      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: doing}}
+      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: inspecting}}
+      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.done, on_result: fail, max_attempts: 1, input_template: {stage: done, phase: releasing}}
+      - position: 5
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: blog_article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.archive}}"
+          _version: "{{card.version}}"

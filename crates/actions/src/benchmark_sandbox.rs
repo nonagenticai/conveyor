@@ -589,14 +589,16 @@ async fn sandbox_edit_file<S: SessionExec + ?Sized>(
         "old": request.old,
         "new": request.new,
     });
-    let stdin = serde_json::to_vec(&body).map_err(ActionError::serialize)?;
-    let argv = python_argv(WRITE_SCRIPT, &[]);
+    // The request travels as an argv, never stdin: the exec stream has no safe end-of-stdin
+    // marker on the v5 WebSocket protocol (#1803), and a helper must not wait for EOF.
+    let request = serde_json::to_string(&body).map_err(ActionError::serialize)?;
+    let argv = python_argv(WRITE_SCRIPT, &[request]);
     let out = session
         .exec(
             &facts.pod,
             SESSION_CONTAINER,
             &argv,
-            Some(&stdin),
+            None,
             Duration::from_millis(u64::from(FILE_TIMEOUT_MS)),
             4096,
         )
@@ -764,7 +766,7 @@ print(json.dumps({
 
 const WRITE_SCRIPT: &str = r#"import json, os, sys
 root = "/testbed"
-request = json.load(sys.stdin)
+request = json.loads(sys.argv[1])
 resolved = request["resolved"]
 if not resolved.startswith(root + os.sep):
     print(json.dumps({"error": "escape"}))

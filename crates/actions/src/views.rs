@@ -326,6 +326,10 @@ pub struct JobView {
     pub created_at: DateTime<Utc>,
     /// When the row last changed.
     pub updated_at: DateTime<Utc>,
+    /// The recorded result of the job's latest runner attempt, when one exists (§B08.5). `None`
+    /// for a job that has not produced a result yet, and omitted from every other job view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outputs: Option<Value>,
 }
 
 /// `jobs.list` input: `{status?} + PageIn`.
@@ -344,6 +348,48 @@ pub struct JobsListIn {
 pub struct JobIdIn {
     /// The job id, resolved under the caller's tenant.
     pub id: Uuid,
+}
+
+/// One runner attempt of a job, as `jobs.get` reports it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct JobAttemptView {
+    /// The attempt number the worker claimed.
+    pub attempt: i32,
+    /// `dispatched | running | reported | succeeded | failed | lost`.
+    pub status: String,
+    /// The result document the pod posted, unchanged, when one was recorded.
+    pub result: Option<Value>,
+    /// The progress document the pod last reported.
+    pub progress: Value,
+    /// When the pod was observed running.
+    pub started_at: Option<DateTime<Utc>>,
+    /// When the attempt reached its verdict.
+    pub finished_at: Option<DateTime<Utc>>,
+}
+
+/// One artefact recorded against an attempt, as `jobs.get` reports it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct JobArtefactView {
+    /// The artefact name.
+    pub name: String,
+    /// The hash conveyor computed over the bytes it received.
+    pub sha256: String,
+    /// The stored byte count.
+    pub bytes: i64,
+    /// The stored content type.
+    pub content_type: String,
+}
+
+/// `jobs.get` output: the job row plus its latest attempt and that attempt's artefacts.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct JobGetOut {
+    /// The job's own fields, exactly as `jobs.list` reports them.
+    #[serde(flatten)]
+    pub job: JobView,
+    /// The latest attempt, or `None` for a job no worker has claimed yet.
+    pub attempt: Option<JobAttemptView>,
+    /// The latest attempt's artefacts, ordered by name; empty when there is no attempt.
+    pub artefacts: Vec<JobArtefactView>,
 }
 
 /// `schedules.list` / `schedules.upsert`.

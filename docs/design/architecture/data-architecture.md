@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-208 tables in 13 bounded contexts; 28 core entities.
+217 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -357,7 +357,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `prompt_section` | inference | force | append-only (created, never updated) | `0030_prompt_catalogue.sql` |
 | `runner_artefact` | inference | force | append-only (created, never updated) | `0041_runner.sql` |
 | `runner_run` | inference | force | append-only (created, never updated) | `0041_runner.sql` |
-| `tenant_inference_endpoint` | inference | force | mutable (updated in place) | `0043_tenant_inference_endpoint.sql` |
+| `tenant_service_endpoint` | inference | force | mutable (updated in place) | `0157_tenant_service_endpoint.sql` |
 | `tool` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_binding` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_call` | inference | force | append-only (created, never updated) | `0055_tool_platform.sql` |
@@ -376,7 +376,14 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `authoring_intake` | knowledge | force | mutable (updated in place) | `0064_authoring.sql` |
 | `document` | knowledge | force | mutable (updated in place) | `0013_documents.sql` |
 | `knowledge_retrieval` | knowledge | force | append-only (created, never updated) | `0104_knowledge_retrieval_ledger.sql` |
+| `music_attachment` | knowledge | force | mutable (updated in place) | `0155_music_track.sql` |
+| `music_track` | knowledge | force | append-only (created, never updated) | `0155_music_track.sql` |
 | `procedure` | knowledge | force | mutable (updated in place) | `0035_process_tree.sql` |
+| `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_panel` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_scene` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_vo_line` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `app_licence` | licensing | force | mutable (updated in place) | `0001_platform.sql` |
 | `commercial_price` | licensing | none | mutable (updated in place) | `0045_commercial_price.sql` |
 | `andon_state` | operations | force | mutable (updated in place) | `0002_domain.sql` |
@@ -426,6 +433,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `decision_policy` | spine | force | mutable (updated in place) | `0040_organisation.sql` |
 | `decision_policy_refinement` | spine | force | mutable (updated in place) | `0040_organisation.sql` |
 | `delivery` | spine | force | mutable (updated in place) | `0005_control_plane.sql` |
+| `dependency_registry` | spine | none | mutable (updated in place) | `0152_dependency_registry.sql` |
 | `event` | spine | force | mutable (updated in place) | `0001_platform.sql` |
 | `gate_kind` | spine | none | append-only (created, never updated) | `0149_gate_kind.sql` |
 | `gate_refusal` | spine | force | append-only (created, never updated) | `0105_gate_refusal_ledger.sql` |
@@ -457,6 +465,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `process` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable (updated in place) | `0035_process_tree.sql` |
 | `process_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
+| `review_item` | work | force | mutable (updated in place) | `0156_review_item.sql` |
 | `run` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
