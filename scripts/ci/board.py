@@ -83,10 +83,14 @@ USAGE
     board.py --repo nonagenticai/conveyor --claim-check N --override-reason "..."
                                                      # admit the claim; `override: <reason>` is
                                                      # printed and the claim comment records it
+    board.py --repo nonagenticai/conveyor --lane-count --json
+                                                     # the same lane evidence as one JSON object
+                                                     # (the branch claim guard's read-only input)
     board.py --self-test                             # fixtures only, no network, no git
 
 EXIT CODES
-    0  clean, or every fix applied; `--dor`/`--contract` found no gap; `--claim-check` admitted
+    0  clean, or every fix applied; `--dor`/`--contract` found no gap; `--claim-check` admitted;
+       `--lane-count` printed
     1  --dry-run found a fix pending, a fix failed, `--dor`/`--contract` found a gap, or
        `--claim-check` refused at the cap
     2  the instrument is broken (gh failed, git failed, malformed input)
@@ -313,20 +317,34 @@ def lane_issue(ref: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
-def active_lanes(branches, prs) -> list[int]:
+def active_lanes(branches, prs, closed=()) -> list[int]:
     """Rule D's evidence: unique issue numbers with a live branch or an open PR on one.
 
     The union is deliberate: a lane usually produces both a branch and a PR, and the number
     is counted once. Labels are absent by design -- a `status:claimed` issue with neither a
-    branch nor a PR is a reservation, not a lane. Pure over its inputs, so the self-test
-    needs no network.
+    branch nor a PR is a reservation, not a lane. `closed` names lane numbers whose issue is
+    positively CLOSED: that branch is residue, not a claim, so it stops counting (the reaper
+    removes it; closing the issue is the proof). Pure over its inputs, so the self-test needs
+    no network.
     """
+    skip = set(closed)
     numbers: set[int] = set()
     for ref in [*branches, *(pr["head"] for pr in prs)]:
         number = lane_issue(ref)
-        if number is not None:
+        if number is not None and number not in skip:
             numbers.add(number)
     return sorted(numbers)
+
+
+def residue_refs(branches, prs, closed) -> list[str]:
+    """The branch/PR-head refs whose issue is CLOSED: residue the reaper may remove, never a
+    lane. `--lane-count` names them so the reaper can find them without re-deriving the set.
+    Pure over its inputs, like `active_lanes`."""
+    skip = set(closed)
+    refs = {
+        ref for ref in [*branches, *(pr["head"] for pr in prs)] if lane_issue(ref) in skip
+    }
+    return sorted(refs)
 
 
 def lane_idle_hours(number: int, issues, prs, now) -> float | None:
@@ -753,6 +771,29 @@ def load_branches() -> list[str]:
     return [line.split(marker, 1)[1] for line in proc.stdout.splitlines() if marker in line]
 
 
+def closed_lane_numbers(repo: str, numbers, open_numbers) -> set[int]:
+    """Lane numbers whose issue is POSITIVELY closed -- residue, not a claim.
+
+    The already-loaded open list answers most lanes, so only a lane number missing from it
+    costs one REST lookup; a lane is few enough that the residue is small, and a full closed
+    listing would miss old branches like #12 behind the recency limit. A failed or unknown
+    lookup is not evidence of closure: the lane stays counted. Closing the issue is the proof,
+    never a hunch.
+    """
+    closed: set[int] = set()
+    for number in numbers:
+        if number in open_numbers:
+            continue
+        proc = subprocess.run(
+            ["gh", "api", f"repos/{repo}/issues/{number}", "--jq", ".state"],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode == 0 and proc.stdout.strip().lower() == "closed":
+            closed.add(number)
+    return closed
+
+
 def blocker_states(repo: str):
     """One REST lookup per distinct blocker, memoised. REST, never GraphQL: the budget is
     shared per account and `gh`'s GraphQL is what empties it."""
@@ -779,19 +820,57 @@ def claim_check(repo: str, number: int, override: str | None) -> int:
 
     Loads the board exactly as the report does -- `load_issues`, `load_prs`, `load_branches`
     and `active_lanes` -- so the gate and the queue cannot disagree about what a lane is. A
+    lane whose issue is closed is residue, not a claim, and is excluded before the count. A
     board that cannot be read is exit 2, never an assumed pass. The verdict and its message are
     `claim_verdict`'s; an admitted override prints its reason for the claim comment.
     """
     try:
-        load_issues(repo)
+        issues = load_issues(repo)
         prs = load_prs(repo)
         branches = load_branches()
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
-    code, message = claim_verdict(number, active_lanes(branches, prs), override)
+    candidates = active_lanes(branches, prs)
+    closed = closed_lane_numbers(repo, candidates, {issue["number"] for issue in issues})
+    code, message = claim_verdict(number, active_lanes(branches, prs, closed), override)
     print(message, file=sys.stderr if code == 2 else sys.stdout)
     return code
+
+
+def lane_count(repo: str) -> int:
+    """`--lane-count`: the lane evidence as one JSON object, read-only.
+
+    The same loaders and `active_lanes` as `--claim-check`, so the branch claim guard and the
+    claim gate cannot disagree. A lane whose issue is closed is residue, not a claim: it is
+    excluded from `count` and named in `residue` (branch refs) so the reaper can find it. A
+    board that cannot be read is exit 2, never a silently small count.
+    """
+    try:
+        issues = load_issues(repo)
+        prs = load_prs(repo)
+        branches = load_branches()
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    candidates = active_lanes(branches, prs)
+    closed = closed_lane_numbers(repo, candidates, {issue["number"] for issue in issues})
+    lanes = active_lanes(branches, prs, closed)
+    state = wip.cap_state(len(lanes))
+    print(
+        json.dumps(
+            {
+                "schema": "lane-count/v1",
+                "cap": state["cap"],
+                "count": state["count"],
+                "at_cap": state["at_cap"],
+                "over": state["over"],
+                "lanes": [f"#{number}" for number in lanes],
+                "residue": residue_refs(branches, prs, closed),
+            }
+        )
+    )
+    return 0
 
 
 def check_dor(repo: str, number: int) -> int:
@@ -1412,6 +1491,26 @@ def self_test() -> int:
         failures += 1
         print(f"FAIL: rule D — lanes {lanes!r} != [950, 951]")
 
+    # A lane whose issue is CLOSED is residue, not a claim (owner scope correction, #1926):
+    # the branch and any PR on it stop counting, while an open issue's branch still counts.
+    closed_branches = ["issue/950-lane-cap", "issue/12-old", "issue/1521-closed"]
+    closed_prs = [{"number": 970, "head": "issue/1521-closed", "closes": []}]
+    open_lanes = active_lanes(closed_branches, closed_prs, {12, 1521})
+    total += 1
+    if open_lanes == [950]:
+        print("ok: wip — a closed-issue lane is not counted; an open-issue lane still is")
+    else:
+        failures += 1
+        print(f"FAIL: wip — closed-issue filter {open_lanes!r} != [950]")
+
+    residue = residue_refs(closed_branches, closed_prs, {12, 1521})
+    total += 1
+    if residue == ["issue/12-old", "issue/1521-closed"]:
+        print("ok: wip — closed-issue branches are named as residue for the reaper")
+    else:
+        failures += 1
+        print(f"FAIL: wip — residue {residue!r} != ['issue/12-old', 'issue/1521-closed']")
+
     # The printed report is the acceptance: the count, every lane, and the over-cap state are
     # named, so the queue shows the breach instead of hiding it.
     lane_text = "\n".join(lane_lines(lane_report([950, 951, 952, 953, 954])))
@@ -1906,10 +2005,22 @@ def main() -> int:
         metavar="TEXT",
         help="with --claim-check: the audited reason that admits an over-cap claim",
     )
+    parser.add_argument(
+        "--lane-count",
+        action="store_true",
+        help="print the active-lane count, cap, lanes and closed-issue residue as one JSON object",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="with --lane-count: JSON is the mode's only format (accepted for explicitness)",
+    )
     args = parser.parse_args()
 
     if args.self_test:
         return self_test()
+    if args.json and not args.lane_count:
+        parser.error("--json requires --lane-count")
     if args.contract_body is not None:
         try:
             with open(args.contract_body, encoding="utf-8") as handle:
@@ -1930,6 +2041,8 @@ def main() -> int:
         parser.error("--repo is required unless --self-test or --contract-body")
     if args.override_reason is not None and args.claim_check is None:
         parser.error("--override-reason requires --claim-check")
+    if args.lane_count:
+        return lane_count(args.repo)
     if args.claim_check is not None:
         return claim_check(args.repo, args.claim_check, args.override_reason)
     if args.contract is not None:
@@ -1949,9 +2062,12 @@ def main() -> int:
     fixes, reports = plan(issues, prs, branches, blocker_states(args.repo), now)
     # The queue report reads the same branch and PR evidence twice: once per issue above, and
     # once as the lane set. It is report-only, so it never adds a fix and never changes the exit
-    # code.
+    # code. A lane on a closed issue is residue, not a claim, and is excluded exactly as the
+    # claim gate and `--lane-count` exclude it.
     # The idle ladder reads the same `now` and the same issue/PR timestamps: no extra call.
-    lane_numbers = active_lanes(branches, prs)
+    candidates = active_lanes(branches, prs)
+    closed = closed_lane_numbers(args.repo, candidates, {issue["number"] for issue in issues})
+    lane_numbers = active_lanes(branches, prs, closed)
     lanes = lane_report(lane_numbers)
     idles = lane_idles(lane_numbers, issues, prs, now)
 
