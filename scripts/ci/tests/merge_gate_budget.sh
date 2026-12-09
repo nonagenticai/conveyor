@@ -17,8 +17,10 @@
 #   3. the behavioral check extracts `run_package_tests` and runs it against a stub nextest and
 #      a stub guard, asserting the exact argv on both routes.
 #
-# The live half of MERGEDISK.2 is the delivering PR's own merge-group run, recorded in the PR
-# body: `gh run list --event merge_group --limit 5`.
+# MERGEDISK.2's static half is asserted below (the merge job's trigger, the one diff-scoped gate
+# on the queue's explicit merge commit, the floor's order, and the required aggregation that
+# refuses a non-success); its live half is the delivering PR's own merge-group run, recorded in
+# the PR body: `gh run list --event merge_group --limit 5`.
 # No network, no clock, no GitHub context.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -75,6 +77,56 @@ sys.exit(1 if failures else 0)
 PY
 rc=$?
 [ "$rc" -eq 0 ] && ok "MERGEDISK.1 the gate boundary has the floor and the account" || bad "MERGEDISK.1 the gate boundary lacks the floor or the account"
+
+# @verify=MERGEDISK.2
+# The merge-group path is the gate that decides the merge: checks-merge runs only on the merge
+# group, its step runs the one diff-scoped gate on the queue's explicit merge commit with the
+# queue route set, the disk floor precedes it, and the required `checks` aggregation refuses any
+# non-success. The live half (this PR's own merge-group run) is recorded after the queue.
+python3 - "$WF" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+workflow = Path(sys.argv[1]).read_text(encoding="utf-8")
+lines = workflow.splitlines()
+
+def job_block(name: str) -> str:
+    start = next((i for i, line in enumerate(lines) if line.strip() == f"{name}:"), None)
+    if start is None:
+        sys.exit(f"FAIL: no job {name}")
+    end = next(
+        (i for i in range(start + 1, len(lines)) if lines[i] and not lines[i].startswith(" ")),
+        len(lines),
+    )
+    return "\n".join(lines[start:end])
+
+merge = job_block("checks-merge")
+checks = job_block("checks")
+gate_at = merge.find("bash scripts/ci/gate-affected.sh")
+floor_at = merge.find("MERGE_DISK_FLOOR_GB")
+tests = [
+    ("checks-merge runs on the merge group only", "github.event_name == 'merge_group'" in merge),
+    ("the merge gate is the one diff-scoped gate",
+     "the diff-scoped gate on the synthetic merge commit" in merge and gate_at != -1),
+    ("the gate takes the queue's explicit base and head",
+     "merge_group.base_sha" in merge and "merge_group.head_sha" in merge),
+    ("the queue route is set on the gate step", 'MERGE_GATE_NEXTEST: "1"' in merge),
+    ("the disk floor precedes the gate", floor_at != -1 and gate_at != -1 and floor_at < gate_at),
+    ("the required checks aggregation depends on checks-merge",
+     re.search(r"needs:\s*\[[^\]]*checks-merge", checks) is not None),
+    ("a non-success merge gate fails the required context",
+     "checks-merge finished" in checks and "not 'success'" in checks),
+]
+failures = []
+for label, passed in tests:
+    print(("ok" if passed else "FAIL") + ": " + label)
+    if not passed:
+        failures.append(label)
+sys.exit(1 if failures else 0)
+PY
+rc=$?
+[ "$rc" -eq 0 ] && ok "MERGEDISK.2 the merge group's gate is the fixed one and a non-success blocks the merge" || bad "MERGEDISK.2 the merge-group path is not wired to the fixed gate"
 
 # @verify=MERGEDISK.3
 # The queue route builds the whole workspace with the pinned nextest; the filter names exactly
