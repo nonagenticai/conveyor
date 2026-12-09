@@ -1160,6 +1160,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
+    // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
     // on top of main's nine internal ops/models/blog/captions actions.
     // #1725 (M5T) adds 14 internal actions and removes the external inference_endpoint.get|set;
     // #1693 adds verify.command; main's review.* family joins at the 2026-12-09 merge; #1802
