@@ -9,8 +9,11 @@
 //! 1200×630, the dimensions the page declares for `og:image`.
 //!
 //! The manifest is a *reviewed* one: B09's contract check has already bounded the title. This
-//! action still refuses a title over 60 characters or one that would need a fourth line, because
-//! a publish that silently truncates the title is a lie printed on every share card.
+//! action still refuses a title over 60 characters, because a publish that silently truncates the
+//! title is a lie printed on every share card. The 60-character cap also bounds the wrap: a fourth
+//! line needs at least 63 characters (two adjacent line pairs summing to at least 30 characters
+//! each, plus the three break spaces), so a capped title can never reach one. The old
+//! `title_too_many_lines` refusal was therefore unreachable and is deleted (R04).
 //!
 //! **Contract correction.** The plan's acceptance `When` originally said "renders it through
 //! media.render_html". That is not the delivered design: `media.render_html` enqueues a media job
@@ -120,17 +123,13 @@ pub struct OgCard {
 /// Compose the deterministic card SVG.
 ///
 /// Same input ⇒ same bytes: no clock, no generated id, no hash-map iteration. The title is
-/// word-wrapped to at most three lines; a longer wrap is a refusal because the card has no room
-/// and a fourth line would be clipped in every share.
+/// word-wrapped to at most three lines. A fourth line is impossible under the 60-character cap
+/// (R04), and `wrap` itself never exceeds `max_lines`; the fallback keeps the title on one line if
+/// that invariant were ever broken, rather than dropping it from the card.
 pub fn compose_card(input: &OgRenderIn) -> Result<OgCard, ActionError> {
     input.check()?;
-    let title_lines = wrap(&input.title, TITLE_LINE_CHARS, TITLE_MAX_LINES).ok_or_else(|| {
-        invalid(
-            "title",
-            "title_too_many_lines",
-            format!("the title needs more than {TITLE_MAX_LINES} lines on the card"),
-        )
-    })?;
+    let title_lines = wrap(&input.title, TITLE_LINE_CHARS, TITLE_MAX_LINES)
+        .unwrap_or_else(|| vec![input.title.trim().to_owned()]);
     // The claim may be long; it is bounded on the card with an ellipsis, and the ellipsis is the
     // honest signal that the card shows a summary, while the page carries the whole sentence.
     let claim_lines = wrap(&input.claim, CLAIM_LINE_CHARS, CLAIM_MAX_LINES)
