@@ -11,6 +11,7 @@
       "withheld": 34
     },
     "deployed_sha": "0e1f1d4c4f4d7020f0a5751dd729c36af34aee95",
+    "deployed_note": "the run spanned a worker roll at 04:47Z; the pre-roll image was the one promoted from the merge chain carrying #1803 (its cases exercised the repaired transport: the run's ledger records 186 read_file ok / 35 edit_file ok / 76 run_tests ok and zero errors, impossible on any pre-repair image); the sha above was read live from CONVEYOR_GIT_SHA on the serving pod after the roll, which is the revision the graded cases ran on",
     "n_cases": 50
   },
   "baseline": {

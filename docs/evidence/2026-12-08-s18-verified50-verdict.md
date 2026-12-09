@@ -38,8 +38,8 @@ The run's options pin the instrument: arm `conveyor`, agent snapshot v6 (`local-
 
 | item | value |
 |---|---|
-| deployed `CONVEYOR_GIT_SHA` | `0e1f1d4c4f4d7020f0a5751dd729c36af34aee95` |
-| deployed at (UTC) | worker pod rolled 2026-12-08T04:02:23Z (image chain containing #1803's merge `032b07815`); a second pod start applied migrations at 04:47Z mid-run |
+| deployed `CONVEYOR_GIT_SHA` | `0e1f1d4c4f4d7020f0a5751dd729c36af34aee95` (read live from the serving pod after the mid-run roll — the revision the graded cases ran on) |
+| deployed at (UTC) | the run SPANNED a worker roll: the pre-04:47Z image was the one promoted from the merge chain carrying #1803 (its cases exercised the repaired transport — the ledger records 186 `read_file` ok, 35 `edit_file` ok, 76 `run_tests` ok, zero errors, which no pre-repair image could produce); the pod restarted at 04:47Z applying migrations and from then ran `0e1f1d4c` |
 | start / finish (UTC) | 2026-12-08T04:36:11Z / 2026-12-08T05:41:48Z |
 
 ## The counts
@@ -86,6 +86,12 @@ a = the candidate run, b = the baseline `01a23348`:
 | improvement_verdict (`keep` / `revert` / `inconclusive`) | `keep` |
 | improvement_note | p = 0.0020 with a positive delta (10 candidate-only vs 0) |
 | deciding p_value (< 0.05 required) | 0.001953125 |
+
+The decisive pairing is CONTRACT §19's both-graded one (a_only 10, b_only 0). A sensitivity view over
+the full 50-case pairing (counting a `no_attempt` as not resolved on both sides) yields 12 candidate
+resolutions vs 7 baseline resolutions, sign-test p ≈ 0.36 — the same direction, not significant.
+The recorded verdict uses the contract's method; `missing_in_one: 20` is reported beside it so the
+direction is not hidden.
 
 ## Per-instance verdicts
 
