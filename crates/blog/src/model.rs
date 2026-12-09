@@ -92,6 +92,20 @@ pub struct Meta {
 pub struct Source {
     /// The source id; it must resolve in `sources.toml`.
     pub id: String,
+    /// The source kind (`primary`/`secondary`, or the `research.*` kind it was built from).
+    ///
+    /// R03 (#1941): this is the minimal source-level discriminator §4 needs — a book is a
+    /// secondary source, so a `kind = "secondary"` source is a captured secondary. Defaulted so
+    /// the live corpus, which carries no source kind, parses unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// The captured page, when the source was built from a `research.*` capture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// The captured evidence document, when the source was built from one (stored as a string so
+    /// the pure model keeps no `uuid` dependency).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<String>,
     /// The claims drawn from this source.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub claim: Vec<SourceClaim>,
