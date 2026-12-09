@@ -12,10 +12,13 @@ reason and the owning issue — the zero is then reported, never hidden.
 
 Baseline exemptions (embedded below; a --exemptions file REPLACES this table):
 
-    decision, evidence, epic -> "the multi-level hierarchy is not instanced yet" (#1777)
+    decision -> "the decision category is delivered by the multi-level hierarchy slice" (#1925),
+                review 2027-01-08
 
-`project-dossier` and `tranche-summary` are declared `due: false` in the standard, so they are out
-of scope and need no exemption.
+An exemption is live only while its `review_at` date is today or later. An undated or expired
+exemption is not an exemption: its zero is an in-scope zero, the gate exits 1, and the refusal
+names the exemption. `project-dossier` and `tranche-summary` are declared `due: false` in the
+standard, so they are out of scope and need no exemption.
 
 Output:
   * human (default): the seed/record totals, then `category: reason (owner)` for each exempt zero.
@@ -42,6 +45,7 @@ import io
 import json
 import sys
 import tempfile
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 SCHEMA = "standards-coverage/v1"
@@ -56,10 +60,9 @@ EXIT_OK = 0
 EXIT_ZERO = 1
 EXIT_INPUT = 2
 
-HIERARCHY_REASON = "the multi-level hierarchy is not instanced yet"
+DECISION_REASON = "the decision category is delivered by the multi-level hierarchy slice"
 DEFAULT_EXEMPTIONS: dict[str, dict[str, str]] = {
-    category: {"reason": HIERARCHY_REASON, "owner": "#1777"}
-    for category in ("decision", "evidence", "epic")
+    "decision": {"reason": DECISION_REASON, "owner": "#1925", "review_at": "2027-01-08"},
 }
 
 
@@ -137,24 +140,60 @@ def load_exemptions(path: Path | None) -> dict[str, dict[str, str]]:
             raise InputError(f"exemption {category!r} is not an object: {path}")
         reason = entry.get("reason")
         owner = entry.get("owner")
+        review_at = entry.get("review_at")
         if not isinstance(reason, str) or not reason.strip():
             raise InputError(f"exemption {category!r} has no reason: {path}")
         if not isinstance(owner, str) or not owner.strip():
             raise InputError(f"exemption {category!r} has no owner: {path}")
-        table[category] = {"reason": reason, "owner": owner}
+        if review_at is not None and not isinstance(review_at, str):
+            raise InputError(f"exemption {category!r} has a non-string review_at: {path}")
+        record = {"reason": reason, "owner": owner}
+        if isinstance(review_at, str) and review_at.strip():
+            # A malformed date is not input trouble: it is an undated exemption, and the gate
+            # fails it by name (P3.2), never silently accepts or exits 2 on it.
+            record["review_at"] = review_at.strip()
+        table[category] = record
     return table
+
+
+def utc_today() -> date:
+    """The review clock: the UTC day the gate runs on."""
+    return datetime.now(timezone.utc).date()
+
+
+def exemption_active(entry: dict[str, str], today: date) -> bool:
+    """An exemption is live only while its review date is today or later.
+
+    An undated or unparseable `review_at` is not live: the discipline is an owned, dated gap, and
+    an exemption with no horizon would be a permanent exemption wearing a reason.
+    """
+    raw = str(entry.get("review_at") or "").strip()
+    try:
+        reviewed = date.fromisoformat(raw[:10])
+    except ValueError:
+        return False
+    return reviewed >= today
 
 
 def evaluate(
     templates: dict[str, dict],
     counts: dict[str, int],
     exemptions: dict[str, dict[str, str]],
+    today: date | None = None,
 ) -> tuple[list[str], list[str], list[str]]:
-    """(in-scope categories, unexempt zeros, exempt zeros), each sorted."""
+    """(in-scope categories, unexempt zeros, live exempt zeros), each sorted.
+
+    A zero covered by an exemption that is undated or past its review date is NOT exempt: it
+    stays in the unexempt set, so the gate fails and names it (P3.2).
+    """
+    today = today or utc_today()
     scope = sorted(category for category, template in templates.items() if in_scope(template))
     zero = [category for category in scope if counts.get(category, 0) == 0]
-    unexempt = [category for category in zero if category not in exemptions]
-    exempt = [category for category in zero if category in exemptions]
+    exempt = [
+        category for category in zero
+        if category in exemptions and exemption_active(exemptions[category], today)
+    ]
+    unexempt = [category for category in zero if category not in exempt]
     return scope, unexempt, exempt
 
 
@@ -163,6 +202,7 @@ def run(
     record_path: Path,
     exemptions_path: Path | None,
     as_json: bool,
+    today: date | None = None,
 ) -> int:
     try:
         templates = load_seed(seed_path)
@@ -185,7 +225,14 @@ def run(
             ))
         return EXIT_INPUT
 
-    scope, zero, exempt = evaluate(templates, counts, exemptions)
+    today = today or utc_today()
+    scope, zero, exempt = evaluate(templates, counts, exemptions, today)
+    inactive = [
+        category for category in scope
+        if counts.get(category, 0) == 0
+        and category in exemptions
+        and category not in exempt
+    ]
     ok = not zero
 
     if as_json:
@@ -211,7 +258,17 @@ def run(
     )
     for category in exempt:
         entry = exemptions[category]
-        print(f"{category}: {entry['reason']} ({entry['owner']})")
+        print(
+            f"{category}: {entry['reason']} ({entry['owner']}; "
+            f"review {entry.get('review_at') or 'undated'})"
+        )
+    for category in inactive:
+        entry = exemptions[category]
+        print(
+            f"standards-coverage: {category}: the exemption is not live "
+            f"(review_at {entry.get('review_at') or 'missing'}; owner {entry.get('owner')})",
+            file=sys.stderr,
+        )
 
     if ok:
         print("standards-coverage: OK")
@@ -273,7 +330,7 @@ def self_test() -> int:
             {"id": "elsewhere-1", "category": "elsewhere"},
         ]}), encoding="utf-8")
         exempt_path.write_text(json.dumps({
-            "hollow": {"reason": "fixture exemption", "owner": "#9001"},
+            "hollow": {"reason": "fixture exemption", "owner": "#9001", "review_at": "2099-01-01"},
         }), encoding="utf-8")
         empty_path.write_text("{}", encoding="utf-8")
 
@@ -291,9 +348,45 @@ def self_test() -> int:
             "--exemptions", str(exempt_path),
         ])
         check("an exempt zero exits 0", code == EXIT_OK, f"exit {code}")
-        check("it prints category: reason (owner)",
-              "hollow: fixture exemption (#9001)" in out, out.strip())
+        check("it prints category: reason (owner; review date)",
+              "hollow: fixture exemption (#9001; review 2099-01-01)" in out, out.strip())
         check("an out-of-scope mandatory zero is not named", "future" not in out, out.strip())
+
+        # P3.1/P3.2: an exemption is an owned, dated gap. A future date passes and is printed; an
+        # expired or undated one is not an exemption — the zero fails and the refusal names it.
+        dated_path = tmp / "exemptions-dated.json"
+        undated_path = tmp / "exemptions-undated.json"
+        expired_path = tmp / "exemptions-expired.json"
+        dated_path.write_text(json.dumps({
+            "hollow": {"reason": "dated fixture", "owner": "#9001", "review_at": "2026-12-10"},
+        }), encoding="utf-8")
+        undated_path.write_text(json.dumps({
+            "hollow": {"reason": "undated fixture", "owner": "#9001"},
+        }), encoding="utf-8")
+        expired_path.write_text(json.dumps({
+            "hollow": {"reason": "expired fixture", "owner": "#9001", "review_at": "2026-12-08"},
+        }), encoding="utf-8")
+        code, out, err = _invoke([
+            "--seed", str(seed_path), "--record", str(record_path),
+            "--exemptions", str(dated_path), "--today", "2026-12-09",
+        ])
+        check("P3.1 a dated exemption passes and prints its review date",
+              code == EXIT_OK and "hollow: dated fixture (#9001; review 2026-12-10)" in out,
+              (out + err).strip())
+        code, out, err = _invoke([
+            "--seed", str(seed_path), "--record", str(record_path),
+            "--exemptions", str(expired_path), "--today", "2026-12-09",
+        ])
+        check("P3.2 an expired exemption fails and is named",
+              code == EXIT_ZERO and "hollow" in out + err and "not live" in err,
+              f"exit {code}: {(out + err).strip()}")
+        code, out, err = _invoke([
+            "--seed", str(seed_path), "--record", str(record_path),
+            "--exemptions", str(undated_path), "--today", "2026-12-09",
+        ])
+        check("P3.2 an undated exemption fails and is named",
+              code == EXIT_ZERO and "not live" in err,
+              f"exit {code}: {(out + err).strip()}")
 
         # (c) a mandatory category declared due:false is out of scope: zero rows, exit 0.
         due_false_path = tmp / "seed-due-false.json"
@@ -312,10 +405,14 @@ def self_test() -> int:
         decision_seed.write_text(json.dumps({"templates": {
             "decision": {"mandatory": True, "subject_kind": "card"},
         }}), encoding="utf-8")
-        code, out, _ = _invoke(["--seed", str(decision_seed), "--record", str(record_path)])
+        code, out, _ = _invoke([
+            "--seed", str(decision_seed), "--record", str(record_path),
+            "--today", "2026-12-09",
+        ])
         check("the embedded baseline exempts decision",
               code == EXIT_OK
-              and "decision: the multi-level hierarchy is not instanced yet (#1777)" in out,
+              and "decision: the decision category is delivered by the multi-level hierarchy "
+                  "slice (#1925; review 2027-01-08)" in out,
               out.strip())
         code, out, err = _invoke([
             "--seed", str(decision_seed), "--record", str(record_path),
@@ -362,12 +459,15 @@ def self_test() -> int:
                   payload.get("schema") == SCHEMA and payload.get("zero") == ["hollow"]
                   and payload.get("ok") is False, json.dumps(payload))
 
-        # The baseline exemptions are the card's: decision/evidence/epic, owned by #1777.
+        # The baseline is the decision slice's exemption, live on the reference review day: the
+        # evidence and epic categories now carry a population and need no exemption.
         baseline = load_exemptions(None)
-        check("the baseline exemptions are decision, evidence and epic",
-              sorted(baseline) == ["decision", "epic", "evidence"], str(sorted(baseline)))
-        check("every baseline exemption names #1777",
-              all(entry["owner"] == "#1777" for entry in baseline.values()), json.dumps(baseline))
+        check("the baseline exemption is decision only",
+              sorted(baseline) == ["decision"], str(sorted(baseline)))
+        decision = baseline.get("decision") or {}
+        check("the decision exemption names its slice and is live on the reference day",
+              decision.get("owner") == "#1925"
+              and exemption_active(decision, date(2026, 12, 9)), json.dumps(decision))
 
     print(f"standards-coverage: self-test {'OK' if failures == 0 else f'FAILED ({failures})'}")
     return EXIT_OK if failures == 0 else EXIT_ZERO
@@ -379,7 +479,11 @@ def main(argv: list[str]) -> int:
     )
     parser.add_argument("--seed", default=str(DEFAULT_SEED), help="the declared output standard")
     parser.add_argument("--record", default=str(DEFAULT_RECORD), help="the committed standards record")
-    parser.add_argument("--exemptions", help="JSON {category: {reason, owner}} replacing the baseline")
+    parser.add_argument("--exemptions", help="JSON {category: {reason, owner, review_at}} replacing the baseline")
+    parser.add_argument(
+        "--today", type=date.fromisoformat,
+        help="the review clock as YYYY-MM-DD (default: the UTC day the gate runs on)",
+    )
     parser.add_argument("--json", action="store_true", help=f"print the {SCHEMA} payload")
     parser.add_argument("--self-test", action="store_true", help="prove the four verdicts on fixtures")
     args = parser.parse_args(argv)
@@ -392,6 +496,7 @@ def main(argv: list[str]) -> int:
         Path(args.record),
         Path(args.exemptions) if args.exemptions else None,
         args.json,
+        args.today,
     )
 
 
