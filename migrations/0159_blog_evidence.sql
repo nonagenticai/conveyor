@@ -12,9 +12,12 @@
 --
 -- Idempotency is the unique key, not the row id (R09 target design): a repeat merge re-inserts
 -- the same (tenant, dossier, stable id) and the store writes `ON CONFLICT DO NOTHING`
--- (`crates/store/src/blog_evidence.rs`). `dossier_id` is the dossier identity (the article slug)
--- and `dossier_sha256` records the exact dossier bytes that first wrote the row; evidence rows
--- are never rewritten by a later merge.
+-- (`crates/store/src/blog_evidence.rs`). `dossier_id` is the content-addressed dossier identity —
+-- the UUIDv5 over the tenant and the canonical dossier's sha256 that the merge computes, stored as
+-- text and NEVER the article slug. `dossier_slug` carries the human article slug for lookup, and
+-- `document_id` names the stored export document the rows were merged with when one was written in
+-- the same transaction (nullable: a row can outlive the document row). `dossier_sha256` records the
+-- exact dossier bytes that first wrote the row; evidence rows are never rewritten by a later merge.
 --
 -- No GRANT is issued here: the `migrate` init container re-applies `scripts/grants-runtime.sql`
 -- after the last migration (migrations/README.md), and that file names the five tables.
@@ -22,8 +25,10 @@
 CREATE TABLE blog_claim (
     id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id      uuid NOT NULL DEFAULT app_current_tenant(),
-    dossier_id     text NOT NULL,
+    dossier_id     text NOT NULL,     -- content-addressed UUIDv5 (tenant + sha256), never the slug
+    dossier_slug   text NOT NULL,     -- the human article slug, for lookup
     dossier_sha256 text NOT NULL,
+    document_id    uuid,              -- the stored export document, when one was written
     stable_id      text NOT NULL,     -- c07, the deterministic content id merge assigns
     ordinal        integer NOT NULL,
     claim_text     text NOT NULL,
@@ -55,8 +60,10 @@ CREATE TABLE blog_artefact (
 CREATE TABLE blog_open_question (
     id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id      uuid NOT NULL DEFAULT app_current_tenant(),
-    dossier_id     text NOT NULL,
+    dossier_id     text NOT NULL,     -- content-addressed UUIDv5 (tenant + sha256), never the slug
+    dossier_slug   text NOT NULL,     -- the human article slug, for lookup
     dossier_sha256 text NOT NULL,
+    document_id    uuid,              -- the stored export document, when one was written
     stable_id      text NOT NULL,
     question_text  text NOT NULL,
     status         text NOT NULL DEFAULT 'open',   -- open | resolved | waived
@@ -81,10 +88,12 @@ CREATE TABLE blog_article_evidence (
 CREATE TABLE blog_review (
     id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id         uuid NOT NULL DEFAULT app_current_tenant(),
-    dossier_id        text NOT NULL,
+    dossier_id        text NOT NULL,  -- content-addressed UUIDv5 (tenant + sha256), never the slug
+    dossier_slug      text NOT NULL,  -- the human article slug, for lookup
     article_slug      text NOT NULL,
     checklist_version text NOT NULL,
     dossier_sha256    text NOT NULL,  -- the exact dossier bytes reviewed
+    document_id       uuid,           -- the stored export document, when one was written
     reviewer          text NOT NULL,
     verdict           text NOT NULL,  -- pass | fail | waived
     findings          jsonb NOT NULL DEFAULT '[]'::jsonb,  -- per §13 row: check, verdict, evidence

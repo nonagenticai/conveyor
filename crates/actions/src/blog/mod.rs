@@ -20,6 +20,7 @@
 //! ends at the PR; verification is a separate run.
 
 use base64::Engine as _;
+use chrono::NaiveDate;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -34,6 +35,9 @@ use conveyor_blog::merge::merge;
 use conveyor_blog::model::{Artefact, Dossier, Meta, OpenQuestion, Source, SourceClaim};
 use conveyor_blog::slice::slice;
 use conveyor_blog::validate::{ArticleCitations, ValidateInput, validate};
+use conveyor_store::blog_evidence::{
+    self, BlogEvidenceError, DossierIdentity, NewArtefact, NewClaim, NewOpenQuestion,
+};
 use conveyor_store::document::{NewDocument, create_document_tx, get_document_tx};
 
 use crate::spec::HandlerOutput;
@@ -268,20 +272,28 @@ async fn read_dossier(
     Dossier::parse_toml(&text).map_err(|error| bad("dossier_invalid_toml", error.to_string()))
 }
 
+/// The content address of a dossier rendered to `toml`: its sha256 and the tenant-scoped UUIDv5 id.
+///
+/// This is the one place the id is derived. `blog.dossier_merge` writes the document with it, and
+/// the read-only dossier actions (`blog.dossier_validate` and `blog.dossier_slice` now, `blog.check`
+/// and `blog.claim_map` in their slices) resolve the same id from the same bytes. The tenant is
+/// part of the name because `document.id` is a global primary key: without it two tenants with
+/// identical dossier bytes would produce one id and the second insert would collide.
+pub(crate) fn dossier_identity(tenant: impl std::fmt::Display, toml: &str) -> (Uuid, String) {
+    let sha256 = conveyor_blog::sha256_hex(toml.as_bytes());
+    let name = format!("conveyor:blog.dossier:{tenant}:{sha256}");
+    let id = Uuid::new_v5(&Uuid::NAMESPACE_URL, name.as_bytes());
+    (id, sha256)
+}
+
 async fn write_dossier(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
+    id: Uuid,
     title: &str,
     toml: &str,
     sha256: &str,
 ) -> Result<Uuid, ActionError> {
-    // The dossier id is content-addressed: UUIDv5 over the tenant and the canonical TOML's sha256.
-    // The tenant is part of the name because `document.id` is a global primary key — without it two
-    // tenants with identical dossier bytes would produce the same id and the second insert would
-    // collide. A repeat merge of unchanged evidence maps to the same row, so `blog.dossier_merge`
-    // is idempotent as its spec declares.
-    let name = format!("conveyor:blog.dossier:{}:{sha256}", ctx.tenant);
-    let id = Uuid::new_v5(&Uuid::NAMESPACE_URL, name.as_bytes());
     // Read before inserting: the same id in this tenant is the same document, so return it rather
     // than relying on a conflicting insert.
     if let Some(existing) = get_document_tx(&mut *tx, ctx.tenant, id)
@@ -567,11 +579,39 @@ async fn blog_dossier_merge(
         .dossier
         .to_toml()
         .map_err(|error| bad("dossier_render_failed", error.to_string()))?;
-    let sha256 = conveyor_blog::sha256_hex(toml.as_bytes());
+    let (id, sha256) = dossier_identity(ctx.tenant, &toml);
     let title = input
         .title
         .unwrap_or_else(|| format!("dossier {}", merged.dossier.meta.slug));
-    let id = write_dossier(&mut *tx, &ctx, &title, &toml, &sha256).await?;
+    // The document and the typed evidence rows are one transaction: a merge cannot leave the
+    // document without its rows, or the rows without their document.
+    write_dossier(&mut *tx, &ctx, id, &title, &toml, &sha256).await?;
+    let (claims, artefacts, open_questions) = merged_rows(&merged.dossier)?;
+    let dossier_id = id.to_string();
+    blog_evidence::insert_merged_dossier_tx(
+        &mut *tx,
+        ctx.tenant,
+        DossierIdentity {
+            id: &dossier_id,
+            slug: &merged.dossier.meta.slug,
+            document_id: Some(id),
+        },
+        &sha256,
+        &claims,
+        &artefacts,
+        &open_questions,
+    )
+    .await
+    .map_err(|error| match error {
+        BlogEvidenceError::UnresolvedClaim(stable_id) => bad(
+            "artefact_unresolved",
+            format!("artefact names claim '{stable_id}', which the merged dossier does not carry"),
+        ),
+        other => {
+            tracing::error!(%other, "write the merged dossier's evidence rows");
+            ActionError::internal()
+        }
+    })?;
     Ok(HandlerOutput::created(DossierMergeOut {
         dossier: DossierOut {
             document_id: id.to_string(),
@@ -595,6 +635,80 @@ async fn blog_dossier_merge(
             dropped: merged.stats.dropped,
         },
     }))
+}
+
+/// The three typed row families one merge writes, in a single value.
+type MergedRows = (Vec<NewClaim>, Vec<NewArtefact>, Vec<NewOpenQuestion>);
+
+/// Map a merged dossier to the typed evidence rows the store writes in the same transaction.
+///
+/// Claims keep their merge-assigned stable id; artefacts name that id; open questions get a
+/// deterministic content id (`q` + the first 12 hex of the sha256 of the normalised text), the same
+/// rule the claim id uses. An artefact whose ISO date does not parse is a typed refusal rather than
+/// a row with a wrong date.
+fn merged_rows(dossier: &Dossier) -> Result<MergedRows, ActionError> {
+    let mut claims = Vec::new();
+    let mut ordinal = 0i32;
+    for source in &dossier.source {
+        for claim in &source.claim {
+            let Some(stable_id) = claim.stable_id.clone() else {
+                // Merge assigns a stable id to every kept claim; a claim without one is not a merge
+                // output and contributes no row.
+                continue;
+            };
+            ordinal += 1;
+            claims.push(NewClaim {
+                stable_id,
+                ordinal,
+                claim_text: claim.text.clone(),
+                source_id: Some(source.id.clone()),
+                chapters: if claim.chapters.is_empty() {
+                    None
+                } else {
+                    Some(vec![claim.chapters.clone()])
+                },
+                pages: claim.pages.clone(),
+                quote: claim.quote.clone(),
+                quote_page: claim.page.map(|page| page as i32),
+            });
+        }
+    }
+
+    let mut artefacts = Vec::with_capacity(dossier.artefact.len());
+    for artefact in &dossier.artefact {
+        let observed_date =
+            NaiveDate::parse_from_str(&artefact.date, "%Y-%m-%d").map_err(|_| {
+                bad(
+                    "artefact_date_invalid",
+                    format!(
+                        "artefact '{}' carries date '{}', which is not YYYY-MM-DD",
+                        artefact.reference, artefact.date
+                    ),
+                )
+            })?;
+        artefacts.push(NewArtefact {
+            claim_stable_id: artefact.claim.clone(),
+            kind: artefact.kind.clone().unwrap_or_default(),
+            reference: artefact.reference.clone(),
+            observed_date,
+            note: artefact.note.clone(),
+        });
+    }
+
+    let open_questions = dossier
+        .open_question
+        .iter()
+        .map(|question| NewOpenQuestion {
+            stable_id: format!(
+                "q{}",
+                &conveyor_blog::sha256_hex(conveyor_blog::normalize(&question.text).as_bytes())
+                    [..12]
+            ),
+            question_text: question.text.clone(),
+        })
+        .collect();
+
+    Ok((claims, artefacts, open_questions))
 }
 
 /// `blog.dossier_validate` input.
@@ -720,11 +834,11 @@ async fn blog_dossier_slice(
         .dossier
         .to_toml()
         .map_err(|error| bad("dossier_render_failed", error.to_string()))?;
-    let sha256 = conveyor_blog::sha256_hex(toml.as_bytes());
+    let (id, sha256) = dossier_identity(ctx.tenant, &toml);
     let title = input
         .title
         .unwrap_or_else(|| format!("dossier slice {}", out.dossier.meta.slug));
-    let id = write_dossier(&mut *tx, &ctx, &title, &toml, &sha256).await?;
+    write_dossier(&mut *tx, &ctx, id, &title, &toml, &sha256).await?;
     Ok(HandlerOutput::created(DossierSliceOut {
         dossier: DossierOut {
             document_id: id.to_string(),
@@ -795,11 +909,11 @@ async fn blog_dossier_export(
         open_questions: input.open_questions,
     };
     let toml = export(&rows).map_err(|error| bad("dossier_render_failed", error.to_string()))?;
-    let sha256 = conveyor_blog::sha256_hex(toml.as_bytes());
+    let (id, sha256) = dossier_identity(ctx.tenant, &toml);
     let title = input
         .title
         .unwrap_or_else(|| format!("dossier export {}", rows.meta.slug));
-    let id = write_dossier(&mut *tx, &ctx, &title, &toml, &sha256).await?;
+    write_dossier(&mut *tx, &ctx, id, &title, &toml, &sha256).await?;
     Ok(HandlerOutput::created(DossierOut {
         document_id: id.to_string(),
         sha256,

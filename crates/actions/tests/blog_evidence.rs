@@ -8,8 +8,12 @@ mod support;
 
 use base64::Engine as _;
 use conveyor_actions::{invoke, registry};
+use conveyor_store::begin_scoped;
+use conveyor_store::blog_evidence::{self, DossierIdentity, NewClaim, NewOpenQuestion};
+use conveyor_store::document::{NewDocument, create_document_tx};
 use conveyor_workflow::blog_research::{RESEARCH_TOOLS, research_tool_permitted};
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 fn b64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
@@ -160,6 +164,165 @@ fn researcher_tool_gate_refuses() {
 
     // The registry is the second gate: a name outside research.* has nothing to resolve.
     assert!(registry().get("research.forged").is_none());
+}
+
+/// @verify=R09.4 — `blog.dossier_merge` writes the dossier document and the typed evidence rows in
+/// one transaction. A forced failure on either side leaves neither behind.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_merge_writes_document_and_rows_atomically() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-r094", "alice", "Alice").await;
+
+    // A merged dossier whose artefact names a stable id the merge cannot resolve: the document is
+    // written first, then `insert_merged_dossier_tx` refuses the artefact and the handler rolls the
+    // whole transaction back — so the document must not survive either.
+    let toml = r#"
+[meta]
+slug = "atomic-proof"
+title = "Atomic proof"
+
+[[source]]
+id = "s1"
+
+[[source.claim]]
+text = "A bounded queue sets the pace."
+chapters = "ch. 4"
+
+[[artefact]]
+claim = "c-does-not-exist"
+kind = "migration"
+ref = "migrations/0159_blog_evidence.sql"
+date = "2026-12-09"
+"#;
+    let refusal = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.dossier_merge",
+            seeded.user_id,
+            json!({ "documents": [{ "toml": toml }] }),
+        ),
+    )
+    .await;
+    assert!(
+        refusal.is_err(),
+        "an artefact naming an unknown stable id must fail the merge"
+    );
+
+    let mut verify = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the verification transaction");
+    let documents: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document \
+          WHERE tenant_id = $1 AND kind = 'export' AND meta->>'format' = 'blog-dossier'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&mut *verify)
+    .await
+    .expect("count the dossier documents");
+    let claims: i64 = sqlx::query_scalar("SELECT count(*) FROM blog_claim WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&mut *verify)
+        .await
+        .expect("count the claims");
+    verify.rollback().await.expect("roll back the verification");
+    assert_eq!(
+        documents, 0,
+        "a failed merge must leave no dossier document"
+    );
+    assert_eq!(claims, 0, "a failed merge must leave no claim rows");
+
+    // The converse order: the rows are written first, then a forced failure rolls the same
+    // transaction back, so neither the rows nor the document persist.
+    let rows_id = "33333333-3333-5333-8333-333333333333";
+    let document_id =
+        Uuid::parse_str("44444444-4444-5444-8444-444444444444").expect("a valid document id");
+    let digest = "a".repeat(64);
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the rows-first transaction");
+    blog_evidence::insert_merged_dossier_tx(
+        &mut tx,
+        seeded.tenant,
+        DossierIdentity {
+            id: rows_id,
+            slug: "rows-first",
+            document_id: Some(document_id),
+        },
+        &digest,
+        &[NewClaim {
+            stable_id: "c01".to_owned(),
+            ordinal: 1,
+            claim_text: "a claim".to_owned(),
+            source_id: None,
+            chapters: None,
+            pages: None,
+            quote: None,
+            quote_page: None,
+        }],
+        &[],
+        &[NewOpenQuestion {
+            stable_id: "q01".to_owned(),
+            question_text: "is it confirmed?".to_owned(),
+        }],
+    )
+    .await
+    .expect("write the rows first");
+    create_document_tx(
+        &mut tx,
+        seeded.tenant,
+        &NewDocument {
+            id: document_id,
+            project_id: None,
+            card_id: None,
+            parent_document_id: None,
+            kind: "export".to_owned(),
+            title: "rows first".to_owned(),
+            status: "active".to_owned(),
+            object_key: None,
+            content_hash: Some(digest),
+            body: Some("canonical dossier".to_owned()),
+            external_ref: None,
+            meta: json!({"content_type": "text/plain", "format": "blog-dossier"}),
+            publishable: false,
+            category: None,
+            unit: None,
+            created_by: None,
+            updated_by: None,
+        },
+    )
+    .await
+    .expect("write the document");
+    // The forced failure: roll back as the handler does when an action returns an error.
+    tx.rollback()
+        .await
+        .expect("roll back the rows-first transaction");
+
+    let mut verify = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the second verification transaction");
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM blog_claim WHERE tenant_id = $1 AND dossier_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(rows_id)
+    .fetch_one(&mut *verify)
+    .await
+    .expect("count the rows-first claims");
+    let residual: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM document WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(document_id)
+            .fetch_one(&mut *verify)
+            .await
+            .expect("count the rows-first document");
+    verify.rollback().await.expect("roll back the verification");
+    assert_eq!(rows, 0, "rows written before the failure must not survive");
+    assert_eq!(
+        residual, 0,
+        "the document written in the failed transaction must not survive"
+    );
 }
 
 /// @verify=R07.5 — the claim cap is eight; nine is a typed split. The behavioural NEEDS-SPLIT path

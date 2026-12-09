@@ -27,6 +27,18 @@ fn digest(seed: char) -> String {
     seed.to_string().repeat(64)
 }
 
+/// A content-addressed dossier id (the UUIDv5 the merge computes) and its human slug.
+const DOSSIER_ONE: &str = "11111111-1111-5111-8111-111111111111";
+const DOSSIER_TWO: &str = "22222222-2222-5222-8222-222222222222";
+
+fn identity<'a>(id: &'a str, slug: &'a str) -> blog_evidence::DossierIdentity<'a> {
+    blog_evidence::DossierIdentity {
+        id,
+        slug,
+        document_id: None,
+    }
+}
+
 fn claim(stable_id: &str, ordinal: i32, source_id: Option<&str>) -> blog_evidence::NewClaim {
     blog_evidence::NewClaim {
         stable_id: stable_id.to_owned(),
@@ -106,11 +118,16 @@ async fn five_tables_carry_tenant_and_dossier_keys() {
             "blog_claim" | "blog_open_question" => {
                 vec![
                     "dossier_id".to_owned(),
+                    "dossier_slug".to_owned(),
                     "dossier_sha256".to_owned(),
                     "stable_id".to_owned(),
                 ]
             }
-            "blog_review" => vec!["dossier_id".to_owned(), "dossier_sha256".to_owned()],
+            "blog_review" => vec![
+                "dossier_id".to_owned(),
+                "dossier_slug".to_owned(),
+                "dossier_sha256".to_owned(),
+            ],
             _ => Vec::new(),
         };
         if !required.is_empty() {
@@ -145,21 +162,25 @@ async fn five_tables_carry_tenant_and_dossier_keys() {
             ],
             other => panic!("unexpected table {other}"),
         };
-        let definitions: Vec<String> = sqlx::query_scalar(
-            "SELECT pg_get_constraintdef(oid) FROM pg_constraint \
-              WHERE conrelid = $1::regclass AND contype = 'u'",
+        // The exact columns and their order, from the unique index itself: a substring match on
+        // `pg_get_constraintdef` would accept the wrong column set.
+        let columns: Vec<String> = sqlx::query_scalar(
+            "SELECT array_agg(a.attname ORDER BY k.ord) \
+               FROM pg_index i \
+               CROSS JOIN LATERAL unnest(i.indkey::smallint[]) WITH ORDINALITY AS k(attnum, ord) \
+               JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum \
+              WHERE i.indrelid = $1::regclass AND i.indisunique AND NOT i.indisprimary \
+              GROUP BY i.indexrelid",
         )
         .bind(table)
-        .fetch_all(&db.super_pool)
+        .fetch_one(&db.super_pool)
         .await
-        .unwrap_or_else(|error| panic!("{table}: unique constraints: {error}"));
-        let joined = definitions.join("; ");
-        for column in key {
-            assert!(
-                joined.contains(column),
-                "{table}: the unique key does not include {column}: {joined}"
-            );
-        }
+        .unwrap_or_else(|error| panic!("{table}: unique index columns: {error}"));
+        let expected: Vec<String> = key.iter().map(|column| (*column).to_owned()).collect();
+        assert_eq!(
+            columns, expected,
+            "{table}: the unique key columns must match exactly"
+        );
     }
 }
 
@@ -179,7 +200,7 @@ async fn cross_tenant_read_refused() {
     let written = blog_evidence::insert_merged_dossier_tx(
         &mut tx,
         tenant_a,
-        "the-goal-is-throughput",
+        identity(DOSSIER_ONE, "the-goal-is-throughput"),
         &sha,
         &[claim("c01", 1, Some("goldratt-goal-30th"))],
         &[artefact("c01")],
@@ -204,7 +225,7 @@ async fn cross_tenant_read_refused() {
     let mut tx = begin_scoped(&db.runtime, tenant_b)
         .await
         .expect("scope a transaction to B");
-    let b_rows = blog_evidence::read_dossier_tx(&mut tx, tenant_b, "the-goal-is-throughput")
+    let b_rows = blog_evidence::read_dossier_tx(&mut tx, tenant_b, DOSSIER_ONE)
         .await
         .expect("read the dossier as B");
     assert!(
@@ -221,10 +242,11 @@ async fn cross_tenant_read_refused() {
     // No tenant scope means app_current_tenant() is NULL, so the WITH CHECK never passes.
     let refused = sqlx::query(
         "INSERT INTO blog_claim \
-             (tenant_id, dossier_id, dossier_sha256, stable_id, ordinal, claim_text) \
-         VALUES ($1, 'the-goal-is-throughput', $2, 'c99', 9, 'unscoped')",
+             (tenant_id, dossier_id, dossier_slug, dossier_sha256, stable_id, ordinal, claim_text) \
+         VALUES ($1, $2, 'the-goal-is-throughput', $3, 'c99', 9, 'unscoped')",
     )
     .bind(a.tenant)
+    .bind(DOSSIER_ONE)
     .bind(&sha)
     .execute(&db.runtime)
     .await;
@@ -250,7 +272,7 @@ async fn typed_reads_and_idempotent_writers() {
     let one = blog_evidence::insert_merged_dossier_tx(
         &mut tx,
         tenant_a,
-        "article-one",
+        identity(DOSSIER_ONE, "article-one"),
         &sha_one,
         &[claim("c01", 1, Some("goldratt-goal-30th"))],
         &[artefact("c01")],
@@ -263,7 +285,7 @@ async fn typed_reads_and_idempotent_writers() {
     let two = blog_evidence::insert_merged_dossier_tx(
         &mut tx,
         tenant_a,
-        "article-two",
+        identity(DOSSIER_TWO, "article-two"),
         &sha_two,
         &[claim("c07", 1, Some("goldratt-goal-30th"))],
         &[],
@@ -277,7 +299,7 @@ async fn typed_reads_and_idempotent_writers() {
     let repeat = blog_evidence::insert_merged_dossier_tx(
         &mut tx,
         tenant_a,
-        "article-one",
+        identity(DOSSIER_ONE, "article-one"),
         &sha_one,
         &[claim("c01", 1, Some("goldratt-goal-30th"))],
         &[artefact("c01")],
@@ -297,8 +319,10 @@ async fn typed_reads_and_idempotent_writers() {
         .await
         .expect("claims by source");
     assert_eq!(citing.len(), 2, "both claims citing the source must return");
-    assert_eq!(citing[0].dossier_id, "article-one");
-    assert_eq!(citing[1].dossier_id, "article-two");
+    assert_eq!(citing[0].dossier_id, DOSSIER_ONE);
+    assert_eq!(citing[0].dossier_slug, "article-one");
+    assert_eq!(citing[1].dossier_id, DOSSIER_TWO);
+    assert_eq!(citing[1].dossier_slug, "article-two");
     assert_eq!(citing[0].stable_id, "c01");
     assert_eq!(citing[1].stable_id, "c07");
 
@@ -306,7 +330,8 @@ async fn typed_reads_and_idempotent_writers() {
         .await
         .expect("claims by stable id");
     assert_eq!(stable.len(), 1, "c07 exists in one dossier");
-    assert_eq!(stable[0].dossier_id, "article-two");
+    assert_eq!(stable[0].dossier_id, DOSSIER_TWO);
+    assert_eq!(stable[0].dossier_slug, "article-two");
 
     // The article read joins through the evidence rows; a second insert is a no-op.
     let first = blog_evidence::insert_article_evidence_tx(
@@ -349,12 +374,22 @@ async fn typed_reads_and_idempotent_writers() {
         verdict: "pass".to_owned(),
         findings: json!([{"check": "citation", "verdict": "pass"}]),
     };
-    let recorded = blog_evidence::insert_review_tx(&mut tx, tenant_a, "article-one", &review)
-        .await
-        .expect("record review");
-    let again = blog_evidence::insert_review_tx(&mut tx, tenant_a, "article-one", &review)
-        .await
-        .expect("repeat review");
+    let recorded = blog_evidence::insert_review_tx(
+        &mut tx,
+        tenant_a,
+        identity(DOSSIER_ONE, "article-one"),
+        &review,
+    )
+    .await
+    .expect("record review");
+    let again = blog_evidence::insert_review_tx(
+        &mut tx,
+        tenant_a,
+        identity(DOSSIER_ONE, "article-one"),
+        &review,
+    )
+    .await
+    .expect("repeat review");
     assert_eq!(
         recorded.id, again.id,
         "a repeat certify returns the same row"

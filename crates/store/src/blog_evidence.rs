@@ -28,20 +28,22 @@ use sqlx::{AssertSqlSafe, PgConnection};
 use uuid::Uuid;
 
 /// The claim's columns, in [`ClaimRow`] order.
-const CLAIM_COLUMNS: &str = "id, tenant_id, dossier_id, dossier_sha256, stable_id, ordinal, \
-                             claim_text, source_id, chapters, pages, quote, quote_page, created_at";
+const CLAIM_COLUMNS: &str = "id, tenant_id, dossier_id, dossier_slug, dossier_sha256, \
+                             document_id, stable_id, ordinal, claim_text, source_id, chapters, \
+                             pages, quote, quote_page, created_at";
 
 /// The artefact's columns, in [`ArtefactRow`] order.
 const ARTEFACT_COLUMNS: &str =
     "id, tenant_id, claim_id, kind, ref, observed_date, note, created_at";
 
 /// The open question's columns, in [`OpenQuestionRow`] order.
-const OPEN_QUESTION_COLUMNS: &str =
-    "id, tenant_id, dossier_id, dossier_sha256, stable_id, question_text, status, created_at";
+const OPEN_QUESTION_COLUMNS: &str = "id, tenant_id, dossier_id, dossier_slug, dossier_sha256, \
+                                     document_id, stable_id, question_text, status, created_at";
 
 /// The review's columns, in [`ReviewRow`] order.
-const REVIEW_COLUMNS: &str = "id, tenant_id, dossier_id, article_slug, checklist_version, \
-                              dossier_sha256, reviewer, verdict, findings, created_at";
+const REVIEW_COLUMNS: &str = "id, tenant_id, dossier_id, dossier_slug, article_slug, \
+                              checklist_version, dossier_sha256, document_id, reviewer, verdict, \
+                              findings, created_at";
 
 /// One `blog_claim` row.
 #[derive(Clone, Debug, sqlx::FromRow, Serialize)]
@@ -50,10 +52,14 @@ pub struct ClaimRow {
     pub id: Uuid,
     /// The tenant.
     pub tenant_id: Uuid,
-    /// The dossier identity (the article slug).
+    /// The content-addressed dossier id (UUIDv5 over tenant + sha256), never the slug.
     pub dossier_id: String,
+    /// The human article slug, for lookup.
+    pub dossier_slug: String,
     /// The dossier bytes that first wrote the row.
     pub dossier_sha256: String,
+    /// The stored export document the rows were merged with, when one was written.
+    pub document_id: Option<Uuid>,
     /// The deterministic content id merge assigned (`c07`).
     pub stable_id: String,
     /// The claim's position in the merged dossier.
@@ -104,10 +110,14 @@ pub struct OpenQuestionRow {
     pub id: Uuid,
     /// The tenant.
     pub tenant_id: Uuid,
-    /// The dossier identity (the article slug).
+    /// The content-addressed dossier id (UUIDv5 over tenant + sha256), never the slug.
     pub dossier_id: String,
+    /// The human article slug, for lookup.
+    pub dossier_slug: String,
     /// The dossier bytes that first wrote the row.
     pub dossier_sha256: String,
+    /// The stored export document the rows were merged with, when one was written.
+    pub document_id: Option<Uuid>,
     /// The question's deterministic id.
     pub stable_id: String,
     /// The question.
@@ -143,14 +153,18 @@ pub struct ReviewRow {
     pub id: Uuid,
     /// The tenant.
     pub tenant_id: Uuid,
-    /// The dossier identity (the article slug).
+    /// The content-addressed dossier id (UUIDv5 over tenant + sha256), never the slug.
     pub dossier_id: String,
+    /// The human article slug, for lookup.
+    pub dossier_slug: String,
     /// The article reviewed.
     pub article_slug: String,
     /// The checklist version applied.
     pub checklist_version: String,
     /// The exact dossier bytes reviewed.
     pub dossier_sha256: String,
+    /// The stored export document the review was merged with, when one was written.
+    pub document_id: Option<Uuid>,
     /// Who reviewed.
     pub reviewer: String,
     /// `pass` | `fail` | `waived`.
@@ -268,17 +282,35 @@ pub enum BlogEvidenceError {
     Database(#[from] sqlx::Error),
 }
 
+/// The content-addressed identity a merged dossier's rows carry.
+///
+/// `id` is the UUIDv5 over the tenant and the canonical bytes' sha256 (the one derivation every
+/// consumer shares), never the article slug; `slug` is the human article slug; `document_id` is the
+/// export document written in the same transaction, when there is one.
+#[derive(Clone, Copy, Debug)]
+pub struct DossierIdentity<'a> {
+    /// The content-addressed dossier id (UUIDv5 over tenant + sha256).
+    pub id: &'a str,
+    /// The human article slug, for lookup.
+    pub slug: &'a str,
+    /// The stored export document the rows were merged with.
+    pub document_id: Option<Uuid>,
+}
+
 /// Insert one merged dossier's claims, artefacts and open questions, idempotently.
 ///
-/// The first row with a `(tenant_id, dossier_id, stable_id)` key wins: a repeat merge inserts
-/// nothing and returns the rows already stored. The artefacts resolve their claim by stable id in
-/// the same dossier; an artefact naming a stable id the dossier does not carry is
+/// `identity.id` is the content-addressed dossier id (UUIDv5 over the tenant and the canonical
+/// bytes' sha256); `identity.slug` is the human article slug; `identity.document_id` is the export
+/// document written in the same transaction, when there is one. The first row with a
+/// `(tenant_id, dossier_id, stable_id)` key wins: a repeat merge inserts nothing and returns the
+/// rows already stored. The artefacts resolve their claim by stable id in the same dossier; an
+/// artefact naming a stable id the dossier does not carry is
 /// [`BlogEvidenceError::UnresolvedClaim`], never a silent drop. The caller's transaction is the
 /// atomicity boundary: the dossier document and these rows must share it.
 pub async fn insert_merged_dossier_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    dossier_id: &str,
+    identity: DossierIdentity<'_>,
     dossier_sha256: &str,
     claims: &[NewClaim],
     artefacts: &[NewArtefact],
@@ -287,15 +319,18 @@ pub async fn insert_merged_dossier_tx(
     let mut claim_ids: HashMap<&str, Uuid> = HashMap::with_capacity(claims.len());
     for claim in claims {
         let inserted: Option<Uuid> = sqlx::query_scalar(
-            "INSERT INTO blog_claim (tenant_id, dossier_id, dossier_sha256, stable_id, ordinal, \
-                                     claim_text, source_id, chapters, pages, quote, quote_page) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) \
+            "INSERT INTO blog_claim (tenant_id, dossier_id, dossier_slug, dossier_sha256, \
+                                     document_id, stable_id, ordinal, claim_text, source_id, \
+                                     chapters, pages, quote, quote_page) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) \
              ON CONFLICT (tenant_id, dossier_id, stable_id) DO NOTHING \
              RETURNING id",
         )
         .bind(tenant.as_uuid())
-        .bind(dossier_id)
+        .bind(identity.id)
+        .bind(identity.slug)
         .bind(dossier_sha256)
+        .bind(identity.document_id)
         .bind(&claim.stable_id)
         .bind(claim.ordinal)
         .bind(&claim.claim_text)
@@ -315,7 +350,7 @@ pub async fn insert_merged_dossier_tx(
                   WHERE tenant_id = $1 AND dossier_id = $2 AND stable_id = $3",
                 )
                 .bind(tenant.as_uuid())
-                .bind(dossier_id)
+                .bind(identity.id)
                 .bind(&claim.stable_id)
                 .fetch_one(&mut *conn)
                 .await?
@@ -347,20 +382,23 @@ pub async fn insert_merged_dossier_tx(
     for question in open_questions {
         sqlx::query(
             "INSERT INTO blog_open_question \
-                 (tenant_id, dossier_id, dossier_sha256, stable_id, question_text) \
-             VALUES ($1, $2, $3, $4, $5) \
+                 (tenant_id, dossier_id, dossier_slug, dossier_sha256, document_id, stable_id, \
+                  question_text) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7) \
              ON CONFLICT (tenant_id, dossier_id, stable_id) DO NOTHING",
         )
         .bind(tenant.as_uuid())
-        .bind(dossier_id)
+        .bind(identity.id)
+        .bind(identity.slug)
         .bind(dossier_sha256)
+        .bind(identity.document_id)
         .bind(&question.stable_id)
         .bind(&question.question_text)
         .execute(&mut *conn)
         .await?;
     }
 
-    read_dossier_tx(conn, tenant, dossier_id).await
+    read_dossier_tx(conn, tenant, identity.id).await
 }
 
 /// Read one dossier's rows by `(tenant, dossier_id)`.
@@ -455,9 +493,9 @@ pub async fn claims_by_article_tx(
     article_slug: &str,
 ) -> Result<Vec<ArticleClaim>, BlogEvidenceError> {
     let rows = sqlx::query_as::<_, ArticleClaim>(
-        "SELECT e.beat, c.id, c.tenant_id, c.dossier_id, c.dossier_sha256, c.stable_id, \
-                c.ordinal, c.claim_text, c.source_id, c.chapters, c.pages, c.quote, \
-                c.quote_page, c.created_at \
+        "SELECT e.beat, c.id, c.tenant_id, c.dossier_id, c.dossier_slug, c.dossier_sha256, \
+                c.document_id, c.stable_id, c.ordinal, c.claim_text, c.source_id, c.chapters, \
+                c.pages, c.quote, c.quote_page, c.created_at \
            FROM blog_article_evidence e \
            JOIN blog_claim c ON c.id = e.claim_id \
           WHERE e.tenant_id = $1 AND e.article_slug = $2 \
@@ -478,22 +516,24 @@ pub async fn claims_by_article_tx(
 pub async fn insert_review_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    dossier_id: &str,
+    identity: DossierIdentity<'_>,
     review: &NewReview,
 ) -> Result<ReviewRow, BlogEvidenceError> {
     let inserted = sqlx::query_as::<_, ReviewRow>(AssertSqlSafe(format!(
         "INSERT INTO blog_review \
-             (tenant_id, dossier_id, article_slug, checklist_version, dossier_sha256, reviewer, \
-              verdict, findings) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \
+             (tenant_id, dossier_id, dossier_slug, article_slug, checklist_version, \
+              dossier_sha256, document_id, reviewer, verdict, findings) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) \
          ON CONFLICT (tenant_id, article_slug, checklist_version, dossier_sha256) DO NOTHING \
          RETURNING {REVIEW_COLUMNS}"
     )))
     .bind(tenant.as_uuid())
-    .bind(dossier_id)
+    .bind(identity.id)
+    .bind(identity.slug)
     .bind(&review.article_slug)
     .bind(&review.checklist_version)
     .bind(&review.dossier_sha256)
+    .bind(identity.document_id)
     .bind(&review.reviewer)
     .bind(&review.verdict)
     .bind(&review.findings)
