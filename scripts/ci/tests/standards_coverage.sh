@@ -9,6 +9,12 @@
 #   @verify=coverage-zero-category  an in-scope zero with no exemption exits 1 naming it
 #   @verify=coverage-exempt         an exempt zero exits 0 printing its reason and owner
 #
+# The conveyor#1925 + #1928 ids bind here (the --self-test half proves them):
+#   @verify=DEC.3.1  decision is in scope and covered by the record's card decisions — never an
+#       exempt zero.
+#   @verify=DEC.3.2  the embedded exemption table names only the epic bridge (#1950, dated);
+#       every other declared category is supplied or scheduled by its standard, and an exempt
+#       zero prints its reason, owner and review date.
 # The #1928 P3 ids bind here (the date half; the GitHub-backed owner half is
 # check-exemptions.sh, run by the record-agreement workflow):
 #   @verify=STD5B.P3.1 a dated exemption passes and prints its review date

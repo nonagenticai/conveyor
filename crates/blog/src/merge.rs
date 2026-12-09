@@ -75,8 +75,13 @@ pub fn merge(documents: &[Dossier]) -> MergeOutput {
     for document in documents {
         for source in &document.source {
             let at = *source_index.entry(source.id.clone()).or_insert_with(|| {
+                // The first occurrence of a source fixes its capture and kind as well as its id;
+                // a later document cannot silently rewrite the evidence the earlier one recorded.
                 dossier.source.push(Source {
                     id: source.id.clone(),
+                    kind: source.kind.clone(),
+                    url: source.url.clone(),
+                    document_id: source.document_id.clone(),
                     claim: Vec::new(),
                 });
                 dossier.source.len() - 1

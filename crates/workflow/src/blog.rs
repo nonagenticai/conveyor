@@ -767,6 +767,14 @@ pub fn divergent_authoring_definition() -> Definition {
                 "manifest_claim": "{{run.inputs.claim}}"
             }),
         ),
+        action_node(
+            "render",
+            "blog.render",
+            json!({
+                "contract": "{{run.inputs.contract}}",
+                "draft": "{{steps.9.output.output}}"
+            }),
+        ),
     ];
 
     let edges = vec![
@@ -780,7 +788,8 @@ pub fn divergent_authoring_definition() -> Definition {
         edge("merge.guard", "merge.ok"),
         branch("merge.ok", "synthesise", EdgeWhen::True),
         branch("merge.ok", "shape.guard", EdgeWhen::False),
-        edge("synthesise", "shape.guard"),
+        edge("synthesise", "render"),
+        edge("render", "shape.guard"),
     ];
 
     Definition {

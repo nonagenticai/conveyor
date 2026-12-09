@@ -86,9 +86,16 @@ DATA=(
   # #1943: every open register issue carries a review date after the review day, the three
   # evidence-resolved rows are closed, and the two register gates agree on the same pack.
   "bash scripts/ci/tests/register_review.sh"
+  # #1980: open risk rows inside the 14-day look-ahead are re-dated before they cross, so a
+  # merge group does not red on an overdue review date.
+  "bash scripts/ci/tests/risk_review_renewal.sh"
   # #1944: the scheduled PMO review card lists exactly the due cohort, updates the one card and
   # mutates no register.
   "bash scripts/ci/tests/pmo_review_card.sh"
+  # #1978: the hourly catch-up dispatches a daily workflow only when its newest run is stale (and
+  # suppresses fresh and in-flight runs); the fake gh covers stale, fresh, missing, in-flight and
+  # forced, and the workflow's shape is asserted in the same fixture.
+  "bash scripts/ci/tests/assurance_catchup.sh"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
@@ -123,10 +130,15 @@ DATA=(
   # the record before this list runs; an absent record is exit 2 with a named remedy, never a pass.
   "bash scripts/ci/tests/standards_coverage.sh --self-test"
   "bash scripts/ci/tests/standards_coverage.sh"
+  # conveyor#1925: the decision artefact's subject and section cases.
+  "bash scripts/ci/tests/standards_decisions.sh"
   # #1928: the standards generator's acceptance cases (evidence from terminal runs; the epic
   # trigger) and the exemption discipline's post-publish wiring.
   "bash scripts/ci/tests/generate_standards.sh"
   "bash scripts/ci/tests/exemption_discipline.sh"
+  # #1950: every absent, due epic owes a published package; the register must carry them all.
+  "bash scripts/ci/tests/epic_register_keys.sh --self-test"
+  "bash scripts/ci/tests/epic_register_keys.sh"
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
