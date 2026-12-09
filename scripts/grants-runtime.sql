@@ -91,3 +91,9 @@ REVOKE UPDATE, DELETE ON development_step, development_closure FROM conveyor_run
 -- once and never edited. A re-verification re-reads the row; neither UPDATE nor DELETE is granted,
 -- because either would make a stored certificate describable as something the prover never said.
 REVOKE UPDATE, DELETE ON proof FROM conveyor_runtime;
+
+-- W2V gap U6 (#1992, 0161): `app_capture` and `app_review` are ordinary mutable evidence rows —
+-- a review completes by a status CAS on `app_review`, so UPDATE is required. The schema-wide
+-- GRANT above already covers both; this line states the intent explicitly so a later revoke here
+-- is a visible decision rather than a silent omission when the table list changes.
+GRANT SELECT, INSERT, UPDATE, DELETE ON app_capture, app_review TO conveyor_runtime;

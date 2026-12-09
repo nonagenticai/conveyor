@@ -174,7 +174,7 @@ use serde_json::{Value, json};
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
 /// family joins at the 2026-12-09 merge. The merged head:
 /// **841 actions, 804 internal + 37 external**.
-const EXPECTED: [&str; 842] = [
+const EXPECTED: [&str; 845] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -192,6 +192,9 @@ const EXPECTED: [&str; 842] = [
     "andon.history",
     "andon.release",
     "andon.state",
+    "app_review.capture",
+    "app_review.report",
+    "app_review.start",
     "approval_policies.get",
     "approval_policies.list",
     "approval_policies.set",
