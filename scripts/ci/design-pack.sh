@@ -70,6 +70,9 @@ DATA=(
   "bash scripts/ci/tests/prepush_actionlint.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
   "bash scripts/ci/tests/acceptance_pages.sh"
+  # #1939: the queue gate's disk budget — the floor and account at the gate boundary, and
+  # check 2b's cache-compatible whole-workspace nextest build filtered to the affected packages.
+  "bash scripts/ci/tests/merge_gate_budget.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
@@ -80,6 +83,9 @@ DATA=(
   "python3 -I scripts/check-registers.py --self-test"
   "python3 -I scripts/check-registers.py --snapshot docs/design/data --out \"\$RUNNER_TEMP/conformance/registers.json\""
   "python3 -I scripts/check-evidence-ratchet.py --registers \"\$RUNNER_TEMP/conformance/registers.json\""
+  # #1944: the scheduled PMO review card lists exactly the due cohort, updates the one card and
+  # mutates no register.
+  "bash scripts/ci/tests/pmo_review_card.sh"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
