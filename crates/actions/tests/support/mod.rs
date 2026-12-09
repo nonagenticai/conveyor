@@ -196,6 +196,8 @@ pub struct Pg {
     pub name: String,
     /// The shared server's admin URL, so `Drop` can remove the database it created.
     pub server_base: String,
+    /// Armed at `CREATE DATABASE`, dropped with the handle (see [`DbGuard`]).
+    guard: DbGuard,
 }
 
 impl Pg {
@@ -219,6 +221,8 @@ impl Pg {
             .execute(&admin)
             .await
             .expect("create test database");
+        // Arm the guard the instant the database exists — before any step below that can panic.
+        let guard = DbGuard::new(&server.base, &name);
         admin.close().await;
 
         let super_url = with_credentials(&server.base, "postgres", "postgres", &name);
@@ -252,15 +256,37 @@ impl Pg {
             owner_url,
             name,
             server_base: server.base.clone(),
+            guard,
         }
     }
 }
 
-/// Drop the database the test created — see the same impl in `apps/server/tests/common/mod.rs`
-/// for the measurement that made this necessary: with `TEST_DATABASE_URL` set (which
-/// `scripts/ci/gate.sh` does) every binary shares one server and nothing dropped its databases, so
-/// the gate's Postgres filled up mid-run.
-impl Drop for Pg {
+/// A database created on the shared server, dropped on drop.
+///
+/// Armed the instant `CREATE DATABASE` succeeds — not when the rest of setup finishes — so a panic
+/// between the two (a failed `migrate` `expect`, say) unwinds through this guard and still removes
+/// the database. The shared-server measurement that made this necessary: with `TEST_DATABASE_URL`
+/// set (which `scripts/ci/gate.sh` does) every binary shares one server and nothing dropped its
+/// databases, so the gate's Postgres filled up mid-run.
+///
+/// A failed drop is reported on stderr and is never a panic: this runs during unwinding too. The
+/// thread is joined — a detached drop would race the process exiting, which is the leak this exists
+/// to stop.
+struct DbGuard {
+    server_base: String,
+    name: String,
+}
+
+impl DbGuard {
+    fn new(server_base: &str, name: &str) -> DbGuard {
+        DbGuard {
+            server_base: server_base.to_owned(),
+            name: name.to_owned(),
+        }
+    }
+}
+
+impl Drop for DbGuard {
     fn drop(&mut self) {
         let base = self.server_base.clone();
         let name = self.name.clone();
@@ -269,16 +295,27 @@ impl Drop for Pg {
                 .enable_all()
                 .build()
             else {
+                eprintln!("test-db guard: no runtime to drop database {name}");
                 return;
             };
             rt.block_on(async move {
-                if let Ok(admin) = PgPool::connect(&base).await {
-                    let _ = sqlx::query(AssertSqlSafe(format!(
-                        "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
-                    )))
-                    .execute(&admin)
-                    .await;
-                    admin.close().await;
+                match PgPool::connect(&base).await {
+                    Ok(admin) => {
+                        // `WITH (FORCE)` (PostgreSQL 13+) terminates the pools' backends, which
+                        // are still open here: this guard drops before the fields it borrows.
+                        if let Err(error) = sqlx::query(AssertSqlSafe(format!(
+                            "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
+                        )))
+                        .execute(&admin)
+                        .await
+                        {
+                            eprintln!("test-db guard: DROP DATABASE {name} failed: {error}");
+                        }
+                        admin.close().await;
+                    }
+                    Err(error) => {
+                        eprintln!("test-db guard: could not connect to drop {name}: {error}");
+                    }
                 }
             });
         })
