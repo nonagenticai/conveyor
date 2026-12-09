@@ -1,0 +1,16 @@
+{
+ "id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+ "closure": "# Closure — S18 (2026-12-08)\n\nS18 closes on its published closure review `01a2572b-f8fe-7633-af2b-4472b72f8033` (published 2026-12-08T19:40:29Z, committed at `docs/evidence/standards-authoring/closure-review/S18.md`). Its one open unit, #12 (the executor-backed producers and the real improvement loop), landed and closed 2026-12-08T09:24:41Z; the reopened acceptance — a fresh live improvement run at a deployed revision carrying #638 — recorded a decisive `keep` (p = 0.0020, 10 candidate-only vs 0) as #1687, closed 2026-12-08T09:24:40Z.\n\nThe close-gate preconditions were measured live before this request: the charter gate is approved, the scope, schedule and cost baselines are approved, the WBS carries an accepted deliverable, the risk, issue, assumption and dependency registers are live, the live delivery contract carries a `consistent` Phase-G review, the project's tranche (9) is closed, the declared closure output is published, the rework register derives zero open packages, and S18 owns no open P0.\n\nDecision: close S18. The closure gate is decided by the designated human approver, distinct from the requester; the destructive close gate is the guard's rule decision.",
+ "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+ "evidence": [
+  {
+   "kind": "document",
+   "id": "01a2572b-f8fe-7633-af2b-4472b72f8033"
+  },
+  {
+   "kind": "baseline",
+   "id": "01a22b25-9deb-7769-9cb3-a544a1631b5e"
+  }
+ ],
+ "reason": "S18 closes with its published closure review after #12 landed"
+}

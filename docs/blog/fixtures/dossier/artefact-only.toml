@@ -1,0 +1,9 @@
+# An artefacts-only dossier is valid: the artefact is the claim and its evidence.
+[meta]
+slug = "b04-artefact-only"
+
+[[artefact]]
+claim = "The prompt compiler refuses an over-budget prompt rather than truncating it."
+kind = "repo_path"
+ref = "nonagenticai/conveyor crates/actions/src/prompt/mod.rs"
+date = "2026-12-06"

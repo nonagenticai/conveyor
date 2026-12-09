@@ -1,0 +1,5 @@
+{
+ "approval_id": "01a2572d-22eb-70dc-bb9c-7b636e5cb135",
+ "decision": "approve",
+ "note": "The admin CLI is the requester; this decide is expected to be refused (same actor)."
+}
