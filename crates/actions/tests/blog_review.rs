@@ -160,7 +160,8 @@ async fn b06_3_failed_review_is_counted_as_rework() {
                 "verdict": "fail",
                 "quote": "the transfer section maps the framework but never states what does not transfer",
                 "reason": "the transfer boundary is missing"
-            }
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1}
         }),
     )
     .await
@@ -276,7 +277,8 @@ async fn b06_3_failed_review_is_counted_as_rework() {
                 "verdict": "pass",
                 "quote": "the transfer section now states what does not transfer",
                 "reason": "the boundary is named"
-            }
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1}
         }),
     )
     .await
@@ -293,4 +295,43 @@ async fn b06_3_failed_review_is_counted_as_rework() {
         .await
         .expect("count the approvals");
     assert_eq!(after, before, "a PASS writes no rejection");
+
+    // R08.5: an absent convergence cannot bypass the fact gate — a PASS verdict without one is
+    // refused through the same review.reject path (row C5), never certified.
+    let missing = call(
+        &fixture,
+        "blog.review_certify",
+        json!({
+            "writer_run": run_id.to_string(),
+            "verifier_run": Uuid::now_v7().to_string(),
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "the transfer section now states what does not transfer",
+                "reason": "the boundary is named"
+            }
+        }),
+    )
+    .await
+    .expect("an absent convergence is a recorded rejection, not a 500");
+    assert_eq!(
+        missing.body["output"]["accepted"].as_bool(),
+        Some(false),
+        "{}",
+        missing.body
+    );
+    let (absent_row, absent_status): (String, String) = sqlx::query_as(
+        "SELECT meta ->> 'checklist_row', status
+           FROM approval
+          WHERE tenant_id = $1 AND run_id = $2 AND gate = 'blog.review'
+          ORDER BY created_at DESC
+          LIMIT 1",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("the absent-convergence rejection");
+    assert_eq!(absent_status, "rejected");
+    assert_eq!(absent_row, "C5", "the fact gate owns the refusal");
 }

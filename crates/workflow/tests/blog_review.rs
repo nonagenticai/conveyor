@@ -309,3 +309,66 @@ date = "2026-12-06"
     assert!(conveyor_blog::validate_verdict(&editor).is_ok());
     let _ = Definition::encode(&definition).expect("the definition encodes");
 }
+
+/// Drive the review graph along the split branch: the plan is a typed `needs_split`, so
+/// `review.ok` is false and the graph reaches the terminal refusal node.
+fn drive_split() -> (Vec<String>, RunStatus) {
+    let definition = review_definition();
+    let mut engine = Engine::new(&definition).expect("the review graph has one start");
+    let mut emitted = Vec::new();
+    loop {
+        let advance = engine.advance(&definition);
+        if advance.status.is_terminal() {
+            return (emitted, advance.status);
+        }
+        let Some(step) = advance.steps.first() else {
+            return (emitted, advance.status);
+        };
+        let id = step.node_id.clone();
+        emitted.push(id.clone());
+        match id.as_str() {
+            "review.ok" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(false)))
+                .expect("advance"),
+            "split_refuse" => engine
+                .failed(&definition, &id, "needs_split")
+                .expect("advance"),
+            _ => engine.succeeded(&definition, &id, None).expect("advance"),
+        }
+    }
+}
+
+/// A split plan is a terminal refusal: the run ends Failed, never Succeeded with no review.
+#[test]
+fn an_above_cap_plan_fails_the_run_and_never_reaches_the_editor() {
+    let (emitted, status) = drive_split();
+    assert_eq!(status, RunStatus::Failed, "{emitted:?}");
+    assert!(
+        emitted.contains(&"split_refuse".to_string()),
+        "the split reaches the terminal refusal node: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "editor"),
+        "no editor runs on a split: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "certify"),
+        "nothing is certified on a split: {emitted:?}"
+    );
+}
+
+/// A true plan still runs the reviewer; the split branch is not taken.
+#[test]
+fn a_true_plan_still_runs_the_reviewer() {
+    let driven = drive("run-authoring-1", "run-editor-2");
+    assert!(
+        driven.emitted.iter().any(|id| id == "editor"),
+        "the reviewer runs on a true plan: {:?}",
+        driven.emitted
+    );
+    assert!(
+        !driven.emitted.iter().any(|id| id == "split_refuse"),
+        "a true plan never reaches the refusal node: {:?}",
+        driven.emitted
+    );
+}

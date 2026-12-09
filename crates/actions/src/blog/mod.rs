@@ -1099,8 +1099,9 @@ pub struct ReviewCertifyIn {
     pub verifier_run: String,
     /// The editor's verdict with its quoted evidence.
     pub verdict: conveyor_blog::EditorVerdict,
-    /// R08: the deterministic convergence result. Absent only for a caller that has no claim map;
-    /// when present, a non-`ok` result can never certify.
+    /// R08: the deterministic convergence result. It is required in practice: an absent result is
+    /// refused on the same rejection path as a non-`ok` result, so a caller cannot bypass the fact
+    /// gate by omitting it.
     #[serde(default)]
     pub convergence: Option<conveyor_workflow::blog_review::ReviewConvergeOut>,
 }
@@ -1152,7 +1153,8 @@ async fn blog_review_certify(
     })?;
     // R08: converge is the one authority over the factual verdicts; certify never re-judges raw
     // verifier text. A non-`ok` convergence can never certify, even when the editor returned PASS.
-    let convergence_ok = input.convergence.as_ref().is_none_or(|result| result.ok);
+    let convergence = input.convergence.as_ref();
+    let convergence_ok = convergence.is_some_and(|result| result.ok);
     let accepted = input.verdict.verdict.clears() && convergence_ok;
     if !accepted {
         // The editor is the only gate that knows which checklist row failed; record it through
@@ -1160,32 +1162,40 @@ async fn blog_review_certify(
         // authoring run is the run returned for rework, so its id (when it is one) is the row's
         // `run_id` — that is what the per-class rework read joins on.
         //
-        // A failed convergence names row 5 (factual support) and every failed sentence; otherwise
-        // the editor's own row and quoted evidence are recorded.
+        // An absent convergence is refused here too: a caller that omits it cannot bypass the fact
+        // gate. A failed convergence names row 5 (factual support) and every failed sentence;
+        // otherwise the editor's own row and quoted evidence are recorded.
         let (checklist_row, reason, evidence) = if !convergence_ok {
-            let convergence = input
-                .convergence
-                .as_ref()
-                .expect("a non-ok convergence is present");
-            let reason = format!(
-                "the fact-verification gate failed {} sentence(s): {}",
-                convergence.failing.len(),
-                convergence
-                    .failing
-                    .iter()
-                    .map(|failing| format!("'{}' ({})", failing.sentence, failing.reason))
-                    .collect::<Vec<_>>()
-                    .join("; ")
-            );
-            (
-                "C5".to_owned(),
-                reason,
-                convergence
-                    .failing
-                    .iter()
-                    .map(|failing| failing.sentence.clone())
-                    .collect(),
-            )
+            match convergence {
+                Some(convergence) => {
+                    let reason = format!(
+                        "the fact-verification gate failed {} sentence(s): {}",
+                        convergence.failing.len(),
+                        convergence
+                            .failing
+                            .iter()
+                            .map(|failing| format!("'{}' ({})", failing.sentence, failing.reason))
+                            .collect::<Vec<_>>()
+                            .join("; ")
+                    );
+                    (
+                        "C5".to_owned(),
+                        reason,
+                        convergence
+                            .failing
+                            .iter()
+                            .map(|failing| failing.sentence.clone())
+                            .collect(),
+                    )
+                }
+                None => (
+                    "C5".to_owned(),
+                    "the fact-verification convergence result is absent; the fact gate cannot be \
+                     bypassed"
+                        .to_owned(),
+                    Vec::new(),
+                ),
+            }
         } else {
             let checklist_row = input.verdict.row.checklist_row().to_owned();
             let reason = if input.verdict.reason.trim().is_empty() {
@@ -1219,6 +1229,78 @@ async fn blog_review_certify(
         publication_state: input.verdict.verdict.publication_state().to_string(),
         accepted,
     })
+}
+
+/// `blog.split_refuse` input: the split detail a deterministic plan produced.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SplitRefuseIn {
+    /// The plan discriminator (`needs_split`, `missing_slice`).
+    #[serde(default)]
+    pub kind: String,
+    /// The requested framing count, when the authoring plan refused a count.
+    #[serde(default)]
+    pub requested: Option<u32>,
+    /// The cap the request exceeded, when the authoring plan refused a count.
+    #[serde(default)]
+    pub cap: Option<u32>,
+    /// The sentences a review plan could not place, when the review plan refused.
+    #[serde(default)]
+    pub sentences: Vec<String>,
+}
+
+/// `blog.split_refuse` never succeeds: it is a terminal typed refusal.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct SplitRefuseOut {
+    /// Always `true`; the handler returns `needs_split` instead of this value.
+    pub refused: bool,
+}
+
+/// Render the split detail into one human-readable refusal message.
+fn split_refuse_detail(input: &SplitRefuseIn) -> String {
+    let kind = if input.kind.trim().is_empty() {
+        "needs_split"
+    } else {
+        input.kind.trim()
+    };
+    let mut detail = format!("the plan refused ({kind}); no node downstream of a split may run");
+    if let (Some(requested), Some(cap)) = (input.requested, input.cap) {
+        detail.push_str(&format!(
+            ": {requested} framing(s) requested, the cap is {cap}"
+        ));
+    }
+    if !input.sentences.is_empty() {
+        detail.push_str(&format!(
+            ": {} sentence(s) could not be placed: {}",
+            input.sentences.len(),
+            input.sentences.join("; ")
+        ));
+    }
+    detail
+}
+
+/// `blog.split_refuse`: fail the run on a typed split.
+///
+/// Without this node a split plan leaves every downstream node Pending and the engine reports
+/// `Succeeded` — a green review (or run) that never happened. The handler always returns a typed
+/// `needs_split` error, so the node fails and the run ends `Failed`, never `Succeeded`.
+#[crate::action(
+    name = "blog.split_refuse",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 5000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_split_refuse(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: SplitRefuseIn,
+) -> Result<SplitRefuseOut, ActionError> {
+    Err(bad("needs_split", split_refuse_detail(&input)))
 }
 
 /// `blog.review_fix`: apply a fixer patch that changes only the failing beat.

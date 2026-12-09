@@ -4711,6 +4711,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("blog.review_recheck", json!({}), None),
         plain("blog.rq", json!({}), None),
         plain("blog.spec_bundle", json!({}), None),
+        plain("blog.split_refuse", json!({}), None),
         plain("blog.start", json!({}), None),
         plain("blog.verify_retrieval", json!({}), None),
         plain("blog.vocabulary_load", json!({}), None),

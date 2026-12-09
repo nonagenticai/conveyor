@@ -62,8 +62,9 @@ pub const EDITOR_SYSTEM: &str = "You are a fresh blog editor. Judge only rows 3 
 pub const VERIFIER_SYSTEM: &str = "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence whose only candidate is an open question is a failed assertion, not a pass. Quote the sentence and the artefact you relied on. Never edit the article.";
 /// The fixer's system instruction.
 pub const FIXER_SYSTEM: &str = "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself.";
-/// The fact-verifier's user prompt: exactly one sentence and its own candidate rows.
-pub const VERIFIER_USER: &str = "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence; a sentence whose only candidate is an open question is a failed assertion. Quote the sentence and the artefact you relied on.";
+/// The fact-verifier's user prompt: exactly one sentence and its own candidate rows, and exactly
+/// one JSON verdict object with the fields [`VerifierVerdict`] deserialises.
+pub const VERIFIER_USER: &str = "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence; a sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable; no other value is accepted.";
 
 // ── the deterministic plan (`blog.review_plan`) ───────────────────────────────────────────────
 
@@ -445,6 +446,16 @@ pub fn review_definition() -> Definition {
                 "attempt": "{{nodes.fix3.output.output}}"
             }),
         ),
+        // A typed split is a terminal refusal: the run ends `Failed`, never `Succeeded` with a
+        // Pending editor and certify. The node input carries the plan's dropped sentences.
+        action_node(
+            "split_refuse",
+            "blog.split_refuse",
+            json!({
+                "kind": "{{steps.3.output.kind}}",
+                "sentences": "{{steps.3.output.sentences}}"
+            }),
+        ),
     ];
 
     let edges = vec![
@@ -452,6 +463,7 @@ pub fn review_definition() -> Definition {
         edge("claim_map", "review_plan"),
         edge("review_plan", "review.ok"),
         branch("review.ok", "sentences", EdgeWhen::True),
+        branch("review.ok", "split_refuse", EdgeWhen::False),
         branch("sentences", "verify", EdgeWhen::Each),
         edge("verify", "sentences"),
         branch("sentences", "converge", EdgeWhen::Done),

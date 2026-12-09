@@ -16,7 +16,7 @@ use conveyor_workflow::blog::{
     WORKFLOW_KEY, WriterSlice, check_merge_plan, check_shape, divergent_authoring_definition,
     framings_plan, render_judge_prompt, render_writer_prompt,
 };
-use conveyor_workflow::engine::{RecordedStatus, RecordedStep};
+use conveyor_workflow::engine::{NodeOutcome, RecordedStatus, RecordedStep};
 use conveyor_workflow::scheduler::{Plan, Positions};
 use conveyor_workflow::{AGENT_ACTION, Definition, Engine, NodeKindTag, RunStatus};
 use uuid::Uuid;
@@ -60,9 +60,9 @@ fn plan_once(definition: &Definition, rows: &[RecordedStep]) -> Plan {
         .expect("plans")
 }
 
-/// Prove a guard condition takes its false branch and the graph then stops: the condition is
-/// recorded `false`, and the next plan is Finished with no child node executed.
-fn assert_guard_stops(definition: &Definition, rows: &[RecordedStep], condition: &str) {
+/// Prove a false guard routes to the terminal `blog.split_refuse` and the run ends `Failed` — never
+/// `Succeeded` with every downstream node still Pending.
+fn assert_split_fails(definition: &Definition, rows: &[RecordedStep], condition: &str) {
     match plan_once(definition, rows) {
         Plan::Recorded(row) => {
             assert_eq!(row.node_id, condition);
@@ -81,11 +81,25 @@ fn assert_guard_stops(definition: &Definition, rows: &[RecordedStep], condition:
         serde_json::json!(false),
     ));
     match plan_once(definition, &stopped) {
-        Plan::Finished(status) => assert_eq!(status, RunStatus::Succeeded),
         Plan::Execute(request) => {
-            panic!("the graph ran {} on a stopped branch", request.node_id)
+            assert_eq!(
+                request.node_id, "split_refuse",
+                "a false guard must reach the terminal refusal"
+            );
         }
-        _ => panic!("unexpected plan after a false guard"),
+        _ => panic!("expected the graph to run split_refuse on the false branch"),
+    }
+    let mut refused = stopped;
+    let mut failed = recorded(
+        rows.len() as u32 + 2,
+        "split_refuse",
+        serde_json::json!(null),
+    );
+    failed.status = RecordedStatus::Failed;
+    refused.push(failed);
+    match plan_once(definition, &refused) {
+        Plan::Finished(status) => assert_eq!(status, RunStatus::Failed),
+        _ => panic!("expected the run to end Failed at split_refuse"),
     }
 }
 
@@ -310,14 +324,15 @@ fn fourth_framing_returns_needs_split() {
         Some(5)
     );
 
-    // Genuine graph stop: with a needs_split framings output the guard condition is false and
-    // the next plan is Finished — no loop, judge or synthesiser step executes.
+    // Genuine terminal refusal: with a needs_split framings output the guard condition is false,
+    // the graph runs `blog.split_refuse`, and the run ends Failed — no loop, judge or synthesiser
+    // step executes and the run is never reported Succeeded.
     let rows = [recorded(
         1,
         "framings",
         serde_json::to_value(&result).expect("serialises"),
     )];
-    assert_guard_stops(&definition, &rows, "framings.ok");
+    assert_split_fails(&definition, &rows, "framings.ok");
 }
 
 /// @verify=B05.3
@@ -567,6 +582,51 @@ fn definition_in_seed_matches_the_rust_builder() {
         "node ids/kinds/actions/timeouts/input_templates/predicates/loop fields drift"
     );
     assert_eq!(seeded.edges, rust.edges, "edges drift");
+}
+
+/// A split framings plan is a terminal refusal: the run ends Failed at `blog.split_refuse`, and no
+/// writer, judge, synthesiser or shape guard runs.
+#[test]
+fn a_split_framings_plan_fails_the_run() {
+    let definition = divergent_authoring_definition();
+    let mut engine = Engine::new(&definition).expect("the authoring graph has one start");
+    let mut emitted = Vec::new();
+    let status;
+    loop {
+        let advance = engine.advance(&definition);
+        if advance.status.is_terminal() {
+            status = advance.status;
+            break;
+        }
+        let Some(step) = advance.steps.first() else {
+            status = advance.status;
+            break;
+        };
+        let id = step.node_id.clone();
+        emitted.push(id.clone());
+        match id.as_str() {
+            "framings.ok" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(false)))
+                .expect("advance"),
+            "split_refuse" => engine
+                .failed(&definition, &id, "needs_split")
+                .expect("advance"),
+            _ => engine.succeeded(&definition, &id, None).expect("advance"),
+        }
+    }
+    assert_eq!(status, RunStatus::Failed, "{emitted:?}");
+    assert!(
+        emitted.contains(&"split_refuse".to_string()),
+        "the split reaches the terminal refusal node: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "synthesise"),
+        "no synthesiser runs on a split: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "shape_guard"),
+        "no draft is shaped on a split: {emitted:?}"
+    );
 }
 
 /// R01 (#1941): the render node sits between the synthesiser and the shape guard.

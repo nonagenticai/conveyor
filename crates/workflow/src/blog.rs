@@ -740,9 +740,11 @@ pub const WRITER_USER: &str = "Framing {{loops.cores.item.slot}} ({{loops.cores.
 /// after the loop is addressed by id (`nodes.<id>.output`), never by a loop-dependent position.
 ///
 /// `merge.ok` continues the synthesiser only when the merge guard returned `ok: true`; each false
-/// branch (and a false `framings.ok`) routes to `shape_guard`, whose other inbound is `render`. A
-/// false guard leaves the synthesiser Pending, so the join is never ready and the run ends with no
-/// draft — the same join semantics B05 had.
+/// branch routes to `shape_guard`, whose other inbound is `render`. A false guard leaves the
+/// synthesiser Pending, so the join is never ready and the run ends with no draft — the same join
+/// semantics B05 had. A false `framings.ok` (a split or a missing slice) is different: it routes to
+/// the terminal `blog.split_refuse` node, so the run ends `Failed` rather than `Succeeded` with no
+/// draft.
 pub fn divergent_authoring_definition() -> Definition {
     let node_timeout =
         |profile: AgentProfile| profile.timeout_ms.min(crate::definition::MAX_TIMEOUT_MS);
@@ -823,12 +825,24 @@ pub fn divergent_authoring_definition() -> Definition {
                 "draft": "{{nodes.synthesise.output.output}}"
             }),
         ),
+        // A frozen or split framings plan is a terminal refusal: the run ends `Failed`, never
+        // `Succeeded` with a Pending synthesiser and shape guard. The node input carries the
+        // plan's requested count and the cap it exceeded.
+        action_node(
+            "split_refuse",
+            "blog.split_refuse",
+            json!({
+                "kind": "{{steps.1.output.kind}}",
+                "requested": "{{steps.1.output.requested}}",
+                "cap": "{{steps.1.output.cap}}"
+            }),
+        ),
     ];
 
     let edges = vec![
         edge("framings", "framings.ok"),
         branch("framings.ok", "cores", EdgeWhen::True),
-        branch("framings.ok", "shape_guard", EdgeWhen::False),
+        branch("framings.ok", "split_refuse", EdgeWhen::False),
         branch("cores", "core", EdgeWhen::Each),
         edge("core", "cores"),
         branch("cores", "cores_compose", EdgeWhen::Done),

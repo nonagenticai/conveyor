@@ -136,6 +136,7 @@
     "blog.review_recheck",
     "blog.rq",
     "blog.spec_bundle",
+    "blog.split_refuse",
     "blog.start",
     "blog.verify_retrieval",
     "blog.vocabulary_load",

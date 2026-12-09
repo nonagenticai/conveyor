@@ -72,10 +72,10 @@ workflows:
         - {from: read, to: revise}
 
   # B05 (#1717): three fixed framings, a fresh judge, a deterministic merge guard, one
-  # synthesiser and a shape guard. The guards are real engine `condition` nodes: a NEEDS-SPLIT
-  # plan or a disqualified merge plan takes the false branch, which cannot make the
-  # `shape.guard` join ready (it also waits on `synthesise`), so no writer/judge/synthesiser
-  # child runs and no draft is written.
+  # synthesiser and a shape guard. The guards are real engine `condition` nodes: a disqualified
+  # merge plan takes the false branch, which cannot make the `shape_guard` join ready (it also
+  # waits on `synthesise`), so no draft is written. A split or missing-slice framings plan routes
+  # to the terminal `blog.split_refuse` node, so the run ends Failed, never Succeeded.
   - key: blog.divergent_authoring
     title: One to five framings fan out, a fresh judge ranks them and one gated article draft
     definition:
@@ -170,10 +170,17 @@ workflows:
           input_template:
             contract: "{{run.inputs.contract}}"
             draft: "{{nodes.synthesise.output.output}}"
+        - id: split_refuse
+          kind: action
+          action: blog.split_refuse
+          input_template:
+            kind: "{{steps.1.output.kind}}"
+            requested: "{{steps.1.output.requested}}"
+            cap: "{{steps.1.output.cap}}"
       edges:
         - {from: framings, to: framings.ok}
         - {from: framings.ok, to: cores, when: "true"}
-        - {from: framings.ok, to: shape_guard, when: "false"}
+        - {from: framings.ok, to: split_refuse, when: "false"}
         - {from: cores, to: core, when: "each"}
         - {from: core, to: cores}
         - {from: cores, to: cores_compose, when: "done"}
@@ -327,7 +334,7 @@ workflows:
               - role: system
                 content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence whose only candidate is an open question is a failed assertion, not a pass. Quote the sentence and the artefact you relied on. Never edit the article."
               - role: user
-                content: "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence; a sentence whose only candidate is an open question is a failed assertion. Quote the sentence and the artefact you relied on."
+                content: "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence; a sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable; no other value is accepted."
         - id: converge
           kind: action
           action: blog.review_converge
@@ -434,11 +441,18 @@ workflows:
           input_template:
             state: "{{nodes.recheck2.output.state}}"
             attempt: "{{nodes.fix3.output.output}}"
+        - id: split_refuse
+          kind: action
+          action: blog.split_refuse
+          input_template:
+            kind: "{{steps.3.output.kind}}"
+            sentences: "{{steps.3.output.sentences}}"
       edges:
         - {from: check, to: claim_map}
         - {from: claim_map, to: review_plan}
         - {from: review_plan, to: review.ok}
         - {from: review.ok, to: sentences, when: "true"}
+        - {from: review.ok, to: split_refuse, when: "false"}
         - {from: sentences, to: verify, when: "each"}
         - {from: verify, to: sentences}
         - {from: sentences, to: converge, when: "done"}
