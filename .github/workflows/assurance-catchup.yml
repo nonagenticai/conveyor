@@ -10,8 +10,9 @@
 # review. This catch-up runs every hour at :45, reads each target's newest run and dispatches the
 # one more than 26 hours stale. On a normal day both are fresh and it dispatches nothing.
 #
-# `actions: write` is the one write `gh workflow run` needs; `contents: read` is the checkout.
-# The concurrency group serialises two catch-ups so the second sees the first's dispatch and
+# `actions: write` is the one write `gh workflow run` needs; it sits at the job level so the
+# workflow-level grant stays read-only (#1983 lint: zizmor excessive-permissions). The
+# concurrency group serialises two catch-ups so the second sees the first's dispatch and
 # suppresses instead of queueing a duplicate.
 name: assurance-catchup
 
@@ -30,7 +31,6 @@ on:
         default: "26"
 
 permissions:
-  actions: write
   contents: read
 
 concurrency:
@@ -39,6 +39,9 @@ concurrency:
 
 jobs:
   catchup:
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
