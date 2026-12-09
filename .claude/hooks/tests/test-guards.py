@@ -8,6 +8,16 @@ file — a shell argument containing the literal command is read by the global h
 which is the lexer trap `block-duplicate-pr.py` documents.
 """
 
+# @verify=wipcap.1 the count matches the claim gate
+# @verify=wipcap.2 a resolved branch is residue, not a claim
+# @verify=wipcap.3 at the cap a new lane is refused
+# @verify=wipcap.4 below the cap a new lane is admitted
+# @verify=wipcap.5 a non-issue branch is untouched
+# @verify=wipcap.6 an unreadable count fails open
+# @verify=wipcap.7 a reasoned override is admitted and logged
+# @verify=wipcap.8 an empty override does not admit
+# @verify=wipcap.9 the guard suite passes
+
 from __future__ import annotations
 
 import importlib.util
