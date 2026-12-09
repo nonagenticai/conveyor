@@ -182,6 +182,12 @@ workflows:
           input_template:
             draft: "{{steps.9.output.output}}"
             manifest_claim: "{{run.inputs.claim}}"
+        - id: render
+          kind: action
+          action: blog.render
+          input_template:
+            contract: "{{run.inputs.contract}}"
+            draft: "{{steps.9.output.output}}"
       edges:
         - {from: framings, to: framings.ok}
         - {from: framings.ok, to: core.a, when: "true"}
@@ -193,4 +199,5 @@ workflows:
         - {from: merge.guard, to: merge.ok}
         - {from: merge.ok, to: synthesise, when: "true"}
         - {from: merge.ok, to: shape.guard, when: "false"}
-        - {from: synthesise, to: shape.guard}
+        - {from: synthesise, to: render}
+        - {from: render, to: shape.guard}

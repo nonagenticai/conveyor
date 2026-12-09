@@ -55,6 +55,25 @@ pinned ref and B07 writes them only through the publish PR.
 | B09 | `B09-content-contract.md` | Content contract, taxonomy and site furniture | — |
 | B10 | `B10-programme-governance.md` | Programme governance, metrics and spec change | B01, B04, B06, B07 |
 
+## Phase 2 — the production seam
+
+The five phase-2 plans close the blog production seam that phase 1 left open: prose becomes the
+homepage article HTML, figures splice from a committed source-and-render pair, research ingestion is
+typed, the two phase-1 defects are closed, and a deterministic recorded run proves the seam end to
+end.
+
+- Rollup: #1940
+- Unit: #1941
+- Baseline: `main@6a5199d1b4fea99af0d1515156b5977184a55908`, measured 2026-12-09
+
+| Plan | File | Area | Depends on |
+|---|---|---|---|
+| R01 | `R01-render.md` | Render prose into the homepage article shape | B05, B09 |
+| R02 | `R02-figures.md` | Figures and the committed source/render pair | R01, B07, B09 |
+| R03 | `R03-ingestion.md` | Typed research ingestion on the dossier seam | B03, B04 |
+| R04 | `R04-defects.md` | Phase-1 defects: slice ids and the OG fourth line | B05, B07 |
+| R05 | `R05-integration.md` | End-to-end deterministic run and artefacts | R01, R02, R03, B07 |
+
 ## Plan template (every B## file)
 
 1. `## Context` — the spec sections owned, and what the area is for. One paragraph.
