@@ -1194,6 +1194,31 @@ pub(crate) async fn apply_binding_gate_effect_tx(
             "the job_binding gate names no binding",
         ));
     };
+    // ADR 0028: a bound, authority-bearing agent left on the generic prompt is an unexplained
+    // authority, so the binding's review refuses it. The check runs in the decision's transaction:
+    // a refusal rolls the approval back, and the binding stays draft.
+    let binding = store::organisation::job_binding_get_tx(conn, tenant, binding_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, binding = %binding_id, "read the binding a gate activates");
+            ActionError::internal()
+        })?;
+    let gaps = store::organisation::role_prompt_gaps_tx(conn, tenant, &binding)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, binding = %binding_id, "read the binding's role prompt");
+            ActionError::internal()
+        })?;
+    if !gaps.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "role_prompt_missing",
+            format!(
+                "the binding's role is authority-bearing and its executor agents carry no role text: {}",
+                gaps.join(", ")
+            ),
+        ));
+    }
     store::organisation::job_binding_activate_tx(conn, tenant, binding_id)
         .await
         .map(|_| ())

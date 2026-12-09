@@ -111,7 +111,7 @@ test("a PDDL step the parser rejects refuses and names the step", async ({ page,
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
-test("the workspace and the capability catalogue read the tenant's rows", async ({
+test("@verify=D1.procedure.1 the workspace and the capability catalogue read the tenant's rows", async ({
   page,
   request,
 }) => {

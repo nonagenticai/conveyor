@@ -40,6 +40,9 @@
 
 mod approval;
 pub mod benchmark;
+// #1722 (B10): the blog programme's research-question and review vocabulary — the pure rules
+// `blog.rq` and the per-checklist-row rework read apply.
+pub mod blog;
 mod board;
 // S15: the capability aggregate's status machine, executor config validation and relation graph.
 pub mod capability;

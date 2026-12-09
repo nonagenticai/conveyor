@@ -8,5 +8,5 @@
     { "id": "analyse", "action": "analyse.assess", "params": {} },
     { "id": "report", "action": "analyse.report", "params": {} }
   ],
-  "unresolved": ["capture", "inspect", "analyse", "report"]
+  "unresolved": []
 }

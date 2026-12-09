@@ -157,6 +157,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/settings/inference": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
     "/settings/members": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
     "/settings/roles": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
+    "/settings/services": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
     "/approvals": ("utilities", "S3", "e2e/measure-operations-utilities/approvals.spec.ts"),
     "/feedback": ("utilities", "S3", "e2e/measure-operations-utilities/feedback.spec.ts"),
     # S4 — retained V1 surfaces with no owning destination module.

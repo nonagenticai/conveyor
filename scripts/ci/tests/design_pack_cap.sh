@@ -40,7 +40,7 @@ chk "the job has exactly one actions/cache step" \
 chk "the one cache step carries the playwright browser path" \
   "$(printf '%s\n' "$job" | grep -cx '            ~/.cache/ms-playwright' || true)" "1"
 chk "the one cache step carries the apt-archives path" \
-  "$(printf '%s\n' "$job" | grep -cx '            ~/apt-archives' || true)" "1"
+  "$(printf '%s\n' "$job" | grep -cxF '            ~/apt-archives/*.deb' || true)" "1"
 chk "the one cache key is pinned to playwright 1.62.1" \
   "$(printf '%s\n' "$job" | grep -c 'key: .*playwright-apt-1\.62\.1' || true)" "1"
 chk "the one cache key follows this workflow (hashFiles)" \

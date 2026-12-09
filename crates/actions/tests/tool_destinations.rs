@@ -237,10 +237,11 @@ async fn providers_list_is_the_tenants_inference_destination() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     sqlx::query(
-        "INSERT INTO tenant_inference_endpoint (tenant_id, destination_url) VALUES ($1, $2)",
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
+         VALUES ($1, 'inference', $2)",
     )
     .bind(seeded.tenant_id)
-    .bind("http://inference.example.test/v1")
+    .bind("https://inference.example.test/v1")
     .execute(&pg.super_pool)
     .await
     .expect("register the destination");
@@ -256,7 +257,7 @@ async fn providers_list_is_the_tenants_inference_destination() {
     assert_eq!(providers.len(), 1, "{response}");
     assert_eq!(providers[0]["key"], "inference");
     assert_eq!(
-        providers[0]["destination"], "http://inference.example.test/v1",
+        providers[0]["destination"], "https://inference.example.test/v1",
         "{response}"
     );
 }
