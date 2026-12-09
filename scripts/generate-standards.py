@@ -689,6 +689,9 @@ def build_subjects(
             "project_key": project["key"],
             "meta": card.get("meta") or {},
             "spec": card.get("spec") if isinstance(card.get("spec"), dict) else None,
+            # #1927: the card's checklists travel with the work-package subject, so the record's
+            # Tasks section is the same projection the board card and the snapshot carry.
+            "task_lists": card.get("task_lists") if isinstance(card.get("task_lists"), list) else [],
         })
     return subjects
 
@@ -1204,6 +1207,31 @@ def work_package_spec_rows(
                     f"{evidence_text or 'no evidence'}"
                 ),
             })
+        return rows
+    if part == "tasks":
+        # #1927: the card's checklists, in the projection's position order (the snapshot and the
+        # board page order lists and tasks by position; the record names the same fact).
+        rows: list[dict[str, Any]] = []
+        for task_list in subject.get("task_lists") or []:
+            if not isinstance(task_list, dict):
+                continue
+            list_name = str(task_list.get("name") or "")
+            for task in task_list.get("tasks") or []:
+                if not isinstance(task, dict):
+                    continue
+                done = bool(task.get("done"))
+                rows.append({
+                    "kind": "task",
+                    "id": str(task.get("id") or ""),
+                    "task_list": list_name,
+                    "name": str(task.get("name") or ""),
+                    "done": done,
+                    "position": task.get("position"),
+                    "title": (
+                        f"{list_name} · {task.get('name') or ''} · "
+                        f"{'done' if done else 'open'}"
+                    ),
+                })
         return rows
     return []
 
