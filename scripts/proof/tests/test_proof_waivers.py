@@ -1,6 +1,6 @@
 """The #1521 certificate's bindings: the waiver mechanism and the certified report.
 
-Five checks, each tagged with the issue's `@verify` id:
+Six checks, each tagged with the issue's `@verify` id:
 
 - `proof-waiver.1` — the collector's self-test replays a recorded, dated waiver: the unit leaves
   the certified population and the report names it (the self-test's waiver case asserts the table
@@ -8,7 +8,9 @@ Five checks, each tagged with the issue's `@verify` id:
 - `proof-waiver.2` — a malformed or unknown-rule waiver fails closed, naming the entry.
 - `proof-waiver.3` — the committed 2026-12-08 certified report shows every chunk proven and no
   unwaived failure.
-- `RENDERKEY.1` — a certificate key binds the waiver set, not only the corpus digest.
+- `RENDERKEY.1` — a certificate key binds the waiver set, not only the corpus digest; the second
+  test also pins `certify`'s six call keys and both subject ids to the scope, so a reverted wiring
+  (corpus digest alone) fails even when `certificate_scope` itself is right.
 - `CIBUDGET.1` — the `ciRuns` fact counts `ci` pull_request runs on the PR head only, so `<= 2`
   is the PR-side encoding of the contract's 2 full runs plus one fix run (`docs/plans/
   03-DELIVERY.md` § CI budget).
@@ -19,6 +21,8 @@ Run directly (`python3 scripts/proof/tests/test_proof_waivers.py`) or under pyte
 import json
 import pathlib
 import sys
+import tempfile
+import uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts" / "proof"))
@@ -162,10 +166,93 @@ def test_ci_budget_counts_pr_runs_only():
     assert cu.count_ci_runs({"s2": mixed[sha]}, sha) is None, "an unseen sha is unknown, not zero"
 
 
+def _stub_certify_calls(corpus):
+    """Run `certify` against a stub Engine and return its recorded (action, key, payload) calls."""
+
+    class StubEngine:
+        calls = []
+
+        def __init__(self, _url, _token):
+            pass
+
+        def call(self, action, payload, key):
+            StubEngine.calls.append((action, key, payload))
+            if action == "proofs.render":
+                return {
+                    "output": {
+                        "lean_source": "theorem unit_ledger_ok : True := by trivial",
+                        "facts_sha256": "f" * 64,
+                        "model_sha256": corpus["model_sha256"],
+                        "spec_sha256": corpus["spec_sha256"],
+                    }
+                }
+            if action == "lean4.check":
+                return {"output": {"valid": True, "computation_time_ms": 1}}
+            return {
+                "output": {
+                    "id": str(uuid.uuid4()),
+                    "certificate_sha256": "c" * 64,
+                    "verdict": "proven",
+                }
+            }
+
+    run_dir = pathlib.Path(tempfile.mkdtemp())
+    (run_dir / "facts").mkdir()
+    (run_dir / "units.json").write_text(json.dumps(corpus))
+    (run_dir / "facts" / "chunk-000.json").write_text(json.dumps({"kind": "unit_ledger"}))
+    (run_dir / "token").write_text("t")
+
+    saved = cu.Engine
+    cu.Engine = StubEngine
+    try:
+        cu.certify(run_dir, "http://stub", run_dir / "token")
+    finally:
+        cu.Engine = saved
+    return StubEngine.calls
+
+
+def test_certify_keys_bind_the_scope():
+    """@verify=RENDERKEY.1 — `certify` derives every key and subject id from the scope, so a
+    reverted wiring (corpus digest alone) fails here even though `certificate_scope` is right."""
+    corpus = {
+        "corpus_sha256": "a" * 64,
+        "waiver_sha256": "b" * 64,
+        "waivers": [
+            {"key": "x/y#1", "rules": ["oneBranch"], "date": "2026-12-09", "reason": "r"}
+        ],
+        "model_sha256": "m" * 64,
+        "spec_sha256": "s" * 64,
+        "chunks": [{"name": "chunk-000", "index": 0, "units": 1}],
+    }
+    scope = cu.sha256_text(corpus["corpus_sha256"] + ":" + corpus["waiver_sha256"])
+    calls = _stub_certify_calls(corpus)
+    keys = {key for _, key, _ in calls}
+    for suffix in ("0:render", "0:check", "0:record",
+                   "programme:render", "programme:check", "programme:record"):
+        assert f"unit-ledger:{scope}:{suffix}" in keys, suffix
+    chunk_record = next(p for _, k, p in calls if k == f"unit-ledger:{scope}:0:record")
+    assert chunk_record["idempotency_key"] == f"unit-ledger:{scope}:0:check"
+    assert chunk_record["subject_id"] == str(
+        uuid.uuid5(uuid.NAMESPACE_OID, f"conveyor-ledger:{scope}:0")
+    )
+    programme_record = next(
+        p for _, k, p in calls if k == f"unit-ledger:{scope}:programme:record"
+    )
+    assert programme_record["subject_id"] == str(
+        uuid.uuid5(uuid.NAMESPACE_OID, f"conveyor-ledger-programme:{scope}")
+    )
+
+    plain = {**corpus, "waivers": [], "waiver_sha256": cu.sha256_text("")}
+    assert cu.certificate_scope(plain) == plain["corpus_sha256"]
+    plain_keys = {key for _, key, _ in _stub_certify_calls(plain)}
+    assert f"unit-ledger:{plain['corpus_sha256']}:0:render" in plain_keys
+
+
 if __name__ == "__main__":
     test_the_waiver_self_test_passes()
     test_a_malformed_waiver_fails_closed()
     test_the_certified_report_has_no_unwaived_failure()
     test_certificate_scope_binds_waivers()
     test_ci_budget_counts_pr_runs_only()
-    print("proof-waiver tests: 5 passed")
+    test_certify_keys_bind_the_scope()
+    print("proof-waiver tests: 6 passed")
