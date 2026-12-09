@@ -123,6 +123,10 @@ DATA=(
   # the record before this list runs; an absent record is exit 2 with a named remedy, never a pass.
   "bash scripts/ci/tests/standards_coverage.sh --self-test"
   "bash scripts/ci/tests/standards_coverage.sh"
+  # #1928: the standards generator's acceptance cases (evidence from terminal runs; the epic
+  # trigger) and the exemption discipline's post-publish wiring.
+  "bash scripts/ci/tests/generate_standards.sh"
+  "bash scripts/ci/tests/exemption_discipline.sh"
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
