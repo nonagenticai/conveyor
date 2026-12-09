@@ -128,40 +128,21 @@ for artefact in artefacts:
     category = artefact["category"]
     counts[category] = counts.get(category, 0) + 1
 assert counts.get("evidence", 0) > 0, "the record carries no evidence artefact"
-# The epic population follows the trigger's rule — an in-flight project carrying a published
-# epic document — so it is derived, never pinned: GEMBA-WALK closed on 2026-12-09 and the live
-# population is legitimately zero until #1950 instances every in-flight project (the coverage
-# check carries that zero with a dated exemption). This asserts the record maps the rule exactly.
+# The epic population follows the trigger's rule (#1950) — every in-flight project owes an epic,
+# evidenced where a published document exists and absent otherwise — so it is derived from the
+# pack, never pinned: a project closing or opening moves the check with the record.
 with open("docs/design/data/programme.json", encoding="utf-8") as handle:
     programme = json.load(handle)
-with open("docs/design/data/artefacts.json", encoding="utf-8") as handle:
-    documents = json.load(handle)
-
-
-def epic_is_published(document):
-    # The generator's is_published rule (#537): a timestamp when present, the old flag otherwise.
-    if "published_at" in document:
-        return bool(document.get("published_at"))
-    return bool(document.get("publishable", True))
-
-
-published_epic_projects = {
-    str(document.get("project_id"))
-    for document in documents.get("documents") or []
-    if document.get("category") == "epic" and epic_is_published(document)
-}
-expected_epics = {
+in_flight = {
     str(project.get("key"))
     for project in programme.get("projects") or []
     if str(project.get("status")) == "active"
     and str((project.get("meta") or {}).get("measured_status") or "") != "archived"
-    and str(project.get("id")) in published_epic_projects
 }
-epic_keys = {
-    str(artefact["subject"]["key"]) for artefact in artefacts if artefact["category"] == "epic"
-}
-assert epic_keys == expected_epics, (
-    f"epic rows {sorted(epic_keys)} != the trigger's population {sorted(expected_epics)}")
+epic_rows = [artefact for artefact in artefacts if artefact["category"] == "epic"]
+epic_keys = {str(artefact["subject"]["key"]) for artefact in epic_rows}
+assert epic_keys == in_flight, (
+    f"epic rows {sorted(epic_keys)} != the in-flight projects {sorted(in_flight)}")
 for artefact in artefacts:
     if artefact["category"] not in {"evidence", "epic"}:
         continue
@@ -173,15 +154,8 @@ print(
     f"{counts.get('epic', 0)} epic rows, every page present"
 )
 # @verify=E6 — the record carries an epic for every in-flight project, and every absent epic row
-# names the package it owes. "In flight" is the trigger's own rule: active and not archived.
-with open("docs/design/data/programme.json", encoding="utf-8") as handle:
-    programme = json.load(handle)
-in_flight = [
-    project for project in programme.get("projects") or []
-    if str(project.get("status")) == "active"
-    and str((project.get("meta") or {}).get("measured_status") or "") != "archived"
-]
-epic_rows = [artefact for artefact in artefacts if artefact["category"] == "epic"]
+# names the package it owes. The population equality is asserted above with the trigger's rule;
+# this is the package half, and the count is stated here for the scenario.
 assert len(epic_rows) == len(in_flight), (
     f"epic rows {len(epic_rows)} != in-flight projects {len(in_flight)}")
 for row in epic_rows:

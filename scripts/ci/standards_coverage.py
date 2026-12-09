@@ -61,14 +61,10 @@ EXIT_ZERO = 1
 EXIT_INPUT = 2
 
 DECISION_REASON = "the decision category is delivered by the multi-level hierarchy slice"
-# #1928's trigger instances an epic only for an in-flight project that carries a published epic
-# document. GEMBA-WALK, the one such project, closed on 2026-12-09, so the live population is
-# legitimately zero until #1950 instances every in-flight project. The exemption is the bridge;
-# #1950 removes it when the trigger lands.
-EPIC_REASON = "the epic population is the absent-epic trigger, delivered by #1950"
+# #1950's trigger instances every in-flight project, so the epic category carries a population
+# again and the dated bridge #1928 added on 2026-12-09 (owner #1950) is retired with this unit.
 DEFAULT_EXEMPTIONS: dict[str, dict[str, str]] = {
     "decision": {"reason": DECISION_REASON, "owner": "#1925", "review_at": "2027-01-08"},
-    "epic": {"reason": EPIC_REASON, "owner": "#1950", "review_at": "2027-01-08"},
 }
 
 
@@ -465,20 +461,16 @@ def self_test() -> int:
                   payload.get("schema") == SCHEMA and payload.get("zero") == ["hollow"]
                   and payload.get("ok") is False, json.dumps(payload))
 
-        # The baseline is the decision slice's exemption (live on the reference review day) plus
-        # the epic bridge: the evidenced-only trigger's one project closed on 2026-12-09, so the
-        # zero is #1950's to remove when the absent-epic trigger lands.
+        # The baseline is the decision slice's exemption, live on the reference review day: the
+        # epic category carries a population again under #1950's trigger, so its dated bridge is
+        # retired (the evidence and epic categories need no exemption).
         baseline = load_exemptions(None)
-        check("the baseline exemptions are decision and epic",
-              sorted(baseline) == ["decision", "epic"], str(sorted(baseline)))
+        check("the baseline exemption is decision only",
+              sorted(baseline) == ["decision"], str(sorted(baseline)))
         decision = baseline.get("decision") or {}
         check("the decision exemption names its slice and is live on the reference day",
               decision.get("owner") == "#1925"
               and exemption_active(decision, date(2026, 12, 9)), json.dumps(decision))
-        epic = baseline.get("epic") or {}
-        check("the epic exemption names its slice and is live on the reference day",
-              epic.get("owner") == "#1950"
-              and exemption_active(epic, date(2026, 12, 9)), json.dumps(epic))
 
     print(f"standards-coverage: self-test {'OK' if failures == 0 else f'FAILED ({failures})'}")
     return EXIT_OK if failures == 0 else EXIT_ZERO
