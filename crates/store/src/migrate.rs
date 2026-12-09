@@ -668,8 +668,8 @@ mod tests {
                 // (0155_music_track.sql).
                 (155, "music track".to_owned()),
                 // conveyor#1942 P3: the producer's note persisted on the measured case
-                // (0156_benchmark_case_note.sql).
-                (156, "benchmark case note".to_owned()),
+                // (0157_benchmark_case_note.sql).
+                (157, "benchmark case note".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
