@@ -710,6 +710,11 @@ jobs:
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
+      # The archive was 17.97 GB with debug info already off: 698 integration-test files each link
+      # the workspace as their own binary (~24.5 MB compressed each), and the symbol tables are
+      # duplicated in every one. Stripping symbols is the only knob that touches that without a
+      # test-layout refactor; panic messages keep their file:line, the call chain loses names.
+      CARGO_PROFILE_TEST_STRIP: "symbols"
       CARGO_BUILD_JOBS: "4"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
