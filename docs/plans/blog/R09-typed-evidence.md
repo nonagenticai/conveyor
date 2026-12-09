@@ -20,7 +20,7 @@ R09 owns BLOG-SPEC §4 (citation discipline), §5 (evidence discipline) and §13
 
 One expand migration adds the five tables exactly as B04 § Five typed tables (`docs/plans/blog/B04-dossier-data-model.md:75-132`):
 
-- `blog_claim`, `blog_artefact`, `blog_open_question`, `blog_article_evidence`, `blog_review`, each with `tenant_id uuid not null default app_current_tenant()`, `ENABLE` and `FORCE ROW LEVEL SECURITY`, and a dossier identity in its unique key: `unique (tenant_id, dossier_slug, stable_id)` on claim and open-question, `unique (contact of tenant_id and the article key)` on evidence and review.
+- `blog_claim`, `blog_artefact`, `blog_open_question`, `blog_article_evidence`, `blog_review`, each with `tenant_id uuid not null default app_current_tenant()`, `ENABLE` and `FORCE ROW LEVEL SECURITY`, and a dossier identity in its unique key. `dossier_id` is the **content-addressed UUID** (`Uuid::new_v5(NAMESPACE_URL, "conveyor:blog.dossier:{tenant}:{sha256}")`), with `dossier_slug` and `document_id` as separate lookup columns; the key on claim and open-question is `unique (tenant_id, dossier_id, stable_id)`, and evidence/review keep their article keys plus `dossier_sha256`. One helper, `dossier_identity(tenant, toml)`, derives the id and sha for every writer and reader.
 - The migration is expand-only: new tables, their indexes and constraints, no drop or rename (`migrations/README.md:11-23`).
 - Grants: `scripts/grants-runtime.sql` names the five tables; the migrator re-applies it, so no GRANT is issued from inside the migration (`migrations/README.md:39-41`).
 
@@ -29,11 +29,11 @@ Ledger move, in one transaction:
 - `blog.dossier_merge` writes the document and the claim/artefact/open-question rows inside the same `PgConnection` transaction the handler already holds (`crates/actions/src/blog/mod.rs:440`), so a failure mid-write leaves neither.
 - Row idempotency is the unique key, not a UUID: a repeat merge is `INSERT … ON CONFLICT DO NOTHING`, matching the document's content-addressed UUIDv5 idempotency (`blog/mod.rs:278-284`).
 - Readers switch to rows: `blog.dossier_validate`, `blog.check` row 15, `blog.claim_map` and `blog.dossier_slice` read the rows; the TOML is export/interchange only.
-- New `blog.claims_query` filters `blog_claim` by `source_id` and returns each claim with its dossier and stable id.
+- New `blog.claims_query` filters the ledger by `stable_id`, `source_id`, `article_slug`, `kind` (the artefact kind) and `since`, and returns each claim with its dossier and stable id, deterministically ordered.
 - `blog.review_certify` writes one `blog_review` row (checklist version, dossier sha, findings); a second identical certify is a no-op against `unique (tenant_id, article_slug, checklist_version, dossier_sha256)`.
 - Publish preparation writes `blog_article_evidence` beat-to-claim rows only when a passing `blog_review` row exists, once; with no passing row, publish is refused and no row is written.
 
-After the differential test proves rows and document agree on the pilot dossiers, the document reader (`read_dossier` TOML path) is deleted from the merge path.
+After the differential test proves rows and document agree on the pilot dossiers, the document reader (`read_dossier` TOML path) is deleted from every ledger action: `dossier_validate`, `dossier_slice`, `blog.check` row 15 and `blog.claim_map` derive the identity from the bytes they are given and read rows; a missing row set is `dossier_not_merged`, and a sha mismatch is `dossier_sha_mismatch`, never a fallback. The split after the switch: the rows are authoritative for claims, artefacts and open questions; the immutable dossier bytes remain authoritative for `meta` (slug/title/series/RQs) and for the export document, because the evidence schema deliberately has no dossier table. That is one authority per fact, not two readers of the same fact.
 
 ## Critical assessment
 

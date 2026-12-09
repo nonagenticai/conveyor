@@ -369,6 +369,7 @@ workflows:
             verifier_run: "{{run.id}}"
             verdict: "{{nodes.editor.output.output}}"
             convergence: "{{nodes.converge.output}}"
+            dossier_toml: "{{run.inputs.dossier_toml}}"
         - id: fix1
           kind: action
           action: agent.run

@@ -36,7 +36,7 @@ use conveyor_blog::model::{Artefact, Dossier, Meta, OpenQuestion, Source, Source
 use conveyor_blog::slice::slice;
 use conveyor_blog::validate::{ArticleCitations, ValidateInput, validate};
 use conveyor_store::blog_evidence::{
-    self, BlogEvidenceError, DossierIdentity, NewArtefact, NewClaim, NewOpenQuestion,
+    self, BlogEvidenceError, DossierIdentity, NewArtefact, NewClaim, NewOpenQuestion, NewReview,
 };
 use conveyor_store::document::{NewDocument, create_document_tx, get_document_tx};
 
@@ -1600,6 +1600,15 @@ pub struct ReviewCertifyIn {
     /// gate by omitting it.
     #[serde(default)]
     pub convergence: Option<conveyor_workflow::blog_review::ReviewConvergeOut>,
+    /// R09.7: the exact dossier bytes the review certified. When absent the action reads the
+    /// review run's own `inputs.dossier_toml`; a pass with neither is a typed `dossier_required`
+    /// refusal, never a pass without evidence.
+    #[serde(default)]
+    pub dossier_toml: Option<String>,
+    /// The `BLOG-SPEC` §13 checklist version; defaults to
+    /// [`conveyor_workflow::blog_review::CHECKLIST_VERSION`].
+    #[serde(default)]
+    pub checklist_version: Option<String>,
 }
 
 /// The certified verdict.
@@ -1652,7 +1661,64 @@ async fn blog_review_certify(
     let convergence = input.convergence.as_ref();
     let convergence_ok = convergence.is_some_and(|result| result.ok);
     let accepted = input.verdict.verdict.clears() && convergence_ok;
-    if !accepted {
+    if accepted {
+        // R09.7: a pass certifies the exact dossier bytes it reviewed. The bytes arrive on the
+        // input, or — for a production run — on the run's own `inputs.dossier_toml`. Neither on a
+        // pass is a typed refusal, never a pass without evidence.
+        let dossier_toml = match input.dossier_toml.as_deref() {
+            Some(toml) if !toml.trim().is_empty() => toml.to_owned(),
+            _ => read_run_dossier_toml(&mut *tx, &ctx, &input.verifier_run).await?,
+        };
+        let dossier = Dossier::parse_toml(&dossier_toml)
+            .map_err(|error| bad("dossier_invalid_toml", error.to_string()))?;
+        let (id, sha256) = dossier_identity(ctx.tenant, &dossier_toml);
+        let dossier_id = id.to_string();
+        // The article slug is the dossier's own `meta.slug`; the review is of that article.
+        let article_slug = dossier.meta.slug.clone();
+        let checklist_version = input
+            .checklist_version
+            .clone()
+            .unwrap_or_else(|| conveyor_workflow::blog_review::CHECKLIST_VERSION.to_owned());
+        let convergence = convergence.ok_or_else(|| {
+            bad(
+                "convergence_required",
+                "a pass needs the fact-verification convergence it certified".to_owned(),
+            )
+        })?;
+        let findings = certify_findings(&input.verdict, convergence);
+        // The stored dossier document, when this tenant has one, shares the content address the
+        // bytes derive; link it so the review row names the export it was merged with.
+        let document_id = get_document_tx(&mut *tx, ctx.tenant, id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the certified dossier document");
+                ActionError::internal()
+            })?
+            .map(|document| document.id);
+        blog_evidence::insert_review_tx(
+            &mut *tx,
+            ctx.tenant,
+            DossierIdentity {
+                id: &dossier_id,
+                slug: &article_slug,
+                document_id,
+            },
+            &NewReview {
+                article_slug: article_slug.clone(),
+                checklist_version,
+                dossier_sha256: sha256,
+                // The fresh review run is the reviewer; the authoring run never certifies.
+                reviewer: input.verifier_run.clone(),
+                verdict: "pass".to_owned(),
+                findings,
+            },
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "record the certified review row");
+            ActionError::internal()
+        })?;
+    } else {
         // The editor is the only gate that knows which checklist row failed; record it through
         // `review.reject` so the rejection is one ledger row, not a second class counter. The
         // authoring run is the run returned for rework, so its id (when it is one) is the row's
@@ -1725,6 +1791,71 @@ async fn blog_review_certify(
         publication_state: input.verdict.verdict.publication_state().to_string(),
         accepted,
     })
+}
+
+/// The dossier bytes the review run certifies: its own `inputs.dossier_toml`, when the run row
+/// carries one. A rowless run, or a run whose inputs do not carry the dossier, is the
+/// `dossier_required` refusal.
+async fn read_run_dossier_toml(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    run: &str,
+) -> Result<String, ActionError> {
+    let run_id = run.trim().parse::<Uuid>().ok();
+    let inputs = match run_id {
+        Some(run_id) => conveyor_store::run::get_run_context_tx(&mut *conn, ctx.tenant, run_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the review run inputs");
+                ActionError::internal()
+            })?
+            .map(|context| context.inputs),
+        None => None,
+    };
+    inputs
+        .as_ref()
+        .and_then(|inputs| inputs.get("dossier_toml"))
+        .and_then(Value::as_str)
+        .filter(|toml| !toml.trim().is_empty())
+        .map(str::to_owned)
+        .ok_or_else(|| {
+            bad(
+                "dossier_required",
+                "a pass certifies the dossier it reviewed: pass dossier_toml or run the review on \
+                 a run whose inputs carry one"
+                    .to_owned(),
+            )
+        })
+}
+
+/// The §13 findings a pass records: the editor's judged row with its quote, and the
+/// fact-verification convergence (row C5) with the sentences it resolved — the exact rows
+/// certified, not a verdict restated without evidence.
+fn certify_findings(
+    verdict: &conveyor_blog::EditorVerdict,
+    convergence: &conveyor_workflow::blog_review::ReviewConvergeOut,
+) -> Value {
+    json!([
+        {
+            "check": verdict.row.checklist_row(),
+            "verdict": verdict.verdict.publication_state(),
+            "evidence": &verdict.quote,
+            "reason": &verdict.reason,
+        },
+        {
+            "check": "C5",
+            "verdict": if convergence.ok { "pass" } else { "fail" },
+            "evidence": {
+                "resolved": convergence.resolved,
+                "failing": &convergence.failing,
+            },
+            "reason": format!(
+                "the fact-verification convergence resolved {} sentence(s) with {} failing",
+                convergence.resolved,
+                convergence.failing.len()
+            ),
+        }
+    ])
 }
 
 /// The refusal code a `blog.split_refuse` call names; absent defaults to

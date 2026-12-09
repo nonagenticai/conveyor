@@ -56,6 +56,11 @@ pub const MAX_ATTEMPTS: i32 = 3;
 /// (also the loop's `max_iterations`). Above it the plan refuses; it never truncates.
 pub const SENTENCE_CAP: u32 = 12;
 
+/// The `BLOG-SPEC` §13 checklist version a certification records: the B06 amendment date (the
+/// `RESEARCH_SINCE` boundary). `blog.review_certify` defaults to it; a caller may name a later
+/// checklist (`ReviewCertifyIn::checklist_version`) when §13 changes.
+pub const CHECKLIST_VERSION: &str = "2026-12-07";
+
 /// The editor's system instruction (a fresh run; it sees only the article and the row rubric).
 pub const EDITOR_SYSTEM: &str = "You are a fresh blog editor. Judge only rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return PASS, FAIL or UNVERIFIABLE, and quote the exact sentence you judged. A verdict without a quotation is refused. Never edit the article and never move run state.";
 /// The fact-verifier's system instruction.
@@ -415,7 +420,11 @@ pub fn review_definition() -> Definition {
                 // After a variable-length loop the step positions shift, so every later reference
                 // is by node id (and the fixer chain's ids are dot-free for exactly that reason).
                 "verdict": "{{nodes.editor.output.output}}",
-                "convergence": "{{nodes.converge.output}}"
+                "convergence": "{{nodes.converge.output}}",
+                // R09.7: the pass row records the exact dossier bytes it certified. The action
+                // falls back to the run's own `inputs.dossier_toml`; this keeps the certified
+                // bytes on the input so a run that carries them still has them at the gate.
+                "dossier_toml": "{{run.inputs.dossier_toml}}"
             }),
         ),
         // B06.4: exactly three bounded fix → apply → recheck triples — no loop, no fourth attempt.

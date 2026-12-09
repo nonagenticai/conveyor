@@ -21,6 +21,14 @@ use uuid::Uuid;
 const ROW: &str = "B-042";
 const SLUG: &str = "rework-is-the-only-measure-that-matters";
 
+/// The dossier bytes a certified pass records: the review row derives its content-addressed id
+/// and sha256 from these exact bytes (R09.7).
+const CERTIFIED_DOSSIER: &str = r#"
+[meta]
+slug = "rework-is-the-only-measure-that-matters"
+title = "Rework is the only measure that matters"
+"#;
+
 struct Fixture {
     pg: support::Pg,
     seeded: support::Seeded,
@@ -278,7 +286,8 @@ async fn b06_3_failed_review_is_counted_as_rework() {
                 "quote": "the transfer section now states what does not transfer",
                 "reason": "the boundary is named"
             },
-            "convergence": {"ok": true, "failing": [], "resolved": 1}
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "dossier_toml": CERTIFIED_DOSSIER
         }),
     )
     .await

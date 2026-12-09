@@ -795,3 +795,130 @@ pages = "pp. 3-4"
         json!("r096-a")
     );
 }
+
+/// The dossier bytes a certified pass records; the row's id and sha256 derive from them.
+const CERTIFIED_TOML: &str = r#"
+[meta]
+slug = "r097-certified"
+title = "R09.7 certified review"
+"#;
+
+/// Certify a pass. `dossier` is the bytes on the input; with `None` the action falls back to the
+/// review run's `inputs.dossier_toml`, which a rowless test run does not carry.
+async fn certify(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    writer: &str,
+    verifier: &str,
+    dossier: Option<&str>,
+) -> Result<Value, conveyor_actions::ActionError> {
+    let mut input = json!({
+        "writer_run": writer,
+        "verifier_run": verifier,
+        "verdict": {
+            "row": "transfer",
+            "verdict": "pass",
+            "quote": "the transfer section states what does not transfer",
+            "reason": "the boundary is named"
+        },
+        "convergence": {"ok": true, "failing": [], "resolved": 1}
+    });
+    if let Some(dossier) = dossier {
+        input["dossier_toml"] = json!(dossier);
+    }
+    invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.review_certify", seeded.user_id, input),
+    )
+    .await
+    .map(|outcome| outcome.body)
+}
+
+/// @verify=R09.7 — a certified pass writes exactly one `blog_review` row; a repeated identical
+/// certify writes none; a pass with no dossier is the typed `dossier_required` refusal.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn certify_records_one_row_and_requires_a_dossier() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-r097", "alice", "Alice").await;
+    let writer = Uuid::now_v7().to_string();
+    let verifier = Uuid::now_v7().to_string();
+
+    let count = |pg: &support::Pg| {
+        let pool = pg.super_pool.clone();
+        let tenant = seeded.tenant_id;
+        async move {
+            sqlx::query_scalar::<_, i64>("SELECT count(*) FROM blog_review WHERE tenant_id = $1")
+                .bind(tenant)
+                .fetch_one(&pool)
+                .await
+                .expect("count the review rows")
+        }
+    };
+
+    let first = certify(&pg, &seeded, &writer, &verifier, Some(CERTIFIED_TOML))
+        .await
+        .expect("the certified pass is recorded");
+    assert_eq!(
+        first["output"]["accepted"],
+        json!(true),
+        "the pass certifies"
+    );
+    assert_eq!(
+        count(&pg).await,
+        1,
+        "a certified pass writes exactly one row"
+    );
+
+    // The row carries the content-addressed dossier identity and the exact bytes' sha.
+    let (article, version, dossier_sha, reviewer, verdict): (
+        String,
+        String,
+        String,
+        String,
+        String,
+    ) = sqlx::query_as(
+        "SELECT article_slug, checklist_version, dossier_sha256, reviewer, verdict \
+           FROM blog_review WHERE tenant_id = $1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the review row");
+    assert_eq!(article, "r097-certified");
+    assert_eq!(
+        version,
+        conveyor_workflow::blog_review::CHECKLIST_VERSION,
+        "the checklist version is the code constant by default"
+    );
+    assert_eq!(
+        dossier_sha,
+        conveyor_blog::sha256_hex(CERTIFIED_TOML.as_bytes()),
+        "the row records the exact dossier bytes reviewed"
+    );
+    assert_eq!(reviewer, verifier, "the fresh review run is the reviewer");
+    assert_eq!(verdict, "pass");
+
+    let again = certify(&pg, &seeded, &writer, &verifier, Some(CERTIFIED_TOML))
+        .await
+        .expect("a repeated identical certify is a no-op");
+    assert_eq!(again["output"]["accepted"], json!(true));
+    assert_eq!(count(&pg).await, 1, "a repeat certify writes no row");
+
+    let refused = certify(
+        &pg,
+        &seeded,
+        &Uuid::now_v7().to_string(),
+        &Uuid::now_v7().to_string(),
+        None,
+    )
+    .await
+    .expect_err("a pass with no dossier is refused, never certified");
+    assert_eq!(
+        refused.code, "dossier_required",
+        "the refusal is typed: {} — {}",
+        refused.code, refused.detail
+    );
+    assert_eq!(count(&pg).await, 1, "the refusal writes no row");
+}
