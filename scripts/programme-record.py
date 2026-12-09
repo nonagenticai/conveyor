@@ -490,7 +490,10 @@ def run_record(args, transport):
             print_plan("read", action, payload, command)
             return 0
         result = execute(transport, action, payload, actor_id=actor_id)
-        print_result("read", action, result)
+        if args.quiet:
+            print(json.dumps(result, separators=(",", ":")))
+        else:
+            print_result("read", action, result)
         return 0
 
     require_evidence(args.evidence)
@@ -790,6 +793,27 @@ def self_test():
         fake_env,
         True,
         verify_write,
+    )
+
+    def verify_quiet_read(completed):
+        problems = []
+        if "== " in completed.stdout:
+            problems.append("--quiet printed a section header")
+        try:
+            value = json.loads(completed.stdout.strip())
+        except ValueError:
+            problems.append(f"--quiet output is not one JSON value: {completed.stdout[:200]!r}")
+        else:
+            if value.get("action") != "tranches.list":
+                problems.append("--quiet output is not the read payload")
+        return problems
+
+    run_case(
+        "a quiet read prints only the payload",
+        ["--action", "tranches.list", "--input", read_input, "--quiet"],
+        fake_env,
+        True,
+        verify_quiet_read,
     )
 
     def verify_log_prefixed(completed):
