@@ -1,0 +1,3 @@
+# r-api-licence on M5T — Content tool estate (component)
+
+Action `view_connections.create`.

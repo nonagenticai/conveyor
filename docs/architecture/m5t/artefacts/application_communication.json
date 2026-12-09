@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "M5T",
+  "artifact_type_key": "application_communication",
+  "authoring_key": "m5t-content-tool-estate-application_communication-v1",
+  "model": "models/m5t-component-estate.uml.json",
+  "view": "m5t-component-estate",
+  "title": "M5T — Content tool estate component view",
+  "purpose": "Show the runtime path from the tenant settings page through the API and the action engine to the per-tenant endpoint store, the sealed service credentials, the content actions and the external tts, asr, image_gen, video_gen and inference services.",
+  "scope": "M5T — the content tool estate inside one tenant; the compose modules and the apps/media executor are shown at their integration points.",
+  "stakeholders": [
+    "The programme office",
+    "the M5T delivery unit",
+    "tenant administrators"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Component",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "process_application_realization",
+      "kind": "derivation"
+    }
+  ]
+}

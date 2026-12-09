@@ -1,0 +1,338 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "M5T",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "m5t-content-tool-estate-uml-component-v1",
+  "title": "M5T — Content tool estate (component)",
+  "description": "The tenant settings page reaches the API and the action engine; the engine resolves a per-tenant service endpoint from the tenant_service_endpoint store and its Postgres row, falls back to the deployment environment, seals and reads the service credential, and dispatches through the action integrations to the tts, asr, image_gen, video_gen and inference services. The crates/produce compose modules feed the content actions and apps/media is the executor.",
+  "elements": [
+    {
+      "key": "web-settings",
+      "kind": "component",
+      "name": "Web settings — /settings/services",
+      "documentation": "One row per tenant-registrable service: URL, write-only credential, reset to default and the server-supplied platform hint."
+    },
+    {
+      "key": "api",
+      "kind": "component",
+      "name": "conveyor API — service_endpoint.*",
+      "documentation": "The service_endpoint.get|set|list|delete actions; set validates the key and URL, seals <service>.token and appends an outbox event without the credential."
+    },
+    {
+      "key": "engine",
+      "kind": "component",
+      "name": "Action engine — tenant service resolution",
+      "documentation": "Generalises invoke::tenant_service_url to every service: tenant row, then CONVEYOR_EXTERNAL_<SERVICE>_URL, then unconfigured; credential order is the run credential_alias, then the sealed tenant token, then the action secret."
+    },
+    {
+      "key": "endpoint-store",
+      "kind": "component",
+      "name": "tenant_service_endpoint store",
+      "documentation": "crates/store tenant_service_endpoint: destination, list, set_destination and delete_destination over one row per (tenant, service)."
+    },
+    {
+      "key": "postgres",
+      "kind": "component",
+      "name": "Postgres — tenant_service_endpoint",
+      "documentation": "The table behind the store, RLS enabled and forced with tenant_isolation; a tenant can read and write only its own rows."
+    },
+    {
+      "key": "secret-store",
+      "kind": "component",
+      "name": "Sealed credentials — <service>.token",
+      "documentation": "One sealed token per service per tenant, write-only: never returned, logged or outboxed. The licence JSON envelope {token, expires_at, source} keeps working."
+    },
+    {
+      "key": "licences",
+      "kind": "component",
+      "name": "Licences service",
+      "documentation": "The only mint: a tenant token is obtained from the licences routes, then sealed as <service>.token / licence.token. No second mint in conveyor."
+    },
+    {
+      "key": "actions",
+      "kind": "component",
+      "name": "Content actions",
+      "documentation": "produce.script|speech|brief|storyboard|still|source_ingest|asset_search|qc|render|deliver|redesign, media.transcribe|generate_image|generate_video, and analyse.inspect|assess|extract_frames; one action, one destination."
+    },
+    {
+      "key": "compose",
+      "kind": "component",
+      "name": "crates/produce — compose",
+      "documentation": "Pure compose modules behind the model-backed produce actions, sharing one internal inference transport; no database rows or procedures hardcode the composition."
+    },
+    {
+      "key": "media-executor",
+      "kind": "component",
+      "name": "apps/media — executor",
+      "documentation": "The queue executor for the media kinds the produce actions enqueue, such as render_html, compile_video, produce_video and thumbnail."
+    },
+    {
+      "key": "integrations",
+      "kind": "component",
+      "name": "crates/actions integrations",
+      "documentation": "The external declarations: audio (tts), imagegen, inference, and the new video submit/poll transport. No reqwest:: outside the declared transports."
+    },
+    {
+      "key": "iface-service-contract",
+      "kind": "interface",
+      "name": "Service HTTP contract",
+      "documentation": "One base URL per service key plus Authorization: Bearer <service>.token; the path is the service's verified dialect."
+    },
+    {
+      "key": "ext-inference",
+      "kind": "component",
+      "name": "inference",
+      "documentation": "The deployment default, overridable by a tenant row to any OpenAI-compatible /v1 endpoint."
+    },
+    {
+      "key": "ext-tts",
+      "kind": "component",
+      "name": "tts",
+      "documentation": "Speech synthesis; the platform hint is https://api.nonagentic.ai/tts/ once the forward rule exists."
+    },
+    {
+      "key": "ext-asr",
+      "kind": "component",
+      "name": "asr",
+      "documentation": "Speech transcription; the platform hint is https://api.nonagentic.ai/asr/ once the forward rule exists."
+    },
+    {
+      "key": "ext-image-gen",
+      "kind": "component",
+      "name": "image_gen",
+      "documentation": "Image generation; the verified platform hint is https://api.nonagentic.ai/image-gen/ and the image path is /v1/images/generations."
+    },
+    {
+      "key": "ext-video-gen",
+      "kind": "component",
+      "name": "video_gen",
+      "documentation": "Tenant-registered external provider with no platform default; media.generate_video submits, polls and reads the result with the tenant key."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "r-web-api",
+      "kind": "dependency",
+      "source": "web-settings",
+      "target": "api"
+    },
+    {
+      "key": "r-api-engine",
+      "kind": "dependency",
+      "source": "api",
+      "target": "engine"
+    },
+    {
+      "key": "r-engine-store",
+      "kind": "dependency",
+      "source": "engine",
+      "target": "endpoint-store"
+    },
+    {
+      "key": "r-store-db",
+      "kind": "dependency",
+      "source": "endpoint-store",
+      "target": "postgres"
+    },
+    {
+      "key": "r-engine-secret",
+      "kind": "dependency",
+      "source": "engine",
+      "target": "secret-store"
+    },
+    {
+      "key": "r-api-secret",
+      "kind": "dependency",
+      "source": "api",
+      "target": "secret-store"
+    },
+    {
+      "key": "r-api-licence",
+      "kind": "dependency",
+      "source": "api",
+      "target": "licences"
+    },
+    {
+      "key": "r-engine-integrations",
+      "kind": "dependency",
+      "source": "engine",
+      "target": "integrations"
+    },
+    {
+      "key": "r-actions-integrations",
+      "kind": "dependency",
+      "source": "actions",
+      "target": "integrations"
+    },
+    {
+      "key": "r-compose-actions",
+      "kind": "dependency",
+      "source": "compose",
+      "target": "actions"
+    },
+    {
+      "key": "r-media-actions",
+      "kind": "dependency",
+      "source": "media-executor",
+      "target": "actions"
+    },
+    {
+      "key": "r-integrations-contract",
+      "kind": "dependency",
+      "source": "integrations",
+      "target": "iface-service-contract"
+    },
+    {
+      "key": "r-inference-realizes",
+      "kind": "realization",
+      "source": "ext-inference",
+      "target": "iface-service-contract"
+    },
+    {
+      "key": "r-tts-realizes",
+      "kind": "realization",
+      "source": "ext-tts",
+      "target": "iface-service-contract"
+    },
+    {
+      "key": "r-asr-realizes",
+      "kind": "realization",
+      "source": "ext-asr",
+      "target": "iface-service-contract"
+    },
+    {
+      "key": "r-image-gen-realizes",
+      "kind": "realization",
+      "source": "ext-image-gen",
+      "target": "iface-service-contract"
+    },
+    {
+      "key": "r-video-gen-realizes",
+      "kind": "realization",
+      "source": "ext-video-gen",
+      "target": "iface-service-contract"
+    }
+  ],
+  "views": [
+    {
+      "key": "m5t-component-estate",
+      "artifact_type_key": "application_communication",
+      "kind": "uml_diagram",
+      "name": "M5T — Content tool estate (component)",
+      "meta": {
+        "viewpoint": "Component",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "component"
+      },
+      "objects": [
+        {
+          "element": "web-settings",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 90},
+          "position": 0
+        },
+        {
+          "element": "api",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 90},
+          "position": 1
+        },
+        {
+          "element": "engine",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 90},
+          "position": 2
+        },
+        {
+          "element": "endpoint-store",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 90},
+          "position": 3
+        },
+        {
+          "element": "postgres",
+          "bounds": {"x": 40, "y": 170, "w": 220, "h": 90},
+          "position": 4
+        },
+        {
+          "element": "secret-store",
+          "bounds": {"x": 300, "y": 170, "w": 220, "h": 90},
+          "position": 5
+        },
+        {
+          "element": "licences",
+          "bounds": {"x": 560, "y": 170, "w": 220, "h": 90},
+          "position": 6
+        },
+        {
+          "element": "actions",
+          "bounds": {"x": 820, "y": 170, "w": 220, "h": 90},
+          "position": 7
+        },
+        {
+          "element": "compose",
+          "bounds": {"x": 40, "y": 300, "w": 220, "h": 90},
+          "position": 8
+        },
+        {
+          "element": "media-executor",
+          "bounds": {"x": 300, "y": 300, "w": 220, "h": 90},
+          "position": 9
+        },
+        {
+          "element": "integrations",
+          "bounds": {"x": 560, "y": 300, "w": 220, "h": 90},
+          "position": 10
+        },
+        {
+          "element": "iface-service-contract",
+          "bounds": {"x": 820, "y": 300, "w": 220, "h": 90},
+          "position": 11
+        },
+        {
+          "element": "ext-inference",
+          "bounds": {"x": 40, "y": 430, "w": 220, "h": 90},
+          "position": 12
+        },
+        {
+          "element": "ext-tts",
+          "bounds": {"x": 300, "y": 430, "w": 220, "h": 90},
+          "position": 13
+        },
+        {
+          "element": "ext-asr",
+          "bounds": {"x": 560, "y": 430, "w": 220, "h": 90},
+          "position": 14
+        },
+        {
+          "element": "ext-image-gen",
+          "bounds": {"x": 820, "y": 430, "w": 220, "h": 90},
+          "position": 15
+        },
+        {
+          "element": "ext-video-gen",
+          "bounds": {"x": 40, "y": 560, "w": 220, "h": 90},
+          "position": 16
+        }
+      ],
+      "connections": [
+        "r-web-api",
+        "r-api-engine",
+        "r-engine-store",
+        "r-store-db",
+        "r-engine-secret",
+        "r-api-secret",
+        "r-api-licence",
+        "r-engine-integrations",
+        "r-actions-integrations",
+        "r-compose-actions",
+        "r-media-actions",
+        "r-integrations-contract",
+        "r-inference-realizes",
+        "r-tts-realizes",
+        "r-asr-realizes",
+        "r-image-gen-realizes",
+        "r-video-gen-realizes"
+      ]
+    }
+  ]
+}

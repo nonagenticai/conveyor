@@ -66,6 +66,26 @@ pub fn handles(config: &Config, kind: &str) -> bool {
     config.runner_image(kind).is_some()
 }
 
+/// True when the worker must route `kind` to the runner dispatch even before it consults the
+/// deployment's image map.
+///
+/// The image map decides whether a kind *is* runner-backed in this deployment; this answers
+/// whether the build *knows* the kind. A known runner kind with no configured image must reach
+/// [`step_with`], so the deployment's gap is refused permanently and by name — routing it to the
+/// ordinary handler would hide the configuration error behind an unknown-kind failure
+/// (conveyor#1693).
+pub fn routes_to_runner(config: &Config, kind: &str) -> bool {
+    handles(config, kind) || known_runner_kind(kind)
+}
+
+/// The runner kinds this build ships, whatever the deployment maps. This is transport, not
+/// evidence: the scenario-executor registry decides whose attempt proves a scenario; this list
+/// only says which kinds are dispatched to a pod.
+fn known_runner_kind(kind: &str) -> bool {
+    conveyor_actions::media::KINDS.contains(&kind)
+        || kind == conveyor_actions::verify::VERIFY_COMMAND
+}
+
 /// Build the instruction a dispatch sends. The payload owns the capability's vocabulary; this
 /// function only adds the identity and the deadline.
 ///
