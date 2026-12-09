@@ -86,6 +86,9 @@ DATA=(
   # #1943: every open register issue carries a review date after the review day, the three
   # evidence-resolved rows are closed, and the two register gates agree on the same pack.
   "bash scripts/ci/tests/register_review.sh"
+  # #1944: the scheduled PMO review card lists exactly the due cohort, updates the one card and
+  # mutates no register.
+  "bash scripts/ci/tests/pmo_review_card.sh"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
