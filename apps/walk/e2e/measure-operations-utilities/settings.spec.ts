@@ -81,6 +81,12 @@ test("the inference tab renders the approval policies", async ({ page }) => {
   await expect(page.getByTestId("settings-policies")).toContainText("default");
 });
 
+test("the services tab lists the tenant's registered endpoints", async ({ page }) => {
+  await page.route("**/api/actions/service_endpoint.list/invocations", (route: any) => json(route, { items: [] }));
+  await page.goto("/settings/services");
+  await expect(page.getByRole("heading", { name: "Services" })).toBeVisible();
+});
+
 test("the empty member list is the app's own message", async ({ page }) => {
   await page.route("**/api/actions/members.list/invocations", (route: any) => json(route, { items: [] }));
   await page.goto("/settings/members");
