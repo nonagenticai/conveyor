@@ -219,7 +219,7 @@ PY
     exit 1
   }
   port="$(cat "$port_file")"
-  # @verify=P1.1 — a slow transfer completes within the configured budget and reports the bytes.
+  # @verify=fetch-carries-record — a slow transfer completes within the configured budget and reports the bytes.
   if ! "$0" --url "http://127.0.0.1:$port/slow" --timeout 5 > "$tmp/slow.log" 2>&1; then
     echo "self-test: a slow transfer failed within the configured timeout" >&2
     cat "$tmp/slow.log" >&2
@@ -230,7 +230,7 @@ PY
     cat "$tmp/slow.log" >&2
     exit 1
   }
-  # @verify=P1.2 — the first two attempts fail and the third succeeds; the run names the attempts.
+  # @verify=fetch-retries-transient — the first two attempts fail and the third succeeds; the run names the attempts.
   if ! "$0" --url "http://127.0.0.1:$port/flaky" --retries 2 --retry-delay 0 > "$tmp/flaky.log" 2>&1; then
     echo "self-test: a transient failure was not retried to success" >&2
     cat "$tmp/flaky.log" >&2
@@ -241,7 +241,7 @@ PY
     cat "$tmp/flaky.log" >&2
     exit 1
   }
-  # @verify=P2.1 — every attempt times out: exit 3, naming the bytes and the attempts, never the
+  # @verify=transfer-failure-exit-3 — every attempt times out: exit 3, naming the bytes and the attempts, never the
   # divergence wording.
   status=0
   "$0" --url "http://127.0.0.1:$port/hang" --timeout 1 --retries 1 --retry-delay 0 \
