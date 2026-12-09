@@ -726,6 +726,150 @@ async fn version_mismatch_locked_track_and_failed_test_are_typed_and_write_nothi
     assert_eq!(revision_rows(&fx, timeline_id).await.len(), 4);
 }
 
+/// `@verify=M5V.9` — the lock is a post-image guard, not a path prefix: a whole-`/tracks`
+/// replace and a root replace that rewrite a locked track's clips are both `409 track_locked`,
+/// and the track's own `locked` flag stays settable.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_whole_tracks_or_root_replace_cannot_rewrite_a_locked_track() {
+    let fx = fixture().await;
+    let timeline_id = project(&fx).await;
+    let hash = "a".repeat(64);
+    let media_a = media(&fx, &hash, "A-roll").await;
+    apply(
+        &fx,
+        timeline_id,
+        1,
+        json!([{
+            "op": "add",
+            "path": "/tracks/0/clips/-",
+            "value": clip("clip_a", media_a, &hash, 0, 0, 1_500_000),
+        }]),
+    )
+    .await
+    .expect("the clip add succeeds");
+    apply(
+        &fx,
+        timeline_id,
+        2,
+        json!([{"op": "replace", "path": "/tracks/0/locked", "value": true}]),
+    )
+    .await
+    .expect("the lock succeeds");
+
+    let head = timeline(&fx, timeline_id).await;
+    let track_id = head["body"]["tracks"][0]["id"]
+        .as_str()
+        .expect("the track id")
+        .to_owned();
+
+    // A replace of the whole /tracks array that rewrites the locked track's clips is refused.
+    let mut tracks = head["body"]["tracks"].clone();
+    tracks[0]["clips"][0]["volume"] = json!(0.5);
+    let whole = apply(
+        &fx,
+        timeline_id,
+        3,
+        json!([{"op": "replace", "path": "/tracks", "value": tracks}]),
+    )
+    .await
+    .expect_err("a whole-tracks replace that rewrites a locked track is refused");
+    assert_eq!(whole.status, 409, "{whole:?}");
+    assert_eq!(whole.code, "track_locked");
+    assert!(
+        whole.detail.contains(&track_id),
+        "the refusal names the track: {whole:?}"
+    );
+
+    // A replace of the document root that rewrites the locked track's clips is refused too.
+    let mut root = head["body"].clone();
+    root["tracks"][0]["clips"][0]["volume"] = json!(0.5);
+    let rooted = apply(
+        &fx,
+        timeline_id,
+        3,
+        json!([{"op": "replace", "path": "", "value": root}]),
+    )
+    .await
+    .expect_err("a root replace that rewrites a locked track is refused");
+    assert_eq!(rooted.status, 409, "{rooted:?}");
+    assert_eq!(rooted.code, "track_locked");
+
+    let unchanged = timeline(&fx, timeline_id).await;
+    assert_eq!(unchanged["version"], 3, "no revision was written");
+    assert_eq!(
+        unchanged["body"]["tracks"][0]["clips"][0]["volume"], 1.0,
+        "the locked track's clips are untouched"
+    );
+
+    // The lock flag itself stays settable — otherwise the track could never be unlocked.
+    let unlocked = apply(
+        &fx,
+        timeline_id,
+        3,
+        json!([{"op": "replace", "path": "/tracks/0/locked", "value": false}]),
+    )
+    .await
+    .expect("the unlock succeeds");
+    assert_eq!(unlocked.body["output"]["version"], 4);
+}
+
+/// `@verify=M5V.9` — an id is stable: a patch that targets a clip's `id` field is
+/// `422 id_not_assignable` and writes no revision; a normal edit on the same clip still applies.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_clip_id_rename_is_refused_and_a_normal_edit_still_applies() {
+    let fx = fixture().await;
+    let timeline_id = project(&fx).await;
+    let hash = "a".repeat(64);
+    let media_a = media(&fx, &hash, "A-roll").await;
+    apply(
+        &fx,
+        timeline_id,
+        1,
+        json!([{
+            "op": "add",
+            "path": "/tracks/0/clips/-",
+            "value": clip("clip_a", media_a, &hash, 0, 0, 1_500_000),
+        }]),
+    )
+    .await
+    .expect("the clip add succeeds");
+
+    let renamed = apply(
+        &fx,
+        timeline_id,
+        2,
+        json!([{
+            "op": "replace",
+            "path": "/tracks/0/clips/0/id",
+            "value": "clip_renamed",
+        }]),
+    )
+    .await
+    .expect_err("a clip id rename is refused");
+    assert_eq!(renamed.status, 422, "{renamed:?}");
+    assert_eq!(renamed.code, "id_not_assignable");
+
+    let unchanged = timeline(&fx, timeline_id).await;
+    assert_eq!(unchanged["version"], 2, "no revision was written");
+    assert_eq!(unchanged["body"]["tracks"][0]["clips"][0]["id"], "clip_a");
+    assert_eq!(revision_rows(&fx, timeline_id).await.len(), 2);
+
+    // The same clip still accepts a normal field edit.
+    let edited = apply(
+        &fx,
+        timeline_id,
+        2,
+        json!([{"op": "replace", "path": "/tracks/0/clips/0/volume", "value": 0.5}]),
+    )
+    .await
+    .expect("a normal edit on the same clip applies");
+    assert_eq!(edited.body["output"]["version"], 3);
+    assert_eq!(
+        timeline(&fx, timeline_id).await["body"]["tracks"][0]["clips"][0]["volume"],
+        0.5
+    );
+}
+
 /// A dry run answers the would-be body/version or a per-op conflict and writes nothing; it
 /// replays a stale patch against the head (the conflict-rebase path of §4.7).
 #[tokio::test(flavor = "multi_thread")]

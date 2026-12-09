@@ -1407,6 +1407,51 @@ fn locked_track_at(head: &Value, path: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The locked track a patch's post-image changes (§4.2), matched by its stable id. The check is
+/// on the result rather than the path, so a whole-`/tracks` replace, a root replace or an `add`
+/// that rewrites a locked track's `clips`/`captions` is refused like a direct edit. The track's
+/// own `locked` flag is not compared, so a track stays unlockable.
+fn locked_track_changed(pre: &Value, post: &Value) -> Option<String> {
+    let pre_tracks = pre.get("tracks")?.as_array()?;
+    let post_tracks = post.get("tracks").and_then(Value::as_array);
+    for track in pre_tracks {
+        if track.get("locked").and_then(Value::as_bool) != Some(true) {
+            continue;
+        }
+        let id = track.get("id").and_then(Value::as_str).unwrap_or_default();
+        let post_track = post_tracks.and_then(|tracks| {
+            tracks
+                .iter()
+                .find(|candidate| candidate.get("id").and_then(Value::as_str) == Some(id))
+        });
+        let unchanged = post_track.is_some_and(|post_track| {
+            post_track.get("clips") == track.get("clips")
+                && post_track.get("captions") == track.get("captions")
+        });
+        if !unchanged {
+            return Some(id.to_owned());
+        }
+    }
+    None
+}
+
+/// Whether [RFC 6902][rfc] pointer `path` addresses the `id` field of an element in a `clips` or
+/// `captions` array. A clip/cue id is stable for its lifetime (§4.6): no operation may rename it,
+/// whatever the op kind, so a path of the shape `…/clips/<index|->/id` is refused.
+///
+/// [rfc]: https://www.rfc-editor.org/rfc/rfc6902
+fn targets_element_id(path: &str) -> bool {
+    let Ok(tokens) = parse_pointer(path) else {
+        return false;
+    };
+    let [.., collection, index, id] = tokens.as_slice() else {
+        return false;
+    };
+    (collection == "clips" || collection == "captions")
+        && id == "id"
+        && (index == "-" || index.parse::<usize>().is_ok())
+}
+
 /// The value at a path in a snapshot, for the conflict diff.
 fn diff_value(body: Option<&Value>, path: &str) -> Value {
     body.and_then(|value| {
@@ -1818,6 +1863,15 @@ async fn studio_timeline_apply(
     }
     for op in input.patch.iter().filter(|op| op.mutates()) {
         for path in std::iter::once(op.path()).chain(op.from()) {
+            if targets_element_id(path) {
+                return Err(ActionError::new(
+                    422,
+                    "id_not_assignable",
+                    format!(
+                        "the path {path:?} targets a clip or cue id; an id is stable and a patch may not rename it"
+                    ),
+                ));
+            }
             if let Some(track) = locked_track_at(&head_value, path) {
                 return Err(ActionError::new(
                     409,
@@ -1861,6 +1915,15 @@ async fn studio_timeline_apply(
             (422, "invalid_patch")
         };
         return Err(ActionError::new(status, code, failure.detail));
+    }
+    // The path checks above catch a direct edit; this post-image check catches a rewrite that
+    // reaches a locked track through a broader path (a whole-`/tracks` or root replace).
+    if let Some(track) = locked_track_changed(&head_value, &candidate) {
+        return Err(ActionError::new(
+            409,
+            "track_locked",
+            format!("the track {track} is locked; unlock it before its clips change"),
+        ));
     }
 
     let mut body = typed_body(candidate, record.id, action)?;
