@@ -34,7 +34,7 @@
     "pack": "docs/design/data/msp.json: 134 issue rows, 93 open, 0 overdue; v1-p82-5/v1-p83-1/v1-p83-5 closed with their resolutions",
     "registers_gate": "python3 scripts/check-registers.py --check --only issue -> exit 0, 0 findings (P0 0 / P1 0 / P2 0)",
     "ratchet": "python3 scripts/check-evidence-ratchet.py --registers <report> -> exit 0, 0 findings (baseline 213), no growth",
-    "r1_r2": "bash docs/evidence/register/2026-12-09/verify_review.sh <pack> -> PASS",
+    "r1_r2": "bash scripts/ci/tests/register_review.sh <pack> -> PASS",
     "ref_commit": "b5ac7fd8494dad5a630da0e7a323ab7092ef98cb",
     "install": "owner/App act (ruleset 28853727 bypasses only the ci-bot App); lease base f1e76fd6d102581a2449da2e7ee32a01a22394d3"
   },

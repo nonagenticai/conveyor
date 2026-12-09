@@ -80,6 +80,9 @@ DATA=(
   "python3 -I scripts/check-registers.py --self-test"
   "python3 -I scripts/check-registers.py --snapshot docs/design/data --out \"\$RUNNER_TEMP/conformance/registers.json\""
   "python3 -I scripts/check-evidence-ratchet.py --registers \"\$RUNNER_TEMP/conformance/registers.json\""
+  # #1943: every open register issue carries a review date after the review day, the three
+  # evidence-resolved rows are closed, and the two register gates agree on the same pack.
+  "bash scripts/ci/tests/register_review.sh"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
