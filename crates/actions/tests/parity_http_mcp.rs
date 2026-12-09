@@ -4427,6 +4427,47 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let k = seed_parity_kata(pg, ctx, "open", &[], None).await;
             ctx.push(sample.name, k);
         }
+        // ── conveyor#1821: the needs-review queue ────────────────────────────────────────
+        "review.request" => {
+            let project = seed_parity_project(pg, ctx).await;
+            let run = Uuid::now_v7();
+            scoped(pg, ctx, async |conn| {
+                sqlx::query(
+                    "INSERT INTO run (id, tenant_id, project_id, status, attempt)
+                     VALUES ($1, $2, $3, 'running', 1)",
+                )
+                .bind(run)
+                .bind(ctx.tenant_id)
+                .bind(project)
+                .execute(&mut *conn)
+                .await
+                .expect("prepared review run");
+            })
+            .await;
+            ctx.push("review.request", run);
+        }
+        "review.dismiss" => {
+            let project = seed_parity_project(pg, ctx).await;
+            let run = Uuid::now_v7();
+            let item = scoped(pg, ctx, async |conn| {
+                sqlx::query(
+                    "INSERT INTO run (id, tenant_id, project_id, status, attempt)
+                     VALUES ($1, $2, $3, 'running', 1)",
+                )
+                .bind(run)
+                .bind(ctx.tenant_id)
+                .bind(project)
+                .execute(&mut *conn)
+                .await
+                .expect("prepared review run");
+                store::review::request_tx(&mut *conn, ctx.tenant, run, "parity")
+                    .await
+                    .expect("prepare the open review item")
+                    .id
+            })
+            .await;
+            ctx.push("review.dismiss", item);
+        }
         _ => {}
     }
 }
@@ -4926,6 +4967,31 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         expecting(plain("queues.position", json!({}), None), 422),
         expecting(plain("queues.working_set", json!({}), None), 422),
         expecting(plain("queues.team", json!({}), None), 422),
+        // ── conveyor#1821: the needs-review queue (W2V gap U3) ───────────────────────────
+        // `request` and `dismiss` name a per-round fixture (a live run; an open item);
+        // `inbox` and `remind` take no input. The inbox read is deterministic over the rows the
+        // request sample has already opened; remind finds nothing due in a fresh database, so
+        // both rounds answer `{"reminded": 0}`.
+        expecting(prepared_field("review.request", "run_id", None), 200),
+        {
+            let mut sample = plain("review.inbox", json!({}), None);
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
+        expecting(
+            Sample {
+                name: "review.dismiss",
+                input: Box::new(
+                    |ctx: &Ctx| json!({"item_id": ctx.pop("review.dismiss"), "reason": "parity dismissal"}),
+                ),
+                if_match: None,
+                prepare: true,
+                deterministic: false,
+                expect_status: None,
+            },
+            200,
+        ),
+        expecting(plain("review.remind", json!({}), None), 200),
         // ── T5: the kata on the spine (#77) ──────────────────────────────────────────────
         {
             let mut sample = plain("kata.open", json!({}), None);

@@ -10,13 +10,13 @@ use leptos_router::hooks::use_params_map;
 use crate::components::Planned;
 use crate::state::AppCtx;
 
-use super::{decks, design, music, record, transcribe, video, voice};
+use super::{decks, design, music, record, reviews, transcribe, video, voice};
 
 /// One pane: the URL slug, the label and the actions that can open it. A pane that accepts more
 /// than one action (recording, video) opens on ANY of them — the tab, the overview row and the
 /// pane itself must agree, or a role holding only the alternate kind sees "unavailable" over a
 /// working deep link.
-pub const PANES: [(&str, &str, &[&str]); 7] = [
+pub const PANES: [(&str, &str, &[&str]); 8] = [
     ("voice", "Voice", &["produce.speech"]),
     ("transcribe", "Transcript", &["media.transcribe"]),
     (
@@ -41,6 +41,7 @@ pub const PANES: [(&str, &str, &[&str]); 7] = [
             "media.probe_video",
         ],
     ),
+    ("reviews", "Reviews", &["review.inbox"]),
 ];
 
 /// Whether the caller may open a pane: any one of its actions is in the manifest.
@@ -101,10 +102,11 @@ pub fn StudioScreen() -> impl IntoView {
                         "design" => view! { <design::DesignPane/> }.into_any(),
                         "decks" => view! { <decks::DecksPane/> }.into_any(),
                         "video" => view! { <video::VideoPane/> }.into_any(),
+                        "reviews" => view! { <reviews::ReviewsPane/> }.into_any(),
                         other => view! {
                             <Planned
                                 title=format!("No pane {other:?}")
-                                detail="The Studio has voice, transcribe, music, record, design, decks and video panes.".to_owned()
+                                detail="The Studio has voice, transcribe, music, record, design, decks, video and reviews panes.".to_owned()
                             />
                         }.into_any(),
                     }}
