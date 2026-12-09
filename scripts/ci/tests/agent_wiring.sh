@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # conveyor#1921 P4 — the committed live receipts for the agent layer's wiring.
 #
-# @verify=AGWIRE.3.3 (the declaration + drill reproduce the grant) and @verify=AGWIRE.4.2 (the
-# drill reads the committed receipts and is red on a missing or contradicting one).
+# @verify=AGWIRE.3.2 (the live run's tool call lands on the agent's own run, asserted from the
+# committed receipt), @verify=AGWIRE.3.3 (the declaration + drill reproduce the grant) and
+# @verify=AGWIRE.4.2 (the drill reads the committed receipts and is red on a missing or
+# contradicting one).
 #
 # No network: the receipts were recorded through the deployed action surface (the operator path)
 # and committed; this test asserts them against the repository declarations. A receipt that is

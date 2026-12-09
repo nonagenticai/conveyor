@@ -209,9 +209,8 @@ DATA=(
   # #1607: the role bindings — three bound roles, the authority matrix and the refusal probe.
   "bash scripts/ci/tests/role_bindings.sh"
   # #1921: the agent layer's durable wiring — the repo check (dispositions, grants, role text,
-  # models) and the committed live receipts the operator path recorded, plus its negative arms.
-  "python3 -I scripts/check-agent-wiring.py --self-test"
-  "python3 -I scripts/check-agent-wiring.py"
+  # models) and the committed live receipts the operator path recorded, plus their negative arms.
+  "bash scripts/ci/tests/agent_wiring_check.sh"
   "SELFTEST=1 bash scripts/ci/tests/agent_wiring.sh"
   # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
   "bash scripts/ci/tests/coach_run_proof.sh"

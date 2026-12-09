@@ -405,6 +405,9 @@ async fn seed_project_types(db: &support::TestDb, seed: &support::Seeded) {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+/// @verify=AGWIRE.2.1 — the catalogue seam writes the declared role text into
+/// `capability_agent.params.role` (ADR 0028's trigger). The compiled `## Role` section is
+/// asserted in `crates/actions/tests/process_agent_resolved.rs`.
 async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two() {
     let db = support::TestDb::fresh().await;
     let seed = support::seed_tenant(&db.super_pool, "s13-process-seed").await;
