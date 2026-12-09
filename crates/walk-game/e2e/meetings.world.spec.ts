@@ -266,11 +266,10 @@ test("an uninvited player can read a meeting without a Join control", async ({ p
   expect(calls).toEqual([]);
 });
 
-// The bundle served on 8977 was built before the drive controls landed, so the flow below
-// cannot click them yet; it pins the agenda_add → position → minutes_publish contract shapes
-// (fixture answers per crates/actions/src/meetings.rs) and asserts the exact call bodies.
-test.skip("the seated player drives the meeting: agenda, position and minutes", async ({ page }) => {
-  // needs the parent's post-change wasm rebuild
+// Pins the agenda_add → position → minutes_publish contract shapes (fixture answers per
+// crates/actions/src/meetings.rs) and asserts the exact call bodies against the drive
+// controls in the meeting panel.
+test("the seated player drives the meeting: agenda, position and minutes", async ({ page }) => {
   test.setTimeout(t(100_000));
   const calls = await fixture(page);
   await page.goto(`${meetingPath}/m1`);
