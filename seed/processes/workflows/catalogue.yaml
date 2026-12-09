@@ -276,3 +276,180 @@ workflows:
         - {from: researcher, to: research}
         - {from: research, to: research_compose, when: "done"}
         - {from: research_compose, to: merge}
+
+  # R08 (#1979): the deterministic review plan filters the claim map to its unresolved sentences;
+  # one fresh verifier runs per sentence with only its own candidates, and one convergence action
+  # reduces the collected verdicts to pass/fail before the editor's three rows and the bounded
+  # fixer chain. The drift test compares this seeded graph to `blog_review::review_definition()`.
+  - key: blog.review
+    title: One fresh verifier per unresolved sentence, a deterministic convergence, and the bounded review chain
+    definition:
+      schema: 1
+      nodes:
+        - id: check
+          kind: action
+          action: blog.check
+          input_template:
+            vocabulary: "{{run.inputs.vocabulary}}"
+            article: "{{run.inputs.article}}"
+        - id: claim_map
+          kind: action
+          action: blog.claim_map
+          input_template:
+            slug: "{{run.inputs.slug}}"
+            body: "{{run.inputs.body}}"
+            dossier_toml: "{{run.inputs.dossier_toml}}"
+        - id: review_plan
+          kind: action
+          action: blog.review_plan
+          input_template:
+            sentences: "{{steps.2.output.sentences}}"
+        - id: review.ok
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{steps.3.output.kind}}"
+            right: plan
+        - id: sentences
+          kind: loop
+          items: "{{steps.3.output.items}}"
+          max_iterations: 12
+        - id: verify
+          kind: action
+          action: agent.run
+          timeout_ms: 600000
+          input_template:
+            model: local-llm
+            max_turns: 20
+            max_tool_calls: 50
+            timeout_ms: 1200000
+            messages:
+              - role: system
+                content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence whose only candidate is an open question is a failed assertion, not a pass. Quote the sentence and the artefact you relied on. Never edit the article."
+              - role: user
+                content: "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence; a sentence whose only candidate is an open question is a failed assertion. Quote the sentence and the artefact you relied on."
+        - id: converge
+          kind: action
+          action: blog.review_converge
+          input_template:
+            sentences: "{{steps.2.output.sentences}}"
+            verdicts: "{{loops.sentences.outputs}}"
+        - id: editor
+          kind: action
+          action: agent.run
+          timeout_ms: 600000
+          input_template:
+            model: local-llm
+            max_turns: 20
+            max_tool_calls: 50
+            timeout_ms: 1200000
+            messages:
+              - role: system
+                content: "You are a fresh blog editor. Judge only rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return PASS, FAIL or UNVERIFIABLE, and quote the exact sentence you judged. A verdict without a quotation is refused. Never edit the article and never move run state."
+              - role: user
+                content: "Article: {{run.inputs.body}}. First 40 words: {{steps.1.output.evidence.first_40_words}}. Apply rows 3, 6 and 12; quote the sentence you judged."
+        - id: certify
+          kind: action
+          action: blog.review_certify
+          input_template:
+            writer_run: "{{run.inputs.writer_run}}"
+            verifier_run: "{{run.id}}"
+            verdict: "{{nodes.editor.output.output}}"
+            convergence: "{{nodes.converge.output}}"
+        - id: fix1
+          kind: action
+          action: agent.run
+          timeout_ms: 300000
+          input_template:
+            model: local-llm
+            max_turns: 8
+            max_tool_calls: 20
+            timeout_ms: 300000
+            messages:
+              - role: system
+                content: "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself."
+              - role: user
+                content: "Attempt 1/3. Failing beat: {{run.inputs.failing_beat}}. Verdict: {{nodes.editor.output.output}}. Dossier slice: {{run.inputs.dossier_slice}}. Change only the failing beat."
+        - id: apply1
+          kind: action
+          action: blog.review_fix
+          input_template:
+            sections: "{{run.inputs.sections}}"
+            request: "{{nodes.fix1.output.output}}"
+        - id: recheck1
+          kind: action
+          action: blog.review_recheck
+          input_template:
+            state: {}
+            attempt: "{{nodes.fix1.output.output}}"
+        - id: fix2
+          kind: action
+          action: agent.run
+          timeout_ms: 300000
+          input_template:
+            model: local-llm
+            max_turns: 8
+            max_tool_calls: 20
+            timeout_ms: 300000
+            messages:
+              - role: system
+                content: "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself."
+              - role: user
+                content: "Attempt 2/3. Failing beat: {{run.inputs.failing_beat}}. Verdict: {{nodes.editor.output.output}}. Dossier slice: {{run.inputs.dossier_slice}}. Change only the failing beat."
+        - id: apply2
+          kind: action
+          action: blog.review_fix
+          input_template:
+            sections: "{{run.inputs.sections}}"
+            request: "{{nodes.fix2.output.output}}"
+        - id: recheck2
+          kind: action
+          action: blog.review_recheck
+          input_template:
+            state: "{{nodes.recheck1.output.state}}"
+            attempt: "{{nodes.fix2.output.output}}"
+        - id: fix3
+          kind: action
+          action: agent.run
+          timeout_ms: 300000
+          input_template:
+            model: local-llm
+            max_turns: 8
+            max_tool_calls: 20
+            timeout_ms: 300000
+            messages:
+              - role: system
+                content: "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself."
+              - role: user
+                content: "Attempt 3/3. Failing beat: {{run.inputs.failing_beat}}. Verdict: {{nodes.editor.output.output}}. Dossier slice: {{run.inputs.dossier_slice}}. Change only the failing beat."
+        - id: apply3
+          kind: action
+          action: blog.review_fix
+          input_template:
+            sections: "{{run.inputs.sections}}"
+            request: "{{nodes.fix3.output.output}}"
+        - id: recheck3
+          kind: action
+          action: blog.review_recheck
+          input_template:
+            state: "{{nodes.recheck2.output.state}}"
+            attempt: "{{nodes.fix3.output.output}}"
+      edges:
+        - {from: check, to: claim_map}
+        - {from: claim_map, to: review_plan}
+        - {from: review_plan, to: review.ok}
+        - {from: review.ok, to: sentences, when: "true"}
+        - {from: sentences, to: verify, when: "each"}
+        - {from: verify, to: sentences}
+        - {from: sentences, to: converge, when: "done"}
+        - {from: converge, to: editor}
+        - {from: editor, to: certify}
+        - {from: certify, to: fix1}
+        - {from: fix1, to: apply1}
+        - {from: apply1, to: recheck1}
+        - {from: recheck1, to: fix2}
+        - {from: fix2, to: apply2}
+        - {from: apply2, to: recheck2}
+        - {from: recheck2, to: fix3}
+        - {from: fix3, to: apply3}
+        - {from: apply3, to: recheck3}

@@ -1,427 +1,316 @@
-//! R06 (#1979) — the framings fan out to 1..=5, composed and guarded by id.
+//! R08 (#1979) — review converges claim by claim.
 //!
-//! Each test carries one `@verify=R06.N` tag. The workflow document is the real
-//! `blog::divergent_authoring_definition()`; the pure composer and merge guard are exercised
-//! directly, and the graph shape is asserted where a scenario is about the chain, not a run.
+//! R08.1 drives the real `blog.review` definition through the engine with a claim map of six
+//! unresolved sentences: six fresh verifier rows run, each bound to one sentence and only its own
+//! candidates. R08.4 parses the seeded catalogue and proves the seeded graph is the Rust builder
+//! and is startable.
 
 use std::collections::BTreeSet;
+use std::path::PathBuf;
 
-use conveyor_workflow::NodeKindTag;
-use conveyor_workflow::blog::{
-    ArgumentCore, AxisScores, BeatAssignment, BeatSource, CORE_BEATS, CoreSection, DRAFT_BEATS,
-    FRAMING_CAP, FRAMINGS, FramingsPlanIn, FramingsPlanResult, JUDGE_PROMPT_BUDGET, JUDGE_RUBRIC,
-    Judgement, MergeVerdict, PROMPT_OVER_BUDGET, check_merge_plan, compose_cores,
-    divergent_authoring_definition, framings_plan,
+use conveyor_blog::{Candidate, ClaimMapResult, ClaimState, SentenceMapping};
+use conveyor_domain::template::{StepOutcome, TemplateCtx};
+use conveyor_workflow::blog_review::{
+    ReviewConvergeIn, ReviewPlanIn, WORKFLOW_KEY, review_converge, review_definition, review_plan,
 };
+use conveyor_workflow::scheduler::{HostResult, Plan, Positions};
+use conveyor_workflow::{Definition, Engine, RunStatus};
+use serde_json::{Value, json};
+use uuid::Uuid;
 
-/// A commission requesting `framings` framings and a seven-beat slice map.
-fn input(framings: u32) -> FramingsPlanIn {
-    let mut beat_slices = std::collections::BTreeMap::new();
-    for beat in DRAFT_BEATS {
-        beat_slices.insert(beat.to_owned(), format!("slice-{beat}"));
-    }
-    FramingsPlanIn {
-        commission: conveyor_workflow::blog::Commission {
-            series: "origins".to_owned(),
-            audience: "engineering leaders".to_owned(),
-            word_target: 1800,
-            requested_framings: framings,
-        },
-        outline:
-            "1. Claim\n2. Classical\n3. Transfer\n4. Mechanism\n5. Evidence\n6. Frontier\n7. Action"
-                .to_owned(),
-        beat_slices,
-    }
-}
-
-/// One argument core; `boundary`/`falsifier` are named inside their beats.
-fn core(slot: &str, boundary: Option<&str>, falsifier: Option<&str>) -> ArgumentCore {
-    let transfer = match boundary {
-        Some(boundary) => {
-            format!("Conveyor keeps the constraint, but {boundary} does not transfer.")
-        }
-        None => "Conveyor keeps the constraint and the analogy holds.".to_owned(),
-    };
-    let frontier = match falsifier {
-        Some(falsifier) => format!("The claim would be disproved if {falsifier}."),
-        None => "No observation is named that could disprove the claim.".to_owned(),
-    };
-    ArgumentCore {
-        slot: slot.to_owned(),
-        framing: "constraint-first".to_owned(),
-        sections: vec![
-            CoreSection {
-                id: "claim".to_owned(),
-                text: format!("Slot {slot}: throughput governs the system."),
+fn sentence(state: ClaimState, index: usize) -> SentenceMapping {
+    SentenceMapping {
+        text: format!("unresolved claim sentence {index}"),
+        state,
+        claim_id: None,
+        artefact: None,
+        candidates: vec![
+            Candidate {
+                kind: "artefact".to_owned(),
+                id: Some(format!("c{index:012}")),
+                text: format!("candidate evidence {index}"),
+                date: Some("2026-12-06".to_owned()),
             },
-            CoreSection {
-                id: "transfer".to_owned(),
-                text: transfer,
-            },
-            CoreSection {
-                id: "mechanism".to_owned(),
-                text: "A bounded queue sets the pace of the whole system.".to_owned(),
-            },
-            CoreSection {
-                id: "frontier".to_owned(),
-                text: frontier,
+            Candidate {
+                kind: "artefact".to_owned(),
+                id: Some(format!("d{index:012}")),
+                text: format!("second candidate {index}"),
+                date: Some("2026-12-07".to_owned()),
             },
         ],
-        boundary: boundary.map(str::to_owned),
-        falsifier: falsifier.map(str::to_owned),
+        reason: None,
     }
 }
 
-/// A judgement assigning every beat; the four core beats come from `selected`.
-fn judgement(selected: &str) -> Judgement {
-    let scores = AxisScores {
-        falsifiable_claim: 8,
-        named_boundary: 7,
-        evidence_coverage: 6,
-        audience_fit: 5,
-        retrieval_headings: 4,
-    };
-    let merge_plan = DRAFT_BEATS
-        .iter()
-        .map(|beat| BeatAssignment {
-            beat: (*beat).to_owned(),
-            source: if CORE_BEATS.contains(beat) {
-                BeatSource::Slot {
-                    slot: selected.to_owned(),
-                }
-            } else {
-                BeatSource::Slice {
-                    document_id: format!("slice-{beat}"),
-                }
-            },
-        })
+/// A claim map with six unresolved, one resolved and one failed (open-question) sentence.
+fn claim_map_output() -> ClaimMapResult {
+    let mut sentences: Vec<SentenceMapping> = (1..=6)
+        .map(|index| sentence(ClaimState::Unresolved, index))
         .collect();
-    Judgement {
-        ranking: vec![selected.to_owned()],
-        scores: [(selected.to_owned(), scores)].into_iter().collect(),
-        disqualifications: Vec::new(),
-        merge_plan,
-        reconciliation_notes: "One core carries the argument.".to_owned(),
-    }
-}
-
-/// Collect every node id a `{{nodes.<id>...}}` template names in `value`.
-fn collect_node_refs(value: &serde_json::Value, out: &mut Vec<String>) {
-    match value {
-        serde_json::Value::String(text) => {
-            let mut rest = text.as_str();
-            while let Some(index) = rest.find("{{nodes.") {
-                let after = &rest[index + "{{nodes.".len()..];
-                match after.find(|c: char| !(c.is_alphanumeric() || c == '_')) {
-                    Some(end) => {
-                        out.push(after[..end].to_owned());
-                        rest = &after[end..];
-                    }
-                    None => {
-                        out.push(after.to_owned());
-                        break;
-                    }
-                }
-            }
-        }
-        serde_json::Value::Array(items) => {
-            for item in items {
-                collect_node_refs(item, out);
-            }
-        }
-        serde_json::Value::Object(map) => {
-            for item in map.values() {
-                collect_node_refs(item, out);
-            }
-        }
-        _ => {}
-    }
-}
-
-/// @verify=R06.1
-#[test]
-fn five_framings_fan_out_and_collect() {
-    let plan = match framings_plan(&input(5)) {
-        FramingsPlanResult::Plan { plan } => plan,
-        other => panic!("a five-framing commission must plan: {other:?}"),
-    };
-    assert_eq!(plan.seeds.len(), 5, "five seeds");
-    assert_eq!(plan.divergence_slots, 5, "five divergence slots");
-    let slots: Vec<&str> = plan.seeds.iter().map(|seed| seed.slot.as_str()).collect();
-    assert_eq!(slots, ["A", "B", "C", "D", "E"]);
-
-    // The loop binds the seeds and its body is one writer run, entered `each`, left `done`.
-    let definition = divergent_authoring_definition();
-    let loop_node = definition.node("cores").expect("the cores loop");
-    assert_eq!(loop_node.kind, NodeKindTag::Loop);
-    assert_eq!(
-        loop_node.items,
-        Some(serde_json::json!("{{steps.1.output.plan.seeds}}"))
-    );
-    assert_eq!(loop_node.max_iterations, Some(FRAMING_CAP));
-    assert_eq!(
-        definition.node("core").map(|node| node.kind),
-        Some(NodeKindTag::Action)
-    );
-    assert!(definition.edges.iter().any(|edge| edge.from == "cores"
-        && edge.to == "core"
-        && edge.when.map(|when| when.as_str()) == Some("each")));
-    assert!(definition.edges.iter().any(|edge| edge.from == "cores"
-        && edge.to == "cores_compose"
-        && edge.when.map(|when| when.as_str()) == Some("done")));
-
-    // The composer carries all five collected cores into one judge prompt, in order.
-    let cores: Vec<ArgumentCore> = FRAMINGS
-        .iter()
-        .map(|(slot, _, _)| core(slot, Some("write-once storage"), Some("a shallower queue")))
-        .collect();
-    let prompt = compose_cores(&cores, JUDGE_RUBRIC, JUDGE_PROMPT_BUDGET).expect("within budget");
-    for slot in ["A", "B", "C", "D", "E"] {
-        assert!(
-            prompt.contains(&format!("## Core {slot}")),
-            "core {slot} is in the prompt"
-        );
-    }
-}
-
-/// @verify=R06.2
-#[test]
-fn above_cap_is_a_typed_split() {
-    let result = framings_plan(&input(6));
-    assert!(result.is_needs_split(), "six framings is a split");
-    assert!(!result.is_plan(), "no plan, so no writer starts");
-    match &result {
-        FramingsPlanResult::NeedsSplit { requested, cap } => {
-            assert_eq!(*requested, 6);
-            assert_eq!(*cap, FRAMING_CAP);
-            assert_eq!(*cap, 5);
-        }
-        other => panic!("above the cap returns NEEDS-SPLIT: {other:?}"),
-    }
-    // The loop still caps at five; no partial batch runs.
-    let definition = divergent_authoring_definition();
-    assert_eq!(
-        definition
-            .node("cores")
-            .and_then(|node| node.max_iterations),
-        Some(5)
-    );
-}
-
-/// @verify=R06.3
-#[test]
-fn judge_prompt_budget_refused() {
-    let filler = "evidence ".repeat(40);
-    let cores: Vec<ArgumentCore> = FRAMINGS
-        .iter()
-        .map(|(slot, _, _)| core(slot, Some(filler.as_str()), Some(filler.as_str())))
-        .collect();
-    let refusal = compose_cores(&cores, JUDGE_RUBRIC, 100).expect_err("over budget");
-    assert_eq!(refusal.code, PROMPT_OVER_BUDGET);
-    assert!(refusal.measured > refusal.limit, "refused, not truncated");
-    // The same cores fit the real budget: the refusal is about size, not the cores.
-    assert!(compose_cores(&cores, JUDGE_RUBRIC, JUDGE_PROMPT_BUDGET).is_ok());
-}
-
-/// @verify=R06.4
-#[test]
-fn merge_guard_sees_n_cores() {
-    // Slot B has no boundary: it is disqualified, the slot named, and no core qualifies.
-    let cores = [
-        core(
-            "A",
-            Some("write-once storage"),
-            Some("a faster non-bottleneck"),
-        ),
-        core("B", None, Some("a cheaper licence")),
-    ];
-    let result = check_merge_plan(&judgement("B"), &cores);
-    assert!(!result.ok);
-    assert_eq!(result.verdict, MergeVerdict::NoQualifyingCore);
-    assert_eq!(result.reasons, vec!["boundary_missing".to_owned()]);
-    assert!(
-        result
-            .disqualifications
-            .iter()
-            .any(|entry| entry.slot == "B" && entry.reason == "boundary_missing")
-    );
-
-    // The vocabulary comes from the collected cores: a plan naming slot E it never received is
-    // `slot_unknown`, so an A/B/C-only guard could not pass an unranked slot.
-    let unknown = check_merge_plan(&judgement("E"), &cores);
-    assert!(!unknown.ok);
-    assert!(unknown.reasons.contains(&"slot_unknown".to_owned()));
-    assert!(
-        unknown
-            .disqualifications
-            .iter()
-            .any(|entry| entry.slot == "E" && entry.reason == "slot_unknown")
-    );
-}
-
-/// @verify=R06.5
-#[test]
-fn one_framing_is_explicit() {
-    let plan = match framings_plan(&input(1)) {
-        FramingsPlanResult::Plan { plan } => plan,
-        other => panic!("a one-framing commission must plan: {other:?}"),
-    };
-    assert_eq!(plan.seeds.len(), 1, "one seed");
-    assert_eq!(
-        plan.divergence_slots, 1,
-        "the plan records one divergence slot"
-    );
-    assert_eq!(plan.seeds[0].slot, "A");
-
-    // The same loop and guards run: a one-item loop takes Done after one iteration, and a single
-    // bounded core composes and qualifies.
-    let definition = divergent_authoring_definition();
-    assert_eq!(
-        definition
-            .node("cores")
-            .and_then(|node| node.max_iterations),
-        Some(5)
-    );
-    let cores = [core(
-        "A",
-        Some("write-once storage"),
-        Some("a shallower queue"),
-    )];
-    assert!(compose_cores(&cores, JUDGE_RUBRIC, JUDGE_PROMPT_BUDGET).is_ok());
-    assert!(check_merge_plan(&judgement("A"), &cores).ok);
-}
-
-/// @verify=R06.6
-#[test]
-fn completed_node_is_addressable_by_id() {
-    let definition = divergent_authoring_definition();
-    let declared: BTreeSet<&str> = definition
-        .nodes
-        .iter()
-        .map(|node| node.id.as_str())
-        .collect();
-
-    // Every `nodes.<id>` reference names a declared, dot-free node id (a dotted id would break the
-    // path parser).
-    let mut referenced: Vec<String> = Vec::new();
-    for node in &definition.nodes {
-        if let Some(template) = &node.input_template {
-            collect_node_refs(template, &mut referenced);
-        }
-        if let Some(predicate) = &node.predicate {
-            let value = serde_json::to_value(predicate).expect("a predicate serialises");
-            collect_node_refs(&value, &mut referenced);
-        }
-    }
-    assert!(
-        !referenced.is_empty(),
-        "the post-loop chain names nodes by id"
-    );
-    for id in &referenced {
-        assert!(
-            !id.contains('.'),
-            "nodes.<id> reference {id:?} must be dot-free"
-        );
-        assert!(
-            declared.contains(id.as_str()),
-            "nodes.<id> reference {id:?} names a declared node"
-        );
-    }
-
-    // The chain after the loop names the composer, the judge, the merge guard and the synthesiser.
-    let judge = definition.node("judge").expect("the judge node");
-    assert_eq!(
-        judge.input_template.as_ref().expect("judge input")["messages"][1]["content"],
-        serde_json::json!("{{nodes.cores_compose.output.prompt}}")
-    );
-    let merge_guard = definition.node("merge_guard").expect("the merge guard");
-    assert!(
-        merge_guard
-            .input_template
-            .as_ref()
-            .expect("merge guard input")
-            .to_string()
-            .contains("{{nodes.judge.output.output}}")
-    );
-    assert!(referenced.contains(&"synthesise".to_owned()));
-}
-
-/// R06.6 — the whole post-loop chain resolves through the builtin resolver.
-///
-/// The graph-shape tests above prove the references exist; this one hands the real templates a
-/// context with the collected cores and the completed nodes, so a reference that cannot resolve
-/// (an array embedded in text, a dotted id, a forward node) fails here rather than in a live run.
-#[test]
-fn post_loop_templates_resolve_with_the_builtin_resolver() {
-    use conveyor_domain::template::{StepOutcome, TemplateCtx, resolve};
-    use serde_json::json;
-
-    let definition = divergent_authoring_definition();
-    let slices = json!({
-        "claim": "s1", "transfer": "s2", "mechanism": "s3", "frontier": "s4",
-        "classical": "s5", "evidence": "s6", "action": "s7"
+    sentences.push(SentenceMapping {
+        text: "a resolved claim sentence".to_owned(),
+        state: ClaimState::Resolved,
+        claim_id: Some("c000000000099".to_owned()),
+        artefact: None,
+        candidates: Vec::new(),
+        reason: None,
     });
-    let ctx = TemplateCtx {
-        run: json!({
-            "id": "run-1",
-            "inputs": {"claim": "the claim", "commission": {}, "contract": {}, "outline": {}}
-        }),
-        steps: vec![StepOutcome {
-            output: json!({"kind": "plan", "plan": {"beat_slices": slices, "seeds": []}}),
+    sentences.push(SentenceMapping {
+        text: "a claim answered only by an open question".to_owned(),
+        state: ClaimState::Failed,
+        claim_id: None,
+        artefact: None,
+        candidates: vec![Candidate {
+            kind: "open_question".to_owned(),
+            id: None,
+            text: "is this true?".to_owned(),
+            date: None,
         }],
+        reason: Some("answered_from_open_question".to_owned()),
+    });
+    ClaimMapResult {
+        slug: "r08".to_owned(),
+        sentences,
+        slice_claim_ids: (1..=6).map(|index| format!("c{index:012}")).collect(),
+    }
+}
+
+fn ctx(inputs: &Value, rows: &[conveyor_workflow::engine::RecordedStep]) -> TemplateCtx {
+    TemplateCtx {
+        run: json!({"id": "run-review-1", "inputs": inputs}),
+        steps: rows
+            .iter()
+            .map(|row| StepOutcome {
+                output: row.output.clone(),
+            })
+            .collect(),
         card: json!({}),
         board: json!({}),
-        process: json!({}),
-        loops: json!({"cores": {"item": {}, "outputs": [{"output": "core text"}]}}),
-        nodes: json!({
-            "cores_compose": {"output": {"prompt": "## Core A\ncore text"}},
-            "judge": {"output": {"output": "J"}},
-            "merge_guard": {"output": {"ok": true}},
-            "synthesise": {"output": {"output": "draft"}}
-        }),
-        position: 2,
-    };
+        process: json!({"key": WORKFLOW_KEY, "version": 1}),
+        loops: json!({}),
+        nodes: json!({}),
+        position: rows.len() + 1,
+    }
+}
 
-    for id in [
-        "cores_compose",
-        "judge",
-        "merge_guard",
-        "synthesise",
-        "shape_guard",
-        "render",
-    ] {
-        let node = definition.node(id).expect(id);
-        let Some(template) = &node.input_template else {
-            continue;
-        };
-        let out = resolve(template, &ctx).unwrap_or_else(|error| panic!("{id}: {error:?}"));
-        if id == "judge" {
-            assert_eq!(
-                out["messages"][1]["content"],
-                json!("## Core A\ncore text"),
-                "the judge sees the composed prompt"
-            );
-        }
-        if id == "synthesise" {
-            let content = out["messages"][1]["content"]
-                .as_str()
-                .expect("a string prompt");
-            assert!(
-                content.contains("## Core A"),
-                "the synthesiser sees the composed cores: {content}"
-            );
+/// @verify=R08.1
+#[test]
+fn one_verifier_per_sentence() {
+    let definition = review_definition();
+    let mut engine = Engine::new(&definition).expect("the review definition starts");
+
+    let map = claim_map_output();
+    let map_value = serde_json::to_value(&map).expect("the claim map serialises");
+    let plan_value = serde_json::to_value(review_plan(&ReviewPlanIn {
+        sentences: map.sentences.clone(),
+    }))
+    .expect("the plan serialises");
+    assert_eq!(plan_value["count"], 6, "six unresolved sentences");
+
+    let inputs = json!({
+        "vocabulary": {},
+        "article": {},
+        "slug": "r08",
+        "body": "the article body",
+        "dossier_toml": "unused by the host",
+        "writer_run": "run-authoring-1",
+        "sections": {"order": [], "beats": {}},
+        "failing_beat": "transfer",
+        "dossier_slice": "the sliced dossier",
+    });
+
+    let mut rows: Vec<conveyor_workflow::engine::RecordedStep> = Vec::new();
+    let mut verifier_inputs: Vec<(u32, Value)> = Vec::new();
+    let mut converge_input: Option<Value> = None;
+
+    for _ in 0..512 {
+        let ctx = ctx(&inputs, &rows);
+        let positions = Positions::new(&rows);
+        let plan = conveyor_workflow::scheduler::plan(
+            &definition,
+            &mut engine,
+            Uuid::nil(),
+            &ctx,
+            &positions,
+        )
+        .expect("plans a step");
+
+        match plan {
+            Plan::Execute(request) => {
+                let output = match request.node_id.as_str() {
+                    "check" => json!({"evidence": {"first_40_words": "the first forty words"}}),
+                    "claim_map" => map_value.clone(),
+                    "review_plan" => plan_value.clone(),
+                    "verify" => {
+                        let iteration = request
+                            .iteration
+                            .expect("a body node carries its iteration");
+                        verifier_inputs.push((iteration, request.input.clone()));
+                        // One pass verdict per sentence, as the model returns it.
+                        let verdict = json!({
+                            "sentence": map.sentences[(iteration - 1) as usize].text,
+                            "verdict": "pass",
+                            "reason": "",
+                        });
+                        json!({"output": serde_json::to_string(&verdict).expect("verdict")})
+                    }
+                    "converge" => {
+                        converge_input = Some(request.input.clone());
+                        let input =
+                            serde_json::from_value::<ReviewConvergeIn>(request.input.clone())
+                                .expect("the converge input resolves");
+                        serde_json::to_value(review_converge(&input)).expect("converge output")
+                    }
+                    id if id.starts_with("fix") => json!({"output": "{}"}),
+                    id if id.starts_with("apply") => json!({"sections": {}, "changed_beats": []}),
+                    id if id.starts_with("recheck") => {
+                        json!({"state": {}, "decision": "terminal"})
+                    }
+                    _ => json!({"output": "PASS"}),
+                };
+                let row = conveyor_workflow::scheduler::apply(
+                    &definition,
+                    &mut engine,
+                    &request,
+                    HostResult::succeeded(output),
+                )
+                .expect("applies the outcome");
+                rows.push(row);
+            }
+            Plan::Recorded(row) => {
+                rows.push(row);
+            }
+            Plan::Finished(status) => {
+                assert_eq!(status, RunStatus::Succeeded);
+                break;
+            }
+            other => panic!("unexpected plan {other:?}"),
         }
     }
 
-    let merge_ok = definition.node("merge.ok").expect("merge.ok");
-    let predicate = serde_json::to_value(merge_ok.predicate.as_ref().expect("predicate"))
-        .expect("a predicate serialises");
-    let left = predicate
-        .get("left")
-        .and_then(|value| value.as_str())
-        .expect("the predicate's left template");
     assert_eq!(
-        resolve(&json!(left), &ctx).expect("the guard reads the merge guard by id"),
-        json!(true)
+        verifier_inputs.len(),
+        6,
+        "six fresh verifier rows exist, one per unresolved sentence; resolved and failed \
+         sentences are not re-verified"
     );
+
+    let planned = claim_map_output();
+    let items: Vec<&SentenceMapping> = planned
+        .sentences
+        .iter()
+        .filter(|sentence| sentence.state == ClaimState::Unresolved)
+        .collect();
+
+    for (iteration, input) in &verifier_inputs {
+        let item = items[(*iteration as usize) - 1];
+        let prompt = input["messages"][1]["content"]
+            .as_str()
+            .expect("the verifier's user prompt is a string");
+        assert!(
+            prompt.contains(&item.text),
+            "iteration {iteration} carries its own sentence"
+        );
+        for candidate in &item.candidates {
+            assert!(
+                prompt.contains(&candidate.text),
+                "iteration {iteration} carries its own candidate {}",
+                candidate.text
+            );
+        }
+        for other in &items {
+            if other.text == item.text {
+                continue;
+            }
+            assert!(
+                !prompt.contains(&other.text),
+                "iteration {iteration} leaks another sentence"
+            );
+            for candidate in &other.candidates {
+                assert!(
+                    !prompt.contains(&candidate.text),
+                    "iteration {iteration} leaks another sentence's candidate"
+                );
+            }
+        }
+    }
+
+    let converge_input = converge_input.expect("converge executed after the loop");
+    assert_eq!(
+        converge_input["verdicts"]
+            .as_array()
+            .expect("the loop outputs resolve into an array")
+            .len(),
+        6,
+        "the loop collected one verdict per sentence"
+    );
+}
+
+/// @verify=R08.4
+#[test]
+fn review_is_seeded_and_startable() {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.review is seeded")
+        .definition
+        .clone();
+    let rust = review_definition();
+
+    // The seeded graph is startable: one start and a valid loop entry.
+    Engine::new(&seeded).expect("the seeded blog.review is startable");
+    assert!(
+        !conveyed_loop_ids(&seeded).is_empty(),
+        "the seeded graph carries the sentence loop"
+    );
+
+    assert_eq!(seeded.schema, rust.schema);
+    let shape = |definition: &Definition| {
+        definition
+            .nodes
+            .iter()
+            .map(|node| {
+                (
+                    node.id.clone(),
+                    node.kind,
+                    node.action.clone(),
+                    node.timeout_ms,
+                    node.input_template.clone(),
+                    node.predicate.clone(),
+                    node.items.clone(),
+                    node.max_iterations,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        shape(&seeded),
+        shape(&rust),
+        "node ids/kinds/actions/timeouts/input_templates/predicates/items drift"
+    );
+    assert_eq!(seeded.edges, rust.edges, "edges drift");
+}
+
+fn conveyed_loop_ids(definition: &Definition) -> BTreeSet<String> {
+    definition
+        .nodes
+        .iter()
+        .filter(|node| node.kind == conveyor_workflow::definition::NodeKindTag::Loop)
+        .map(|node| node.id.clone())
+        .collect()
 }

@@ -1099,6 +1099,10 @@ pub struct ReviewCertifyIn {
     pub verifier_run: String,
     /// The editor's verdict with its quoted evidence.
     pub verdict: conveyor_blog::EditorVerdict,
+    /// R08: the deterministic convergence result. Absent only for a caller that has no claim map;
+    /// when present, a non-`ok` result can never certify.
+    #[serde(default)]
+    pub convergence: Option<conveyor_workflow::blog_review::ReviewConvergeOut>,
 }
 
 /// The certified verdict.
@@ -1146,17 +1150,50 @@ async fn blog_review_certify(
             detail: error.to_string(),
         }])
     })?;
-    let accepted = input.verdict.verdict.clears();
+    // R08: converge is the one authority over the factual verdicts; certify never re-judges raw
+    // verifier text. A non-`ok` convergence can never certify, even when the editor returned PASS.
+    let convergence_ok = input.convergence.as_ref().is_none_or(|result| result.ok);
+    let accepted = input.verdict.verdict.clears() && convergence_ok;
     if !accepted {
         // The editor is the only gate that knows which checklist row failed; record it through
         // `review.reject` so the rejection is one ledger row, not a second class counter. The
         // authoring run is the run returned for rework, so its id (when it is one) is the row's
         // `run_id` — that is what the per-class rework read joins on.
-        let checklist_row = input.verdict.row.checklist_row();
-        let reason = if input.verdict.reason.trim().is_empty() {
-            format!("the article failed review row {checklist_row}")
+        //
+        // A failed convergence names row 5 (factual support) and every failed sentence; otherwise
+        // the editor's own row and quoted evidence are recorded.
+        let (checklist_row, reason, evidence) = if !convergence_ok {
+            let convergence = input
+                .convergence
+                .as_ref()
+                .expect("a non-ok convergence is present");
+            let reason = format!(
+                "the fact-verification gate failed {} sentence(s): {}",
+                convergence.failing.len(),
+                convergence
+                    .failing
+                    .iter()
+                    .map(|failing| format!("'{}' ({})", failing.sentence, failing.reason))
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            );
+            (
+                "C5".to_owned(),
+                reason,
+                convergence
+                    .failing
+                    .iter()
+                    .map(|failing| failing.sentence.clone())
+                    .collect(),
+            )
         } else {
-            input.verdict.reason.clone()
+            let checklist_row = input.verdict.row.checklist_row().to_owned();
+            let reason = if input.verdict.reason.trim().is_empty() {
+                format!("the article failed review row {checklist_row}")
+            } else {
+                input.verdict.reason.clone()
+            };
+            (checklist_row, reason, vec![input.verdict.quote.clone()])
         };
         let run_id = input.writer_run.trim().parse::<Uuid>().ok();
         let decided_by = resolve_review_decider_tx(tx, ctx.tenant, run_id, ctx.actor_id).await?;
@@ -1171,9 +1208,9 @@ async fn blog_review_certify(
                 run_id,
                 card_id: None,
                 project_id: None,
-                checklist_row: checklist_row.to_owned(),
+                checklist_row,
                 reason,
-                evidence: vec![input.verdict.quote.clone()],
+                evidence,
             },
         )
         .await?;
@@ -1280,6 +1317,56 @@ async fn blog_review_recheck(
     })?;
     let decision = state.decision();
     Ok(ReviewRecheckOut { state, decision })
+}
+
+// ── R08 (#1979): the deterministic review fan-out ─────────────────────────────────────────────
+
+/// `blog.review_plan`: filter the claim map to its unresolved sentences, deterministically.
+///
+/// Only `unresolved` sentences enter the plan; a `failed` sentence is a failed assertion and is not
+/// re-verified. Above the sentence ceiling the plan is a typed `needs_split` (never a truncation),
+/// and the `review.ok` condition then starts no verifier.
+#[crate::action(
+    name = "blog.review_plan",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_review_plan(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: conveyor_workflow::blog_review::ReviewPlanIn,
+) -> Result<conveyor_workflow::blog_review::ReviewPlanResult, ActionError> {
+    Ok(conveyor_workflow::blog_review::review_plan(&input))
+}
+
+/// `blog.review_converge`: reduce the claim map and the collected verdicts to one pass/fail.
+///
+/// Deterministic and read-only. An open-question-only sentence fails, a missing/malformed verdict
+/// fails, and any failed verdict fails the article; `certify` consumes this result and never
+/// re-derives it from raw verifier text.
+#[crate::action(
+    name = "blog.review_converge",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_review_converge(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: conveyor_workflow::blog_review::ReviewConvergeIn,
+) -> Result<conveyor_workflow::blog_review::ReviewConvergeOut, ActionError> {
+    Ok(conveyor_workflow::blog_review::review_converge(&input))
 }
 
 // ── B10 (#1722): programme governance, metrics and change control ───────────────────────────

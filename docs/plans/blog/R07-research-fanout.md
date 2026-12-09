@@ -101,6 +101,8 @@ schemas to the researcher and does not implement them.
 | `CLAIM_BATCH_CAP` | constant change | `crates/actions/src/blog_start.rs:62` 3 → 8, with `:460-478` |
 | `blog.research_compose` | builtin action (to create) | the loop's collected `{"output": "<JSON text>"}` rows → the flattened `[ResearchRef]` the merge consumes; `invalid_research_item` names the iteration |
 | `blog.dossier_merge` | builtin action (reuse) | composed research refs → one content-addressed dossier reference |
+| `tool_permitted` | platform change | the executor's resolved-surface predicate, extracted from `drive` and used for every model-named tool; R07.4 tests it against the researcher's real `tools` array |
+| `ready_nodes` | platform change | a body→loop back-edge is not an entry condition, so a condition-entered loop (the R06 and R07 graphs) becomes ready; test `foreach_outputs.rs::a_condition_entered_loop_becomes_ready` |
 | `catalogue.yaml` | seed (change) | a published `blog.research` row beside `:79`; drift test |
 | `crates/actions/tests/blog_evidence.rs` | test (to create) | R07.1, R07.3, R07.4, R07.5 |
 | `crates/workflow/tests/blog_fanout.rs` | test (to create) | R07.2 |
@@ -179,8 +181,10 @@ Verify: R07.5 — `crates/actions/tests/blog_evidence.rs::claim_cap_split` (to c
 2. **`claim_batches` versus research items.** Is `claim_batches` in `blog.start` the same count as
    the research plan's item count, or a separate commission field? The cap at `blog_start.rs:62`
    reads as the former; the mapping to `max_items` must be explicit.
-3. **Which gate refuses an unlisted tool.** The registry permission filter or the agent runner's
-   capability check? R07.4 asserts one; if both exist, the test names the one that ran first.
+3. **Which gate refuses an unlisted tool — resolved.** The executor's resolved-surface predicate
+   (`crates/actions/src/workflow/agent.rs::tool_permitted`) is the one gate before dispatch; the
+   registry is the second, after dispatch. R07.4 now tests the executor predicate against the
+   researcher node's real `tools` array.
 4. **Two caps or one.** Does the action enforce `max_items <= 8` on its own input, or only
    `blog.start` enforce the cap? Two authorities for one bound invite drift.
 5. **Merge reference ordering.** Does the merge reference include the ordered item outputs, so a

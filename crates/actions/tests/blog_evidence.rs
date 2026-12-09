@@ -177,3 +177,49 @@ fn claim_cap_split() {
         "nine is above the cap and must split"
     );
 }
+
+/// @verify=R07.4 — the executor's own predicate refuses a name outside the resolved surface.
+///
+/// The test above asserts the surface and the refusal code; this one takes the executor's
+/// production predicate (`tool_permitted`, the exact function `drive` uses before dispatch) and
+/// the researcher node's real `tools` array, so the gate proven is the gate that runs.
+#[test]
+fn executor_refuses_a_tool_outside_the_research_surface() {
+    use conveyor_actions::workflow::agent::tool_permitted;
+
+    let definition = conveyor_workflow::blog_research::definition();
+    let researcher = definition.node("researcher").expect("the researcher node");
+    let tools = researcher
+        .input_template
+        .as_ref()
+        .expect("the researcher input")
+        .get("tools")
+        .and_then(serde_json::Value::as_array)
+        .expect("the tools array");
+    let allowed: Vec<String> = tools
+        .iter()
+        .map(|tool| {
+            tool["function"]["name"]
+                .as_str()
+                .expect("a function name")
+                .to_owned()
+        })
+        .collect();
+    let expected: Vec<String> = conveyor_workflow::blog_research::RESEARCH_TOOLS
+        .iter()
+        .map(|name| (*name).to_owned())
+        .collect();
+    assert_eq!(
+        allowed, expected,
+        "the node's surface is the eight B03 actions"
+    );
+
+    assert!(
+        tool_permitted(&allowed, "research.web_capture"),
+        "an action on the surface is dispatched"
+    );
+    assert!(
+        !tool_permitted(&allowed, "cards.create"),
+        "a tool the model invents is refused before dispatch"
+    );
+}
