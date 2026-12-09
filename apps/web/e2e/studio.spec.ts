@@ -501,7 +501,7 @@ test("@verify=studio-video-1 @verify=studio-video-2 the video pane shows the kin
   ).toHaveCount(0);
 });
 
-test("@verify=studio-shell-2 an unknown studio pane is a named planned state", async ({ page }) => {
+test("an unknown studio pane is a named planned state", async ({ page }) => {
   await page.goto("/studio/not-a-tool");
 
   await expect(
@@ -553,7 +553,7 @@ test("@verify=studio-shell-2 every pane deep link is either its form or a planne
   }
 });
 
-test("@verify=studio-shell-2 the overview grant state matches the deep link", async ({ page }) => {
+test("the overview grant state matches the deep link", async ({ page }) => {
   for (const { slug, label, root, planned } of PANES) {
     await page.goto("/studio");
     const row = page
