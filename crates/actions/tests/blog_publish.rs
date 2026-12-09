@@ -84,6 +84,89 @@ fn b64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
 }
 
+/// The dossier the publish plan carries and the review certifies: one claim and an artefact that
+/// resolves to it by text, so the article's `evidence` beat can join to it.
+const DOSSIER_TOML: &str = r#"
+[meta]
+slug = "lineage-article"
+title = "Lineage article"
+
+[[source]]
+id = "src-1"
+kind = "primary"
+
+[[source.claim]]
+text = "A bounded queue sets the pace of the line."
+
+[[artefact]]
+claim = "A bounded queue sets the pace of the line."
+kind = "repo_path"
+ref = "crates/queue.rs@abc123"
+date = "2026-12-01"
+"#;
+
+/// The rendered article whose `evidence` beat states a claim the dossier carries.
+const ARTICLE_HTML: &str = "<!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
+     bounded queue sets the pace of the line.</p></section></main>";
+
+/// Merge the plan's dossier and certify a pass over its exact bytes, so `blog.publish` has the
+/// passing review R09.8 requires. Returns the canonical dossier TOML the plan must carry.
+async fn certified_dossier(pg: &support::Pg, seeded: &support::Seeded) -> String {
+    let merged = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.dossier_merge",
+            seeded.user_id,
+            json!({"documents": [{"toml": DOSSIER_TOML}]}),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.dossier_merge refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the merged dossier TOML")
+        .to_owned();
+
+    let certified = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.review_certify",
+            seeded.user_id,
+            json!({
+                "writer_run": Uuid::now_v7().to_string(),
+                "verifier_run": Uuid::now_v7().to_string(),
+                "verdict": {
+                    "row": "transfer",
+                    "verdict": "pass",
+                    "quote": "the boundary is named",
+                    "reason": "the transfer section states what does not transfer"
+                },
+                "convergence": {"ok": true, "failing": [], "resolved": 1},
+                "dossier_toml": toml,
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.review_certify refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(certified.status, 200, "{}", certified.body);
+    toml
+}
+
 /// The reviewed file plan: the four artefacts the plan always carries.
 async fn plan(pg: &support::Pg, seeded: &support::Seeded, repository_id: Uuid) -> Value {
     let html = document(
@@ -91,15 +174,16 @@ async fn plan(pg: &support::Pg, seeded: &support::Seeded, repository_id: Uuid) -
         seeded,
         "article",
         "text/html",
-        &b64(b"<!doctype html><h1>Lineage</h1>"),
+        &b64(ARTICLE_HTML.as_bytes()),
     )
     .await;
+    let dossier_toml = certified_dossier(pg, seeded).await;
     let toml = document(
         pg,
         seeded,
         "research",
         "text/plain",
-        &b64(b"[[claim]]\nid = \"c1\"\n"),
+        &b64(dossier_toml.as_bytes()),
     )
     .await;
     let png = document(pg, seeded, "og", "image/png", PNG_1X1).await;

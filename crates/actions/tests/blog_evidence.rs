@@ -922,3 +922,168 @@ async fn certify_records_one_row_and_requires_a_dossier() {
     );
     assert_eq!(count(&pg).await, 1, "the refusal writes no row");
 }
+
+/// The dossier R09.8 publishes: one source claim and an artefact that resolves to it by text.
+const R098_DOSSIER: &str = r#"
+[meta]
+slug = "r098-evidence"
+title = "R09.8 article evidence"
+
+[[source]]
+id = "src-1"
+kind = "primary"
+
+[[source.claim]]
+text = "A bounded queue sets the pace of the line."
+
+[[artefact]]
+claim = "A bounded queue sets the pace of the line."
+kind = "repo_path"
+ref = "crates/queue.rs@abc123"
+date = "2026-12-01"
+"#;
+
+/// The rendered article: the `evidence` beat resolves the claim, the `mechanism` beat does not.
+const R098_ARTICLE: &str = r#"<!doctype html><main>
+<section class="block" id="evidence"><p>A bounded queue sets the pace of the line.</p></section>
+<section class="block" id="mechanism"><p>Unrelated prose that cites nothing at all.</p></section>
+</main>"#;
+
+/// Merge the R09.8 dossier and return its canonical TOML, the article HTML, and the article slug
+/// the review certifies (the merged dossier's own `meta.slug`).
+async fn seed_merged_dossier(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+) -> (String, String, String) {
+    let merged = invoke_ok(
+        pg,
+        seeded,
+        "blog.dossier_merge",
+        json!({"documents": [{"toml": R098_DOSSIER}]}),
+    )
+    .await;
+    let toml = merged["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the merged dossier TOML")
+        .to_owned();
+    let slug = conveyor_blog::model::Dossier::parse_toml(&toml)
+        .expect("the merged dossier parses")
+        .meta
+        .slug;
+    (toml, R098_ARTICLE.to_owned(), slug)
+}
+
+async fn evidence_count(pg: &support::Pg, tenant: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM blog_article_evidence WHERE tenant_id = $1")
+        .bind(tenant)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the article evidence rows")
+}
+
+/// @verify=R09.8 — the publish preparation requires a passing review (the typed
+/// `review_not_passed` refusal writes nothing); with one, it writes the resolved beat→claim rows
+/// once and a re-run is idempotent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn article_evidence_requires_a_passing_review_and_is_idempotent() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-r098", "alice", "Alice").await;
+    let (toml, article, slug) = seed_merged_dossier(&pg, &seeded).await;
+
+    // No passing review yet: the preparation refuses and writes nothing.
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let refused = conveyor_actions::blog::publish::write_article_evidence(
+        &mut tx,
+        seeded.tenant,
+        &slug,
+        &article,
+        &toml,
+    )
+    .await
+    .expect_err("no passing review is a refusal");
+    assert_eq!(
+        refused.code, "review_not_passed",
+        "the refusal is typed: {} — {}",
+        refused.code, refused.detail
+    );
+    tx.rollback().await.expect("rollback");
+    assert_eq!(
+        evidence_count(&pg, seeded.tenant_id).await,
+        0,
+        "the refusal writes no evidence row"
+    );
+
+    // Certify a pass over exactly these dossier bytes.
+    certify(
+        &pg,
+        &seeded,
+        &Uuid::now_v7().to_string(),
+        &Uuid::now_v7().to_string(),
+        Some(&toml),
+    )
+    .await
+    .expect("the certified pass is recorded");
+
+    // The first run writes the resolved beat→claim rows.
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let first = conveyor_actions::blog::publish::write_article_evidence(
+        &mut tx,
+        seeded.tenant,
+        &slug,
+        &article,
+        &toml,
+    )
+    .await
+    .expect("the passing review lets the preparation write");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        first, 1,
+        "one resolved beat→claim row (the unrelated beat adds none)"
+    );
+    assert_eq!(
+        evidence_count(&pg, seeded.tenant_id).await,
+        1,
+        "the resolved sentence writes exactly one row"
+    );
+
+    // The row names the beat and the claim the sentence resolves.
+    let (beat, stable): (String, String) = sqlx::query_as(
+        "SELECT e.beat, c.stable_id FROM blog_article_evidence e \
+           JOIN blog_claim c ON c.id = e.claim_id \
+          WHERE e.tenant_id = $1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the evidence row");
+    assert_eq!(beat, "evidence", "the row carries the rendered beat");
+    assert!(
+        !stable.is_empty(),
+        "the row joins a merged claim's stable id"
+    );
+
+    // A re-run of the same preparation is idempotent.
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let again = conveyor_actions::blog::publish::write_article_evidence(
+        &mut tx,
+        seeded.tenant,
+        &slug,
+        &article,
+        &toml,
+    )
+    .await
+    .expect("a re-run is idempotent");
+    tx.commit().await.expect("commit");
+    assert_eq!(again, 0, "the re-run inserts nothing");
+    assert_eq!(
+        evidence_count(&pg, seeded.tenant_id).await,
+        1,
+        "no duplicate evidence row"
+    );
+}

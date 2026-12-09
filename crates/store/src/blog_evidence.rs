@@ -706,6 +706,29 @@ pub async fn insert_review_tx(
     }
 }
 
+/// Whether this tenant holds a passing review of exactly these dossier bytes for this article.
+///
+/// The key is `(tenant, article, dossier sha256)` with `verdict = 'pass'`; the checklist version
+/// is deliberately not part of the lookup — a pass under any version is still a pass over the same
+/// bytes. A `fail` or `waived` verdict is not a pass.
+pub async fn review_passed_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    article_slug: &str,
+    dossier_sha256: &str,
+) -> Result<bool, BlogEvidenceError> {
+    let passed: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM blog_review \
+          WHERE tenant_id = $1 AND article_slug = $2 AND dossier_sha256 = $3 AND verdict = 'pass')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(article_slug)
+    .bind(dossier_sha256)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(passed)
+}
+
 /// Record an article's beat-to-claim rows, idempotently; returns how many rows were new.
 ///
 /// The claim is resolved in the caller's tenant scope first (a single-column FK does not enforce
