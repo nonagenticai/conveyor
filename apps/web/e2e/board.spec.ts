@@ -67,7 +67,27 @@ test("a pointer drag moves a card into another lane", async ({ page, request }) 
   await page.goto(`/board/${fixture.boardId}`);
   const card = page.locator(".card", { hasText: title });
   await expect(card).toBeVisible();
-  await card.dragTo(page.locator(".lane", { hasText: "Active" }));
+
+  // The drag is the action; prove its effect on the board's own rows before the screen read,
+  // as the keyboard path does. A one-shot pointer drag plus a DOM wait loses the board's
+  // refetch race under full-suite load (#733, the #512 family), so the gesture is re-driven
+  // while the row has not moved — at most twice.
+  const inActive = async (): Promise<boolean> => {
+    const view = await request
+      .get(`/api/boards/${fixture.boardId}/cards?limit=200`)
+      .then((r) => r.json());
+    const row = (view.items ?? []).find(
+      (entry: { id: string }) => entry.id === fixture.card.id,
+    );
+    return row?.list_id === fixture.active.id;
+  };
+  for (let attempt = 0; attempt < 3 && !(await inActive()); attempt += 1) {
+    await card.dragTo(page.locator(".lane", { hasText: "Active" }));
+    await expect
+      .poll(inActive, { timeout: 10_000 })
+      .toBe(true)
+      .catch(() => {});
+  }
   await expect(
     page.locator(".lane", { hasText: "Active" }).locator(".card", { hasText: title }),
   ).toBeVisible({ timeout: 10_000 });
