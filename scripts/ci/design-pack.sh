@@ -127,6 +127,8 @@ DATA=(
   # the record before this list runs; an absent record is exit 2 with a named remedy, never a pass.
   "bash scripts/ci/tests/standards_coverage.sh --self-test"
   "bash scripts/ci/tests/standards_coverage.sh"
+  # conveyor#1925: the decision artefact's subject and section cases.
+  "bash scripts/ci/tests/standards_decisions.sh"
   # #1928: the standards generator's acceptance cases (evidence from terminal runs; the epic
   # trigger) and the exemption discipline's post-publish wiring.
   "bash scripts/ci/tests/generate_standards.sh"
