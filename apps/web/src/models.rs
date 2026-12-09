@@ -366,6 +366,33 @@ pub struct CardOut {
     pub created_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub updated_at: Option<DateTime<Utc>>,
+    /// The card's checklists (#1927), carried by the board's card page.
+    #[serde(default)]
+    pub task_lists: Vec<CardTaskList>,
+}
+
+/// One checklist on a card, as the board's card page projects it (#1927).
+#[derive(Clone, Debug, Deserialize)]
+pub struct CardTaskList {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub hide_completed: bool,
+    #[serde(default)]
+    pub show_on_front: bool,
+    #[serde(default)]
+    pub tasks: Vec<CardTask>,
+}
+
+/// One checklist item on a card, as the board's card page projects it (#1927).
+#[derive(Clone, Debug, Deserialize)]
+pub struct CardTask {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub done: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]
