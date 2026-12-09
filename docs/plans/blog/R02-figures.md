@@ -8,7 +8,7 @@ R02 owns the figure seam named by BLOG-SPEC §11: a figure plan, a `{{figure:id}
 
 ## Current state
 
-- The figure seam is ABSENT. `blog.publish` `check_plan` (`crates/actions/src/blog/publish.rs:135-196`) validates a file plan with no figure-file or splice path.
+- The figure seam is ABSENT. `blog.publish` `check_plan` (`crates/actions/src/blog/publish.rs:135-196`) requires the four artefacts; it carries no path allow-list, so an extra figure file is already accepted when it names a stored document (measured 2026-12-09). The splice is the missing half.
 - `blog.render` (R01, to create) does not yet render or splice figures.
 - The in-tree visual renderer exists: `crates/render/src/lib.rs:199` (`render`), `:226` (`render_svg`), `:235` (`svg_to_png`), `:253` (`svg_to_png_sized`); a figure's committed render can come from it.
 - The target shape accepts the article template `docs/blog/templates/article.html` (`crates/actions/src/integrations/research_evidence.rs:68`), and the homepage build consumes it (`docs/blog/fixtures/homepage/build.py:591`).
@@ -21,12 +21,12 @@ A figure plan document plus a splice.
 - **Splice.** A `{{figure:id}}` marker in prose is spliced by `blog.render` into that figure's beat section as the figure element; an unknown id is refused.
 - **Committed pair.** Both the `source` and the `render` are committed in the same PR; a plan missing either path is refused.
 - **Refusals.** An unknown kind is refused; a figure whose beat is not one of the seven or is not assigned is refused.
-- **Publish acceptance.** `blog.publish`'s file plan carries the figure `source`/`render` paths alongside the four publish artefacts; `check_plan` (`publish.rs:135-196`) is extended to accept them.
+- **Publish acceptance.** `blog.publish`'s file plan carries the figure `source`/`render` paths alongside the four publish artefacts; the check is a test that they are accepted, not a loosening. The render action consumes the committed render as a stored document and never reads the target repository; the base-tree existence check is publish's, which is the only step with tree access.
 
 ## Critical assessment
 
 - The renderer exists but no figure kind maps to it yet; R02 maps kinds to renderers and commits both source and render so a figure is reproducible rather than a one-off binary.
-- Publish's `check_plan` currently enforces a fixed plan and would reject figure paths; learning them is a small, explicit change, not a general loosening.
+- Publish's `check_plan` requires the four artefacts but has no allow-list, so figure paths were never rejected (measured against the function, 2026-12-09; correction of this plan's first draft). The acceptance test proves it rather than changing it.
 - A figure with no beat cannot be placed; refusing it is cheaper and safer than guessing a section.
 - The seven kinds are B09's content contract; R02 consumes the list and refuses anything outside it.
 - A committed render can drift from its source; committing both makes the drift visible in review.
