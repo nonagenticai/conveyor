@@ -667,6 +667,10 @@ mod tests {
                 // conveyor#1820 U2: the tenant music library and the run's one attached bed
                 // (0155_music_track.sql).
                 (155, "music track".to_owned()),
+                // conveyor#1953 U5: storyboard branches — the hidden child project columns, the
+                // branch link (root, base, head) and the recorded three-way merge
+                // (0157_storyboard_branch.sql; 0156 is #1822's while that lane is open).
+                (157, "storyboard branch".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -3108,6 +3108,10 @@
         {
           "to": "programme_tranche",
           "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
         }
       ]
     },
@@ -3708,6 +3712,44 @@
       "core": false,
       "notes": "",
       "relationships": []
+    },
+    {
+      "table": "storyboard_branch",
+      "context": "knowledge",
+      "created_in": "0157_storyboard_branch.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "storyboard",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "storyboard_merge",
+      "context": "knowledge",
+      "created_in": "0157_storyboard_branch.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "storyboard",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "storyboard_branch",
+          "kind": "foreign_key"
+        }
+      ]
     },
     {
       "table": "storyboard_panel",

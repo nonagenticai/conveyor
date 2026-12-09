@@ -549,6 +549,25 @@ pub(crate) fn storyboard_error(
             "storyboard.project_not_found",
             "the referenced project does not exist in this tenant",
         ),
+        E::BranchExists(name) => ActionError::new(
+            409,
+            "storyboard.branch_exists",
+            format!("a branch named {name:?} already exists for this storyboard"),
+        ),
+        E::BranchNotFound => ActionError::new(
+            404,
+            "storyboard.branch_not_found",
+            "the storyboard branch does not exist in this tenant",
+        ),
+        E::Conflicted { panels } => ActionError::new(
+            409,
+            "storyboard.merge_conflict",
+            format!(
+                "{} panel(s) were edited differently on both sides: {}",
+                panels.len(),
+                panels.join(", ")
+            ),
+        ),
         E::Database(error) => {
             tracing::error!(%error, action, "storyboard store failure");
             ActionError::internal()
