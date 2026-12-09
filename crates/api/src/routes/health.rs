@@ -24,6 +24,13 @@ use crate::state::AppState;
 /// off the request path, so its cost can never pull the service from the load balancer.
 pub const READINESS_TTL: Duration = Duration::from_secs(30);
 
+/// How long a spawned action-surface sweep may run before it is recorded as a failure.
+///
+/// The sweep runs off the request path, so a hung query would otherwise hold the refresh slot
+/// for the life of the process; the timeout turns that into a visible `503` and lets the next
+/// probe try again (#1971).
+pub const SWEEP_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// The action-surface sweep's result, cached per process and keyed by the registry fingerprint.
 ///
 /// A cache entry is the answer only while the approved action registry is unchanged: a row
@@ -250,32 +257,52 @@ pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiErr
     if let Some(result) = state.readiness.fresh(&fingerprint) {
         return answer(result);
     }
-    if state.readiness.matches(&fingerprint) {
-        // The registry is unchanged and only the TTL lapsed: refresh off the request path and
-        // answer with the last result, so the probe's budget never waits on the sweep. The
-        // spawned sweep runs to completion even when the probe times out, and exactly one
-        // caller claims the refresh slot.
-        if state.readiness.begin_refresh() {
-            let pool = state.pool.clone();
-            let readiness = std::sync::Arc::clone(&state.readiness);
-            tokio::spawn(async move {
-                let result = action_surface(&pool).await;
-                readiness.store(fingerprint, result);
-                readiness.end_refresh();
-            });
-        }
-        return match state.readiness.last() {
-            Some(result) => answer(result),
-            None => Err(ApiError::service_unavailable(
-                "the action surface has not been verified yet",
-            )),
-        };
+    // A stale cache, or one whose fingerprint no longer matches the registry, refreshes off the
+    // request path: the probe answers with the last result and never waits on the sweep, and
+    // exactly one caller claims the refresh slot (#1918).
+    //
+    // The change path used to sweep synchronously on EVERY concurrent probe, so an approval
+    // burst re-ran the on-path sweep the cache exists to remove (#1971 audit). It refreshes the
+    // same way the TTL path does: the first caller claims the slot, everyone answers `last()`,
+    // and the refresh lands a moment later.
+    if state.readiness.begin_refresh() {
+        let pool = state.pool.clone();
+        let readiness = std::sync::Arc::clone(&state.readiness);
+        tokio::spawn(async move {
+            // The slot is released however the sweep ends — completion, panic, cancellation or
+            // the timeout below. Without the guard one bad refresh leaves `begin_refresh`
+            // false forever and every later probe answers the stale result (#1971 audit).
+            let _slot = RefreshSlot(std::sync::Arc::clone(&readiness));
+            let result = match tokio::time::timeout(SWEEP_TIMEOUT, action_surface(&pool)).await {
+                Ok(result) => result,
+                Err(_) => Err(format!(
+                    "the action-surface sweep did not finish within {} s",
+                    SWEEP_TIMEOUT.as_secs()
+                )),
+            };
+            readiness.store(fingerprint, result);
+        });
     }
-    // The registry changed (a row approved, imported or retired): re-sweep now, so a surface
-    // that can no longer resolve is NotReady at this probe rather than one TTL later.
-    let result = action_surface(&state.pool).await;
-    state.readiness.store(fingerprint, result.clone());
-    answer(result)
+    match state.readiness.last() {
+        Some(result) => answer(result),
+        None => Err(ApiError::service_unavailable(
+            "the action surface has not been verified yet",
+        )),
+    }
+}
+
+/// Releases the cache's refresh slot however the spawned sweep ends.
+///
+/// A guard, not a call at the end of the task: a panic, a cancellation or the sweep's timeout
+/// must all leave the slot claimable, or the probe answers a stale result for the life of the
+/// process.
+#[doc(hidden)]
+pub struct RefreshSlot(pub std::sync::Arc<ReadinessCache>);
+
+impl Drop for RefreshSlot {
+    fn drop(&mut self) {
+        self.0.end_refresh();
+    }
 }
 
 /// The probe's answer for a sweep result: 200 when the surface resolved, 503 with the detail.
