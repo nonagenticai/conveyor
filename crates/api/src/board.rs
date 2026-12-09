@@ -14,7 +14,7 @@ use std::collections::HashMap;
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -27,8 +27,9 @@ use crate::extract::{Caller, RequireLicence};
 use crate::state::AppState;
 
 use conveyor_actions::board::views::{
-    BoardOut, BoardView, CardOut, ProjectOut, ProjectView, WebhookOut, board_member_out, board_out,
-    card_out, custom_field_out, label_out, list_out, project_out, webhook_out,
+    BoardOut, BoardView, CardOut, ProjectOut, ProjectView, TaskListOut, WebhookOut,
+    board_member_out, board_out, card_out, custom_field_out, label_out, list_out, project_out,
+    task_list_out, webhook_out,
 };
 
 /// The page size when the caller does not name one (CONTRACT §5).
@@ -255,6 +256,18 @@ pub async fn board(
     Ok(Json(serde_json::to_value(document).unwrap_or(Value::Null)))
 }
 
+/// One board card with its checklists (#1927).
+///
+/// Route-local on purpose: the shared `CardOut`/`cards.list` output schema does not move, so the
+/// served-spec lock and every action consumer stay unchanged. The web model reads the flattened
+/// card plus `task_lists`.
+#[derive(Serialize)]
+struct BoardCardOut {
+    #[serde(flatten)]
+    card: CardOut,
+    task_lists: Vec<TaskListOut>,
+}
+
 /// One keyset page of a board's live cards, ordered by `(position, id)`.
 #[utoipa::path(
     get,
@@ -298,9 +311,38 @@ pub async fn board_cards(
     } else {
         None
     };
+    // #1927: the card front shows its checklists, so the page carries them. Two batch reads for
+    // the whole page (never one per card); the response stays route-local because the shared
+    // `cards.list` schema must not move.
+    let card_ids: Vec<Uuid> = rows.iter().map(|record| record.card.id).collect();
+    let lists =
+        store::task::list_task_lists_for_cards_tx(&mut tx, caller.tenant, &card_ids).await?;
+    let tasks = store::task::list_tasks_for_cards_tx(&mut tx, caller.tenant, &card_ids).await?;
     tx.commit().await?;
+    let mut tasks_by_list: HashMap<Uuid, Vec<store::task::TaskRecord>> = HashMap::new();
+    for task in tasks {
+        tasks_by_list
+            .entry(task.task_list_id)
+            .or_default()
+            .push(task);
+    }
+    let mut lists_by_card: HashMap<Uuid, Vec<TaskListOut>> = HashMap::new();
+    for list in &lists {
+        let empty = Vec::new();
+        let items = tasks_by_list.get(&list.id).unwrap_or(&empty);
+        lists_by_card
+            .entry(list.card_id)
+            .or_default()
+            .push(task_list_out(list, items));
+    }
     let document = Page {
-        items: rows.iter().map(card_out).collect::<Vec<CardOut>>(),
+        items: rows
+            .iter()
+            .map(|record| BoardCardOut {
+                card: card_out(record),
+                task_lists: lists_by_card.remove(&record.card.id).unwrap_or_default(),
+            })
+            .collect::<Vec<BoardCardOut>>(),
         next_cursor,
     };
     Ok(Json(serde_json::to_value(document).unwrap_or(Value::Null)))

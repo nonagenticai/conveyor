@@ -3,9 +3,10 @@
 
 Modes:
   (no flag)        every plan: the nine required sections, one `Feature:`, 4+ `Scenario:`s, a
-                   `@verify=B0N.M` id on each, a `Verify:` line per scenario, and the index's
-                   section map covering BLOG-SPEC §1–§16 exactly once.
-  --plan B0N       one plan only.
+                   `@verify=B0N.M` (phase 1) or `@verify=R0N.M` (phase 2) id on each, a `Verify:`
+                   line per scenario, and the index's section map covering BLOG-SPEC §1–§16
+                   exactly once.
+  --plan B0N|R0N   one plan only.
   --verify-ids     every `@verify` id across the corpus is unique and prefixed by its plan.
 
 Exit 0 clean; exit 1 names each gap. Offline only: no network, no build.
@@ -41,7 +42,11 @@ SECTION_ROW_RE = re.compile(r"^\|\s*§(\d+)\b[^|]*\|", re.MULTILINE)
 
 
 def plans() -> list[Path]:
-    return sorted(PLAN_DIR.glob("B[0-9][0-9]-*.md"))
+    """Phase-1 `B##` plans and phase-2 `R##` plans."""
+    return sorted(
+        list(PLAN_DIR.glob("B[0-9][0-9]-*.md"))
+        + list(PLAN_DIR.glob("R[0-9][0-9]-*.md"))
+    )
 
 
 def check_section_map() -> list[str]:
@@ -136,8 +141,8 @@ def main() -> int:
         gaps.extend(check_unique_ids(found))
     else:
         if not args.plan:
-            if len(found) != 10:
-                gaps.append(f"expected 10 plans, found {len(found)}")
+            if len(found) != 15:
+                gaps.append(f"expected 15 plans, found {len(found)}")
             gaps.extend(check_section_map())
         gaps.extend(check_unique_ids(found))
         for path in selected:
