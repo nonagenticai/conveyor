@@ -94,7 +94,11 @@ impl YouTubeProvider for StubProvider {
         _client_secret: &'a str,
         _refresh_token: &'a str,
     ) -> ProviderFuture<'a, TokenSet> {
+        let refusal = _refresh_token == "invalid-grant";
         Box::pin(async move {
+            if refusal {
+                return Err(YouTubeError::Refused { status: 400 });
+            }
             Ok(TokenSet {
                 access_token: STUB_ACCESS.into(),
                 refresh_token: None,
@@ -728,6 +732,117 @@ async fn no_response_ever_carries_a_secret() {
         !String::from_utf8_lossy(&ciphertext).contains(CLIENT_SECRET_VALUE),
         "the client secret was stored in the clear"
     );
+
+    running.shutdown().await;
+}
+
+/// The migration door: an existing grant is proven by one provider refresh, sealed, and never
+/// echoed — the retired w2v platform channel is imported this way instead of re-consenting.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_imported_grant_is_proven_sealed_and_never_echoed() {
+    install_stub();
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "youtube.token_import",
+            "dev:alice",
+            json!({
+                "client_id": "w2v-platform.apps.googleusercontent.com",
+                "client_secret": CLIENT_SECRET_VALUE,
+                "refresh_token": STUB_REFRESH,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        output(&body)["client_id"],
+        "w2v-platform.apps.googleusercontent.com"
+    );
+    assert_eq!(output(&body)["secret_set"], true);
+    assert_eq!(output(&body)["refresh_token_set"], true);
+    assert_no_secret("youtube.token_import", &body);
+
+    // The connection reads as live, with the provider's expiry.
+    let (status, status_body) = running
+        .invoke("youtube.status", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{status_body}");
+    assert_eq!(output(&status_body)["connected"], true);
+    assert_eq!(output(&status_body)["client_configured"], true);
+    assert_eq!(output(&status_body)["expires_at"], STUB_EXPIRES);
+    assert_no_secret("youtube.status after import", &status_body);
+
+    // Both envelopes are sealed; the stored grant is the imported token.
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope dev-a");
+    let raw = conveyor_store::secret::open_named_tx(
+        &mut tx,
+        alice.tenant,
+        conveyor_actions::youtube::REFRESH_SECRET,
+    )
+    .await
+    .expect("the seal opens for its own tenant");
+    tx.commit().await.expect("commit");
+    let stored: Value = serde_json::from_slice(&raw).expect("the stored envelope");
+    assert_eq!(stored["refresh_token"], STUB_REFRESH);
+
+    let ciphertext: Vec<u8> = sqlx::query_scalar("SELECT ciphertext FROM secret WHERE name = $1")
+        .bind(conveyor_actions::youtube::CLIENT_SECRET)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the sealed client row");
+    assert!(
+        !String::from_utf8_lossy(&ciphertext).contains(CLIENT_SECRET_VALUE),
+        "the client secret was stored in the clear"
+    );
+
+    running.shutdown().await;
+}
+
+/// A refused refresh is a typed failure and writes nothing — an import cannot half-connect.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_refused_import_stores_no_grant() {
+    install_stub();
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "youtube.token_import",
+            "dev:alice",
+            json!({
+                "client_id": "w2v-platform.apps.googleusercontent.com",
+                "client_secret": CLIENT_SECRET_VALUE,
+                "refresh_token": "invalid-grant",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 502, "{body}");
+    assert_no_secret("the refused import", &body);
+
+    let (count,): (i64,) = sqlx::query_as("SELECT count(*) FROM secret WHERE tenant_id = $1")
+        .bind(alice.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count dev-a secrets");
+    assert_eq!(count, 0, "a refused import must store no secret row");
+
+    let (status, status_body) = running
+        .invoke("youtube.status", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{status_body}");
+    assert_eq!(output(&status_body)["connected"], false);
 
     running.shutdown().await;
 }

@@ -84,6 +84,8 @@ use crate::views::EmptyIn;
 pub const CLIENT_SET: &str = "youtube.client_set";
 /// Read the configured client id (never the secret).
 pub const CLIENT_GET: &str = "youtube.client_get";
+/// Import an existing OAuth grant (client id/secret and refresh token) without a consent round-trip.
+pub const TOKEN_IMPORT: &str = "youtube.token_import";
 /// Build the tenant's Google consent URL from its stored client and a redirect URI.
 pub const CONSENT_URL: &str = "youtube.consent_url";
 /// Exchange a consent code for a stored refresh token.
@@ -100,9 +102,10 @@ pub const PRIVACY: &str = "youtube.privacy";
 pub const RETRACT: &str = "youtube.retract";
 
 /// Every action this module publishes, in registration order.
-pub const ACTIONS: [&str; 9] = [
+pub const ACTIONS: [&str; 10] = [
     CLIENT_SET,
     CLIENT_GET,
+    TOKEN_IMPORT,
     CONSENT_URL,
     CONNECT,
     STATUS,
@@ -132,6 +135,8 @@ const CLIENT_ID_MAX: usize = 512;
 const CLIENT_SECRET_MAX: usize = 2048;
 /// An authorization code is opaque but short-lived; a certificate chain must not fit here.
 const CODE_MAX: usize = 4096;
+/// A refresh token is opaque; this bound only stops an accidental document paste.
+const REFRESH_TOKEN_MAX: usize = 4096;
 /// The redirect URI must equal the one registered with Google.
 const REDIRECT_URI_MAX: usize = 2048;
 /// YouTube's title cap.
@@ -514,6 +519,46 @@ pub struct ClientGetOut {
     pub client_id: Option<String>,
     /// Whether a client secret is stored.
     pub secret_set: bool,
+}
+
+/// `youtube.token_import` input — an existing OAuth grant, carried write-only.
+///
+/// This is the migration door for a grant obtained elsewhere (the retired w2v platform channel):
+/// `youtube.connect` only accepts a fresh consent code, so a tenant moving a working refresh token
+/// must be able to present it directly. The handler refreshes the grant once through the provider,
+/// so an import that succeeds proves the credential before anything is sealed.
+#[derive(Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TokenImportIn {
+    /// The Google OAuth client id the grant was issued to.
+    pub client_id: String,
+    /// The client secret for that client id. Sealed at rest; never returned, logged or errored.
+    #[schemars(extend("x-secret" = true))]
+    pub client_secret: String,
+    /// The refresh token. Sealed at rest; never returned, logged or errored.
+    #[schemars(extend("x-secret" = true))]
+    pub refresh_token: String,
+}
+
+impl std::fmt::Debug for TokenImportIn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TokenImportIn")
+            .field("client_id", &self.client_id)
+            .field("client_secret", &"<redacted>")
+            .field("refresh_token", &"<redacted>")
+            .finish()
+    }
+}
+
+/// `youtube.token_import` output — booleans and the id, never a credential.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct TokenImportOut {
+    /// The stored client id.
+    pub client_id: String,
+    /// Always `true` after a successful import.
+    pub secret_set: bool,
+    /// Always `true` after a successful import.
+    pub refresh_token_set: bool,
 }
 
 /// `youtube.consent_url` input — the redirect URI registered with Google for this tenant's client.
@@ -939,6 +984,86 @@ async fn youtube_client_set(
     Ok(ClientSetOut {
         client_id,
         secret_set: true,
+    })
+}
+
+/// Import an existing OAuth grant: store the client and the refresh token, after one provider
+/// refresh proves the grant works.
+///
+/// `youtube.connect` is the consent door; this is the migration door for a grant obtained
+/// elsewhere (conveyor#1802: the retired w2v platform channel). The refresh is what makes the
+/// import honest — a revoked or scope-less token is refused before anything is sealed.
+#[crate::action(
+    name = "youtube.token_import",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn youtube_token_import(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: TokenImportIn,
+) -> Result<TokenImportOut, ActionError> {
+    token_import_with(&mut *tx, ctx, input, provider()).await
+}
+
+/// The handler body, separated from [`provider`] so the test seam is one line.
+async fn token_import_with(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: TokenImportIn,
+    provider: &dyn YouTubeProvider,
+) -> Result<TokenImportOut, ActionError> {
+    let action = TOKEN_IMPORT;
+    let client_id = require_value("client_id", &input.client_id, CLIENT_ID_MAX)?;
+    let client_secret = require_value("client_secret", &input.client_secret, CLIENT_SECRET_MAX)?;
+    let refresh_token = require_value("refresh_token", &input.refresh_token, REFRESH_TOKEN_MAX)?;
+
+    // Prove the grant before sealing anything: a refresh that the provider refuses writes nothing.
+    let tokens = provider
+        .refresh(&client_id, &client_secret, &refresh_token)
+        .await
+        .map_err(|error| {
+            let mut error = provider_error(error, action);
+            error.detail =
+                "the imported refresh token was refused by the provider; nothing was stored".into();
+            error
+        })?;
+
+    // A grant issued to a different client cannot be refreshed by the new one. Drop it in the same
+    // transaction so `status` never claims a connection that cannot work.
+    if let Some(existing) = stored_client(&mut *tx, ctx.tenant, action).await?
+        && existing.client_id != client_id
+    {
+        delete_named(&mut *tx, ctx.tenant, REFRESH_SECRET, action).await?;
+    }
+
+    let encoded = serde_json::to_vec(&StoredClient {
+        client_id: client_id.clone(),
+        client_secret,
+    })
+    .map_err(|_| ActionError::internal())?;
+    store_named(&mut *tx, ctx.tenant, CLIENT_SECRET, &encoded, action).await?;
+
+    // Keep the provider's granted expiry when it answers one; a refresh usually returns none, so
+    // the stored token reads as ready to refresh on first use.
+    let expires_at = tokens.expires_at;
+    let encoded = serde_json::to_vec(&StoredToken {
+        refresh_token,
+        expires_at,
+    })
+    .map_err(|_| ActionError::internal())?;
+    store_named(&mut *tx, ctx.tenant, REFRESH_SECRET, &encoded, action).await?;
+
+    Ok(TokenImportOut {
+        client_id,
+        secret_set: true,
+        refresh_token_set: true,
     })
 }
 

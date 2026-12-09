@@ -844,6 +844,7 @@
     "youtube.privacy",
     "youtube.retract",
     "youtube.status",
+    "youtube.token_import",
     "youtube.upload"
   ],
   "version": 1

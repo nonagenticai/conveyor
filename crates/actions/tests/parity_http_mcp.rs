@@ -4816,6 +4816,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("value_streams.list", json!({}), None),
         plain("value_streams.update", json!({}), None),
         plain("youtube.consent_url", json!({}), None),
+        plain("youtube.token_import", json!({}), None),
         // END registry-gen
         // #1725 P7 (S8): the compose family. The stub reads the JSON user turn and answers a
         // complete brief / one frame per shot id, so both transports exercise the local floor
