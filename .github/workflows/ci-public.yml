@@ -1168,14 +1168,14 @@ jobs:
           set -euo pipefail
           python3 scripts/check-data-architecture.py --self-test
           python3 scripts/check-data-architecture.py --check
-      # #1157: an open issue register row without an owner or a review date is a blocker the
-      # programme cannot chase. The scope is `--only issue`: the other three registers' findings
-      # are repaired separately, and the full check becomes the gate once they are at zero.
-      - name: the issue register is owned and dated
+      # #1157: an open register row without an owner or a review date is a blocker the programme
+      # cannot chase. #1557: the gate covers every group now that all four measure zero P0/P1 on
+      # the published pack; a scope flag can no longer hide a benefit, risk or ADR finding.
+      - name: every register group is owned and dated
         run: |
           set -euo pipefail
           python3 scripts/check-registers.py --self-test
-          python3 scripts/check-registers.py --check --only issue
+          python3 scripts/check-registers.py --check
 
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
   # proves the brief; this job proves the pull request used it — the story, the Gherkin
