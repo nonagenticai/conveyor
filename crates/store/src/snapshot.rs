@@ -1047,6 +1047,12 @@ pub async fn snapshot_tx(
     // public record.
     retain_ids(&mut incidents, "board_id", &bound_boards);
     let bound_cards = ids_where(&cards, "id", |_| true);
+    // #1927 (SPEC_V2 §5.1): the lowest level of the hierarchy is projected from the existing
+    // `task_list`/`task` rows, so the public record and the board card can render a work
+    // package's checklist. This runs after the programme boundary, so a fixture card's tasks
+    // never enter the public pack. A card with no checklist carries an empty list, never an
+    // invented task.
+    attach_card_tasks(&mut *conn, tenant, &mut cards).await?;
     retain_ids(&mut runs, "project_id", &bound_projects);
     let bound_runs = ids_where(&runs, "id", |_| true);
     retain_ids(&mut run_steps, "run_id", &bound_runs);
@@ -2527,6 +2533,68 @@ async fn attach_work_package_specs(
         if let Some(spec) = by_card.remove(&card_id) {
             card["spec"] = spec;
         }
+    }
+    Ok(())
+}
+
+/// Attach each card's checklists (#1927), from the existing `task_list`/`task` rows.
+///
+/// One query over the tenant's checklists, grouped by card: every card carries `task_lists`
+/// (empty when it has none), each list carries `id`/`name`/`position` and its tasks in
+/// `(position, id)` order with their `done` state. The projection selects only the fields the
+/// record and the board render — never the whole row — and never invents a task.
+async fn attach_card_tasks(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cards: &mut Value,
+) -> Result<(), sqlx::Error> {
+    let by_card = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_object_agg(t.card_id::text, t.task_lists), '{}'::jsonb) FROM (
+             SELECT tl.card_id,
+                    jsonb_agg(
+                        jsonb_build_object(
+                            'id', tl.id,
+                            'name', tl.name,
+                            'position', tl.position,
+                            'hide_completed', tl.hide_completed,
+                            'show_on_front', tl.show_on_front,
+                            'tasks', COALESCE(
+                                (SELECT jsonb_agg(
+                                            jsonb_build_object(
+                                                'id', t.id,
+                                                'name', t.name,
+                                                'done', t.done,
+                                                'position', t.position
+                                            )
+                                            ORDER BY t.position, t.id
+                                        )
+                                   FROM task t
+                                  WHERE t.task_list_id = tl.id
+                                    AND t.tenant_id = tl.tenant_id),
+                                '[]'::jsonb
+                            )
+                        )
+                        ORDER BY tl.position, tl.id
+                    ) AS task_lists
+               FROM task_list tl
+              WHERE tl.tenant_id = $1
+              GROUP BY tl.card_id
+         ) t",
+        tenant.as_uuid(),
+    )
+    .await?;
+    let Some(card_rows) = cards.as_array_mut() else {
+        return Ok(());
+    };
+    for card in card_rows {
+        let lists = card
+            .get("id")
+            .and_then(Value::as_str)
+            .and_then(|id| by_card.get(id))
+            .cloned()
+            .unwrap_or_else(|| Value::Array(Vec::new()));
+        card["task_lists"] = lists;
     }
     Ok(())
 }

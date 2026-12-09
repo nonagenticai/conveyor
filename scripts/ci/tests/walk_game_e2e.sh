@@ -121,14 +121,14 @@ if [ "$CASE" = "all" ] || [ "$CASE" = "GE.2" ]; then
   else
     bad "the suite step's last command is not 'npm run e2e' (got: $last)"
   fi
-  # The suite is the whole directory: no exclusion may shrink it below the ten specs.
+  # The suite is the whole directory: no exclusion may shrink it below the eleven specs.
   has_not "the config does not exclude specs (testIgnore)" "$(cat "$CFG")" 'testIgnore'
   missing=""
-  for spec in board building destinations look platform studio ui verify world tenant; do
+  for spec in board building destinations look platform storyboard studio ui verify world tenant; do
     grep -qF -- "$spec" "$CFG" || missing="$missing $spec"
   done
   if [ -z "$missing" ]; then
-    ok "the config's projects cover all ten specs"
+    ok "the config's projects cover all eleven specs"
   else
     bad "the config's projects are missing:$missing"
   fi

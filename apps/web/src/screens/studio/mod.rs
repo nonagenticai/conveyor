@@ -11,6 +11,7 @@ pub mod decks;
 pub mod design;
 pub mod music;
 pub mod record;
+pub mod reviews;
 pub mod shell;
 pub mod transcribe;
 pub mod video;

@@ -19,3 +19,17 @@
 pub mod capture;
 pub mod manifest;
 pub mod script;
+// #1725 P7 (S8): the production core — the brief, the storyboard and the composed still. Pure
+// modules: the actions in `conveyor-actions` own the model and the render queue.
+pub mod brief;
+pub mod still;
+pub mod storyboard;
+
+// #1725 S9: QC and delivery. Pure modules: the actions in `conveyor-actions` collect evidence and
+// entries; these modules decide the verdict and the manifest.
+pub mod deliver;
+pub mod qc;
+
+// #1725 S11: the model-backed redesign. Pure: the prompt, the answer shape and its validation;
+// the action in `conveyor-actions` owns the transport.
+pub mod redesign;

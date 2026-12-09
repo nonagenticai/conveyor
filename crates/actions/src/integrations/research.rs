@@ -97,7 +97,7 @@ const fn spec(
 #[derive(schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]
-struct ScrapeIn {
+pub(crate) struct ScrapeIn {
     /// The page to fetch.
     url: String,
     /// `playwright | scrapy | httpx | curl_cffi | auto`; the app defaults to `auto`.
@@ -162,7 +162,7 @@ struct ScrapeIn {
     auth_config: Option<serde_json::Value>,
 }
 
-fn scrape_input() -> Schema {
+pub(crate) fn scrape_input() -> Schema {
     schemars::schema_for!(ScrapeIn)
 }
 

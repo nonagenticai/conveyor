@@ -252,7 +252,27 @@ TEST_FILE_RE = re.compile(
 # overall-success run that cannot exist before `pr-contract` passes).
 DESIGN_PROOF_RE = re.compile(r"^docs/design/scripts/check-[^/]+\.cjs$", re.I)
 TEST_DIRS = frozenset({"tests", "test", "__tests__", "e2e"})
-SKIP_DIRS = frozenset({".git", "node_modules", "target", ".worktrees", "dist", "build"})
+# The interpreter and tool caches a test run leaves beside the source. A file inside one is a
+# copy or a compiled form of a source test, so a tag it carries is not a second binding.
+# Measured 2026-12-09 on the #1942 lane (PR #1973): after a run of
+# `scripts/proof/tests/test_proof_waivers.py`, its `tests/__pycache__/*.pyc` bound RENDERKEY.1
+# a second time and the local check reported "the tag appears in 2" — an ambiguity the clean
+# CI checkout cannot see (#1990).
+SKIP_DIRS = frozenset(
+    {
+        ".git",
+        "node_modules",
+        "target",
+        ".worktrees",
+        "dist",
+        "build",
+        "__pycache__",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        ".hypothesis",
+    }
+)
 MAX_TEST_BYTES = 1_000_000
 
 # A command a DoD row can name: a backticked span, or a cell that starts with a known runner.

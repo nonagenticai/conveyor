@@ -20,6 +20,8 @@ pub use sqlx;
 pub mod agent_surface;
 // ADR 0007 §5: the `analyse.*` family — the analysis library's invocable surface.
 pub mod analysis;
+// #1822 U4: timecoded annotations on run stages.
+pub mod annotations;
 // T9 (SPEC_V2 §8.1, §10.3, §10.4, D63): the TOGAF ADM action family.
 pub mod architecture;
 // T17 (#87, SPEC_V2 §5.7, §10.4): the tenant asset authoring family.
@@ -140,6 +142,14 @@ pub mod rbac;
 pub mod registry;
 // S04 P1: one tenant-aware resolution model for compiled and approved imported actions.
 pub mod resolve;
+// T15 (#1821, W2V gap U3): the needs-review queue — request, inbox, dismiss and the
+// once-only 24-hour reminder over the `review_item` store.
+pub mod review;
+// SPEC_V2 §5.8 (conveyor#1693): the actions whose runner attempt may prove a `@verify` scenario.
+pub mod scenario_executor;
+// #1725 P6 (M5T): the per-tenant service endpoint registry — destination, source and the
+// write-only `<service>.token` credential.
+pub mod service_endpoint;
 // T1 (SPEC_V2 §5, §8.2, §8.3): the plan spine and the MSP rows.
 pub mod spec;
 pub mod spine;
@@ -156,6 +166,8 @@ pub mod tool_authoring;
 // T2 (SPEC_V2 §7): the decision ladder — `ladder.*` over `decision_policies.*`,
 // `refinements.*` and `laya_configs.*`.
 pub mod ladder;
+// #1693: `verify.command` — the second scenario executor, a non-browser argv command.
+pub mod verify;
 pub mod views;
 // #450 (SPEC_V2 §11.2): the worker and provider inventory — the durable queue and the host
 // registry, served where the retired `worker-management` external used to be read.

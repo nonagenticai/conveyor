@@ -72,6 +72,7 @@ pub fn slice(
             None => source.push(Source {
                 id: source_id.to_owned(),
                 claim: vec![claim.clone()],
+                ..Default::default()
             }),
         }
     }

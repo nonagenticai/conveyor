@@ -92,6 +92,9 @@ PY
 # 5. The standards record, its pages and the register global; its manifest rehash is the last
 #    write, so the index names every data file's final bytes. CONVEYOR_BIN is deliberately unset:
 #    the build path never requires a compiled binary (repin-manifest.py attests the same bytes).
-docs/design/scripts/publish-standards.sh >/dev/null
+#    #2000: the builder is the publisher and carries the register its own audit derives, so a
+#    moved seed advances the pack instead of deadlocking on the register the fetched ref can only
+#    carry from the previous publish.
+PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null
 
 echo "build-design-pack: pack regenerated from source (coverage, pages, record analysis, standards, manifest)"

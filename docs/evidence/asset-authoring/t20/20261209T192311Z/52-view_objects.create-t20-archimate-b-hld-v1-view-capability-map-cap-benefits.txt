@@ -1,0 +1,3 @@
+# cap-benefits on T20 — Command structure capability map
+
+Action `view_objects.create`.
