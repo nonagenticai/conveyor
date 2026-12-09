@@ -397,3 +397,62 @@ test("P6.3 a destination's primary write round-trips and a refusal is verbatim",
   if (problem.type) expect(outcome).toContain(problem.type);
   if (problem.detail) expect(outcome).toContain(problem.detail);
 });
+
+test("@verify=P1.1 a read-table row opens the record it names", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  // The dev seed holds no programmes, so the read is answered with the one row that names a
+  // record. The route is the point under test, not the tenant's contents.
+  const id = "7c9e6577-0b3a-4cfd-9d1a-6f2a54a19c04";
+  await page.route("**/api/actions/programmes.list/invocations", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: { items: [{ id, name: "A programme", status: "active" }] },
+      }),
+    });
+  });
+  await page.goto("/");
+  await signedIn(page);
+
+  const screen = SCREENS.find((row) => row.path === "/portfolio")!;
+  await openScreen(page, screen);
+  await settle(page, screen.reads?.length ?? 0);
+
+  // programmes.list is the second read, so its table is dest.read.1.table.
+  const rect = await waitForKey(page, "dest.read.1.table.row.0");
+  await clickRect(page, rect);
+  await page.waitForFunction(
+    (want) => window.__walkGame.destinations().open === want,
+    `/portfolio/${id}`,
+    { timeout: t(20_000) },
+  );
+});
+
+test("@verify=P1.2 a row with no route to fill stays plain", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  // Two-parameter templates are refused rather than guessed, so a row under one draws no
+  // navigation. /evals/:eval_id/:tab reads eval_runs.list; the row is rendered and inert.
+  await page.route("**/api/actions/eval_runs.list/invocations", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: { items: [{ id: "run-1", name: "a run", status: "succeeded" }] },
+      }),
+    });
+  });
+  await page.goto("/");
+  await signedIn(page);
+
+  const screen = SCREENS.find((row) => row.path === "/evals/:eval_id/:tab")!;
+  await openScreen(page, screen, "/evals/eval-1/overview");
+  await settle(page, screen.reads?.length ?? 0);
+
+  // The row renders; nothing navigates when it is clicked.
+  const rect = await waitForKey(page, "dest.read.0.table.row.0");
+  const before = (await page.evaluate(() => window.__walkGame.destinations().open)) as string;
+  await clickRect(page, rect);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__walkGame.destinations().open)).toBe(before);
+});
