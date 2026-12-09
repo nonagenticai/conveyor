@@ -12,6 +12,7 @@ use crate::api::InvokeOptions;
 use crate::components::Planned;
 use crate::state::AppCtx;
 
+use super::annotations::AnnotationsPanel;
 use super::artifact::{Artifact, JobStatus, RunArtifact, job_status, run_artifacts, sleep_ms};
 
 /// Polls of the durable queue before the pane stops following (each 2 s).
@@ -280,15 +281,10 @@ pub fn VideoPane() -> impl IntoView {
                     </pre>
                 })}
 
-                // The annotations panel is U4's (#1822): the annotation actions are not
-                // registered yet, so the result area carries the typed planned state naming the
-                // action it waits on — no form, no fabricated rows.
-                <div data-testid="studio-video-annotations">
-                    <Planned
-                        title="Annotations are planned".to_owned()
-                        detail="annotations.create and the open→applied/dismissed lifecycle are not registered in this build (U4, #1822). The panel lists and creates annotations when those actions land; nothing is fabricated here.".to_owned()
-                    />
-                </div>
+                // The annotations panel is U4's (#1822): with the actions absent it renders the
+                // typed planned state naming them; once granted it lists and creates rows on the
+                // stage the caller names — no form and no row is fabricated either way.
+                <AnnotationsPanel/>
             </section>
         </section>
     }
