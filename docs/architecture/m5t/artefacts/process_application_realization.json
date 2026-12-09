@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "M5T",
+  "artifact_type_key": "process_application_realization",
+  "authoring_key": "m5t-content-tool-estate-process_application_realization-v1",
+  "model": "models/m5t-tenant-endpoint-resolution.uml.json",
+  "view": "m5t-tenant-endpoint-resolution",
+  "title": "M5T — Tenant endpoint resolution sequence",
+  "purpose": "Show the ordered interaction that realises a tenant service call: the request reaches the engine, the tenant_service_endpoint row is read, the deployment environment is the fallback, unconfigured is reported when neither is set, the sealed <service>.token is resolved, and the external service is called with the tenant credential.",
+  "scope": "M5T — one service key for one tenant; the same order applies to inference, tts, asr, image_gen, video_gen and laya.",
+  "stakeholders": [
+    "The programme office",
+    "the M5T delivery unit",
+    "tenant administrators"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Sequence",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "application_communication",
+      "kind": "realization"
+    }
+  ]
+}

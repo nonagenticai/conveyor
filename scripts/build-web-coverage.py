@@ -345,6 +345,10 @@ def build_report(
             route_class = "detail"
         elif pattern in nav:
             route_class = "nav"
+        elif live_views.get(pattern) == "LegacyInferenceRoute":
+            # The legacy alias redirects to /settings/services; it is not a destination, so it
+            # must not carry a NAV entry (conveyor#1725 P6).
+            route_class = "redirect"
         else:
             route_class = "missing-nav"
         if not specs:

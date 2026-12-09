@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-09",
-    "git_sha": "f823ff9baa1206eebb9a04cbdad31b553ac1199b",
+    "git_sha": "78f0eb1ff11d13edd3cb672ec0c59980b05c2e47",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -440,7 +440,7 @@
       "route": "/settings/inference",
       "walk": "/settings/inference",
       "room": "utilities",
-      "view": "InferenceEndpoint",
+      "view": "LegacyInferenceRoute",
       "owner": "S3"
     },
     {
@@ -455,6 +455,13 @@
       "walk": "/settings/roles",
       "room": "utilities",
       "view": "Roles",
+      "owner": "S3"
+    },
+    {
+      "route": "/settings/services",
+      "walk": "/settings/services",
+      "room": "utilities",
+      "view": "Services",
       "owner": "S3"
     },
     {

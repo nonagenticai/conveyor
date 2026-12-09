@@ -1,0 +1,3 @@
+# m9 on M5T — Tenant endpoint resolution (sequence)
+
+Action `view_connections.create`.
