@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-09",
-    "git_sha": "ce1b01e1e44eb303e07b87fa3e3bb85a31b8dc7f",
+    "git_sha": "78f0eb1ff11d13edd3cb672ec0c59980b05c2e47",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 845,
-    "attrs": 801,
+    "actions": 846,
+    "attrs": 802,
     "manual": 44
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "5bba91978d3da3bdbec7a10a9deed998ed8194dff3a3d4d4ede9133e505c125b",
-    "actions_json_sha256": "b602fda330e3788b0f0ab6fcd39062764d7b0bb3714293d8588364254343810b",
+    "actions_sha256": "a5abdaaed9c1d140058146b6bc38b89a1fab61cfbbc21c757ef5ce1494017f32",
+    "actions_json_sha256": "174746876a836b463f6e89a8a20fa80cca0a034b9ad73e86653e4ec722d01b89",
     "scope_map_entries": 80
   },
   "routes": [
@@ -13225,6 +13225,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "youtube.token_import",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"

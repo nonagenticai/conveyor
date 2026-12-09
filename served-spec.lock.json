@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "ee69710f7551f67f8184e6862d97cb60c227d570acf3af6f3dbe7e76d05346d1",
+    "GET /api/actions": "199e350f1a77ec85906ec3d13094d665892a64d8b429d9963d7761578881f063",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -870,6 +870,7 @@
     "POST /api/actions/youtube.privacy/invocations": "1399ae499efef8b71e3f35baaa3e5406d78c774a0feaccdb041a2eff268ee6c6",
     "POST /api/actions/youtube.retract/invocations": "39e727934b9ed6c5308f26028c24cf80fc6c47b353c7889351a1cef8bf2b2074",
     "POST /api/actions/youtube.status/invocations": "c0d18933239c869c018e4ea7702af4be11f8ec8c43c60581aed0a70c4b8aafac",
+    "POST /api/actions/youtube.token_import/invocations": "89e6fb370213659351ea2f0d577f9a8d45b87bab9bc97910978768dec7c9f9b3",
     "POST /api/actions/youtube.upload/invocations": "4f9a01cee76335d1a3bb5b8c76a59141b866e0adb83e6f6fe2054d6ad078ec27",
     "POST /api/channels/{binding_id}/inbound": "211a31e7c092475e47549d463463c639e4ceccee33a4882b0876721443c870a8",
     "POST /api/copilot/conversations": "728ebe4c0239a88a3f0a458b47dec7352cace25be69fd0ea7623b8712142fe0f",
