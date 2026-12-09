@@ -51,7 +51,7 @@ async fn store_slice(pg: &support::Pg, seeded: &support::Seeded, text: &str) -> 
         .await
         .expect("scope the slice insert");
     conveyor_store::document::create_document_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         &conveyor_store::document::NewDocument {
             id,
