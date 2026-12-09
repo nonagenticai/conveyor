@@ -1482,25 +1482,36 @@ fn on_device_click(
     mut figures: Query<(&FigureMarker, &mut SeatedAgent)>,
     mut prompt: ResMut<WorldPrompt>,
     mut pending: ResMut<PendingStationDestination>,
+    mut selection: ResMut<Selection>,
 ) {
     if let Ok(avatar) = avatar.single()
         && let Ok((device, position, parent)) = devices.get(click.entity)
         && roots
             .get(parent.parent())
             .is_ok_and(|root| root.level == active.level)
-        && avatar.translation.xz().distance(position.translation.xz()) <= DEVICE_RANGE
     {
-        // Clicking the monitor of a seated colleague ends their shift: they stand and walk
-        // home. The destination still opens — releasing the seat and opening the workstation
-        // are one gesture, like pulling the chair out.
-        for (figure, mut seated) in &mut figures {
-            if figure.room == device.room {
-                seated.assignment.release();
+        if avatar.translation.xz().distance(position.translation.xz()) <= DEVICE_RANGE {
+            // Clicking the monitor of a seated colleague ends their shift: they stand and walk
+            // home. The destination still opens — releasing the seat and opening the workstation
+            // are one gesture, like pulling the chair out.
+            for (figure, mut seated) in &mut figures {
+                if figure.room == device.room {
+                    seated.assignment.release();
+                }
             }
-        }
-        if let Some(path) = super::workstations::destination(&device.room) {
-            pending.0 = Some(path.to_owned());
+            if let Some(path) = super::workstations::destination(&device.room) {
+                pending.0 = Some(path.to_owned());
+                prompt.clear_dialogue();
+            }
+        } else {
+            // A click that cannot act says why (#1970 P3.3): the device is out of range, so
+            // the click selects its room and the HUD states the remedy instead of the click
+            // being swallowed in silence. The room-screen projection can report a point
+            // covered by the room's own device face, so a far click on a board's screen lands
+            // here — selecting the room is what that click meant (P5.3).
+            selection.room = Some(device.room.clone());
             prompt.clear_dialogue();
+            prompt.dialogue = "Walk closer to use the workstation.".to_string();
         }
     }
     click.propagate(false);

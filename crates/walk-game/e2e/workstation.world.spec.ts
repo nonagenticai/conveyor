@@ -413,11 +413,69 @@ test("@verify=WALK-STATIONS.1 a physical colleague and their monitor open differ
 
   await page.keyboard.press("Escape");
   await expect.poll(async () => (await inspect(page, "state")).speakingRoom).toBeNull();
+  // The avatar, the figure and its monitor stand collinear in x (diagnosed trace: avatar
+  // -8.27, figure -8.2356, station -8.9556), so the figure's silhouette covers the monitor's
+  // projected point and the device click hit the figure instead. A player steps aside —
+  // strafe off the figure's x, far enough that the projected monitor is unoccluded but still
+  // inside DEVICE_RANGE (4.5 m).
+  const strafeInventory = await inspect(page, "inventory");
+  const figureX = strafeInventory.people.find((person) => person.room === ROOM)!.x;
+  const beforeStrafe = (await inspect(page, "state")).avatar[0];
+  await page.keyboard.down("KeyD");
+  await page.waitForTimeout(350);
+  await page.keyboard.up("KeyD");
+  const afterStrafe = (await inspect(page, "state")).avatar[0];
+  const strafeKey =
+    Math.abs(afterStrafe - figureX) > Math.abs(beforeStrafe - figureX) ? "KeyD" : "KeyA";
+  await walkUntil(
+    page,
+    strafeKey,
+    ({ avatar }) => Math.abs(avatar[0] - figureX) > 0.6,
+  );
   const { portfolio, programme } = await openToday(page, () => clickWorldTarget(page, "devices", ROOM));
   await expectReads(page, "ready");
   await expectProgrammesReady(programme, tenant);
   const { nameCell } = await expectPortfolioRow(page, portfolio, tenant);
   await attachToday(page, testInfo, "Today from Lily Banks's monitor", [nameCell]);
+});
+
+test("@verify=P3.3 a click that cannot act says why", async ({ page }) => {
+  test.setTimeout(t(100_000));
+  await signIn(page);
+  await expect
+    .poll(async () => {
+      const look = (await inspect(page, "state")).look;
+      return !!look?.gltf && look.graph && look.targets > 0 && look.targets === look.wired;
+    }, { timeout: t(35_000) })
+    .toBe(true);
+  await page.locator(CANVAS).focus();
+  const state0 = (await inspect(page, "state"));
+  const inventory = await inspect(page, "inventory");
+  const canvas = (await page.locator(CANVAS).boundingBox())!;
+  // The device of the room whose colleague stands farthest from the avatar, among devices
+  // that project on screen. The colleague stands at the room's station, so the device's
+  // world distance is at least |Δx| — above DEVICE_RANGE (4.5 m) the click cannot act, and
+  // the game must say why instead of swallowing it (#1970 P3.3; the same far click on a
+  // board's own device face is what P5.3 traces showed).
+  let farRoom: string | null = null;
+  let farDx = 4.75;
+  for (const person of inventory.people) {
+    const dx = Math.abs(person.x - state0.avatar[0]);
+    if (dx <= farDx) continue;
+    const point = state0.devices[person.room];
+    if (!point) continue;
+    const [x, y] = point;
+    if (x <= 0 || x >= canvas.width || y <= 110 || y >= canvas.height) continue;
+    farRoom = person.room;
+    farDx = dx;
+  }
+  expect(farRoom, "a device far enough that the click cannot act").not.toBeNull();
+  await clickWorldTarget(page, "devices", farRoom!);
+  const after = (await inspect(page, "state"));
+  expect(after.dialogue).toContain("Walk closer");
+  // The click still selected the room — it was not swallowed (P5.3's wait).
+  expect(after.selected).toBe(farRoom);
+  expect(after.sheetOpen).toBe(false);
 });
 
 test("@verify=WALK-STATIONS.2 an O1 workstation opens its own destination on O1", async ({ page }) => {
