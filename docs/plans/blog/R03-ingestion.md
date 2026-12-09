@@ -18,10 +18,12 @@ A typed research reference on `blog.dossier_merge`.
 
 - **Captured source required.** A reference carries the captured source id (or document) the claim rests on; a reference without one is refused.
 - **Locator required.** A reference carries a locator (chapter and/or pages); a reference without one is refused.
-- **Book claims are secondary.** A claim drawn from a book requires `kind = secondary` (§4); any other kind on a book claim is refused.
+- **Book claims are secondary.** A claim drawn from a book requires `kind = secondary` (§4); a direct book reference (`kind = "book"`) is refused with `secondary_source_required`.
+- **Only `kind = "secondary"` is accepted.** Any research reference whose `kind` is not `secondary` (`primary`, an empty kind, or a value outside the closed set) is refused with the 422 code `source_kind_invalid`, which names the kind.
+- **Content-addressed dossier id.** The stored merged dossier's document id is UUIDv5 over the tenant and the canonical TOML's sha256, so two identical merges store one row and return the same `document_id`; a merge whose id already exists returns it without inserting.
 - **Built, not hand-written.** The reference is built from a `research.*` result, so the TOML is produced by the action rather than typed by an agent.
 
-Refusals: missing captured source, missing locator, and a book claim whose `kind` is not `secondary`.
+Refusals: missing captured source, missing locator, a direct book reference (`secondary_source_required`), and any `kind` other than `secondary` (`source_kind_invalid`).
 
 ## Critical assessment
 
