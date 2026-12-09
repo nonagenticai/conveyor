@@ -138,6 +138,10 @@ pub struct State {
     pub artefacts: Option<Artefacts>,
     /// The last artefact-download refusal or success, verbatim.
     pub download_outcome: Option<String>,
+    /// The storyboard review's last outcome: the server refusal verbatim, or a short success
+    /// line. Painted in place (like the write's), so a refusal never rebuilds the panel and
+    /// never clears the typed voice-over values.
+    pub storyboard_outcome: Option<String>,
     /// The open board action (a card/lane sheet or the move picker).
     pub board: Option<BoardAction>,
     /// The board's live topic, when the open screen subscribes.
@@ -166,6 +170,7 @@ impl State {
             console: None,
             artefacts: None,
             download_outcome: None,
+            storyboard_outcome: None,
             board: None,
             live_topic: None,
             writes: 0,
@@ -235,6 +240,7 @@ pub fn open(path: &str) -> bool {
         state.console = None;
         state.artefacts = None;
         state.download_outcome = None;
+        state.storyboard_outcome = None;
         state.board = None;
         state.live_topic = None;
         state.subscribed = None;
@@ -278,6 +284,7 @@ pub fn close() {
         state.console = None;
         state.artefacts = None;
         state.download_outcome = None;
+        state.storyboard_outcome = None;
         state.board = None;
         state.live_topic = None;
         state.subscribed = None;
