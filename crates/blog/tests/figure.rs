@@ -164,7 +164,7 @@ fn missing_alt_is_refused() {
 #[test]
 fn whitespace_only_paths_count_as_missing() {
     for index in 0..3 {
-        let mut fields = vec![
+        let mut fields = [
             "fig-1".to_string(),
             "model".to_string(),
             "classical".to_string(),
