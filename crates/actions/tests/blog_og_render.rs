@@ -202,13 +202,7 @@ async fn fourth_line_refused_or_removed() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
     // The shortest title that wraps to four lines uncapped, at the current wrap width.
-    let four_lines = format!(
-        "{} {} {} {}",
-        "x".repeat(1),
-        "x".repeat(29),
-        "x".repeat(1),
-        "x".repeat(29)
-    );
+    let four_lines = format!("{} {} {} {}", "x", "x".repeat(29), "x", "x".repeat(29));
     assert_eq!(four_lines.chars().count(), 63);
     let refused = invoke(
         &pg.runtime,
