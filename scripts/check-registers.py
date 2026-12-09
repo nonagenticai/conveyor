@@ -636,9 +636,9 @@ def run_checks(
     msp = load_json(snapshot / "msp.json")
     artefacts = load_json(snapshot / "artefacts.json")
     architecture = load_json(snapshot / "architecture.json")
-    # `only` narrows the strict verdict to one register group, so CI can gate the issue
-    # register without inheriting the other registers' pre-existing findings (#1157). The
-    # counts stay whole-snapshot; the findings are scoped.
+    # `only` narrows the strict verdict to one register group for a diagnostic run without
+    # inheriting the other registers' findings (#1157); CI's gate is the full check (#1557).
+    # The counts stay whole-snapshot; the findings are scoped.
     selected = {"issue", "risk", "adr", "benefit"} if only is None else only
     findings: list[dict[str, str]] = []
     if "issue" in selected:
@@ -998,7 +998,7 @@ def main() -> int:
         "--only",
         action="append",
         choices=["issue", "risk", "adr", "benefit"],
-        help="check only this register group (repeatable; the issue scope is CI's)",
+        help="check only this register group (repeatable; a diagnostic scope — CI runs the full check)",
     )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
