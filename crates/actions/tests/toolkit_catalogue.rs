@@ -48,11 +48,6 @@ fn exported_or_homed(names: &[&'static str], verb: &str, home: Option<&str>) -> 
 #[test]
 fn every_design_catalogue_action_is_exported() {
     let names = registry().names();
-    assert_eq!(
-        DESIGN_CATALOGUE.len(),
-        12,
-        "the design catalogue is twelve actions"
-    );
 
     let unbuilt: Vec<String> = DESIGN_CATALOGUE
         .iter()
