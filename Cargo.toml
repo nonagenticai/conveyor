@@ -253,16 +253,3 @@ debug = 1
 [profile.release.package.walk-game]
 opt-level = "z"
 codegen-units = 1
-
-# The walk-game wasm: the release profile plus fat LTO. The transfer ceiling is measured on the
-# gzipped artifact, and LTO removes the cross-crate duplication a per-crate `opt-level = "z"`
-# cannot reach — #1904's write controls took the transfer 2,578 bytes over CR-WALK-005 with the
-# release profile alone. Both the measured build (bevy.yml) and the shipped build (ci-public.yml)
-# use this profile, so the budget is held against the artifact the browser actually receives.
-[profile.wasm]
-inherits = "release"
-lto = true
-
-[profile.wasm.package.walk-game]
-opt-level = "z"
-codegen-units = 1

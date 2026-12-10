@@ -142,7 +142,7 @@ jobs:
       - name: release wasm build
         run: |
           set -euo pipefail
-          cargo build --profile wasm -p walk-game --locked --target wasm32-unknown-unknown
+          cargo build --release -p walk-game --locked --target wasm32-unknown-unknown
           mkdir -p web/pkg
           tools="$RUNNER_TEMP/tools"
           mkdir -p "$tools"
@@ -157,7 +157,7 @@ jobs:
           "$tools/wasm-bindgen" --version
           "$tools/wasm-bindgen" --target web --no-typescript \
             --out-dir web/pkg --out-name walk_game \
-            target/wasm32-unknown-unknown/wasm/walk_game.wasm
+            target/wasm32-unknown-unknown/release/walk_game.wasm
 
       - name: strip the name section
         # LLVM's name section is debug metadata the browser never reads, and on the 2026-12-02
