@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # @verify=RIVER.9 -- the verdict-pool contract for `classify` and `checks`.
+# @verify=RIVER.10 -- a body edit is not a `ci` trigger, so it cannot supersede a suite.
+# @verify=RIVER.11 -- the alarm runs off the suite pool (`queue-alarm` on `arc-small`).
 """The runner pool of the merge gate, asserted from the workflow as text.
 
 The required merge-gate context `checks` and its classifier must run on the org's trusted
@@ -79,6 +81,11 @@ def main() -> int:
 
     # (c) no dead edited-only mode survives.
     check("edited_only is absent from the workflow", "edited_only" not in text, "")
+
+    # (d) the alarm must not compete with the suites it polices.
+    alarm = (ROOT / ".github" / "workflows" / "queue-alarm.yml").read_text(encoding="utf-8")
+    alarm_job = runs_on_of(alarm.splitlines(), "alarm")
+    check("queue-alarm runs off the suite pool", alarm_job == "arc-small", f"runs-on={alarm_job}")
 
     if failures:
         print(f"verdict-pool: {failures} check(s) failed")
