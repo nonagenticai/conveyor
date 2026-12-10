@@ -2,7 +2,8 @@
 # Fixture for scripts/ci/pmo-review.py (#1944): the render lists exactly the due cohort and none of
 # the rows due later or closed; a later apply updates the one card instead of opening another; and
 # the only GitHub surface is the card. No network, no database. Case 6 (#1986) covers the renewal
-# act's other homes: the pmo-lead procedure and the unchanged ratchet backstop.
+# act's other homes: the pmo-lead procedure and the unchanged ratchet backstop. Case 7 (#2029)
+# covers the stale-claim section and the --gate exit codes.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -147,6 +148,19 @@ if grep -q "issues: write" "$WF" && ! grep -q "contents: write" "$WF"; then
 else
   bad "the workflow's permissions are not the card's alone"
 fi
+# #2029: the job measures a fresh claims-only snapshot first and gates the card on it.
+if grep -qF 'control_snapshot.py --claims-only' "$WF" \
+  && grep -qF -- '--control "$RUNNER_TEMP/control.json"' "$WF" \
+  && grep -qF -- '--gate' "$WF"; then
+  ok "the workflow measures a fresh control snapshot and gates on it"
+else
+  bad "the workflow does not measure and gate on a fresh control snapshot"
+fi
+if grep -q "pull-requests: read" "$WF"; then
+  ok "the workflow may read the open pull request heads"
+else
+  bad "the workflow lacks pull-requests: read"
+fi
 
 # Case 6 — the renewal act's other homes (#1986): the pmo-lead assurance-calendar procedure names
 # the command, the due-cohort card as its trigger and the evidence path; the ratchet backstop stays
@@ -167,6 +181,77 @@ if bash scripts/ci/tests/risk_review_renewal.sh > "$TMP/riskrev.log" 2>&1; then
 else
   bad "risk_review_renewal.sh failed: $(tail -2 "$TMP/riskrev.log")"
 fi
+
+# Case 7 — the stale-claim surface and its gate (#2029): the card names the one proven-stale
+# claim and not the fresh or open-PR branches; --gate exits 1 after writing the card; a control
+# file older than stale_after_seconds and a missing file both exit 2.
+# @verify=WIPSURF.3
+NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+cat > "$TMP/control-fresh.json" <<EOF
+{
+  "schema": "conveyor-control/v1",
+  "measured_at": "$NOW",
+  "stale_after_seconds": 21600,
+  "wip": {
+    "claim_branches": 3,
+    "stale_claims": {"count": 1, "items": [
+      {"issue": 2029, "ref": "issue/2029-stale-claim-surface",
+       "last_commit_at": "2026-12-01T00:00:00Z", "age_days": 9}
+    ]}
+  },
+  "claims": {
+    "branch_count": 3,
+    "branches": [
+      {"issue": 2029, "ref": "issue/2029-stale-claim-surface", "head_sha": "aaa"},
+      {"issue": 2030, "ref": "issue/2030-fresh-claim", "head_sha": "bbb"},
+      {"issue": 2031, "ref": "issue/2031-open-pr", "head_sha": "ccc"}
+    ],
+    "stale": [
+      {"issue": 2029, "ref": "issue/2029-stale-claim-surface",
+       "last_commit_at": "2026-12-01T00:00:00Z", "age_days": 9}
+    ]
+  },
+  "errors": []
+}
+EOF
+sed 's/"measured_at": "[^"]*"/"measured_at": "2020-01-01T00:00:00Z"/' \
+  "$TMP/control-fresh.json" > "$TMP/control-old.json"
+
+rm -f "$GH_BODY" "$GH_TITLE"; : > "$GH_LOG"; : > "$CARD_STATE"
+set +e
+python3 -I scripts/ci/pmo-review.py --data "$TMP/data" --today 2026-12-09 --horizon-days 7 \
+  --control "$TMP/control-fresh.json" --repo fixture/repo --apply --gate > "$TMP/gate.log" 2>&1
+rc=$?
+set -e
+[ "$rc" = 1 ] && ok "the stale gate exits 1" \
+  || bad "the stale gate exited $rc (expected 1): $(cat "$TMP/gate.log")"
+if grep -qF '## Stale claims' "$GH_BODY" && grep -qF 'issue/2029-stale-claim-surface' "$GH_BODY"; then
+  ok "the card carries a Stale claims section naming the stale claim"
+else
+  bad "the card omits the Stale claims section or the stale claim"
+fi
+for ref in issue/2030-fresh-claim issue/2031-open-pr; do
+  if grep -qF "$ref" "$GH_BODY"; then
+    bad "the card names non-stale $ref"
+  else
+    ok "the card omits non-stale $ref"
+  fi
+done
+[ "$(count '^issue create')" = 1 ] && ok "the card was written before the gate exited" \
+  || bad "the gate exited before the card was written: $(tr '\n' ';' < "$GH_LOG")"
+
+set +e
+python3 -I scripts/ci/pmo-review.py --data "$TMP/data" --today 2026-12-09 --horizon-days 7 \
+  --control "$TMP/control-old.json" --repo fixture/repo --apply --gate > "$TMP/old.log" 2>&1
+rc_old=$?
+python3 -I scripts/ci/pmo-review.py --data "$TMP/data" --today 2026-12-09 --horizon-days 7 \
+  --control "$TMP/absent.json" --repo fixture/repo --apply --gate > "$TMP/absent.log" 2>&1
+rc_absent=$?
+set -e
+[ "$rc_old" = 2 ] && ok "a control file older than stale_after_seconds exits 2" \
+  || bad "an old control file exited $rc_old (expected 2): $(cat "$TMP/old.log")"
+[ "$rc_absent" = 2 ] && ok "a missing control file exits 2" \
+  || bad "a missing control file exited $rc_absent (expected 2): $(cat "$TMP/absent.log")"
 
 echo
 if [ "$fail" = 0 ]; then echo "pmo_review_card: all checks passed"; else echo "pmo_review_card: FAILED"; fi
