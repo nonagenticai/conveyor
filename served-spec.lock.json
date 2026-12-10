@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "263f50fdb837a5932e0ad895776245d3cf679ef7e9ae9c71e71a4d6ca5cb17bf",
+    "GET /api/actions": "e5453fd2df18753b818093b7d20fbf0a92759bcfb6bde7c8c7c785140fde427d",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -612,10 +612,12 @@
     "POST /api/actions/processes.publish/invocations": "e2d76cdcddc4c434ad8d108ae8e37d8c5c4ca5e6e54cfd48c4783faf050bedf7",
     "POST /api/actions/processes.retire/invocations": "aa84601dd5e036a7565b7079e6a7f8fecb78a5d08252123d191cfc239da9cf64",
     "POST /api/actions/processes.update/invocations": "7e52192f5a7634e0406166239e3ed271dffcd00ee3b45d1faada36c145bb85e9",
+    "POST /api/actions/produce.blueprints/invocations": "a716ea9d84dabbde2c33a031f4a710bf94be1004ccfb7143501faad274988b58",
     "POST /api/actions/produce.brief/invocations": "d7bac37a5099d9b180a34ae0d4bfeb176555b88a0e1b3d99ef3b736b677572be",
     "POST /api/actions/produce.deliver/invocations": "87b552d77929c81efc1495fc0368d13ff51def485d4a8c9bee2479de3b493686",
     "POST /api/actions/produce.qc/invocations": "bf7a137f93388fdf0c074d9c86cc623f73f5de4b4c67a65b745a2877e121703d",
     "POST /api/actions/produce.redesign/invocations": "2c476ded6340add2af8552753455985445fec1cf3b34cb8fd8a8b457f21ecebf",
+    "POST /api/actions/produce.run/invocations": "60eeadf1f8923e5131e366e625aee7e02f7cc9a9f7becad14ffe17a607dccfb3",
     "POST /api/actions/produce.script/invocations": "1021a03886b1cb1352bd2319782a4ab6c0080f974df4e7958f11ebe598d93b71",
     "POST /api/actions/produce.speech/invocations": "a28d787a883bd2f448e590673c2d21d436d8f689c871aa230bdc7d3653887333",
     "POST /api/actions/produce.still/invocations": "03aa4b83f397d87de15b049b4d13ec4350d7198ebe17c7a6cca98858fd2bc33f",

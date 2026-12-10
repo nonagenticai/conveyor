@@ -175,8 +175,8 @@ use serde_json::{Value, json};
 /// family joined at the 2026-12-09 merge. Main's 851 at `fa258e3ec8` plus #1802's five internal
 /// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
 /// `youtube.token_import`) make 856; #2030 adds the internal `service_endpoint.test` and #1976
-/// adds the internal `decks.animate`. The merged head: **860 actions, 823 internal + 37 external**.
-const EXPECTED: [&str; 860] = [
+/// adds the internal `decks.animate`. The merged head: **858 actions, 821 internal + 37 external**.
+const EXPECTED: [&str; 862] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -763,10 +763,12 @@ const EXPECTED: [&str; 860] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.blueprints",
     "produce.brief",
     "produce.deliver",
     "produce.qc",
     "produce.redesign",
+    "produce.run",
     "produce.script",
     "produce.speech",
     "produce.still",
@@ -1039,6 +1041,8 @@ const EXPECTED: [&str; 860] = [
     "youtube.upload",
 ];
 
+// @verify=PRB.4.1 conveyor#2064: the registry is exactly the declared set, and the grounding
+// self-test proves the action map grounds every served action.
 // @verify=endpoint-registry-mirror
 // @verify=DECKMOTION.8
 #[test]
@@ -1186,8 +1190,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // joined at the 2026-12-09 merge. Main's 851 actions (814 internal + 37 external) plus
     // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test and
     // #1976 adds the internal decks.animate at the 2026-12-10 merge.
-    // Merged head: 821 internal + 37 external = 858; #2089 adds the internal artifact-type create and the internal destructive assessments_remove (823 = 860).
-    assert_eq!((internal, external), (823, 37));
+    // Merged head: 823 internal + 37 external = 860; #2089 adds the internal artifact-type create and assessments_remove (825 = 862).
+    assert_eq!((internal, external), (825, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
