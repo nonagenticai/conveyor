@@ -4781,6 +4781,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("strategic_themes.update", json!({}), None),
         plain("studio.project_create", json!({}), None),
         plain("studio.project_get", json!({}), None),
+        plain("studio.proposal_decide", json!({}), None),
+        plain("studio.propose", json!({}), None),
         plain("studio.timeline_apply", json!({}), None),
         plain("studio.timeline_create", json!({}), None),
         plain("studio.timeline_get", json!({}), None),
