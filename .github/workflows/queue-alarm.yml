@@ -123,7 +123,11 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them), and this job is their third consumer
+          # beside the two publish jobs; the mint is scoped to contents: write for one push.
           app-id: ${{ secrets.CI_BOT_APP_ID }}
+          # zizmor: ignore[secrets-outside-env] — same credential, same reason as `app-id` above.
           private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
           permission-contents: write
 
