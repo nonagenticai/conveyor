@@ -76,9 +76,12 @@ jobs:
         && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     # The heal class that matters most (`served-spec-lock`) runs `cargo run` to regenerate the
-    # lock, which is a cold compile on a GitHub-hosted runner: 20 minutes was the pre-heal cap and
-    # is below one measured cold `checks-merge` (49-51 min). The alarm's own work is seconds.
-    timeout-minutes: 45
+    # lock, which is a cold compile on a GitHub-hosted runner. 20 was the pre-heal cap, then 45 —
+    # and 45 is STILL below the one measured cold `checks-merge` (49-51 min), so the only heal that
+    # regenerates a lock was being cancelled before its own gate could finish and push. 120 is the
+    # value `checks-merge` carries for the same compile. The alarm's own work is seconds; this cap
+    # bounds a hang, not a cold build.
+    timeout-minutes: 120
     permissions:
       # `contents: write` is the repo token's write for the merge-queue enqueue call; the heal's
       # push does NOT use it — see the app-token step below.
@@ -117,7 +120,9 @@ jobs:
       # the repo token does NOT start a workflow run, so the head would move and the PR would carry
       # no checks at its new sha — a self-inflicted unmergeable PR. The App's push starts the fresh
       # `ci` run that proves the healed head. Scoped to contents: write only (never issues, never
-      # actions), exactly as `design-pack-publish.yml` mints it.
+      # actions), exactly as `design-pack-publish.yml` mints it — the heal's observations, labels
+      # and marker comment run as the job's repo token, which already holds them; only the push
+      # needs the App.
       - name: mint the ci-bot App token (an App push starts the run a repo-token push would not)
         if: github.event_name != 'pull_request'
         id: app-token
@@ -125,7 +130,7 @@ jobs:
         with:
           # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
           # secrets by design (no environment holds them), and this job is their third consumer
-          # beside the two publish jobs; the mint is scoped to contents: write for one push.
+          # beside the two publish jobs.
           app-id: ${{ secrets.CI_BOT_APP_ID }}
           # zizmor: ignore[secrets-outside-env] — same credential, same reason as `app-id` above.
           private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
@@ -168,11 +173,21 @@ jobs:
             step=""
           fi
           if [ "$kind" = "red" ] && python3 scripts/ci/queue_heal.py --classify-step "$step" >/dev/null 2>&1; then
-            # The App token is what the push authenticates with, so the healed head gets a run.
-            # `setup-git` writes the credential into the runner's git config; queue_heal then
-            # pushes with plain `git push` and never sees the token itself.
-            GH_TOKEN="${HEAL_TOKEN}" gh auth setup-git >/dev/null 2>&1 || true
-            if ! GH_TOKEN="${HEAL_TOKEN}" python3 scripts/ci/queue_heal.py --run "$RUN_ID" --repo "$GITHUB_REPOSITORY" --apply; then
+            # ⛔ TWO CREDENTIALS, deliberately. Everything the healer OBSERVES and writes on the
+            # PR — the failed run, `gh pr view`, the label, the `queue-heal:<sha>` marker comment —
+            # runs as the job's own repo token, which the `permissions:` block above already grants
+            # exactly those four scopes. Only the PUSH needs the App, because a repo-token push
+            # starts no run.
+            #
+            # `gh auth setup-git` cannot express that split: the helper it installs resolves its
+            # token from GH_TOKEN at push time, so a healer running under the repo token would push
+            # as the repo token too and the healed head would get no checks. Rewriting the github.com
+            # URL instead puts the App token in the remote itself, so `git push` never consults the
+            # helper — and GH_TOKEN below stays the repo token.
+            git config --global \
+              url."https://x-access-token:${HEAL_TOKEN}@github.com/".insteadOf \
+              "https://github.com/"
+            if ! python3 scripts/ci/queue_heal.py --run "$RUN_ID" --repo "$GITHUB_REPOSITORY" --apply; then
               echo "::warning::queue_heal did not push a fix; see its message above"
             fi
           fi

@@ -130,5 +130,60 @@ class OncePerHeadTest(unittest.TestCase):
         self.assertFalse(heal.stale_head(state, ""))
 
 
+class MarkerFailureTest(unittest.TestCase):
+    """@verify=RIVER.5 — a heal whose one-heal marker cannot be posted says so.
+
+    The marker comment is the only thing that stops this head being healed again, so a 403 on it
+    used to look identical to a clean heal ("pushed") while every later run re-healed the same
+    head. The push itself succeeded, so the exit stays 0 — the run summary carries the warning.
+    """
+
+    class Args:
+        pr = 2101
+        repo = "nonagenticai/conveyor"
+        root = "/tmp/unused"
+
+    class CP:
+        def __init__(self, rc=0, out="", err=""):
+            self.returncode, self.stdout, self.stderr = rc, out, err
+
+    def run_heal(self, comment_rc, comment_err):
+        sha = "a" * 40
+
+        def fake_sh(cmd, cwd=None, stdin=None, timeout=300):
+            if cmd[:3] == ["gh", "pr", "comment"]:
+                return self.CP(rc=comment_rc, err=comment_err)
+            if cmd[:2] == ["git", "-C"] and "rev-parse" in cmd:
+                return self.CP(out=sha)
+            return self.CP()
+
+        entry = heal.class_for_step("cargo fmt")
+        self.assertIsNotNone(entry)
+        original, heal.sh = heal.sh, fake_sh
+        try:
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = heal.commit_and_push(
+                    self.Args(), {"headRefName": "issue/2101-queue-heal"}, entry, "cargo fmt")
+        finally:
+            heal.sh = original
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_a_failed_marker_is_a_warning_not_a_clean_success(self):
+        rc, out, err = self.run_heal(1, "HTTP 403: Resource not accessible by integration")
+        self.assertEqual(rc, 0)
+        self.assertIn("::warning", out)
+        self.assertIn("403", out)
+        self.assertNotIn("queue_heal: pushed " + "a" * 40 + "\n", out)
+        self.assertIn("marker not posted", err)
+
+    def test_a_posted_marker_is_a_clean_success(self):
+        rc, out, err = self.run_heal(0, "")
+        self.assertEqual(rc, 0)
+        self.assertNotIn("::warning", out)
+        self.assertIn("queue_heal: pushed " + "a" * 40, out)
+        self.assertEqual(err, "")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

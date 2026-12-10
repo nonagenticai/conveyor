@@ -305,7 +305,16 @@ def commit_and_push(args, state: dict, entry: HealClass, step: str) -> int:
             f"**Queue heal pushed one commit.** `{entry.name}` repaired at step {step!r} by "
             f"`{' '.join(entry.fix)}`; the class's local gate passed. `queue-heal:{sha}` records "
             "this head so it is healed at most once.")
-    sh(["gh", "pr", "comment", str(args.pr), "-R", args.repo, "--body-file", "-"], stdin=body)
+    cp = sh(["gh", "pr", "comment", str(args.pr), "-R", args.repo, "--body-file", "-"], stdin=body)
+    if cp.returncode != 0:
+        # The push already landed, so the heal itself worked. But the marker is the ONLY thing that
+        # stops this same head being healed again, so a silent failure here becomes an endless
+        # chain of heal commits. Say it on the run summary instead of printing a clean "pushed".
+        print(f"::warning title=Queue heal marker not posted::healed {sha} on {ref} but the "
+              f"queue-heal marker comment failed (gh exited {cp.returncode}): "
+              f"{cp.stderr.strip()[:200]}")
+        print(f"queue_heal: pushed {sha} to {ref} (marker not posted)", file=sys.stderr)
+        return 0
     print(f"queue_heal: pushed {sha} to {ref}")
     return 0
 
