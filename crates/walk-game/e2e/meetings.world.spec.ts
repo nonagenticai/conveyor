@@ -456,25 +456,25 @@ test("@verify=W1970.P2.4 the player convenes from a board lane, typing a title a
   await expect.poll(async () => (await ui(page)).nodes["dest.board.form.title"], {
     timeout: t(30_000),
   }).toBeDefined();
-  // The rebuild race this scenario exists to expose: a rebuild between the keystrokes can
-  // drop or double the title. Select-all makes every attempt replace whatever is there, so
-  // a retry never appends to a partial line (measured: "Weekly delivery Weekly delivery
-  // review" when a retry typed into a half-landed title).
+  // Keystrokes can drop or double under load, and Bevy's text input has no select-all
+  // (Control+A types a literal "A", measured). A mismatch therefore convenes again from a
+  // fresh form rather than typing into a dirty field: the retry types into an empty one.
   const titleRead = async () => (await ui(page)).values["dest.board.form.title"] ?? "";
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await click(page, "dest.board.form.title");
-    await page.keyboard.press("Control+A");
-    await page.keyboard.type("Weekly delivery review");
-    const settled = await titleRead()
-      .then((value) => value === "Weekly delivery review")
-      .catch(() => false);
-    if (settled) break;
+  await click(page, "dest.board.form.title");
+  await page.keyboard.type("Weekly delivery review", { delay: 25 });
+  const landed = await titleRead()
+    .then((value) => value === "Weekly delivery review")
+    .catch(() => false);
+  if (!landed) {
+    await page.keyboard.press("Escape");
     await expect
-      .poll(titleRead, { timeout: t(5_000) })
-      .toBe("Weekly delivery review")
-      .catch(() => undefined);
+      .poll(async () => (await ui(page)).nodes["dest.board.form.title"], { timeout: t(10_000) })
+      .toBeUndefined();
+    await click(page, "dest.board.lane.list1.meetings.schedule");
+    await click(page, "dest.board.form.title");
+    await page.keyboard.type("Weekly delivery review", { delay: 25 });
   }
-  await expect.poll(titleRead, { timeout: t(5_000) }).toBe("Weekly delivery review");
+  await expect.poll(titleRead, { timeout: t(10_000) }).toBe("Weekly delivery review");
   await click(page, "dest.board.form.submit");
   await expect.poll(async () => (await ui(page)).nodes["dest.board.outcome"], {
     timeout: t(30_000),
