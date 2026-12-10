@@ -2,7 +2,7 @@
 """PreToolUse hook: refuse a NEW `issue/<n>-*` branch at the owner's WIP cap.
 
 WHY: the WIP cap (`scripts/ci/wip.py`, `LANE_CAP`; owner decisions 2026-12-07, 2026-12-08 and
-2026-12-10, now twenty lanes) is consulted only by `board.py --claim-check`, which sessions do not
+2026-12-10, now twenty-four lanes) is consulted only by `board.py --claim-check`, which sessions do not
 run. Measured 2026-12-08: 24-26 active lanes against the cap of 4 then in force. This hook puts
 the cap where every session passes: the moment a lane is made -- `git checkout -b`,
 `git switch -c`, `git worktree add -b` -- so an over-cap claim is refused unless it carries an
@@ -52,7 +52,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "scripts", "ci"))
 try:
     from wip import LANE_CAP
 except Exception:  # pragma: no cover - the repo always ships wip.py
-    LANE_CAP = 20
+    LANE_CAP = 24
 
 
 def allow() -> NoReturn:

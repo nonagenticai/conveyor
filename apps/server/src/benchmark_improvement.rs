@@ -29,31 +29,15 @@ const TICK: ChronoDuration = ChronoDuration::seconds(60);
 /// The significance bar (S18 §10 Q3).
 const ALPHA: f64 = 0.05;
 
-/// The job payload. A caller may hand the loop an already-started candidate (`run_id`) or the
-/// subject to start (`suite_id` + subject + label); both paths end in the same public actions.
+/// The job payload: the candidate a person already started through `benchmark_runs.start` with
+/// `baseline_run_id`, and that baseline.
+///
+/// The job never starts a run (S18 §5). `benchmark_runs.start` is the one start path, and it is
+/// the act that enqueues this job (runs.rs), so there is no second shape to keep alive.
 #[derive(Debug, Deserialize)]
 struct Payload {
-    #[serde(default)]
-    run_id: Option<Uuid>,
+    run_id: Uuid,
     baseline_run_id: Uuid,
-    #[serde(default)]
-    suite_id: Option<Uuid>,
-    #[serde(default)]
-    arm: Option<String>,
-    #[serde(default)]
-    subject_kind: Option<String>,
-    #[serde(default)]
-    capability_agent_id: Option<Uuid>,
-    #[serde(default)]
-    process_id: Option<Uuid>,
-    #[serde(default)]
-    label: Option<String>,
-    #[serde(default)]
-    concurrency: Option<u32>,
-    #[serde(default)]
-    only: Option<Vec<String>>,
-    #[serde(default)]
-    with_failing_test: Option<bool>,
 }
 
 /// The subset of `benchmark_runs.get`'s output the loop decides on.
@@ -80,11 +64,8 @@ pub async fn run(
     })?;
     let baseline_run_id = payload.baseline_run_id;
 
-    // ── 1. the candidate, started through the same action a person calls ────────────────
-    let run_id = match payload.run_id {
-        Some(run_id) => run_id,
-        None => start_candidate(pool, tenant, app_key, &payload).await?,
-    };
+    // ── 1. the candidate a person started through `benchmark_runs.start` ────────────────
+    let run_id = payload.run_id;
     let candidate = get_candidate(pool, tenant, app_key, run_id).await?;
     if candidate.improvement_verdict.is_some() {
         return Ok(()); // already judged; a re-delivered job writes nothing
@@ -160,62 +141,6 @@ pub async fn run(
         )
     };
     record(pool, tenant, run_id, baseline_run_id, verdict, &note).await
-}
-
-/// Start the candidate through `benchmark_runs.start` and return its id.
-///
-/// The baseline id is deliberately not sent: this job is the baseline's consumer, and a start
-/// carrying it would enqueue a second improvement job for the same candidate.
-async fn start_candidate(
-    pool: &PgPool,
-    tenant: TenantId,
-    app_key: &str,
-    payload: &Payload,
-) -> Result<Uuid, JobFailure> {
-    let suite_id = payload
-        .suite_id
-        .ok_or_else(|| JobFailure::permanent("the job payload has neither run_id nor suite_id"))?;
-    let subject_kind = payload.subject_kind.as_deref().ok_or_else(|| {
-        JobFailure::permanent("the job payload has no subject_kind to start a candidate")
-    })?;
-    let label = payload.label.as_deref().ok_or_else(|| {
-        JobFailure::permanent("the job payload has no label to start a candidate")
-    })?;
-    let mut input = json!({
-        "suite_id": suite_id,
-        "arm": payload.arm.as_deref().unwrap_or("conveyor"),
-        "subject_kind": subject_kind,
-        "label": label,
-    });
-    if let Some(id) = payload.capability_agent_id {
-        input["capability_agent_id"] = json!(id);
-    }
-    if let Some(id) = payload.process_id {
-        input["process_id"] = json!(id);
-    }
-    if let Some(concurrency) = payload.concurrency {
-        input["concurrency"] = json!(concurrency);
-    }
-    if let Some(only) = &payload.only {
-        input["only"] = json!(only);
-    }
-    if let Some(with_failing_test) = payload.with_failing_test {
-        input["with_failing_test"] = json!(with_failing_test);
-    }
-    let started = invoke_action(
-        pool,
-        tenant,
-        app_key,
-        "benchmark_runs.start",
-        input,
-        "improvement",
-    )
-    .await?;
-    started
-        .get("id")
-        .and_then(Value::as_str)
-        .and_then(|raw| Uuid::parse_str(raw).ok())
-        .ok_or_else(|| JobFailure::permanent("benchmark_runs.start returned no run id"))
 }
 
 /// Observe the candidate through `benchmark_runs.get` — the action a person reading the screen

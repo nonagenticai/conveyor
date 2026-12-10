@@ -115,8 +115,8 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 - Refuse to create a branch in the shared root checkout. Work only in `.worktrees/issue-N`.
 - **The WIP cap is checked at claim time.** A live `issue/<n>-*` branch or an open PR from one is
   the work in flight; a claimed issue with neither is a reservation. At the cap — the number
-  `scripts/ci/wip.py` (`LANE_CAP`) and `block-over-cap-lane.py` enforce, currently eight, never a
-  literal number here — a new claim is refused. Run
+  `scripts/ci/wip.py` (`LANE_CAP`) and `block-over-cap-lane.py` enforce, never a literal number
+  here — a new claim is refused. Run
   `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>` before creating the
   branch — exit 0 admits, exit 1 names the cap, the count and the lanes. Existing claims are
   honoured and a new claim waits until the count is below the cap. An over-cap claim proceeds only
