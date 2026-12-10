@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Offline unit tests for the queue_heal guardrails and class table.
+
+No network, no GitHub token: every guardrail is a pure function over a PR snapshot or a step
+name. Run: python3 scripts/ci/tests/queue-heal.py
+"""
+
+import contextlib
+import importlib.util
+import io
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+
+
+def load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+heal = load("queue_heal", ROOT / "scripts" / "ci" / "queue_heal.py")
+
+
+class ClassTableTest(unittest.TestCase):
+    def test_served_spec_lock_is_the_exact_step(self):
+        entry = heal.class_for_step("served-spec lock (a stale lock must not merge)")
+        self.assertIsNotNone(entry)
+        self.assertEqual(entry.name, "served-spec-lock")
+        self.assertEqual(entry.fix, ["cargo", "run", "-p", "conveyor-server", "--",
+                                     "--print-openapi", "--write-lock"])
+
+    def test_served_spec_gate_follows_the_test_if_it_exists(self):
+        expected = (["python3", "scripts/ci/tests/served-spec-lock.py"]
+                    if (ROOT / "scripts/ci/tests/served-spec-lock.py").is_file()
+                    else ["bash", "scripts/ci/gate-affected.sh"])
+        entry = heal.class_for_step("served-spec lock (a stale lock must not merge)")
+        self.assertEqual(entry.gate, expected)
+
+    def test_fmt_matches_a_cargo_fmt_step(self):
+        for step in ("cargo fmt", "check 5: cargo fmt", "cargo fmt --check"):
+            with self.subTest(step=step):
+                entry = heal.class_for_step(step)
+                self.assertIsNotNone(entry)
+                self.assertEqual(entry.name, "fmt")
+                self.assertEqual(entry.fix, ["cargo", "fmt", "--all"])
+                self.assertEqual(entry.gate, ["cargo", "fmt", "--all", "--", "--check"])
+
+    def test_generated_data_matches_a_generated_set_path(self):
+        for step in ("docs/design/data/coverage.json", "docs/design/docs/index.html",
+                     "design-pack", "pack's data and claims", "documents index"):
+            with self.subTest(step=step):
+                entry = heal.class_for_step(step)
+                self.assertIsNotNone(entry)
+                self.assertEqual(entry.name, "generated-data")
+                self.assertEqual(entry.fix,
+                                 ["bash", "scripts/ci/build-design-pack.sh", "--no-fetch"])
+
+    def test_seed_programme_alone_is_not_healed(self):
+        # The CI generated set names seed/programme.json, but the design-pack list has no
+        # generator that writes it; the class is deliberately narrower, never a wrong fix.
+        self.assertIsNone(heal.class_for_step("seed/programme.json"))
+
+    def test_an_unknown_step_is_unclassified(self):
+        self.assertIsNone(heal.class_for_step("checks-shard (2)"))
+        self.assertIsNone(heal.class_for_step(""))
+
+    def test_plan_prints_class_command_and_one_commit(self):
+        entry = heal.class_for_step("cargo fmt")
+        text = heal.plan(entry)
+        self.assertIn("class: fmt", text)
+        self.assertIn("command: cargo fmt --all", text)
+        self.assertIn("one commit", text)
+
+    def test_classify_step_cli(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = heal.main(["--classify-step", "cargo fmt --all -- --check"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(out.getvalue().strip(), "fmt")
+        self.assertEqual(heal.main(["--classify-step", "checks-shard (2)"]), 1)
+
+
+class HeadGuardTest(unittest.TestCase):
+    def state(self, **overrides):
+        base = {"state": "OPEN", "isCrossRepository": False,
+                "headRefName": "issue/2101-queue-heal", "baseRefName": "main"}
+        base.update(overrides)
+        return base
+
+    def test_open_same_repo_issue_head_is_allowed(self):
+        self.assertIsNone(heal.head_guard(self.state(), 2101))
+
+    def test_closed_pr_is_refused(self):
+        self.assertIn("not open", heal.head_guard(self.state(state="CLOSED"), 2101))
+
+    def test_fork_is_refused(self):
+        self.assertIn("fork", heal.head_guard(self.state(isCrossRepository=True), 2101))
+
+    def test_main_is_refused(self):
+        self.assertIn("default branch", heal.head_guard(self.state(headRefName="main"), 2101))
+
+    def test_a_non_issue_head_is_refused(self):
+        self.assertIn("issue/2101-*",
+                      heal.head_guard(self.state(headRefName="feature/x"), 2101))
+
+
+class OncePerHeadTest(unittest.TestCase):
+    def test_marker_refuses_a_repeat(self):
+        sha = "a" * 40
+        bodies = ["hello", f"<!-- queue-heal:{sha} -->\nhealed"]
+        self.assertTrue(heal.already_healed(bodies, sha))
+        self.assertFalse(heal.already_healed(bodies, "b" * 40))
+        self.assertFalse(heal.already_healed([], sha))
+        self.assertFalse(heal.already_healed(bodies, ""))
+
+    def test_stale_head_is_detected(self):
+        state = {"headRefOid": "NEW5678"}
+        self.assertTrue(heal.stale_head(state, "old1234"))
+        self.assertFalse(heal.stale_head(state, "new5678"))
+        self.assertFalse(heal.stale_head(state, ""))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

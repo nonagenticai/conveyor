@@ -65,6 +65,80 @@ PANIC_RE = re.compile(r"panicked at (?P<path>[^\s:]+):(?P<line>[0-9]+)")
 ERROR_RE = re.compile(r"##\[error\](?P<text>.+)")
 CLOSES_RE = re.compile(r"(?:closes|fixes|resolves)\s+#(?P<n>[0-9]+)", re.IGNORECASE)
 
+INFRA_LABEL = "queue-infra"
+# Per-run comment markers. INFRA_REPLAY proves the one allowed re-run was requested; INFRA_DONE
+# proves its outcome was acted on. Both are keyed by the run id, so a run can never be re-run
+# twice and its outcome can never be applied twice.
+INFRA_REPLAY = "<!-- queue-infra-replay run={run} -->"
+INFRA_DONE = "<!-- queue-infra-done run={run} -->"
+
+# The closed table of infrastructure signatures. A match means the failure is not the PR's
+# defect: re-running costs no commit. Everything else is `red` (a mechanical defect). Kept as
+# data so the classifier is auditable and stays a pure function over text (no network, no clock).
+INFRA_PATTERNS: list[tuple[str, object]] = [
+    (r"E: Unable to locate package", None),
+    (r"Could not get lock", None),
+    (r"Unable to acquire the dpkg frontend lock", None),
+    (r"Could not resolve host", None),
+    (r"Connection timed out", None),
+    (r"curl: \((?:7|28|35|52|56)\)", None),
+    (r"\b429\b", None),
+    (r"\b503\b", None),
+    (r"\b502\b", None),
+    (r"##\[error\]The runner has received a shutdown signal", None),
+    (r"The operation was canceled", None),
+    (r"No space left on device",
+     lambda line: any(k in line.lower() for k in ("/tmp", "docker", "layer", "overlay"))),
+    (r"OCI runtime create failed",
+     lambda line: any(k in line.lower() for k in ("pull", "image", "docker"))),
+]
+INFRA_RE = [(re.compile(pattern, re.IGNORECASE), cond) for pattern, cond in INFRA_PATTERNS]
+
+
+def step_of(line: str) -> str:
+    """The step name of a `gh run view --log-failed` line (`job<TAB>step<TAB>time msg`)."""
+    parts = line.split("\t")
+    if len(parts) >= 2 and parts[1].strip() and not parts[1].strip()[:1].isdigit():
+        return parts[1].strip()
+    return ""
+
+
+def classify(log_text: str) -> tuple[str, str, str]:
+    """(class, step, reason) from a failed run's text. Pure: no network, no clock, no state.
+
+    `infra` when any line matches the closed table (case-insensitively; 429/502/503 count as
+    HTTP transients), subject to the cause for the two conditional signatures: a full disk only
+    when the line names the runner's /tmp or a docker layer, and `OCI runtime create failed` only
+    on an image pull. Everything else is `red`. The step is the last `job<TAB>step<TAB>` header
+    seen before the match, so the caller can name it to the PR.
+    """
+    step = ""
+    error = ""
+    for line in (log_text or "").splitlines():
+        here = step_of(line)
+        if here:
+            step = here
+        for pattern, cond in INFRA_RE:
+            if pattern.search(line) and (cond is None or cond(line)):
+                return "infra", step, line.strip()[:240]
+        if not error:
+            e = ERROR_RE.search(line)
+            if e:
+                error = e.group("text").strip()
+    return "red", step, error
+
+
+def classify_main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="queue_alarm.py --classify")
+    ap.add_argument("logfile")
+    args = ap.parse_args(argv)
+    text = Path(args.logfile).read_text(errors="replace")
+    cls, step, reason = classify(text)
+    print(f"{cls}\t{step}" if step else cls)
+    if reason:
+        print(f"reason: {reason}", file=sys.stderr)
+    return 0
+
 
 def sh(args: list[str], stdin: str | None = None, timeout: int = 180) -> subprocess.CompletedProcess:
     return subprocess.run(args, input=stdin, capture_output=True, text=True, timeout=timeout)
@@ -180,7 +254,8 @@ def pr_state(repo: str, n: int) -> dict:
     The comment bodies dedup the alarm; the head and the labels are the #1421 reconcile.
     Fetching them together means everything the alarm reasons about is one snapshot."""
     return gh_json(["pr", "view", str(n), "-R", repo,
-                    "--json", "headRefOid,labels,body,comments"])
+                    "--json", "headRefOid,labels,body,comments,state,headRefName,"
+                              "isCrossRepository"])
 
 
 def label_names(state: dict) -> list[str]:
@@ -200,19 +275,149 @@ def issue_comment_bodies(repo: str, n: int) -> list[str]:
     return [c.get("body") or "" for c in data.get("comments") or []]
 
 
+def add_label(repo: str, n: int, label: str, color: str, description: str) -> tuple[bool, str]:
+    sh(["gh", "label", "create", label, "-R", repo, "--color", color,
+        "--description", description], timeout=60)
+    cp = sh(["gh", "pr", "edit", str(n), "-R", repo, "--add-label", label])
+    return cp.returncode == 0, cp.stderr.strip()[:200]
+
+
+def drop_label(repo: str, n: int, label: str) -> bool:
+    cp = sh(["gh", "pr", "edit", str(n), "-R", repo, "--remove-label", label])
+    return cp.returncode == 0
+
+
+ENQUEUE_Q = ("mutation($id: ID!) { enqueuePullRequest(input: { pullRequestId: $id }) "
+             "{ mergeQueueEntry { position state } } }")
+
+
+def enqueue(repo: str, n: int) -> dict:
+    node = gh_json(["pr", "view", str(n), "-R", repo, "--json", "id"]).get("id")
+    if not node:
+        raise RuntimeError("the PR node id is unreadable")
+    return gh_json(["api", "graphql", "-f", f"query={ENQUEUE_Q}", "-F", f"id={node}"])
+
+
+def enqueue_guards(state: dict, pr: int, enqueued: str, current: str) -> list[str]:
+    """Why the same head may NOT be enqueued after a green infra re-run (empty list = allowed).
+
+    An enqueue is a write to the merge queue, so it carries the same shape guards a push does:
+    the PR must be open, same-repo, on its `issue/<n>-*` head, and still at the head that passed.
+    """
+    reasons: list[str] = []
+    if (state.get("state") or "").upper() != "OPEN":
+        reasons.append("the PR is not open")
+    if state.get("isCrossRepository"):
+        reasons.append("the PR head is a fork")
+    ref = state.get("headRefName") or ""
+    if not ref.startswith(f"issue/{pr}-"):
+        reasons.append(f"the head {ref!r} is not issue/{pr}-*")
+    if enqueued and current and enqueued.lower() != current.lower():
+        reasons.append(f"the head moved ({enqueued} -> {current})")
+    return reasons
+
+
+def infra_failed(args, run: dict, pr: int, state: dict, stale: bool, replayed: bool,
+                 handled: bool, step: str, reason: str) -> int:
+    """The failure path for an `infra` class: label, one re-run, then green-enqueue or queue-red.
+
+    The per-run marker is the guard: a run whose marker is present is never re-run again; it is
+    either the still-red re-run (switch to queue-red) or an already-acted-on outcome (no-op)."""
+    rid = run["databaseId"]
+    if handled:
+        print(f"PR #{pr}: infra outcome for run {rid} already applied")
+        return 0
+    if stale:
+        print(f"PR #{pr}: run {rid} measured an older head; no infra action (a new head will run)")
+        return 0
+    if args.dry_run:
+        if not replayed:
+            print(f"--- PR #{pr} (dry run): infra red at `{step or '?'}` ({reason}); would apply "
+                  f"{INFRA_LABEL} and re-run {rid} once ---")
+        else:
+            print(f"--- PR #{pr} (dry run): infra re-run still red; would switch to queue-red ---")
+        return 0
+    if not replayed:
+        ok, err = add_label(args.repo, pr, INFRA_LABEL, "1D76DB",
+                            "infrastructure flake; one automatic re-run is in flight")
+        if not ok:
+            print(f"PR #{pr}: could not apply {INFRA_LABEL}: {err}", file=sys.stderr)
+        cp = sh(["gh", "run", "rerun", str(rid), "-R", args.repo, "--failed"], timeout=180)
+        if cp.returncode != 0:
+            detail = cp.stderr.strip()[:240] or "no stderr"
+            add_label(args.repo, pr, "queue-red", "B60205",
+                      "merge-group build failed at this head; not re-enqueued")
+            print(f"PR #{pr}: the infra re-run was refused ({detail}); queue-red applied. "
+                  "The token may lack actions:write — re-run by hand.", file=sys.stderr)
+            return 0
+        body = (INFRA_REPLAY.format(run=rid).strip() + "\n"
+                f"**Infra flake — re-run in flight.** `{step or '?'}` failed with an "
+                f"infrastructural signature (`{reason}`), not a PR defect; no commit is needed. "
+                f"Run {rid} was re-run once. A green re-run clears `{INFRA_LABEL}` and re-enqueues "
+                "the same head; a second red switches to `queue-red`.")
+        if not has_marker(comment_bodies(state), INFRA_REPLAY.format(run=rid)):
+            sh(["gh", "pr", "comment", str(pr), "-R", args.repo, "--body-file", "-"], stdin=body)
+        print(f"PR #{pr}: {INFRA_LABEL} applied; run {rid} re-run once")
+        return 0
+    # The one allowed re-run is still red: this now needs a fix commit, not another re-run.
+    drop_label(args.repo, pr, INFRA_LABEL)
+    add_label(args.repo, pr, "queue-red", "B60205",
+              "merge-group build failed at this head; not re-enqueued")
+    body = (INFRA_DONE.format(run=rid).strip() + "\n"
+            f"**Infra re-run still red.** Run {rid} failed again at `{step or '?'}`; this now "
+            "needs a fix commit. `queue-red` applied; not enqueued.")
+    sh(["gh", "pr", "comment", str(pr), "-R", args.repo, "--body-file", "-"], stdin=body)
+    print(f"PR #{pr}: infra re-run still red; queue-red applied")
+    return 0
+
+
+def infra_green(args, run: dict, pr: int, state: dict, enqueued: str, current: str) -> int:
+    """The green re-run path: clear queue-infra and enqueue the same head exactly once."""
+    rid = run["databaseId"]
+    guards = enqueue_guards(state, pr, enqueued, current)
+    if args.dry_run:
+        if guards:
+            print(f"--- PR #{pr} (dry run): infra re-run of {rid} is green; would clear "
+                  f"{INFRA_LABEL} and NOT enqueue ({'; '.join(guards)}) ---")
+        else:
+            print(f"--- PR #{pr} (dry run): infra re-run of {rid} is green; would clear "
+                  f"{INFRA_LABEL} and enqueue the same head once ---")
+        return 0
+    drop_label(args.repo, pr, INFRA_LABEL)
+    if guards:
+        msg = ("Infra re-run is green, but this head was not re-enqueued: "
+               + "; ".join(guards) + ". The next push's run will queue it.")
+    else:
+        try:
+            enqueue(args.repo, pr)
+            msg = "Infra re-run is green; the same head was re-enqueued once."
+        except RuntimeError as exc:
+            msg = (f"Infra re-run is green, but the enqueue failed: {exc}. "
+                   "Re-enqueue by hand (the token may lack contents:write).")
+            print(f"PR #{pr}: enqueue failed: {exc}", file=sys.stderr)
+    body = INFRA_DONE.format(run=rid).strip() + "\n" + msg
+    sh(["gh", "pr", "comment", str(pr), "-R", args.repo, "--body-file", "-"], stdin=body)
+    print(f"PR #{pr}: {msg}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "--classify":
+        return classify_main(argv[1:])
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", required=True, help="the failed ci run id")
+    ap.add_argument("--run", required=True, help="a ci run id (a failure, or a green re-run)")
     ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "nonagenticai/conveyor"))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--log-file", help="read the failed log from this file (tests)")
     args = ap.parse_args(argv)
 
     run = gh_json(["run", "view", args.run, "-R", args.repo,
-                   "--json", "databaseId,event,conclusion,headBranch,headSha,url,jobs"])
-    if (run.get("event") or "") != "merge_group" or (run.get("conclusion") or "") != "failure":
-        print(f"run {args.run}: event={run.get('event')} conclusion={run.get('conclusion')}; "
-              "not a failed merge group — nothing to alarm")
+                   "--json", "databaseId,event,conclusion,headBranch,headSha,url,jobs,attempt"])
+    conclusion = run.get("conclusion") or ""
+    attempt = int(run.get("attempt") or 1)
+    if (run.get("event") or "") != "merge_group" or conclusion not in ("failure", "success"):
+        print(f"run {args.run}: event={run.get('event')} conclusion={conclusion}; "
+              "not a merge-group failure or re-run — nothing to do")
         return 0
     m = REF_RE.search(run.get("headBranch") or "")
     if not m:
@@ -233,6 +438,15 @@ def main(argv: list[str]) -> int:
               file=sys.stderr)
         return 1
     stale = enqueued.lower() != current
+    if conclusion == "success":
+        # A green run only matters when it is a re-run of an infra failure. attempt == 1 means an
+        # ordinary green queue build: nothing to do (and no extra gh read beyond the PR state).
+        bodies = comment_bodies(state)
+        replay = has_marker(bodies, INFRA_REPLAY.format(run=args.run))
+        if attempt <= 1 or not replay or has_marker(bodies, INFRA_DONE.format(run=args.run)):
+            print(f"run {args.run}: green (attempt {attempt}); no pending infra action")
+            return 0
+        return infra_green(args, run, pr, state, enqueued, current)
     failed_jobs = [j.get("name") or "" for j in run.get("jobs") or []
                    if (j.get("conclusion") or "") == "failure"]
     if args.log_file:
@@ -240,6 +454,15 @@ def main(argv: list[str]) -> int:
     else:
         cp = sh(["gh", "run", "view", args.run, "-R", args.repo, "--log-failed"], timeout=300)
         log = cp.stdout or ""  # a failed log download must not lose the alarm
+    cls, infra_step, infra_reason = classify(log)
+    if cls == "infra":
+        # An infrastructure flake must never cost a fix commit: label, re-run once, and let the
+        # green re-run's own workflow_run event re-enqueue the same head.
+        bodies = comment_bodies(state)
+        replayed = attempt > 1 or has_marker(bodies, INFRA_REPLAY.format(run=args.run))
+        handled = has_marker(bodies, INFRA_DONE.format(run=args.run))
+        return infra_failed(args, run, pr, state, stale, replayed, handled,
+                            infra_step, infra_reason)
     parsed = parse_failed(log)
 
     culprit = None
