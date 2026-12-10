@@ -7,6 +7,7 @@
 //! `unsupported_ref_siblings` instead of silently importing a partial operation. T15-R1 is
 //! recorded closed by this fixture.
 
+// @verify=TOOL.10
 mod support;
 
 use conveyor_store::begin_scoped;

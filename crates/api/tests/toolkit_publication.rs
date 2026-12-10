@@ -5,6 +5,7 @@
 //! (migrations/0165_toolkit_publication_invariants.sql): a content write on a published row is
 //! refused with the toolkit named; the status transition stays the one allowed write.
 
+// @verify=TOOL.8
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
 

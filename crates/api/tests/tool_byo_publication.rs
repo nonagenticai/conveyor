@@ -6,6 +6,7 @@
 //! at the human publication gate, and publishes as a tenant-catalogued toolkit. No waiver is
 //! recorded because the surface publishes.
 
+// @verify=TOOL.11
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
 

@@ -4,6 +4,7 @@
 //! `Verify:` target. The refusal happens in the broker's schema step, before any gate, spend check
 //! or destination call, so this test needs no live destination.
 
+// @verify=TOOL.7
 mod support;
 
 use conveyor_store::begin_scoped;

@@ -5,6 +5,7 @@
 //! version" refusal is replaced by `tool_authoring.promote`'s `accepted` row carrying the
 //! stamped version (migrations/0165_toolkit_publication_invariants.sql).
 
+// @verify=TOOL.9
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
 
