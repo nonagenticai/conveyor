@@ -285,6 +285,12 @@ jobs:
       - name: repository guard fixtures
         run: python3 -I .claude/hooks/tests/test-guards.py
 
+      - name: review instrument fixtures
+        run: bash scripts/ci/tests/session_review.sh
+
+      - name: CI wiring fixtures
+        run: bash scripts/ci/tests/ci_wiring.sh
+
       - name: web reach-record fixtures and command-line contract
         run: bash scripts/ci/tests/web_coverage.sh
 

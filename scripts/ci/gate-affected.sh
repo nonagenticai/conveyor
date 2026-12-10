@@ -497,6 +497,13 @@ if [ -f .claude/hooks/tests/test-guards.py ]; then
 else
   echo "check 5: guard fixtures — skipped (no .claude/hooks)"
 fi
+# The instrument and the CI wiring are fixtures too (#2032); skipped in a sandbox without them.
+if [ -f scripts/ci/tests/session_review.sh ]; then
+  echo "check 5: review instrument"; bash scripts/ci/tests/session_review.sh || failed=1
+fi
+if [ -f scripts/ci/tests/ci_wiring.sh ]; then
+  echo "check 5: CI wiring"; bash scripts/ci/tests/ci_wiring.sh || failed=1
+fi
 echo "check 5: signoff"; bash scripts/ci/check-signoff.sh "$BASE" "$HEAD" || failed=1
 echo "check 5: signoff (fixtures)"; bash scripts/ci/tests/signoff.sh || failed=1
 echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1
