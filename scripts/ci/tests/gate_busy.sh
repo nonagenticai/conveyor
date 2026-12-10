@@ -103,7 +103,34 @@ grep -q 'GATE BUSY: both build slots held; waited 30s' "$SB/out.log" \
   && ok "the BUSY line names the bound the caller set" \
   || bad "the BUSY line must name the caller's bound"
 
-# 3. The full gate exports the same default (source-level: it is the same one line).
+# 3. A stacked lane's base is the lane it targets, not origin/main (#2032). main moves past the
+#    lane's base; the gate must accept the stacked base and reach the build, not refuse check 1a.
+# @verify=gatebusy.4
+git -C "$REPO" checkout -q -b base-lane main
+printf 'pub fn count() -> usize { 10 }\n' > "$REPO/crates/demo/src/lib.rs"
+git -C "$REPO" add -A && git -C "$REPO" commit -q -m base-lane
+git -C "$REPO" checkout -q -b stacked base-lane
+printf 'pub fn count() -> usize { 11 }\n' > "$REPO/crates/demo/src/lib.rs"
+git -C "$REPO" add -A && git -C "$REPO" commit -q -m stacked
+git -C "$REPO" checkout -q main
+printf 'pub fn other() -> usize { 1 }\n' > "$REPO/crates/demo/src/other.rs"
+git -C "$REPO" add -A && git -C "$REPO" commit -q -m main-moves
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse main)"
+git -C "$REPO" checkout -q stacked
+set +e
+run_gate BASE=base-lane
+rc=$?
+set -e
+[ "$rc" -eq 75 ] && ok "a stacked lane passes check 1a and reaches the build" \
+  || bad "a stacked lane must pass check 1a (got $rc; see $SB/out.log)"
+grep -q 'check 1a: base is current (stacked on base-lane' "$SB/out.log" \
+  && ok "check 1a names the stacked base it validated" \
+  || bad "check 1a must name the stacked base"
+grep -q 'REFUSED check 1a' "$SB/out.log" \
+  && bad "a stacked lane must not be refused for lagging origin/main" \
+  || ok "a stacked lane is not refused for origin/main's tip"
+
+# 4. The full gate exports the same default (source-level: it is the same one line).
 grep -q 'export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"' scripts/ci/gate.sh \
   && ok "gate.sh exports the same 600s default" \
   || bad "gate.sh must export the same 600s default"

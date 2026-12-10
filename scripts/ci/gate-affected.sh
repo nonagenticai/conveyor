@@ -228,14 +228,27 @@ fi
 git rev-parse --verify --quiet "$BASE" >/dev/null || { echo "REFUSED: $BASE does not resolve"; exit 1; }
 
 # ── 1a. the base is current — CI validates the merge ref, not this branch tree ────────────────
-MAIN_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
-if [ -n "$MAIN_TIP" ] && [ "$(is_behind . "$MAIN_TIP" "$HEAD")" = "yes" ]; then
-  echo "REFUSED check 1a: $HEAD does not include origin/main's tip (${MAIN_TIP:0:9})."
-  echo "  CI checks the merge ref, so a tree without main can pass here and fail design-pack."
-  echo "  Merge it first: git merge --signoff origin/main"
-  exit 1
+# The base that must be current is the branch the PR targets. Normally that is origin/main. A
+# *stacked* lane targets another lane (#2032): CI builds the merge ref with that base, so
+# demanding origin/main's tip here refuses a lane whose base is correct.
+BASE_TIP="$(git rev-parse --verify --quiet "$BASE" || echo "")"
+if [ "$BASE" != "origin/main" ] && [ -n "$BASE_TIP" ]; then
+  if [ "$(is_behind . "$BASE_TIP" "$HEAD")" = "yes" ]; then
+    echo "REFUSED check 1a: $HEAD does not include $BASE's tip (${BASE_TIP:0:9})."
+    echo "  Rebase onto the PR's base: git rebase --signoff $BASE"
+    exit 1
+  fi
+  echo "check 1a: base is current (stacked on $BASE at ${BASE_TIP:0:9})"
+else
+  MAIN_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
+  if [ -n "$MAIN_TIP" ] && [ "$(is_behind . "$MAIN_TIP" "$HEAD")" = "yes" ]; then
+    echo "REFUSED check 1a: $HEAD does not include origin/main's tip (${MAIN_TIP:0:9})."
+    echo "  CI checks the merge ref, so a tree without main can pass here and fail design-pack."
+    echo "  Merge it first: git merge --signoff origin/main"
+    exit 1
+  fi
+  echo "check 1a: base is current${MAIN_TIP:+ (includes ${MAIN_TIP:0:9})}"
 fi
-echo "check 1a: base is current${MAIN_TIP:+ (includes ${MAIN_TIP:0:9})}"
 
 # ── 1b. the design-pack data list — the same commands CI runs ────────────────────────────────
 if ! bash scripts/ci/design-pack.sh --data; then
