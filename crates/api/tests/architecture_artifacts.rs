@@ -607,7 +607,7 @@ async fn a_phase_close_emits_architecture_phase_closed() {
     let project_uuid = Uuid::parse_str(&project).expect("project id");
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM event
-          WHERE tenant_id = $1 AND event_type = 'architecture_phase.closed'
+          WHERE tenant_id = $1 AND type = 'architecture_phase.closed'
             AND aggregate_id = $2",
     )
     .bind(f.seeded.tenant_id)
