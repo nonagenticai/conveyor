@@ -78,8 +78,10 @@ def write_document() -> dict:
 
 WRITE_TESTS = {
     "crates/api/tests/writes.rs": (
-        "#[tokio::test]\nasync fn widgets_create_round_trip() {}\n"
-        "#[test]\nfn widgets_destroy_round_trip() {}\n"
+        "#[tokio::test]\n"
+        'async fn widgets_create_round_trip() { invoke(registry(), "widgets.create"); }\n'
+        "#[test]\n"
+        'fn widgets_destroy_round_trip() { invoke(registry(), "widgets.destroy"); }\n'
     )
 }
 
@@ -251,6 +253,24 @@ class WriteProofs(unittest.TestCase):
     def setUp(self) -> None:
         self.root = fake_root(write_document(), write_bindings())
         self.addCleanup(lambda: shutil.rmtree(self.root, ignore_errors=True))
+        self.logs = self.root / "logs"
+        self.logs.mkdir()
+        (self.logs / "run-9.log").write_text(
+            "        PASS [   0.001s] (   1/2) conveyor-api api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
+        (self.logs / "run-10.log").write_text(
+            "        FAIL [   0.001s] (   2/2) conveyor-api api::tests::widgets_destroy_round_trip\n",
+            encoding="utf-8",
+        )
+        (self.logs / "run-11.log").write_text(
+            "        PASS [   0.001s] (   1/1) conveyor-api api::tests::some_other_test\n",
+            encoding="utf-8",
+        )
+        (self.logs / "run-12.log").write_text(
+            "        FAIL [   0.001s] (   1/1) conveyor-api api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
 
     def cli(self, *arguments: str) -> subprocess.CompletedProcess:
         return subprocess.run(
@@ -271,18 +291,13 @@ class WriteProofs(unittest.TestCase):
         self.assertEqual(
             {effect: sum(1 for item in effects.values() if item == effect)
              for effect in ("write", "destructive", "spend")},
-            {"write": 436, "destructive": 41, "spend": 10},
+            {"write": 436, "destructive": 41, "spend": 11},
             "the measured write set changed without a re-measure",
         )
-        targets = {
-            sorted(effects)[0]: (
-                "crates/api/tests/action_body.rs::a_body_without_input_names_the_missing_field"
-            ),
-            sorted(effects)[1]: (
-                "crates/api/tests/action_body.rs::"
-                "a_malformed_body_is_the_same_invalid_json_problem"
-            ),
-        }
+        # Two real bindings, so the fixture proves the measured set is covered by executions.
+        real = json.loads((ROOT / "scripts" / "claims" / "write-bindings.json").read_text(encoding="utf-8"))
+        bound = [name for name in sorted(real["bindings"]) if name in effects][:2]
+        targets = {name: real["bindings"][name]["target"] for name in bound}
         document = {
             "schema": 1,
             "bindings": {
@@ -340,6 +355,35 @@ class WriteProofs(unittest.TestCase):
         self.assertIn("action:widgets.create", result.stderr)
         self.assertIn("crates/api/tests/absent.rs::widgets_create_round_trip", result.stderr)
 
+        # Execution-level negatives: a same-named non-test, a test that never names the action, and
+        # a test that names a different action are all refused.
+        for body in (
+            'fn widgets_create_round_trip() { invoke(registry(), "widgets.create"); }\n',
+            "#[test]\nfn widgets_create_round_trip() { let _ = 1; }\n",
+            '#[test]\nfn widgets_create_round_trip() { invoke(registry(), "widgets.destroy"); }\n',
+        ):
+            (self.root / "crates" / "api" / "tests" / "writes.rs").write_text(
+                body
+                + '#[test]\nfn widgets_destroy_round_trip() { invoke(registry(), "widgets.destroy"); }\n',
+                encoding="utf-8",
+            )
+            (self.root / "scripts" / "claims" / "write-bindings.json").write_text(
+                json.dumps(write_bindings()), encoding="utf-8"
+            )
+            result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("action:widgets.create", result.stderr)
+            self.assertIn("widgets.create", result.stderr)
+            if body.startswith("fn "):
+                self.assertIn("not a #[test]", result.stderr)
+
+        # The checked-in map is reproducible from the test tree, and every binding re-resolves.
+        generated = run(
+            sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
+        )
+        self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
+        self.assertIn("452 bindings and 37 residuals reproduce", generated.stdout)
+
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
         runs = self.runs_file(
@@ -359,7 +403,8 @@ class WriteProofs(unittest.TestCase):
             },
         )
         result = self.cli(
-            "--writes", "--record-runs", runs, "--bindings", "scripts/claims/write-bindings.json"
+            "--writes", "--record-runs", runs, "--run-log-dir", "logs",
+            "--bindings", "scripts/claims/write-bindings.json",
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         recorded = json.loads(
@@ -398,7 +443,8 @@ class WriteProofs(unittest.TestCase):
             },
         )
         result = self.cli(
-            "--writes", "--record-runs", runs, "--bindings", "scripts/claims/write-bindings.json"
+            "--writes", "--record-runs", runs, "--run-log-dir", "logs",
+            "--bindings", "scripts/claims/write-bindings.json",
         )
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("run id", result.stderr)
@@ -407,6 +453,40 @@ class WriteProofs(unittest.TestCase):
             before,
             "a refused run rewrote the ledger",
         )
+
+        # The receipt is the run's own log: a log without the test, a typed status the log
+        # contradicts, and no output at all are each refused.
+        for run_id, phrase in (
+            ("run-11", "does not contain the test"),
+            ("run-12", "log says 'failed'"),
+            ("run-404", "no test output"),
+        ):
+            typed = self.runs_file(
+                f"typed-{run_id}.json",
+                {
+                    "schema": 1,
+                    "runs": [
+                        {
+                            "action": "widgets.create",
+                            "test": "widgets_create_round_trip",
+                            "revision": "abc1234",
+                            "run_id": run_id,
+                            "status": "passed",
+                        }
+                    ],
+                },
+            )
+            result = self.cli(
+                "--writes", "--record-runs", typed, "--run-log-dir", "logs",
+                "--bindings", "scripts/claims/write-bindings.json",
+            )
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(phrase, result.stderr)
+            self.assertEqual(
+                (self.root / "docs" / "evidence" / "claims.json").read_bytes(),
+                before,
+                f"a refused run ({run_id}) rewrote the ledger",
+            )
 
     # @verify=WRITE.4
     def test_a_failed_run_is_false_and_names_its_remediation(self) -> None:
@@ -427,7 +507,8 @@ class WriteProofs(unittest.TestCase):
             },
         )
         result = self.cli(
-            "--writes", "--record-runs", runs, "--bindings", "scripts/claims/write-bindings.json"
+            "--writes", "--record-runs", runs, "--run-log-dir", "logs",
+            "--bindings", "scripts/claims/write-bindings.json",
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         recorded = json.loads(
@@ -457,6 +538,8 @@ class WriteProofs(unittest.TestCase):
             "--writes",
             "--record-runs",
             unfixed,
+            "--run-log-dir",
+            "logs",
             "--bindings",
             "scripts/claims/write-bindings.json",
         )
