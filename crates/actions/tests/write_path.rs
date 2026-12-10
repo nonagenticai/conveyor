@@ -449,6 +449,120 @@ async fn programme_meta_is_the_programme_write_path() {
     assert_eq!(error_code(&body), "meta_key_not_programme", "{body}");
 }
 
+// #2191: the programme write path is also the placement path. A project with a tranche but no
+// programme id (the live M2 defect) is placed through the programme's own `portfolio:write`
+// authority; the portfolio follows the programme. The general edit still cannot move it.
+#[tokio::test]
+async fn programme_meta_places_a_project() {
+    let (_pg, running, _seeded) = fixture().await;
+    let programme = create_programme(&running, "Placement programme").await;
+    let project = create_project(&running, "Unplaced", None).await;
+    let (status, body) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let version = output(&body)["project"]["version"]
+        .as_i64()
+        .expect("version");
+    let etag = format!("\"{version}\"");
+    let (status, programme_body) = running
+        .invoke(
+            "programmes.get",
+            TOKEN,
+            json!({"id": programme}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{programme_body}");
+    let portfolio = text(&output(&programme_body), "portfolio_id");
+
+    let (status, body) = running
+        .invoke(
+            "projects.programme_meta",
+            TOKEN,
+            json!({"id": project, "programme_id": programme}),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["programme_id"], json!(programme));
+    assert_eq!(
+        text(&output(&body)["project"], "portfolio_id"),
+        portfolio,
+        "{body}"
+    );
+
+    // A call that names neither meta nor a programme is refused, not treated as a no-op.
+    let (status, body) = running
+        .invoke(
+            "projects.programme_meta",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(error_code(&body), "required", "{body}");
+
+    // A programme outside the tenant is not a placement target.
+    let (status, body) = running
+        .invoke(
+            "projects.programme_meta",
+            TOKEN,
+            json!({"id": project, "programme_id": Uuid::new_v4()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+}
+
+#[tokio::test]
+async fn programme_meta_stale_if_match() {
+    let (_pg, running, _seeded) = fixture().await;
+    let programme = create_programme(&running, "Stale placement").await;
+    let project = create_project(&running, "Unmoved", None).await;
+    let (status, body) = running
+        .invoke(
+            "projects.programme_meta",
+            TOKEN,
+            json!({"id": project, "programme_id": programme}),
+            Some("\"999\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 412, "{body}");
+    assert_eq!(error_code(&body), "precondition_failed", "{body}");
+    let (status, body) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["programme_id"], Value::Null);
+    assert_eq!(output(&body)["project"]["version"], json!(1));
+}
+
 // ── B. contract requester identity ───────────────────────────────────────────────────────
 
 #[tokio::test]
