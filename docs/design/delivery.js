@@ -1229,6 +1229,224 @@ window.CONVEYOR_DELIVERY = (function () {
     return out;
   }
 
+  // #2065: the portfolio level is the tranche chain. The record holds one programme, so a
+  // programme roll-up is a single row; the tranches are the time-phased portfolio the owner asked
+  // to see. A bar is the observed activity envelope of the tranche's projects — never a plan — and
+  // the governance events the record carries are markers on the same track. A tranche declared
+  // closed while its projects are still active carries that contradiction as a warning.
+  function trancheTimelineRows(programme, msp, index, clock) {
+    const at = Number.isFinite(clock) ? clock : Date.now();
+    const tranches = list((msp || {}).tranches);
+    if (!tranches.length) return [];
+    const recon = new Map();
+    list((msp || {}).tranche_reconciliation).forEach((row) => {
+      if (row && row.number != null) recon.set(Number(row.number), row);
+    });
+    const members = [...index.values()];
+    return tranches
+      .map((tranche) => {
+        const number = Number(tranche.number);
+        const reconciliation = recon.get(number) || null;
+        const mine = members.filter((row) => Number(row.tranche) === number);
+        const declared = String(
+          (reconciliation && reconciliation.declared_state) || tranche.state || "planned",
+        ).toLowerCase();
+        const planned = declared === "planned";
+        const projects = (reconciliation && reconciliation.projects) || {
+          total: mine.length,
+          closed: mine.filter((row) => row.state === "completed").length,
+          active: mine.filter((row) => row.state !== "completed").length,
+          archived: 0,
+        };
+        const dated = mine.filter((row) => Number.isFinite(row.start));
+        const starts = dated.map((row) => row.start).filter(Number.isFinite);
+        const ends = dated.map((row) => row.end).filter(Number.isFinite);
+        const observedStart = starts.length ? Math.min(...starts) : null;
+        const observedEnd = ends.length ? Math.max(...ends) : null;
+        // The reconciliation is the record's own count; the index is the snapshot's project
+        // status. Where they disagree, the reconciliation decides whether a tranche is still
+        // open, and the disagreement is already surfaced as a warning.
+        const reconciledActive =
+          reconciliation && reconciliation.projects
+            ? Number(reconciliation.projects.active || 0)
+            : null;
+        const stillOpen =
+          reconciledActive != null
+            ? reconciledActive > 0
+            : mine.some((row) => row.state !== "completed");
+        const start =
+          observedStart ?? parse(tranche.authorised_at) ?? parse(tranche.created_at) ?? null;
+        const decidedAt =
+          reconciliation && reconciliation.review
+            ? parse(reconciliation.review.decided_at)
+            : null;
+        const endCandidates = [observedEnd, decidedAt, start].filter(Number.isFinite);
+        const end = planned
+          ? at
+          : stillOpen
+            ? at
+            : endCandidates.length
+              ? Math.max(...endCandidates)
+              : null;
+        const markers = [];
+        const authorised = parse(tranche.authorised_at);
+        if (authorised != null) {
+          markers.push({ at: authorised, kind: "auth", label: "authorised" });
+        }
+        const reviewed = decidedAt ?? parse(tranche.review_at);
+        if (reviewed != null) {
+          markers.push({
+            at: reviewed,
+            kind: "review",
+            label:
+              (reconciliation && reconciliation.review && reconciliation.review.decision) ||
+              "reviewed",
+          });
+        }
+        const warnings = [];
+        if (!planned && Number(projects.active) > 0) {
+          warnings.push(
+            `${projects.active} active project${Number(projects.active) === 1 ? "" : "s"} in a tranche declared closed`,
+          );
+        }
+        if (Number(projects.archived) > 0) {
+          warnings.push(
+            `${projects.archived} archived project${Number(projects.archived) === 1 ? "" : "s"}`,
+          );
+        }
+        if (list(reconciliation && reconciliation.flags).includes("review_missing")) {
+          warnings.push("review missing");
+        }
+        const total = Number(projects.total || 0);
+        const closed = Number(projects.closed || 0);
+        const activeProjects = Number(projects.active || 0);
+        const decision =
+          reconciliation && reconciliation.review
+            ? String(reconciliation.review.decision || "reviewed")
+            : planned
+              ? "no review"
+              : "review not recorded";
+        return {
+          id: `tranche-${number}`,
+          name: `Tranche ${number}`,
+          sub: total
+            ? `${total} project${total === 1 ? "" : "s"} · ${decision}${
+                activeProjects ? ` · ${activeProjects} active` : ""
+              }`
+            : "no project",
+          status: declared,
+          kind: "tranche",
+          state: planned ? "planned" : stillOpen ? "in_progress" : "completed",
+          planned,
+          start,
+          end: start == null ? null : Math.max(end, start),
+          metric: total ? `${closed}/${total} closed` : "no project",
+          markers,
+          warnings,
+          wording: "record",
+          hideStatus: true,
+        };
+      })
+      .sort(
+        (a, b) =>
+          Number(String(a.id).split("-").pop()) - Number(String(b.id).split("-").pop()),
+      );
+  }
+
+  // #2065: the project level draws what the record actually holds — the project's WBS deliverables
+  // and its root-card activity. The work-package read model registers only four cards estate-wide,
+  // so the old level was empty for 52 of 56 projects. An accepted WBS node carries no per-item
+  // acceptance timestamp, so its bar is the record's create/update event and says so; it is never
+  // presented as a delivery date.
+  function projectDeliveryRows(msp, work, project, clock) {
+    const at = Number.isFinite(clock) ? clock : Date.now();
+    const id = (project || {}).id;
+    const nodes = list((msp || {}).wbs_nodes).filter((node) => node.project_id === id);
+    const nodeRows = nodes.map((node) => {
+      const start = parse(node.created_at);
+      const updated = parse(node.updated_at);
+      const accepted = String(node.status || "").toLowerCase() === "accepted";
+      const evidence = list(node.evidence).length;
+      return {
+        id: `wbs-${node.id}`,
+        name: node.title || "Untitled WBS node",
+        sub: `${node.kind || "node"} · ${node.status || "unknown"}`,
+        status: node.status || "unknown",
+        kind: "wbs",
+        state: accepted ? "completed" : "in_progress",
+        start,
+        end: start == null ? null : accepted ? Math.max(updated ?? start, start) : at,
+        metric: evidence
+          ? `${evidence} evidence item${evidence === 1 ? "" : "s"}`
+          : "no evidence",
+        wording: "record",
+        hideStatus: true,
+      };
+    });
+    const boards = new Set(
+      list((work || {}).boards)
+        .filter((board) => board.project_id === id)
+        .map((board) => board.id),
+    );
+    const cards = list((work || {}).cards).filter((card) => boards.has(card.board_id));
+    const ids = new Set(cards.map((card) => card.id));
+    const roots = cards.filter((card) => !card.parent_card_id || !ids.has(card.parent_card_id));
+    const lanes = new Map(list((work || {}).lists).map((lane) => [lane.id, lane]));
+    const cardRows = roots
+      .map((card) => {
+        const lane = lanes.get(card.list_id) || {};
+        const times = [
+          card.created_at,
+          card.list_changed_at,
+          card.updated_at,
+          card.archived_at,
+        ]
+          .map(parse)
+          .filter((value) => value != null);
+        const start = times.length ? Math.min(...times) : null;
+        const done =
+          Boolean(card.archived_at) || ["done", "archive"].includes(String(lane.kind || ""));
+        return {
+          id: `card-${card.id}`,
+          name: card.name || "Untitled card",
+          sub: lane.name ? String(lane.name) : String(lane.kind || "card"),
+          status: done ? "closed" : String(lane.kind || "open"),
+          kind: "card",
+          state: done ? "completed" : "in_progress",
+          start,
+          end: start == null ? null : done ? Math.max(...times, start) : at,
+          metric: "",
+          wording: "record",
+          hideStatus: true,
+        };
+      })
+      .sort((a, b) => (a.start ?? Number.MAX_SAFE_INTEGER) - (b.start ?? Number.MAX_SAFE_INTEGER));
+    const out = [];
+    if (nodeRows.length) {
+      const accepted = nodeRows.filter((row) => row.state === "completed").length;
+      out.push({
+        group: true,
+        id: `wbs-group-${id}`,
+        label: "Deliverables · WBS",
+        sub: `${nodeRows.length} node${nodeRows.length === 1 ? "" : "s"} · ${accepted} accepted · ${
+          nodeRows.length - accepted
+        } open · no per-item acceptance timestamp`,
+      });
+      out.push(...nodeRows);
+    }
+    if (cardRows.length) {
+      const done = cardRows.filter((row) => row.state === "completed").length;
+      out.push({
+        group: true,
+        id: `card-group-${id}`,
+        label: "Work · card activity",
+        sub: `${cardRows.length} root card${cardRows.length === 1 ? "" : "s"} · ${done} closed`,
+      });
+      out.push(...cardRows);
+    }
+    return out;
+  }
+
   function summary(rows) {
     const all = list(rows).filter((row) => !row.group);
     const inFlight = all.filter((row) => row.state !== "completed").length;
@@ -1316,10 +1534,11 @@ window.CONVEYOR_DELIVERY = (function () {
       )}</small></div>`;
     }
     const label = row.href
-      ? `<a class="gantt-name" href="${esc(row.href)}">${esc(row.name)}</a>`
-      : `<span class="gantt-name">${esc(row.name)}</span>`;
-    const progress =
-      row.total > 0
+      ? `<a class="gantt-name" href="${esc(row.href)}" title="${esc(row.name)}">${esc(row.name)}</a>`
+      : `<span class="gantt-name" title="${esc(row.name)}">${esc(row.name)}</span>`;
+    const progress = row.metric
+      ? `<span class="gantt-progress">${esc(row.metric)}</span>`
+      : row.total > 0
         ? `<span class="gantt-progress" title="${row.done} of ${row.total} work packages done">${row.done}/${row.total} work packages</span>`
         : "";
     // #1231: the delivery standard's own measure, derived by `work.progress` and already carried
@@ -1343,14 +1562,20 @@ window.CONVEYOR_DELIVERY = (function () {
     // A completed row says so in words, not only in `data-state` and a hover title, and carries
     // its observed span as text: a phone has no title attribute. History rows always have a
     // finite start (portfolioRows filters the rest), so this is the span the bar itself spans.
+    const closedWording = row.wording === "record" ? "closed in record" : "completed";
+    const spanText =
+      Number.isFinite(row.start) && Number.isFinite(row.end)
+        ? `<small class="gantt-span">${esc(day(row.start))} → ${esc(day(row.end))}</small>`
+        : "";
     const state =
       row.state === "completed"
-        ? `<span class="gantt-state completed rail-chip ok">completed</span>${
-            Number.isFinite(row.start) && Number.isFinite(row.end)
-              ? `<small class="gantt-span">${esc(day(row.start))} → ${esc(day(row.end))}</small>`
-              : ""
-          }`
-        : "";
+        ? `<span class="gantt-state completed rail-chip ok">${closedWording}</span>${spanText}`
+        : row.planned
+          ? `<span class="gantt-state planned rail-chip">planned</span>${spanText}`
+          : "";
+    const warnings = list(row.warnings).length
+      ? `<span class="gantt-warn">${row.warnings.map((warning) => esc(warning)).join(" · ")}</span>`
+      : "";
     const artefacts = row.artefacts
       ? `<span class="gantt-artefacts">${esc(
           [row.artefacts.trancheSummary, `${row.artefacts.benefitsMeasured}/${row.artefacts.benefits.length} benefits measured`]
@@ -1361,18 +1586,30 @@ window.CONVEYOR_DELIVERY = (function () {
     // #2043: an in-flight bar is observed activity to the snapshot clock, not a plan and not
     // "in progress" against a baseline that does not exist. The class and the title say both.
     const open = row.state !== "completed";
-    const actualTitle = open
-      ? `activity observed to the snapshot clock — not a plan · ${day(row.start)} → ${day(row.end)}`
-      : `completed · ${day(row.start)} → ${day(row.end)}`;
+    const actualTitle = row.planned
+      ? `planned — not authorised and no activity observed · ${day(row.start)} → ${day(row.end)}`
+      : open
+        ? `activity observed to the snapshot clock — not a plan · ${day(row.start)} → ${day(row.end)}`
+        : row.wording === "record"
+          ? `closed in the record — not a verified delivery · ${day(row.start)} → ${day(row.end)}`
+          : `completed · ${day(row.start)} → ${day(row.end)}`;
+    const markers = list(row.markers)
+      .filter((marker) => Number.isFinite(marker.at))
+      .map((marker) => {
+        const pct = ((marker.at - domain.from) / (domain.to - domain.from)) * 100;
+        if (!(pct >= 0 && pct <= 100)) return "";
+        return `<span class="gantt-marker m-${esc(marker.kind || "event")}" style="left:${pct.toFixed(3)}%" title="${esc(marker.label || "")} · ${esc(day(marker.at))}"></span>`;
+      })
+      .join("");
     const track = Number.isFinite(row.start)
-      ? `${Number.isFinite(row.planStart) && Number.isFinite(row.planEnd) ? `<span class="gantt-plan" style="${bar({ start: row.planStart, end: row.planEnd }, domain)}" title="planned ${esc(day(row.planStart))} → ${esc(day(row.planEnd))}"></span>` : ""}<span class="gantt-actual ${row.state}${open ? " gantt-open" : ""}" style="${bar(row, domain)}" title="${esc(actualTitle)}"><i></i></span>`
+      ? `${Number.isFinite(row.planStart) && Number.isFinite(row.planEnd) ? `<span class="gantt-plan" style="${bar({ start: row.planStart, end: row.planEnd }, domain)}" title="planned ${esc(day(row.planStart))} → ${esc(day(row.planEnd))}"></span>` : ""}<span class="gantt-actual ${row.state}${open ? " gantt-open" : ""}${row.planned ? " gantt-planned" : ""}" style="${bar(row, domain)}" title="${esc(actualTitle)}"><i></i></span>${markers}`
       : `<span class="gantt-nodate muted">no dated activity</span>`;
     return `<div class="gantt-row" data-state="${esc(row.state)}">
       <div class="gantt-label">${label}<small>${esc(row.sub || "")}${
-        row.kind === "programme"
+        row.kind === "programme" || row.hideStatus
           ? ""
           : ` · ${esc(row.status)}${row.type ? ` · ${esc(row.type)}` : ""}`
-      }</small>${state}${progress}${scenarios}${specs}${integrity}${artefacts}${costCell(row)}</div>
+      }</small>${state}${warnings}${progress}${scenarios}${specs}${integrity}${artefacts}${costCell(row)}</div>
       <div class="gantt-track">${track}</div>
     </div>`;
   }
@@ -1394,20 +1631,33 @@ window.CONVEYOR_DELIVERY = (function () {
           )
           .join("")
       : "";
+    // #2065: the vertical line is the clock the bars use. The Delivery page passes the snapshot
+    // clock; a page that passes none keeps the reader's "today" as before. Two clocks on one
+    // chart is a lie by juxtaposition.
+    const lineAt = Number.isFinite(options.clock) ? options.clock : Date.now();
     const today =
-      domain && Date.now() >= domain.from && Date.now() <= domain.to
-        ? `<span class="gantt-now" style="left:${(((Date.now() - domain.from) / (domain.to - domain.from)) * 100).toFixed(3)}%" title="today"></span>`
+      domain && lineAt >= domain.from && lineAt <= domain.to
+        ? `<span class="gantt-now" style="left:${(((lineAt - domain.from) / (domain.to - domain.from)) * 100).toFixed(3)}%" title="${options.clock ? "snapshot clock" : "today"} · ${esc(day(lineAt))}"></span>`
         : "";
     const body = visible.map((row) => rowHtml(row, domain || { from: 0, to: 1 })).join("");
+    const hasMarkers = visible.some((row) => list(row.markers).length);
     // #2043: the legend distinguishes the three things a bar can be. A planned segment is
     // never drawn without a baseline; the key says so rather than implying one exists.
     const legend =
       options.legend === false
         ? ""
-        : `<div class="gantt-legend"><span class="lg lg-done">completed span</span><span class="lg lg-open">activity observed to the snapshot clock — not a plan</span><span class="lg lg-plan">planned — only when a baseline exists</span><span class="lg lg-now">today</span></div>`;
-    return `<div class="gantt${options.section ? ` gantt-${esc(options.section)}` : ""}"${
-      options.section === "history" ? ' style="margin-top:12px"' : ""
-    }>${legend}<div class="gantt-scroll">
+        : `<div class="gantt-legend"><span class="lg lg-done">closed in the record — not a verified delivery</span><span class="lg lg-open">activity observed to the snapshot clock — not a plan</span><span class="lg lg-plan">planned — only when a baseline exists</span>${
+            hasMarkers
+              ? `<span class="lg lg-marker">◆ authorisation · review decision · ◇ baseline taken</span>`
+              : ""
+          }<span class="lg lg-now">${
+            Number.isFinite(options.clock)
+              ? `snapshot clock · ${esc(day(options.clock))}`
+              : "today"
+          }</span></div>`;
+    return `<div class="gantt${options.tall ? " gantt-tall" : ""}${
+      options.section ? ` gantt-${esc(options.section)}` : ""
+    }"${options.section === "history" ? ' style="margin-top:12px"' : ""}>${legend}<div class="gantt-scroll">
       <div class="gantt-head"><div class="gantt-head-label">${esc(options.label || "Work")}</div><div class="gantt-axis">${axis}${today}</div></div>
       <div class="gantt-body">${body}</div>
     </div><details class="gantt-data"><summary>Table view</summary>${ganttTable(visible)}</details></div>`;
@@ -2962,6 +3212,41 @@ window.CONVEYOR_DELIVERY = (function () {
           `<div class="assess-tile${bad ? " not-measured" : ""}" data-tier="${esc(id)}"><span class="assess-label">${esc(label)}</span><strong class="assess-value">${esc(value)}</strong>${why ? `<small>${esc(why)}</small>` : ""}</div>`,
       )
       .join("");
+    // #2065: the verdict comes before the tiles. One sentence states what is proven, what is
+    // unproven and what the record cannot measure, and the plan line says no bar below is a plan.
+    const bit = (tier, label, missing) => {
+      if (!tier || tier.state === "not_measured" || tier.count == null) return missing;
+      return `${Number(tier.count)} ${label}`;
+    };
+    const verdictBits = [];
+    if (merged.total != null) verdictBits.push(`${Number(merged.total)} closed unit issues`);
+    if (merged.state !== "not_measured" && merged.count != null) {
+      verdictBits.push(
+        `${Number(merged.count)} of ${merged.sampled == null ? "?" : Number(merged.sampled)} sampled link a merged PR`,
+      );
+    }
+    if (merged.unproven != null) verdictBits.push(`${Number(merged.unproven)} unproven`);
+    verdictBits.push(
+      verified.state === "not_measured"
+        ? `0 verified (NOT MEASURED: ${verified.reason || "the record carries no closure rows"})`
+        : `${Number(verified.count || 0)} verified`,
+    );
+    const planVerdict = plan.baseline
+      ? `A schedule baseline exists: ${plan.planned_rows == null ? "?" : Number(plan.planned_rows)} planned row(s).`
+      : `No planned dates exist: ${plan.dated_baselines == null ? "?" : Number(plan.dated_baselines)} of ${
+          plan.schedule_baseline_rows == null ? "?" : Number(plan.schedule_baseline_rows)
+        } schedule baselines are dated, so no bar below is a plan.`;
+    const openBits = [
+      bit(active, "active", "active NOT MEASURED"),
+      bit(claimed, "claimed", "claimed NOT MEASURED"),
+      bit(blocked, "blocked", "blocked NOT MEASURED"),
+      bit(documented, "documented", "documented NOT MEASURED"),
+    ];
+    const verdict = `<div class="assess-verdict"><strong>${esc(
+      verdictBits.join(" · "),
+    )}.</strong><span>${esc(planVerdict)}</span><small>Open work: ${esc(
+      openBits.join(" · "),
+    )}</small></div>`;
     const flags = list(data.flags)
       .map(
         (flag) =>
@@ -3006,13 +3291,15 @@ window.CONVEYOR_DELIVERY = (function () {
     const unitsHtml = units.length
       ? `<details class="assess-units"><summary>Unit evidence · ${units.length} sampled rows</summary><div class="e-table-scroll"><table class="e-table"><thead><tr><th>Unit</th><th>Tier</th><th>State</th><th>Closed</th><th>Linked PR</th></tr></thead><tbody>${unitRows}</tbody></table></div></details>`
       : "";
-    return `<div class="assessment"><div class="assess-tiles">${tilesHtml}</div>${flags ? `<ul class="assess-flags">${flags}</ul>` : ""}${planHtml}${provenance}${unitsHtml}</div>`;
+    return `<div class="assessment">${verdict}<div class="assess-tiles">${tilesHtml}</div>${flags ? `<ul class="assess-flags">${flags}</ul>` : ""}${planHtml}${provenance}${unitsHtml}</div>`;
   }
 
   return {
     activityIndex,
     assessmentPanel,
     projectRows,
+    projectDeliveryRows,
+    trancheTimelineRows,
     portfolioRows,
     programmeRows,
     trancheRows,
