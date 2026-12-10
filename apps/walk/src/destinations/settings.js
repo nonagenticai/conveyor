@@ -349,11 +349,14 @@ export async function render(ctx) {
       body.append(
         table(
           "Service endpoints",
-          ["Service", "URL", "Credential"],
+          ["Service", "URL", "Credential", "Probe"],
           services.map((row) => [
             text(row, "service"),
             text(row, "url"),
             text(row, "credential_present"),
+            ctx.hasAction("service_endpoint.test")
+              ? button("service_endpoint.test", "Test", { service: row.service })
+              : el("span", { class: "field-hint", text: "—" }),
           ]),
           "settings-services",
         ),
