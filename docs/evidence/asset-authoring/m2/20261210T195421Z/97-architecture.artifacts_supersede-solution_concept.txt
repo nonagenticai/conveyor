@@ -1,0 +1,3 @@
+# Supersede M2 — Solution concept
+
+Action `architecture.artifacts_supersede` at If-Match 2.
