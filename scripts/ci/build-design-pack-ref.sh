@@ -20,6 +20,17 @@ for path in docs/design/data docs/design/docs; do
   [ -d "$path" ] || { echo "build-design-pack-ref: no $path — run build-design-pack.sh" >&2; exit 1; }
 done
 
+# #2043: the honest delivery assessment. It reads the materialised pack, the control
+# snapshot the publish job writes before this script, and GitHub when a token is present.
+# It pins its own manifest entry; the check then attests the whole index, so an unlisted
+# data file can never reach the ref. A source it cannot read is NOT MEASURED in the
+# output, never fabricated.
+# stdout carries the commit sha and nothing else: the caller captures this script's output and
+# feeds it to `git cat-file`. Both steps report on stderr.
+python3 -I scripts/ci/design-pack-assessment.py \
+  --pack docs/design --out docs/design/data/assessment.json --pin-manifest >&2
+python3 docs/design/scripts/repin-manifest.py --data-dir docs/design/data --check >&2
+
 index="$(mktemp "${TMPDIR:-/tmp}/design-pack-index.XXXXXX")"
 trap 'rm -f "$index"' EXIT
 GIT_INDEX_FILE="$index" git read-tree --empty

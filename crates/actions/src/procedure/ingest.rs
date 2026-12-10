@@ -2058,6 +2058,7 @@ fn ingest_job_ctx(tenant: TenantId, actor_id: Uuid, actor_kind: &str) -> Handler
         policy: Default::default(),
         channel: None,
         request_id: None,
+        depth: 0,
         version: None,
         if_match: None,
         action: "procedures.ingest_sop",

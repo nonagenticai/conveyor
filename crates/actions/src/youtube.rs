@@ -38,6 +38,14 @@
 //! different jobs for the same document can upload twice, and a crash in the window between
 //! YouTube's acceptance and the result write leaves no id to find; both are documented, not hidden.
 //!
+//! # Consent: the upload scope is declared here
+//!
+//! The tenant's browser starts the flow at [`consent_url`], built from the tenant's stored client
+//! id and the redirect URI registered with Google. [`SCOPES`] is the one declaration of what that
+//! consent asks for: `youtube.upload` (the worker's `videos.insert`) **and** the channel scopes
+//! `youtube.privacy`/`youtube.retract` need. A grant issued without the upload scope can refresh
+//! and change videos, but Google refuses every upload, so the URL must carry it.
+//!
 //! # The provider
 //!
 //! The token exchange is behind [`YouTubeProvider`], so these handlers never speak HTTP and a test
@@ -76,6 +84,10 @@ use crate::views::EmptyIn;
 pub const CLIENT_SET: &str = "youtube.client_set";
 /// Read the configured client id (never the secret).
 pub const CLIENT_GET: &str = "youtube.client_get";
+/// Import an existing OAuth grant (client id/secret and refresh token) without a consent round-trip.
+pub const TOKEN_IMPORT: &str = "youtube.token_import";
+/// Build the tenant's Google consent URL from its stored client and a redirect URI.
+pub const CONSENT_URL: &str = "youtube.consent_url";
 /// Exchange a consent code for a stored refresh token.
 pub const CONNECT: &str = "youtube.connect";
 /// Report the connection state (never a token).
@@ -90,8 +102,17 @@ pub const PRIVACY: &str = "youtube.privacy";
 pub const RETRACT: &str = "youtube.retract";
 
 /// Every action this module publishes, in registration order.
-pub const ACTIONS: [&str; 8] = [
-    CLIENT_SET, CLIENT_GET, CONNECT, STATUS, DISCONNECT, UPLOAD, PRIVACY, RETRACT,
+pub const ACTIONS: [&str; 10] = [
+    CLIENT_SET,
+    CLIENT_GET,
+    TOKEN_IMPORT,
+    CONSENT_URL,
+    CONNECT,
+    STATUS,
+    DISCONNECT,
+    UPLOAD,
+    PRIVACY,
+    RETRACT,
 ];
 
 /// The job kind `youtube.upload` enqueues. The action and the worker share this one spelling.
@@ -114,6 +135,8 @@ const CLIENT_ID_MAX: usize = 512;
 const CLIENT_SECRET_MAX: usize = 2048;
 /// An authorization code is opaque but short-lived; a certificate chain must not fit here.
 const CODE_MAX: usize = 4096;
+/// A refresh token is opaque; this bound only stops an accidental document paste.
+const REFRESH_TOKEN_MAX: usize = 4096;
 /// The redirect URI must equal the one registered with Google.
 const REDIRECT_URI_MAX: usize = 2048;
 /// YouTube's title cap.
@@ -129,6 +152,50 @@ const VIDEO_ID_MAX: usize = 64;
 
 /// The three visibility values `videos.insert`/`videos.update` accept.
 pub const PRIVACIES: [&str; 3] = ["public", "unlisted", "private"];
+
+/// Google's OAuth consent endpoint. `youtube.connect` is only half of the flow: the tenant's
+/// browser first visits the URL [`consent_url`] builds, and Google returns the `code` it exchanges.
+pub const CONSENT_ENDPOINT: &str = "https://accounts.google.com/o/oauth2/auth";
+
+/// The scopes this app asks the tenant to grant. `youtube.upload` is the publishing capability;
+/// `youtube.readonly` and `youtube.force-ssl` are the channel scopes `youtube.privacy`
+/// (`videos.update`) and `youtube.retract` (`videos.delete`) need.
+pub const SCOPES: [&str; 3] = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.readonly",
+    "https://www.googleapis.com/auth/youtube.force-ssl",
+];
+
+/// Build the tenant's Google consent URL: where its browser goes before `youtube.connect`.
+///
+/// `redirect_uri` must be the exact one registered with Google for the tenant's client.
+/// Offline access and an explicit prompt are requested because `youtube.connect` refuses a grant
+/// with no refresh token, and Google only issues one for an offline consent.
+pub fn consent_url(client_id: &str, redirect_uri: &str) -> String {
+    let scope = SCOPES.join(" ");
+    format!(
+        "{CONSENT_ENDPOINT}?response_type=code&client_id={}&redirect_uri={}&scope={}&access_type=offline&prompt=consent",
+        encode_query_value(client_id),
+        encode_query_value(redirect_uri),
+        encode_query_value(&scope),
+    )
+}
+
+/// Percent-encode one query-string value: the RFC 3986 unreserved characters stay literal and a
+/// space becomes `+`, which is the form Google's consent endpoint expects between scopes.
+fn encode_query_value(value: &str) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'~' | b'-' | b'.' | b'_' => {
+                encoded.push(char::from(byte));
+            }
+            b' ' => encoded.push('+'),
+            _ => encoded.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    encoded
+}
 
 // ── the provider trait ──────────────────────────────────────────────────────────────────────
 
@@ -452,6 +519,63 @@ pub struct ClientGetOut {
     pub client_id: Option<String>,
     /// Whether a client secret is stored.
     pub secret_set: bool,
+}
+
+/// `youtube.token_import` input — an existing OAuth grant, carried write-only.
+///
+/// This is the migration door for a grant obtained elsewhere (the retired w2v platform channel):
+/// `youtube.connect` only accepts a fresh consent code, so a tenant moving a working refresh token
+/// must be able to present it directly. The handler refreshes the grant once through the provider,
+/// so an import that succeeds proves the credential before anything is sealed.
+#[derive(Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TokenImportIn {
+    /// The Google OAuth client id the grant was issued to.
+    pub client_id: String,
+    /// The client secret for that client id. Sealed at rest; never returned, logged or errored.
+    #[schemars(extend("x-secret" = true))]
+    pub client_secret: String,
+    /// The refresh token. Sealed at rest; never returned, logged or errored.
+    #[schemars(extend("x-secret" = true))]
+    pub refresh_token: String,
+}
+
+impl std::fmt::Debug for TokenImportIn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TokenImportIn")
+            .field("client_id", &self.client_id)
+            .field("client_secret", &"<redacted>")
+            .field("refresh_token", &"<redacted>")
+            .finish()
+    }
+}
+
+/// `youtube.token_import` output — booleans and the id, never a credential.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct TokenImportOut {
+    /// The stored client id.
+    pub client_id: String,
+    /// Always `true` after a successful import.
+    pub secret_set: bool,
+    /// Always `true` after a successful import.
+    pub refresh_token_set: bool,
+}
+
+/// `youtube.consent_url` input — the redirect URI registered with Google for this tenant's client.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConsentUrlIn {
+    /// The exact redirect URI registered with Google; `youtube.connect` must be given the same one.
+    pub redirect_uri: String,
+}
+
+/// `youtube.consent_url` output — where the tenant's browser goes before `youtube.connect`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ConsentUrlOut {
+    /// The Google consent URL, carrying the declared [`SCOPES`] and this redirect URI.
+    pub url: String,
+    /// The scopes the URL asks the tenant to grant, so a caller can show them before redirecting.
+    pub scopes: Vec<String>,
 }
 
 /// `youtube.connect` input — the consent answer and the URI it was issued for.
@@ -863,6 +987,86 @@ async fn youtube_client_set(
     })
 }
 
+/// Import an existing OAuth grant: store the client and the refresh token, after one provider
+/// refresh proves the grant works.
+///
+/// `youtube.connect` is the consent door; this is the migration door for a grant obtained
+/// elsewhere (conveyor#1802: the retired w2v platform channel). The refresh is what makes the
+/// import honest — a revoked or scope-less token is refused before anything is sealed.
+#[crate::action(
+    name = "youtube.token_import",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn youtube_token_import(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: TokenImportIn,
+) -> Result<TokenImportOut, ActionError> {
+    token_import_with(&mut *tx, ctx, input, provider()).await
+}
+
+/// The handler body, separated from [`provider`] so the test seam is one line.
+async fn token_import_with(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: TokenImportIn,
+    provider: &dyn YouTubeProvider,
+) -> Result<TokenImportOut, ActionError> {
+    let action = TOKEN_IMPORT;
+    let client_id = require_value("client_id", &input.client_id, CLIENT_ID_MAX)?;
+    let client_secret = require_value("client_secret", &input.client_secret, CLIENT_SECRET_MAX)?;
+    let refresh_token = require_value("refresh_token", &input.refresh_token, REFRESH_TOKEN_MAX)?;
+
+    // Prove the grant before sealing anything: a refresh that the provider refuses writes nothing.
+    let tokens = provider
+        .refresh(&client_id, &client_secret, &refresh_token)
+        .await
+        .map_err(|error| {
+            let mut error = provider_error(error, action);
+            error.detail =
+                "the imported refresh token was refused by the provider; nothing was stored".into();
+            error
+        })?;
+
+    // A grant issued to a different client cannot be refreshed by the new one. Drop it in the same
+    // transaction so `status` never claims a connection that cannot work.
+    if let Some(existing) = stored_client(&mut *tx, ctx.tenant, action).await?
+        && existing.client_id != client_id
+    {
+        delete_named(&mut *tx, ctx.tenant, REFRESH_SECRET, action).await?;
+    }
+
+    let encoded = serde_json::to_vec(&StoredClient {
+        client_id: client_id.clone(),
+        client_secret,
+    })
+    .map_err(|_| ActionError::internal())?;
+    store_named(&mut *tx, ctx.tenant, CLIENT_SECRET, &encoded, action).await?;
+
+    // Keep the provider's granted expiry when it answers one; a refresh usually returns none, so
+    // the stored token reads as ready to refresh on first use.
+    let expires_at = tokens.expires_at;
+    let encoded = serde_json::to_vec(&StoredToken {
+        refresh_token,
+        expires_at,
+    })
+    .map_err(|_| ActionError::internal())?;
+    store_named(&mut *tx, ctx.tenant, REFRESH_SECRET, &encoded, action).await?;
+
+    Ok(TokenImportOut {
+        client_id,
+        secret_set: true,
+        refresh_token_set: true,
+    })
+}
+
 /// Read the configured client id. Never the secret.
 #[crate::action(
     name = "youtube.client_get",
@@ -884,6 +1088,43 @@ async fn youtube_client_get(
     Ok(ClientGetOut {
         client_id: client.as_ref().map(|stored| stored.client_id.clone()),
         secret_set: client.is_some(),
+    })
+}
+
+/// Build the consent URL a tenant's browser visits before `youtube.connect`.
+///
+/// This is the caller P3.1's "declares the required upload scope and consent URL" needs: the
+/// scopes live in this crate, so no client should have to re-spell them. The client id comes from
+/// the tenant's sealed client envelope; the URI is the caller's, validated exactly as `connect`
+/// validates it, so the two halves of the flow cannot disagree.
+#[crate::action(
+    name = "youtube.consent_url",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn youtube_consent_url(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ConsentUrlIn,
+) -> Result<ConsentUrlOut, ActionError> {
+    let action = CONSENT_URL;
+    let redirect_uri = require_redirect_uri(&input.redirect_uri)?;
+    let Some(client) = stored_client(&mut *tx, ctx.tenant, action).await? else {
+        return Err(invalid(
+            "client_id",
+            "not_configured",
+            "no YouTube OAuth client is configured for this tenant; call youtube.client_set first",
+        ));
+    };
+    Ok(ConsentUrlOut {
+        url: consent_url(&client.client_id, &redirect_uri),
+        scopes: SCOPES.iter().map(|scope| (*scope).to_owned()).collect(),
     })
 }
 
@@ -1079,6 +1320,18 @@ async fn youtube_upload(
         Some(tags) => Some(require_tags(tags)?),
         None => None,
     };
+
+    // A tenant with no stored channel cannot publish. Enqueueing anyway would answer a success
+    // whose only outcome is a dead job, so the action refuses by name before the job exists; the
+    // worker's own permanent failure stays as the second line if the grant dies mid-flight.
+    match connection(&mut *tx, ctx.tenant).await {
+        Ok(Some(_)) => {}
+        Ok(None) => return Err(not_connected(UPLOAD)),
+        Err(error) => {
+            tracing::error!(%error, "youtube.upload: the stored connection is unusable");
+            return Err(ActionError::internal());
+        }
+    }
 
     let (payload, dedupe) = upload_payload(
         &input,

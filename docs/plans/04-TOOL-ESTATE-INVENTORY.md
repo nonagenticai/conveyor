@@ -66,7 +66,7 @@ steps that produces it. They are the conveyor's **project-type vocabulary**.
 | `course` | a multi-lesson course | outline → per-lesson compilation → stitch → thumbnail |
 | `audiobook` | a narrated long-form reading | script → narration → compile |
 | `promo` | a promotional clip | brief → script → assets → render |
-| `demo_video` | a product demonstration | brief → screen capture → narration → render |
+| `demo_video` | a product demonstration | brief → screen capture → narration → render → publish (`youtube.upload`; #1802) |
 | `action_reel` | a montage | brief → assets → render |
 | `app_review` | an application assessment | capture → inspect → analyse → report |
 | `audit_video` | a video quality audit | extract frames → OCR → vision verification → report |

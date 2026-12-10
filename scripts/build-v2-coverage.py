@@ -96,7 +96,14 @@ def migration_text() -> str:
 def action_names() -> list[str]:
     names = []
     for path in sorted(ACTIONS.rglob("*.rs")):
-        names.extend(re.findall(r'name = "([a-z][\w]*\.[\w*.]+)"', path.read_text()))
+        text = path.read_text()
+        names.extend(re.findall(r'name = "([a-z][\w]*\.[\w*.]+)"', text))
+        # A manual `ActionSpec` spells its name as `name: Cow::Borrowed("…")`; the attribute
+        # form alone leaves those served actions (analyse.inspect, media.generate_image,
+        # produce.speech, …) invisible to the §10.4 verdicts.
+        names.extend(
+            re.findall(r'name: Cow::Borrowed\("([a-z][\w]*\.[\w*.]+)"\)', text)
+        )
     return sorted(set(names))
 
 

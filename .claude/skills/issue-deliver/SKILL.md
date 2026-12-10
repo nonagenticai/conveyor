@@ -52,6 +52,9 @@ a PR before `issue-verify` has signed the head off.
    "green"), then delete the branch with `git push origin --delete` or the API — never blind
    `gh pr merge --delete-branch`, which can close the PR when the base moved. The issue closes via
    `Closes #N`; if it did not, close it with the evidence.
+   Then reap the lane's worktree: `python3 scripts/ci/reap-worktrees.py --repo .` (add `--apply`
+   to remove the trees it proves merged). **Exit 1 means a reap is pending, not that the command
+   failed** — the report names each tree and the proof, or why it is KEEP.
 8. **Stopping before merge?** Post the `<!-- handoff -->` comment now (`conveyor-lane-handoff`):
    ```markdown
    <!-- handoff -->
