@@ -1391,3 +1391,90 @@ async fn the_board_read_model_carries_labels_fields_and_members() {
 
     running.shutdown().await;
 }
+
+/// #2052 — the CRM vocabulary: the three types are creatable and the `crm` matrix admits a
+/// lead's first move. Proves the seed reaches `cards.create` and `cards.move`, not only the
+/// catalogue table.
+///
+/// @verify=CRMVOCAB.1
+#[tokio::test]
+async fn the_crm_vocabulary_creates_cards_and_moves_a_lead() {
+    let (_pg, running, _seeded) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "prospect pipeline", "project_type_code": "crm"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = id_of(&output(&view)["boards"][0], "id");
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let mut lanes = HashMap::new();
+    for row in output(&board)["lists"].as_array().expect("lists") {
+        lanes.insert(
+            row["list"]["kind"].as_str().expect("kind").to_owned(),
+            id_of(&row["list"], "id"),
+        );
+    }
+    let intake = lanes.get("intake").expect("intake lane").clone();
+    let active = lanes.get("active").expect("active lane").clone();
+
+    let _contact = create_card(&running, &board_id, &intake, "Ada Lovelace", "crm_contact").await;
+    let _company = create_card(
+        &running,
+        &board_id,
+        &intake,
+        "Analytical Engines",
+        "crm_company",
+    )
+    .await;
+    let lead = create_card(
+        &running,
+        &board_id,
+        &intake,
+        "Ada at Analytical Engines",
+        "crm_lead",
+    )
+    .await;
+
+    let (status, moved) = running
+        .invoke(
+            "cards.move",
+            "dev:alice",
+            json!({"id": lead, "list_id": active}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{moved}");
+    assert_eq!(output(&moved)["list_id"], active.as_str());
+
+    running.shutdown().await;
+}
