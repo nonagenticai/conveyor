@@ -38,11 +38,11 @@ checkout; all 26 slice plans carry `parity_ids: PENDING-S0`, not S04 alone; and
      S08-R2 carries the three-consumer extract command verbatim; the pending-parity check spans all
      26 plans and resolves at S00's `parity/parity.yaml`.
 
-3. **The SPEC-V2 decision set is accepted.** D61 (executor seam; external runtime deferred), D62
-   (MSP programme definition and benefits realization), D63 (TOGAF ADM as an artefact-typed
-   architecture capability) and §15.2 #6 (first job set) are accepted. Five questions are deferred
-   with triggers: #14 to T17; #15 to `docs/SPEC_LEGACY_KAG.md`; #16 to T1; #18 to the w2v
-   migration; #20 to the discovery slice. #21 resolves with D61. The amendment to
+3. **The SPEC-V2 decision set is accepted.** The executor seam (external runtime deferred) and
+   §15.2 #6 (first job set) are accepted here; the MSP programme definition and the TOGAF ADM
+   capability are recorded by ADR 0030 (package B). Five questions are deferred with triggers:
+   #14 to T17; #15 to `docs/SPEC_LEGACY_KAG.md`; #16 to T1; #18 to the w2v migration; #20 to the
+   discovery slice. #21 resolves with the executor-seam decision. The amendment to
    `docs/SPEC_V2.md` is #2099's build, not this slice.
 
 4. **Evidence, not assertion.** This ADR claims no build of the four units and no run of their
