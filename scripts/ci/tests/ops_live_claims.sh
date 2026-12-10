@@ -52,6 +52,24 @@ expect "$advance" "architecture.phases_advance" phase-advance
 expect "$advance" "approvals.request" phase-advance
 expect "$advance" "wbs.list" phase-advance
 
+# The create-and-prove path: with OPS_CLAIM_CREATE_PROJECT=1 the plan prints the whole chain and
+# invokes nothing. The project is created, the two documents composed, the three preliminary
+# artefacts created and approved, preliminary advanced, then the projects.close gate requested.
+create=$(env -u CONVEYOR_SSH_KEY -u CONVEYOR_HOST -u OPS_CLAIM_APPROVAL_ID \
+  OPS_CLAIM_CREATE_PROJECT=1 RECEIPT_DIR="$receipts" bash "$script" --claim phase-advance --plan)
+expect "$create" "projects.create" phase-advance-create
+expect "$create" "architecture.profile_get" phase-advance-create
+expect "$create" "documents.compose" phase-advance-create
+expect "$create" "architecture.artifacts_create" phase-advance-create
+expect "$create" "architecture.artifacts_approve" phase-advance-create
+expect "$create" "--if-match 1" phase-advance-create
+expect "$create" "architecture.phases_advance" phase-advance-create
+expect "$create" "closed_phase == preliminary" phase-advance-create
+expect "$create" "approvals.request" phase-advance-create
+expect "$create" "projects.close" phase-advance-create
+expect "$create" "projects.archive" phase-advance-create
+expect "$create" "awaiting-approval" phase-advance-create
+
 pf1=$(plan pf1)
 expect "$pf1" "architecture.artifacts_supersede" pf1
 expect "$pf1" "architecture.artifacts_update" pf1

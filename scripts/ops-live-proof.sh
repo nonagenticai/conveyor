@@ -28,6 +28,15 @@
 #   scripts/ops-live-proof.sh --claim duplicate-group      # the duplicate assessment group removed
 #   add --plan to print the planned calls and exit 0 without invoking (CI uses this).
 #
+# phase-advance has two paths. Without OPS_CLAIM_CREATE_PROJECT it advances an existing
+# architecture project that already has an open phase node. With OPS_CLAIM_CREATE_PROJECT=1 it
+# CREATES the proof project, composes the two diagrams, creates and approves the three
+# preliminary artefacts, advances preliminary, and requests the projects.close gate — the receipt
+# then says awaiting-approval. Re-run the same env with OPS_CLAIM_APPROVAL_ID=<the decided id> to
+# resume that pending create-run: it closes and archives the SAME project. The pending run lives
+# at OPS_CLAIM_CREATE_STATE (default /tmp/ops-live-proof-create.state.json); a fresh create
+# refuses while one is pending unless OPS_CLAIM_CREATE_RESET=1 discards it.
+#
 # State (ids) is kept in a state file so the steps can run in separate invocations around the
 # human decision.
 set -uo pipefail
@@ -82,6 +91,9 @@ board() {
 SNAPSHOT_URL=${CONVEYOR_PUBLIC_URL:-https://conveyor.nonagentic.ai}
 RECEIPT_DIR=${RECEIPT_DIR:-docs/evidence/t9-live}
 CLAIM_APPROVAL=${OPS_CLAIM_APPROVAL_ID:-}
+CREATE_PROJECT=${OPS_CLAIM_CREATE_PROJECT:-0}
+CREATE_STATE=${OPS_CLAIM_CREATE_STATE:-/tmp/ops-live-proof-create.state.json}
+CREATE_RESET=${OPS_CLAIM_CREATE_RESET:-0}
 DUPLICATE_GROUP=01a1f2ca-fdf6-7698-b685-e1e94dd454be
 # The assessment lifecycle action the duplicate-group claim names. It is bound to the action the
 # unit adds; a deployed image without it refuses loudly at invoke time, never silently.
@@ -164,6 +176,33 @@ must_gated() {
   fi
   msg=$(cat "$err"; printf '\n%s' "$out"); rm -f "$err"
   record_call "$action" "$approval" "$input" \
+    "$(python3 -I -c 'import json,sys; print(json.dumps({"error": sys.stdin.read()}))' <<<"$msg")"
+  fail_run "$action refused: $msg"
+}
+
+# Invoke an action that requires a version precondition (`--if-match`). The argument is the
+# CALL's, like --approval-id, so the here-string input stays the bare action document.
+invoke_ifmatch() {
+  local action="$1" input="$2" if_match="$3"
+  ssh -i "$CONVEYOR_SSH_KEY" -o ConnectTimeout=10 "$CONVEYOR_HOST" \
+    sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n "${CONVEYOR_NAMESPACE:-conveyor}" \
+    exec -i "${CONVEYOR_DEPLOY:-deploy/conveyor}" -- \
+    conveyor admin action invoke --tenant "$TENANT" --name "$action" \
+    --input /dev/stdin --if-match "$if_match" <<<"$input"
+}
+
+# Invoke with --if-match; record it; refuse on a non-zero exit with the engine's own words.
+must_ifmatch() {
+  local action="$1" input="$2" if_match="$3" out err msg
+  err=$(mktemp)
+  if out=$(invoke_ifmatch "$action" "$input" "$if_match" 2>"$err"); then
+    rm -f "$err"
+    record_call "$action" "" "$input" "$out"
+    printf '%s' "$out"
+    return 0
+  fi
+  msg=$(cat "$err"; printf '\n%s' "$out"); rm -f "$err"
+  record_call "$action" "" "$input" \
     "$(python3 -I -c 'import json,sys; print(json.dumps({"error": sys.stdin.read()}))' <<<"$msg")"
   fail_run "$action refused: $msg"
 }
@@ -426,6 +465,10 @@ PY
 cmd_claim_phase_advance() {
   local mode=phase-advance snapshot chosen project_key project_id phase input out readback
   if [ "${PLAN:-0}" = 1 ]; then
+    if [ "$CREATE_PROJECT" = 1 ]; then
+      phase_advance_create_plan
+      return 0
+    fi
     say "PLAN: read the live snapshot ($SNAPSHOT_URL/design/data/snapshot.js) and choose an architecture project whose current phase < h"
     say "PLAN: read wbs.list {\"project_id\":<chosen>} for the open kind=phase node (meta.phase_code)"
     say "PLAN: approvals.request {gate:architecture.phases_advance,project_id:<chosen>,proposed_input:{phase_code:<open>}} when OPS_CLAIM_APPROVAL_ID is unset"
@@ -433,6 +476,10 @@ cmd_claim_phase_advance() {
     say "PLAN: read back the action's closed_phase/next_phase and a fresh snapshot phase_progress"
     say "PLAN: write $RECEIPT_DIR/$mode-<UTC timestamp>.json"
     return 0
+  fi
+  if [ "$CREATE_PROJECT" = 1 ]; then
+    cmd_claim_phase_advance_create
+    return
   fi
   require_transport
   claim_init "$mode"
@@ -504,6 +551,358 @@ print("ASSERT OK: %s closed phase %s -> %s" % (project_key, closed, advance.get(
 PY
   write_receipt "$mode" "$readback" "$CLAIM_APPROVAL" "$CLAIM_ACTOR" ok >/dev/null
   say "== $mode: receipt $RECEIPT"
+}
+
+# The create-and-prove plan: the exact chain a live run makes, printed and not invoked.
+phase_advance_create_plan() {
+  say "PLAN: [create] projects.create {\"title\":\"T9 ART.13 live proof <UTC>\",\"project_type_code\":\"architecture\"} -> project id"
+  say "PLAN: [create] architecture.profile_get {} for the preliminary standard ids of principles_catalog (principles_catalog), principle_derivation (diagram) and principle_realization (diagram)"
+  say "PLAN: [create] documents.compose x2 (title/body/project_id, publishable:false) for the two diagram documents"
+  say "PLAN: [create] architecture.artifacts_create x3 (the principles_catalog with entries; principle_derivation and principle_realization with document_id and meta.viewpoint)"
+  say "PLAN: [create] architecture.artifacts_approve x3 with --if-match 1"
+  say "PLAN: [create] architecture.phases_advance {\"project_id\":<new>,\"phase_code\":\"preliminary\"}; assert closed_phase == preliminary"
+  say "PLAN: [create] approvals.request {gate:projects.close,kind:destructive,project_id:<new>,target:project/<new>/close,evidence_waiver_reason:...,proposed_input:{id:<new>,reason:...},required_decisions:1}"
+  say "PLAN: [create] without OPS_CLAIM_APPROVAL_ID: write $RECEIPT_DIR/phase-advance-<UTC timestamp>.json with status awaiting-approval, print the approval id and the ACTIVE project id, and stop loudly"
+  say "PLAN: [create] with OPS_CLAIM_APPROVAL_ID=<decided id>: require_approved_gate it, projects.close {id:<new>,reason} via the approved gate, then projects.archive {\"id\":<new>} ungated"
+  say "PLAN: [create] write $RECEIPT_DIR/phase-advance-<UTC timestamp>.json with every call, the advance, the close approval/actor and the final status/version"
+}
+
+# The receipt for the create path: the shared call list plus the proof's own summary (project,
+# artefacts, documents, advance, close, archive, final status). Kept separate from write_receipt
+# so the existing select-existing-project receipt is unchanged.
+write_create_receipt() {
+  local summary="$1" status="$2"
+  python3 -I - "${CALLS:-/dev/null}" "$summary" "$status" "$TENANT" \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$RECEIPT" <<'PY'
+import json
+import os
+import sys
+
+calls_path, summary_path, status, tenant, stamp, out = sys.argv[1:7]
+calls = []
+if os.path.exists(calls_path):
+    with open(calls_path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if line:
+                calls.append(json.loads(line))
+document = json.load(open(summary_path, encoding="utf-8"))
+document.update({
+    "mode": "phase-advance",
+    "tenant": tenant,
+    "timestamp": stamp,
+    "status": status,
+    "actions": calls,
+})
+with open(out, "w", encoding="utf-8") as handle:
+    json.dump(document, handle, indent=2, sort_keys=True)
+    handle.write("\n")
+print(out)
+PY
+}
+
+# The create-and-prove path (#2089 ART.13): create the architecture project, compose the two
+# diagram documents, create and approve the three preliminary artefacts, advance preliminary,
+# then request the close gate. The approval is a person's; without its id the run stops and says
+# so, leaving the project ACTIVE and the pending run at CREATE_STATE for the resume.
+cmd_claim_phase_advance_create() {
+  local mode=phase-advance utc project_title project_id created profile summary
+  local type_principles type_derivation type_realization
+  local art_catalogue art_derivation art_realization
+  local doc_derivation doc_realization doc_out
+  local catalogue_in derivation_in realization_in
+  local advance closed next_phase request approval_out approval close_reason
+  require_transport
+  claim_init "$mode"
+  utc=$(date -u +%Y%m%dT%H%M%SZ)
+  if [ -n "$CLAIM_APPROVAL" ]; then
+    phase_advance_create_resume
+    return
+  fi
+  if [ -e "$CREATE_STATE" ] && [ "$CREATE_RESET" != 1 ]; then
+    fail_run "a create-run is already pending at $CREATE_STATE; resume it with OPS_CLAIM_CREATE_PROJECT=1 OPS_CLAIM_APPROVAL_ID=<decided id>, or set OPS_CLAIM_CREATE_RESET=1 to discard it and start a new proof"
+  fi
+  [ "$CREATE_RESET" = 1 ] && rm -f "$CREATE_STATE"
+  summary="$CLAIM_TMP/summary.json"
+
+  project_title="T9 ART.13 live proof $utc"
+  created=$(must_invoke projects.create \
+    "$(python3 -I -c 'import json,sys; print(json.dumps({"title": sys.argv[1], "project_type_code": "architecture"}))' \
+      "$project_title")") || exit 1
+  project_id=$(json_field "$created" id)
+  [ -n "$project_id" ] || fail_run "projects.create answered without an id"
+  say "== created architecture project $project_id ($project_title)"
+
+  profile=$(must_invoke architecture.profile_get '{}') || exit 1
+  read -r type_principles type_derivation type_realization <<<"$(printf '%s' "$profile" | python3 -I -c '
+import json
+import sys
+
+document = json.load(sys.stdin)
+rows = {row.get("key"): row for row in (document.get("standard") or [])}
+
+
+def pick(key, kind):
+    row = rows.get(key) or {}
+    return row.get("id", "") if row.get("artifact_kind") == kind else ""
+
+
+print(pick("principles_catalog", "principles_catalog"),
+      pick("principle_derivation", "diagram"),
+      pick("principle_realization", "diagram"))
+')"
+  [ -n "$type_principles" ] && [ -n "$type_derivation" ] && [ -n "$type_realization" ] || fail_run \
+    "architecture.profile_get carries no preliminary standard for principles_catalog / principle_derivation / principle_realization"
+  say "== standard: principles_catalog=$type_principles principle_derivation=$type_derivation principle_realization=$type_realization"
+
+  doc_out=$(must_invoke documents.compose "$(python3 -I -c '
+import json
+import sys
+
+print(json.dumps({
+    "title": "Principle Derivation Diagram",
+    "body": "# Principle derivation\n\nThe preliminary principles derive from the programme evidence and the architecture board decisions.",
+    "project_id": sys.argv[1],
+    "publishable": False,
+}))
+' "$project_id")") || exit 1
+  doc_derivation=$(json_field "$doc_out" id)
+  [ -n "$doc_derivation" ] || fail_run "the derivation document answered without an id"
+  doc_out=$(must_invoke documents.compose "$(python3 -I -c '
+import json
+import sys
+
+print(json.dumps({
+    "title": "Principle Realization Diagram",
+    "body": "# Principle realization\n\nEach approved preliminary principle names the architectural element that realizes it.",
+    "project_id": sys.argv[1],
+    "publishable": False,
+}))
+' "$project_id")") || exit 1
+  doc_realization=$(json_field "$doc_out" id)
+  [ -n "$doc_realization" ] || fail_run "the realization document answered without an id"
+  say "== composed documents $doc_derivation (derivation) and $doc_realization (realization)"
+
+  catalogue_in=$(python3 -I - "$project_id" "$type_principles" <<'PY'
+import json
+import sys
+
+project, artifact_type = sys.argv[1:3]
+print(json.dumps({
+    "project_id": project,
+    "artifact_type_id": artifact_type,
+    "phase_code": "preliminary",
+    "plateau": "psa",
+    "artifact_kind": "principles_catalog",
+    "title": "T9 preliminary principles catalog",
+    "purpose": "The preliminary principles the phase gate resolves",
+    "entries": [
+        {"axis_a": "P-1", "value": {"statement": "Architecture decisions follow recorded evidence."}, "position": 1},
+        {"axis_a": "P-2", "value": {"statement": "A phase closes only on approved artefacts."}, "position": 2},
+    ],
+}))
+PY
+)
+  local catalogue_out derivation_out realization_out
+  catalogue_out=$(must_invoke architecture.artifacts_create "$catalogue_in") || exit 1
+  art_catalogue=$(json_field "$catalogue_out" id)
+  [ -n "$art_catalogue" ] || fail_run "the principles_catalog create answered without an id"
+
+  derivation_in=$(python3 -I - "$project_id" "$type_derivation" "$doc_derivation" <<'PY'
+import json
+import sys
+
+project, artifact_type, document = sys.argv[1:4]
+print(json.dumps({
+    "project_id": project,
+    "artifact_type_id": artifact_type,
+    "phase_code": "preliminary",
+    "plateau": "psa",
+    "artifact_kind": "diagram",
+    "title": "Principle Derivation Diagram",
+    "document_id": document,
+    "meta": {"viewpoint": "principle-derivation"},
+}))
+PY
+)
+  derivation_out=$(must_invoke architecture.artifacts_create "$derivation_in") || exit 1
+  art_derivation=$(json_field "$derivation_out" id)
+  [ -n "$art_derivation" ] || fail_run "the principle_derivation create answered without an id"
+
+  realization_in=$(python3 -I - "$project_id" "$type_realization" "$doc_realization" <<'PY'
+import json
+import sys
+
+project, artifact_type, document = sys.argv[1:4]
+print(json.dumps({
+    "project_id": project,
+    "artifact_type_id": artifact_type,
+    "phase_code": "preliminary",
+    "plateau": "psa",
+    "artifact_kind": "diagram",
+    "title": "Principle Realization Diagram",
+    "document_id": document,
+    "meta": {"viewpoint": "principle-realization"},
+}))
+PY
+)
+  realization_out=$(must_invoke architecture.artifacts_create "$realization_in") || exit 1
+  art_realization=$(json_field "$realization_out" id)
+  [ -n "$art_realization" ] || fail_run "the principle_realization create answered without an id"
+  say "== artefacts $art_catalogue / $art_derivation / $art_realization created"
+
+  local artifact
+  for artifact in "$art_catalogue" "$art_derivation" "$art_realization"; do
+    must_ifmatch architecture.artifacts_approve \
+      "$(python3 -I -c 'import json,sys; print(json.dumps({"id": sys.argv[1]}))' "$artifact")" 1 >/dev/null || exit 1
+  done
+  say "== three artefacts approved"
+
+  advance=$(must_invoke architecture.phases_advance \
+    "$(python3 -I -c 'import json,sys; print(json.dumps({"project_id": sys.argv[1], "phase_code": "preliminary"}))' \
+      "$project_id")") || exit 1
+  closed=$(json_field "$advance" closed_phase)
+  next_phase=$(json_field "$advance" next_phase)
+  [ "$closed" = preliminary ] || fail_run "the advance closed '${closed:-nothing}', not preliminary"
+  say "== advanced: preliminary closed -> ${next_phase:-none}"
+
+  close_reason="#2089 ART.13: the live-proof project is closed so it is not left as an active probe"
+  request=$(python3 -I - "$project_id" "$project_title" "$close_reason" <<'PY'
+import json
+import sys
+
+project, title, reason = sys.argv[1:4]
+print(json.dumps({
+    "gate": "projects.close",
+    "kind": "destructive",
+    "project_id": project,
+    "target": "project/%s/close" % project,
+    "description": "Close %s so the T9 ART.13 live proof leaves no active probe" % title,
+    "evidence_waiver_reason": "The proof fixture has no closure outputs; the approved preliminary artefacts and the recorded phase advance are its evidence.",
+    "proposed_input": {"id": project, "reason": reason},
+    "required_decisions": 1,
+}))
+PY
+)
+  approval_out=$(must_invoke approvals.request "$request") || exit 1
+  approval=$(json_field "$approval_out" id)
+  [ -n "$approval" ] || fail_run "approvals.request answered without an id"
+
+  python3 -I - "$summary" "$project_id" "$project_title" "$art_catalogue" "$art_derivation" \
+    "$art_realization" "$type_principles" "$type_derivation" "$type_realization" \
+    "$doc_derivation" "$doc_realization" "$advance" "$approval" "$close_reason" "$utc" <<'PY'
+import json
+import sys
+
+(summary, project, title, catalogue, derivation, realization,
+ principles_type, derivation_type, realization_type, doc_d, doc_r, advance_raw,
+ approval, reason, utc) = sys.argv[1:16]
+document = {
+    "project_id": project,
+    "project": {"title": title, "project_type_code": "architecture", "status": "active"},
+    "artifact_types": {
+        "principles_catalog": principles_type,
+        "principle_derivation": derivation_type,
+        "principle_realization": realization_type,
+    },
+    "artifacts": [catalogue, derivation, realization],
+    "documents": [doc_d, doc_r],
+    "advance": json.loads(advance_raw),
+    "close": {"approval_id": approval, "status": "pending"},
+    "close_reason": reason,
+    "archive": {"status": "not-archived"},
+    "create_stamp": utc,
+    "note": "The project is ACTIVE until a designated approver decides the close gate; no active probe may be left behind (#2018).",
+}
+with open(summary, "w", encoding="utf-8") as handle:
+    json.dump(document, handle, indent=2, sort_keys=True)
+PY
+
+  # The pending run: the summary and every call made so far, so the resume writes ONE receipt
+  # covering the whole chain even though the approval decision happens in a later invocation.
+  python3 -I - "$CREATE_STATE" "$summary" "$CALLS" <<'PY'
+import json
+import sys
+
+state_path, summary_path, calls_path = sys.argv[1:4]
+calls = []
+with open(calls_path, encoding="utf-8") as handle:
+    for line in handle:
+        line = line.strip()
+        if line:
+            calls.append(json.loads(line))
+state = {"summary": json.load(open(summary_path, encoding="utf-8")), "calls": calls}
+with open(state_path, "w", encoding="utf-8") as handle:
+    json.dump(state, handle, indent=2, sort_keys=True)
+PY
+
+  write_create_receipt "$summary" awaiting-approval >/dev/null
+  say "== close approval $approval requested — a designated approver decides it"
+  say "APPROVAL_ID=$approval"
+  say "PROJECT_ID=$project_id"
+  say "!! The project $project_id is ACTIVE. It remains an active probe until the close is approved and archived."
+  say "== resume after the decision: OPS_CLAIM_CREATE_PROJECT=1 OPS_CLAIM_APPROVAL_ID=$approval $0 --claim $mode"
+  say "== $mode: receipt $RECEIPT (status awaiting-approval)"
+}
+
+# The resume of a pending create-run: the project already exists with its advance recorded; close
+# it under the decided gate, archive it, and write one receipt covering the whole chain.
+phase_advance_create_resume() {
+  local summary="$CLAIM_TMP/summary.json" project_id reason close_input archive_raw
+  [ -s "$CREATE_STATE" ] || fail_run \
+    "OPS_CLAIM_APPROVAL_ID is set but no create-run state is at $CREATE_STATE; run once without it to create the project and request the close gate"
+  python3 -I - "$CREATE_STATE" "$CALLS" "$summary" <<'PY'
+import json
+import sys
+
+state_path, calls_path, summary_path = sys.argv[1:4]
+state = json.load(open(state_path, encoding="utf-8"))
+with open(calls_path, "a", encoding="utf-8") as handle:
+    for call in state.get("calls") or []:
+        handle.write(json.dumps(call, sort_keys=True) + "\n")
+with open(summary_path, "w", encoding="utf-8") as handle:
+    json.dump(state.get("summary") or {}, handle, indent=2, sort_keys=True)
+PY
+  project_id=$(json_field "$(cat "$summary")" project_id)
+  [ -n "$project_id" ] || fail_run "the create-run state at $CREATE_STATE names no project"
+  reason=$(json_field "$(cat "$summary")" close_reason)
+  [ -n "$reason" ] || reason="#2089 ART.13: the live-proof project is closed so it is not left as an active probe"
+  say "== resuming the create-run for project $project_id"
+  CLAIM_APPROVAL_USED="$CLAIM_APPROVAL"
+  CLAIM_ACTOR=$(require_approved_gate "$CLAIM_APPROVAL") || exit 1
+  close_input=$(python3 -I -c 'import json,sys; print(json.dumps({"id": sys.argv[1], "reason": sys.argv[2]}))' \
+    "$project_id" "$reason")
+  must_gated projects.close "$CLAIM_APPROVAL" "$close_input" >/dev/null || exit 1
+  say "== closed under approval $CLAIM_APPROVAL (decided by $CLAIM_ACTOR)"
+  archive_raw=$(must_invoke projects.archive "$(python3 -I -c 'import json,sys; print(json.dumps({"id": sys.argv[1]}))' \
+    "$project_id")") || exit 1
+  python3 -I - "$summary" "$CLAIM_APPROVAL" "$CLAIM_ACTOR" "$archive_raw" <<'PY'
+import json
+import sys
+
+summary_path, approval, actor, archive_raw = sys.argv[1:5]
+summary = json.load(open(summary_path, encoding="utf-8"))
+archive = json.loads(archive_raw)
+project = archive.get("project") if isinstance(archive.get("project"), dict) else archive
+summary["close"] = {
+    "approval_id": approval,
+    "decided_by": actor,
+    "decision": "approve",
+    "reason": summary.get("close_reason") or "",
+}
+summary["archive"] = {"status": project.get("status"), "version": project.get("version")}
+summary.setdefault("project", {})["status"] = project.get("status")
+summary["project"]["version"] = project.get("version")
+summary["note"] = (
+    "The close gate was approved by a distinct approver and the project is archived; "
+    "no active probe remains (#2018)."
+)
+with open(summary_path, "w", encoding="utf-8") as handle:
+    json.dump(summary, handle, indent=2, sort_keys=True)
+PY
+  write_create_receipt "$summary" ok >/dev/null
+  rm -f "$CREATE_STATE"
+  say "== $project_id archived; receipt $RECEIPT"
 }
 
 # ── ART.14: PF-1 superseded onto the published principles page ───────────────────────────────
