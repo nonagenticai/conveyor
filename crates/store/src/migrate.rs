@@ -701,6 +701,9 @@ mod tests {
                 // renumbered from 0162 above main's 0162_tenant_service_endpoint_settings.sql at the
                 // 2026-12-10 merge).
                 (163, "tenant service endpoint http carry".to_owned()),
+                // conveyor#2042 P1: the turn ceiling is the estate's 32
+                // (0164_capability_max_iterations_32.sql; 0161-0163 are on main).
+                (164, "capability max iterations 32".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

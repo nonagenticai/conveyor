@@ -23,6 +23,12 @@ resolved to a registered action or declared explicitly out of v1. The tool code 
 supersedes D6 in part for M5T only, and M5A–M5C still wait for M2 and the owner's implementation
 decision.
 
+> **Amendment 2026-12-10 (owner decision, recorded on #2064).** The blueprint *executor* is built in
+> #2064 as `produce.run`: a thin compile-and-start over the existing S13 workflow engine (a
+> blueprint's phases become ordered action nodes, validated by `validate_publish` and started by
+> `workflow_runs`). This supersedes the M2 gate for that primitive only. The M5A–M5C parameterised
+> flows, their budgets and their provider design remain gated by M2 (D8/D10).
+
 ## Boundary
 
 **In:** the published tool catalogue (one row per action with kind, effect and service); the
