@@ -1,0 +1,56 @@
+# documents.compose — M0-project-dossier
+
+at: 2026-12-09T18:23:19.050666+00:00
+
+## input
+
+```json
+{
+ "body": "# Project dossier \u2014 M0\n\nProgramme registration \u2014 merqi consolidation increment. Status: active; track: merqi; tranche: 14; programme: `01a1d039-0d24-7d16-ae52-4841e96ccfac`.\n\n## Why\n\n- No decision record is recorded for M0; this dossier reports the absence rather than inventing one (the `project_decision_record` rule reads the same row).\n\n## What was delivered\n\n- No architecture contract is recorded for this project.\n- No published output document is recorded for this project.\n- No work package is recorded for this project.\n- No architecture artefact is recorded for this project.\n\n## Outcome\n\n- No closure-review document is published for this project.\n- The project is active: no closure outcome is recorded yet; the dossier reads the record as it stands.\n- Declared closure outputs: evidence (absent), closure-review (absent)\n\n## Links\n\n- Project row: `01a249bc-6ac5-7a1d-afc3-1dca46207ebf`\n",
+ "category": "project-dossier",
+ "project_id": "01a249bc-6ac5-7a1d-afc3-1dca46207ebf",
+ "publishable": true,
+ "title": "Project dossier \u2014 M0 (Programme registration \u2014 merqi consolidation increment) (retrospective, issue #1485)",
+ "unit": "M0"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project dossier \u2014 M0\n\nProgramme registration \u2014 merqi consolidation increment. Status: active; track: merqi; tranche: 14; programme: `01a1d039-0d24-7d16-ae52-4841e96ccfac`.\n\n## Why\n\n- No decision record is recorded for M0; this dossier reports the absence rather than inventing one (the `project_decision_record` rule reads the same row).\n\n## What was delivered\n\n- No architecture contract is recorded for this project.\n- No published output document is recorded for this project.\n- No work package is recorded for this project.\n- No architecture artefact is recorded for this project.\n\n## Outcome\n\n- No closure-review document is published for this project.\n- The project is active: no closure outcome is recorded yet; the dossier reads the record as it stands.\n- Declared closure outputs: evidence (absent), closure-review (absent)\n\n## Links\n\n- Project row: `01a249bc-6ac5-7a1d-afc3-1dca46207ebf`\n",
+ "card_id": null,
+ "category": "project-dossier",
+ "content_hash": "5d5851543b166093e82d875c3b853b441e317739c7992d96408dca64eb4a0f44",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-09T18:23:18.430977Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a25c0b-abfa-74e7-8021-65538d2740e0",
+ "kind": "document",
+ "meta": {
+  "category": "project-dossier",
+  "content_type": "text/markdown",
+  "sha256": "5d5851543b166093e82d875c3b853b441e317739c7992d96408dca64eb4a0f44",
+  "size_bytes": 904,
+  "unit": "M0"
+ },
+ "parent_document_id": null,
+ "project_id": "01a249bc-6ac5-7a1d-afc3-1dca46207ebf",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-09T18:23:18.430977Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 904,
+ "status": "active",
+ "title": "Project dossier \u2014 M0 (Programme registration \u2014 merqi consolidation increment) (retrospective, issue #1485)",
+ "unit": "M0",
+ "updated_at": "2026-12-09T18:23:18.430977Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

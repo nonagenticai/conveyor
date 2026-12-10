@@ -121,14 +121,14 @@ if [ "$CASE" = "all" ] || [ "$CASE" = "GE.2" ]; then
   else
     bad "the suite step's last command is not 'npm run e2e' (got: $last)"
   fi
-  # The suite is the whole directory: no exclusion may shrink it below the nine specs.
+  # The suite is the whole directory: no exclusion may shrink it below the eleven specs.
   has_not "the config does not exclude specs (testIgnore)" "$(cat "$CFG")" 'testIgnore'
   missing=""
-  for spec in board building destinations look platform ui verify world tenant; do
+  for spec in board building destinations look platform storyboard studio ui verify world tenant; do
     grep -qF -- "$spec" "$CFG" || missing="$missing $spec"
   done
   if [ -z "$missing" ]; then
-    ok "the config's projects cover all nine specs"
+    ok "the config's projects cover all eleven specs"
   else
     bad "the config's projects are missing:$missing"
   fi
@@ -168,7 +168,10 @@ if [ "$CASE" = "all" ] || [ "$CASE" = "E2E.2" ]; then
   has "the bridge passes the profile to the app" "$(cat "$BOOT")" 'run(window.__walkGameProfile'
   has "the app echoes the booted profile" "$(cat "$BOOT")" 'profile: () => JSON.parse(profile_json())'
   has_not "the look spec never asks for the low profile" "$(cat "$LOOK")" 'x-walk-profile'
-  if grep -qF -- 'const INTERACTION = /(world|ui|platform|destinations|verify|board|tenant)\.spec\.ts/' "$CFG"; then
+  # The intent is that the interaction project collects the whole suite and never the look specs;
+  # the action-name list inside the regex is free to grow, the `look` exclusion is not.
+  interaction="$(grep -F 'const INTERACTION = /' "$CFG" || true)"
+  if printf '%s' "$interaction" | grep -qF '\.spec\.ts/' && ! printf '%s' "$interaction" | grep -q 'look'; then
     ok "the interaction project excludes the look specs"
   else
     bad "the interaction project's testMatch changed; re-verify it excludes the look specs"

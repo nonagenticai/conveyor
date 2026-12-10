@@ -1,6 +1,6 @@
 //! The destination registry (P6, F-UI5): one row per census route.
 //!
-//! The census is `docs/evidence/walk-census.json` — the frozen 61 routes, each with the room
+//! The census is `docs/evidence/walk-census.json` — the frozen 65 routes, each with the room
 //! it belongs to and its owner. `data/destinations.json` is that census's route set as the
 //! game's own data, and `scripts/build-walk-coverage.py --check --game` proves the two still
 //! agree. This module is the native half (parse and look up); the screens that use it are
@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn the_registry_carries_the_census_route_set() {
         let rows = load();
-        assert_eq!(rows.len(), 61, "the census has 61 routes");
+        assert_eq!(rows.len(), 66, "the census has 66 routes");
         let paths: Vec<&str> = rows.iter().map(|row| row.path.as_str()).collect();
         let mut unique = paths.clone();
         unique.sort_unstable();

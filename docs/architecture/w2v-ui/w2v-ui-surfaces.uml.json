@@ -22,6 +22,24 @@
       "documentation": "The game client's destination panel: the palette opens a destination, its reads are actions from the manifest, and its write form and action console invoke through platform/runtime.rs. It renders the same honest states (loading, empty, denied, happy) and no fixture."
     },
     {
+      "key": "cmp-walk-artefact-panel",
+      "kind": "component",
+      "name": "Walk studio artefact panel (crates/walk-game destinations)",
+      "documentation": "The game studio destination's artefact panel (#1824): after a console action answers {job_id}, it reads GET /api/jobs/{job_id}/artefacts through the literal JSON read path and lists each artefact's name, content type and human size with an authenticated download control. A 404 unknown job and a 503 unconfigured store are drawn verbatim; inline audio/video playback is out of scope (the Bevy pin enables neither bevy_audio nor a video decoder)."
+    },
+    {
+      "key": "cmp-captions-pane",
+      "kind": "component",
+      "name": "/studio/captions",
+      "documentation": "The captions pane (#1823): it validates a stored audio document and its per-shot plan locally, invokes media.captions (#1819), follows the queued captions job through bounded jobs.list polls, and renders or saves the SRT/VTT export read through GET /api/jobs/{job_id}/artefacts. A manifest without media.captions draws the typed Planned state naming the action; a refused or unconfigured engine is shown verbatim."
+    },
+    {
+      "key": "cmp-annotations-panel",
+      "kind": "component",
+      "name": "Annotations panel (/studio/video result)",
+      "documentation": "The annotations panel on the video pane's result (#1823): it drives annotations.create and annotations.list over a run stage and timecode once #1822 lands those actions. Until then it is a typed Planned state naming annotations.create and draws no control and no fabricated annotation."
+    },
+    {
       "key": "cmp-api",
       "kind": "component",
       "name": "Conveyor API server (crates/api)",
@@ -364,6 +382,342 @@
       "kind": "dependency",
       "source": "cmp-f-speech",
       "target": "cmp-store"
+    },
+    {
+      "key": "c31",
+      "kind": "composition",
+      "source": "cmp-walk-game",
+      "target": "cmp-walk-artefact-panel"
+    },
+    {
+      "key": "c32",
+      "kind": "dependency",
+      "source": "cmp-walk-artefact-panel",
+      "target": "iface-artefacts"
+    },
+    {
+      "key": "c33",
+      "kind": "composition",
+      "source": "cmp-web-studio",
+      "target": "cmp-captions-pane"
+    },
+    {
+      "key": "c34",
+      "kind": "composition",
+      "source": "cmp-web-studio",
+      "target": "cmp-annotations-panel"
+    },
+    {
+      "key": "c35",
+      "kind": "dependency",
+      "source": "cmp-captions-pane",
+      "target": "iface-invoke"
+    },
+    {
+      "key": "c36",
+      "kind": "dependency",
+      "source": "cmp-captions-pane",
+      "target": "iface-artefacts"
+    },
+    {
+      "key": "c37",
+      "kind": "dependency",
+      "source": "cmp-annotations-panel",
+      "target": "iface-invoke"
+    },
+    {
+      "key": "ca1",
+      "kind": "message",
+      "source": "ll-operator",
+      "target": "ll-web-pane",
+      "name": "Open /studio/captions, pick a stored audio document and submit the per-shot plan with format srt or vtt"
+    },
+    {
+      "key": "ca2",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-web-client",
+      "name": "Reject a missing document, an empty shot plan or a non-object payload locally; invoke media.captions"
+    },
+    {
+      "key": "ca3",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/media.captions/invocations"
+    },
+    {
+      "key": "ca4",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action-handler",
+      "name": "media.captions {document_id, shots, format}"
+    },
+    {
+      "key": "ca5",
+      "kind": "message",
+      "source": "ll-action-handler",
+      "target": "ll-queue",
+      "name": "Enqueue one captions job"
+    },
+    {
+      "key": "ca6",
+      "kind": "message",
+      "source": "ll-action-handler",
+      "target": "ll-api",
+      "name": "output {job_id}"
+    },
+    {
+      "key": "ca7",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-web-client",
+      "name": "200 output"
+    },
+    {
+      "key": "ca8",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-web-pane",
+      "name": "job_id"
+    },
+    {
+      "key": "ca9",
+      "kind": "message",
+      "source": "ll-queue",
+      "target": "ll-worker",
+      "name": "Claim the captions job"
+    },
+    {
+      "key": "ca10",
+      "kind": "message",
+      "source": "ll-worker",
+      "target": "ll-objects",
+      "name": "Write the SRT/VTT caption document"
+    },
+    {
+      "key": "ca11",
+      "kind": "message",
+      "source": "ll-worker",
+      "target": "ll-store",
+      "name": "Record runner_run and the caption artefact"
+    },
+    {
+      "key": "ca12",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-web-client",
+      "name": "jobs.list (at most 30 reads, 2 s apart)"
+    },
+    {
+      "key": "ca13",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/jobs.list/invocations"
+    },
+    {
+      "key": "ca14",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-store",
+      "name": "Read the job projection"
+    },
+    {
+      "key": "ca15",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-api",
+      "name": "status, last_error and payload.result"
+    },
+    {
+      "key": "ca16",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-web-client",
+      "name": "200 output"
+    },
+    {
+      "key": "ca17",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-web-pane",
+      "name": "The job status; succeeded, failed or dead"
+    },
+    {
+      "key": "ca18",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-web-client",
+      "name": "GET /api/jobs/{job_id}/artefacts when succeeded"
+    },
+    {
+      "key": "ca19",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-artefact-route",
+      "name": "GET /api/jobs/{job_id}/artefacts"
+    },
+    {
+      "key": "ca20",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-store",
+      "name": "artefacts_for_job over the latest attempt"
+    },
+    {
+      "key": "ca21",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-artefact-route",
+      "name": "[{name,content_type,bytes,sha256}] or []"
+    },
+    {
+      "key": "ca22",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-web-client",
+      "name": "JSON list"
+    },
+    {
+      "key": "ca23",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-web-pane",
+      "name": "The caption artefact"
+    },
+    {
+      "key": "ca24",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-operator",
+      "name": "Show the caption text and offer the SRT/VTT download; a failed or dead job shows last_error; a refusal is verbatim"
+    },
+    {
+      "key": "an1",
+      "kind": "message",
+      "source": "ll-operator",
+      "target": "ll-web-pane",
+      "name": "Open the annotations panel on a video result and choose a run stage, timecode and body"
+    },
+    {
+      "key": "an2",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-web-client",
+      "name": "Reject an empty body or a malformed timecode locally; invoke annotations.create"
+    },
+    {
+      "key": "an3",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/annotations.create/invocations"
+    },
+    {
+      "key": "an4",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action-handler",
+      "name": "annotations.create {run_id, stage, timecode, body}"
+    },
+    {
+      "key": "an5",
+      "kind": "message",
+      "source": "ll-action-handler",
+      "target": "ll-store",
+      "name": "Insert the annotation in the open state"
+    },
+    {
+      "key": "an6",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-action-handler",
+      "name": "The annotation row"
+    },
+    {
+      "key": "an7",
+      "kind": "message",
+      "source": "ll-action-handler",
+      "target": "ll-api",
+      "name": "output {annotation}"
+    },
+    {
+      "key": "an8",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-web-client",
+      "name": "200 output"
+    },
+    {
+      "key": "an9",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-web-pane",
+      "name": "annotation"
+    },
+    {
+      "key": "an10",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-web-client",
+      "name": "annotations.list {run_id, stage}"
+    },
+    {
+      "key": "an11",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/annotations.list/invocations"
+    },
+    {
+      "key": "an12",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action-handler",
+      "name": "annotations.list {run_id, stage}"
+    },
+    {
+      "key": "an13",
+      "kind": "message",
+      "source": "ll-action-handler",
+      "target": "ll-store",
+      "name": "Read annotations by run and stage"
+    },
+    {
+      "key": "an14",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-action-handler",
+      "name": "Open, applied and dismissed rows"
+    },
+    {
+      "key": "an15",
+      "kind": "message",
+      "source": "ll-action-handler",
+      "target": "ll-api",
+      "name": "output {items}"
+    },
+    {
+      "key": "an16",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-web-client",
+      "name": "200 output"
+    },
+    {
+      "key": "an17",
+      "kind": "message",
+      "source": "ll-web-client",
+      "target": "ll-web-pane",
+      "name": "items"
+    },
+    {
+      "key": "an18",
+      "kind": "message",
+      "source": "ll-web-pane",
+      "target": "ll-operator",
+      "name": "List each annotation with its author, timecode and open state; a refusal is verbatim"
     },
     {
       "key": "me1",
@@ -923,12 +1277,28 @@
           "element": "cmp-f-speech",
           "bounds": {"x": 1340, "y": 420, "w": 230, "h": 90},
           "position": 16
+        },
+        {
+          "element": "cmp-walk-artefact-panel",
+          "bounds": {"x": 40, "y": 540, "w": 230, "h": 90},
+          "position": 17
+        },
+        {
+          "element": "cmp-captions-pane",
+          "bounds": {"x": 300, "y": 680, "w": 230, "h": 90},
+          "position": 18
+        },
+        {
+          "element": "cmp-annotations-panel",
+          "bounds": {"x": 560, "y": 680, "w": 230, "h": 90},
+          "position": 19
         }
       ],
       "connections": [
         "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10",
         "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20",
-        "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c30"
+        "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c30",
+        "c31", "c32", "c33", "c34", "c35", "c36", "c37"
       ]
     },
     {
@@ -1066,6 +1436,121 @@
         "bd11", "bd12", "bd13", "bd14", "bd15", "bd16", "bd17", "bd18", "bd19", "bd20",
         "bd21", "bd22", "bd23", "bd24", "bd25", "bd26", "bd27", "bd28", "bd29", "bd30",
         "bd31", "bd32", "bd33", "bd34", "bd35", "bd36"
+      ]
+    },
+    {
+      "key": "view-captions-job-sequence",
+      "kind": "uml_diagram",
+      "name": "W2V-UI — Leptos captions pane run (invoke media.captions → job → artefact read → render)",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/ca1..ca24"
+      },
+      "objects": [
+        {
+          "element": "ll-operator",
+          "bounds": {"x": 40, "y": 40, "w": 170, "h": 900},
+          "position": 0
+        },
+        {
+          "element": "ll-web-pane",
+          "bounds": {"x": 230, "y": 40, "w": 170, "h": 900},
+          "position": 1
+        },
+        {
+          "element": "ll-web-client",
+          "bounds": {"x": 420, "y": 40, "w": 170, "h": 900},
+          "position": 2
+        },
+        {
+          "element": "ll-api",
+          "bounds": {"x": 610, "y": 40, "w": 170, "h": 900},
+          "position": 3
+        },
+        {
+          "element": "ll-action-handler",
+          "bounds": {"x": 800, "y": 40, "w": 170, "h": 900},
+          "position": 4
+        },
+        {
+          "element": "ll-queue",
+          "bounds": {"x": 990, "y": 40, "w": 170, "h": 900},
+          "position": 5
+        },
+        {
+          "element": "ll-worker",
+          "bounds": {"x": 1180, "y": 40, "w": 170, "h": 900},
+          "position": 6
+        },
+        {
+          "element": "ll-store",
+          "bounds": {"x": 1370, "y": 40, "w": 170, "h": 900},
+          "position": 7
+        },
+        {
+          "element": "ll-objects",
+          "bounds": {"x": 1560, "y": 40, "w": 170, "h": 900},
+          "position": 8
+        },
+        {
+          "element": "ll-artefact-route",
+          "bounds": {"x": 1750, "y": 40, "w": 170, "h": 900},
+          "position": 9
+        }
+      ],
+      "connections": [
+        "ca1", "ca2", "ca3", "ca4", "ca5", "ca6", "ca7", "ca8", "ca9", "ca10",
+        "ca11", "ca12", "ca13", "ca14", "ca15", "ca16", "ca17", "ca18", "ca19", "ca20",
+        "ca21", "ca22", "ca23", "ca24"
+      ]
+    },
+    {
+      "key": "view-annotations-sequence",
+      "kind": "uml_diagram",
+      "name": "W2V-UI — Leptos annotations panel run (create → list on a video result)",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/an1..an18"
+      },
+      "objects": [
+        {
+          "element": "ll-operator",
+          "bounds": {"x": 40, "y": 40, "w": 170, "h": 700},
+          "position": 0
+        },
+        {
+          "element": "ll-web-pane",
+          "bounds": {"x": 230, "y": 40, "w": 170, "h": 700},
+          "position": 1
+        },
+        {
+          "element": "ll-web-client",
+          "bounds": {"x": 420, "y": 40, "w": 170, "h": 700},
+          "position": 2
+        },
+        {
+          "element": "ll-api",
+          "bounds": {"x": 610, "y": 40, "w": 170, "h": 700},
+          "position": 3
+        },
+        {
+          "element": "ll-action-handler",
+          "bounds": {"x": 800, "y": 40, "w": 170, "h": 700},
+          "position": 4
+        },
+        {
+          "element": "ll-store",
+          "bounds": {"x": 990, "y": 40, "w": 170, "h": 700},
+          "position": 5
+        }
+      ],
+      "connections": [
+        "an1", "an2", "an3", "an4", "an5", "an6", "an7", "an8", "an9", "an10",
+        "an11", "an12", "an13", "an14", "an15", "an16", "an17", "an18"
       ]
     }
   ]

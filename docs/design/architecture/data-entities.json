@@ -2460,6 +2460,56 @@
       ]
     },
     {
+      "table": "music_attachment",
+      "context": "knowledge",
+      "created_in": "0155_music_track.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "music_track",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "music_track",
+      "context": "knowledge",
+      "created_in": "0155_music_track.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "nonfunctional_requirement",
       "context": "delivery",
       "created_in": "0148_safe_runway.sql",
@@ -3446,6 +3496,21 @@
       ]
     },
     {
+      "table": "review_item",
+      "context": "work",
+      "created_in": "0156_review_item.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "revision",
       "context": "architecture",
       "created_in": "0002_domain.sql",
@@ -3507,6 +3572,25 @@
         },
         {
           "to": "workflow",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "run_annotation",
+      "context": "work",
+      "created_in": "0159_run_annotation.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run_step",
           "kind": "foreign_key"
         }
       ]
@@ -3635,6 +3719,84 @@
       ]
     },
     {
+      "table": "storyboard",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "storyboard_asset",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "storyboard_panel",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "storyboard",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "storyboard_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "storyboard_scene",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "storyboard_scene",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "storyboard",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "storyboard_vo_line",
+      "context": "knowledge",
+      "created_in": "0154_storyboard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "storyboard_panel",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "strategic_theme",
       "context": "delivery",
       "created_in": "0147_safe_portfolio_governance.sql",
@@ -3700,25 +3862,6 @@
       "relationships": []
     },
     {
-      "table": "tenant_inference_endpoint",
-      "context": "inference",
-      "created_in": "0043_tenant_inference_endpoint.sql",
-      "tenancy": "force",
-      "lifecycle": "mutable (updated in place)",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "app_user",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "tenant",
-          "kind": "foreign_key"
-        }
-      ]
-    },
-    {
       "table": "tenant_role_scope",
       "context": "spine",
       "created_in": "0028_rbac_provisioning.sql",
@@ -3727,6 +3870,25 @@
       "core": false,
       "notes": "",
       "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "tenant_service_endpoint",
+      "context": "inference",
+      "created_in": "0157_tenant_service_endpoint.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "One destination per (tenant, service); the credential is the sealed <service>.token secret, never a column.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
         {
           "to": "tenant",
           "kind": "foreign_key"

@@ -218,8 +218,8 @@ blocker that had closed. `reap-stale-claims.sh` cannot see any of it: a claim is
 
 A blocker is a register row (`kind='issue'`) with an owner and a `review_at`, or a dated coach
 card — never a comment that only records it (#1157). The action refuses an open issue without
-either (`issue_incomplete`); `scripts/check-registers.py --check --only issue` reports unowned,
-undated and overdue rows, and the `delivery-governance` CI job runs it.
+either (`issue_incomplete`); `scripts/check-registers.py --check` reports unowned, undated and
+overdue rows in every register group, and the `delivery-governance` CI job runs it.
 
 | Class | Record |
 |---|---|
@@ -335,6 +335,17 @@ permission. Adoption is:
 it does not mutate anything. If the original session returns, it joins the branch — the branch's
 HEAD is the arbiter and the latest `<!-- handoff -->` comment is the state.
 
+### Supersede — the record for a unit that cannot pass retroactively
+
+Some completed units carry historical facts (two PRs, three or four CI runs) that no later work
+can change; a replacement delivery is the only path. `scripts/proof/superseded.json` pairs each
+such original with its replacement, a date, a reason and evidence. The collector retires the
+original from the certified population only when the replacement is completed, passes the model
+and is not itself superseded; a stale entry, an unknown unit, a failing or chained replacement, or
+a cycle in the map fails closed. Facts are never rewritten: the original's observed facts and
+refusal remain in `units.json` and are printed in the report's supersede table. Each entry is
+owner-approved; a session prepares the evidence and never retires a unit on its own.
+
 ## The console — a front door, not a second protocol
 
 The operator console at `conveyor.nonagentic.ai/design` runs the programme's day-to-day surfaces
@@ -449,12 +460,13 @@ gh pr create --base main --head issue/N-<slug> \
   the whole suite back.
 - **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
   one is the work in flight; a claimed issue with neither is a reservation.
-  **At most four active lanes at claim time (owner direction 2026-12-07).** The owner withdrew the
+  **At most eight active lanes at claim time (owner decision 2026-12-08).** The owner withdrew the
   four-lane limit on 2026-11-29 because he had not asked for it; on 2026-12-07 he asked for a WIP
-  cap, so it returns deliberately and is checked by an instrument, not by prose. Before a claim,
+  cap, and on 2026-12-08 he set it at eight, so it returns deliberately and is checked by an
+  instrument, not by prose. Before a claim,
   run `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`: exit 0 admits
-  the claim, exit 1 refuses it while four or more lanes are active. Existing claims are honoured —
-  the cap closes nothing — and a new claim waits until the count is below four. An over-cap claim
+  the claim, exit 1 refuses it while eight or more lanes are active. Existing claims are honoured —
+  the cap closes nothing — and a new claim waits until the count is below eight. An over-cap claim
   proceeds only with an audited reason, `--override-reason "<why this lane is admitted>"`, which
   the claim comment records verbatim.
   **Idle ladder, as a report:** a lane with no push and no comment for 12 h is named by the board
@@ -499,10 +511,10 @@ gh issue list --state open --label unit --json number,title,labels \
 # claimed (label, because the App token cannot assign)
 gh issue list --state open --label status:claimed
 
-# open unit PRs and the active-lane count against the cap of four
+# open unit PRs and the active-lane count against the cap of eight
 gh pr list --state open --json number,headRefName,title
 
-# the WIP gate: four active lanes at claim time, audited override
+# the WIP gate: eight active lanes at claim time, audited override
 python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>
 ```
 

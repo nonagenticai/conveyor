@@ -153,6 +153,54 @@ async fn a_dangling_relationship_is_a_finding_naming_its_id() {
     assert_eq!(validated_events(&db, tenant).await, 1);
 }
 
+/// The BPMN profile is resolved from the model's own row: the run names the BPMN ruleset and the
+/// findings come from flow legality, not from the ArchiMate rules (conveyor#1692
+/// `bpmn-flow-legality`: "the run names the profile's ruleset").
+#[tokio::test]
+async fn a_bpmn_model_runs_its_own_profile_ruleset() {
+    let db = common::TestDb::fresh().await;
+    let tenant = seed_tenant(&db, "mval-bpmn").await;
+    let model: Uuid = sqlx::query_scalar(
+        "INSERT INTO model (tenant_id, language, language_version, title)
+         VALUES ($1, 'bpmn', '2.0', 'Flow') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a bpmn model");
+    let start = seed_element(&db, tenant, model, "start_event", "Received").await;
+    let missing = Uuid::now_v7();
+    // A sequence flow whose target names no element: flow legality's `unresolved_endpoint`.
+    seed_relationship(&db, tenant, model, "sequence_flow", start, missing).await;
+
+    worker::run_kind(
+        &db.runtime,
+        &config(),
+        None,
+        tenant,
+        "model.validate",
+        &json!({ "model_id": model }),
+    )
+    .await
+    .expect("the job succeeds even when the model has findings");
+
+    let (status, ruleset, findings, _content_hash) = latest_run(&db, tenant, model)
+        .await
+        .expect("the worker wrote a run");
+    assert_eq!(
+        ruleset, "conveyor-bpmn-2.0-v1",
+        "the run names the BPMN profile's ruleset"
+    );
+    assert_eq!(status, "findings");
+    let findings = findings.as_array().expect("findings is an array");
+    assert!(
+        findings
+            .iter()
+            .any(|finding| finding["code"] == "unresolved_endpoint"),
+        "flow legality names the dangling end: {findings:?}"
+    );
+}
+
 #[tokio::test]
 async fn a_clean_model_is_ok() {
     let db = common::TestDb::fresh().await;

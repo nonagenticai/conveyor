@@ -77,8 +77,8 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^app_licence$|^commercial_price$", "licensing"),
     (r"^tool|^toolkit$|^prompt|^laya_inference_config$|^inference_call$|^runner_|"
      r"^tenant_inference_endpoint$|^capability|^work_package_memory$", "inference"),
-    (r"^card|^board|^list$|^label$|^comment$|^custom_field|^run$|^run_step$|^run_nudge$|^process|"
-     r"^workflow$|^task|^conversation|^interaction_dispatch$", "work"),
+    (r"^card|^board|^list$|^label$|^comment$|^custom_field|^run$|^run_step$|^run_annotation$|"
+     r"^run_nudge$|^process|^workflow$|^task|^conversation|^interaction_dispatch$", "work"),
     (r"^portfolio$|^programme|^project$|^project_|^development_|^wbs_node$|^work_package_spec$|"
      r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$|^record_|"
      r"^value_stream$|^team$|^tranche_team$|^business_capability$|^epic$|^feature$|"
@@ -88,6 +88,12 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^job$|^job_|^department$|^industry$|^organisation_|^position$|^position_|^meeting|"
      r"^raci_|^collaboration_|^message_thread$", "organisation"),
     (r"^andon_|^coach_|^feedback$|^metric_", "operations"),
+    # The storyboard board, its scenes/panels and voice-over lines are authored content, the
+    # same bounded context the document family belongs to (conveyor#1804).
+    (r"^storyboard", "knowledge"),
+    # The tenant's attested music library and the run's attached bed are authored content too:
+    # a track is a stored audio document plus its recorded rights claim (conveyor#1820).
+    (r"^music_", "knowledge"),
     (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$", "knowledge"),
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"
      r"^host_registry$|^audit_event$|^event$|^message$|^delivery$|^idempotency_key$|"
@@ -103,6 +109,9 @@ CONTEXT_OVERRIDES = {
     "governed_asset_benefit_binding": "benefits",
     # #1444: the estate dependency registry is a platform fact like host_registry, not work data.
     "dependency_registry": "spine",
+    # #1821: the needs-review queue a run enters belongs to the work context; it is not a `run_`
+    # child table, so no prefix rule sees it.
+    "review_item": "work",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

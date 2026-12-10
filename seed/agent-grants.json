@@ -1,0 +1,13 @@
+{
+  "note": "The first agent→toolkit grant (conveyor#1921 P3). A grant names one agent, one published toolkit and the effect ceiling the binding carries; the action surface cannot set `tool_keys`, so the ceiling is what narrows the toolkit's tools (a tool above it is never projected). `expected_tools` is the resolved read set the drill and docs/evidence/agent-wiring/grant.json assert. The sre job's release declares the same five canonical grants (seed/organisation.json), so an enabled grant always pairs with a bound tool.",
+  "grants": [
+    {
+      "agent_key": "sre",
+      "toolkit_key": "ops",
+      "effect_ceiling": "read",
+      "expected_tools": ["pods", "deployments", "events", "logs", "flux_status"],
+      "credential_alias": null,
+      "namespace": "conveyor"
+    }
+  ]
+}

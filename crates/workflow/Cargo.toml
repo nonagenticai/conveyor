@@ -9,7 +9,15 @@ publish.workspace = true
 
 [dependencies]
 conveyor-domain = { path = "../domain" }
+schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 uuid = { workspace = true }
+
+[dev-dependencies]
+# The B05 drift test reads the seeded workflow YAML (seed/processes/workflows/catalogue.yaml).
+serde-saphyr = { workspace = true }
+# The B06 workflow test drives the review rung through the engine, invoking the real review
+# primitives (certify refusal, fixer scope, bounded recheck) the workflow nodes name.
+conveyor-blog = { path = "../blog" }

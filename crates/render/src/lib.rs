@@ -34,6 +34,7 @@
 //! page size is derived from the SVG's own width and height, the PDF is A4 to the point without
 //! a second layout pass.
 
+pub mod bpmn;
 mod font;
 mod ids;
 pub mod markdown;
@@ -170,6 +171,18 @@ pub enum RenderError {
     /// The XMI document could not be read.
     #[error("the XMI document is not valid: {0}")]
     Xmi(String),
+    /// XMI is a UML/MDA format; this language has no XMI representation here.
+    #[error("XMI is a UML/MDA format; a {language} model is not exported as XMI")]
+    XmiLanguage {
+        /// The profile's language slug.
+        language: &'static str,
+    },
+    /// BPMN 2.0 XML is the BPMN export's only dialect; another language is refused by name.
+    #[error("a {language} model is not exported as BPMN 2.0")]
+    BpmnLanguage {
+        /// The profile's language slug.
+        language: &'static str,
+    },
 }
 
 impl From<usvg::Error> for RenderError {
@@ -221,6 +234,24 @@ pub fn render_svg(model: &ModelSnapshot, view_id: Option<Uuid>) -> Result<Vec<u8
 /// there is one `usvg` parse, one scale rule and one embedded face set in this crate.
 pub fn svg_to_png(svg: &[u8]) -> Result<Vec<u8>, RenderError> {
     let bytes = png::render(svg)?;
+    if bytes.len() > MAX_RENDER_BYTES {
+        return Err(RenderError::TooLarge {
+            format: "png",
+            bytes: bytes.len(),
+            cap: MAX_RENDER_BYTES,
+        });
+    }
+    Ok(bytes)
+}
+
+/// Rasterise an SVG document to PNG at an exact pixel size.
+///
+/// The same single `usvg` parse and embedded face set as [`svg_to_png`]; the caller owns the
+/// page size instead of the renderer's 2× scale rule. It exists for a producer whose published
+/// dimensions are a contract — the blog OG card is declared 1200×630 on the page, so the image
+/// must be 1200×630 too.
+pub fn svg_to_png_sized(svg: &[u8], width: u32, height: u32) -> Result<Vec<u8>, RenderError> {
+    let bytes = png::render_sized(svg, width, height)?;
     if bytes.len() > MAX_RENDER_BYTES {
         return Err(RenderError::TooLarge {
             format: "png",

@@ -15,7 +15,7 @@
   },
   "counts": {
     "exists": 68,
-    "extend": 9
+    "extend": 10
   },
   "rows": [
     {
@@ -692,9 +692,10 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "analysis",
-      "verdict": "exists",
+      "verdict": "extend",
       "evidence": [
-        "actions: analyse.* found (analyse.site, analyse.app, analyse.video…)"
+        "actions: analyse.* found (analyse.site, analyse.app, analyse.video…)",
+        "actions: analyse.* missing (analyse.inspect)"
       ]
     },
     {
@@ -704,8 +705,8 @@
       "concept": "production",
       "verdict": "extend",
       "evidence": [
-        "actions: produce.* found (produce.script)",
-        "actions: produce.* missing (produce.asset, produce.brief, produce.deck, produce.publish_youtube, produce.qc, produce.render, produce.speech, produce.still)"
+        "actions: produce.* found (produce.brief, produce.script, produce.still…)",
+        "actions: produce.* missing (produce.asset, produce.deck, produce.publish_youtube, produce.render, produce.speech)"
       ]
     },
     {
@@ -911,6 +912,18 @@
         "docs/design/v2.js: page 'toolkits' — design reference, not implementation"
       ],
       "note": "V1 /tools is a legacy coding-action catalogue; the tool/toolkit/binding/call rows are T13–T15."
+    },
+    {
+      "id": "destination:Content studio",
+      "spec_ref": "§10.5",
+      "kind": "destination",
+      "concept": "Content studio",
+      "verdict": "exists",
+      "evidence": [
+        "apps/web/src/app.rs: route '/studio' found",
+        "apps/web/e2e/studio.spec.ts: present",
+        "apps/web/e2e/studio.spec.ts: route '/studio' referenced by a test"
+      ]
     }
   ]
 }

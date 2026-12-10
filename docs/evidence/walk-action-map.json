@@ -1,0 +1,2182 @@
+{
+  "schema": 1,
+  "generated": {
+    "date": "2026-12-10",
+    "git_sha": "1f6a173f3ca5b4b20e4a9c05cf9c2282c8ab2bfe",
+    "served": "served-spec.lock.json",
+    "census": "docs/evidence/walk-census.json",
+    "method": "destination hasAction/openAction rows mapped through the route that loads the module; the remainder grounded at the shell palette step"
+  },
+  "grants": [
+    {
+      "scenario": "apps/walk/features/governance.feature::/architecture mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/architecture\"",
+      "why": "the destinations/architecture.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "model_views.list",
+        "models.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/governance.feature::/design/adm mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/design/adm\"",
+      "why": "the destinations/adm.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "architecture.artifacts_create",
+        "architecture.board_open",
+        "architecture.contracts_request",
+        "architecture.maturity_assess",
+        "architecture.phases_advance",
+        "architecture.profile_get",
+        "architecture.profile_tailor",
+        "architecture.reviews_record"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/governance.feature::/design/models mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/design/models\"",
+      "why": "the destinations/models.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "model_views.generate",
+        "models.create",
+        "models.get",
+        "models.import_xmi",
+        "models.publish",
+        "models.update",
+        "models.validate",
+        "trace_links.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/governance.feature::/design/requirements mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/design/requirements\"",
+      "why": "the destinations/requirements.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "requirements.compare",
+        "requirements.create",
+        "requirements.get",
+        "requirements.list",
+        "requirements.transition",
+        "requirements.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/governance.feature::/documents mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/documents\"",
+      "why": "the destinations/documents.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "documents.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/knowledge.feature::/knowledge mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/knowledge\"",
+      "why": "the destinations/knowledge.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "capabilities.list",
+        "knowledge.query"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/knowledge.feature::/knowledge/memory mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/knowledge/memory\"",
+      "why": "the destinations/memory.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "memory.recall"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/knowledge.feature::/storyboards mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/storyboards\"",
+      "why": "the destinations/storyboards.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "storyboards.get",
+        "storyboards.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/measure.feature::/evals mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/evals\"",
+      "why": "the destinations/evals.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "eval_audits.start",
+        "eval_cases.create",
+        "eval_cases.delete",
+        "eval_cases.import",
+        "eval_cases.update",
+        "eval_runs.cancel",
+        "eval_runs.export",
+        "eval_runs.regrade",
+        "eval_runs.report",
+        "eval_runs.start",
+        "evals.create",
+        "evals.get",
+        "evals.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/measure.feature::/evals/benchmarks mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/evals/benchmarks\"",
+      "why": "the destinations/benchmarks.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "benchmark_cases.list",
+        "benchmark_runs.cancel",
+        "benchmark_runs.compare",
+        "benchmark_runs.get",
+        "benchmark_runs.list",
+        "benchmark_runs.promote",
+        "benchmark_runs.start",
+        "benchmark_runs.trend",
+        "benchmark_suites.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/measure.feature::/evals/improvement mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/evals/improvement\"",
+      "why": "the destinations/improve.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "coach.escalate",
+        "coach.interrupt",
+        "coach.list",
+        "coach.remedy",
+        "coach.triage",
+        "kata.get",
+        "kata.open",
+        "lessons.list",
+        "lessons.promote",
+        "lessons.propose",
+        "lessons.review"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/measure.feature::/measure/prompt-audit mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/measure/prompt-audit\"",
+      "why": "the destinations/prompt-audit.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "prompt_audits.check",
+        "prompt_audits.get",
+        "prompt_audits.list",
+        "prompt_audits.start",
+        "prompt_findings.decide",
+        "prompt_findings.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/measure.feature::/metering mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/metering\"",
+      "why": "the destinations/metering.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "billing.summary",
+        "inference_usage.report",
+        "metrics.usage"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/measure.feature::/recipes mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/recipes\"",
+      "why": "the destinations/recipes.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "prompt_recipes.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/organisation.feature::/agents mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/agents\"",
+      "why": "the destinations/agents.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "capability_agents.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/organisation.feature::/jobs mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/jobs\"",
+      "why": "the destinations/jobs.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "job_bindings.create",
+        "job_bindings.list",
+        "job_catalogue.list",
+        "job_releases.list",
+        "job_releases.publish",
+        "runs.create"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/organisation.feature::/organisation mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/organisation\"",
+      "why": "the destinations/organisation.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "departments.create",
+        "job_catalogue.create",
+        "laya_configs.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/organisation.feature::/organisation/chart mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/organisation/chart\"",
+      "why": "the destinations/org-chart.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "authority.list",
+        "positions.chart",
+        "programmes.list",
+        "wbs.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/organisation.feature::/organisation/positions/:id mounts its detail view",
+      "step": "I open \"{{WALK_ORIGIN}}/organisation/positions/position-demo\"",
+      "why": "the destinations/seat.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "positions.escalate_for",
+        "positions.get"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/organisation.feature::/organisation/raci mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/organisation/raci\"",
+      "why": "the destinations/raci.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "positions.list",
+        "raci.assign",
+        "raci.list",
+        "raci.matrix"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/organisation.feature::/project-types mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/project-types\"",
+      "why": "the destinations/project-types.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "project_requests.approve",
+        "project_requests.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/organisation.feature::/tools mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/tools\"",
+      "why": "the destinations/tools.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "tool_bindings.list",
+        "tool_bindings.retire",
+        "tool_bindings.update",
+        "toolkits.import_openapi",
+        "toolkits.list",
+        "toolkits.publish",
+        "toolkits.register_mcp",
+        "tools.call",
+        "tools.list",
+        "tools.probe",
+        "tools.retire"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/\"",
+      "why": "the destinations/portfolio.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "portfolio.in_flight",
+        "portfolios.create",
+        "portfolios.list",
+        "programmes.create",
+        "programmes.get",
+        "programmes.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/boards mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/boards\"",
+      "why": "the destinations/v1/boards.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "catalogues.list",
+        "projects.create"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/card/:card_id mounts its detail view",
+      "step": "I open \"{{WALK_ORIGIN}}/card/card-demo\"",
+      "why": "the destinations/v1/cockpit.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "approval_policies.get",
+        "cards.claim",
+        "cards.release",
+        "runs.start"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/decisions mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/decisions\"",
+      "why": "the destinations/decisions.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "decision_policies.list",
+        "ladder.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/execution mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/execution\"",
+      "why": "the destinations/execution.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "presence.list",
+        "runs.cancel",
+        "runs.list",
+        "runs.nudge",
+        "tenants.get",
+        "tool_calls.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/meetings mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/meetings\"",
+      "why": "the destinations/meetings.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "meetings.close",
+        "meetings.close_item",
+        "meetings.defer",
+        "meetings.get",
+        "meetings.list",
+        "meetings.open",
+        "meetings.position",
+        "meetings.type_list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/plan mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/plan\"",
+      "why": "the destinations/plan.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "baselines.list",
+        "baselines.take",
+        "cards.add_label",
+        "cards.archive",
+        "cards.create",
+        "cards.move",
+        "cards.remove_label",
+        "cards.unarchive",
+        "cards.update",
+        "changes.request",
+        "custom_fields.clear_value",
+        "custom_fields.create",
+        "custom_fields.set_value",
+        "labels.create",
+        "lists.create",
+        "lists.move",
+        "lists.update",
+        "registers.create",
+        "registers.list",
+        "wbs.create"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/programme mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/programme\"",
+      "why": "the destinations/programme.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "benefits.accountable_seat",
+        "benefits.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/runs mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/runs\"",
+      "why": "the destinations/runs.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "runs.get"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/procedures.feature::/authoring mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/authoring\"",
+      "why": "the destinations/authoring.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "authoring.assets",
+        "authoring.draft",
+        "authoring.intake",
+        "authoring.intakes",
+        "authoring.publish",
+        "authoring.review"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/procedures.feature::/build/process-map mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/build/process-map\"",
+      "why": "the destinations/process-map.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "process_maps.create",
+        "process_maps.get",
+        "process_maps.list",
+        "process_maps.publish",
+        "process_maps.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/procedures.feature::/build/processes mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/build/processes\"",
+      "why": "the destinations/processes.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "process_runs.start",
+        "processes.create",
+        "processes.get",
+        "processes.publish",
+        "processes.retire",
+        "processes.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/procedures.feature::/procedures mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/procedures\"",
+      "why": "the destinations/procedures.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "procedures.create",
+        "procedures.ingest_process",
+        "procedures.ingest_rdf",
+        "procedures.ingest_sop",
+        "procedures.list",
+        "procedures.publish",
+        "procedures.retire",
+        "procedures.update",
+        "procedures.validate",
+        "processes.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/utilities.feature::/approvals mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/approvals\"",
+      "why": "the destinations/approvals.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "approval_policies.list",
+        "approval_policies.set",
+        "approvals.decide",
+        "approvals.list",
+        "approvals.request"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/utilities.feature::/feedback mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/feedback\"",
+      "why": "the destinations/feedback.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "feedback.create",
+        "feedback.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/utilities.feature::/platform mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/platform\"",
+      "why": "the destinations/platform.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "ops.host_status",
+        "workers.leases"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/utilities.feature::/search mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/search\"",
+      "why": "the destinations/search.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "search.query"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/utilities.feature::/settings/admin mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/settings/admin\"",
+      "why": "the destinations/settings.js module wires these actions; this step opens the route that loads it",
+      "actions": [
+        "audit.list",
+        "billing.rollup",
+        "invites.create",
+        "invites.list",
+        "invites.revoke",
+        "licences.get",
+        "members.list",
+        "members.remove",
+        "members.set_role",
+        "roles.policy_get",
+        "roles.policy_reset",
+        "roles.policy_set",
+        "service_endpoint.delete",
+        "service_endpoint.list",
+        "service_endpoint.set",
+        "tenants.update_settings"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "actions.available",
+        "actions.describe",
+        "actions.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "agent.run"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "analyse.app",
+        "analyse.assess",
+        "analyse.brand",
+        "analyse.content",
+        "analyse.extract_frames",
+        "analyse.inspect",
+        "analyse.report",
+        "analyse.site",
+        "analyse.video"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "andon.engage",
+        "andon.history",
+        "andon.release",
+        "andon.state"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "annotations.apply",
+        "annotations.create",
+        "annotations.dismiss",
+        "annotations.list",
+        "annotations.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "architecture.artifacts_approve",
+        "architecture.artifacts_entries",
+        "architecture.artifacts_get",
+        "architecture.artifacts_link",
+        "architecture.artifacts_links",
+        "architecture.artifacts_list",
+        "architecture.artifacts_retire",
+        "architecture.artifacts_supersede",
+        "architecture.artifacts_update",
+        "architecture.board_decide",
+        "architecture.board_get",
+        "architecture.board_list",
+        "architecture.board_sit_decide",
+        "architecture.board_sit_open",
+        "architecture.contracts_approve",
+        "architecture.contracts_get",
+        "architecture.contracts_list",
+        "architecture.contracts_supersede",
+        "architecture.iterations_create",
+        "architecture.iterations_focus_clear",
+        "architecture.iterations_focus_set",
+        "architecture.iterations_get",
+        "architecture.iterations_list",
+        "architecture.maturity_list",
+        "architecture.maturity_plan",
+        "architecture.repository_search",
+        "architecture.reviews_get",
+        "architecture.reviews_list",
+        "architecture.reviews_waive",
+        "architecture.skills_assess",
+        "architecture.skills_list",
+        "architecture.waivers_list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "artifacts.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "authority.grant",
+        "authority.resolve",
+        "authority.revoke"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "baselines.get"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "benchmark_sandbox.edit_file",
+        "benchmark_sandbox.read_file",
+        "benchmark_sandbox.run_tests"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "benefits.create",
+        "benefits.delete",
+        "benefits.dependency_add",
+        "benefits.dependency_list",
+        "benefits.get",
+        "benefits.link",
+        "benefits.link_list",
+        "benefits.measure",
+        "benefits.measurement_list",
+        "benefits.retire",
+        "benefits.transition_list",
+        "benefits.transition_upsert",
+        "benefits.unlink",
+        "benefits.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "blog.check",
+        "blog.check_merge_plan",
+        "blog.check_shape",
+        "blog.claim_map",
+        "blog.commission_check",
+        "blog.contract_check",
+        "blog.dossier_export",
+        "blog.dossier_merge",
+        "blog.dossier_slice",
+        "blog.dossier_validate",
+        "blog.framings_plan",
+        "blog.index_check",
+        "blog.manifest_parse",
+        "blog.metrics",
+        "blog.og_render",
+        "blog.pr_status",
+        "blog.publish",
+        "blog.render",
+        "blog.review_certify",
+        "blog.review_fix",
+        "blog.review_recheck",
+        "blog.rq",
+        "blog.spec_bundle",
+        "blog.start",
+        "blog.verify_retrieval",
+        "blog.vocabulary_load"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "boards.get",
+        "boards.set_member"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "business_capabilities.create",
+        "business_capabilities.get",
+        "business_capabilities.list",
+        "business_capabilities.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "cadences.approve_plan",
+        "cadences.create",
+        "cadences.credit_demo",
+        "cadences.credit_list",
+        "cadences.delete",
+        "cadences.list",
+        "cadences.materialise",
+        "cadences.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "capabilities.bind_knowledge",
+        "capabilities.get"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "capability_agents.create",
+        "capability_agents.get",
+        "capability_agents.update",
+        "capability_agents.usage"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "card_types.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "cards.assign",
+        "cards.comment",
+        "cards.duplicate",
+        "cards.get",
+        "cards.ledger_append",
+        "cards.ledger_list",
+        "cards.list",
+        "cards.remove_feature",
+        "cards.renew",
+        "cards.spec_get",
+        "cards.spec_put"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "catalogues.import"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "channels.bind",
+        "channels.get",
+        "channels.kinds",
+        "channels.list",
+        "channels.policy_get",
+        "channels.policy_reset",
+        "channels.policy_set",
+        "channels.test",
+        "channels.unbind"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "coding_jobs.create",
+        "coding_jobs.get"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "collaboration.answer",
+        "collaboration.list",
+        "collaboration.request"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "comments.delete",
+        "comments.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "completions.create"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "custom_fields.delete",
+        "custom_fields.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "decision_options.create",
+        "decision_options.get",
+        "decision_options.publish",
+        "decision_options.refine",
+        "decision_options.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "decision_policies.create",
+        "decision_policies.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "decisions.create",
+        "decisions.get",
+        "decisions.list",
+        "decisions.transition",
+        "decisions.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "decks.render"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "departments.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "dev.implement",
+        "dev.merge",
+        "dev.open",
+        "dev.release",
+        "dev.rollback",
+        "dev.verify"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "development_projects.change_judging_surface",
+        "development_projects.charter",
+        "development_projects.close",
+        "development_projects.deploy_gate",
+        "development_projects.get",
+        "development_projects.list",
+        "development_projects.merge_gate",
+        "development_projects.record_step",
+        "development_projects.review_gate",
+        "development_projects.rollback"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "discovery.citations",
+        "discovery.paper",
+        "discovery.references",
+        "discovery.search",
+        "discovery.sources"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "documents.compose",
+        "documents.create",
+        "documents.delete",
+        "documents.download",
+        "documents.get",
+        "documents.ingest",
+        "documents.preview",
+        "documents.publish",
+        "documents.report",
+        "documents.request_publish",
+        "documents.return",
+        "documents.revision_get",
+        "documents.revision_list",
+        "documents.revision_restore",
+        "documents.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "epics.create",
+        "epics.get",
+        "epics.list",
+        "epics.transition",
+        "epics.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "eval_audits.get",
+        "eval_audits.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "eval_cases.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "eval_climbs.compare",
+        "eval_climbs.get",
+        "eval_climbs.list",
+        "eval_climbs.round",
+        "eval_climbs.start",
+        "eval_climbs.stop"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "eval_findings.decide",
+        "eval_findings.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "eval_grades.create",
+        "eval_grades.get"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "eval_metrics.create",
+        "eval_metrics.delete",
+        "eval_metrics.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "eval_results.get",
+        "eval_results.label",
+        "eval_results.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "eval_runs.get",
+        "eval_runs.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "eval_signoffs.decide",
+        "eval_signoffs.request"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "eval_versions.create",
+        "eval_versions.get",
+        "eval_versions.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "evals.draw_split",
+        "evals.retire",
+        "evals.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "events.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "features.create",
+        "features.get",
+        "features.list",
+        "features.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "fixtures.echo",
+        "fixtures.fail",
+        "fixtures.slow",
+        "fixtures.timeout"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "gate_kinds.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "governed_assets.approve",
+        "governed_assets.bind_benefit",
+        "governed_assets.compose",
+        "governed_assets.get",
+        "governed_assets.list",
+        "governed_assets.submit",
+        "governed_assets.unbind_benefit"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "incidents.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "industries.create",
+        "industries.get",
+        "industries.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "inference.chat"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "inference_calls.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "job_authorities.get",
+        "job_authorities.set"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "job_bindings.get",
+        "job_bindings.retire"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "job_catalogue.get",
+        "job_catalogue.retire",
+        "job_catalogue.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "job_releases.retire"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "jobs.get",
+        "jobs.list",
+        "jobs.retry"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "kata.adopt",
+        "kata.analyse",
+        "kata.close",
+        "kata.hypothesise",
+        "kata.list",
+        "kata.measure",
+        "kata.observe",
+        "kata.propagate",
+        "kata.propose",
+        "kata.standardise",
+        "kata.stretch",
+        "kata.sustain"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "labels.delete",
+        "labels.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "ladder.apply_draft",
+        "ladder.evaluate",
+        "ladder.prepare",
+        "ladder.record"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "laya.classify",
+        "laya.judge"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "laya_configs.create"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "lean4.check",
+        "lean4.elaborate",
+        "lean4.prove"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "lessons.get"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "me.get"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "media.analyze_audio",
+        "media.analyze_video",
+        "media.capabilities",
+        "media.captions",
+        "media.compile_video",
+        "media.concat_audio",
+        "media.generate_image",
+        "media.generate_svg",
+        "media.generate_video",
+        "media.ocr",
+        "media.probe_video",
+        "media.produce_video",
+        "media.record_browser",
+        "media.render_html",
+        "media.run_gherkin",
+        "media.thumbnail",
+        "media.transcribe"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "media_discovery.collection_create",
+        "media_discovery.collections",
+        "media_discovery.score",
+        "media_discovery.search",
+        "media_discovery.sources"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "meetings.agenda_add",
+        "meetings.invite",
+        "meetings.minutes_publish",
+        "meetings.respond",
+        "meetings.schedule",
+        "meetings.type_get"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "memory.remember"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "messages.list",
+        "messages.open_thread",
+        "messages.post",
+        "messages.resolve",
+        "messages.send"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "metrics.flow",
+        "metrics.job",
+        "metrics.maturity",
+        "metrics.predictability",
+        "metrics.programme",
+        "metrics.reconcile",
+        "metrics.reconciliation",
+        "metrics.threshold_get",
+        "metrics.threshold_update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "model_elements.create",
+        "model_elements.delete",
+        "model_elements.list",
+        "model_elements.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "model_relationships.create",
+        "model_relationships.delete",
+        "model_relationships.list",
+        "model_relationships.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "model_views.create",
+        "model_views.delete",
+        "model_views.get",
+        "model_views.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "models.compare",
+        "models.completeness",
+        "models.delete",
+        "models.export_bpmn",
+        "models.export_xmi",
+        "models.gaps",
+        "models.impact",
+        "models.render",
+        "models.traceability"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "music.attach",
+        "music.list",
+        "music.register"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "nonfunctional_requirements.create",
+        "nonfunctional_requirements.get",
+        "nonfunctional_requirements.list",
+        "nonfunctional_requirements.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "notifications.list",
+        "notifications.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "ops.ci_status",
+        "ops.dependency_health",
+        "ops.deployments",
+        "ops.events",
+        "ops.flag_flip",
+        "ops.flux_status",
+        "ops.host_logs",
+        "ops.host_metrics",
+        "ops.host_restart_unit",
+        "ops.incident",
+        "ops.logs",
+        "ops.mitigate",
+        "ops.pods",
+        "ops.postmortem",
+        "ops.resolve",
+        "ops.restart",
+        "ops.rollback",
+        "ops.scale",
+        "ops.stack",
+        "ops.triage"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "organisation_layers.list",
+        "organisation_layers.set"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "pi_confidence_votes.cast",
+        "pi_confidence_votes.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "pi_objectives.create",
+        "pi_objectives.get",
+        "pi_objectives.list",
+        "pi_objectives.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "pi_risks.create",
+        "pi_risks.get",
+        "pi_risks.list",
+        "pi_risks.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "pm.charter",
+        "pm.close",
+        "pm.get",
+        "pm.plan",
+        "pm.route_gate",
+        "pm.status"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "portfolios.get",
+        "portfolios.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "positions.chain",
+        "positions.close",
+        "positions.create",
+        "positions.delegate",
+        "positions.revoke_delegation",
+        "positions.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "principles.create",
+        "principles.dismiss_conflict",
+        "principles.get",
+        "principles.list",
+        "principles.list_conflicts",
+        "principles.transition",
+        "principles.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "procedures.convert_source",
+        "procedures.get",
+        "procedures.ingest_batch",
+        "procedures.review_source"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "process_maps.retire"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "produce.brief",
+        "produce.deliver",
+        "produce.qc",
+        "produce.redesign",
+        "produce.script",
+        "produce.speech",
+        "produce.still",
+        "produce.storyboard"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "programme_lessons.list",
+        "programme_lessons.propose"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "programmes.baseline",
+        "programmes.baseline_approve",
+        "programmes.baselines_list",
+        "programmes.project_assign",
+        "programmes.project_unassign",
+        "programmes.refresh",
+        "programmes.stream_create",
+        "programmes.stream_list",
+        "programmes.stream_matrix",
+        "programmes.stream_retire"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "project_dependencies.create",
+        "project_dependencies.delete",
+        "project_dependencies.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "project_requests.create",
+        "project_requests.get",
+        "project_requests.promote",
+        "project_requests.reject",
+        "project_requests.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "projects.activate",
+        "projects.archive",
+        "projects.baseline",
+        "projects.charter",
+        "projects.close",
+        "projects.close_request",
+        "projects.execute",
+        "projects.get",
+        "projects.pause",
+        "projects.programme_meta",
+        "projects.reopen",
+        "projects.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "prompt_recipes.activate",
+        "prompt_recipes.create",
+        "prompt_recipes.get",
+        "prompt_recipes.retire"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "proofs.attest",
+        "proofs.get",
+        "proofs.list",
+        "proofs.record",
+        "proofs.render",
+        "proofs.reverify"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "providers.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "publish.start",
+        "publish.status"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "quality.score"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "queues.position",
+        "queues.team",
+        "queues.working_set"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "raci.revoke"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "refinements.list",
+        "refinements.publish"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "registers.delete",
+        "registers.get",
+        "registers.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "repositories.create",
+        "repositories.delete",
+        "repositories.get",
+        "repositories.link",
+        "repositories.list",
+        "repositories.unlink",
+        "repositories.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "research.artifact_lookup",
+        "research.book_query",
+        "research.media_search",
+        "research.media_transcript",
+        "research.papers_search",
+        "research.repo_read",
+        "research.repo_snapshot",
+        "research.web_capture"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "retrieval.query"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "retros.close",
+        "retros.record_findings"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "review.dismiss",
+        "review.inbox",
+        "review.reject",
+        "review.remind",
+        "review.request",
+        "review.waive"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "runbooks.list",
+        "runbooks.mark"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "runs.finish"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "schedules.list",
+        "schedules.upsert"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "scientific_formal.translate",
+        "scientific_formal.verify"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "scientific_stats.confidence_interval",
+        "scientific_stats.meta_analysis",
+        "scientific_stats.trend"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "secrets.create",
+        "secrets.delete",
+        "secrets.get",
+        "secrets.list",
+        "secrets.rotate"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "service_endpoint.get"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "sheets.export",
+        "sheets.import"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "stakeholders.create",
+        "stakeholders.delete",
+        "stakeholders.get",
+        "stakeholders.list",
+        "stakeholders.profile_create",
+        "stakeholders.profile_delete",
+        "stakeholders.profile_list",
+        "stakeholders.profile_update",
+        "stakeholders.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "storage.get",
+        "storage.put"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "storyboards.approve",
+        "storyboards.create",
+        "storyboards.reorder",
+        "storyboards.restore",
+        "storyboards.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "strategic_themes.create",
+        "strategic_themes.get",
+        "strategic_themes.list",
+        "strategic_themes.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "task_lists.create",
+        "task_lists.delete",
+        "task_lists.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "tasks.create",
+        "tasks.delete",
+        "tasks.move",
+        "tasks.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "teams.create",
+        "teams.get",
+        "teams.list",
+        "teams.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "tool_authoring.draft",
+        "tool_authoring.promote",
+        "tools.publish",
+        "tool_authoring.review",
+        "tool_authoring.test",
+        "tool_authoring.validate"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "tool_bindings.create"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "toolkits.discover_mcp"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "tools.contract_check",
+        "tools.dispatch",
+        "tools.get",
+        "tools.resume",
+        "tools.usage"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "trace_links.create",
+        "trace_links.delete",
+        "trace_links.view"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "tranche_teams.add",
+        "tranche_teams.list",
+        "tranche_teams.remove"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "tranches.authorise",
+        "tranches.create",
+        "tranches.delete",
+        "tranches.list",
+        "tranches.resume",
+        "tranches.retire",
+        "tranches.review",
+        "tranches.review_list",
+        "tranches.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "value_stream_budgets.create",
+        "value_stream_budgets.get",
+        "value_stream_budgets.list",
+        "value_stream_budgets.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "value_streams.create",
+        "value_streams.get",
+        "value_streams.list",
+        "value_streams.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "verify.command"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "view_connections.create",
+        "view_connections.delete",
+        "view_connections.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "view_objects.create",
+        "view_objects.delete",
+        "view_objects.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "vo_lines.set"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "wbs.delete",
+        "wbs.get",
+        "wbs.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "webhooks.create",
+        "webhooks.delete",
+        "webhooks.test",
+        "webhooks.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "webscraper.scrape_bulk",
+        "webscraper.scrape_url"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "workers.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "workflow_runs.cancel",
+        "workflow_runs.get",
+        "workflow_runs.start"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "workflow_traces.export"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "workflows.create",
+        "workflows.get",
+        "workflows.list",
+        "workflows.publish",
+        "workflows.retire",
+        "workflows.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "youtube.client_get",
+        "youtube.client_set",
+        "youtube.connect",
+        "youtube.disconnect",
+        "youtube.privacy",
+        "youtube.retract",
+        "youtube.status",
+        "youtube.upload"
+      ]
+    }
+  ]
+}

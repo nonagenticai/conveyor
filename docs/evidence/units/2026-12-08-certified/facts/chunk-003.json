@@ -1,0 +1,5491 @@
+{
+  "kind": "unit_ledger",
+  "model_sha256": "c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44",
+  "provenance": {
+    "collector_sha256": "7f612f435963b790a24342cc59aed182ebbc8978d6a1177129ec3c09dc2125e7",
+    "units": {
+      "nonagenticai/conveyor#588": {
+        "artifact": "bd45979685593b0f6a763cc998248f32b671008228f6bd96aa8537add50c86fd",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#59": {
+        "artifact": "c42c6d1412a89f7e8f1e4635afb35ba5c4b205f9961498f676775b6f664a94c7",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#590": {
+        "artifact": "4ad444dc3f896706b78f3aabc37108008feb452bfb1b07d276a11816e7c93103",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#599": {
+        "artifact": "c5bfb4eb5d34c865cd8db91fbfdcbf34668936e45fed7c6f31bbec2df1673ae1",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#6": {
+        "artifact": "0a0e3ec45f34b529460f7ccf2bb4e6e9f5e086e7ce9a8b0669c686b3b107d84c",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#601": {
+        "artifact": "062855add9052af71eb92f96f8be683f7ed3e79c70339a2173d8b32a9cc5dfff",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#604": {
+        "artifact": "e5d3f49eed351cea412226eddbe612ff4119d91ee388326233a4fc729ef77624",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#605": {
+        "artifact": "1c37466fd21d8c6bf8cbb4ee5d7b9fcf09661aa001ab0d98516441d6d6599856",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#606": {
+        "artifact": "0b4ac3238906199437f6bbb4087d57321f2acbac6bd4dc5ae8d983289d8ca8aa",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#608": {
+        "artifact": "b35f5ab7c50ed6e48bed83a20a3e746823e2f19cf6b8709afcbff11465d95bcc",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#611": {
+        "artifact": "4a497ef96e184b5dea53815effa703d3213d4e8da3cac6d49df71c3f34de9908",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#612": {
+        "artifact": "f7c1651ba3d0fdd484ac59081e7bdc4107f742742094eaf9f46d4a5c681e300b",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#62": {
+        "artifact": "78fccc4e1552c62ffb57ccbfc6ecc29446e075f9b12d97f004b51b65ccac1bec",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#620": {
+        "artifact": "d90642dbf50bd36b4fa56e0e5f68015ace8a9ac783dd7be32f7a24f0ae122376",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#624": {
+        "artifact": "d1c54ac81bf326752688f56b4be8969429caa0fab64cfaddc1f59bef54d84940",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#626": {
+        "artifact": "174f1f195bd28bb3d6b9fbd5f0877eacbbb024258d8ced58aecd0a740f7d4b01",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#629": {
+        "artifact": "91e18c118e2ab937c47566de396c217fd2eb2f53b7579cba1cd51755dc5c0a10",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#630": {
+        "artifact": "e310378a543f44b96ee93eac03227d9e66d8a9ec7caa6b30d0bf2b78bed8f414",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#635": {
+        "artifact": "2339b3d7fb94596b6bf2e8919decd29a6188d42e3bd06f1056b34cff950d6eb1",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#637": {
+        "artifact": "71b1178f7be6d37ec7bc81d42096806c4d420411eed9d7827678b466523cd0b6",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#649": {
+        "artifact": "515f4ad86681c20a73e67f6cc87a4c0ce05b6c873c6527939567b1a9af140796",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#650": {
+        "artifact": "6ecbe335ba12150778cdb8858b5ada45b14b7237d5549bfb6f720777eba94e5b",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#653": {
+        "artifact": "61b1e79b0bcdfba893af38115b656533278c578356189682e4551e7eab6d97bd",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#655": {
+        "artifact": "163d2556c791878918351b45f01ad02e29fad942600857dd2042159aeed2ebd4",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#656": {
+        "artifact": "e3d0cc95ea0744aa3a63231d8360c9647341f83b254d432195829641f577be87",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#66": {
+        "artifact": "aedb7c3f75d26b014d69e3c269f62cde4359232fbd0984215cf47520b4dad003",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#661": {
+        "artifact": "a31815b5cb2bbd4178b1103483d4be333b2be0e3579da1d73d439f0cf13deb28",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#667": {
+        "artifact": "ff9f0f6964f5714eeb6d41fc39bc05001ab77e4bd7691b38c544f4361333909d",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#671": {
+        "artifact": "797bb909491d065c230e597f0997086f861da6062fc4c14bd84f27161e25d062",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#68": {
+        "artifact": "c8a3010395e86d14d3fe562e3b2d83f5140f1951c211e72b0e8b81658e269f90",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#680": {
+        "artifact": "fb9ac6b11b286c243826f3f7b9ebd1fc18430a3dc73da04103c90263b75a1316",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#681": {
+        "artifact": "fdb778f2a060558723466ca44d84c075ba99baeb459fc793d4bdbc194a1491d4",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#682": {
+        "artifact": "0f42e7fe85d47c39344053f26a77d00494fb93558eef44440e2b77ca55a2a5ac",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#683": {
+        "artifact": "9290dec7a2420cdd61f53e07cf73226bcef59be107daa66d9f63d4dc79a3be92",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#684": {
+        "artifact": "49e7e707b298d6baf81780cf0a17966870112574decd3fa53788f962ba322865",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#688": {
+        "artifact": "3a11b5d7b741d0317ab610ffcee379a6ec807e4fe273beb564d38620f7ece472",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#693": {
+        "artifact": "ffbfaf8c93af5a05f8ca1e94bdb7a6e62c981dc869c27d3db8f3805c1ccbb7f8",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#696": {
+        "artifact": "d73c5098ae627c09142c8ed56893d8633abe62a40ffd42bff41b4fc572b7d884",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#697": {
+        "artifact": "e0734dacfeb6f1e734576a320493154c9d465b630977bfd3fe08842dafc5f684",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#7": {
+        "artifact": "0940bbab1e07b2dba10f6d2b4c217f545366ad8f0e59e6d0a2e7db5dfde4099c",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#70": {
+        "artifact": "02a4d4b5abf2d14037f4dd21d5db2898fc47fdc779e9ef6124de38ec1d0ea9a2",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#714": {
+        "artifact": "9123daa5eb87f731901250abf0e00bd642970fa629b25ec17f5c2bf6ddc3a9a8",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#716": {
+        "artifact": "48b17e168528e4b9b1a14427ae0572ae28011bd63eb5fa2d66f9f49a8541d202",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#72": {
+        "artifact": "5c3892a4eb87597906e89d78994e28b8e9d34dfa7b2a8a41eeb780563c3a4758",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#722": {
+        "artifact": "49305e2c2bc9106caa2147f2e662f2e118e6573072be37010ecfc6df486ff1a5",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#726": {
+        "artifact": "4e7b69c6a9bd9f7779d9e38df2767ca32d69d1674a804766c1b617ba54bc1394",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#729": {
+        "artifact": "65468628351f22bfb80d388a5eb782ca424d534dff04d7a171aeb9bbbbec9ccf",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#73": {
+        "artifact": "bdaada9ecb0a94348dea79cf0e206c39fea85bde79c6d681d838c12b82afad18",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#733": {
+        "artifact": "6a77ac445c4d7d07cce6063c02ed863c43d915747a62b2d2b078edb4878f050b",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#734": {
+        "artifact": "8f73cc667f7c49c9700db9ddaff2be9fb38274d0bbc6a0234b5250c65f026bf8",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#738": {
+        "artifact": "58b9f55b33109b13dd1a57b47b5a715e31c64f4bc34bf5fcfaa49d53ca44bed2",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#74": {
+        "artifact": "5323a10453708444e5eb45796667031a8bc5a8368d9233b823f4f55f4f93e95a",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#744": {
+        "artifact": "4f270fc71161d48042eb1123cd28018c6a30548ec81f5700c2c5506e80d2f0c0",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#745": {
+        "artifact": "8db1bd504d4eb94231909d73e2d04a3064e33d4e49283854a1da69b0f4162905",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#746": {
+        "artifact": "b871daa8d336d2780eaf2c69177883d2d8a3d5426ee9607a6d29d659a4d241e7",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#75": {
+        "artifact": "46ea0578a5c9c3956adf6dea58de5a11580276488e1883e45e88b36652ce67b7",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#753": {
+        "artifact": "5aa0ba64f1311142573a10782c5e42c13cf78f81be4932f426ea52c569e0c6cb",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#754": {
+        "artifact": "c0a3a749ed29717006140f3eb535e55d3e0f6bc4a7b2d13f1b08edae6d1f0307",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#755": {
+        "artifact": "f5666967d4109767ebdbc10a9f4bbf3fee46bde268d425069cf7ba55527362fc",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#756": {
+        "artifact": "af9754b05f09d95e557027568b66aa6ac0ca5579dbc8f2d269069b97f95e3014",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#76": {
+        "artifact": "33002d1ac01b8823801266d97c0c587a4ba95dab57c66e0e1fc499ede0a18783",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#760": {
+        "artifact": "988e0509c5a26d69eab37e35632dd7af0dcf0bc61549ac92e2248a941b3949d6",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#762": {
+        "artifact": "25e937d6c82daf92d3138308981b9d43788500d9ecec69cb96109ba69220f9db",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#763": {
+        "artifact": "f5cc42d6d49477bd56a1361e00a4b25483a63faa8a616255d28748913ee4da70",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#77": {
+        "artifact": "bb9d31719ac116bd82ec021e9fe79ef5d2b4c2e347d6eb5015b1d5e72f23dcb0",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#773": {
+        "artifact": "e4710c6d70538086a77121a913a74e7db16d286aa9f11535276a1057bb4a9ec0",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#776": {
+        "artifact": "a925c36acff04e67c194dd9910edbe9376f6664dd631934857ba022029359b74",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#778": {
+        "artifact": "363f2b07ad04aa36f1571361cbc120d239e3b6e7b9e7438d9d61ac4939e14d23",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#779": {
+        "artifact": "6fea45e07415d49cdf03fefae17be605d858640b786511144e6cb1009d1569c5",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#78": {
+        "artifact": "425dd3cb833b35ce6c6c7c92539cef04735b3e255510f5ad01305c256005fe04",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#780": {
+        "artifact": "a6fc7c74db031762827d68bb0e977738852887a5285a7460c045eea3bb224c0c",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#781": {
+        "artifact": "b28c6952370f631325e00b1bd5a72292a30c23d545268a455054543b5ffb0b4d",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#782": {
+        "artifact": "6dc4dfa5af0e58d33799fc2c50305f9a52ee546326bb68e584c513dad32373eb",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#783": {
+        "artifact": "20100f853c991c3621fe49b9c0767599524f544fdc4345a44111ebd7bd9ffc2f",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#787": {
+        "artifact": "7088d0ac4f059850b0269fefbbdc4c54313f8a72197743a736079b5bdf1dfc73",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#789": {
+        "artifact": "4c7a14b08c5e7866f51c2b2805ef603fc82afd62f920147cfaa73ca029c342e8",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#79": {
+        "artifact": "764a3b5ee2e2166d92e4bc2bf400f4959a376ac7d5c50be56864de0d43f69901",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#791": {
+        "artifact": "42c6a44a751fae61eda31eff75e371d3f91525b81fd66f25a4ba7165d90f6c7f",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#797": {
+        "artifact": "3bcc32b3f05282669c141a3a63568e5ae517cb50fe4ef060f0aa968511c2b811",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#8": {
+        "artifact": "8cfdafa7b91d4a9d52295073d299d2062f0f567daed69d034500eb827e2dcb99",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#80": {
+        "artifact": "eec6c26fdca3fa03e7e73eeae99cf981493ad86bf334aa9a015203aedae6cdbe",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#803": {
+        "artifact": "b82fd0e2d8af3cdd85e2d305c8b8677501d207a0409da9f34008aa66d4aeb78c",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#806": {
+        "artifact": "4757f0a3382782dbbe3e3bcba094b05cdee6ea061621e5006aabe6d31b8de15d",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#812": {
+        "artifact": "df76037fbe610e3420bebd8b4f8c65c9b81448b3a148b4f577631dd1db1b059f",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#813": {
+        "artifact": "7d1ee51366c63f15572020e859cdd278b3ff3be4e9249b7372639cb7d890ac17",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#814": {
+        "artifact": "fda822556c064ae98bfd13a8325c353872f1396e4770cc5cca4e94225104d07e",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#815": {
+        "artifact": "b29354b1fd7c637e20caf5452bddb0935e122dbf40bb18275207bb7eda5536e7",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#816": {
+        "artifact": "b98b401011015bf0abed8dc4901b7ee103dff9a2816befe3fe9b7becfe925cd8",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#819": {
+        "artifact": "182e182ee172cff9e571577a4d3c9e235f04b7f7e84f28c5574171c3e90ce580",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#82": {
+        "artifact": "ad993e7f0564e8198502bb31e313da64ccf3861c053e9724c2265e3dc1b307a1",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#821": {
+        "artifact": "2f2e9a6c34d9b6d89e218fd95ea9d1518f4476e104893f4b9e6d2c0876bb32bf",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#822": {
+        "artifact": "d838b20806f1d9e26b07a48d3c7a7c957bebdf4b3a8ef327bb0e762e00c72e20",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#83": {
+        "artifact": "cffa77c26af793b7108d830bc82ccac934a0c5bdaa797a878fd0135112bc96b2",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#831": {
+        "artifact": "5e60af3dfcdd0cf94a9d82b96a7ec80a7e6d739204e9db65217ce18673612417",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#832": {
+        "artifact": "10cc3cd6a692faa2abab2bab40e58748c7fc473823235e507e64afba814136a1",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#836": {
+        "artifact": "8ea61950092ce6b8e8a8ac60e0128eb64bd2f2ffa5a547d03f180f38127d2da5",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#837": {
+        "artifact": "698c63ce1a4e919112f719f4d8f452d189fbc0094ffa38bcf6445598e283b452",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#838": {
+        "artifact": "4b1784ce3a5a803dcacacdb3ff887b3eb866ac5c72832554e3c614047ed6124b",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#839": {
+        "artifact": "ed46b4e9f438bc985ff0a6bde60ac10ddf8dacb8b4629ef8e7c0ddd0702fac6d",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#84": {
+        "artifact": "d965338253d8e81af6d22c1a4b8527779322d609e258f2ee43c61a625514d19d",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#842": {
+        "artifact": "2c16e267d9049581aaee29b9cab54a141e0ed343ca38a808cec010191ce9925a",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#847": {
+        "artifact": "454fbe879853b2ddc7911e272721fd37156c33b1b21c7a36e2d0b1358c8dd7ed",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#848": {
+        "artifact": "2d448c603bd201cdf156bf46e1423b1bdeb1a5f658ffc2123f8e8223629cf889",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#849": {
+        "artifact": "75cb1998fd460aee634fd1779146246ebf5be9f3643d3a9adcdfeeb147600339",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#85": {
+        "artifact": "9091911ac0622ac801d0274801e05e294700d3b2e5f4548d4e7bd9ffbe937759",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#852": {
+        "artifact": "f41a9888514fd9d88f02259a2fd47f67de614d8c6db44434df41271410a76365",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#854": {
+        "artifact": "082601363e2ce6961964ccbc12af7504e98295e3e43cdc90bf64ade8af101af7",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#855": {
+        "artifact": "071b58c3e451e244e4f1eb9dab827589190c476663eab1b344729d3c1b0fd6c7",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#857": {
+        "artifact": "43c1fc24d4e8ebcd2f4663457f46373a81d6e0d21ef90ca48f32391c62fb1b60",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#86": {
+        "artifact": "7f5298da823a201629e52075b680c1bc47fc45a8d1828e07a1265defe41a69b2",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#860": {
+        "artifact": "186f186c63fa9069342ed8f190e6ce5c28aca62125b0f72876083f0c7dfaf239",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#862": {
+        "artifact": "5a85836084b101d11a55d27b58ec24eef7d5874270342fb8d5a8a4d7c59c6f9b",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#864": {
+        "artifact": "0c3397e7aacbe9fb2c784745b44cf9ad7b1eb31f18317b91e6efd78b5f1b8142",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#865": {
+        "artifact": "ddf5ddaffe64430efc9a87e3e91865a878fcc01ec550ea36262fe5b77e5fe528",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#867": {
+        "artifact": "1f0a5b19bfaa74da8eb13416574c89da319570d013c62a39991404e47767f065",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#868": {
+        "artifact": "523943395645dda014a04dd00d56fd3f54a5dd0009842d6d4e08595fe39b7cb1",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#869": {
+        "artifact": "0a8adac9da5945af598a48391a10c9200d202034d541955624328e14be598a2c",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#87": {
+        "artifact": "a28788f3e8719e21236a8f5efee3ef77b12f217ea3af0f580fe5d2da95f33258",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#871": {
+        "artifact": "5530a3eb7da1e5c2f62d70f7af6a7e31699f2e68a89cc6045d353428e023c19d",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#88": {
+        "artifact": "391f83af01ab34d86200c2d8824cba50314efd4add82ec7f4ba0db7aefdf74f1",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#882": {
+        "artifact": "e491c79329324aaa228e486a8d5a54cca2e48ac430485985b4e6879496e52417",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#884": {
+        "artifact": "f774c6e8167961ee927306940b5a18a7eee62118c865119a9abb7b450e2635ce",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#886": {
+        "artifact": "04b947a8f24cea497a3c7d106e4c79eb4365edb6ee22f09d9f0d32f49a6caa7a",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#888": {
+        "artifact": "1416cd7eb853af98be067af1bda25b4c73d058558810a7a1259a1c6a89975106",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#89": {
+        "artifact": "2bfdf0bd735acc602d610b58620972febba694243c96f23a290a6d2571576260",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#890": {
+        "adoption": {
+          "map": "scripts/proof/adopted.json",
+          "map_sha256": "24be8b4bbe3bf93b3a75827bb47c9a89024261c30aa1d11d750ccec300cc7791",
+          "merged": "2b466694527f49704bae1a87481bfa0b4e450f3d",
+          "pull": 64
+        },
+        "artifact": "09e33e74198c172bb78217275805e439ac2c05fb1a77a73bc19a7dd3a508a0be",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#891": {
+        "adoption": {
+          "map": "scripts/proof/adopted.json",
+          "map_sha256": "24be8b4bbe3bf93b3a75827bb47c9a89024261c30aa1d11d750ccec300cc7791",
+          "merged": "268c05f1a0d3448955721b74bf59a14fcb0748e6",
+          "pull": 96
+        },
+        "artifact": "baa33dfcb34d7516b17d7696dd2e070f20c70ca1309c967e3ac23c3cdf0ba57d",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#892": {
+        "adoption": {
+          "map": "scripts/proof/adopted.json",
+          "map_sha256": "24be8b4bbe3bf93b3a75827bb47c9a89024261c30aa1d11d750ccec300cc7791",
+          "merged": "d13ac865aff5078d9018c7d14f08b888a3b9ac6c",
+          "pull": 335
+        },
+        "artifact": "cb641dbf31b603b44eea275cb93389e4175b4ce4aa308a98848aeedc2cca022b",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#893": {
+        "adoption": {
+          "map": "scripts/proof/adopted.json",
+          "map_sha256": "24be8b4bbe3bf93b3a75827bb47c9a89024261c30aa1d11d750ccec300cc7791",
+          "merged": "bee26c24d7ef02a9d4dc65c21dc0d3dccae7dea9",
+          "pull": 465
+        },
+        "artifact": "8c1cc0a4161c5e75350ca50618db1687f44883ea47621a214338d950b5fe8345",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#894": {
+        "adoption": {
+          "map": "scripts/proof/adopted.json",
+          "map_sha256": "24be8b4bbe3bf93b3a75827bb47c9a89024261c30aa1d11d750ccec300cc7791",
+          "merged": "71fa85876df35b1fbffbc19cd08b7df71889c978",
+          "pull": 591
+        },
+        "artifact": "fe5a9dcd930e3ef475af6fec14bb44686bb55cf6b557354661e3120e728e0ece",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#895": {
+        "adoption": {
+          "map": "scripts/proof/adopted.json",
+          "map_sha256": "24be8b4bbe3bf93b3a75827bb47c9a89024261c30aa1d11d750ccec300cc7791",
+          "merged": "dd1b9b4a9fad0e4bc41978575f288f54fdfddc27",
+          "pull": 597
+        },
+        "artifact": "ce6afd03f36a2c52f1633d037cebc3d0a3ccdae6a59be02647fbf939fdc427b4",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#896": {
+        "adoption": {
+          "map": "scripts/proof/adopted.json",
+          "map_sha256": "24be8b4bbe3bf93b3a75827bb47c9a89024261c30aa1d11d750ccec300cc7791",
+          "merged": "13f490c1750792c5e128e9d51093fa81ff39af5c",
+          "pull": 613
+        },
+        "artifact": "3886aba3c00eeaa388b5e021834a879b6e40ce2abc9378738c33d40ad004f986",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#897": {
+        "adoption": {
+          "map": "scripts/proof/adopted.json",
+          "map_sha256": "24be8b4bbe3bf93b3a75827bb47c9a89024261c30aa1d11d750ccec300cc7791",
+          "merged": "f40b92410eddd0188717a820cbdac263fa0cc48e",
+          "pull": 774
+        },
+        "artifact": "aa04dff0405091718200b70989fb8ed2b3b425c9aa284bc65a045d034909f1d0",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#9": {
+        "artifact": "f9c1837675ee838dd6abce1aa6bad2a9f4bff5e9255a3671d6bef8d44064a1cb",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#900": {
+        "artifact": "619d58c8069c798e977514b43bf67e96b219fce25dda6cd84a99725000c8e8fa",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#904": {
+        "artifact": "ca1fb6822fe0028bbd41cf2472f61f27baee1d1588f4f9bdbd71ca22503e9983",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#908": {
+        "artifact": "e543c40f33ed74cf36652a0f23d4b17ea9db1aaef1352a0e87671660015a6a3f",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#910": {
+        "artifact": "12e3d58dc0c7fa7fbf96dd0687bc57449c9ce8c9cc044297aa044aaaf5537553",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#912": {
+        "artifact": "b2c841b685f68b4c93fc67194d91585ed3a0079bcff2030d6c0588e608271aad",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#914": {
+        "artifact": "62e79a41053964e4cecb9c8b9cc56e77564e6561ebe303b264b98a3013f2e64b",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#915": {
+        "artifact": "5cdef5dc03565e55aaa964a66139515e026eb87f9e1fafe2fab38939cdd56e0e",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#916": {
+        "artifact": "c548cfca8374322e4d4867b194d3e619981ff13c35f3757f899c2c589a3df0e3",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#918": {
+        "artifact": "ba0df4a721bf70096876f08f71fbb6f2daad9bc496022b1dd9a716c858480d62",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#92": {
+        "artifact": "50a993a7c52376e69042211130e1bc3d38c2abfd50d5d753f4ba031381457ad9",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#920": {
+        "artifact": "fefb41dc25a7c62960e381639575f112d3502552ae95f4d8d32d7f9a41f7c8ca",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#921": {
+        "artifact": "87186c8f3fd7b427d46ea38e9a1c7f5272d3945329e0e8305c8c5ae27de7e39b",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#928": {
+        "artifact": "c765fbf4881eb80335f97e1e13dbf9cc009c1658603506f3ca534d955c7a7101",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#93": {
+        "artifact": "4ca21118916ac6de0fb49606730fb5e281675a23ab7502c43b9472266e3dacc8",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#930": {
+        "artifact": "a397696fd6a2b64b94de8c2b9f3652fa1e08d9b427946083686bfe5b7bd6d704",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#933": {
+        "artifact": "55902c24656167be5ba003be8bfa3a06ae914320e3625b5b2599a7135a273aef",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#934": {
+        "artifact": "d72158d05d092d73df28a4741338da2658e219e1ad6dfc184568397054111d5f",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#935": {
+        "artifact": "2290418a72a6db3bbef6984debd757c7689ea67883a4a8ec4126d90fa1516bfa",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#936": {
+        "artifact": "75ee639ec3fc875e4772232961260e0123f93a1141507d311f3cb0dbc33d1ee6",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#937": {
+        "artifact": "488f5313900222d1875a2fdbc3d6bbd09ad002490ed99fc474579d3995f0d4ca",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#938": {
+        "artifact": "073d4bfccd7e40d7bfc6ca432df8bac01facf6153fcebf55fdc75d2fcbb7c882",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#95": {
+        "artifact": "861e82b512619dac5192c3bd85ae0c45dc4a8d8c8ca392dc0a8676e58d241797",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#950": {
+        "artifact": "10dbe13d8036b0e0e8f1e2502ac7e196b94897d3d1c245cfb87627e5e8c5be90",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#951": {
+        "artifact": "ff3477859adfb2547adf616d43119022d62c12dd13ce59b0fce6bf4a00883047",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#952": {
+        "artifact": "09a64db07ccf55e9c13433970f461a893405fb200cfbfd91674807ab853f0119",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#953": {
+        "artifact": "df87802947378162f1ad9db55c458668ca516b5fdd80e3c03edeb023aadef031",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#954": {
+        "artifact": "dd85e44ce4d1207b51fc7ef12063fa1d1eb27c13094e5da15aab776c5c20a6f1",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#958": {
+        "artifact": "93fb4c50f4230848445d1d8e2dd92e96f8fa37599998fa9bbf9b9760a4c80345",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#959": {
+        "artifact": "b8cda639c52084b1bdbebeeaeeb15b76561ac73e01d410e7873989c88077f65d",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#961": {
+        "artifact": "9024b444fe47b82c3764ea7bbe9b10cabe9ff1abf79bc4c19aae30144ec2208c",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#962": {
+        "artifact": "ca306ed2823fb055fcaf9e1e8c0c29e994438e4f6f17d02d42cc148e7bd4dba3",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#963": {
+        "artifact": "9be5271232d2bef7206d470f155363000fa5e55b57755050267280f7e87728e6",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#964": {
+        "artifact": "87952df61c7e6eb8720c10578ad80e3aeaf09c480e8949b489138a0d4a122158",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#965": {
+        "artifact": "71237d4131a8b83b8bcd02186fade4c0333a6097bc6089cb68bbab197401704e",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#967": {
+        "artifact": "0b54570525b9dd4366954a5ed7a746f6a514a1f8480b7d146d2ec9c26fb26ad6",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#968": {
+        "artifact": "0d1b0be538517ac1b2e20a29b669eedb9288ad6bf166081568f5827856f11e02",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#969": {
+        "artifact": "bbd0aa08baafdbeb0d09b7dd6638ef947f98c6175ca490fe70686439623bb724",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#97": {
+        "artifact": "5c6b877affa7f288a958685e6f9a382da9763887c3c2d73307dce79a6d5dcd1b",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#972": {
+        "artifact": "ba3b4548a869ab8648311ccc6743d4dd07228bb78e1e9841bcceca7721e112a7",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#975": {
+        "artifact": "95fbde2a2363b0bbfac31f51573952f77b10d9d4a3f470cef611cbda3315330d",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#976": {
+        "artifact": "d9db6884b8e6363773d2ade3f0da3e0c69d950ee94e465a3060b196164efb400",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#98": {
+        "artifact": "0c6cd53089a1c965d51ce46c02a90bd73b21b38ff2649fa4945c1bf80efee7d7",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#981": {
+        "artifact": "b5a6ddc6d3211df88c37d378d26c45e74002077e7e393d2b044d557fde43e972",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#992": {
+        "artifact": "ae8131f3b80a7ed1690ceab946df9bac01db142fe1f9d79fc1f79bece10d2efd",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#993": {
+        "artifact": "6397d745aba680d3fb24bb69bffbd7bcca03483a7c1142186e4159e6dbdde5e6",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#997": {
+        "artifact": "1bc0b8e543cc29e6b7af2cd9c834dc9d49ca4b3156c4c095c5fdebb304f62ecc",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      },
+      "nonagenticai/conveyor#998": {
+        "artifact": "ecc5c9313e8fb5bc9b3017bec3a79b220b69496e64d5e3a2ecc8316da1fbe05a",
+        "rules": {
+          "branchDeleted": "branch.head_liveness/v1",
+          "branches": "branch.claim_names/v1",
+          "ciRuns": "ci.pull_request_runs/v1",
+          "closesKeyword": "pull.closing_reference/v1",
+          "issue": "issue.state/v1",
+          "pull": "pull.state/v1",
+          "pulls": "pull.closing_references/v1",
+          "scenarios": "issue.contract_scenarios/v1",
+          "story": "issue.contract_story/v1",
+          "unit": "issue.unit_label/v1",
+          "verifyParts": "issue.contract_verify/v2"
+        }
+      }
+    },
+    "waiver_sha256": "c07f3dc9339e169c688e149266954a28d3b4b8984b202a8b04d5d84b1b0b00e0"
+  },
+  "spec_sha256": "9e09ca552c2a5af96ba713f72fe1b44333510dba3fb22d685fb5473eeb8daefc",
+  "units": [
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#588",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#59",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#590",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#599",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#6",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#601",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": false,
+      "verifyParts": false
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 2,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#604",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#605",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#606",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#608",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#611",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#612",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#62",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#620",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#624",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#626",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 7,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#629",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#630",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#635",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#637",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#649",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#650",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#653",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#655",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#656",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#66",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 6,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#661",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#667",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#671",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#68",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#680",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#681",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#682",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#683",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#684",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#688",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#693",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#696",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#697",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#7",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#70",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 7,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#714",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#716",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#72",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#722",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#726",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 6,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#729",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#73",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#733",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": false,
+      "verifyParts": false
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#734",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#738",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#74",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#744",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#745",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#746",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 6,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#75",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#753",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 9,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#754",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#755",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#756",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#76",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#760",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#762",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#763",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#77",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#773",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#776",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#778",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#779",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#78",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#780",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#781",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#782",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#783",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#787",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#789",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#79",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#791",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#797",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#8",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#80",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#803",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": false,
+      "verifyParts": false
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#806",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#812",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#813",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 7,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#814",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 14,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#815",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 10,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#816",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 13,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#819",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#82",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#821",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#822",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#83",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#831",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 6,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#832",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#836",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#837",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#838",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 6,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#839",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#84",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#842",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#847",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#848",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#849",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 10,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#85",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#852",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#854",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#855",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#857",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#86",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#860",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#862",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#864",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#865",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 7,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#867",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#868",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#869",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#87",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#871",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#88",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 12,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#882",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#884",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#886",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#888",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#89",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#890",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#891",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#892",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#893",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#894",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#895",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#896",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#897",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#9",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#900",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": false,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#904",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#908",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": false,
+      "unit": false,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#910",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 6,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#912",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#914",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#915",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#916",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#918",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#92",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#920",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#921",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#928",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#93",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#930",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#933",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#934",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#935",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#936",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#937",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#938",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#95",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#950",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#951",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 8,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#952",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 10,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#953",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 0,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#954",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 10,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#958",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#959",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#961",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 6,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#962",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#963",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 11,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#964",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 11,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#965",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#967",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#968",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 8,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#969",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#97",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 1,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#972",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": false,
+      "unit": false,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#975",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#976",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 3,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#98",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 2,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#981",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#992",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 8,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#993",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 7,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#997",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 4,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    },
+    {
+      "branchDeleted": true,
+      "branches": 1,
+      "ciRuns": 1,
+      "closesKeyword": true,
+      "issue": "closed",
+      "key": "nonagenticai/conveyor#998",
+      "pull": "merged",
+      "pulls": 1,
+      "scenarios": 5,
+      "story": true,
+      "unit": true,
+      "verifyParts": true
+    }
+  ]
+}

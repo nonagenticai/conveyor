@@ -1,0 +1,200 @@
+{
+  "unit": "conveyor#1921",
+  "tenant": "nonagentic",
+  "recorded_at": "2026-12-09T02:38:07Z",
+  "schema_version": 155,
+  "grant_subject": {
+    "role": "sre",
+    "agent_key": "sre",
+    "agent_id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+    "toolkit": "ops",
+    "tools": [
+      "pods",
+      "deployments",
+      "events",
+      "logs",
+      "flux_status"
+    ],
+    "effect_ceiling": "read"
+  },
+  "agent": {
+    "id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+    "key": "sre",
+    "model_ref": "local-llm",
+    "allowed_actions": [
+      "ops.incident",
+      "ops.triage",
+      "ops.mitigate",
+      "ops.restart",
+      "ops.scale",
+      "ops.rollback",
+      "ops.flag_flip",
+      "ops.postmortem",
+      "ops.resolve",
+      "tools.call"
+    ],
+    "role_text_present": true,
+    "version": 8
+  },
+  "release": {
+    "id": "01a258a5-3e5b-7bb9-b019-2eb7a29e87d3",
+    "release_hash": "557fecaa050954a614ce4ccfc2519d306a7d07086ef0f8a483e7dc8b6f7db5be",
+    "version": 1,
+    "status": "published",
+    "model_ref": "local-llm",
+    "limits": {
+      "cost_budget_usd": 3,
+      "max_iterations": 10,
+      "max_tokens": 30000,
+      "max_tool_calls": 20,
+      "timeout_secs": 300
+    },
+    "grants": [
+      {
+        "op": "ops.pods",
+        "max_side_effect": "read"
+      },
+      {
+        "op": "ops.deployments",
+        "max_side_effect": "read"
+      },
+      {
+        "op": "ops.events",
+        "max_side_effect": "read"
+      },
+      {
+        "op": "ops.logs",
+        "max_side_effect": "read"
+      },
+      {
+        "op": "ops.flux_status",
+        "max_side_effect": "read"
+      }
+    ]
+  },
+  "binding": {
+    "id": "01a258a5-67cd-7bcf-9475-14de3c9ba060",
+    "job_id": "01a1db6b-4f07-7bbb-bc27-823f9fc63ce7",
+    "release_id": "01a258a5-3e5b-7bb9-b019-2eb7a29e87d3",
+    "release_hash": "557fecaa050954a614ce4ccfc2519d306a7d07086ef0f8a483e7dc8b6f7db5be",
+    "executor_kind": "internal_agent",
+    "capability_agent_id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+    "meta_role": "ops",
+    "status": "active",
+    "version": 2
+  },
+  "approval": {
+    "id": "01a258a5-67d1-7ee9-8b90-e93f11863878",
+    "gate": "job_bindings.create",
+    "decision": "approve",
+    "decided_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "decided_by_label": "conveyor-approver",
+    "decided_by_kind": "human",
+    "actor_kind": "user",
+    "requested_by": null,
+    "note": "conveyor#1921 P3: the sre release now names the served model (local-llm) after the measured 404 on router/medium; the grant stays the five canonical ops reads at read."
+  },
+  "retired_binding": {
+    "id": "01a2589d-af69-7487-97f1-f6c73434776b",
+    "status": "retired",
+    "version": 3,
+    "superseded_by": "01a258a5-67cd-7bcf-9475-14de3c9ba060"
+  },
+  "retired_binding_origin": {
+    "id": "01a249d8-cc0c-7edd-a03b-8f93485e5e3a",
+    "status": "retired",
+    "note": "#1607's original sre binding, retired once the canonical-grant release was active"
+  },
+  "tool_binding": {
+    "id": "01a2589f-17c7-74bc-9e6c-d32fabf8e9d9",
+    "capability_agent_id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+    "toolkit_key": "ops",
+    "toolkit_version": 1,
+    "effect_ceiling": "read",
+    "enabled": true,
+    "namespace": "conveyor",
+    "resolved_tools": [
+      "deployments",
+      "events",
+      "flux_status",
+      "logs",
+      "pods"
+    ]
+  },
+  "probe": {
+    "project_id": "01a2589f-7c3f-7f58-b423-7f4a31436cdf",
+    "card_id": "01a258a6-6d13-70eb-bb4f-36a79dd4688a"
+  },
+  "run": {
+    "id": "01a258a6-7ebb-7e77-844d-5858d4c876ed",
+    "status": "succeeded",
+    "card_id": "01a258a6-6d13-70eb-bb4f-36a79dd4688a",
+    "project_id": "01a2589f-7c3f-7f58-b423-7f4a31436cdf",
+    "capability_agent_id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+    "job_binding_id": "01a258a5-67cd-7bcf-9475-14de3c9ba060",
+    "release_hash": "557fecaa050954a614ce4ccfc2519d306a7d07086ef0f8a483e7dc8b6f7db5be"
+  },
+  "tool_calls": [
+    {
+      "id": "01a258a6-e3d8-78c7-bd72-72f1b97a9b7b",
+      "run_id": "01a258a6-7ebb-7e77-844d-5858d4c876ed",
+      "toolkit_key": "ops",
+      "tool_key": "ops.pods",
+      "status": "ok",
+      "http_status": 200
+    },
+    {
+      "id": "01a258a6-fb64-75f8-9f66-da25c1f3cdca",
+      "run_id": "01a258a6-7ebb-7e77-844d-5858d4c876ed",
+      "toolkit_key": "ops",
+      "tool_key": "ops.deployments",
+      "status": "ok",
+      "http_status": 200
+    },
+    {
+      "id": "01a258a7-08c5-7bc1-855d-3b5713442a8f",
+      "run_id": "01a258a6-7ebb-7e77-844d-5858d4c876ed",
+      "toolkit_key": "ops",
+      "tool_key": "ops.events",
+      "status": "ok",
+      "http_status": 200
+    }
+  ],
+  "inference": [
+    {
+      "model": "local-llm",
+      "served_model": "local-llm",
+      "outcome": "ok",
+      "prompt_tokens": 3848,
+      "completion_tokens": 102
+    },
+    {
+      "model": "local-llm",
+      "served_model": "local-llm",
+      "outcome": "ok",
+      "prompt_tokens": 49551,
+      "completion_tokens": 645
+    }
+  ],
+  "prior_run_404": {
+    "id": "01a258a0-62b1-7672-844f-46e5fe4b9798",
+    "status": "failed",
+    "error_class": "process_step_failed",
+    "error_message": "step 1 (agent) failed: action-external-refused: inference refused the call with 404 (configuration)",
+    "inference": {
+      "model": "router/medium",
+      "outcome": "refused",
+      "status_code": 404,
+      "cause": "configuration"
+    },
+    "finding": "The sre release anatomy and agent row named router/medium, an alias the router does not serve (its providers.yaml serves local-llm and the tier-* aliases). The first run failed 404 before any tool call; P3 re-pointed the release and the agent at the served model and the second run succeeded. scripts/check-agent-wiring.py now refuses router/medium as a recorded-unserved alias."
+  },
+  "tool_call": {
+    "id": "01a258a6-e3d8-78c7-bd72-72f1b97a9b7b",
+    "run_id": "01a258a6-7ebb-7e77-844d-5858d4c876ed",
+    "toolkit_key": "ops",
+    "tool_key": "ops.pods",
+    "status": "ok",
+    "http_status": 200
+  }
+}

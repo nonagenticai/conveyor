@@ -10,180 +10,17 @@
 //! 3. **The reaper deletes what an abandoned attempt left behind**, and never touches a job row.
 
 mod common;
+mod runner_harness;
 
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use axum::extract::{Path, State};
-use axum::response::IntoResponse;
-use axum::routing::{delete, get, post};
-use axum::{Json, Router};
 use chrono::Utc;
-use conveyor_api::Config;
-use conveyor_domain::{TenantId, runner::RunResult};
-use conveyor_runner::{Cluster, ClusterConfig};
+use conveyor_domain::runner::RunResult;
 use conveyor_server::runner_dispatch;
 use conveyor_store as store;
-use serde_json::{Value, json};
-use sqlx::PgPool;
-use uuid::Uuid;
+use serde_json::json;
 
-const JOB_KEY_HEX: &str = "2a3b4c5d6e7f8091a2b3c4d5e6f70819a2b3c4d5e6f70819a2b3c4d5e6f70819";
-
-/// The smallest Kubernetes API the runner client talks to: create ConfigMap/Secret/Job, read and
-/// delete a Job. Statuses are per Job name, so a test can make one pod die.
-#[derive(Clone, Default)]
-struct Stub {
-    jobs: Arc<Mutex<Vec<Value>>>,
-    status: Arc<Mutex<HashMap<String, Value>>>,
-    deleted: Arc<Mutex<Vec<String>>>,
-}
-
-impl Stub {
-    fn job_names(&self) -> Vec<String> {
-        self.jobs
-            .lock()
-            .expect("jobs")
-            .iter()
-            .filter_map(|job| job["metadata"]["name"].as_str().map(str::to_owned))
-            .collect()
-    }
-
-    fn fail(&self, name: &str, reason: &str) {
-        self.status.lock().expect("status").insert(
-            name.to_owned(),
-            json!({
-                "failed": 1,
-                "conditions": [{ "type": "Failed", "reason": reason }],
-            }),
-        );
-    }
-}
-
-async fn created(State(stub): State<Stub>, body: Json<Value>) -> impl IntoResponse {
-    let body = body.0;
-    if body["kind"] == "Job" {
-        stub.jobs.lock().expect("jobs").push(body.clone());
-    }
-    (axum::http::StatusCode::CREATED, Json(body))
-}
-
-async fn job_state(
-    State(stub): State<Stub>,
-    Path((_ns, name)): Path<(String, String)>,
-) -> impl IntoResponse {
-    let status = stub
-        .status
-        .lock()
-        .expect("status")
-        .get(&name)
-        .cloned()
-        .unwrap_or_else(|| json!({}));
-    (
-        axum::http::StatusCode::OK,
-        Json(json!({ "metadata": { "name": name }, "status": status })),
-    )
-}
-
-async fn removed(
-    State(stub): State<Stub>,
-    Path((_ns, name)): Path<(String, String)>,
-) -> impl IntoResponse {
-    stub.deleted.lock().expect("deleted").push(name);
-    axum::http::StatusCode::OK
-}
-
-async fn start_stub() -> (Stub, String) {
-    let stub = Stub::default();
-    let app = Router::new()
-        .route("/api/v1/namespaces/{ns}/{kind}", post(created))
-        .route("/api/v1/namespaces/{ns}/{kind}/{name}", delete(removed))
-        .route("/apis/batch/v1/namespaces/{ns}/jobs", post(created))
-        .route(
-            "/apis/batch/v1/namespaces/{ns}/jobs/{name}",
-            get(job_state).delete(removed),
-        )
-        .with_state(stub.clone());
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("bind the stub");
-    let address = listener.local_addr().expect("stub address");
-    tokio::spawn(async move {
-        let _ = axum::serve(listener, app).await;
-    });
-    (stub, format!("http://{address}"))
-}
-
-fn config() -> Config {
-    Config::from_lookup(|key| match key {
-        "CONVEYOR_DEV_AUTH" => Some("1".into()),
-        "APP_KEY" => Some("conveyor".into()),
-        "CONVEYOR_JOB_TOKEN_KEY" => Some(JOB_KEY_HEX.into()),
-        "CONVEYOR_RUNNER_IMAGES" => Some("media.compile=registry.invalid/media-ffmpeg:test".into()),
-        "CONVEYOR_RUNNER_BASE_URL" => Some("http://conveyor.invalid".into()),
-        _ => None,
-    })
-    .expect("test config")
-}
-
-fn cluster(api_url: &str) -> Cluster {
-    Cluster::new(
-        ClusterConfig::from_parts("conveyor-runners", api_url, "test-token")
-            .with_timeout(Duration::from_secs(5)),
-    )
-    .expect("cluster client")
-}
-
-async fn a_tenant(pool: &PgPool) -> TenantId {
-    let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO tenant (slug, name) VALUES ('runner-dispatch', 'Runner') RETURNING id",
-    )
-    .fetch_one(pool)
-    .await
-    .expect("tenant");
-    TenantId::from_uuid(id).expect("non-nil")
-}
-
-async fn a_claimed_job(pool: &PgPool, tenant: TenantId) -> store::jobs::Job {
-    a_claimed_job_with(
-        pool,
-        tenant,
-        json!({
-            "params": { "profile": "720p" },
-            "outputs": [{ "name": "report.txt", "content_type": "text/plain", "max_bytes": 1024 }],
-            "limits": {
-                "cpu_millis": 200,
-                "memory_bytes": 268435456,
-                "wall_secs": 60,
-                "max_output_bytes": 1024,
-            },
-        }),
-    )
-    .await
-}
-
-/// The same claim with a caller-supplied payload, so a test can prove the dispatch refuses a
-/// payload the producer should never have written.
-async fn a_claimed_job_with(pool: &PgPool, tenant: TenantId, payload: Value) -> store::jobs::Job {
-    store::jobs::enqueue(
-        pool,
-        tenant,
-        "media.compile",
-        &format!("run-{}", Uuid::now_v7()),
-        payload,
-        None,
-        // Two attempts: one dispatch plus the single infrastructure retry.
-        2,
-    )
-    .await
-    .expect("enqueue")
-    .expect("a fresh dedupe key");
-    store::jobs::claim(pool, tenant, 60)
-        .await
-        .expect("claim")
-        .expect("the job is due")
-}
+use runner_harness::{a_claimed_job, a_claimed_job_with, a_tenant, cluster, config, start_stub};
 
 /// P5.1: the first step dispatches, the second consumes the pod's result and finishes the job.
 #[tokio::test]
@@ -341,6 +178,7 @@ async fn a_malformed_envelope_is_permanent() {
     let job = a_claimed_job_with(
         &db.runtime,
         tenant,
+        "media.compile",
         json!({
             "params": { "profile": "720p" },
             "inputs": "not-a-list",
@@ -390,7 +228,7 @@ async fn cancelled_job_deletes_the_kubernetes_job() {
         .expect("cancel");
     assert!(cancelled, "a running job can be cancelled");
     assert!(
-        stub.deleted.lock().expect("deleted").contains(&name),
+        stub.deleted_names().contains(&name),
         "the Kubernetes Job is deleted"
     );
 
@@ -439,7 +277,7 @@ async fn infrastructure_failure_retries_once() {
         .expect("attempt 1 exists");
     assert_eq!(run.status, "lost");
     assert!(
-        stub.deleted.lock().expect("deleted").contains(&first_name),
+        stub.deleted_names().contains(&first_name),
         "the dead Job is cleaned up before the retry"
     );
 

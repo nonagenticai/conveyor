@@ -65,10 +65,12 @@ fn no_handler_calls_a_service_directly() {
     //   * `youtube.rs`  — #182's Google OAuth token exchange behind `youtube.connect`. The actions
     //     depend on the `YouTubeProvider` trait; this file is the one transport, it owns its own
     //     timeout and it never reads an error body. Added 2026-11-16.
-    //   * `produce.rs`  — #163's `produce.script`: the model call is one leg of a composition whose
-    //     other legs (shot identity, the duration budget) are local and cannot be expressed as a
-    //     passthrough. Same shape as `ingest.rs`; the transport owns its timeout and error mapping.
-    //     Added 2026-11-16.
+    //   * `compose.rs` — the production family's one model transport behind `produce.script`,
+    //     `produce.brief` and `produce.storyboard` (#163, #1725 P7): each action's model call is one
+    //     leg of a composition whose other legs (shot identity, the brief's floor, the storyboard's
+    //     binding) are local, which no `HandlerRef::External` passthrough can express. Same shape as
+    //     `ingest.rs`; the transport owns its timeout and error mapping. Renamed from `produce.rs`
+    //     when the family became a module directory, 2026-12-07.
     //   * `convert.rs` — T16's prose-SOP converter behind `procedures.ingest_sop`: the model call
     //     is one leg of a composition whose other legs (the source asset, the draft SOP, the
     //     derived process and its PDDL validation) are local and transactional, which no
@@ -85,17 +87,40 @@ fn no_handler_calls_a_service_directly() {
     //     reachable only from the broker (`Authority::Internal`), re-checks the source's egress
     //     allowlist before the call, opens the binding's credential alias itself and caps the body.
     //     Added 2026-11-24.
+    //   * `research_evidence.rs` — #1715's research family. The book query must set `X-Tenant-Id`
+    //     from the caller's tenancy (an external handler would let a caller forge it), and the other
+    //     reads must return a typed `unavailable`/`not_found` rather than the engine's failed call;
+    //     the composite web capture also stores a content-addressed document. Same shape as
+    //     `ingest.rs`/`produce.rs`; every call has a bounded deadline and a typed absence. Added
+    //     2026-12-07.
     //   * `registry.rs` — #1764's closure-receipt transport: a registry v2 `HEAD` for the manifest
     //     digest and the live-check `GET`. The close handler owns the timeout and maps every
     //     failure; the credential is a caller-named tenant secret held only in the client. Added
     //     2026-12-07.
-    // A new name here is a decision, not an accident: the list is compared exactly.
+    //   * `verify.rs` — #1719's `blog.verify_retrieval`: a second run after the merge that reads
+    //     the merged tree at the merge SHA through the GitHub transport, fires the knowledge
+    //     resync, re-queries the run and asks the site chat the article's question. No
+    //     `HandlerRef::External` passthrough can carry the sequenced fire-and-stop state machine
+    //     or its typed `UNVERIFIED` outcomes; the transport opens the tenant's sealed bearer,
+    //     never an input value, and bounds every site call at 20 s. Same shape as
+    //     `research_evidence.rs`. Added 2026-12-08.
+    //   * `captions.rs` — #1819 U1's `media.captions`: the transcription call is one leg of a
+    //     composition whose other legs (the shot-window mapping, the blank-text refusal, the
+    //     SRT/VTT serialisation and the stored export) are local and transactional, which no
+    //     `HandlerRef::External` passthrough can express. Same shape as `produce.rs`; the
+    //     transport opens the tenant's sealed `licence.token`, owns its own 600 s timeout and maps
+    //     the host's licence refusal itself. Added 2026-12-07.
     //   * `stack.rs` — #1444's `ops.dependency_health`: the destination is DATA on the
     //     `dependency_registry` row (kind `http|tcp`, endpoint, health_path), so no
     //     `HandlerRef::External` (a compiled `&'static str` route) can carry it. Same shape as
     //     `toolkits/probe.rs`: the transport owns its own 2 s timeout, reads no body and sends no
     //     credential; the row is deployment data, never caller-supplied. Added 2026-12-07.
-    const ALLOWED: [&str; 14] = [
+    //   * `video.rs` — #1725 S10's `media.generate_video`: the submit → poll → result legs are a
+    //     composition whose local half (the bounded poll, the stored clip) no passthrough can
+    //     express. Same shape as `captions.rs`; the transport opens the tenant's sealed
+    //     `licence.token`, owns its own timeout and maps the host's refusal itself. Added 2026-12-07.
+    // A new name here is a decision, not an accident: the list is compared exactly.
+    const ALLOWED: [&str; 18] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -104,12 +129,16 @@ fn no_handler_calls_a_service_directly() {
         "webhook.rs",
         "github.rs",
         "youtube.rs",
-        "produce.rs",
+        "compose.rs",
         "probe.rs",
         "convert.rs",
         "tool_authoring.rs",
+        "research_evidence.rs",
+        "verify.rs",
         "stack.rs",
         "registry.rs",
+        "captions.rs",
+        "video.rs",
     ];
 
     let mut offenders = Vec::new();

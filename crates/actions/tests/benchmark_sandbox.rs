@@ -475,11 +475,13 @@ async fn the_case_binding_and_the_path_jail_cannot_be_forged() {
         json!("/testbed/src/core.py")
     );
     let write = fake.last_call();
-    let stdin: Value = serde_json::from_slice(write.stdin.as_deref().expect("write stdin"))
-        .expect("the write document is JSON");
-    assert_eq!(stdin["mode"], json!("replace"));
-    assert_eq!(stdin["old"], json!("value = 1"));
-    assert_eq!(stdin["new"], json!("value = 2"));
+    assert!(write.stdin.is_none(), "edit_file supplies no stdin (#1803)");
+    // python_argv: ["bash", "-c", <preamble>, "conveyor-sandbox", <script>, <request>, ...]
+    let request: Value =
+        serde_json::from_str(&write.argv[5]).expect("the write document is JSON in the argv");
+    assert_eq!(request["mode"], json!("replace"));
+    assert_eq!(request["old"], json!("value = 1"));
+    assert_eq!(request["new"], json!("value = 2"));
 
     set_test_session(None);
 }

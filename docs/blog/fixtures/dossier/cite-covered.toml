@@ -1,0 +1,11 @@
+# B04.4/B04.7: the article's single citation is covered by the dossier claim.
+[meta]
+slug = "b04-cite-covered"
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "Goldratt defines throughput as the rate at which the system generates money through sales."
+chapters = "ch. 8"
+pages = "pp. 66–67"

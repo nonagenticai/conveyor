@@ -211,6 +211,108 @@ async fn post(app: &Router, path: &str, body: &Value) -> (StatusCode, Value) {
     )
 }
 
+/// The lock documents each operation's own refusals: a malformed query is a
+/// 400 on the GET graph routes, a malformed body is a 400/415 on every POST, and
+/// the graph 422 names all three causes the handler can produce.
+///
+/// @verify=discovery-lock-refusals-per-operation
+/// @verify=discovery-post-graph-refusals-complete
+/// @verify=discovery-snowball-store-error-documented
+#[test]
+fn the_lock_documents_each_operations_own_refusals() {
+    let lock = conveyor_research::discovery::contract::lock().expect("the lock parses");
+    let codes = |path: &str, method: &str| -> Vec<String> {
+        lock["paths"][path][method]["responses"]
+            .as_object()
+            .expect("a responses object")
+            .keys()
+            .cloned()
+            .collect()
+    };
+    let description = |path: &str, method: &str| -> String {
+        lock["paths"][path][method]["responses"]["422"]["description"]
+            .as_str()
+            .expect("a 422 description")
+            .to_owned()
+    };
+
+    // A GET parses no body, but it does parse the query: `?limit=abc` is a 400,
+    // and the 422 carries every cause `graph`/`select` can emit.
+    for (path, capability) in [
+        ("/api/discovery/papers/{id}/references", "references"),
+        ("/api/discovery/papers/{id}/citations", "citations"),
+    ] {
+        let got = codes(path, "get");
+        assert!(
+            got.contains(&"400".to_string()),
+            "{path}: the query can be malformed: {got:?}"
+        );
+        assert!(
+            !got.contains(&"415".to_string()),
+            "{path}: a GET has no content type: {got:?}"
+        );
+        let text = description(path, "get");
+        for code in ["invalid_identifier", "unknown_source", "source_lacks_graph"] {
+            assert!(text.contains(code), "{path} omits {code}: {text}");
+        }
+        assert!(
+            text.contains(capability),
+            "{path} names another capability: {text}"
+        );
+    }
+
+    // Every POST parses a body; the three paper reads also parse the id.
+    for path in [
+        "/api/discovery/papers/read",
+        "/api/discovery/papers/references",
+        "/api/discovery/papers/citations",
+        "/api/discovery/search",
+        "/api/discovery/snowball",
+    ] {
+        let got = codes(path, "post");
+        for code in ["400", "415", "422"] {
+            assert!(
+                got.contains(&code.to_string()),
+                "{path} parses a body and must document {code}: {got:?}"
+            );
+        }
+    }
+
+    // The POST graph routes carry the same four causes as their GET forms.
+    for (path, capability) in [
+        ("/api/discovery/papers/references", "references"),
+        ("/api/discovery/papers/citations", "citations"),
+    ] {
+        let text = description(path, "post");
+        for code in [
+            "invalid_identifier",
+            "unknown_source",
+            "source_lacks_graph",
+            "invalid_request",
+        ] {
+            assert!(text.contains(code), "{path} omits {code}: {text}");
+        }
+        assert!(
+            text.contains(capability),
+            "{path} names another capability: {text}"
+        );
+    }
+
+    // The snowball's store failure is a documented 500 naming its code.
+    let snowball = codes("/api/discovery/snowball", "post");
+    assert!(
+        snowball.contains(&"500".to_string()),
+        "the snowball documents its store failure: {snowball:?}"
+    );
+    let store = lock["paths"]["/api/discovery/snowball"]["post"]["responses"]["500"]["description"]
+        .as_str()
+        .expect("a 500 description");
+    assert!(
+        store.contains("store_error"),
+        "the 500 names the store_error code: {store}"
+    );
+}
+
 #[tokio::test]
 async fn every_adapter_declares_what_it_can_do() {
     // @verify=discovery-sources-listed
@@ -346,6 +448,7 @@ async fn a_source_without_graph_support_says_so() {
 ///
 /// @verify=discovery-post-refuses-unknown-fields
 /// @verify=discovery-citations-return-works
+/// @verify=discovery-graph-refuses-unknown-fields
 #[tokio::test]
 async fn the_body_carrying_reads_match_the_path_form() {
     let base = stub_server().await;
@@ -410,4 +513,15 @@ async fn the_body_carrying_reads_match_the_path_form() {
             .is_some_and(|message| message.contains("extra")),
         "the refusal names the unknown member: {body}"
     );
+
+    // The graph body struct is strict too: without `deny_unknown_fields` this
+    // request would reach the sources and answer 200.
+    let (status, body) = post(
+        &app,
+        "/api/discovery/papers/references",
+        &json!({"id": "doi:10.1000/abc", "extra": 1}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["error"]["code"], "invalid_request", "{body}");
 }

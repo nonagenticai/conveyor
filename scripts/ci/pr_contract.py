@@ -241,12 +241,38 @@ def _is_unfilled(value: str) -> bool:
 # The repo's test vocabulary. A source file is not a binding; only a file the runner would
 # execute can carry the id of an executed test.
 TEST_FILE_RE = re.compile(
-    r"^(?:test_.*\.(?:py|sh|rs|ts|tsx|js|jsx)|.*_test\.(?:py|rs|ts|tsx|js|jsx)"
-    r"|.*\.(?:test|spec)\.(?:ts|tsx|js|jsx))$",
+    r"^(?:test_.*\.(?:py|sh|rs|ts|tsx|js|jsx|cjs)|.*_test\.(?:py|rs|ts|tsx|js|jsx|cjs)"
+    r"|.*\.(?:test|spec)\.(?:ts|tsx|js|jsx|cjs))$",
     re.I,
 )
+# The design-pack's browser and console proofs are `check-*.cjs` scripts under
+# docs/design/scripts, executed by scripts/ci/design-pack.sh and the console workflow. They are
+# test scripts, not prose, so a tag in one is a binding (#1916 could not satisfy the contract
+# without this: its only proof is check-game-surfaces.cjs, and a `Recorded run:` needs an
+# overall-success run that cannot exist before `pr-contract` passes).
+DESIGN_PROOF_RE = re.compile(r"^docs/design/scripts/check-[^/]+\.cjs$", re.I)
 TEST_DIRS = frozenset({"tests", "test", "__tests__", "e2e"})
-SKIP_DIRS = frozenset({".git", "node_modules", "target", ".worktrees", "dist", "build"})
+# The interpreter and tool caches a test run leaves beside the source. A file inside one is a
+# copy or a compiled form of a source test, so a tag it carries is not a second binding.
+# Measured 2026-12-09 on the #1942 lane (PR #1973): after a run of
+# `scripts/proof/tests/test_proof_waivers.py`, its `tests/__pycache__/*.pyc` bound RENDERKEY.1
+# a second time and the local check reported "the tag appears in 2" — an ambiguity the clean
+# CI checkout cannot see (#1990).
+SKIP_DIRS = frozenset(
+    {
+        ".git",
+        "node_modules",
+        "target",
+        ".worktrees",
+        "dist",
+        "build",
+        "__pycache__",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        ".hypothesis",
+    }
+)
 MAX_TEST_BYTES = 1_000_000
 
 # A command a DoD row can name: a backticked span, or a cell that starts with a known runner.
@@ -264,6 +290,8 @@ PLACEHOLDER_SPANS = frozenset({"command", "test", "done", "result", "sha"})
 
 
 def is_test_path(relative: str) -> bool:
+    if DESIGN_PROOF_RE.match(relative):
+        return True
     parts = relative.split("/")
     if any(part in TEST_DIRS for part in parts[:-1]):
         return True
@@ -293,16 +321,36 @@ def test_files(tree: Path) -> dict[str, str]:
     return found
 
 
+def _design_proof_tags(text: str) -> list[str]:
+    """The ids a design proof *declares*: a tag on a comment line, never one inside a fixture
+    string. `check-console.cjs` carries `@verify=SPEC.1` in its own fixture data; counting that
+    as a tag would make SPEC.1 ambiguous with `crates/store/tests/snapshot_scope.rs` (#1930).
+    """
+    tags: list[str] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith(("//", "/*", "*")):
+            tags.extend(contract.VERIFY_TAG_RE.findall(stripped))
+    return tags
+
+
 def verify_bindings(tree: Path) -> dict[str, tuple[str, ...]]:
     """Every `@verify` id a test *tags*, mapped to the file(s) carrying the tag.
 
     The tag is the binding; a prose mention is not — that is the unit's own audit finding (1,214
     tags were name-only because presence anywhere counted). The tag vocabulary is
     `issue_contract.VERIFY_TAG_RE`'s, so the issue parser and this resolver cannot disagree.
+    A design proof (`check-*.cjs` under docs/design/scripts) binds only a tag it declares in a
+    comment — its fixture strings are data, not test declarations (#1930).
     """
     bindings: dict[str, set[str]] = {}
     for relative, text in test_files(tree).items():
-        for verify_id in contract.VERIFY_TAG_RE.findall(text):
+        tags = (
+            _design_proof_tags(text)
+            if DESIGN_PROOF_RE.match(relative)
+            else contract.VERIFY_TAG_RE.findall(text)
+        )
+        for verify_id in tags:
             bindings.setdefault(verify_id, set()).add(relative)
     return {verify_id: tuple(sorted(paths)) for verify_id, paths in bindings.items()}
 

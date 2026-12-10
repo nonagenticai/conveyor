@@ -871,6 +871,17 @@ pub(crate) async fn drive(
                 )
             })?,
     };
+    // #1859: the kind the engine records must name the principal `actor_id` resolved above.
+    // `agent_actor` returns the agent's own `app_user` and its query filters `u.kind = 'agent'`,
+    // so when it resolved a row BOTH invocations below — the model call and every tool call the
+    // loop makes — are that agent's own acts and record `agent`, never a separate service
+    // caller's. Only the pre-backfill fallback to the tenant actor keeps the `service`
+    // attribution it had before.
+    let actor_kind = if agent_actor.is_some() {
+        "agent"
+    } else {
+        "service"
+    };
     let started = Instant::now();
     let cap_ms = agent.caps().timeout_ms;
     let allowed: Vec<String> = agent
@@ -956,7 +967,7 @@ pub(crate) async fn drive(
                             .map(|prefix| format!("{prefix}:turn{turn}")),
                         approval_id: None,
                         actor_id,
-                        actor_kind: "service".to_owned(),
+                        actor_kind: actor_kind.to_owned(),
                         role: Role::KataExecutor,
                         policy: Default::default(),
                         authority: Authority::Internal,
@@ -1026,7 +1037,7 @@ pub(crate) async fn drive(
                                 .map(|prefix| format!("{prefix}:tool{index}")),
                             approval_id: None,
                             actor_id,
-                            actor_kind: "service".to_owned(),
+                            actor_kind: actor_kind.to_owned(),
                             role: Role::KataExecutor,
                             policy: Default::default(),
                             authority: Authority::Internal,

@@ -428,3 +428,158 @@ async fn a_rejected_decision_leaves_the_binding_draft() {
         .await;
     assert_eq!(status, 409, "{refused}");
 }
+
+// ── ADR 0028: a bound, authority-bearing agent carries its role text ──────────────────────────
+//
+// The ADR's Decision 2: the first active binding for a role authors the role's prompt section,
+// and the binding review refuses a bound, authority-bearing agent left on the generic prompt.
+// `@verify=AGWIRE.2.2` — an authority-bearing activation with no role text is refused 422 and the
+// binding stays draft; with the text it activates.
+
+/// One tenant authority row for the `pm` meta-role, making the role authority-bearing.
+async fn give_the_role_authority(pg: &support::Pg, seeded: &support::Seeded) {
+    sqlx::query(
+        "INSERT INTO job_authority (tenant_id, meta_role, action, allowed, updated_by, updated_at)
+         VALUES ($1, 'pm', 'projects.create', true, $2, now())",
+    )
+    .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the pm authority row");
+}
+
+/// The role section's source: `capability_agent.params->>'role'`.
+async fn set_role_text(pg: &support::Pg, seeded: &support::Seeded, agent: Uuid) {
+    sqlx::query(
+        "UPDATE capability_agent SET params = jsonb_build_object('role', $1)
+          WHERE tenant_id = $2 AND id = $3",
+    )
+    .bind("Project manager: own the project's type selection, its baseline and the work breakdown.")
+    .bind(seeded.tenant_id)
+    .bind(agent)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the agent's role text");
+}
+
+/// The fixture's binding, naming the `pm` meta-role the authority row is keyed by.
+fn create_input_with_meta(fixture: &Fixture) -> Value {
+    let mut input = create_input(fixture, None);
+    input["meta"] = json!({"meta_role": "pm"});
+    input
+}
+
+#[tokio::test]
+async fn an_authority_bearing_binding_without_role_text_is_refused() {
+    let fixture = fixture().await;
+    give_the_role_authority(&fixture.pg, &fixture.seeded).await;
+
+    let (status, body) = fixture
+        .running
+        .invoke(
+            "job_bindings.create",
+            TOKEN,
+            create_input_with_meta(&fixture),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let binding_id = field(&body, "id").to_owned();
+    let gate = pending_gate(&fixture.running).await;
+
+    let (status, refused) = fixture
+        .running
+        .invoke(
+            "approvals.decide",
+            REVIEWER,
+            json!({"approval_id": gate["id"], "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["type"].as_str().unwrap_or_default(),
+        "role_prompt_missing",
+        "{refused}"
+    );
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("binding_gate"),
+        "the refusal names the agent: {refused}"
+    );
+
+    let (status, read) = fixture
+        .running
+        .invoke(
+            "job_bindings.get",
+            TOKEN,
+            json!({"id": binding_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{read}");
+    assert_eq!(
+        output(&read)["status"],
+        "draft",
+        "the refused approval wrote nothing: {read}"
+    );
+}
+
+#[tokio::test]
+async fn an_authority_bearing_binding_with_role_text_activates() {
+    let fixture = fixture().await;
+    give_the_role_authority(&fixture.pg, &fixture.seeded).await;
+    set_role_text(&fixture.pg, &fixture.seeded, fixture.agent).await;
+
+    let (status, body) = fixture
+        .running
+        .invoke(
+            "job_bindings.create",
+            TOKEN,
+            create_input_with_meta(&fixture),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let binding_id = field(&body, "id").to_owned();
+    let gate = pending_gate(&fixture.running).await;
+
+    let (status, decided) = fixture
+        .running
+        .invoke(
+            "approvals.decide",
+            REVIEWER,
+            json!({"approval_id": gate["id"], "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+    assert_eq!(output(&decided)["status"], "approved", "{decided}");
+
+    let (status, read) = fixture
+        .running
+        .invoke(
+            "job_bindings.get",
+            TOKEN,
+            json!({"id": binding_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{read}");
+    assert_eq!(output(&read)["status"], "active", "{read}");
+}

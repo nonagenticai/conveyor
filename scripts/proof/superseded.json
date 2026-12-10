@@ -1,0 +1,59 @@
+{
+  "superseded": {
+    "nonagenticai/conveyor#1415": {
+      "by": "nonagenticai/conveyor#1656",
+      "date": "2026-12-06",
+      "reason": "historical delivery ran more than two full CI runs; the observed facts cannot be changed; #1656 re-delivers it as one issue, one branch and one PR within the CI budget",
+      "evidence": "package #1656 P1 commit e7a9692c2"
+    },
+    "nonagenticai/conveyor#190": {
+      "by": "nonagenticai/conveyor#1656",
+      "date": "2026-12-06",
+      "reason": "delivered inside a multi-issue package (one branch carried several issues), so oneBranch/onePull cannot hold on the historical record; the observed facts cannot be changed; #1656 re-delivers it as its own unit",
+      "evidence": "package #1656 P2 commit 5dad05521"
+    },
+    "nonagenticai/conveyor#212": {
+      "by": "nonagenticai/conveyor#1656",
+      "date": "2026-12-06",
+      "reason": "delivered inside a multi-issue package (one branch carried several issues), so oneBranch/onePull cannot hold on the historical record; the observed facts cannot be changed; #1656 re-delivers it as its own unit",
+      "evidence": "package #1656 P3 commit a3f8ad964"
+    },
+    "nonagenticai/conveyor#1475": {
+      "by": "nonagenticai/conveyor#1656",
+      "date": "2026-12-06",
+      "reason": "delivered inside a multi-issue package (one branch carried several issues), so oneBranch/onePull cannot hold on the historical record; the observed facts cannot be changed; #1656 re-delivers it as its own unit",
+      "evidence": "package #1656 P4 commit 1bcf7cf77"
+    },
+    "nonagenticai/conveyor#185": {
+      "by": "nonagenticai/conveyor#1656",
+      "date": "2026-12-06",
+      "reason": "delivered inside a multi-issue package (one branch carried several issues), so oneBranch/onePull cannot hold on the historical record; the observed facts cannot be changed; #1656 re-delivers it as its own unit",
+      "evidence": "package #1656 P5 commit 404550dff"
+    },
+    "nonagenticai/conveyor#669": {
+      "by": "nonagenticai/conveyor#1656",
+      "date": "2026-12-06",
+      "reason": "delivered inside a multi-issue package (one branch carried several issues), so oneBranch/onePull cannot hold on the historical record; the observed facts cannot be changed; #1656 re-delivers it as its own unit",
+      "evidence": "package #1656 P6 commit 1e8f99701"
+    },
+    "nonagenticai/conveyor#319": {
+      "by": "nonagenticai/conveyor#1656",
+      "date": "2026-12-06",
+      "reason": "delivered inside a multi-issue package (one branch carried several issues), so oneBranch/onePull cannot hold on the historical record; the observed facts cannot be changed; #1656 re-delivers it as its own unit",
+      "evidence": "package #1656 P7 commit 2fbc182b1"
+    },
+    "nonagenticai/conveyor#81": {
+      "by": "nonagenticai/conveyor#1656",
+      "date": "2026-12-06",
+      "reason": "delivered inside a multi-issue package (one branch carried several issues), so oneBranch/onePull cannot hold on the historical record; the observed facts cannot be changed; #1656 re-delivers it as its own unit",
+      "evidence": "package #1656 P8 commit c2827407c"
+    },
+    "nonagenticai/conveyor#1505": {
+      "by": "nonagenticai/conveyor#1656",
+      "date": "2026-12-06",
+      "reason": "historical delivery ran more than two full CI runs; the observed facts cannot be changed; #1656 re-delivers it as one issue, one branch and one PR within the CI budget",
+      "evidence": "package #1656 P9 commit cdc26e723"
+    }
+  },
+  "comment": "Superseded units (#1521, owner-approved): completed units whose historical facts cannot pass the delivery model and cannot be changed. Each entry is `<original unit key>: {by, date, reason, evidence}`. The collector retires the original from the certified population only when the replacement is completed, passes the model and is not itself superseded; it fails closed on a stale entry, an unknown unit, a failing or chained replacement, or a cycle. Observed facts are never altered; the report prints the original's refusal and the retirement. A session prepares the evidence; the owner approves every entry before it lands."
+}
