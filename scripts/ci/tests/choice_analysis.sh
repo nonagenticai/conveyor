@@ -96,12 +96,12 @@ if ! printf '%s\n' "$output" \
 fi
 [ -z "$(ls -A "$fixture/homepage/design")" ]
 
-# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 56 dossiers and 17 summaries.
+# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 57 dossiers and 17 summaries.
 # The 2026-12-06 refresh added M0/T20 and tranches 14–16; the 2026-12-07 publish added
 # DESIGN-PUBLISH; the 2026-12-09 snapshot adds CONVEYOR-1921-SRE-GRANT-PROBE (the #1921 live
-# probe) and carries M5T (#1725), taking the dossiers from 55 to 56. The pins follow the
-# record, never the reverse.
-expected_dossiers=56
+# probe) and carries M5T (#1725); the 2026-12-10 record adds M2 (#2104), taking the dossiers
+# from 55 to 57. The pins follow the record, never the reverse.
+expected_dossiers=57
 expected_summaries=17
 
 check_plan_counts() {
