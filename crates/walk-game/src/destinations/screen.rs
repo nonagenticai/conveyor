@@ -68,7 +68,7 @@ pub(in crate::destinations) struct Preserved {
 
 impl Preserved {
     /// The drafts of one form, ready to seed a fresh widget.
-    fn drafts_for(&self, key: &str) -> BTreeMap<String, String> {
+    pub(in crate::destinations) fn drafts_for(&self, key: &str) -> BTreeMap<String, String> {
         self.drafts.get(key).cloned().unwrap_or_default()
     }
 
@@ -121,8 +121,9 @@ pub(in crate::destinations) fn sync(
     mut commands: Commands,
     theme: Res<Theme>,
     existing: Query<Entity, With<ScreenRoot>>,
-    roots: Query<&ScrollPosition, With<ScreenRoot>>,
+    mut seen: ResMut<ScrollSeen>,
     inputs: Query<(&UiKey, &EditableText)>,
+    focus: Res<bevy::input_focus::InputFocus>,
     mut forms: ResMut<Forms>,
     mut preserved: Local<Preserved>,
     mut last: Local<(u64, usize, bool)>,
@@ -144,9 +145,18 @@ pub(in crate::destinations) fn sync(
     // Refresh). Wait for the reads and rebuild once. The first open and a different screen
     // still rebuild at once: the loading panel is theirs to draw.
     let path = state::open_path();
-    if !existing.is_empty() && !state::reads_settled() && preserved.keeps(path.as_deref()) {
+    // Two reasons not to rebuild onto the same screen while the player is mid-act: a read in
+    // flight (the empty table clamps the scroll) and a field holding focus (the rebuild
+    // despawns it, and the keystrokes after it land nowhere — measured: a convene title typed
+    // between two stream ticks vanished). The panel waits; the next sync rebuilds once.
+    let typing = focus.get().is_some_and(|entity| inputs.get(entity).is_ok());
+    if !existing.is_empty()
+        && preserved.keeps(path.as_deref())
+        && (!state::reads_settled() || typing)
+    {
         return;
     }
+    seen.rebuilt = true;
     *last = (revision, manifest, open);
     // The player's place, read before the panel is torn down. A rebuild onto a different
     // instance is a different screen and keeps nothing; onto the same one it keeps the scroll
@@ -158,15 +168,21 @@ pub(in crate::destinations) fn sync(
     // the player's place — the one thing this struct exists to protect.
     next.open = path.clone();
     if preserved.keeps(path.as_deref()) {
-        next.scroll = roots
-            .iter()
-            .next()
-            .map_or(preserved.scroll, |position| position.0.y);
+        // The tracker, not the live component: the wheel never bumps the revision that wakes
+        // this sync, and a loading refetch clamps the ScrollArea to zero against the empty
+        // table — the component at rebuild time is a clamp, not the player's place.
+        next.scroll = seen.offset;
         next.drafts = drafts_of(&forms, &inputs);
         // A write that succeeded has been sent: its form starts clean, as the mail panel's does.
         if state::write_outcome().is_some_and(|outcome| outcome.ends_with(" succeeded")) {
             next.drafts.clear();
         }
+    } else {
+        // A different screen starts at the top, tracker included.
+        seen.offset = 0.0;
+    }
+    if next.scroll > 0.0 {
+        seen.restore = 3;
     }
     *preserved = next;
     for entity in &existing {
@@ -176,6 +192,58 @@ pub(in crate::destinations) fn sync(
         return;
     };
     spawn(&mut commands, &theme.tokens, &spec, &mut forms, &preserved);
+}
+
+/// The player's scroll offset, tracked every frame while the panel's content is laid out: the
+/// wheel writes the ScrollArea's component, and a loading refetch clamps that component to zero
+/// against the empty table. The tracker keeps the offset the player left, because `sync` runs
+/// only on rebuilds and cannot see the wheel at all. Scheduled after `sync`: the rebuild spawns
+/// with the tracked offset first, then this re-reads the fresh component.
+#[derive(Resource, Default)]
+pub(in crate::destinations) struct ScrollSeen {
+    /// The offset the player left, read every settled frame.
+    offset: f32,
+    /// Set by a rebuild: this frame's query would read the panel being replaced (the old
+    /// root, clamped by the loading window), so the tracker skips it and keeps the offset.
+    rebuilt: bool,
+    /// Frames left to re-write the offset onto the fresh panel: the layout pass right after
+    /// a spawn still measures an un-laid-out content box, and the clamp against it pins the
+    /// position to zero before the real content height exists.
+    restore: u8,
+}
+
+pub(in crate::destinations) fn track_scroll(
+    mut seen: ResMut<ScrollSeen>,
+    roots: Query<&ScrollPosition, With<ScreenRoot>>,
+) {
+    if seen.rebuilt {
+        seen.rebuilt = false;
+        return;
+    }
+    if seen.restore > 0 {
+        return;
+    }
+    if !state::reads_settled() {
+        return;
+    }
+    if let Some(position) = roots.iter().next() {
+        seen.offset = position.0.y;
+    }
+}
+
+/// Re-writes the player's offset onto the fresh panel for the frames around a rebuild, until
+/// the layout pass measures the real content and the clamp stops fighting it.
+pub(in crate::destinations) fn restore_scroll(
+    mut seen: ResMut<ScrollSeen>,
+    mut roots: Query<&mut ScrollPosition, With<ScreenRoot>>,
+) {
+    if seen.restore == 0 {
+        return;
+    }
+    seen.restore -= 1;
+    if let Ok(mut position) = roots.single_mut() {
+        position.y = seen.offset;
+    }
 }
 
 /// The typed values on screen, by form key then field name. Only the controls a form widget
@@ -347,6 +415,7 @@ fn spawn(
                         root,
                         tokens,
                         forms,
+                        &preserved,
                         board,
                         index,
                         index + 1,

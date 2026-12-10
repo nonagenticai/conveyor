@@ -53,6 +53,7 @@ impl Plugin for DestinationsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<PendingDestination>()
             .init_resource::<PendingStationDestination>()
+            .init_resource::<screen::ScrollSeen>()
             .add_systems(
                 Startup,
                 install_entries.after(crate::shell::palette::build_entries),
@@ -63,6 +64,8 @@ impl Plugin for DestinationsPlugin {
                     route_sync,
                     meetings::sync,
                     screen::sync,
+                    screen::track_scroll,
+                    screen::restore_scroll,
                     submit,
                     stream_frames,
                     escape,

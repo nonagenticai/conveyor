@@ -1523,11 +1523,35 @@ fn on_device_click(
     click.propagate(false);
 }
 
+/// Whether a swallowed click was aimed at the room's monitor: the figure's silhouette covers
+/// the monitor's projected point, so the ray ends on the figure and the intent is lost unless
+/// the pointer position says otherwise (#1970 P3.3).
+fn device_aimed_at(
+    pointer: Vec2,
+    room: &str,
+    devices: &Query<(&WorkstationDevice, &Transform)>,
+    cameras: &Query<(&Camera, &GlobalTransform)>,
+) -> bool {
+    let Ok((camera, transform)) = cameras.single() else {
+        return false;
+    };
+    devices
+        .iter()
+        .filter(|(device, _)| device.room == room)
+        .any(|(_, device)| {
+            camera
+                .world_to_viewport(transform, device.translation)
+                .is_ok_and(|viewport| viewport.distance(pointer) < 24.0)
+        })
+}
+
 fn on_colleague_click(
     mut click: On<PointerClick>,
     active: Res<ActiveFloor>,
     avatar: Query<&Transform, With<Avatar>>,
     figures: Query<(&FigureMarker, &Transform)>,
+    devices: Query<(&WorkstationDevice, &Transform)>,
+    cameras: Query<(&Camera, &GlobalTransform)>,
     mut prompt: ResMut<WorldPrompt>,
     mut selection: ResMut<Selection>,
 ) {
@@ -1538,12 +1562,18 @@ fn on_colleague_click(
         if avatar.translation.xz().distance(position.translation.xz()) <= COLLEAGUE_CONTEXT_RANGE {
             selection.room = None;
             prompt.begin_colleague(click.entity, figure);
+        } else if device_aimed_at(click.pointer.position, &figure.room, &devices, &cameras) {
+            // The figure only stood on the ray: the click was aimed at the room's monitor, so
+            // the answer is the monitor's — the same words the device's own out-of-range
+            // branch gives (#1970 P3.3). Without this the swallowed click is silence, or the
+            // colleague's apology for a question never asked.
+            selection.room = Some(figure.room.clone());
+            prompt.clear_dialogue();
+            prompt.dialogue = "Walk closer to use the workstation.".to_string();
         } else {
             // A click on a colleague beyond conversation range says why, exactly as the
             // out-of-range device click does (#1970 P3.3): the room is selected and the
-            // remedy stated, instead of the click being swallowed in silence. A far device
-            // point can be covered by the room's own figure, and that click cannot act
-            // either — saying why is what the player needs from both.
+            // remedy stated, instead of the click being swallowed in silence.
             selection.room = Some(figure.room.clone());
             prompt.clear_dialogue();
             prompt.dialogue = "Walk closer to talk to them.".to_string();

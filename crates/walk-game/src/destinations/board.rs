@@ -35,6 +35,7 @@ pub fn spawn_board(
     root: Entity,
     tokens: &Tokens,
     forms: &mut Forms,
+    preserved: &screen::Preserved,
     spec: &BoardSpec,
     board_index: usize,
     cards_index: usize,
@@ -104,7 +105,7 @@ pub fn spawn_board(
         spawn_lane(commands, lanes_row, tokens, spec, lane, &cards);
     }
 
-    spawn_sheet(commands, block, tokens, forms, &lanes);
+    spawn_sheet(commands, block, tokens, forms, &preserved, &lanes);
 }
 
 fn spawn_lane(
@@ -276,6 +277,7 @@ fn spawn_sheet(
     parent: Entity,
     tokens: &Tokens,
     forms: &mut Forms,
+    preserved: &screen::Preserved,
     lanes: &[serde_json::Value],
 ) {
     let Some(action) = state::board_action_state() else {
@@ -411,7 +413,14 @@ fn spawn_sheet(
                     "This action takes no more input.",
                 );
             }
-            let initial = prefilled(&action.row, &fields);
+            // The row's prefill seeds the identifiers; the player's own keystrokes seed the
+            // rest, so a rebuild between typing and submit does not eat the typed title
+            // (W1970.P2.4). A successful write clears the drafts upstream, so the form
+            // starts clean after one.
+            let mut initial = prefilled(&action.row, &fields);
+            for (field, value) in preserved.drafts_for(screen::board_form_key()) {
+                initial.insert(field, value);
+            }
             form::spawn_form(
                 commands,
                 sheet,
