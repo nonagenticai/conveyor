@@ -5,6 +5,8 @@
 #                        linked merged PR is merge-unproven, never inferred.
 # @verify=DELIVTRUTH.2 an absent source is NOT MEASURED with its reason; the output is
 #                        deterministic and carries no email.
+# @verify=DELIVTRUTH.6 the served assessment and page are live (deployment-gated by the
+#                        post-merge publish).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -111,5 +113,29 @@ if grep -Eq '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "$tmp/a.json"; then
   exit 1
 fi
 echo "ok   the assessment carries no email address"
+
+# The live half is deployment-gated: run it after the post-merge design-pack publish with
+# CONVEYOR_LIVE_BASE=https://conveyor.nonagentic.ai. Unset, the tag is bound and the check
+# states why it did not reach the live site — the same pattern as portfolio_membership.sh.
+if [ -n "${CONVEYOR_LIVE_BASE:-}" ]; then
+  python3 -I - "$CONVEYOR_LIVE_BASE" <<'PY'
+import json
+import sys
+import urllib.request
+
+base = sys.argv[1].rstrip("/")
+with urllib.request.urlopen(base + "/design/data/assessment.json", timeout=20) as response:
+    data = json.load(response)
+assert data.get("schema") == "design-pack-assessment/v1", data.get("schema")
+assert data.get("generated_at"), "the served assessment carries no generated_at"
+assert isinstance(data.get("tiers"), dict) and data["tiers"], "the served assessment carries no tiers"
+assert isinstance(data.get("plan"), dict), "the served assessment carries no plan block"
+with urllib.request.urlopen(base + "/design/studio.html", timeout=20) as response:
+    assert response.status == 200, response.status
+print("ok   the served assessment and studio page are live")
+PY
+else
+  echo "deployment-gated: @verify=DELIVTRUTH.6 — CONVEYOR_LIVE_BASE is unset; run after the publish"
+fi
 
 echo "design_pack_assessment: OK"
