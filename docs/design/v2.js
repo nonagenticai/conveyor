@@ -2923,7 +2923,7 @@ window.installV2 = function (api, enterprise) {
     const tone =
       row.status === "built"
         ? "green"
-        : row.status === "partial"
+        : row.status === "partial" || row.status === "unproven"
           ? "amber"
           : row.status === "proposed"
             ? "purple"
