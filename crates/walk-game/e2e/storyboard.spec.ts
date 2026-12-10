@@ -390,6 +390,8 @@ const WRITE = {
 /** One voice-over line longer than the audition's 240-character bound (241 chars, the minimum
  * over the bound, so the typed audition line stays cheap on the CI's software renderer). */
 const LONG_VO = "The city hums below and the watch begins. ".repeat(8).slice(0, 241);
+/** Panel 0's saved line in WRITE_BOOK — what the editor seeds from, on first paint and on a rebuild. */
+const SAVED_LINE = "Ada lifts the lantern";
 
 function writePanel(
   id: string,
@@ -428,8 +430,8 @@ const WRITE_BOOK = {
         // A short saved line: the editor seeds from it, and `clearAndType`'s select-all is
         // `Shift+Home`, which spans one VISUAL line — a wrapped value would only lose its tail
         // (measured: run 48524844196 left the 241-character line's last visual line unreplaced).
-        writePanel(WRITE.p0.id, WRITE.p0.lock_version, "Ada lifts the lantern", "Ada lifts the lantern", [
-          { text: "Ada lifts the lantern", seconds: 9.5, voice_pack: "af_heart", speed: 1.0 },
+        writePanel(WRITE.p0.id, WRITE.p0.lock_version, "Ada lifts the lantern", SAVED_LINE, [
+          { text: SAVED_LINE, seconds: 9.5, voice_pack: "af_heart", speed: 1.0 },
         ]),
         writePanel(WRITE.p1.id, WRITE.p1.lock_version, "Ada crosses the roof"),
         writePanel(WRITE.p2.id, WRITE.p2.lock_version, "The lantern goes out"),
@@ -622,12 +624,13 @@ test("SB.4 a line is saved byte-exact with a bounded speed; a refusal is drawn v
   // A second save answers 422 with a bounded-speed refusal; the sentence is drawn verbatim.
   // The client-side values stay valid so the refusal is the server's, never a local validation.
   setRefusal = true;
-  // A successful save refreshes the read, and the screen respawns with its editors empty (the
-  // panel is rebuilt from `storyboards.get`). Wait for the rebuilt field, or the refetch would
-  // wipe the values typed below and the save would refuse before it reached the server.
+  // A successful save refreshes the read and the panel is rebuilt from `storyboards.get`. The
+  // rebuilt editor seeds from that read, so it comes back showing the SAVED line — not empty, as
+  // it did when the editor opened blank. Wait for the rebuild to land, or the refetch would wipe
+  // the values typed below and the save would refuse before it reached the server.
   await page.waitForFunction(
-    (key) => (window.__walkGame.ui().values[key] ?? "") === "",
-    "vo-0-text",
+    (line) => (window.__walkGame.ui().values["vo-0-text"] ?? "") === line,
+    SAVED_LINE,
     { timeout: t(20_000) },
   );
   await clearAndType(page, "vo-0-text", SAVED_TEXT);
