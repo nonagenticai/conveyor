@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 // The Studio destination (conveyor#1814): the plan gate when no pane action is granted, the
-// six-pane overview, the transcript pane's documents.list read, and the refusal panel.
-// The pane submit forms are the console's; the walk proves the destination and its read.
+// nine-pane overview the console's PANES table declares (#2064), the transcript pane's
+// documents.list read, and the refusal panel. The pane submit forms are the console's; the walk
+// proves the destination and its read.
 
 type Json = { output: unknown };
 
@@ -18,6 +19,10 @@ function json(route: any, body: unknown) {
 const PANE_ACTIONS = [
   "produce.speech",
   "media.transcribe",
+  "media.captions",
+  "music.register",
+  "music.list",
+  "music.attach",
   "media.record_browser",
   "media.run_gherkin",
   "produce.redesign",
@@ -26,6 +31,9 @@ const PANE_ACTIONS = [
   "media.compile_video",
   "media.thumbnail",
   "media.probe_video",
+  "review.inbox",
+  "produce.blueprints",
+  "produce.run",
 ];
 
 /** Keep exactly the pane actions named in `keep` in the role-filtered manifest. */
@@ -60,14 +68,30 @@ test("without any pane action the studio is the plan gate naming them", async ({
   await expect(page.getByText(/produce\.speech, media\.transcribe/)).toBeVisible();
 });
 
-test("the overview lists the six panes and marks the ungranted ones unavailable", async ({ page }) => {
-  await grant(page, ["produce.speech", "media.transcribe"]);
+// @verify=PRB.3.1 conveyor#2064: the walk's Studio lists the panes the console's PANES table
+// declares, so a role granted captions/music/reviews/blueprints reaches them in the game client.
+test("the overview lists every pane the console offers and marks the ungranted ones unavailable", async ({ page }) => {
+  await grant(page, ["produce.speech", "media.transcribe", "media.captions", "review.inbox", "produce.blueprints"]);
   await page.goto("/studio");
   const overview = page.getByTestId("studio-overview");
   await expect(overview).toContainText("Voice");
   await expect(overview).toContainText("produce.speech");
   await expect(page.getByTestId("studio-tab-voice")).toBeVisible();
   await expect(page.getByTestId("studio-tab-decks")).toContainText("Decks (unavailable)");
+  // The panes the console has carried since #1819/#1820/#1821/#2064 and the walk did not.
+  for (const slug of ["captions", "music", "reviews", "blueprints"]) {
+    await expect(page.getByTestId(`studio-tab-${slug}`)).toBeVisible();
+  }
+  await expect(page.getByTestId("studio-tab-reviews")).toContainText("Reviews");
+});
+
+test("a granted captions pane opens", async ({ page }) => {
+  await grant(page, ["media.captions"]);
+  await page.goto("/studio/captions");
+  // The pane's own h1 names it; the generic panel below repeats the label as an h2, so the
+  // assertion names the level rather than matching both headings under strict mode.
+  await expect(page.getByRole("heading", { name: "Captions", level: 1 })).toBeVisible();
+  await expect(page.getByText(/media.captions/)).toBeVisible();
 });
 
 test("transcribe reads documents.list and renders the selector; a refusal is shown verbatim", async ({
@@ -93,4 +117,30 @@ test("transcribe reads documents.list and renders the selector; a refusal is sho
   await page.goto("/studio/transcribe");
   await expect(page.getByRole("alert")).toContainText("forbidden");
   await expect(page.getByRole("alert")).toContainText("documents.list is not granted");
+});
+
+// conveyor#2064 P6: the walk's Blueprints pane reads the committed catalogue.
+test("the blueprints pane reads produce.blueprints and lists the blueprint's phases", async ({ page }) => {
+  await grant(page, ["produce.blueprints"]);
+  await page.route("**/api/actions/produce.blueprints/invocations", (route: any) =>
+    json(route, {
+      blueprints: [
+        {
+          key: "course",
+          title: "A multi-lesson course",
+          family: "production",
+          phases: [
+            { id: "outline", action: "produce.script", params: {} },
+            { id: "thumbnail", action: "media.thumbnail", params: {} },
+          ],
+        },
+      ],
+      unresolved: [],
+    }),
+  );
+  await page.goto("/studio/blueprints");
+  const table = page.getByTestId("studio-blueprints");
+  await expect(table, "the catalogue is rendered").toBeVisible();
+  await expect(table).toContainText("course");
+  await expect(table).toContainText("outline → produce.script");
 });
