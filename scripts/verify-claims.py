@@ -481,6 +481,16 @@ def classify_output_gate(
     return "FALSE", f"the gate {gate} names no approval"
 
 
+def approvals_list_body(cursor: str | None = None) -> dict:
+    """The `approvals.list` input: `PageIn` is flattened into `ApprovalListIn`, so the page
+    fields are top-level. A nested `{"page": …}` envelope is not in the action's schema.
+    """
+    body: dict = {"limit": 200}
+    if cursor:
+        body["cursor"] = cursor
+    return body
+
+
 def approval_ids(token: str, base: str, tenant: str | None) -> set[str] | None:
     """Every approval id `approvals.list` serves, or None when the run cannot see them all.
 
@@ -490,9 +500,7 @@ def approval_ids(token: str, base: str, tenant: str | None) -> set[str] | None:
     ids: set[str] = set()
     cursor: str | None = None
     for _ in range(50):  # 50 x 200 rows is far beyond the estate's approval population
-        body: dict = {"page": {"limit": 200}}
-        if cursor:
-            body["page"]["cursor"] = cursor
+        body = approvals_list_body(cursor)
         status, payload = http(
             "POST",
             f"{base}/api/actions/approvals.list/invocations",
@@ -965,9 +973,17 @@ def self_test() -> None:
     assert author_verdict == "FALSE" and "test identity" in author_reason, author_reason
     assert classify_output_gate(None, None, "georgiedekker") == (None, None)
     assert classify_output_gate("ap-1", None, "georgiedekker")[0] == "UNPROVEN"
+
+    # `approvals.list` flattens PageIn (crates/actions/src/control/views.rs): the first page's
+    # input is exactly {"limit": 200} and the next page carries `cursor` at the same level. A
+    # nested {"page": …} envelope is not in the schema, so the call ignores paging and the gates
+    # never resolve — every recorded gate would read UNPROVEN and the FALSE contradiction never
+    # fires. Assert the exact flat shape the client sends.
+    assert approvals_list_body() == {"limit": 200}, approvals_list_body()
+    assert approvals_list_body("cursor-2") == {"limit": 200, "cursor": "cursor-2"}, approvals_list_body("cursor-2")
     print(
-        "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes "
-        "and the output gate rules"
+        "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
+        "the output gate rules and the approvals page envelope"
     )
 
 
