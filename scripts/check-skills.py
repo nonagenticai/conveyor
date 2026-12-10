@@ -219,7 +219,11 @@ def check_links(name: str, path: Path, text: str, root: Path) -> list[str]:
 
 
 def roles_section(claude_md: Path) -> set[str]:
-    """The skill names in `CLAUDE.md` § Roles table rows."""
+    """The skill names in `CLAUDE.md` § Roles table rows.
+
+    Only the last cell of a row is read, so prose in the work column ("red on main") cannot be
+    mistaken for a skill name.
+    """
     tokens: set[str] = set()
     inside = False
     for line in claude_md.read_text(encoding="utf-8").splitlines():
@@ -227,7 +231,9 @@ def roles_section(claude_md: Path) -> set[str]:
             inside = line.lower().startswith("## roles")
             continue
         if inside and line.startswith("|"):
-            tokens.update(ROLE_TOKEN.findall(line))
+            cells = [cell for cell in line.split("|")[1:-1] if cell.strip()]
+            if cells:
+                tokens.update(ROLE_TOKEN.findall(cells[-1]))
     return tokens
 
 
