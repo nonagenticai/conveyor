@@ -30,27 +30,25 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import publish_gate  # noqa: E402
 RECORDER = ROOT / "scripts" / "programme-record.py"
 SNAPSHOT = ROOT / "docs" / "design" / "data" / "programme.json"
 EVIDENCE = ROOT / "docs" / "evidence" / "conformance"
 
-# The gate `documents.publish` reads before it flips the public bit (conveyor#2083 P1). Its
-# target is the literal `document/<id>`; the publish input carries no approval id.
-GATE = "documents.publish"
-# `approvals.list` filters by status and parent only — not by gate or target — so the pending
-# set is scanned newest-first, bounded. More pages than this is a queue the operator must see,
-# not something this script should page through unaided.
-GATE_SCAN_PAGES = 4
-GATE_SCAN_LIMIT = 200
-# The engine's 409 detail for a publish with no approving decision; the CLI prints the detail,
-# not the error code, so this sentence is what tells the two 409s apart.
-APPROVAL_MISSING = "has no completed approving decision"
+# The governed publish sequence (conveyor#2083 P1) is shared with the other publishing
+# scripts: attempt the publish (the handler's own lookup is the approved-gate check), and on
+# the gate refusal find or open the pending `documents.publish` request, print its id and the
+# next step, and stop. These names are the shared module's, kept here for its callers.
+GATE = publish_gate.GATE
+GATE_SCAN_PAGES = publish_gate.GATE_SCAN_PAGES
+GATE_SCAN_LIMIT = publish_gate.GATE_SCAN_LIMIT
+APPROVAL_MISSING = publish_gate.APPROVAL_MISSING
 
 # (project key, category, source path, title). Order is the audit's: closure records first.
 DOCUMENTS = [
@@ -149,91 +147,63 @@ def write(action: str, payload: dict, *, name: str, header: str,
 
 
 def engine_refusal(text: str) -> tuple[int, str] | None:
-    """The engine's own `(status, detail)` from the recorder's output, or None.
-
-    `programme-record` writes the transport's stderr (the CLI's `… refused (409): …` line)
-    and then its own failure line; this is the same shape `reauthor-outputs.py` surfaces.
-    """
-    match = re.search(r"refused \((\d{3})\):\s*(.*)", text or "")
-    if match is None:
-        return None
-    return int(match.group(1)), match.group(2).strip()
+    """The engine's own `(status, detail)` from the recorder's output, or None."""
+    return publish_gate.engine_refusal(text)
 
 
 def pending_publish_gate(document_id: str) -> dict | None:
-    """The already-open `documents.publish` gate for this document, if there is one.
+    """The already-open `documents.publish` gate for this document, if there is one."""
+    return publish_gate.pending_publish_gate(
+        document_id, list_approvals=lambda payload: read("approvals.list", payload)
+    )
 
-    `approvals.list` cannot filter by gate or target, so the pending set is scanned
-    newest-first (a prior run's gate is the newest) within a bounded number of pages.
-    """
-    target = f"document/{document_id}"
-    cursor = None
-    for _ in range(GATE_SCAN_PAGES):
-        payload: dict = {"status": "pending", "limit": GATE_SCAN_LIMIT}
-        if cursor is not None:
-            payload["cursor"] = cursor
-        page = read("approvals.list", payload)
-        gate = next(
-            (row for row in page.get("items", [])
-             if row.get("gate") == GATE and row.get("target") == target),
-            None,
+
+def _publish_description(document_id: str, key: str, category: str) -> str:
+    return (
+        f"Publish the {category} output {key} ({document_id}): the conformance audit's "
+        f"declared-output rule reads the published row."
+    )
+
+
+def _request_approval(key: str, category: str):
+    """This script's `approvals.request` adapter for the shared sequence (evidence + read-back)."""
+    def request_approval(payload: dict) -> dict:
+        code, out, err = attempt(
+            "approvals.request", payload,
+            name=f"{category}-{key}-approval.md",
+            header=(
+                f"# {key} {category} — the publish gate\n\n"
+                f"`approvals.request` for gate `{GATE}` with target "
+                f"`{payload.get('target')}`. The approver decides; a later run's "
+                f"`documents.publish` finds the approved gate by that target.\n"
+            ),
+            read_action="approvals.list", read_input={"status": "pending"},
+            read_id_from_output="id",
         )
-        if gate is not None:
-            return gate
-        cursor = page.get("next_cursor")
-        if cursor is None:
-            return None
-    return None
+        if code != 0:
+            refused = engine_refusal(err or out)
+            if refused is None:
+                raise SystemExit(f"approvals.request: recorder exited {code}: {err or out}")
+            raise publish_gate.Refused(*refused)
+        return parse_sections(out).get("write: approvals.request", {})
+    return request_approval
 
 
 def request_publish_gate(document_id: str, *, key: str, category: str) -> str:
-    """Open the gate that authorises publishing `document_id`; return the approval id.
-
-    The request names the literal `document/<id>` target the handler looks up
-    (`approved_for_target_tx`); `proposed_input` is what the approver's screen shows. The
-    script never decides its own request.
-    """
-    existing = pending_publish_gate(document_id)
-    if existing is not None:
-        return str(existing["id"])
-    payload = {
-        "gate": GATE,
-        "kind": "gate",
-        "target": f"document/{document_id}",
-        "proposed_input": {"id": document_id, "publish": True},
-        "description": (
-            f"Publish the {category} output {key} ({document_id}): the conformance audit's "
-            f"declared-output rule reads the published row."
-        ),
-    }
-    code, out, err = attempt(
-        "approvals.request", payload,
-        name=f"{category}-{key}-approval.md",
-        header=(
-            f"# {key} {category} — the publish gate\n\n"
-            f"`approvals.request` for gate `{GATE}` with target `document/{document_id}`. The "
-            f"approver decides; a later run's `documents.publish` finds the approved gate by "
-            f"that target.\n"
-        ),
-        read_action="approvals.list", read_input={"status": "pending"},
-        read_id_from_output="id",
-    )
-    if code != 0:
-        refused = engine_refusal(err or out)
-        if refused is not None and refused[0] == 409:
-            # A concurrent run opened this target's gate first; reuse it rather than fail.
-            existing = pending_publish_gate(document_id)
-            if existing is not None:
-                return str(existing["id"])
-        raise SystemExit(f"approvals.request: recorder exited {code}: {err or out}")
-    gate = parse_sections(out).get("write: approvals.request", {})
-    if not gate.get("id"):
-        raise SystemExit(f"approvals.request: the engine returned no approval id: {out or err}")
-    return str(gate["id"])
+    """Open the gate that authorises publishing `document_id`; return the approval id."""
+    try:
+        return publish_gate.request_publish_gate(
+            document_id,
+            list_approvals=lambda payload: read("approvals.list", payload),
+            request_approval=_request_approval(key, category),
+            description=_publish_description(document_id, key, category),
+        )
+    except publish_gate.Refused as refused:
+        raise SystemExit(f"approvals.request: recorder exited {refused.status}: {refused.detail}")
 
 
 def publish(document_id: str, *, key: str, category: str, name: str, header: str,
-            if_match: int | None) -> tuple[str, dict]:
+            if_match: int | None, not_before: str | None = None) -> tuple[str, dict]:
     """Publish one document, or open its gate and stop for the approver.
 
     `documents.publish` looks the approval up itself, so this attempt IS the approved-gate
@@ -241,24 +211,34 @@ def publish(document_id: str, *, key: str, category: str, name: str, header: str
     decision means none exists. The gate is then requested and the document skipped — the
     batch continues, and a later run publishes it. Every other refusal still fails the run.
     """
-    code, out, err = attempt(
-        "documents.publish", {"id": document_id, "publish": True},
-        name=name, header=header, read_action="documents.get",
-        read_input={"id": document_id}, if_match=if_match,
-    )
-    if code != 0:
-        refused = engine_refusal(err or out)
-        if refused is None or refused[0] != 409 or not (
-            APPROVAL_MISSING in refused[1] or "approval_required" in refused[1]
-        ):
-            raise SystemExit(f"documents.publish: recorder exited {code}: {err or out}")
-        approval_id = request_publish_gate(document_id, key=key, category=category)
-        print(
-            f"AWAIT {key} {category}: approval {approval_id} is open; the approver decides "
-            f"{approval_id}; re-run after"
+    def attempt_publish() -> dict:
+        code, out, err = attempt(
+            "documents.publish", {"id": document_id, "publish": True},
+            name=name, header=header, read_action="documents.get",
+            read_input={"id": document_id}, if_match=if_match,
         )
+        if code != 0:
+            refused = engine_refusal(err or out)
+            if refused is None:
+                raise SystemExit(f"documents.publish: recorder exited {code}: {err or out}")
+            raise publish_gate.Refused(*refused)
+        return parse_sections(out).get("write: documents.publish", {})
+
+    try:
+        outcome, written = publish_gate.governed_publish(
+            document_id,
+            publish=attempt_publish,
+            list_approvals=lambda payload: read("approvals.list", payload),
+            request_approval=_request_approval(key, category),
+            key=key, category=category,
+            description=_publish_description(document_id, key, category),
+            not_before=not_before,
+        )
+    except publish_gate.Refused as refused:
+        raise SystemExit(f"documents.publish: recorder exited {refused.status}: {refused.detail}")
+    if outcome == "awaiting":
         return "awaiting", {}
-    return "published", parse_sections(out).get("write: documents.publish", {})
+    return "published", written
 
 
 def project_ids() -> dict[str, str]:
@@ -296,6 +276,7 @@ def ensure(project_id: str, key: str, category: str, source: str, title: str) ->
                 f"body composed but unpublished).\n"
             ),
             if_match=int(matching.get("version") or 0) or None,
+            not_before=matching.get("updated_at"),
         )
         if outcome == "awaiting":
             return "awaiting"
@@ -333,6 +314,7 @@ def ensure(project_id: str, key: str, category: str, source: str, title: str) ->
                 name=f"{category}-{key}-publish.md",
                 header=f"# {key} {category} — publish the update\n\n`documents.publish`.\n",
                 if_match=int(updated.get("version") or 0) or None,
+                not_before=updated.get("updated_at"),
             )
             if outcome == "awaiting":
                 return "awaiting"
@@ -363,6 +345,7 @@ def ensure(project_id: str, key: str, category: str, source: str, title: str) ->
             f"required headings are checked on this transition.\n"
         ),
         if_match=int(composed.get("version") or 0) or None,
+        not_before=composed.get("updated_at"),
     )
     if outcome == "awaiting":
         return "awaiting"
