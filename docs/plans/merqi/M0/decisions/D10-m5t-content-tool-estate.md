@@ -11,7 +11,9 @@ review_date: 2027-01-15
 
 # D10 — M5T: the content tool estate
 
-> Amended in part by D11 (the video editing studio; `produce.render` is deferred to M5V).
+> Amended in part by D11 (the video editing studio; `produce.render` is deferred to M5V). D11 is
+> carried on the M5V lane (#1749) and lands with that lane's PR; this record and the register note
+> it as in flight until then.
 
 ## Context
 
@@ -21,8 +23,8 @@ D6 made one full capability design (M2) the gate for every implementation unit, 
 
 **Decided by the owner, 2026-12-06.**
 
-1. **M5T is a delivery project — the content tool estate.** It delivers the production, analysis, asset/QC/render/delivery, video and website tool actions, the per-tenant service endpoint registry and the platform exposure. It is delivered **before** M5A, M5B and M5C. Those three keep their D8 outcomes and boundaries and **consume M5T**; they are not re-scoped, and M5T does not implement their flows.
-2. **Video/render is in v1.** D7's exclusion of video/render is superseded in part: `media.generate_video` and `produce.render` are in the M5T delivery. Real tenants use external video providers; no local video service is deployed or claimed, and the live leg is recorded blocked until a provider or service is designated.
+1. **M5T is a delivery project — the content tool estate.** It delivers the production, analysis, asset/QC/delivery, video and website tool actions, the per-tenant service endpoint registry and the platform exposure. `produce.render` is deferred to the M5V video-editing-studio project (#1749) under CR-M5T-004 (owner, 2026-12-07); CR-M5T-004 also records the asset-phase reuse binding. It is delivered **before** M5A, M5B and M5C. Those three keep their D8 outcomes and boundaries and **consume M5T**; they are not re-scoped, and M5T does not implement their flows.
+2. **Video/render is in v1.** D7's exclusion of video/render is superseded in part: `media.generate_video` is in the M5T delivery, and `produce.render` is deferred to the M5V video-editing-studio project (#1749) under CR-M5T-004 (owner, 2026-12-07). Real tenants use tenant-registered external video providers; no local video service is deployed or claimed, and the live leg is recorded blocked until a provider or service is designated.
 3. **Website review/redesign tools are in the first delivery.** The website blueprint family resolves to `analyse.*` and `produce.redesign`/`produce.deliver` actions in M5T, ahead of M5C's flow and document deliverables. D7's documents-only output rule stands.
 4. **Per-tenant service credentials are a conveyor capability.** The resolution order is **tenant row → deployment environment (`CONVEYOR_EXTERNAL_<SERVICE>_URL`) → `unconfigured`**; credentials are sealed per tenant per service and are write-only. The w2v repositories are reference input only — no runtime dependency, no edit, no registration migration.
 5. **The authorisation and the D6 supersession.** The owner's 2026-12-06 direction authorises #1725 and runs the full implementation as a full SAFe project: all `merqi-proposed` artefacts, the ADR register, evidence and closure. D6's "no implementation before M2" is superseded in part **for M5T only**: M5T's build is authorised by this decision. M5A–M5C remain gated by M2 and the owner's implementation decision.
@@ -34,7 +36,7 @@ D6 made one full capability design (M2) the gate for every implementation unit, 
 - D7's video exclusion is partially withdrawn; its scope, analysis and documents-only rules otherwise stand. D6 continues to gate M5A–M5C.
 - The w2v worktrees and branches are abandoned; no w2v repository is edited, deployed or registered. The migration is capability-level (the primitive actions), not a line-by-line port.
 - The platform exposure (`/tts/` and `/asr/` forward routes, conveyor-tenant licence tuples) is a required prerequisite in the estate repositories, not part of the conveyor diff.
-- Video needs an external provider or a designated service; until then the contract test uses a stub and the live claim is blocked, never faked.
+- Video needs a tenant-registered external provider or a designated service; until then the contract test uses a stub and the live claim is blocked, never faked.
 
 ## Evidence
 

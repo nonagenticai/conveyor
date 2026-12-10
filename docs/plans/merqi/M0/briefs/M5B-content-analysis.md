@@ -39,7 +39,7 @@ invented performance data where no source exists.
 | `analyse.*` (app, brand, content, report, site, video) | which analysis is already an action, and which output does it store? |
 | `webscraper.*` | which research inputs are already available? |
 | `produce.qc` (absent) and the blueprint quality phases | what does QC check, on which artefact, and what does it record? |
-| The sixteen blueprints' analysis set | which analysis procedure must convert, and which is out of v1? |
+| The sixteen blueprints' analysis set | which analysis procedure must convert, and which is deferred or already carried by `analyse.*`? |
 | Campaign, run, card and channel records | which performance facts exist in conveyor, and which are unmeasured? |
 | `docs/plans/05-W2V-ABSORPTION.md` §dispositions | which analysis services are absorbed or out? |
 | `M0/decisions/D7…`, `D8…`, `D9…` | the analysis scope, the project split and the operating control |
