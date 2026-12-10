@@ -958,6 +958,38 @@ pub async fn approved_card_gate_meta_tx(
     .await
 }
 
+/// The latest approved gate named `gate` whose `meta.target` is exactly `target`, with at least
+/// one approving decision: the decision that authorises a transition on the object `target` names.
+///
+/// `documents.publish` reads this before it flips the public bit: the approval is the decision,
+/// and its id is what the published row records as `meta.gate` (the pack renders it as the
+/// output's Gate). A gate that is pending, rejected or expired — or one approved with no
+/// approving decision — authorises nothing.
+pub async fn approved_for_target_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    target: &str,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT a.id
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.gate = $2 AND a.status = 'approved'
+            AND a.meta->>'target' = $3
+            AND EXISTS (
+                SELECT 1 FROM approval_decision d
+                 WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                   AND d.decision = 'approve')
+          ORDER BY a.created_at DESC, a.id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(gate)
+    .bind(target)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
 /// Whether an approval resolved `approved` with at least one approving decision, and the card it
 /// gates. `None` when the row is absent in the tenant.
 ///

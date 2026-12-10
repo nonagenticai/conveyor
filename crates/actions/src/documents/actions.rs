@@ -716,6 +716,8 @@ async fn documents_compose(
             created.version,
             true,
             ctx.actor_id,
+            // The compose path asks for public at creation; it carries no approval to record.
+            None,
         )
         .await
         .map_err(|error| document_error(error, action))?;
