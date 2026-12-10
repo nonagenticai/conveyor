@@ -1,0 +1,33 @@
+{
+  "schema": "conveyor-toolkit-census/v1",
+  "recorded": "2026-12-10",
+  "catalogues": {
+    "2026-11-26": {
+      "measured_at": "2026-11-26",
+      "state": "executed",
+      "source": "docs/evidence/t14/live/2026-11-26/00-publish.json — the executed publish wave: six published, two draft",
+      "published": ["coding", "image_gen", "retrieval", "scientific", "speech", "transcription"],
+      "draft": ["lean4", "webscraper"]
+    }
+  },
+  "live": {
+    "measured_at": "2026-11-27",
+    "state": "live",
+    "source": "T14 closure review output 01a21ca3-bfd4-739f-828d-4972d2b801ea and docs/evidence/tranche-review/inputs/v4/closure-review-T14.md — the live catalogue carries 8 toolkits: 4 published, 4 draft; scientific_processor is absent",
+    "published": ["coding", "image_gen", "speech", "transcription"],
+    "draft": ["artifacts", "billing", "retrieval", "worker_management"],
+    "absent": ["scientific"]
+  },
+  "dispositions": {
+    "retrieval": {
+      "kind": "decision",
+      "reason": "draft by design — outside the published estate the T14 gate scores; it is not promoted until its service is bound",
+      "reference": "docs/evidence/tranche-review/inputs/v4/closure-review-T14.md open item 2"
+    },
+    "scientific": {
+      "kind": "decision",
+      "reason": "absent from the live catalogue; #560 delivered the scientific toolkit as a draft, and publishing it with a probe and one live call is carried as the T14 closure's open item 1 by the T14/T15 estate lane (TOOL.18)",
+      "reference": "docs/evidence/tranche-review/inputs/v4/closure-review-T14.md open item 1; #560"
+    }
+  }
+}
