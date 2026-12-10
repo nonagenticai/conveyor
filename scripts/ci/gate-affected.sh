@@ -442,6 +442,20 @@ fi
 echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
 echo "check 5: cargo metadata --locked"; cargo metadata --locked --format-version 1 >/dev/null || failed=1
 echo "check 5: migration ledger"; python3 scripts/check-migration-ledger.py --check || failed=1
+# The skill/agent set is source (#2017): a diff under `.claude/skills|agents` must pass the skill
+# contract check, or a skill could drift silently — the checker used to be wired to nothing, and
+# its first wired run found an installed skill with no Roles row.
+if bash scripts/ci/skill_diff.sh "$BASE" "$HEAD"; then
+  echo "check 5: check-skills"
+  python3 scripts/check-skills.py --check || failed=1
+else
+  echo "check 5: check-skills — skipped (no .claude/skills|agents change)"
+fi
+# DCO 1.1, locally, over the same range and flag as ci-public.yml's `dco` job — a required
+# context. Measured 2026-12-10: conveyor#2022 was unmergeable because its claim marker commit had
+# no trailer, and nothing said so until a runner had fired (#2017).
+echo "check 5: signoff"; bash scripts/ci/check-signoff.sh "$BASE" "$HEAD" || failed=1
+echo "check 5: signoff (fixtures)"; bash scripts/ci/tests/signoff.sh || failed=1
 echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1
 echo "check 5: check-docs"; node docs/design/scripts/check-docs.cjs || failed=1
 echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1

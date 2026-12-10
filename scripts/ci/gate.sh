@@ -54,6 +54,13 @@ python3 scripts/ci/check-release-fetch.py --self-test
 python3 scripts/ci/check-release-fetch.py
 bash scripts/ci/tests/release_fetch_retry.sh
 
+# The skill contract (#2017): the predicate the diff gate uses, and that a skill/agent change
+# cannot pass the gate without `check-skills.py --check`.
+echo "==> skill contract (predicate + gate wiring)"
+python3 scripts/check-skills.py --check
+python3 scripts/check-skills.py --self-test
+bash scripts/ci/tests/skills_contract.sh
+
 need cargo "install Rust from https://rustup.rs"
 
 # Check the guard's floor before any service starts: this is the cheapest guarded command
@@ -76,9 +83,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "==> starting Postgres 18 and Redis on random local ports"
+echo "==> starting Postgres 19 and Redis on random local ports"
 PG=$(docker run -d --rm -e POSTGRES_PASSWORD=postgres --tmpfs /var/lib/postgresql \
-  -p 127.0.0.1::5432 postgres:18 -c fsync=off -c max_connections=300)
+  -p 127.0.0.1::5432 postgres:19 -c fsync=off -c max_connections=300)
 RD=$(docker run -d --rm --tmpfs /data -p 127.0.0.1::6379 library/redis:8.10.1-alpine)
 # The FLUSHALL rehearsal's private server: the wipe cannot reach the shared one, and the test
 # starts no container of its own.
