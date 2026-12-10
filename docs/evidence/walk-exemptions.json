@@ -926,6 +926,27 @@
    "expires": "2027-03-10"
   },
   {
+   "surface": "studio.media_generate",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's media-bin generation over the tenant's registered service; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.media_import",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's media-bin import (document or URL); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.media_list",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's media-bin page read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
    "surface": "studio.project_create",
    "disposition": "exempt",
    "reason": "web-only: the M5V video editor's project creation (conveyor#1749 W4); the walk hosts no editing surface",

@@ -3,8 +3,8 @@
 // Every read and write is a real action: the project is `studio.project_create`, the clip and
 // cue are `studio.timeline_apply`, and the save is the inspector's own autosave at the version
 // the panel loaded. No action response is mocked. The media document is a real stored WAV via
-// `documents.create`; `studio.media_import`/`studio.media_list` do not exist yet (W3), so the
-// bin's planned state is what the first test asserts.
+// `documents.create`; W3's `studio.media_import`/`studio.media_list` are in this build's
+// manifest, so the bin's empty state is what the first test asserts (this test imports nothing).
 
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 import { createBoardCard, invoke } from "./helpers";
@@ -145,9 +145,9 @@ test("@verify=M5V.2 the editor renders the timeline document, saves an inspector
   await expect(clipCell).toBeVisible();
   await expect(clipCell).toHaveAttribute("aria-label", /Clip clip_e2e_audio on Narration/);
 
-  // W3 and W6 are named, never faked.
-  await expect(page.getByTestId("editor-media-planned")).toContainText("studio.media_import");
-  await expect(page.getByTestId("editor-media-planned")).toContainText("studio.media_list");
+  // W3's media bin is live (the import/generate actions are in the manifest), and this project
+  // imported nothing; W6's preview is still named, never faked.
+  await expect(page.getByTestId("editor-media-empty")).toContainText("The bin is empty");
   await expect(page.getByTestId("editor-preview-planned")).toContainText("studio.preview_render");
 
   // Select the clip and edit its gain through the inspector's autosave.
