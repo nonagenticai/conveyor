@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Acceptance (#2101): @verify=RIVER.5, @verify=RIVER.6
 """Offline unit tests for the queue_heal guardrails and class table.
 
 No network, no GitHub token: every guardrail is a pure function over a PR snapshot or a step

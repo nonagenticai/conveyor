@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Acceptance (#2101): @verify=RIVER.3, @verify=RIVER.4
 """Offline unit tests for queue_alarm.classify and the enqueue guards.
 
 No network, no GitHub token: the classifier is a pure function over text, and the guards are pure

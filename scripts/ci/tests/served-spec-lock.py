@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Acceptance (#2101): @verify=RIVER.7, @verify=RIVER.8
 """served-spec-lock.py test — stdlib only, no network, no cargo, no real token.
 
 Builds throwaway git repos under `tempfile.mkdtemp()` and runs the real CLI with

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Acceptance (#2101): @verify=RIVER.1
 # Fixture for scripts/ci/install-tool.sh (conveyor#2101).
 #
 # The merge queue's only test job must not depend on a package mirror. This fixture proves the

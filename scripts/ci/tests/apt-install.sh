@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Acceptance (#2101): @verify=RIVER.2
 # Tests for scripts/ci/apt-install.sh. Runnable on macOS with no root:
 # apt-get and dpkg-query are stubbed on a temporary PATH.
 set -uo pipefail
