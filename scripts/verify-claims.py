@@ -835,6 +835,25 @@ RESOLVE = {    ("architecture.artifacts_get", "id"): ("architecture.artifacts_li
     # alone synthesises a 502 (measured 2026-12-10) — a manufactured FALSE, not a fixture it can
     # honestly resolve.
     ("publish.status", "repository_id"): ("repositories.list", {}, "id"),
+    # --- Envelope and field-name discoveries (2026-12-10, envelope slice) ---
+    # `channels.list` pages its bindings under `bindings`, not `items`: the fourth element names
+    # the array key, and each row carries the `id` the read takes as `binding_id`.
+    ("channels.get", "binding_id"): ("channels.list", {}, "id", "bindings"),
+    # These page under the default `items`, but the read's field is not `id`; each row carries it.
+    ("lessons.get", "lesson_id"): ("lessons.list", {}, "id"),
+    ("meetings.get", "meeting_id"): ("meetings.list", {}, "id"),
+    ("knowledge.query", "capability_id"): ("capabilities.list", {}, "id"),
+    # Kanban: a development project carries the kanban `project_id`; `projects.get` pages its
+    # boards under `boards`, and a board's `id` is what the board and card reads take.
+    ("projects.get", "id"): ("development_projects.list", {}, "project_id"),
+    ("projects.get", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("boards.get", "id"): ("projects.get", {"id": "$project_id"}, "id", "boards"),
+    ("boards.get", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("cards.list", "board_id"): ("projects.get", {"id": "$project_id"}, "id", "boards"),
+    ("cards.list", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("cards.get", "id"): ("cards.list", {"board_id": "$board_id"}, "id"),
+    ("cards.get", "board_id"): ("projects.get", {"id": "$project_id"}, "id", "boards"),
+    ("cards.get", "project_id"): ("development_projects.list", {}, "project_id"),
 }
 
 # Fields the JSON schema marks optional but a handler needs one of (measured 2026-12-10:
@@ -1020,6 +1039,16 @@ def schemas_from_openapi(document: dict, name: str) -> tuple[dict | None, str]:
     return {"input": input_schema, "output": output_schema}, ""
 
 
+def discovery_rows(output, envelope: str = "items"):
+    """The rows a discovery page carries: a bare array wins; otherwise the named key/dotted path."""
+    if isinstance(output, dict):
+        node = output
+        for part in envelope.split("."):
+            node = node.get(part) if isinstance(node, dict) else None
+        return node
+    return output
+
+
 def make_resolver(token: str, base: str, tenant: str | None):
     """One read-only discovery call per `(discovery, input)` per sweep; never a write."""
     cache: dict[tuple[str, str], tuple[object, str]] = {}
@@ -1041,7 +1070,11 @@ def make_resolver(token: str, base: str, tenant: str | None):
         entry = RESOLVE.get((action, field))
         if entry is None:
             return None, f"input fixture absent ({field}: no discovery is declared for {action})"
-        discovery, template, item_field = entry
+        discovery, template, item_field, *rest = entry
+        # An optional fourth element names where the discovery's rows sit when the output is not
+        # a bare array and not the default `items` page: an array key (`bindings`, `boards`) or a
+        # dotted path (`data.rows`). A bare array still wins over the key.
+        envelope = rest[0] if rest else "items"
         body: dict = {}
         for key, value in template.items():
             if isinstance(value, str) and value.startswith("$"):
@@ -1060,7 +1093,10 @@ def make_resolver(token: str, base: str, tenant: str | None):
         output, why = cache[key]
         if why:
             return None, f"input fixture absent ({field}): {why}"
-        items = output.get("items") if isinstance(output, dict) else output
+        if isinstance(output, dict):
+            items = discovery_rows(output, envelope)
+        else:
+            items = output
         if not isinstance(items, list) or not items:
             return None, f"input fixture absent ({field}): {discovery} returned no rows"
         first = items[0]
@@ -1681,6 +1717,13 @@ def self_test() -> None:
     assert document is not None and document["output"] == {"items": []}, document
     assert envelope(b'{"items": []}')["output"] == {"items": []}
     assert envelope(b"// placeholder") is None
+    # A discovery page's rows: bare array wins; a named key and a dotted path both resolve.
+    assert discovery_rows([{"id": "a"}]) == [{"id": "a"}]
+    assert discovery_rows({"items": [1]}) == [1]
+    assert discovery_rows({"bindings": [2]}, "bindings") == [2]
+    assert discovery_rows({"data": {"rows": [3]}}, "data.rows") == [3]
+    assert discovery_rows({"items": [1]}, "bindings") is None
+    assert discovery_rows({"bindings": [2]}, "items") is None
 
     page_schema = {
         "type": "object",
