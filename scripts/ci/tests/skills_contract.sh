@@ -180,6 +180,35 @@ else
   bad "@verify=wipcap.1 the code's own cap was refused"
 fi
 
+# SK11 — every repo guard's deny message names the catalog, and the catalog carries the no-op
+# edit (#2048). Asserted on the shipped tree, not a fixture: the invariant is about the hooks this
+# repository actually installs, and the no-op edit is the shape the catalog had missed.
+missing=""
+for h in .claude/hooks/block-*.py; do
+  grep -q 'conveyor-refusals' "$h" || missing="$missing $h"
+done
+if [ -z "$missing" ] \
+   && grep -qF 'No changes to make: old_string and new_string are exactly the same' \
+        .claude/skills/conveyor-refusals/SKILL.md; then
+  ok "@verify=refusalcatalog.1 every guard names the catalog and the catalogue carries the no-op row"
+else
+  bad "@verify=refusalcatalog.1 hooks missing the catalog:$missing or catalog missing the no-op row"
+fi
+
+# SK12 — the local bdd-delivery skill keeps only what conveyor adds and is shorter than the
+# 135-line body it replaced (#2048): the old §5–§6 survive as §2 (the gates) and §3 (where the
+# standard runs). The pins' survival is proven by the checker this file runs end to end.
+bdd=.claude/skills/bdd-delivery/SKILL.md
+bdd_lines=$(wc -l < "$bdd")
+if [ "$bdd_lines" -lt 135 ] \
+   && grep -q '## 2. The gates in this repository' "$bdd" \
+   && grep -q '## 3. Where the standard runs' "$bdd" \
+   && grep -q 'work_package_spec' "$bdd"; then
+  ok "@verify=bdddedupe.1 the local skill keeps its conveyor sections and is shorter ($bdd_lines < 135 lines)"
+else
+  bad "@verify=bdddedupe.1 (lines=$bdd_lines, sections missing)"
+fi
+
 # SK7 — the split keeps every pinned literal, on the half that owns it.
 python3 - <<'PY' || fail=1
 import importlib.util, pathlib, sys
