@@ -47,7 +47,7 @@
         "docs/SPEC_V2.md §4.1–§4.7 — the organisational model (roles and authority)",
         "docs/SPEC_V2.md §5.1–§5.5 — the work model (charter, WBS, baseline, gates)",
         "docs/plans/03-DELIVERY.md § The unit, § Claim, § The PR, § Handoff",
-        "docs/design/data/architecture.json — the standard's UML rows (business_use_case, application_use_case)"
+        "crates/domain/src/profile/uml.rs — the five diagram families and the include/extend rule (no class or sequence type key exists; #2014)"
       ]
     },
     "bpmn": {
