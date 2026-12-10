@@ -804,9 +804,10 @@ async fn seed_benchmark_controls(
     .await?;
     let agent_id: Uuid = sqlx::query_scalar(
         "INSERT INTO capability_agent
-             (tenant_id, capability_id, key, status, model_ref, prompt_ref, max_iterations,
+             (tenant_id, capability_id, key, role, status, model_ref, prompt_ref, max_iterations,
               timeout_secs)
-         VALUES ($1, $2, 'improvement-agent', 'active', 'claude-sonnet-5-5', 'agent@1', 20, 300)
+         VALUES ($1, $2, 'improvement-agent', 'tool_agent', 'active', 'claude-sonnet-5-5',
+                 'agent@1', 20, 300)
          ON CONFLICT (tenant_id, key) DO UPDATE SET updated_at = now()
          RETURNING id",
     )
