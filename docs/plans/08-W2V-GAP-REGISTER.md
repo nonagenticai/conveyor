@@ -45,15 +45,16 @@ Ordered product-critical first, as measured. A gap with no owner becomes one of 
 | # | Gap | Disposition |
 |---|---|---|
 | 1 | Multi-track timeline editor (trim/split/ripple/undo) | **owned by #1749** — design `docs/plans/merqi/M5V/video-editor-design.md` |
-| 2 | Captions/subtitles (timing, burn-in/overlay, SRT/VTT) | **unowned unit U1** |
+| 2 | Captions/subtitles (timing, burn-in/overlay, SRT/VTT) | **delivered by #1823** — the `/studio/captions` pane over #1819's `media.captions` pipeline (U1) |
 | 3 | Authenticated browser recording | **owned by #1802** — `apps/media` record executor |
-| 4 | Music library, audio bed/mix, ducking | **unowned unit U2** |
-| 5 | Review inbox (needs-review queue, dismiss, 24 h reminder) | **unowned unit U3** |
-| 6 | Timecoded annotations on run stages (CRUD, open→applied/dismissed) | **unowned unit U4** |
+| 4 | Music library, audio bed/mix, ducking | **delivered by #1820** — the `music.*` library, the run's bed and the ducked compile; the `/studio/music` pane (U2) |
+| 5 | Review inbox (needs-review queue, dismiss, 24 h reminder) | **delivered by #1821** — the needs-review queue, dismiss and the 24 h reminder (U3) |
+| 6 | Timecoded annotations on run stages (CRUD, open→applied/dismissed) | **delivered by #1822/#1823** — `annotations.*`, `0159_run_annotation.sql`, the studio video pane's live panel (U4) |
 | 7 | Storyboard branches and three-way merge (root/sibling) | **unowned unit U5** — extends #1804 |
 | 8 | App-review flow (mobile capture → assess → report) | **unowned unit U6** |
 | 9 | Course assembly executor | **owned by #1725** — blueprint data + `produce.*` executor |
 | 10 | Generated-video live leg | **deployment config** — video_gen endpoint; M5T S10; no code unit |
+| — | Studio content-family surfaces: the captions pane, the annotations panel and the completeness sweep | **delivered by #1823** — `apps/web/e2e/studio-families.json` assigns every §1/§2 family to a pane, an owning unit or a deployment disposition; `apps/web/e2e/studio.spec.ts` sweeps it |
 
 ## 3. The six unowned units
 
@@ -111,6 +112,10 @@ All artefact paths are **to create**.
   annotation UI (U5/#1804 territory).
 - **Nearest capability.** The runs lifecycle and stage I/O surface on `main@29229dce`; there is no
   annotation table today.
+- **Delivered (#1822).** `annotations.create/list/update/apply/dismiss` over `run_annotation`
+  (`0159_run_annotation.sql`, tenant RLS); a timecode validates against the run's own successful
+  `media.probe_video` `duration_seconds`; the studio video pane's panel drives the family; its
+  e2e is `annotation-8`.
 - **Depends.** related: #1749 (the M5V timeline consumes the pointer), #1802 (recorded video stages are a timecode source); #1804's board notes are out of scope.
 - **Artefacts (to create).** UML `docs/architecture/w2v-gap/models/w2v-gap.uml.json` — the annotations sequence; BPMN `docs/architecture/w2v-gap/review-and-annotation.bpmn` (the review/annotation process); issue draft `docs/plans/w2v-gap/issues/U4-timecoded-annotations.md`.
 

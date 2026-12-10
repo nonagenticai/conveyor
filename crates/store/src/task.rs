@@ -177,6 +177,29 @@ pub async fn list_task_lists_tx(
         .await
 }
 
+/// Every checklist of the given cards, ordered by `(card_id, position, id)` (#1927).
+///
+/// The board's one page reads all its checklists in a single query, never one per card.
+pub async fn list_task_lists_for_cards_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_ids: &[Uuid],
+) -> Result<Vec<TaskListRecord>, sqlx::Error> {
+    if card_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let sql = format!(
+        "SELECT {TASK_LIST_COLUMNS} FROM task_list
+          WHERE tenant_id = $1 AND card_id = ANY($2)
+          ORDER BY card_id, position, id"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(card_ids)
+        .fetch_all(&mut *conn)
+        .await
+}
+
 /// The position that appends a checklist to a card (`max + 1024`).
 pub async fn next_task_list_position_tx(
     conn: &mut PgConnection,
@@ -437,6 +460,29 @@ pub async fn list_tasks_for_card_tx(
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(card_id)
+        .fetch_all(&mut *conn)
+        .await
+}
+
+/// Every item of every checklist on the given cards, ordered by `(task_list_id, position, id)`
+/// (#1927) — the board page's second query, beside `list_task_lists_for_cards_tx`.
+pub async fn list_tasks_for_cards_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_ids: &[Uuid],
+) -> Result<Vec<TaskRecord>, sqlx::Error> {
+    if card_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let sql = "SELECT t.id, t.task_list_id, t.name, t.done, t.position, t.version,
+                t.created_at, t.updated_at
+           FROM task t
+           JOIN task_list l ON l.tenant_id = t.tenant_id AND l.id = t.task_list_id
+          WHERE t.tenant_id = $1 AND l.card_id = ANY($2)
+          ORDER BY t.task_list_id, t.position, t.id";
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(card_ids)
         .fetch_all(&mut *conn)
         .await
 }

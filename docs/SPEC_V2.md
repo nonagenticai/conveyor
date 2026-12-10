@@ -1579,7 +1579,7 @@ binding_id IS NULL`.
 | kata | `kata.open\|observe\|analyse\|hypothesise\|propose\|measure\|adopt\|propagate\|close`, `kata.get` |
 | development | `dev.open\|implement\|verify\|merge\|release\|rollback` (composes coding/git/CI actions) |
 | operations | `ops.incident\|triage\|mitigate\|resolve\|postmortem`, `ops.k8s_*`, `ops.git_*`, `ops.host_*` (§10.4.1) |
-| analysis | `analyse.site`, `analyse.app`, `analyse.video`, `analyse.brand`, `analyse.content`, `analyse.report` |
+| analysis | `analyse.site`, `analyse.app`, `analyse.video`, `analyse.brand`, `analyse.content`, `analyse.report`, `analyse.assess`, `analyse.extract_frames`, `analyse.inspect` (the last three arrived with the M5T delivery, #1725) |
 | production | `produce.brief`, `produce.script`, `produce.asset`, `produce.speech`, `produce.render`, `produce.still`, `produce.deck`, `produce.qc`, `produce.publish_youtube` |
 | studio | `studio.project_create`, `studio.project_get`, `studio.timeline_create`, `studio.timeline_get` (W1) and the family the M5V design declares (§5.2 of `docs/plans/merqi/M5V/video-editor-design.md`): `studio.timeline_apply`, `studio.timeline_revert`, `studio.timeline_revisions`, `studio.timeline_restore`, `studio.media_import`, `studio.media_list`, `studio.media_generate`, `studio.preview_render`, `studio.render_start`, `studio.render_status`, `studio.render_finalize`, `studio.caption_transcribe`, `studio.caption_update`, `studio.propose`, `studio.proposal_decide`, `studio.presence_report`, `studio.presence_list` |
 | tools | `tools.list\|get\|probe\|call\|publish\|retire`, `toolkits.import_openapi\|publish\|list`, `tool_bindings.create\|update\|retire`, `tool_calls.list`, `tool_authoring.draft\|validate\|test\|review` (§11.8) |
