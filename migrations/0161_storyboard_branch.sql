@@ -1,4 +1,4 @@
--- 0160 — storyboard branches and three-way merges (conveyor#1953, gap U5).
+-- 0161 — storyboard branches and three-way merges (conveyor#1953, gap U5).
 --
 -- A branch is a board copied into a hidden child project, with a base version and a live head.
 -- The storyboard version family (0154) is linear per key: a fork creates a NEW key in the child

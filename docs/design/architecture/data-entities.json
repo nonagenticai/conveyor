@@ -3750,7 +3750,7 @@
     {
       "table": "storyboard_branch",
       "context": "knowledge",
-      "created_in": "0160_storyboard_branch.sql",
+      "created_in": "0161_storyboard_branch.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -3769,7 +3769,7 @@
     {
       "table": "storyboard_merge",
       "context": "knowledge",
-      "created_in": "0160_storyboard_branch.sql",
+      "created_in": "0161_storyboard_branch.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,

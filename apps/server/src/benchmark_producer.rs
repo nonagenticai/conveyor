@@ -35,9 +35,11 @@
 //!
 //! **A refusal is not a model failure.** CONTRACT §19: an outage, an unready binding or an empty
 //! reply is written as `produce_status = 'no_attempt'`, which the graded denominator withholds.
-//! Only a genuine infrastructure fault (a 5xx, a transport error) is a retryable job failure. A
-//! session that cannot start, cannot apply the test patch or cannot return a diff is the same
-//! typed `no_attempt`, and the session is deleted on every exit path.
+//! A genuine infrastructure fault (a 5xx, a transport error, or a session that does not become
+//! ready within the bounded wait) is a retryable job failure: the next delivery re-ensures the
+//! attempt-scoped session and waits again, and the attempts cap bounds the loop. A session that
+//! cannot start or cannot return a diff is the same typed `no_attempt`, and the session is
+//! deleted on every exit path.
 //!
 //! **A malformed patch is withheld without a Job** (#908). A produced reply that is not a unified
 //! diff a `git apply` could consume — a hunk header whose counts disagree with its body, a
@@ -648,15 +650,18 @@ async fn drive_session(
     job: &str,
 ) -> Result<(), JobFailure> {
     if let Err(error) = ops.wait_ready(job, SESSION_READY_TIMEOUT).await {
-        return record(
-            pool,
-            tenant,
-            case_id,
-            "no_attempt",
-            None,
-            &format!("the case session is not ready: {error}"),
-        )
-        .await;
+        // The session was created but never became ready. A re-delivery re-ensures the session
+        // (the name is attempt-scoped) and waits again; the attempts cap bounds the loop. A
+        // terminal `no_attempt` here would withhold a case over a transient sandbox start.
+        tracing::warn!(
+            case = %case_id,
+            job = %job,
+            %error,
+            "benchmark: the case session is not ready; retrying"
+        );
+        return Err(JobFailure::retryable(format!(
+            "the case session is not ready: {error}"
+        )));
     }
     let request = session_step_input(pinned, instance, case_id);
     let outcome = run_step(
@@ -1596,6 +1601,7 @@ async fn record(
         produce_status,
         patch.map(|(text, _)| text),
         patch.map(|(_, hash)| hash),
+        note,
     )
     .await
     .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
