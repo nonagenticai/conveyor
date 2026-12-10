@@ -1,0 +1,42 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "M2",
+  "project_id": "01a260f9-567f-7bf9-a803-d62df315f434",
+  "sources": [
+    "docs/plans/merqi/M2/architecture-design.md § 5 — orchestration, connections, licences and budget",
+    "docs/plans/merqi/M2/architecture-design.md § 6 — the client surfaces",
+    "docs/plans/merqi/M2/orchestration-design.md § 3 — project type → process → run",
+    "docs/plans/merqi/M2/capability-map.md § 2 — the family partition (measured)",
+    "docs/plans/merqi/M2/client-surface-map.md § 2 — the map (capability → destination)",
+    "the record's solution_concept entries E1–E16 on the live row 01a26171-e22d-7834-bed3-0771084f82e0"
+  ],
+  "models": [
+    {"path": "models/solution_concept.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a content workspace and its flows — a project_type selects a process, a run materialises its steps, and client surfaces present the runs and documents — not an actor-goal use-case set. The record's approved phase-a keys are a solution concept, a stakeholder matrix and two catalogs; no business_use_case or application_use_case is named, and none is owed.",
+      "sources": [
+        "docs/plans/merqi/M2/architecture-design.md § 2 — the flows",
+        "docs/plans/merqi/M2/architecture-design.md § 6 — the client surfaces",
+        "docs/plans/merqi/M2/client-surface-map.md § 2 — the map (capability → destination)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The content run lifecycle (project → process_runs.start → the ordered steps → a judged inspection → finish) is the fabric's own application state machine over the run ledger, not a role-executed business process whose decision changes the subject's state. The orchestration is an automated pipeline executed by the one worker path, and no approved process_flow is named or owed.",
+      "sources": [
+        "docs/plans/merqi/M2/orchestration-design.md § 2 — the lifecycle mapping (measured)",
+        "docs/plans/merqi/M2/orchestration-design.md § 3 — project type → process → run",
+        "docs/plans/merqi/M2/architecture-design.md § 5 — orchestration, connections, licences and budget"
+      ]
+    }
+  }
+}
