@@ -409,7 +409,10 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             name: crate::verify::VERIFY_REPORT.to_owned(),
             content_type: "application/json",
         }],
-        // timeline/mod.rs: the final render is `settings.name` (default `render.mp4`).
+        // timeline/mod.rs: the final render is `settings.name` (default `render.mp4`). The
+        // executor ALSO writes one `segment-<index>.mp4` per plan segment into `out_dir`, but the
+        // segment list lives in the plan document, not in these closed params;
+        // [`plan_segment_outputs`] appends those declarations at enqueue time (§6.2/§6.6).
         RENDER_TIMELINE => vec![Declared {
             name: params
                 .get("settings")
@@ -461,6 +464,67 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
     }
 }
 
+/// Whether `name` is one of the per-segment artefact names a `media.render_timeline` job writes
+/// (`segment-<index>.mp4`, from `apps/media/src/timeline/segment.rs::segment_name`).
+///
+/// The final render and the segment artefacts share one `out_dir`, so a final output named like a
+/// segment would overwrite that segment before the runner reads it. Both output-name validators
+/// refuse the reserved shape.
+pub(crate) fn is_segment_artefact_name(name: &str) -> bool {
+    name.strip_prefix("segment-")
+        .and_then(|rest| rest.strip_suffix(".mp4"))
+        .is_some_and(|index| {
+            !index.is_empty() && index.chars().all(|character| character.is_ascii_digit())
+        })
+}
+
+/// The per-segment artefacts a `media.render_timeline` job writes, read from the plan document.
+///
+/// The executor writes `segment-<index>.mp4` into `out_dir` for every plan segment (a rendered
+/// one directly, a cache hit by copying its `cached-<key>.mp4` input), and the runner stores only
+/// what the instruction declares. The indices are not in the params — the executor's
+/// `RenderTimelineParams` denies unknown fields and §6.3 closes that set — so the action reads
+/// the plan document it already requires as the reserved `plan` input and declares one artefact
+/// per segment. The plan's `index` is what the executor names the file with, so the names match
+/// byte for byte; a segment list the action cannot read is refused here rather than surfacing as
+/// the executor's `output_missing` after the whole render.
+async fn plan_segment_outputs(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    kind: &str,
+    params: &Value,
+) -> Result<Vec<Declared>, ActionError> {
+    if kind != RENDER_TIMELINE {
+        return Ok(Vec::new());
+    }
+    let plan_id = params
+        .pointer("/plan/document_id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| invalid("plan.document_id", "must name the plan document"))?;
+    let plan_id: Uuid = plan_id
+        .parse()
+        .map_err(|_| invalid("plan.document_id", "must be a UUID"))?;
+    let loaded = crate::documents::actions::fetch_bytes(&mut *tx, tenant, plan_id, kind).await?;
+    let plan: Value = serde_json::from_slice(&loaded.bytes)
+        .map_err(|_| invalid("plan", "the plan document is not JSON"))?;
+    let segments = plan
+        .get("segments")
+        .and_then(Value::as_array)
+        .ok_or_else(|| invalid("plan", "the plan document carries no segments"))?;
+    let mut declared = Vec::with_capacity(segments.len());
+    for segment in segments {
+        let index = segment
+            .get("index")
+            .and_then(Value::as_u64)
+            .ok_or_else(|| invalid("plan", "a plan segment carries no integer index"))?;
+        declared.push(Declared {
+            name: format!("segment-{index}.mp4"),
+            content_type: "video/mp4",
+        });
+    }
+    Ok(declared)
+}
+
 /// Enqueue one job of `kind` and return its id, or the id of the live job this call joined.
 ///
 /// The dedupe key is the SHA-256 of the exact payload the dispatcher will read. Two calls that
@@ -476,8 +540,10 @@ pub(crate) async fn enqueue_job(
     params: Value,
     documents: Option<std::collections::BTreeMap<String, Uuid>>,
 ) -> Result<MediaJobOut, ActionError> {
-    let inputs = declared_inputs(tx, ctx.tenant, documents).await?;
-    let outputs: Vec<Output> = declared_outputs(kind, &params)
+    let inputs = declared_inputs(&mut *tx, ctx.tenant, documents).await?;
+    let mut declared = declared_outputs(kind, &params);
+    declared.extend(plan_segment_outputs(&mut *tx, ctx.tenant, kind, &params).await?);
+    let outputs: Vec<Output> = declared
         .into_iter()
         .map(|declared| Output {
             name: declared.name,
@@ -1524,6 +1590,17 @@ impl RenderTimelineIn {
         }
         if let Some(settings) = &self.settings {
             settings.validate()?;
+            // The executor writes the final render beside one `segment-<index>.mp4` per plan
+            // segment; a final render named like a segment would overwrite it.
+            if let Some(name) = &settings.name
+                && is_segment_artefact_name(name)
+            {
+                return Err(invalid(
+                    "settings.name",
+                    "must not name a per-segment artefact (segment-<index>.mp4); the executor \
+                     writes one segment artefact per plan segment",
+                ));
+            }
         }
         // The plan is an input the runner fetches; a job without it fails at the executor with
         // no plan. Refuse at the action boundary instead, naming the exact input name.

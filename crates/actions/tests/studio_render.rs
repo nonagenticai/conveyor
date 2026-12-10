@@ -133,27 +133,42 @@ struct StoredDocument {
     category: Option<String>,
 }
 
+/// The `document` row `stored_document` reads, named so the query's annotation stays one alias
+/// (`clippy::type_complexity` is denied by the repo's `-D warnings`).
+type StoredDocumentRow = (
+    String,
+    Option<Uuid>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Value,
+    Option<String>,
+);
+
+/// The `render-segment` document row the cache assertions read, named for the same reason.
+type SegmentDocumentRow = (
+    Uuid,
+    String,
+    Value,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
+
 async fn stored_document(pg: &support::Pg, tenant: TenantId, id: Uuid) -> StoredDocument {
     let mut tx = begin_scoped(&pg.runtime, tenant)
         .await
         .expect("scope the document read");
-    let (kind, card_id, object_key, content_hash, body, meta, category): (
-        String,
-        Option<Uuid>,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-        Value,
-        Option<String>,
-    ) = sqlx::query_as(
-        "SELECT kind, card_id, object_key, content_hash, body, meta, category
+    let (kind, card_id, object_key, content_hash, body, meta, category): StoredDocumentRow =
+        sqlx::query_as(
+            "SELECT kind, card_id, object_key, content_hash, body, meta, category
            FROM document WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(id)
-    .fetch_one(&mut *tx)
-    .await
-    .expect("read the document row");
+        )
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("read the document row");
     tx.commit().await.expect("commit the document read");
     StoredDocument {
         kind,
@@ -452,9 +467,17 @@ async fn the_export_half_starts_and_finalizes_a_final_render_idempotently() {
     let outputs = payload["outputs"]
         .as_array()
         .unwrap_or_else(|| panic!("the job declares outputs: {payload}"));
-    assert_eq!(outputs.len(), 1);
-    assert_eq!(outputs[0]["name"], "render.mp4");
+    let output_names: Vec<&str> = outputs
+        .iter()
+        .filter_map(|output| output["name"].as_str())
+        .collect();
+    assert_eq!(
+        output_names,
+        vec!["render.mp4", "segment-0.mp4"],
+        "the final render and one artefact per plan segment are declared"
+    );
     assert_eq!(outputs[0]["content_type"], "video/mp4");
+    assert_eq!(outputs[1]["content_type"], "video/mp4");
 
     // (3) A queued job is not ready to finalize.
     let early = invoke_as(
@@ -494,6 +517,34 @@ async fn the_export_half_starts_and_finalizes_a_final_render_idempotently() {
         .expect("the rendered bytes are stored");
     let rendered_len = tiny_mp4().len() as i64;
 
+    // The executor also wrote one segment artefact; give it distinct bytes so the segment
+    // document's stored object and hash are provably the artefact's, not the final render's.
+    let mut segment_bytes = tiny_mp4();
+    segment_bytes.push(0);
+    let segment_output = invoke_as(
+        &fx,
+        &fx.alice,
+        "documents.create",
+        json!({
+            "title": "Rendered segment 0",
+            "content_type": "video/mp4",
+            "content_base64": base64(&segment_bytes),
+        }),
+    )
+    .await
+    .expect("documents.create succeeds");
+    let segment_bytes_document = uuid_of(&segment_output.body, "id");
+    let segment_hash = segment_output.body["output"]["content_hash"]
+        .as_str()
+        .expect("the segment is hashed")
+        .to_owned();
+    let segment_row = stored_document(&fx.pg, tenant, segment_bytes_document).await;
+    let segment_object_key = segment_row
+        .object_key
+        .clone()
+        .expect("the segment bytes are stored");
+    let segment_len = segment_bytes.len() as i64;
+
     let run = conveyor_store::runner::begin(
         &fx.pg.runtime,
         tenant,
@@ -523,6 +574,21 @@ async fn the_export_half_starts_and_finalizes_a_final_render_idempotently() {
     )
     .await
     .expect("record the artefact");
+    assert_eq!(inserted, Inserted::New);
+    let inserted = conveyor_store::runner::insert_artefact(
+        &fx.pg.runtime,
+        tenant,
+        run.id,
+        &ArtefactRow {
+            name: "segment-0.mp4".to_owned(),
+            sha256: segment_hash.clone(),
+            bytes: segment_len,
+            content_type: "video/mp4".to_owned(),
+            object_key: segment_object_key.clone(),
+        },
+    )
+    .await
+    .expect("record the segment artefact");
     assert_eq!(inserted, Inserted::New);
 
     let segment_reports: Vec<Value> = plan
@@ -608,14 +674,15 @@ async fn the_export_half_starts_and_finalizes_a_final_render_idempotently() {
     assert_eq!(export.meta["studio"]["caption_mode"], "none");
     assert_eq!(export.meta["studio"]["loudness"]["integrated_lufs"], -14.0);
 
-    // One attachment document per plan segment, parented to the plan.
+    // One attachment document per plan segment, parented to the plan, and carrying the segment
+    // ARTEFACT (object key, hash and size from the runner), not the EDL body.
     let mut tx = begin_scoped(&fx.pg.runtime, tenant)
         .await
         .expect("scope the segment read");
-    let segment_rows: Vec<(String, Value, Option<String>)> = sqlx::query_as(
-        "SELECT kind, meta, body FROM document
-          WHERE tenant_id = $1 AND parent_document_id = $2 AND category = 'render-segment'
-          ORDER BY title",
+    let segment_rows: Vec<SegmentDocumentRow> = sqlx::query_as(
+        "SELECT id, kind, meta, body, object_key, content_hash FROM document
+              WHERE tenant_id = $1 AND parent_document_id = $2 AND category = 'render-segment'
+              ORDER BY title",
     )
     .bind(tenant.as_uuid())
     .bind(plan_id)
@@ -624,13 +691,23 @@ async fn the_export_half_starts_and_finalizes_a_final_render_idempotently() {
     .expect("read the segment documents");
     tx.commit().await.expect("commit the segment read");
     assert_eq!(segment_rows.len(), plan.segments.len());
-    for (position, (kind, meta, body)) in segment_rows.iter().enumerate() {
+    for (position, (_, kind, meta, body, object_key, content_hash)) in
+        segment_rows.iter().enumerate()
+    {
         assert_eq!(kind, "attachment");
         assert_eq!(meta["studio"]["role"], "segment");
         assert_eq!(meta["studio"]["plan_document_id"], plan_id_text);
         assert_eq!(meta["studio"]["segment_key"], plan.segments[position].key);
-        assert!(body.is_some(), "the segment EDL is stored as the body");
+        assert_eq!(meta["content_type"], "video/mp4");
+        assert_eq!(meta["size_bytes"], segment_len);
+        assert!(
+            body.is_none(),
+            "the segment document carries the artefact, not the EDL body"
+        );
+        assert_eq!(object_key.as_deref(), Some(segment_object_key.as_str()));
+        assert_eq!(content_hash.as_deref(), Some(segment_hash.as_str()));
     }
+    let segment_document_id = segment_rows[0].0;
 
     // The render report names the plan, the segments, the captions, the loudness and the hashes.
     let report_id = document_in_category(&fx.pg, tenant, card_id, "render-report").await;
@@ -676,6 +753,10 @@ async fn the_export_half_starts_and_finalizes_a_final_render_idempotently() {
     assert_eq!(entries.len(), 1 + plan.segments.len());
     assert_eq!(entries[0]["document_id"], export_id_text);
     assert_eq!(entries[0]["content_hash"], output_hash);
+    assert_eq!(entries[1]["document_id"], segment_document_id.to_string());
+    assert_eq!(entries[1]["content_hash"], segment_hash);
+    assert_eq!(entries[1]["content_type"], "video/mp4");
+    assert_eq!(entries[1]["size_bytes"], segment_len);
 
     // (6) The timeline gained `last_render` on a new revision labelled `render finalize`.
     let (timeline_version_after, timeline_meta, revisions_after) =
@@ -724,4 +805,48 @@ async fn the_export_half_starts_and_finalizes_a_final_render_idempotently() {
         "a second finalize writes no revision"
     );
     assert_eq!(revisions_final, revisions_after);
+
+    // (7) The next render_start offers the stored segment artefact as a cached input (§6.2): the
+    // plan segment names `cached-<key>.mp4`, and the job's inputs carry the segment document the
+    // finalize just wrote, so an unchanged segment is a cache hit instead of a re-render.
+    let restarted = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.render_start",
+        json!({"document_id": timeline_id, "expected_version": timeline_version_final}),
+    )
+    .await
+    .expect("a second studio.render_start succeeds");
+    let second_job_id = uuid_of(&restarted.body, "job_id");
+    let second_plan_id = uuid_of(&restarted.body, "plan_document_id");
+    let second_plan_bytes = plan_bytes(&fx.pg, tenant, second_plan_id).await;
+    let second_plan =
+        Plan::parse(&second_plan_bytes).expect("the second plan parses as studio.render-plan/1");
+    let cached_name = format!("cached-{}.mp4", second_plan.segments[0].key);
+    assert_eq!(
+        second_plan.segments[0].cached_input.as_deref(),
+        Some(cached_name.as_str()),
+        "the plan segment names the cached artefact for its key"
+    );
+    let (_, _, second_payload) = job_row(&fx.pg, tenant, second_job_id).await;
+    let second_inputs = second_payload["inputs"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the second job declares inputs: {second_payload}"));
+    assert!(
+        second_inputs.iter().any(|input| {
+            input["name"] == cached_name.as_str()
+                && input["document_id"] == segment_document_id.to_string()
+        }),
+        "the stored segment document is the cached input: {second_inputs:?}"
+    );
+    let second_outputs = second_payload["outputs"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the second job declares outputs: {second_payload}"));
+    assert_eq!(
+        second_outputs
+            .iter()
+            .filter_map(|output| output["name"].as_str())
+            .collect::<Vec<_>>(),
+        vec!["render.mp4", "segment-0.mp4"]
+    );
 }

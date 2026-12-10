@@ -606,6 +606,14 @@ const REPORT_CATEGORY: &str = "render-report";
 const MANIFEST_CATEGORY: &str = "delivery-manifest";
 /// The longest output name one plain file name may carry.
 const MAX_OUTPUT_NAME_CHARS: usize = 200;
+/// One page of the §6.2 cache lookup, and how many pages it reads before it accepts a miss.
+///
+/// Each finished render writes one segment document per segment, newest first in the listing, so
+/// the artefacts a repeat render wants are on the first page. A miss is safe — the segment is
+/// re-rendered and finalize replaces its document — so the lookup is bounded rather than an
+/// unbounded scan of a project's whole render history.
+const CACHE_LOOKUP_PAGE: i64 = 200;
+const CACHE_LOOKUP_PAGES: usize = 25;
 
 fn render_incomplete(detail: impl Into<String>) -> ActionError {
     ActionError::new(409, "render_incomplete", detail)
@@ -800,6 +808,15 @@ fn require_output_name(name: &str) -> Result<(), ActionError> {
         return Err(invalid(
             "settings_override.name",
             "the output name must be one plain file name",
+        ));
+    }
+    // The executor writes the final render beside one `segment-<index>.mp4` per plan segment
+    // (`media.render_timeline`); a final render named like a segment would overwrite it.
+    if crate::media::is_segment_artefact_name(name) {
+        return Err(invalid(
+            "settings_override.name",
+            "must not name a per-segment artefact (segment-<index>.mp4); the executor writes \
+             one segment artefact per plan segment",
         ));
     }
     Ok(())
@@ -1246,6 +1263,82 @@ fn build_render_plan(
     }))
 }
 
+/// The reserved work-dir input name of a cached segment artefact (§6.3, `apps/media/src/timeline`).
+fn cached_input_name(key: &str) -> String {
+    format!("cached-{key}.mp4")
+}
+
+/// The newest active segment document per cache key for this project's card (§6.2).
+///
+/// Scoped exactly as the design states: the project's own documents (`card_id`, role `segment`),
+/// so a hit is a tenant-owned document. A row can only be offered when it carries stored bytes and
+/// a hash — `media.render_timeline` refuses an input document without both — and the listing is
+/// newest first, so the first row carrying a key is that key's latest artefact.
+async fn cached_segment_documents_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card_id: Uuid,
+    plan: &Value,
+    action: &str,
+) -> Result<BTreeMap<String, Uuid>, ActionError> {
+    let keys: BTreeSet<String> = plan
+        .get("segments")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|segment| segment.get("key").and_then(Value::as_str))
+        .map(str::to_owned)
+        .collect();
+    let mut cached: BTreeMap<String, Uuid> = BTreeMap::new();
+    if keys.is_empty() {
+        return Ok(cached);
+    }
+    let mut cursor: Option<String> = None;
+    for _ in 0..CACHE_LOOKUP_PAGES {
+        let (rows, next) = store::document::list_documents_tx(
+            &mut *tx,
+            ctx.tenant,
+            &DocumentFilter {
+                card_id: Some(card_id),
+                category: Some(SEGMENT_CATEGORY.to_owned()),
+                ..DocumentFilter::default()
+            },
+            &DocumentPage {
+                cursor: cursor.clone(),
+                limit: CACHE_LOOKUP_PAGE,
+            },
+        )
+        .await
+        .map_err(|error| crate::documents::document_error(error, action))?;
+        for row in rows {
+            if row.status != "active" || row.object_key.is_none() || row.content_hash.is_none() {
+                continue;
+            }
+            if row.meta.pointer("/studio/role").and_then(Value::as_str) != Some("segment") {
+                continue;
+            }
+            let Some(key) = row
+                .meta
+                .pointer("/studio/segment_key")
+                .and_then(Value::as_str)
+            else {
+                continue;
+            };
+            if keys.contains(key) {
+                cached.entry(key.to_owned()).or_insert(row.id);
+            }
+        }
+        if cached.len() == keys.len() {
+            break;
+        }
+        match next {
+            Some(value) => cursor = Some(value),
+            None => break,
+        }
+    }
+    Ok(cached)
+}
+
 /// Store the plan as a document and enqueue `media.render_timeline` at final quality.
 #[crate::action(
     name = "studio.render_start",
@@ -1327,7 +1420,29 @@ async fn studio_render_start(
         }
     };
     let sources = plan_sources_tx(&mut *tx, &ctx, &body, action).await?;
-    let plan_value = build_render_plan(&body, &settings, project.segment_max_ticks, &sources)?;
+    let mut plan_value = build_render_plan(&body, &settings, project.segment_max_ticks, &sources)?;
+    // §6.2: offer the project's stored segment artefacts for the keys the plan computed. A hit
+    // is an input named `cached-<key>.mp4` plus a `cached_input` entry on the plan segment; the
+    // executor reuses those bytes instead of re-rendering the segment. The entry is part of the
+    // plan document, so it must be recorded before the plan's bytes are hashed and stored.
+    let cached = cached_segment_documents_tx(&mut *tx, &ctx, card_id, &plan_value, action).await?;
+    if !cached.is_empty() {
+        let segments = plan_value
+            .get_mut("segments")
+            .and_then(Value::as_array_mut)
+            .ok_or_else(ActionError::internal)?;
+        for segment in segments {
+            let key = segment
+                .get("key")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            if let Some(key) = key
+                && cached.contains_key(&key)
+            {
+                segment["cached_input"] = json!(cached_input_name(&key));
+            }
+        }
+    }
     let plan_text = canonical_json(&plan_value);
     let plan_hash = content_hash(&plan_value);
 
@@ -1366,6 +1481,11 @@ async fn studio_render_start(
     documents.insert("plan".to_owned(), plan_document_id);
     for source in sources.values() {
         documents.insert(source.declared.clone(), source.document_id);
+    }
+    // The cached segment documents are inputs of this job too, under the names the plan's
+    // `cached_input` entries carry (§6.3).
+    for (key, document_id) in &cached {
+        documents.insert(cached_input_name(key), *document_id);
     }
     let mut params = json!({
         "plan": {"document_id": plan_document_id, "sha256": plan_hash},
@@ -1739,7 +1859,9 @@ async fn studio_render_finalize(
     let reused = result.get("reused").cloned().unwrap_or_else(|| json!([]));
     let rendered = result.get("rendered").cloned().unwrap_or_else(|| json!([]));
 
-    // One attachment document per segment (§6.6 step 2), parented to the plan.
+    // One attachment document per segment (§6.6 step 2), parented to the plan. The document IS
+    // the segment artefact: its object key and hash are the runner's stored output, so the next
+    // render of an unchanged segment downloads these bytes as its `cached-<key>.mp4` input.
     let mut segment_documents: Vec<DocumentRecord> = Vec::with_capacity(plan_segments.len());
     for (position, segment) in plan_segments.iter().enumerate() {
         let index = segment
@@ -1750,13 +1872,16 @@ async fn studio_render_finalize(
             .get("key")
             .and_then(Value::as_str)
             .ok_or_else(|| render_incomplete("a plan segment carries no cache key"))?;
-        let edl = segment
-            .get("edl")
-            .cloned()
-            .ok_or_else(|| render_incomplete("a plan segment carries no EDL"))?;
-        let body = canonical_json(&edl);
-        let size_bytes = body.len() as i64;
-        let body_hash = content_hash(&edl);
+        let artefact_name = format!("segment-{index}.mp4");
+        let segment_artefact = artefacts
+            .iter()
+            .find(|artefact| artefact.name == artefact_name)
+            .ok_or_else(|| {
+                render_incomplete(format!(
+                    "the plan's segment {index} declares {artefact_name:?}, but the attempt \
+                     stored no such artefact"
+                ))
+            })?;
         let start_ticks = segment
             .get("start_ticks")
             .and_then(Value::as_u64)
@@ -1766,8 +1891,8 @@ async fn studio_render_finalize(
             .and_then(Value::as_u64)
             .unwrap_or(0);
         let meta = json!({
-            "content_type": "application/json",
-            "size_bytes": size_bytes,
+            "content_type": segment_artefact.content_type,
+            "size_bytes": segment_artefact.bytes,
             "studio": {
                 "role": "segment",
                 "segment_key": key,
@@ -1788,9 +1913,9 @@ async fn studio_render_finalize(
                 Some(plan_id),
                 "attachment",
                 format!("Segment {index}"),
+                Some(segment_artefact.object_key.clone()),
+                Some(segment_artefact.sha256.clone()),
                 None,
-                Some(body_hash),
-                Some(body),
                 SEGMENT_CATEGORY,
                 meta,
             )

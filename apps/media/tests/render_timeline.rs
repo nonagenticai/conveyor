@@ -50,6 +50,13 @@ async fn run(args: Vec<String>) {
     assert!(finished.ok(), "ffmpeg: {}", finished.tail());
 }
 
+/// Place the plan where the runner materialises every declared input: `<work_dir>/inputs/`.
+fn write_plan_input(config: &Config, bytes: &[u8]) {
+    let inputs = config.work_dir.join("inputs");
+    std::fs::create_dir_all(&inputs).expect("create the inputs directory");
+    std::fs::write(inputs.join("plan"), bytes).expect("write the plan input");
+}
+
 /// A colour clip of `seconds`, no audio, at the project shape.
 async fn colour_clip(
     directory: &Path,
@@ -334,7 +341,7 @@ async fn narration_music_and_captions_meet_the_contract() {
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>()
     };
-    std::fs::write(config.work_dir.join("plan"), &plan_bytes).expect("write the plan input");
+    write_plan_input(&config, &plan_bytes);
 
     let params = json!({
         "plan": {"document_id": "00000000-0000-4000-8000-000000000174", "sha256": plan_sha},
@@ -405,6 +412,24 @@ async fn narration_music_and_captions_meet_the_contract() {
     // The VTT form is the same cues with the VTT header and separator.
     let vtt = captions::export(&cues, Format::Vtt);
     assert!(vtt.starts_with("WEBVTT"), "{vtt}");
+
+    // The document path: the runner materialises a caption document in `<work_dir>/inputs/`.
+    std::fs::create_dir_all(config.work_dir.join("inputs")).expect("create the inputs directory");
+    std::fs::write(
+        config.work_dir.join("inputs/captions"),
+        serde_json::to_vec(&cues).expect("the cue array serialises"),
+    )
+    .expect("write the caption input");
+    let documented = timeline::export_captions(
+        &json!({"document_id": "00000000-0000-4000-8000-000000000001", "format": "vtt"}),
+        &config,
+    )
+    .await
+    .expect("the caption document exports");
+    assert_eq!(documented["output"], json!("captions.vtt"));
+    let documented_vtt =
+        std::fs::read_to_string(config.out_dir.join("captions.vtt")).expect("the vtt is written");
+    assert!(documented_vtt.starts_with("WEBVTT"), "{documented_vtt}");
 }
 
 /// The `@verify=M5V.6` case: one changed clip re-renders one of ten segments.
@@ -510,7 +535,7 @@ async fn one_changed_clip_rerenders_only_its_segment() {
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>()
     };
-    std::fs::write(config.work_dir.join("plan"), &plan_bytes).expect("write the plan input");
+    write_plan_input(&config, &plan_bytes);
     let params = json!({
         "plan": {"document_id": "00000000-0000-4000-8000-000000000174", "sha256": plan_sha},
         "settings": {"name": "first.mp4"},
@@ -524,16 +549,35 @@ async fn one_changed_clip_rerenders_only_its_segment() {
     assert_eq!(first["reused"], json!([]));
     let first_output = config.out_dir.join("first.mp4");
     assert!(first_output.is_file(), "the first film lands");
+    // Every plan segment also lands in `out_dir`, because the runner stores only what the job
+    // declared and those stored artefacts are the next render's cache.
+    for index in 0..10 {
+        assert!(
+            config
+                .out_dir
+                .join(format!("segment-{index}.mp4"))
+                .is_file(),
+            "segment {index} lands in out_dir"
+        );
+    }
 
     // Change one clip: segment 4's source becomes the grey plate, changing exactly its key.
     let mut second_settings = settings.clone();
     second_settings.name = Some("second.mp4".to_string());
     segments[4] = segment(4, build_edl("plate-4b.mp4"), &second_settings, 1);
     let mut reused_segments = segments.clone();
+    // The runner materialises a declared cached input in `<work_dir>/inputs/`; the first render's
+    // stored artefact is copied there to stand in for the next job's fetched cache input.
+    std::fs::create_dir_all(config.work_dir.join("inputs")).expect("create the inputs directory");
     for (index, segment) in reused_segments.iter_mut().enumerate() {
         if index != 4 {
-            // The first render's artefact for an unchanged key is the cache hit.
-            segment.cached_input = Some(format!("segment-{index}.mp4"));
+            let name = format!("segment-{index}.mp4");
+            std::fs::copy(
+                config.out_dir.join(&name),
+                config.work_dir.join("inputs").join(&name),
+            )
+            .expect("the first render's artefact is the cache hit");
+            segment.cached_input = Some(name);
         }
     }
     let second_plan = json!({
@@ -556,7 +600,7 @@ async fn one_changed_clip_rerenders_only_its_segment() {
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>()
     };
-    std::fs::write(config.work_dir.join("plan"), &second_bytes).expect("write the plan input");
+    write_plan_input(&config, &second_bytes);
     let second = timeline::render_timeline(
         &json!({
             "plan": {"document_id": "00000000-0000-4000-8000-000000000174", "sha256": second_sha},

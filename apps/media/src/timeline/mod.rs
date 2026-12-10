@@ -7,9 +7,13 @@
 //! stream copy, masters the audio to the loudness contract, and reports which segments were
 //! reused and which were rendered. `export_captions` writes the sidecar (§6.3).
 //!
-//! Inputs are work-directory files the runner fetched before dispatch. Three names are reserved:
-//! `plan` (the render plan document), `captions` (a caption document for the export) and
-//! `cached-<key>.mp4` (a cached segment artefact the plan may name via `cached_input`).
+//! Inputs are work-directory files the runner fetched before dispatch, i.e. under
+//! `<work_dir>/inputs/` (the runner writes every declared input name there). Three names are
+//! reserved: `plan` (the render plan document), `captions` (a caption document for the export)
+//! and `cached-<key>.mp4` (a cached segment artefact the plan may name via `cached_input`).
+//! Outputs are `<out_dir>/<name>`; `render_timeline` writes the final render AND one
+//! `segment-<index>.mp4` per plan segment there, because the runner stores only what the
+//! instruction declared and the next render's cache hits are those stored artefacts.
 
 pub mod audio;
 pub mod captions;
@@ -123,10 +127,16 @@ pub struct ExportCaptionsParams {
     pub format: String,
 }
 
+/// The directory the runner materialises every declared input into.
+fn inputs_dir(work_dir: &Path) -> PathBuf {
+    work_dir.join("inputs")
+}
+
 /// Read the reserved plan input.
 fn read_plan_input(work_dir: &Path) -> Result<PathBuf, CapabilityError> {
+    let inputs = inputs_dir(work_dir);
     for name in ["plan", "plan.json"] {
-        let path = work_dir.join(name);
+        let path = inputs.join(name);
         if path.is_file() {
             return Ok(path);
         }
@@ -281,6 +291,24 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
     std::fs::create_dir_all(&config.out_dir)
         .map_err(|error| failed(format!("cannot create {:?}: {error}", config.out_dir)))?;
 
+    // The final render's name. It shares `out_dir` with the per-segment artefacts, so a name that
+    // is itself a segment artefact would overwrite that segment before the runner reads it.
+    let name = request
+        .settings
+        .as_ref()
+        .and_then(|settings| settings.name.clone())
+        .unwrap_or_else(|| DEFAULT_RENDER_NAME.to_string());
+    if plan
+        .segments
+        .iter()
+        .any(|segment| segment::segment_name(segment.index) == name)
+    {
+        return Err(invalid(format!(
+            "the output name {name:?} collides with a per-segment artefact; render one segment \
+             to name a segment file"
+        )));
+    }
+
     let mut parts: Vec<PathBuf> = Vec::with_capacity(plan.segments.len());
     let mut reports: Vec<SegmentReport> = Vec::with_capacity(plan.segments.len());
     for segment in &plan.segments {
@@ -291,17 +319,26 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
                 segment.index, segment.key
             )));
         }
+        // The segment artefact lives in `out_dir` so the runner stores it; the next render's
+        // cache hit is that stored document, fetched back as a `cached-<key>.mp4` input.
+        let output = config.out_dir.join(segment::segment_name(segment.index));
         let cached_name = segment
             .cached_input
             .clone()
             .unwrap_or_else(|| format!("cached-{}.mp4", segment.key));
-        let cached = config.work_dir.join(&cached_name);
+        let cached = inputs_dir(&config.work_dir).join(&cached_name);
         let cached_ok = cached.is_file()
             && std::fs::metadata(&cached)
                 .map(|meta| meta.len() > 0)
                 .unwrap_or(false);
         if cached_ok {
-            parts.push(cached);
+            std::fs::copy(&cached, &output).map_err(|error| {
+                failed(format!(
+                    "cannot place cached segment {} at {output:?}: {error}",
+                    segment.index
+                ))
+            })?;
+            parts.push(output);
             reports.push(SegmentReport {
                 index: segment.index,
                 key: segment.key.clone(),
@@ -320,7 +357,6 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
                 ),
             ));
         }
-        let output = segment::work_segment(&config.work_dir, segment.index);
         segment::render_one(segment, &settings, request.quality, config, &output).await?;
         parts.push(output);
         reports.push(SegmentReport {
@@ -334,11 +370,6 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
     let joined = config.work_dir.join("timeline-concat.mp4");
     concat::join(&parts, &list, &joined).await?;
 
-    let name = request
-        .settings
-        .as_ref()
-        .and_then(|settings| settings.name.clone())
-        .unwrap_or_else(|| DEFAULT_RENDER_NAME.to_string());
     let output = config.out_dir.join(&name);
     let loudness = match request.quality {
         // A preview is never mastered (§6.4) and never authoritative.
@@ -380,7 +411,7 @@ pub async fn export_captions(params: &Value, config: &Config) -> Result<Value, C
         (None, Some(_)) => {
             let mut path = None;
             for name in ["captions", "captions.json"] {
-                let candidate = config.work_dir.join(name);
+                let candidate = inputs_dir(&config.work_dir).join(name);
                 if candidate.is_file() {
                     path = Some(candidate);
                     break;
