@@ -424,7 +424,8 @@ async fn phase_progress_refuses_a_draft_artefact_and_a_superseded_contract() {
         approved(&f, &project, key, "preliminary", "psa", kind).await;
     }
     let type_id = arch::type_id(&f.running, "principle_realization").await;
-    let extra = arch::artifact_extra(&f, &project, "principle_realization", "diagram", type_id);
+    let extra =
+        arch::artifact_extra(&f, &project, "principle_realization", "diagram", type_id).await;
     let draft = arch::artifact(
         &f.running,
         "preliminary",

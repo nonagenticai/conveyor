@@ -597,7 +597,7 @@ async fn a_phase_close_emits_architecture_phase_closed() {
         ("principle_realization", "diagram"),
     ] {
         let type_id = arch::type_id(&f.running, key).await;
-        let extra = arch::artifact_extra(&f, &project, key, kind, type_id);
+        let extra = arch::artifact_extra(&f, &project, key, kind, type_id).await;
         let artifact = arch::artifact(&f.running, "preliminary", "psa", kind, key, extra).await;
         arch::approve_artifact(&f.running, &arch::id_of(&artifact)).await;
     }
