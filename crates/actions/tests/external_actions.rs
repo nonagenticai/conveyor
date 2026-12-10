@@ -55,6 +55,47 @@ async fn the_external_fixtures_behave_exactly_as_the_plan_states() {
         "the upstream body leaked into the detail: {detail}"
     );
 
+    // 2a. an upstream entitlement refusal (401/402/403/407) is a typed 403, not a caller-error
+    // 422: the service refused the engine's absent credential, not the caller's input (#2199).
+    for code in [401_u64, 402, 403, 407] {
+        let (status, body) = running
+            .invoke(
+                "fixtures.fail",
+                "dev:alice",
+                json!({"status": code}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 403, "{code}: {body}");
+        assert_eq!(
+            body["type"], "action-upstream-unauthenticated",
+            "{code}: {body}"
+        );
+        let detail = body["detail"].as_str().expect("a problem detail");
+        assert!(
+            !detail.contains("{\"error\""),
+            "{code}: the upstream body leaked into the detail: {detail}"
+        );
+    }
+
+    // 2b. a genuine caller-input refusal still maps to `action-external-refused` 422.
+    for code in [400_u64, 409, 422] {
+        let (status, body) = running
+            .invoke(
+                "fixtures.fail",
+                "dev:alice",
+                json!({"status": code}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "{code}: {body}");
+        assert_eq!(body["type"], "action-external-refused", "{code}: {body}");
+    }
+
     // 3. timeout: 504 upstream → 502 action-upstream-failed, five times.
     let before_timeouts = stub.hits.get();
     for attempt in 1..=5 {
@@ -120,6 +161,33 @@ async fn the_external_fixtures_behave_exactly_as_the_plan_states() {
     }
 
     running.shutdown().await;
+}
+
+/// #2199: the six read actions the 2026-12-10 Tier-A sweep measured refusing their upstream 401s
+/// as 422 all send **no** tenant credential (`auth: None`), so their upstream entitlement refusal
+/// reaches the typed arm in `invoke.rs` instead of the generic caller-input 422.
+#[test]
+fn the_six_measured_read_actions_send_no_credential() {
+    let registry = conveyor_actions::registry::registry();
+    for name in [
+        "retrieval.query",
+        "scientific_formal.translate",
+        "scientific_formal.verify",
+        "scientific_stats.confidence_interval",
+        "scientific_stats.meta_analysis",
+        "scientific_stats.trend",
+    ] {
+        let spec = registry
+            .get(name)
+            .unwrap_or_else(|| panic!("{name} is not registered"));
+        match &spec.handler {
+            conveyor_actions::HandlerRef::External { auth, .. } => assert!(
+                auth.is_none(),
+                "{name} must send no credential to reach the entitlement arm"
+            ),
+            _ => panic!("{name} is not an external action"),
+        }
+    }
 }
 
 /// The two coding actions are the only externals that submit a job rather than read a display:
