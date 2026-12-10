@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive the three repo guards through their `decide()` functions with the harness's real shapes.
+"""Drive the four repo guards through their `decide()` functions with the harness's real shapes.
 
 Run: python3 .claude/hooks/tests/test-guards.py   (exit 0 = every case behaved)
 
@@ -60,6 +60,7 @@ def load(name: str, filename: str):
 commit_guard = load("block_shared_root_commit", "block-shared-root-commit.py")
 pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
+unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
 
 def linked_worktree() -> tuple[str, bool]:
     """(path, created_by_us). Prefer an existing linked worktree; create one only if absent."""
@@ -120,6 +121,30 @@ def main() -> int:
     add("commit-abs-git-deny", commit_guard, "/usr/bin/git commit -m x", SHARED_ROOT, False)
     add("commit-unparseable-allow", commit_guard, "git commit 'unterminated", SHARED_ROOT,True)
     add("commit-after-cd-allow", commit_guard, f"cd {wt} && git commit -m x", SHARED_ROOT,True)
+
+    # ---- unsigned-commit guard (DCO) ----------------------------------------------------
+    # @verify=signoff.1 the guard refuses an unsigned commit and admits every signing route
+    add("sob-bare-deny", unsigned_guard, "git commit -m x", wt, False)
+    add("sob-short-allow", unsigned_guard, "git commit -s -m x", wt, True)
+    add("sob-long-allow", unsigned_guard, "git commit --signoff -m x", wt, True)
+    add("sob-cluster-allow", unsigned_guard, 'git commit -sm "x"', wt, True)
+    add("sob-in-message-allow", unsigned_guard, 'git commit -m "x\n\nSigned-off-by: a <a@b.c>"', wt, True)
+    add("sob-amend-no-message-allow", unsigned_guard, "git commit --amend --no-edit", wt, True)
+    add("sob-amend-new-message-deny", unsigned_guard, "git commit --amend -m y", wt, False)
+    add("sob-gpg-sign-deny", unsigned_guard, "git commit -S -m x", wt, False)
+    add("sob-writer-allow", unsigned_guard, "~/.claude/scripts/commit-with-retry.sh msg", wt, True)
+    add("sob-via-C-deny", unsigned_guard, f"git -C {SHARED_ROOT} commit -m x", wt, False)
+    add("sob-other-repo-allow", unsigned_guard, "git commit -m x", "/tmp", True)
+    add("sob-mention-allow", unsigned_guard, "echo git commit -m x", wt, True)
+    add(
+        "sob-heredoc-mention-allow",
+        unsigned_guard,
+        "cat > /tmp/doc.md <<'EOF'\ngit commit -m x\nEOF",
+        wt,
+        True,
+    )
+    add("sob-bash-c-deny", unsigned_guard, 'bash -c "git commit -m x"', wt, False)
+    add("sob-merge-allow", unsigned_guard, "git merge origin/main", wt, True)
 
     # ---- unissued-PR guard --------------------------------------------------------------
     add("pr-nonissue-deny", pr_guard, "gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT,False)
@@ -221,9 +246,14 @@ def main() -> int:
             )
 
     # ---- over-cap lane guard ---------------------------------------------------------------
-    # The WIP cap at branch creation (#1926; owner direction 2026-12-07). The count is pinned
-    # through WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches
-    # GitHub, and the override log is a temp file.
+    # The WIP cap at branch creation (#1926; owner direction 2026-12-07, set at eight lanes on
+    # 2026-12-08, #2008). The count is pinned through WIP_LANE_COUNT -- the hook's documented
+    # test/emergency path -- so no case touches GitHub, and the override log is a temp file.
+    # @verify=CAP8.1 the module boundary: scripts/ci/wip.py LANE_CAP = 8, self-test 7/8/9
+    # @verify=CAP8.2 the contract states the decided cap: docs/plans/03-DELIVERY.md says eight
+    #   (bound here; proven by the doc greps in the PR)
+    # @verify=CAP8.3 the hook boundary: seven lanes admitted, eight refused, override admitted
+    # @verify=CAP8.4 a lane on a closed issue is residue, named in the deny, never counted
     def lane_decide(command, count, log=None):
         saved = {key: os.environ.get(key) for key in ("WIP_LANE_COUNT", "WIP_OVERRIDE_LOG")}
         os.environ["WIP_LANE_COUNT"] = str(count)
@@ -240,24 +270,24 @@ def main() -> int:
                     os.environ[key] = value
 
     lane_cases = [
-        ("lane-3-switch-allow", "git switch -c issue/1927-next", 3, True),
-        ("lane-3-checkout-allow", "git checkout -b issue/1927-next", 3, True),
-        ("lane-3-attached-allow", "git switch -cissue/1927-next", 3, True),
-        ("lane-4-switch-deny", "git switch -c issue/1927-next", 4, False),
-        ("lane-4-checkout-deny", "git checkout -b issue/1927-next", 4, False),
+        ("lane-7-switch-allow", "git switch -c issue/1927-next", 7, True),
+        ("lane-7-checkout-allow", "git checkout -b issue/1927-next", 7, True),
+        ("lane-7-attached-allow", "git switch -cissue/1927-next", 7, True),
+        ("lane-8-switch-deny", "git switch -c issue/1927-next", 8, False),
+        ("lane-8-checkout-deny", "git checkout -b issue/1927-next", 8, False),
         (
-            "lane-4-worktree-deny",
+            "lane-8-worktree-deny",
             "git worktree add -b issue/1927-next .worktrees/issue-1927",
-            4,
+            8,
             False,
         ),
-        ("lane-4-bash-c-deny", "bash -c 'git switch -c issue/1927-next'", 4, False),
-        ("lane-4-rescue-allow", "git switch -c rescue/dead-lane", 4, True),
-        ("lane-4-automation-allow", "git checkout -b automation/refresh", 4, True),
+        ("lane-8-bash-c-deny", "bash -c 'git switch -c issue/1927-next'", 8, False),
+        ("lane-8-rescue-allow", "git switch -c rescue/dead-lane", 8, True),
+        ("lane-8-automation-allow", "git checkout -b automation/refresh", 8, True),
         (
-            "lane-4-heredoc-allow",
+            "lane-8-heredoc-allow",
             "cat > /tmp/doc.md <<'EOF'\ngit switch -c issue/1927-next\nEOF",
-            4,
+            8,
             True,
         ),
     ]
@@ -273,8 +303,8 @@ def main() -> int:
     # and -- when the board reports it -- the closed-issue residue the reaper may remove.
     saved_count = lane_guard.lane_count
     lane_guard.lane_count = lambda: {
-        "count": 4,
-        "cap": 4,
+        "count": 9,
+        "cap": 8,
         "lanes": ["#950", "#951"],
         "residue": ["issue/12-old"],
         "source": "board",
@@ -286,8 +316,8 @@ def main() -> int:
     deny_ok = not ok and all(
         needle in reason
         for needle in (
-            "4 active lane(s)",
-            "cap of 4",
+            "9 active lane(s)",
+            "cap of 8",
             "#950",
             "WIP_OVERRIDE=",
             "Residue",
@@ -305,8 +335,8 @@ def main() -> int:
         override_log = fh.name
     try:
         ok, reason = lane_decide(
-            'WIP_OVERRIDE="drain to 4 by 2026-12-10" git switch -c issue/1927-next',
-            4,
+            'WIP_OVERRIDE="drain to 8 by 2026-12-10" git switch -c issue/1927-next',
+            8,
             log=override_log,
         )
         try:
@@ -318,11 +348,11 @@ def main() -> int:
             ok
             and len(entries) == 1
             and entries[0].get("lane") == "issue/1927-next"
-            and entries[0].get("count") == 4
-            and "drain to 4" in entries[0].get("reason", "")
+            and entries[0].get("count") == 8
+            and "drain to 8" in entries[0].get("reason", "")
             and bool(entries[0].get("cwd"))
         )
-        print(f"{'PASS' if override_ok else 'FAIL':4} {'lane-4-override-allow':34} "
+        print(f"{'PASS' if override_ok else 'FAIL':4} {'lane-8-override-allow':34} "
               f"allowed={ok} log_lines={len(entries)}")
         if not override_ok:
             failures += 1
@@ -348,9 +378,15 @@ def main() -> int:
     hooks = settings["hooks"]["PreToolUse"][0]["hooks"]
     lane_cap_hook = any("block-lane-cap.py" in (hook.get("command") or "") for hook in hooks)
     wip_hook = any("block-over-cap-lane.py" in (hook.get("command") or "") for hook in hooks)
-    registered = len(hooks) == 3 and wip_hook and not lane_cap_hook
+    sob_hook = any("block-unsigned-commit.py" in (hook.get("command") or "") for hook in hooks)
+    pr_hook = any("block-unissued-pr.py" in (hook.get("command") or "") for hook in hooks)
+    root_hook = any("block-shared-root-commit.py" in (hook.get("command") or "") for hook in hooks)
+    # Membership, not a count: a new guard must be registered, and the retired lane-cap must not
+    # be, without the next hook having to edit a magic number here.
+    registered = root_hook and pr_hook and wip_hook and sob_hook and not lane_cap_hook
     print(f"{'PASS' if registered else 'FAIL':4} {'settings-registration':34} "
-          f"PreToolUse Bash hooks = {len(hooks)} wip-lane={wip_hook} lane-cap={lane_cap_hook}")
+          f"root={root_hook} pr={pr_hook} wip-lane={wip_hook} signoff={sob_hook} "
+          f"lane-cap={lane_cap_hook}")
     if not registered:
         failures += 1
 

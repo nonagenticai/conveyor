@@ -126,7 +126,7 @@ jobs:
           rustup show
           rustc --version
 
-      - name: start Postgres 18 and Redis
+      - name: start Postgres 19 and Redis
         run: |
           set -euo pipefail
           # Same measured flags as the checks job: --shm-size=1g because Postgres parallel
