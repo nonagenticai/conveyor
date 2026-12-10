@@ -143,7 +143,7 @@ async fn a_registered_service_is_probed_and_the_credential_is_never_echoed() {
 async fn an_unreachable_or_unauthorised_destination_is_typed_and_writes_nothing() {
     let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
-    let alice = support::seed(&pg, "probe-b", "alice", "Alice").await;
+    let _alice = support::seed(&pg, "probe-b", "alice", "Alice").await;
     support::set_env(ALLOW_LOOPBACK, "1");
     let (base, observed) = stub(StatusCode::UNAUTHORIZED).await;
     support::set_env(TTS_URL, &base);
@@ -224,7 +224,7 @@ async fn an_unreachable_or_unauthorised_destination_is_typed_and_writes_nothing(
 async fn presets_round_trip_and_unknown_keys_are_refused() {
     let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
-    let alice = support::seed(&pg, "probe-c", "alice", "Alice").await;
+    let _alice = support::seed(&pg, "probe-c", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
 
     let (status, body) = running
@@ -403,7 +403,7 @@ async fn clearing_the_credential_keeps_the_endpoint() {
 async fn loopback_link_local_and_metadata_targets_are_refused_and_redirects_are_not_followed() {
     let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
-    let alice = support::seed(&pg, "probe-e", "alice", "Alice").await;
+    let _alice = support::seed(&pg, "probe-e", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
     support::unset_env(ALLOW_LOOPBACK);
 
@@ -514,7 +514,7 @@ async fn live_probe_of_the_cluster_gpu_services() {
     };
     let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
-    let alice = support::seed(&pg, "probe-live", "alice", "Alice").await;
+    let _alice = support::seed(&pg, "probe-live", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
 
     for (service, url) in [
