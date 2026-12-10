@@ -97,6 +97,7 @@ and it returns `DONE` / `BLOCKED` / `NEEDS-SPLIT` — never a fix it was not ask
 |---|---|
 | Is this issue still unclaimed, before any branch exists — or what does a claim refusal mean? | `conveyor-scout` |
 | What did one declared gate return at this SHA, and what is the exit code? | `conveyor-gate` |
+| What did one bounded wait return for this PR, and what is the first real error? | `conveyor-ship` |
 
 The table and `.claude/agents/` are checked against each other in both directions
 (`scripts/check-skills.py`): an installed agent with no row is invisible, and a row with no agent

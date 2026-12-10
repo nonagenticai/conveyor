@@ -232,6 +232,66 @@ if bad:
 print("@verify=SK7 the pins survive the split, on the half that owns them")
 PY
 
+# SK13 — the pass-5 routing pins: conveyor-ship is the bounded-wait verifier, the skills route
+# to it, and issue-deliver hands verification off instead of running the gate itself.
+# route.1 — conveyor-ship declares its five verdicts and the one bounded-wait command.
+ship=.claude/agents/conveyor-ship.md
+if [ -f "$ship" ]; then
+  ship_missing=""
+  for w in CLEAN FAILED BLOCKED DEADLINE NEEDS-SPLIT; do
+    grep -qF "$w" "$ship" || ship_missing="$ship_missing [$w]"
+  done
+  grep -qF 'scripts/ci/pr_state.py <pr> --wait 600' "$ship" \
+    || ship_missing="$ship_missing [pr_state.py <pr> --wait 600]"
+  if [ -z "$ship_missing" ]; then
+    ok "route.1 conveyor-ship names all five verdicts and the bounded wait"
+  else
+    bad "route.1 conveyor-ship is missing$ship_missing"
+  fi
+else
+  bad "route.1 conveyor-ship agent is missing ($ship)"
+fi
+
+# route.2 — the two skills with a long wait or a large log dispatch conveyor-ship. The verb is
+# capitalized at the start of a sentence in issue-verify, so the literal phrase matches case-insensitively.
+dispatch_missing=""
+for f in .claude/skills/issue-verify/SKILL.md .claude/skills/queue-operations/SKILL.md; do
+  grep -qiF 'dispatch `conveyor-ship`' "$f" || dispatch_missing="$dispatch_missing [$f]"
+done
+if [ -z "$dispatch_missing" ]; then
+  ok "route.2 issue-verify and queue-operations dispatch conveyor-ship"
+else
+  bad "route.2 no 'dispatch \`conveyor-ship\`' in$dispatch_missing"
+fi
+
+# route.3 — issue-pickup and issue-create hand the git/PR mechanics to issue-deliver.
+deliver_missing=""
+for f in .claude/skills/issue-pickup/SKILL.md .claude/skills/issue-create/SKILL.md; do
+  grep -qF 'issue-deliver' "$f" || deliver_missing="$deliver_missing [$f]"
+done
+if [ -z "$deliver_missing" ]; then
+  ok "route.3 issue-pickup and issue-create name issue-deliver"
+else
+  bad "route.3 issue-deliver is not named in$deliver_missing"
+fi
+
+# route.4 — issue-deliver hands verification to issue-verify and conveyor-ship; it does not run
+# the diff-scoped gate itself (that is issue-verify's step).
+deliver_md=.claude/skills/issue-deliver/SKILL.md
+if grep -qF 'issue-verify' "$deliver_md" && grep -qF 'conveyor-ship' "$deliver_md" \
+   && ! grep -qF 'bash scripts/ci/gate-affected.sh' "$deliver_md"; then
+  ok "route.4 issue-deliver hands off to issue-verify and conveyor-ship and does not run the gate"
+else
+  bad "route.4 issue-deliver must name issue-verify and conveyor-ship and must not run 'bash scripts/ci/gate-affected.sh'"
+fi
+
+# route.5 — the Agents index carries the conveyor-ship row.
+if grep -qE '^\|.*conveyor-ship' CLAUDE.md; then
+  ok "route.5 CLAUDE.md indexes conveyor-ship in a table row"
+else
+  bad "route.5 CLAUDE.md has no table row naming conveyor-ship"
+fi
+
 # The whole set still passes.
 if python3 scripts/check-skills.py --check >/dev/null; then ok "the real tree passes --check"; else bad "the real tree fails --check"; fi
 if python3 scripts/check-skills.py --self-test >/dev/null; then ok "the self-test matrix passes"; else bad "the self-test matrix"; fi
