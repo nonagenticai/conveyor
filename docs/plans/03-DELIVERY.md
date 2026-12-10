@@ -151,7 +151,9 @@ applied.
 
 **Definition of done** — the merge gate: an acceptance-criteria table with one row per scenario,
 keyed by its `@verify` id, each row carrying its evidence and the `Verify:` that passed at the PR
-head · the repo gate is green at the exact head · tests added/updated per part,
+head, and the scenario's tagged test is one this PR adds or changes — an existing test outside the
+change is accepted only through a cited successful `Recorded run:` (#2054) · the repo gate is
+green at the exact head · tests added/updated per part,
 none skipped · docs updated · migrations/ledger and `--check-lock` handled when touched · a unit
 that closes the slice's last open issue updates that slice's `scripts/v2-slice-artefacts.json` row
 to the measured shape (tables/actions/modules) and runs

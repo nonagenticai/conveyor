@@ -17,11 +17,18 @@ THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract"; SPEC_V2 §5.8)
   `@verify` id on a `Scenario:` with `Given`/`When`/`Then`), the six INVEST rows with evidence in
   `## Definition of ready`, and a `## Definition of done` table with one row per issue `@verify`
   id whose evidence cell is filled.
-- BINDING (#1475): every issue `@verify` id resolves to a test file in the PR tree that *tags*
-  the literal id (`@verify=<id>`), or to a cited, successful recorded run. A prose mention is not
-  a binding — that distinction is the unit's own audit finding (1,214 name-only tags). An id
-  bound by no tag and no run is refused; so is an id tagged by more than one test file
-  (ambiguous).
+- BINDING (#1475, #2054): every issue `@verify` id resolves to a test file that *tags* the
+  literal id (`@verify=<id>`), or to a cited, successful recorded run. A prose mention is not a
+  binding — that distinction is the unit's own audit finding (1,214 name-only tags).
+- CHANGE-SCOPED (#2054): the binding must come from the change. A unique binding inside the
+  files this pull request adds or modifies passes; a tie inside them fails; no binding inside
+  them passes only on a cited successful recorded run. Measured on PR #2050: an id whose only
+  tag was in an unrelated, unchanged e2e spec was certified, and the PR's own test carried no
+  tag at all, so the gate proved evidence that did not exist. When the changed set is not
+  supplied and cannot be derived from git, the whole-tree rule below applies and the report says
+  so — the CI job always supplies it.
+- A tree-wide tie (`ambiguous verify id <id>: N bindings`) is refused unless exactly one of the
+  bindings is in this change.
 - EVIDENCE (#1475): a DoD row is satisfied only by the parts in `EVIDENCE_RULES` — a filled
   evidence cell, a command, a passing result and a SHA the PR carries (its head or any commit
   on it, so a later push that does not change the tested code does not invalidate the evidence)
@@ -38,7 +45,8 @@ never forks the story, scenario or INVEST definitions.
 
 CLI (offline; the workflow fetches the bodies and passes the checked-out tree):
     pr_contract.py --pr-body PATH --issue-body PATH --issue-created YYYY-MM-DD [--issue-number N]
-                   [--tree PATH] [--head-sha SHA] [--repo OWNER/NAME] [--runs PATH]
+                   [--tree PATH] [--changed-files PATH] [--head-sha SHA] [--repo OWNER/NAME]
+                   [--runs PATH]
 Exit 0 pass or not applicable, 1 contract gaps (each named), 2 unreadable input.
 """
 
@@ -393,46 +401,103 @@ def _recorded_runs(body: str, repo: str, runs: Path | None) -> list[tuple[str, s
     return recorded
 
 
+def _cited_run_state(pr_body: str, repo: str, runs: Path | None) -> tuple[bool, str]:
+    """Whether a cited recorded run succeeded, and the citation summary for a failure report."""
+    recorded = _recorded_runs(pr_body, repo, runs)
+    succeeded = any(conclusion == "success" for _, conclusion in recorded)
+    cited = ", ".join(f"{run_id} {conclusion}" for run_id, conclusion in recorded)
+    return succeeded, cited
+
+
 def verify_resolution_gaps(
     issue_ids: list[str],
     tree: Path,
     pr_body: str,
     repo: str,
     runs: Path | None,
+    changed_files: frozenset[str] | None = None,
 ) -> list[str]:
-    """Every issue `@verify` id binds one tagged test, or a cited successful recorded run.
+    """Every issue `@verify` id binds one tagged test this change carries, or a recorded run.
 
-    An unbound id may fall back to a cited run. An ambiguous id (two distinct test files tag it)
-    may not: the test that would execute is not identifiable, so no run can stand in for one.
+    With `changed_files`, the binding must come from the change (#2054): a unique binding inside
+    the changed files passes even when the id also appears elsewhere; a tie inside them is
+    refused; no binding inside them passes only on a cited successful recorded run — a lone tag
+    in a file this pull request does not touch is not evidence (PR #2050). Without the changed
+    set the whole-tree rule applies: an unbound id may fall back to a cited run, an ambiguous id
+    may not (the test that would execute is not identifiable, so no run can stand in for one).
     """
     if not issue_ids:
         return []
     bindings = verify_bindings(tree)
-    unbound = [verify_id for verify_id in issue_ids if not bindings.get(verify_id)]
-    ambiguous = [
-        (verify_id, bindings[verify_id])
-        for verify_id in issue_ids
-        if len(bindings.get(verify_id, ())) > 1
-    ]
     gaps: list[str] = []
-    if unbound:
-        recorded = _recorded_runs(pr_body, repo, runs)
-        if not any(conclusion == "success" for _, conclusion in recorded):
-            if recorded:
-                cited = ", ".join(f"{run_id} {conclusion}" for run_id, conclusion in recorded)
-                gaps.extend(
-                    f"a successful recorded run for `{verify_id}` (cited runs: {cited})"
-                    for verify_id in unbound
-                )
-            else:
-                gaps.extend(
-                    f"a tagged test for `{verify_id}` in the PR tree" for verify_id in unbound
-                )
-    for verify_id, paths in ambiguous:
+    if changed_files is None:
+        unbound = [verify_id for verify_id in issue_ids if not bindings.get(verify_id)]
+        ambiguous = [
+            (verify_id, bindings[verify_id])
+            for verify_id in issue_ids
+            if len(bindings.get(verify_id, ())) > 1
+        ]
+        if unbound:
+            succeeded, cited = _cited_run_state(pr_body, repo, runs)
+            if not succeeded:
+                if cited:
+                    gaps.extend(
+                        f"a successful recorded run for `{verify_id}` (cited runs: {cited})"
+                        for verify_id in unbound
+                    )
+                else:
+                    gaps.extend(
+                        f"a tagged test for `{verify_id}` in the PR tree"
+                        for verify_id in unbound
+                    )
+        for verify_id, paths in ambiguous:
+            gaps.append(
+                f"ambiguous verify id `{verify_id}`: {len(paths)} bindings "
+                f"({', '.join(paths[:3])})"
+            )
+        return gaps
+
+    unbound: list[str] = []
+    untouched: list[tuple[str, str]] = []
+    for verify_id in issue_ids:
+        bindings_here = bindings.get(verify_id, ())
+        inside = [path for path in bindings_here if path in changed_files]
+        if len(inside) == 1:
+            continue
+        if len(inside) > 1:
+            gaps.append(
+                f"one tagged test for `{verify_id}` among the files this pull request changes "
+                f"(the tag appears in {len(inside)}: {', '.join(inside[:3])})"
+            )
+            continue
+        if not bindings_here:
+            unbound.append(verify_id)
+            continue
+        if len(bindings_here) == 1:
+            untouched.append((verify_id, bindings_here[0]))
+            continue
         gaps.append(
-            f"one tagged test for `{verify_id}` "
-            f"(the tag appears in {len(paths)}: {', '.join(paths[:3])})"
+            f"ambiguous verify id `{verify_id}`: {len(bindings_here)} bindings "
+            f"({', '.join(bindings_here[:3])})"
         )
+    if unbound or untouched:
+        succeeded, cited = _cited_run_state(pr_body, repo, runs)
+        if not succeeded:
+            for verify_id in unbound:
+                if cited:
+                    gaps.append(
+                        f"a successful recorded run for `{verify_id}` (cited runs: {cited})"
+                    )
+                else:
+                    gaps.append(
+                        f"a tagged test for `{verify_id}` in a file this pull request changes"
+                    )
+            for verify_id, path in untouched:
+                gaps.append(
+                    f"`{verify_id}` is tagged only in `{path}`, which this pull request does "
+                    f"not change; tag it in a test this PR adds or changes, or cite a "
+                    f"successful recorded run"
+                )
     return gaps
 
 
@@ -560,6 +625,7 @@ def contract_gaps(
     commit_shas: Iterable[str] = (),
     repo: str = "nonagenticai/conveyor",
     runs: Path | None = None,
+    changed_files: frozenset[str] | None = None,
 ) -> list[str]:
     """Every artefact or key the PR body owes the linked issue and does not carry."""
     issue_ids = contract.scenario_verify_ids(issue_body)
@@ -571,8 +637,44 @@ def contract_gaps(
     gaps.extend(invest_gaps(pr_body))
     refs = tuple(dict.fromkeys(([head_sha] if head_sha else []) + list(commit_shas)))
     gaps.extend(dod_gaps(pr_body, issue_ids, refs))
-    gaps.extend(verify_resolution_gaps(issue_ids, tree or Path("."), pr_body, repo, runs))
+    gaps.extend(
+        verify_resolution_gaps(
+            issue_ids, tree or Path("."), pr_body, repo, runs, changed_files
+        )
+    )
     return gaps
+
+
+def changed_files_from_git(tree: Path) -> frozenset[str] | None:
+    """The files this branch changes against `origin/main`, or None when git cannot say.
+
+    The CI job passes the pull request's own file list (`--changed-files`); this is the local
+    half, so a session's gate run means what CI will mean. A fixture tree is not a repository
+    and a shallow CI checkout has no merge base: both return None, and the caller reports that
+    the whole-tree rule applies.
+    """
+    try:
+        base = subprocess.run(
+            ["git", "-C", str(tree), "merge-base", "origin/main", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        if base.returncode != 0 or not base.stdout.strip():
+            return None
+        diff = subprocess.run(
+            ["git", "-C", str(tree), "diff", "--name-only", f"{base.stdout.strip()}..HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if diff.returncode != 0:
+        return None
+    return frozenset(line.strip() for line in diff.stdout.splitlines() if line.strip())
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -600,6 +702,13 @@ def main(argv: list[str] | None = None) -> int:
         default=".",
         metavar="PATH",
         help="the checked-out PR tree every `@verify` id must bind a test in",
+    )
+    parser.add_argument(
+        "--changed-files",
+        metavar="PATH",
+        help="a file of the paths the pull request adds or modifies, one per line; a scenario's "
+        "tagged test must be one of them unless the body cites a successful recorded run "
+        "(#2054). Derived from git when absent and possible",
     )
     parser.add_argument(
         "--head-sha",
@@ -648,6 +757,26 @@ def main(argv: list[str] | None = None) -> int:
         print(f"pr-contract: {error}", file=sys.stderr)
         return 2
 
+    changed_files: frozenset[str] | None
+    if args.changed_files:
+        try:
+            changed_files = frozenset(
+                line.strip()
+                for line in Path(args.changed_files).read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            )
+        except (OSError, UnicodeDecodeError) as error:
+            print(f"pr-contract: {error}", file=sys.stderr)
+            return 2
+    else:
+        changed_files = changed_files_from_git(Path(args.tree))
+        if changed_files is None:
+            print(
+                "pr-contract: changed-file scope unavailable (no --changed-files and no git "
+                "merge base); the whole-tree binding rule applies",
+                file=sys.stderr,
+            )
+
     linked = linked_issue(pr_body)
     if args.issue_number is not None and linked is not None and linked != args.issue_number:
         print(
@@ -677,6 +806,7 @@ def main(argv: list[str] | None = None) -> int:
         commit_shas=commit_shas,
         repo=args.repo,
         runs=Path(args.runs) if args.runs else None,
+        changed_files=changed_files,
     )
     if gaps:
         print(f"not carried — missing: {'; '.join(gaps)}")
