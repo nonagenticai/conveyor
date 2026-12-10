@@ -1,9 +1,21 @@
-# The tier-1 domain-proof contract (conveyor#1966).
+# The tier-1 domain-proof contract (conveyor#1966; enforced by #2073).
 #
 # `scripts/acceptance.py` runs the six domains' acceptance against one stack: the probes prove the
-# server under test answers, and the command proves the browser suite selects and passes every
-# scenario the issue names. Local: start `scripts/walk-local.sh up`, then pass `--skip-contexts`
-# (there is no CI run for an un-pushed head). At the PR head all three parts run.
+# server under test answers, and the command proves the browser suite selects, passes and proves
+# every scenario the issue names. The six files are named explicitly — `e2e/domains` also holds the
+# tier-2 specs, and `procedures`/`processes`/`organisation` live beside it — and `require_tests`
+# binds each `@verify` id to a passing test, so a domain cannot vanish into another file's count.
+#
+# Local recipe (web.yml's prerequisites, measured 2026-12-10; a reused volume accumulates rows and
+# page-one assertions drift, so recreate `conveyor-walk-local-pgdata` before a proof run):
+#   WALK_IMAGE=<deployed sha-*> scripts/walk-local.sh down && docker volume rm conveyor-walk-local-pgdata
+#   WALK_IMAGE=<deployed sha-*> scripts/walk-local.sh up        # migrate --dev-seed is inside `up`
+#   <image> migrate --process-catalogue --tenant dev-a           # the catalogue the specs assert
+#   <image> migrate --seed --tenant kata                         # the kata tenant's vocabulary
+#   node apps/web/e2e/model-stub.mjs & node apps/web/e2e/github-stub.mjs   # web.yml's doubles
+#   <image> worker                                               # web.yml runs serve + worker
+# Then pass `--skip-contexts` (there is no CI run for an un-pushed head). At the PR head all three
+# parts run.
 
 [meta]
 repo = "nonagenticai/conveyor"
@@ -24,7 +36,16 @@ status = 200
 
 [[commands]]
 name = "domains-tier1"
-run = "cd apps/web && BASE_URL=http://127.0.0.1:8930 DEV_AUTH_TOKEN=dev:alice npx playwright test e2e/domains --reporter=json"
+run = "cd apps/web && BASE_URL=http://127.0.0.1:8930 DEV_AUTH_TOKEN=dev:alice npx playwright test e2e/domains/memory.spec.ts e2e/domains/knowledge.spec.ts e2e/domains/agent.spec.ts e2e/procedures.spec.ts e2e/processes.spec.ts e2e/organisation.spec.ts --reporter=json"
 zero_selected = "playwright"
-min_tests = 4
+min_tests = 18
+require_tests = [
+  "@verify=D1.memory.1",
+  "@verify=D1.knowledge.1",
+  "@verify=D1.agent.1",
+  "@verify=D1.agent.2",
+  "@verify=D1.procedure.1",
+  "@verify=D1.process.1",
+  "@verify=D1.department.1",
+]
 timeout_seconds = 900

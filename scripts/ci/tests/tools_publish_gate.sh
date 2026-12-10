@@ -69,7 +69,7 @@ seen=$(m -c 'SELECT count(*) FROM approval_policy')
 echo "pass: FORCE on and no GUC leaves the owner 0 rows (the window is required)"
 
 docker exec -i -e PGPASSWORD="$pass" "$name" psql -h 127.0.0.1 -U conveyor_migrate -d postgres -q \
-  < migrations/0163_tools_publish_gate.sql
+  < migrations/0164_tools_publish_gate.sql
 
 rows=$(q -c "SELECT tenant_id::text || ' ' || action FROM approval_policy ORDER BY tenant_id, action")
 expected='11111111-1111-4111-8111-111111111111 tools.publish
