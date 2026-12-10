@@ -1243,37 +1243,39 @@ window.CONVEYOR_DELIVERY = (function () {
       if (row && row.number != null) recon.set(Number(row.number), row);
     });
     const members = [...index.values()];
-    return tranches
+    const rows = tranches
       .map((tranche) => {
         const number = Number(tranche.number);
         const reconciliation = recon.get(number) || null;
-        const mine = members.filter((row) => Number(row.tranche) === number);
+        // A project with no tranche is not tranche 0: `Number(null)` is 0, so the null guard is
+        // load-bearing. The unassigned rows are drawn in their own row below.
+        const mine = members.filter(
+          (row) => row.tranche != null && Number(row.tranche) === number,
+        );
         const declared = String(
           (reconciliation && reconciliation.declared_state) || tranche.state || "planned",
         ).toLowerCase();
         const planned = declared === "planned";
-        const projects = (reconciliation && reconciliation.projects) || {
+        // #2144: the programme rows are the live project set; the reconciliation is the record's
+        // own count and can lag it. The row carries the live count, and a disagreement is named
+        // rather than silently preferred either way.
+        const live = {
           total: mine.length,
           closed: mine.filter((row) => row.state === "completed").length,
           active: mine.filter((row) => row.state !== "completed").length,
-          archived: 0,
+          archived: mine.filter(
+            (row) => String(row.status || "").toLowerCase() === "archived",
+          ).length,
+          draft: mine.filter((row) => String(row.status || "").toLowerCase() === "draft").length,
         };
+        const reconciled =
+          reconciliation && reconciliation.projects ? reconciliation.projects : null;
         const dated = mine.filter((row) => Number.isFinite(row.start));
         const starts = dated.map((row) => row.start).filter(Number.isFinite);
         const ends = dated.map((row) => row.end).filter(Number.isFinite);
         const observedStart = starts.length ? Math.min(...starts) : null;
         const observedEnd = ends.length ? Math.max(...ends) : null;
-        // The reconciliation is the record's own count; the index is the snapshot's project
-        // status. Where they disagree, the reconciliation decides whether a tranche is still
-        // open, and the disagreement is already surfaced as a warning.
-        const reconciledActive =
-          reconciliation && reconciliation.projects
-            ? Number(reconciliation.projects.active || 0)
-            : null;
-        const stillOpen =
-          reconciledActive != null
-            ? reconciledActive > 0
-            : mine.some((row) => row.state !== "completed");
+        const stillOpen = live.active > 0;
         const start =
           observedStart ?? parse(tranche.authorised_at) ?? parse(tranche.created_at) ?? null;
         const decidedAt =
@@ -1304,22 +1306,33 @@ window.CONVEYOR_DELIVERY = (function () {
           });
         }
         const warnings = [];
-        if (!planned && Number(projects.active) > 0) {
+        if (!planned && live.active > 0) {
           warnings.push(
-            `${projects.active} active project${Number(projects.active) === 1 ? "" : "s"} in a tranche declared closed`,
+            `${live.active} active project${live.active === 1 ? "" : "s"} in a tranche declared closed`,
           );
         }
-        if (Number(projects.archived) > 0) {
+        if (live.archived > 0) {
           warnings.push(
-            `${projects.archived} archived project${Number(projects.archived) === 1 ? "" : "s"}`,
+            `${live.archived} archived project${live.archived === 1 ? "" : "s"}`,
           );
+        }
+        if (reconciled) {
+          const reconciledTotal = Number(reconciled.total || 0);
+          const reconciledActive = Number(reconciled.active || 0);
+          if (reconciledTotal !== live.total || reconciledActive !== live.active) {
+            warnings.push(
+              `reconciliation says ${reconciledTotal} project${
+                reconciledTotal === 1 ? "" : "s"
+              } (${reconciledActive} active); ${live.total} live (${live.active} active)`,
+            );
+          }
         }
         if (list(reconciliation && reconciliation.flags).includes("review_missing")) {
           warnings.push("review missing");
         }
-        const total = Number(projects.total || 0);
-        const closed = Number(projects.closed || 0);
-        const activeProjects = Number(projects.active || 0);
+        const total = live.total;
+        const closed = live.closed;
+        const activeProjects = live.active;
         const decision =
           reconciliation && reconciliation.review
             ? String(reconciliation.review.decision || "reviewed")
@@ -1341,6 +1354,8 @@ window.CONVEYOR_DELIVERY = (function () {
           start,
           end: start == null ? null : Math.max(end, start),
           metric: total ? `${closed}/${total} closed` : "no project",
+          total,
+          done: closed,
           markers,
           warnings,
           wording: "record",
@@ -1351,6 +1366,83 @@ window.CONVEYOR_DELIVERY = (function () {
         (a, b) =>
           Number(String(a.id).split("-").pop()) - Number(String(b.id).split("-").pop()),
       );
+    // #2144: a project the record assigns to no tranche is not silently dropped from the
+    // portfolio. It is drawn as its own row so the row totals reconcile with the project list.
+    const unassigned = members.filter((row) => row.tranche == null);
+    if (unassigned.length) {
+      const closed = unassigned.filter((row) => row.state === "completed").length;
+      const active = unassigned.length - closed;
+      const dated = unassigned.filter((row) => Number.isFinite(row.start));
+      const start = dated.length ? Math.min(...dated.map((row) => row.start)) : null;
+      const end =
+        start == null
+          ? null
+          : active > 0
+            ? at
+            : Math.max(...dated.map((row) => row.end).filter(Number.isFinite), start);
+      const names = unassigned
+        .map((row) => row.key || row.name)
+        .filter(Boolean);
+      const listed =
+        names.slice(0, 4).join(", ") +
+        (names.length > 4 ? ` +${names.length - 4}` : "");
+      rows.push({
+        id: "tranche-unassigned",
+        name: "Unassigned · no MSP tranche",
+        sub: `${unassigned.length} project${unassigned.length === 1 ? "" : "s"} · no tranche${
+          listed ? ` · ${listed}` : ""
+        }`,
+        status: "unassigned",
+        kind: "tranche",
+        state: active > 0 ? "in_progress" : "completed",
+        planned: false,
+        start,
+        end: start == null ? null : Math.max(end, start),
+        metric: `${closed}/${unassigned.length} closed`,
+        total: unassigned.length,
+        done: closed,
+        markers: [],
+        warnings: [],
+        wording: "record",
+        hideStatus: true,
+      });
+    }
+    return rows;
+  }
+
+  // #2144: the programme-level producer is pure and testable: the schedule baseline a record took
+  // becomes a marker on the project's track, a Delivery row drills into the Delivery project level,
+  // and the public Portfolio page keeps its own links and no markers. Extracted from v2.js so the
+  // check exercises the producer rather than a fixture that carries the answer.
+  function programmeTimelineRows(rows, msp, options = {}) {
+    const delivery = Boolean(options.delivery);
+    const baselineByProject = new Map();
+    if (delivery) {
+      list((msp || {}).project_baselines)
+        .filter((row) => String(row.kind || "") === "schedule")
+        .forEach((row) => {
+          const at = parse(row.taken_at);
+          if (at == null) return;
+          const markers = baselineByProject.get(row.project_id) || [];
+          markers.push({ at, kind: "baseline", label: "schedule baseline taken" });
+          baselineByProject.set(row.project_id, markers);
+        });
+    }
+    return list(rows).map((row) =>
+      row && row.group
+        ? row
+        : {
+            ...row,
+            href:
+              row.kind === "programme"
+                ? `#portfolio/${row.id}`
+                : delivery
+                  ? `#delivery/project/${row.id}`
+                  : `#projects/${row.id}`,
+            markers: [...list(row.markers), ...(baselineByProject.get(row.id) || [])],
+            wording: delivery ? "record" : row.wording,
+          },
+    );
   }
 
   // #2065: the project level draws what the record actually holds — the project's WBS deliverables
@@ -1655,9 +1747,14 @@ window.CONVEYOR_DELIVERY = (function () {
               ? `snapshot clock · ${esc(day(options.clock))}`
               : "today"
           }</span></div>`;
+    // #2144: the domain is on the element so a check (and a reader debugging a bar) can compute
+    // the expected position of the snapshot-clock line instead of trusting the renderer.
+    const domainAttrs = domain
+      ? ` data-from="${domain.from}" data-to="${domain.to}"`
+      : "";
     return `<div class="gantt${options.tall ? " gantt-tall" : ""}${
       options.section ? ` gantt-${esc(options.section)}` : ""
-    }"${options.section === "history" ? ' style="margin-top:12px"' : ""}>${legend}<div class="gantt-scroll">
+    }"${domainAttrs}${options.section === "history" ? ' style="margin-top:12px"' : ""}>${legend}<div class="gantt-scroll">
       <div class="gantt-head"><div class="gantt-head-label">${esc(options.label || "Work")}</div><div class="gantt-axis">${axis}${today}</div></div>
       <div class="gantt-body">${body}</div>
     </div><details class="gantt-data"><summary>Table view</summary>${ganttTable(visible)}</details></div>`;
@@ -3300,6 +3397,7 @@ window.CONVEYOR_DELIVERY = (function () {
     projectRows,
     projectDeliveryRows,
     trancheTimelineRows,
+    programmeTimelineRows,
     portfolioRows,
     programmeRows,
     trancheRows,
