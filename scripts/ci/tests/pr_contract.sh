@@ -716,6 +716,101 @@ else
   bad "PCART.2 the artefact changed the verdict (exit $rc): $out_clean"
 fi
 
+# ── #2054 PC.9 — the binding must come from this change ───────────────────────────────────
+# The tree is `$T` (scripts/ci/tests/fixture_ids.sh tags P1.1 and P1.2). `CC` passes the pull
+# request's changed files explicitly, the way the CI job does.
+CC() {
+  local pr="$1" issue="$2" changed="$3" tree="${4:-$T}"
+  $P --pr-body "$pr" --issue-body "$issue" --issue-number 1233 \
+    --issue-created 2026-12-02 --tree "$tree" --head-sha abc1234 \
+    --changed-files "$changed"
+}
+
+changed="$tmp/changed-9a.txt"
+printf 'scripts/ci/tests/fixture_ids.sh\n' >"$changed"
+if out=$(CC "$pr" "$issue" "$changed" 2>&1); then
+  ok "PC.9a an id tagged in a changed test binds"
+else
+  bad "PC.9a a changed-file binding was refused: $out"
+fi
+
+changed="$tmp/changed-9b.txt"
+printf 'apps/web/src/app.rs\n' >"$changed"
+rc=0
+out=$(CC "$pr" "$issue" "$changed" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"scripts/ci/tests/fixture_ids.sh"* ]] \
+    && [[ "$out" == *"does not change"* ]] && [[ "$out" == *"P1.1"* ]] \
+    && [[ "$out" == *"P1.2"* ]]; then
+  ok "PC.9b a lone tag in a file this PR does not change is refused and named"
+else
+  bad "PC.9b expected exit 1 naming the unchanged path, got exit $rc: $out"
+fi
+
+changed="$tmp/changed-9c.txt"
+printf 'scripts/ci/tests/fixture_ids.sh\n' >"$changed"
+tie_tree="$tmp/tie-tree"
+mkdir -p "$tie_tree/scripts/ci/tests"
+printf '# @verify=P1.1\n# @verify=P1.2\n' >"$tie_tree/scripts/ci/tests/one_test.sh"
+printf '# @verify=P1.1\n# @verify=P1.2\n' >"$tie_tree/scripts/ci/tests/two_test.sh"
+printf 'scripts/ci/tests/one_test.sh\nscripts/ci/tests/two_test.sh\n' >"$changed"
+rc=0
+out=$(CC "$pr" "$issue" "$changed" "$tie_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"among the files this pull request changes"* ]] \
+    && [[ "$out" == *"one_test.sh"* ]] && [[ "$out" == *"two_test.sh"* ]]; then
+  ok "PC.9c a tie inside the changed files is refused and names both"
+else
+  bad "PC.9c expected exit 1 naming both changed files, got exit $rc: $out"
+fi
+
+changed="$tmp/changed-9d.txt"
+printf 'scripts/ci/tests/fixture_ids.sh\n' >"$changed"
+dup_tree="$tmp/dup-tree"
+mkdir -p "$dup_tree/scripts/ci/tests"
+printf '# @verify=P1.1\n# @verify=P1.2\n' >"$dup_tree/scripts/ci/tests/fixture_ids.sh"
+printf '# @verify=P1.1\n# @verify=P1.2\n' >"$dup_tree/scripts/ci/tests/other_test.sh"
+if out=$(CC "$pr" "$issue" "$changed" "$dup_tree" 2>&1); then
+  ok "PC.9d a unique changed binding wins over a duplicate elsewhere"
+else
+  bad "PC.9d a changed binding was refused because another file also tags it: $out"
+fi
+
+changed="$tmp/changed-9e.txt"
+printf 'apps/web/src/app.rs\n' >"$changed"
+run_pr_2054="$tmp/pc9-run-pr.md"
+python3 - "$pr" "$run_pr_2054" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+citation = "Recorded run: https://github.com/nonagenticai/conveyor/actions/runs/123456\n\n"
+text = text.replace("Closes #1233\n", "Closes #1233\n\n" + citation, 1)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$($P --pr-body "$run_pr_2054" --issue-body "$issue" --issue-number 1233 \
+  --issue-created 2026-12-02 --tree "$T" --head-sha abc1234 \
+  --changed-files "$changed" --runs "$runs_fixture" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+  ok "PC.9e an unchanged binding passes on a cited successful recorded run"
+else
+  bad "PC.9e a recorded-run proof was refused: $out"
+fi
+
+# ── #2054 PC.10 — the measured false pass: the #2034 shape is refused ─────────────────────
+# Issue #2034's generic ids were tagged only in crates/walk-game/e2e/board.spec.ts, an
+# unrelated file the PR changed nothing in; the gate certified two DoD rows (PR #2050).
+replay_tree="$tmp/replay-tree"
+mkdir -p "$replay_tree/crates/walk-game/e2e"
+printf '// @verify=P1.1\n// @verify=P1.2\n' >"$replay_tree/crates/walk-game/e2e/board.spec.ts"
+changed="$tmp/changed-10.txt"
+printf 'apps/inference-router/src/router/messages.rs\n' >"$changed"
+rc=0
+out=$(CC "$pr" "$issue" "$changed" "$replay_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"crates/walk-game/e2e/board.spec.ts"* ]] \
+    && [[ "$out" == *"P1.1"* ]] && [[ "$out" == *"P1.2"* ]]; then
+  ok "PC.10 the #2034 shape is refused: no DoD row bound to an unrelated unchanged spec"
+else
+  bad "PC.10 the measured false pass survived, exit $rc: $out"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "pr_contract: FAILED"
   exit 1

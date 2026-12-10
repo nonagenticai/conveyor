@@ -1231,14 +1231,22 @@ jobs:
           # head-only rule was the largest recurring red (measured 2026-12-07: 3 of 10 open PRs).
           gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" --jq '.[].sha' \
             > "$work/commits.txt"
-          # The tree is the PR's checked-out code: every @verify id must bind a test in it, and
-          # every DoD row must name the command, a passing result and a SHA this PR carries.
+          # The files this PR adds or modifies (#2054): a scenario's tagged test must be one of
+          # them unless the body cites a successful recorded run. Without this list the gate
+          # cannot tell this change's evidence from an unrelated tag elsewhere in the tree — it
+          # certified two DoD rows on PR #2050 that way.
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename' \
+            > "$work/changed.txt"
+          # The tree is the PR's checked-out code: every @verify id must bind a test this PR
+          # changes, and every DoD row must name the command, a passing result and a SHA this PR
+          # carries.
           python3 scripts/ci/pr_contract.py \
             --pr-body "$work/pr.md" \
             --issue-body "$work/issue.md" \
             --issue-number "$issue" \
             --issue-created "$created" \
             --tree "$GITHUB_WORKSPACE" \
+            --changed-files "$work/changed.txt" \
             --head-sha "${{ github.event.pull_request.head.sha }}" \
             --commit-shas "$work/commits.txt"
 
