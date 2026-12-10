@@ -1579,7 +1579,7 @@ binding_id IS NULL`.
 | kata | `kata.open\|observe\|analyse\|hypothesise\|propose\|measure\|adopt\|propagate\|close`, `kata.get` |
 | development | `dev.open\|implement\|verify\|merge\|release\|rollback` (composes coding/git/CI actions) |
 | operations | `ops.incident\|triage\|mitigate\|resolve\|postmortem`, `ops.k8s_*`, `ops.git_*`, `ops.host_*` (§10.4.1) |
-| analysis | `analyse.site`, `analyse.app`, `analyse.video`, `analyse.brand`, `analyse.content`, `analyse.report` |
+| analysis | `analyse.site`, `analyse.app`, `analyse.video`, `analyse.brand`, `analyse.content`, `analyse.report`, `analyse.assess`, `analyse.extract_frames`, `analyse.inspect` (the last three arrived with the M5T delivery, #1725) |
 | production | `produce.brief`, `produce.script`, `produce.asset`, `produce.speech`, `produce.render`, `produce.still`, `produce.deck`, `produce.qc`, `produce.publish_youtube` |
 | tools | `tools.list\|get\|probe\|call\|publish\|retire`, `toolkits.import_openapi\|publish\|list`, `tool_bindings.create\|update\|retire`, `tool_calls.list`, `tool_authoring.draft\|validate\|test\|review` (§11.8) |
 | memory | `lessons.propose\|review\|promote` |

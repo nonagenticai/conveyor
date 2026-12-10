@@ -68,7 +68,12 @@ name every mismatch with its evidence and date.
    `issue-pickup`, `issue-sweep`, `issue-create` and `issue-deliver`. A unit without an issue is
    not work.
 5. **Keep the assurance calendar.** Schedule the audits, the reviews and the drills; a missed
-   review is a finding, not a silent slip.
+   review is a finding, not a silent slip. The due-cohort card the daily `pmo-review.yml` run
+   maintains is the trigger: when it names risk rows due, renew the cohort with
+   `scripts/complete-risk-register.py --renew --apply` (default look-ahead 14 days, `--lookahead-days`
+   to widen; version-guarded writes, rows re-dated 180 days out) and link the run's evidence
+   `docs/evidence/register/<date>/risk-renewal.jsonl` in the review comment. The card names the
+   act; it never runs it.
 6. **Prepare the board pack.** Hand the programme manager the reconciled registers and the open
    findings; the decision block stays blank.
 
