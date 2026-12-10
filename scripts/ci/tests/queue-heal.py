@@ -133,11 +133,18 @@ class OncePerHeadTest(unittest.TestCase):
 
 
 class LockDelegateTest(unittest.TestCase):
-    """@verify=RIVER.7 — the lock heal's own invocation can actually run at all.
+    """The lock heal's own invocation can actually run at all.
 
     It could not: the delegation passed `--apply` and nothing else, and `served-spec-lock.py`'s
     argparse refuses anything without `--event` (exit 2) before any apply runs, so the one heal
     that regenerates the lock never regenerated it.
+
+    ⛔ It deliberately claims no verify id. The lock scenario is already bound by the test file
+    beside this one, and a second file tagging the same id makes the binding AMBIGUOUS: the PR
+    contract then refuses the pull request outright ("the tag appears in 2"), because it cannot
+    tell which test would execute. These cases still run in this suite; they just do not claim it.
+    The literal tag is absent here on purpose — writing it, even in a comment, is what the scanner
+    counts.
     """
 
     class Args:
