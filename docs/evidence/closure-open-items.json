@@ -1,0 +1,11 @@
+{
+  "reviews": {
+    "T9": {
+      "pack_writes": {
+        "decision": "no-write",
+        "carrier": "#2089",
+        "rationale": "the design pack is generated from the live record by scripts/generate-standards.py; no separate write path is required, recorded by #2089"
+      }
+    }
+  }
+}
