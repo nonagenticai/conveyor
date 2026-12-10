@@ -48,10 +48,20 @@ pub fn Timeline() -> impl IntoView {
                     >
                         "Snap"
                     </button>
-                    <button class="btn small" data-testid="editor-split" on:click=move |_| ctx.split_selected()>
+                    <button
+                        class="btn small"
+                        data-testid="editor-split"
+                        disabled=move || !ctx.can_write()
+                        on:click=move |_| ctx.split_selected()
+                    >
                         "Split"
                     </button>
-                    <button class="btn small" data-testid="editor-delete" on:click=move |_| ctx.delete_selected()>
+                    <button
+                        class="btn small"
+                        data-testid="editor-delete"
+                        disabled=move || !ctx.can_write()
+                        on:click=move |_| ctx.delete_selected()
+                    >
                         "Ripple delete"
                     </button>
                     <span class="muted mono" data-testid="editor-save-state">
@@ -70,11 +80,21 @@ pub fn Timeline() -> impl IntoView {
                             }
                         }}
                     </span>
-                    <button class="btn small" data-testid="editor-save" on:click=move |_| ctx.save_now()>
+                    <button
+                        class="btn small"
+                        data-testid="editor-save"
+                        disabled=move || !ctx.can_write()
+                        on:click=move |_| ctx.save_now()
+                    >
                         "Save"
                     </button>
                 </div>
             </div>
+            {move || (!ctx.can_write()).then(|| view! {
+                <p class="muted" data-testid="editor-read-only" role="note">
+                    "Read-only: studio.timeline_apply is not in this role's manifest. The lanes, inspector, captions and mixer render the stored document; no edit control is offered."
+                </p>
+            })}
             {move || ctx.timeline_error.get().map(|error| view! {
                 <div class="notice" role="alert" data-testid="editor-timeline-error">
                     <p>{error}</p>
@@ -184,6 +204,7 @@ pub fn Timeline() -> impl IntoView {
                                             <div
                                                 class="tl-lane"
                                                 role="gridcell"
+                                                tabindex="0"
                                                 aria-label=lane_label
                                                 style=format!("width:{lane_width}px")
                                                 on:click=move |event| seek(ctx, event, zoom)

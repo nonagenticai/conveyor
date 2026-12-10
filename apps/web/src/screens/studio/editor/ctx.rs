@@ -330,6 +330,13 @@ impl EditorCtx {
 
     /// Queue one operation: apply it locally, coalesce a same-path edit, debounce the flush.
     pub fn queue(self, operation: PatchOp) {
+        if !self.can_write() {
+            self.notice.set(Some(
+                "studio.timeline_apply is not in this role's manifest; the timeline is read-only."
+                    .to_owned(),
+            ));
+            return;
+        }
         if let Some(mut state) = self.timeline.get_untracked() {
             apply_local(&mut state.body, &operation);
             self.timeline.set(Some(state));
@@ -383,6 +390,12 @@ impl EditorCtx {
 
     pub fn queue_remove(self, path: String) {
         self.queue(PatchOp::remove(path));
+    }
+
+    /// The editor's write gate: every mutation is one `studio.timeline_apply` (or a history
+    /// action); a role without it gets the timeline read-only, never a control that 403s.
+    pub fn can_write(self) -> bool {
+        self.app.has_action("studio.timeline_apply")
     }
 
     fn schedule_flush(self) {
@@ -501,6 +514,13 @@ impl EditorCtx {
     /// Replay the queued operations against the head after a dry run. This is the only merge:
     /// the server replays RFC 6902; the editor invents no merge algorithm.
     pub fn rebase(self) {
+        if !self.can_write() {
+            self.notice.set(Some(
+                "studio.timeline_apply is not in this role's manifest; the queue cannot be rebased."
+                    .to_owned(),
+            ));
+            return;
+        }
         spawn_local(async move {
             let Some(state) = self.timeline.get_untracked() else {
                 return;
@@ -627,10 +647,24 @@ impl EditorCtx {
     // ── history (§4.7) ─────────────────────────────────────────────────────────────────
 
     pub fn undo(self) {
+        if !self.can_write() {
+            self.notice.set(Some(
+                "studio.timeline_apply is not in this role's manifest; there is no undo."
+                    .to_owned(),
+            ));
+            return;
+        }
         spawn_local(async move { self.revert(None).await });
     }
 
     pub fn redo(self) {
+        if !self.can_write() {
+            self.notice.set(Some(
+                "studio.timeline_apply is not in this role's manifest; there is no redo."
+                    .to_owned(),
+            ));
+            return;
+        }
         spawn_local(async move {
             if !self.pending.get_untracked().is_empty() {
                 self.flush().await;
@@ -717,6 +751,13 @@ impl EditorCtx {
     }
 
     pub fn restore_named(self, name: String) {
+        if !self.can_write() {
+            self.notice.set(Some(
+                "studio.timeline_apply is not in this role's manifest; no version can be restored."
+                    .to_owned(),
+            ));
+            return;
+        }
         spawn_local(async move {
             if !self.pending.get_untracked().is_empty() {
                 self.flush().await;
@@ -767,6 +808,13 @@ impl EditorCtx {
     /// Name the head revision. A `test` is a non-mutating operation, so the apply writes one
     /// revision whose body equals the head and whose `meta.studio.named_versions` gains the name.
     pub fn name_head(self, name: String) {
+        if !self.can_write() {
+            self.notice.set(Some(
+                "studio.timeline_apply is not in this role's manifest; no revision can be named."
+                    .to_owned(),
+            ));
+            return;
+        }
         spawn_local(async move {
             let name = name.trim().to_owned();
             if name.is_empty() {
@@ -1304,11 +1352,19 @@ impl EditorCtx {
     }
 }
 
+/// A target whose own keyboard activation must win over the editor's single-key map: a text
+/// field, a select, or a native button/link (Space on a focused button clicks it; toggling the
+/// transport as well would cancel the click).
 fn is_text_target(event: &web_sys::KeyboardEvent) -> bool {
     event
         .target()
         .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
-        .map(|element| matches!(element.tag_name().as_str(), "INPUT" | "SELECT" | "TEXTAREA"))
+        .map(|element| {
+            matches!(
+                element.tag_name().as_str(),
+                "INPUT" | "SELECT" | "TEXTAREA" | "BUTTON" | "A"
+            )
+        })
         .unwrap_or(false)
 }
 

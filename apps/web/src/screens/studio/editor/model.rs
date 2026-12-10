@@ -43,13 +43,12 @@ pub struct ProjectCard {
     pub settings: Value,
 }
 
-/// The one active timeline pointer.
+/// The one active timeline pointer. `studio.timeline_get` is the version authority; the
+/// pointer's `version` is not read here.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct TimelinePointer {
     #[serde(default)]
     pub id: String,
-    #[serde(default)]
-    pub version: i64,
 }
 
 /// One media-bin document from `studio.project_get.media` (§3.3).
@@ -209,10 +208,6 @@ pub fn frame_ticks(body: &Value) -> u64 {
 
 pub fn seconds(ticks: u64) -> f64 {
     ticks as f64 / TICKS_PER_SECOND as f64
-}
-
-pub fn ticks_from_seconds(seconds: f64) -> u64 {
-    (seconds.max(0.0) * TICKS_PER_SECOND as f64).round() as u64
 }
 
 /// `HH:MM:SS:FF` at the timeline's frame rate; `drop-frame` is deliberately not claimed.

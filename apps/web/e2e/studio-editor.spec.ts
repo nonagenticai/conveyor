@@ -168,6 +168,12 @@ test("@verify=M5V.2 the editor renders the timeline document, saves an inspector
   expect(saved.version, "the autosave is one revision").toBeGreaterThan(project.version);
   expect(saved.body.tracks[2].clips[0].id, "the clip id is stable").toBe("clip_e2e_audio");
 
+  // Wait for the panel to re-read the saved head: an undo sent at the pre-save version is a
+  // 409 (the conflict path), not the undo this test proves.
+  await expect(page.getByTestId("editor-timeline-summary")).toContainText(
+    `revision ${saved.version}`,
+  );
+
   // Undo is a real revision through studio.timeline_revert.
   await page.keyboard.press("Control+z");
   await expect
@@ -211,10 +217,12 @@ test("@verify=studio-editor-captions-1 a caption cue renders, edits through time
       max_chars_per_line: 42,
     },
   };
+  // The standard body omits an empty caption list (`skip_serializing_if`), so the first cue
+  // creates the member; an append (`/-`) would have no array to append to.
   await invoke(request, "studio.timeline_apply", {
     document_id: project.timelineId,
     expected_version: project.version,
-    patch: [{ op: "add", path: "/tracks/4/captions/-", value: cue }],
+    patch: [{ op: "add", path: "/tracks/4/captions", value: [cue] }],
     label: "e2e: add a cue",
   });
 
