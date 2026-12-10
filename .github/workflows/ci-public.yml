@@ -650,8 +650,13 @@ jobs:
       - name: pandoc (the pages are rendered from source)
         run: |
           if ! command -v pandoc >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq pandoc
+            # ubuntu-latest no longer carries pandoc in its package index (measured 2026-12-10 on
+            # run 48628741502: `E: Unable to locate package pandoc`, so the image job died before
+            # the build and push and no `:latest` image was published for hours). Pin the release
+            # ubuntu-24.04 shipped, so the renderer is deterministic across runners.
+            PANDOC_VERSION=3.7.0.2
+            curl -fsSL "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
+              | sudo tar -xz --strip-components=2 -C /usr/local/bin "pandoc-${PANDOC_VERSION}/bin/pandoc"
           fi
       # ⛔ The commands live in scripts/ci/design-pack.sh, not here. That file is also what
       # scripts/ci/gate.sh and scripts/ci/gate-affected.sh run, so a check added there runs
@@ -1098,8 +1103,13 @@ jobs:
       - name: pandoc (gate-affected runs the design-pack data list)
         run: |
           if ! command -v pandoc >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq pandoc
+            # ubuntu-latest no longer carries pandoc in its package index (measured 2026-12-10 on
+            # run 48628741502: `E: Unable to locate package pandoc`, so the image job died before
+            # the build and push and no `:latest` image was published for hours). Pin the release
+            # ubuntu-24.04 shipped, so the renderer is deterministic across runners.
+            PANDOC_VERSION=3.7.0.2
+            curl -fsSL "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
+              | sudo tar -xz --strip-components=2 -C /usr/local/bin "pandoc-${PANDOC_VERSION}/bin/pandoc"
           fi
 
       - name: the diff-scoped gate on the synthetic merge commit
@@ -1510,8 +1520,13 @@ jobs:
         run: |
           set -euo pipefail
           if ! command -v pandoc >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq pandoc
+            # ubuntu-latest no longer carries pandoc in its package index (measured 2026-12-10 on
+            # run 48628741502: `E: Unable to locate package pandoc`, so the image job died before
+            # the build and push and no `:latest` image was published for hours). Pin the release
+            # ubuntu-24.04 shipped, so the renderer is deterministic across runners.
+            PANDOC_VERSION=3.7.0.2
+            curl -fsSL "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
+              | sudo tar -xz --strip-components=2 -C /usr/local/bin "pandoc-${PANDOC_VERSION}/bin/pandoc"
           fi
           bash scripts/ci/build-design-pack.sh
 
