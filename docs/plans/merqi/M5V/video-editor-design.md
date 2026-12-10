@@ -557,11 +557,14 @@ On job success, `studio.render_finalize` runs in one transaction:
 
 Re-running finalize for the same job is idempotent: it returns the existing documents.
 
-## 7. Frontend (Leptos, `/studio/:card_id`)
+## 7. Frontend (Leptos, `/studio/edit/:card_id`)
 
 ### 7.1 Route and shell
 
-`apps/web/src/app.rs` gains one route: `<Route path=path!("/studio/:card_id") view=StudioScreen/>`.
+`apps/web/src/app.rs` gains one route: `<Route path=path!("/studio/edit/:card_id") view=StudioEditorScreen/>`.
+(One-line deviation from the original `/studio/:card_id`: the two-segment `/studio/:tool` content
+bench already owns `/studio/<slug>`, so the editor is nested one level deeper and the bench is
+unchanged. W4 implements the route as amended here.)
 The screen lives in `apps/web/src/screens/studio/` with one module per panel and a shared
 `StudioCtx` (project signal, timeline signal, version, selection, playhead, zoom, dirty patch
 queue). It follows the documents screen pattern: manifest-gated controls (`ctx.has_action`), typed
@@ -783,7 +786,7 @@ separate PRs. Each exit check is an acceptance scenario (or a named part of one)
 | **W1 — project and timeline foundation** | `video_project` card type seed; project create/get; timeline create; `studio.timeline/1` schema and canonical body; scopes and the full action mirror set for W1 actions | — | `crates/store/src/board.rs` seed path, `crates/actions/src/studio/{project,timeline}.rs`, `apps/web/src/screens/studio/mod.rs`, registry mirrors | M5V.1 (stored-document half); registry and parity green |
 | **W2 — timeline engine and history** | Patches, validation, revisions, revert/undo/redo, named versions, conflict diff, dry-run rebase | W1 | `crates/actions/src/studio/timeline.rs`, `crates/store/src/document.rs` use (no store fork) | M5V.2, M5V.9 |
 | **W3 — media bin and tenant services** | Import (document + URL ingest), list, probe, proxy/waveform enqueue, generate via tenant service endpoints and sealed tokens; media documents and roles | W1 | `crates/actions/src/studio/media.rs`, existing integrations transports, `tenant_service_endpoint` reads | M5V.8; M5V.1 (media half) |
-| **W4 — editor UI** | `/studio/:card_id`; MediaBin, Preview shell, multi-track Timeline, ClipInspector, CaptionEditor, AudioMixer, autosave, conflict banner; keyboard and accessibility | W2, W3 | `apps/web/src/app.rs`, `apps/web/src/screens/studio/**`, `apps/web/e2e/studio.spec.ts` | M5V.2 UI half; e2e studio smoke |
+| **W4 — editor UI** | `/studio/edit/:card_id`; MediaBin, Preview shell, multi-track Timeline, ClipInspector, CaptionEditor, AudioMixer, autosave, conflict banner; keyboard and accessibility | W2, W3 | `apps/web/src/app.rs`, `apps/web/src/screens/studio/**`, `apps/web/e2e/studio-editor.spec.ts` | M5V.2 UI half; e2e studio smoke |
 | **W5 — render executor** | EDL derivation, segment plan, `media.render_timeline`/`render_segment`/`export_captions`, concat, loudness, captions burn-in, finalize documents and manifest | W2 | `apps/media/src/timeline/**`, `apps/media/tests/render_timeline.rs`, media kind registration and runner image map | M5V.4, M5V.6 |
 | **W6 — preview and proxies** | Proxy generation, waveform, composed preview frame/window, preview tolerance measurement, cancellation and debounce | W3, W5 (segment graph) | `apps/media/src/timeline/preview.rs`, `apps/web` Preview panel, `apps/media/tests/render_frame.rs` | M5V.3 |
 | **W7 — AI proposals** | `studio.propose`, proposal document, diff/preview, accept/reject, attribution, budgets, guardrails | W2 (patches), W3 (media awareness), W6 (preview) | `crates/actions/src/studio/proposal.rs`, `crates/actions/tests/studio_proposals.rs`, proposal panel | M5V.5 |

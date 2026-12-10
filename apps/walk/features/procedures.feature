@@ -52,3 +52,10 @@ Feature: the walk's procedures routes are grounded
     Given I open "{{WALK_ORIGIN}}/studio/voice"
     Then I expect the page to have a "h1" element
     And I expect not to see "No walk destination for"
+
+  @route=/studio/edit/:card_id
+  Scenario: /studio/edit/:card_id mounts the web-only editor disposition
+    Given I open "{{WALK_ORIGIN}}/studio/edit/00000000-0000-4000-8000-000000000174"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
