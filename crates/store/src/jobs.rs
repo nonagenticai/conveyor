@@ -288,6 +288,24 @@ pub async fn get(
     Ok(job)
 }
 
+/// One job by id, on the caller's connection, in the caller's tenant scope.
+///
+/// The same read as [`get`] with an explicit tenant predicate, like [`by_dedupe`]: a handler that
+/// already holds the transaction reads through it instead of opening a second, unscoped one. `None`
+/// is "no such job here" — another tenant's job is indistinguishable from a missing one.
+pub async fn get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    job_id: Uuid,
+) -> Result<Option<Job>, sqlx::Error> {
+    let sql = format!("SELECT {COLUMNS} FROM job WHERE tenant_id = $1 AND id = $2");
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(job_id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
 /// Every job of one `(kind, dedupe_key)`, newest first.
 ///
 /// The dedupe key is unique only among **live** rows (`pending`/`running`), so a key with a

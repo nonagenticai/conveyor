@@ -58,6 +58,41 @@ export async function request(specJson) {
   }
 }
 
+/**
+ * Fetch one artefact with the session headers and hand it to the browser as a file download.
+ * `spec` is `{path, headers, name}`; the headers carry the bearer and the active tenant, so the
+ * bytes are read through the credential exactly as an action read is (a bare `src` or `<a href>`
+ * would carry only a cookie and 401 in the deployed app). Resolves `{status, saved}` on success
+ * and `{status, body, saved: false}` on a refusal, so the Rust side can show it verbatim.
+ */
+export async function download(specJson) {
+  try {
+    const spec = JSON.parse(specJson);
+    const response = await fetch(spec.path, {
+      headers: spec.headers ?? {},
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      const body = await response.text();
+      return ok({ status: response.status, body, saved: false });
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = spec.name || "artefact";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    // Revoking immediately can cancel the save in some browsers; one turn later is enough.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return ok({ status: response.status, saved: true });
+  } catch (error) {
+    return fail(error);
+  }
+}
+
 // Open streams, keyed by the id `sse` returns. `sseClose` aborts one.
 let nextStream = 1;
 const streams = new Map();

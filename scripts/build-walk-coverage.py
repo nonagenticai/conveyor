@@ -119,6 +119,8 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/build/process-map": ("procedures", "S2", "e2e/procedures-governance/process-map.spec.ts"),
     "/build/process-map/:map_id": ("procedures", "S2", "e2e/procedures-governance/process-map.spec.ts"),
     "/authoring": ("procedures", "S2", "e2e/procedures-governance/authoring.spec.ts"),
+    "/studio": ("procedures", "T15", "e2e/studio.spec.ts"),
+    "/studio/:tool": ("procedures", "T15", "e2e/studio.spec.ts"),
     "/design/adm": ("governance", "S2", "e2e/procedures-governance/adm.spec.ts"),
     "/documents": ("governance", "S2", "e2e/procedures-governance/documents.spec.ts"),
     "/architecture": ("governance", "S2", "e2e/procedures-governance/architecture.spec.ts"),
@@ -131,6 +133,11 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/knowledge": ("knowledge", "S3", "e2e/measure-operations-utilities/knowledge.spec.ts"),
     "/knowledge/memory": ("knowledge", "S3", "e2e/measure-operations-utilities/memory.spec.ts"),
     "/knowledge/sources": ("knowledge", "S3", "e2e/measure-operations-utilities/sources.spec.ts"),
+    # T15/#1804 — the storyboard panel board and per-line voice-over review. The walk claims
+    # no path for either route yet, so the census records them ABSENT, never a silent default;
+    # the console e2e (apps/web/e2e/storyboard-review.spec.ts) is the assertion today.
+    "/storyboards": ("knowledge", "T15", "e2e/measure-operations-utilities/storyboards.spec.ts"),
+    "/storyboards/:id": ("knowledge", "T15", "e2e/measure-operations-utilities/storyboards.spec.ts"),
     "/improve": ("measure", "S3", "e2e/measure-operations-utilities/improve.spec.ts"),
     "/evals": ("measure", "S3", "e2e/measure-operations-utilities/evals.spec.ts"),
     "/evals/:eval_id": ("measure", "S3", "e2e/measure-operations-utilities/evals.spec.ts"),
@@ -150,6 +157,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/settings/inference": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
     "/settings/members": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
     "/settings/roles": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
+    "/settings/services": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
     "/approvals": ("utilities", "S3", "e2e/measure-operations-utilities/approvals.spec.ts"),
     "/feedback": ("utilities", "S3", "e2e/measure-operations-utilities/feedback.spec.ts"),
     # S4 — retained V1 surfaces with no owning destination module.

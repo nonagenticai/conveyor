@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-07",
-    "git_sha": "9afaf9f285c16addf7377094aecdf1a4af90802a",
+    "date": "2026-12-09",
+    "git_sha": "f213d9efd11c2b680779743ce32fb85bc74ce382",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -440,7 +440,7 @@
       "route": "/settings/inference",
       "walk": "/settings/inference",
       "room": "utilities",
-      "view": "InferenceEndpoint",
+      "view": "LegacyInferenceRoute",
       "owner": "S3"
     },
     {
@@ -456,6 +456,41 @@
       "room": "utilities",
       "view": "Roles",
       "owner": "S3"
+    },
+    {
+      "route": "/settings/services",
+      "walk": "/settings/services",
+      "room": "utilities",
+      "view": "Services",
+      "owner": "S3"
+    },
+    {
+      "route": "/storyboards",
+      "walk": "/storyboards",
+      "room": "knowledge",
+      "view": "Storyboards",
+      "owner": "T15"
+    },
+    {
+      "route": "/storyboards/:id",
+      "walk": "/storyboards/:id",
+      "room": "knowledge",
+      "view": "StoryboardReview",
+      "owner": "T15"
+    },
+    {
+      "route": "/studio",
+      "walk": "/studio",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
+    },
+    {
+      "route": "/studio/:tool",
+      "walk": "/studio/:tool",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
     },
     {
       "route": "/tools",

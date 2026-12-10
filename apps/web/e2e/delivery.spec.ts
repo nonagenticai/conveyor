@@ -44,6 +44,7 @@ type SpecRead = {
   spec: { story_benefit: string; version: number };
 };
 
+// @verify=SPECDRAFT.1
 test("the work-package spec renders, edits and refuses an unevidenced done", async ({
   page,
   request,
@@ -122,7 +123,15 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
 
   // P2 — a valid edit goes through `cards.spec_put` against the spec's version.
   await page.getByRole("button", { name: "Edit spec" }).click();
-  await page.getByLabel("Benefit").fill("every scenario is judged on its own evidence");
+  // The panel re-renders when its read resolves; a fill that races that re-render is lost and
+  // Save then re-submits the stored draft (measured in CI 2026-12-10: the PUT body carried the
+  // author's benefit). Wait until the input keeps the value before saving — the same re-drive
+  // the board's drag test uses for its refetch race.
+  const benefitInput = page.getByLabel("Benefit");
+  await expect(async () => {
+    await benefitInput.fill("every scenario is judged on its own evidence");
+    await expect(benefitInput).toHaveValue("every scenario is judged on its own evidence");
+  }).toPass({ timeout: 15_000 });
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("work-package-spec")).toContainText(
     "every scenario is judged on its own evidence",

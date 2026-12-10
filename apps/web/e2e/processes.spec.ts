@@ -30,7 +30,7 @@ type ProcessView = {
   steps: StepView[];
 };
 
-test("a process is authored, refuses a bad publish, is fixed, published and run", async ({
+test("@verify=D1.process.1 a process is authored, refuses a bad publish, is fixed, published and run", async ({
   page,
   request,
 }) => {

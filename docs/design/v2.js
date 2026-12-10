@@ -1006,6 +1006,39 @@ window.installV2 = function (api, enterprise) {
           data.architecture,
         )}`
       : "";
+    // #1848: at programme level the view also rolls up its live member projects' cards from
+    // their existing boards — the same cards the tranche review counts, read at programme scope
+    // rather than a second work model. The read groups on `meta.tranche` and filters on
+    // `programme_id`, so the index rows carry both the snapshot's spellings and their derived
+    // ones. Signed in, the console loads a board per project on demand; a board it has not
+    // loaded reads "not loaded", never zero — the pack itself carries every board.
+    // #1861 takes the same read to portfolio scope: the in-flight programmes and solo projects
+    // roll up their cards from the same per-project boards, so the portfolio needs no second read.
+    const board = view
+      ? D.programmeBoard(
+          view.programme,
+          view.projects.map((row) =>
+            Object.assign({}, row, {
+              programme_id: row.programmeId,
+              meta: Object.assign({}, row.meta || {}, { tranche: row.tranche }),
+              loaded: !consoleOn() || Boolean(cs.byProject[row.id]),
+            }),
+          ),
+          data.work,
+          data.msp,
+        )
+      : D.portfolioBoard(
+          data.programme,
+          projects.map((row) =>
+            Object.assign({}, row, {
+              programme_id: row.programmeId,
+              meta: Object.assign({}, row.meta || {}, { tranche: row.tranche }),
+              loaded: !consoleOn() || Boolean(cs.byProject[row.id]),
+            }),
+          ),
+          data.work,
+          data.msp,
+        );
     const body = `${head}${boardsNote}${summary}${scorecard}${D.standardsSummary(
       data.standards,
     )}${D.gantt(linked, {
@@ -1013,7 +1046,7 @@ window.installV2 = function (api, enterprise) {
       emptyNote: view
         ? "This programme has no project in the published snapshot."
         : "No in-flight programme or standalone initiative is published yet. Closed and archived work is history; a programme's own history is shown inside it.",
-    })}${note(
+    })}${board}${note(
       "A bar runs from the first observed card or run activity to completion — or to the snapshot time while the work is in flight. A project with no observed event says so rather than inventing a bar. A programme rolls its projects up and carries its MSP tranche and benefit state; at programme level the projects are grouped by tranche. Spend is the ledger's tokens and its derived cost; an unpriced model is counted and marked, never priced as free.",
     )}`;
     return panel(

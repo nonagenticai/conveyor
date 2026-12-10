@@ -82,7 +82,8 @@ cat > "$EVIDENCE/figures.json" <<'EOF'
                   "kinds": {"delivery_contract": 1, "statement_of_architecture_work": 1},
                   "compliance_reviews": 1, "levels": {"compliant": 1},
                   "live_without_compliance_review": 0,
-                  "projects_with_live_contract": 1, "projects_without_live_contract": 1},
+                  "projects_with_live_contract": 1, "projects_without_live_contract": 1,
+                  "projects_without_live_contract_keys": ["P0"]},
     "registers": {"risk": {"mitigated": 1, "open": 1}},
     "artefacts": {"governed_assets": 2, "documents": 4, "documents_published": 3,
                   "strategies_approved": 1,
@@ -173,6 +174,9 @@ grep -q 'benefit_dependencies.total: live 2, evidence 1' "$TMP/drift.log" \
   && ok "the drift compares the benefit dependency total" || bad "the drift must compare benefit_dependencies.total"
 grep -q 'plan_bindings.total: live 2, evidence 1' "$TMP/drift.log" \
   && ok "the drift compares the plan binding total" || bad "the drift must compare plan_bindings.total"
+grep -qF "contracts.projects_without_live_contract_keys: live ['NEW', 'P0'], evidence ['P0']" "$TMP/drift.log" \
+  && ok "the drift compares the projects without a live contract" \
+  || bad "the drift must compare contracts.projects_without_live_contract_keys"
 if grep -qF "$EVIDENCE" "$TMP/drift.log"; then
   ok "the drift names the evidence directory"
 else

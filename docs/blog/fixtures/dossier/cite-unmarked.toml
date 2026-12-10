@@ -1,0 +1,11 @@
+# B04.7: p. is a valid dossier page but not a blog_check citation marker (ch.|§|pt.|pp.).
+[meta]
+slug = "b04-cite-unmarked"
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "Goldratt defines throughput as the rate at which the system generates money through sales."
+chapters = "ch. 8"
+pages = "pp. 66–67"

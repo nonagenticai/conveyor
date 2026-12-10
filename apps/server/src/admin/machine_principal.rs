@@ -6,6 +6,11 @@
 //! `licence:<subject_id>` whose kind is `agent` or `service`. This command creates that row and its
 //! tenant membership from a **live token**, so the subject comes from introspection rather than a
 //! value copied out of a document. It is idempotent and refuses to touch a human row.
+//!
+//! #1859: `--kind agent` names an unattended AI agent rather than a service account. The kind is
+//! the actor kind the engine records (`crates/auth/src/principal.rs`), so it is what makes an
+//! agent's gate decision record `decided_by_kind = 'agent'`. An explicit kind also converges an
+//! existing machine row between the two machine kinds; a person's row is never converted.
 
 use conveyor_api::Config;
 use conveyor_auth::MachineAuthenticator;
@@ -17,6 +22,38 @@ use uuid::Uuid;
 /// (`crates/auth/src/principal.rs`).
 pub const MACHINE_ROLE: &str = "kata_executor";
 
+/// The kind a licence principal's `app_user` row may hold. A licence bearer is always a machine
+/// (`app_user.kind IN ('human','agent','service')`); `agent` is an unattended AI agent and
+/// `service` a service account.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MachineKind {
+    /// A service account.
+    Service,
+    /// An unattended AI agent.
+    Agent,
+}
+
+impl MachineKind {
+    /// Parse a `--kind` value.
+    pub fn parse(raw: &str) -> Result<Self, String> {
+        match raw {
+            "service" => Ok(Self::Service),
+            "agent" => Ok(Self::Agent),
+            other => Err(format!(
+                "the principal kind {other:?} is not one of service|agent"
+            )),
+        }
+    }
+
+    /// The `app_user.kind` value.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Service => "service",
+            Self::Agent => "agent",
+        }
+    }
+}
+
 /// What was ensured — never the token.
 #[derive(Debug)]
 pub struct Ensured {
@@ -24,6 +61,8 @@ pub struct Ensured {
     pub subject: String,
     /// The `app_user` row.
     pub user_id: Uuid,
+    /// The row's `app_user.kind` — `service` or `agent`.
+    pub kind: String,
     /// The membership role.
     pub role: &'static str,
     /// True when this call created the `app_user` row.
@@ -31,11 +70,17 @@ pub struct Ensured {
 }
 
 /// Resolve the token at the licences service and ensure the machine principal and membership.
+///
+/// `kind` is `None` when the caller did not name one: creation then defaults to `service`, and an
+/// existing machine row keeps the kind it already has (so a bare re-run never downgrades an
+/// agent). Naming a kind converges an existing machine row to it; a person's row is refused in
+/// every case.
 pub async fn ensure(
     pool: &PgPool,
     config: &Config,
     tenant_slug: &str,
     token: &str,
+    kind: Option<MachineKind>,
 ) -> Result<Ensured, String> {
     if token.trim().is_empty() {
         return Err("the token is empty".to_owned());
@@ -80,27 +125,45 @@ pub async fn ensure(
             .fetch_optional(&mut *tx)
             .await
             .map_err(|error| format!("read app_user: {error}"))?;
-    let (user_id, created) = match existing {
-        Some((id, kind)) if kind == "service" || kind == "agent" => (id, false),
-        Some((_, kind)) => {
+    let (user_id, actual_kind, created): (Uuid, String, bool) = match existing {
+        Some((id, existing_kind)) if existing_kind == "service" || existing_kind == "agent" => {
+            match kind {
+                // An explicit kind converges a machine row between the two machine kinds. This is
+                // the sanctioned way to turn a service principal into an agent one (#1859).
+                Some(requested) if requested.as_str() != existing_kind.as_str() => {
+                    sqlx::query("UPDATE app_user SET kind = $2, updated_at = now() WHERE id = $1")
+                        .bind(id)
+                        .bind(requested.as_str())
+                        .execute(&mut *tx)
+                        .await
+                        .map_err(|error| format!("update app_user kind: {error}"))?;
+                    (id, requested.as_str().to_owned(), false)
+                }
+                // No kind named: the existing machine row keeps the kind it has.
+                _ => (id, existing_kind, false),
+            }
+        }
+        Some((_, existing_kind)) => {
             // A licence bearer may never act as a person, and this command refuses to convert a
             // person's row into a machine's — the provisioning is wrong, not the row.
             return Err(format!(
-                "{} resolves to a {kind:?} row; refusing to act as that principal",
+                "{} resolves to a {existing_kind:?} row; refusing to act as that principal",
                 identity.subject
             ));
         }
         None => {
+            let requested = kind.unwrap_or(MachineKind::Service);
             let (id,): (Uuid,) = sqlx::query_as(
                 "INSERT INTO app_user (oidc_subject, display_name, kind, status) \
-                 VALUES ($1, $2, 'service', 'active') RETURNING id",
+                 VALUES ($1, $2, $3, 'active') RETURNING id",
             )
             .bind(&identity.subject)
             .bind(format!("licence session ({tenant_slug})"))
+            .bind(requested.as_str())
             .fetch_one(&mut *tx)
             .await
             .map_err(|error| format!("create app_user: {error}"))?;
-            (id, true)
+            (id, requested.as_str().to_owned(), true)
         }
     };
     sqlx::query(
@@ -120,6 +183,7 @@ pub async fn ensure(
     Ok(Ensured {
         subject: identity.subject,
         user_id,
+        kind: actual_kind,
         role: MACHINE_ROLE,
         created,
     })

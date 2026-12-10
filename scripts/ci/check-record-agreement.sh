@@ -128,6 +128,8 @@ PY
   # Equal copies pass.
   expect 0 "$0" --live-file "$tmp/live2.json" --fallback-file "$tmp/export2.json"
 
+  # @verify=divergence-exit-1 — a genuine divergence still fails as a divergence (exit 1, the cause named),
+  # never as the transfer failure the freshness check now reports with exit 3.
   # An export with rows the canonical record lacks fails and names the export lead.
   expect 1 "$0" --live-file "$tmp/live1.json" --fallback-file "$tmp/export2.json"
   grep -q 'export leads the canonical record' "$tmp/err" || fail "the export lead was not named"
@@ -207,7 +209,9 @@ trap 'rm -rf "$tmp"' EXIT
 if [ -n "$live_url" ]; then
   live_path="$tmp/live.json"
   headers_path="$tmp/live.headers"
-  curl -fsS --max-time 30 -D "$headers_path" -o "$live_path" "$live_url" ||
+  # The canonical record is ~12 MB; the old 30 s budget timed out (curl exit 28), so allow 180 s.
+  curl -fsS --max-time 180 --retry 2 --retry-delay 2 --retry-connrefused \
+    -D "$headers_path" -o "$live_path" "$live_url" ||
     unreadable "the canonical URL $live_url did not answer (curl exit $?)"
 elif [ -n "$live_headers" ]; then
   live_path="$live_file"
@@ -220,7 +224,8 @@ fi
 
 if [ -n "$fallback_url" ]; then
   fallback_path="$tmp/fallback.json"
-  curl -fsS --max-time 30 -o "$fallback_path" "$fallback_url" ||
+  curl -fsS --max-time 180 --retry 2 --retry-delay 2 --retry-connrefused \
+    -o "$fallback_path" "$fallback_url" ||
     unreadable "the export URL $fallback_url did not answer (curl exit $?)"
 else
   fallback_path="$fallback_file"

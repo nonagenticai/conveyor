@@ -122,9 +122,9 @@ pub const NAV: &[Group] = &[
                 Gate::Action("roles.policy_get"),
             ),
             gated(
-                "Inference endpoint",
-                "/settings/inference",
-                Gate::Action("inference_endpoint.set"),
+                "Services",
+                "/settings/services",
+                Gate::Any(&["service_endpoint.list", "service_endpoint.set"]),
             ),
         ],
     },
@@ -139,6 +139,32 @@ pub const NAV: &[Group] = &[
             ),
             gated("Procedures", "/procedures", Gate::Action("procedures.list")),
             gated("Authoring", "/authoring", Gate::Action("authoring.assets")),
+            gated(
+                "Storyboards",
+                "/storyboards",
+                Gate::Action("storyboards.list"),
+            ),
+            gated(
+                "Content studio",
+                "/studio",
+                Gate::Any(&[
+                    "produce.speech",
+                    "media.transcribe",
+                    "media.captions",
+                    "music.register",
+                    "music.list",
+                    "music.attach",
+                    "media.record_browser",
+                    "media.run_gherkin",
+                    "produce.redesign",
+                    "decks.render",
+                    "media.produce_video",
+                    "media.compile_video",
+                    "media.thumbnail",
+                    "media.probe_video",
+                    "review.inbox",
+                ]),
+            ),
         ],
     },
     Group {
@@ -750,5 +776,26 @@ pub fn DestinationMap() -> impl IntoView {
                 </div>
             </div>
         })}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The sidebar and the map render one destination table; `/tools` must be in it and gated
+    /// on the read it performs, so a role without `tools.list` never sees the destination.
+    #[test]
+    fn tools_destination_is_gated_on_tools_list() {
+        let destination = NAV
+            .iter()
+            .flat_map(|group| group.items.iter())
+            .find(|destination| destination.href == "/tools")
+            .expect("the /tools destination is in the one destination table");
+        assert_eq!(destination.label, "Tools");
+        match destination.gate {
+            Gate::Action(name) => assert_eq!(name, "tools.list"),
+            _ => panic!("the /tools destination must be gated on tools.list"),
+        }
     }
 }

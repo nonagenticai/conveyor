@@ -236,14 +236,20 @@ const controlStaleFixture = {
     // #1328 merge group, run 47038138459, where the 5 s bound lost while the same check passed
     // on the PR run). Wait, bounded, for the expected text; a genuine failure still fails the
     // check that follows.
-    const waitForText = async (text, timeout = 20000) =>
-      page
-        .waitForFunction(
+    // @verify=qa-override.2
+    const waitForText = async (text, timeout = 20000) => {
+      try {
+        await page.waitForFunction(
           (t) => (document.querySelector("#main")?.innerText || "").includes(t),
           text,
           { timeout },
-        )
-        .catch(() => {});
+        );
+      } catch {
+        // A swallowed timeout is indistinguishable from success and the next read then sees
+        // stale text — the #1176, #1328 and #1962 false reds. Name what was waited for.
+        throw new Error(`timed out after ${timeout}ms waiting for ${JSON.stringify(text)}`);
+      }
+    };
     const sidebar = async () => page.locator("#sidebar").innerText();
     const overflow = async () =>
       page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
@@ -1734,38 +1740,48 @@ const controlStaleFixture = {
     // #1129: a reload-time mutation of the served snapshot. The studio renders each route from a
     // full load (no hash router), so the override rides sessionStorage — which survives the
     // reload — into an init script registered AFTER the fixture's, before v2.js reads it.
+    // @verify=qa-override.1
     // The fixture defines CONVEYOR_SNAPSHOT as a getter returning a FRESH object, so a mutation
     // must wrap that getter: the override is applied to each instance just before v2.js reads it.
     await page.addInitScript(() => {
       try {
         const mode = sessionStorage.getItem("qa-progress");
         if (!mode) return;
-        const descriptor = Object.getOwnPropertyDescriptor(window, "CONVEYOR_SNAPSHOT");
-        const base = descriptor && descriptor.get;
-        if (!base) return;
-        Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
-          configurable: true,
-          set() {},
-          get() {
-            const snapshot = base();
-            const progress = snapshot && snapshot.work ? snapshot.work.progress : null;
-            if (progress) {
-              const empty = {
-                execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
-                scenarios: { evidenced: 0, total: 0 },
-                unproven: 0,
-                inconsistent: 0,
-              };
-              if (mode === "mutated") {
-                progress.portfolio = { ...empty, done: 3, total: 5, state: "in_progress" };
+        // The snapshot fixture installs its getter AFTER this init script runs, so a single read
+        // here can find nothing and silently leave the progress unmoved — exactly the false red
+        // the wait below cannot repair. Poll briefly for the getter, then wrap it.
+        const install = (attempt = 0) => {
+          const descriptor = Object.getOwnPropertyDescriptor(window, "CONVEYOR_SNAPSHOT");
+          const base = descriptor && descriptor.get;
+          if (!base) {
+            if (attempt < 250) setTimeout(() => install(attempt + 1), 20);
+            return;
+          }
+          Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+            configurable: true,
+            set() {},
+            get() {
+              const snapshot = base();
+              const progress = snapshot && snapshot.work ? snapshot.work.progress : null;
+              if (progress) {
+                const empty = {
+                  execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                  scenarios: { evidenced: 0, total: 0 },
+                  unproven: 0,
+                  inconsistent: 0,
+                };
+                if (mode === "mutated") {
+                  progress.portfolio = { ...empty, done: 3, total: 5, state: "in_progress" };
+                }
+                if (mode === "empty") {
+                  progress.portfolio = { ...empty, done: 0, total: 0, state: "empty" };
+                }
               }
-              if (mode === "empty") {
-                progress.portfolio = { ...empty, done: 0, total: 0, state: "empty" };
-              }
-            }
-            return snapshot;
-          },
-        });
+              return snapshot;
+            },
+          });
+        };
+        install();
       } catch {}
     });
 
@@ -2350,6 +2366,503 @@ const controlStaleFixture = {
         legacyShape.text.includes("Membership solo project"),
       "a snapshot without membership keeps the flat portfolio list: " +
         JSON.stringify(legacyShape.groups),
+    );
+
+    // 12. #1848: the programme view's roll-up board. The board is a VIEW over the live member
+    // projects' existing boards, never a second work model: it groups the live projects' cards
+    // by MSP tranche and project, counts open/done/archived per project (the archived card named
+    // but excluded from open), says "no board in the snapshot" for a live member with none, and
+    // lists neither a closed nor an archived member. The live set is the in-flight statuses
+    // (active, paused). Ids are UUIDs because the page validates route ids before lookup.
+    const PB_PROG = "19191919-1919-4919-8919-191919191919";
+    const PB_A = "29292929-2929-4929-8929-292929292921";
+    const PB_B = "29292929-2929-4929-8929-292929292922";
+    const PB_CLOSED = "29292929-2929-4929-8929-292929292923";
+    const PB_ARCHIVED = "29292929-2929-4929-8929-292929292924";
+    const PB_CARD_ONE = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1c1";
+    const PB_CARD_TWO = "c2c2c2c2-c2c2-4c2c-8c2c-c2c2c2c2c2c2";
+    const PB_CARD_THREE = "c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3";
+    const PB_CARD_DONE = "c4c4c4c4-c4c4-4c4c-8c4c-c4c4c4c4c4c4";
+    const PB_CARD_ARCHIVED = "c5c5c5c5-c5c5-4c5c-8c5c-c5c5c5c5c5c5";
+    const PB_CARD_CLOSED = "c6c6c6c6-c6c6-4c6c-8c6c-c6c6c6c6c6c6";
+    const programmeBoardFixture = {
+      schema: "design-snapshot/v1",
+      tenant: "nonagentic",
+      generated_at: "2026-12-08T12:00:00Z",
+      git_sha: "e".repeat(40),
+      payload_sha256: "f".repeat(64),
+      programme: {
+        programme: [{ id: PB_PROG, name: "Roll-up programme", status: "active" }],
+        projects: [
+          {
+            id: PB_A,
+            key: "PB12A",
+            name: "Programme tranche 12 project",
+            programme_id: PB_PROG,
+            status: "active",
+            meta: { tranche: 12, issues: [], depends_on: [] },
+          },
+          {
+            id: PB_B,
+            key: "PB13B",
+            name: "Programme tranche 13 quiet project",
+            programme_id: PB_PROG,
+            status: "paused",
+            meta: { tranche: 13, issues: [], depends_on: [] },
+          },
+          {
+            id: PB_CLOSED,
+            key: "PB12C",
+            name: "Closed member project",
+            programme_id: PB_PROG,
+            status: "closed",
+            meta: { tranche: 12, issues: [], depends_on: [] },
+          },
+          {
+            id: PB_ARCHIVED,
+            key: "PB13D",
+            name: "Archived member project",
+            programme_id: PB_PROG,
+            status: "archived",
+            meta: { tranche: 13, issues: [], depends_on: [] },
+          },
+        ],
+      },
+      work: {
+        boards: [
+          { id: "board-pb-a", project_id: PB_A },
+          { id: "board-pb-closed", project_id: PB_CLOSED },
+        ],
+        lists: [
+          { id: "lane-pb-intake", board_id: "board-pb-a", name: "Intake", kind: "intake", position: 1 },
+          { id: "lane-pb-active", board_id: "board-pb-a", name: "In progress", kind: "active", position: 2 },
+          { id: "lane-pb-done", board_id: "board-pb-a", name: "Done", kind: "done", position: 3 },
+          { id: "lane-pb-closed", board_id: "board-pb-closed", name: "Done", kind: "done", position: 1 },
+        ],
+        cards: [
+          { id: PB_CARD_ONE, board_id: "board-pb-a", list_id: "lane-pb-intake", name: "Roll-up card one", card_type_id: "ct-delivery", position: 1, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-08T00:00:00Z" },
+          { id: PB_CARD_TWO, board_id: "board-pb-a", list_id: "lane-pb-active", name: "Roll-up card two", card_type_id: "ct-delivery", position: 2, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-08T00:00:00Z" },
+          { id: PB_CARD_THREE, board_id: "board-pb-a", list_id: "lane-pb-active", name: "Roll-up card three", card_type_id: "ct-delivery", position: 3, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-08T00:00:00Z" },
+          { id: PB_CARD_DONE, board_id: "board-pb-a", list_id: "lane-pb-done", name: "Roll-up card shipped", card_type_id: "ct-delivery", position: 4, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-20T00:00:00Z" },
+          { id: PB_CARD_ARCHIVED, board_id: "board-pb-a", list_id: "lane-pb-active", name: "Roll-up card retired", card_type_id: "ct-delivery", position: 5, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-10T00:00:00Z", archived_at: "2026-11-10T00:00:00Z" },
+          { id: PB_CARD_CLOSED, board_id: "board-pb-closed", list_id: "lane-pb-closed", name: "Closed project card", card_type_id: "ct-delivery", position: 1, created_at: "2026-06-01T00:00:00Z", updated_at: "2026-07-01T00:00:00Z" },
+        ],
+        card_types: [
+          { id: "ct-delivery", code: "delivery_task", label: "Delivery task", definition: { acceptance: ["accept one"] } },
+        ],
+        project_activity: [],
+        runs: [],
+        run_steps: [],
+        approvals: [],
+      },
+      msp: {
+        tranches: [
+          { id: "pb-tr-12", programme_id: PB_PROG, number: 12, state: "active" },
+          { id: "pb-tr-13", programme_id: PB_PROG, number: 13, state: "planned" },
+        ],
+      },
+      organisation: {},
+      measure: {},
+    };
+    await installSnapshot(programmeBoardFixture);
+    await nav(`portfolio/${PB_PROG}`);
+    await page.waitForSelector("#programme-board", { timeout: 20000 }).catch(() => {});
+    const programmeBoard = page.locator("#programme-board");
+    check(
+      (await programmeBoard.count()) === 1,
+      "the programme view carries the roll-up board",
+    );
+    const pbTranche12 = page.locator('#programme-board .pb-tranche[data-tranche="12"]');
+    const pbTranche13 = page.locator('#programme-board .pb-tranche[data-tranche="13"]');
+    check(
+      (await pbTranche12.count()) === 1 && (await pbTranche13.count()) === 1,
+      "the board groups its live projects under their MSP tranches",
+    );
+    const pbProjectA = page.locator('#programme-board .pb-project[data-project-key="PB12A"]');
+    const pbProjectB = page.locator('#programme-board .pb-project[data-project-key="PB13B"]');
+    check(
+      (await pbProjectA.count()) === 1 && (await pbProjectB.count()) === 1,
+      "each live project has its own group",
+    );
+    check(
+      (await pbTranche12.innerText()).includes("Programme tranche 12 project") &&
+        (await pbTranche13.innerText()).includes("Programme tranche 13 quiet project"),
+      "each tranche group shows its live project",
+    );
+    // The counts read the live cards off the project's existing board: three open, one on the
+    // done lane, one archived. Archived and done-lane cards are never counted as open.
+    const pbCounts = (await pbProjectA.locator(".pb-count").allInnerTexts()).join(" ");
+    const pbProjectText = await pbProjectA.innerText();
+    check(
+      /\b3\b/.test(pbCounts) && /open/i.test(pbProjectText),
+      "the project's open count is its three live cards",
+    );
+    check(
+      /\b1\b/.test(pbCounts) && /done/i.test(pbProjectText),
+      "the done-lane card is counted as done",
+    );
+    check(
+      /\b1\b/.test(pbCounts) && /archived/i.test(pbProjectText),
+      "the archived card is named in the archived count",
+    );
+    check(
+      !/\b(4|5)\b[^0-9]{0,6}open\b|\bopen\b[^0-9]{0,6}\b(4|5)\b/i.test(pbCounts),
+      "the done-lane and archived cards are not counted as open",
+    );
+    const pbTrancheCounts = (await pbTranche12.locator(".pb-count").allInnerTexts()).join(" ");
+    check(
+      /\b3\b/.test(pbTrancheCounts),
+      "the tranche group carries its live cards' counts",
+    );
+    check(
+      (await pbProjectB.innerText()).includes("no board in the snapshot"),
+      "a live member project without a board says exactly that, never zero",
+    );
+    const pbCardHrefs = await page.evaluate(() =>
+      [...document.querySelectorAll("#programme-board a.pb-card")].map(
+        (node) => node.getAttribute("href") || "",
+      ),
+    );
+    check(
+      pbCardHrefs.length >= 1 &&
+        pbCardHrefs.every((href) => href.startsWith("#projects/") && href.includes("/wp/")),
+      "every roll-up card links to a project work-package route",
+    );
+    check(
+      pbCardHrefs.includes(`#projects/${PB_A}/wp/${PB_CARD_ONE}`),
+      "a live card drills to #projects/<projectId>/wp/<cardId>",
+    );
+    const pbBoardText = await programmeBoard.innerText();
+    check(
+      !pbBoardText.includes("Closed member project") &&
+        !pbBoardText.includes("Archived member project") &&
+        !pbBoardText.includes("Closed project card"),
+      "closed and archived member projects and their cards are not listed",
+    );
+    check(
+      (await page.locator('#programme-board .pb-project[data-project-key="PB12C"]').count()) === 0 &&
+        (await page.locator('#programme-board .pb-project[data-project-key="PB13D"]').count()) === 0,
+      "no project group is drawn for a closed or archived member",
+    );
+
+    // 13. #1861: the portfolio view's roll-up board. Like the programme board it is a VIEW over
+    // the live projects' existing boards, never a second work model: it groups an in-flight
+    // programme's members by MSP tranche and project, counts open/done/archived per project (the
+    // archived card named but never tiled or linked), says "no board in the snapshot" for a live
+    // member with none, sums the programme head badge over its boarded members, lists the live
+    // solo projects in their own group, and lists neither a closed programme, its member nor a
+    // closed solo project. The live set is the in-flight statuses (active, paused). Ids are UUIDs
+    // because the page validates route ids before lookup.
+    const PFB_PORTFOLIO = "31313131-3131-4131-8131-313131313131";
+    const PFB_PROG = "32323232-3232-4232-8232-323232323232";
+    const PFB_CLOSED_PROG = "33333333-3333-4333-8333-333333333333";
+    const PFB_12A = "34343434-3434-4434-8434-343434343434";
+    const PFB_13B = "35353535-3535-4535-8535-353535353535";
+    const PFB_13C = "36363636-3636-4636-8636-363636363636";
+    const PFB_CLOSED_MEMBER = "37373737-3737-4737-8737-373737373737";
+    const PFB_SOLO = "38383838-3838-4838-8838-383838383838";
+    const PFB_CLOSED_SOLO = "39393939-3939-4939-8939-393939393939";
+    const PFB_CARD_ONE = "d1d1d1d1-d1d1-4d1d-8d1d-d1d1d1d1d1d1";
+    const PFB_CARD_TWO = "d2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2d2";
+    const PFB_CARD_THREE = "d3d3d3d3-d3d3-4d3d-8d3d-d3d3d3d3d3d3";
+    const PFB_CARD_DONE_ONE = "d4d4d4d4-d4d4-4d4d-8d4d-d4d4d4d4d4d4";
+    const PFB_CARD_DONE_TWO = "d5d5d5d5-d5d5-4d5d-8d5d-d5d5d5d5d5d5";
+    const PFB_CARD_ARCHIVED = "d6d6d6d6-d6d6-4d6d-8d6d-d6d6d6d6d6d6";
+    const PFB_SOLO_CARD = "d7d7d7d7-d7d7-4d7d-8d7d-d7d7d7d7d7d7";
+    const PFB_SOLO_DONE = "d8d8d8d8-d8d8-4d8d-8d8d-d8d8d8d8d8d8";
+    const PFB_CLOSED_CARD = "d9d9d9d9-d9d9-4d9d-8d9d-d9d9d9d9d9d9";
+    const PFB_CLOSED_SOLO_CARD = "dadadada-dada-4ada-8ada-dadadadadada";
+    const portfolioBoardFixture = {
+      schema: "design-snapshot/v1",
+      tenant: "nonagentic",
+      generated_at: "2026-12-08T13:00:00Z",
+      git_sha: "7".repeat(40),
+      payload_sha256: "8".repeat(64),
+      programme: {
+        programme: [
+          {
+            id: PFB_PROG,
+            name: "Portfolio roll-up programme",
+            status: "active",
+            portfolio_id: PFB_PORTFOLIO,
+          },
+          {
+            id: PFB_CLOSED_PROG,
+            name: "PFB closed programme",
+            status: "closed",
+            portfolio_id: PFB_PORTFOLIO,
+          },
+        ],
+        projects: [
+          {
+            id: PFB_12A,
+            key: "PF12A",
+            name: "PF12A tranche 12 project",
+            programme_id: PFB_PROG,
+            status: "active",
+            portfolio_id: PFB_PORTFOLIO,
+            meta: { tranche: 12, issues: [], depends_on: [] },
+          },
+          {
+            id: PFB_13B,
+            key: "PF13B",
+            name: "PF13B tranche 13 quiet project",
+            programme_id: PFB_PROG,
+            status: "active",
+            portfolio_id: PFB_PORTFOLIO,
+            meta: { tranche: 13, issues: [], depends_on: [] },
+          },
+          {
+            id: PFB_13C,
+            key: "PF13C",
+            name: "PF13C tranche 13 unboarded project",
+            programme_id: PFB_PROG,
+            status: "paused",
+            portfolio_id: PFB_PORTFOLIO,
+            meta: { tranche: 13, issues: [], depends_on: [] },
+          },
+          {
+            id: PFB_CLOSED_MEMBER,
+            key: "PFX1",
+            name: "PFX1 closed programme member",
+            programme_id: PFB_CLOSED_PROG,
+            status: "closed",
+            portfolio_id: PFB_PORTFOLIO,
+            meta: { tranche: 12, issues: [], depends_on: [] },
+          },
+          {
+            id: PFB_SOLO,
+            key: "PS1",
+            name: "PS1 portfolio solo project",
+            programme_id: null,
+            status: "active",
+            portfolio_id: PFB_PORTFOLIO,
+            meta: {},
+          },
+          {
+            id: PFB_CLOSED_SOLO,
+            key: "PS2",
+            name: "PS2 closed solo project",
+            programme_id: null,
+            status: "closed",
+            portfolio_id: PFB_PORTFOLIO,
+            meta: {},
+          },
+        ],
+      },
+      work: {
+        boards: [
+          { id: "board-pfb-12a", project_id: PFB_12A },
+          { id: "board-pfb-solo", project_id: PFB_SOLO },
+          { id: "board-pfb-x1", project_id: PFB_CLOSED_MEMBER },
+          { id: "board-pfb-s2", project_id: PFB_CLOSED_SOLO },
+        ],
+        lists: [
+          { id: "lane-pfb-backlog", board_id: "board-pfb-12a", name: "Backlog", kind: "backlog", position: 1 },
+          { id: "lane-pfb-done", board_id: "board-pfb-12a", name: "Done", kind: "done", position: 2 },
+          { id: "lane-pfb-solo-backlog", board_id: "board-pfb-solo", name: "Backlog", kind: "backlog", position: 1 },
+          { id: "lane-pfb-solo-done", board_id: "board-pfb-solo", name: "Done", kind: "done", position: 2 },
+          { id: "lane-pfb-x1-done", board_id: "board-pfb-x1", name: "Done", kind: "done", position: 1 },
+          { id: "lane-pfb-s2-done", board_id: "board-pfb-s2", name: "Done", kind: "done", position: 1 },
+        ],
+        cards: [
+          { id: PFB_CARD_ONE, board_id: "board-pfb-12a", list_id: "lane-pfb-backlog", name: "Roll-up card one", card_type_id: "ct-delivery", position: 1, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-08T00:00:00Z" },
+          { id: PFB_CARD_TWO, board_id: "board-pfb-12a", list_id: "lane-pfb-backlog", name: "Roll-up card two", card_type_id: "ct-delivery", position: 2, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-08T00:00:00Z" },
+          { id: PFB_CARD_THREE, board_id: "board-pfb-12a", list_id: "lane-pfb-backlog", name: "Roll-up card three", card_type_id: "ct-delivery", position: 3, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-08T00:00:00Z" },
+          { id: PFB_CARD_DONE_ONE, board_id: "board-pfb-12a", list_id: "lane-pfb-done", name: "Roll-up card shipped", card_type_id: "ct-delivery", position: 4, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-20T00:00:00Z" },
+          { id: PFB_CARD_DONE_TWO, board_id: "board-pfb-12a", list_id: "lane-pfb-done", name: "Roll-up card accepted", card_type_id: "ct-delivery", position: 5, created_at: "2026-11-02T00:00:00Z", updated_at: "2026-11-21T00:00:00Z" },
+          { id: PFB_CARD_ARCHIVED, board_id: "board-pfb-12a", list_id: "lane-pfb-backlog", name: "Roll-up card retired", card_type_id: "ct-delivery", position: 6, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-10T00:00:00Z", archived_at: "2026-11-10T00:00:00Z" },
+          { id: PFB_SOLO_CARD, board_id: "board-pfb-solo", list_id: "lane-pfb-solo-backlog", name: "Solo card live", card_type_id: "ct-delivery", position: 1, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-08T00:00:00Z" },
+          { id: PFB_SOLO_DONE, board_id: "board-pfb-solo", list_id: "lane-pfb-solo-done", name: "Solo card done", card_type_id: "ct-delivery", position: 2, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-20T00:00:00Z" },
+          { id: PFB_CLOSED_CARD, board_id: "board-pfb-x1", list_id: "lane-pfb-x1-done", name: "Closed programme card", card_type_id: "ct-delivery", position: 1, created_at: "2026-06-01T00:00:00Z", updated_at: "2026-07-01T00:00:00Z" },
+          { id: PFB_CLOSED_SOLO_CARD, board_id: "board-pfb-s2", list_id: "lane-pfb-s2-done", name: "Closed solo card", card_type_id: "ct-delivery", position: 1, created_at: "2026-06-01T00:00:00Z", updated_at: "2026-07-01T00:00:00Z" },
+        ],
+        card_types: [
+          { id: "ct-delivery", code: "delivery_task", label: "Delivery task", definition: { acceptance: ["accept one"] } },
+        ],
+        project_activity: [
+          { project_id: PFB_12A, started_at: "2026-11-01T00:00:00Z", last_activity_at: "2026-12-06T00:00:00Z" },
+          { project_id: PFB_13B, started_at: "2026-11-15T00:00:00Z", last_activity_at: "2026-12-05T00:00:00Z" },
+          { project_id: PFB_13C, started_at: "2026-11-20T00:00:00Z", last_activity_at: "2026-12-07T00:00:00Z" },
+          { project_id: PFB_SOLO, started_at: "2026-11-10T00:00:00Z", last_activity_at: "2026-12-07T00:00:00Z" },
+        ],
+        runs: [],
+        run_steps: [],
+        approvals: [],
+      },
+      msp: {
+        tranches: [
+          { id: "pfb-tr-12", programme_id: PFB_PROG, number: 12, state: "in_progress" },
+          { id: "pfb-tr-13", programme_id: PFB_PROG, number: 13, state: "in_progress" },
+        ],
+      },
+      organisation: {},
+      measure: {},
+    };
+    await installSnapshot(portfolioBoardFixture);
+    await nav("portfolio");
+    await page.waitForSelector("#portfolio-board", { timeout: 20000 }).catch(() => {});
+    await waitForText("PF12A tranche 12 project");
+    const portfolioBoard = page.locator("#portfolio-board");
+    const boardPlacement = await page.evaluate(() => {
+      const board = document.querySelector("#portfolio-board");
+      const gantt = document.querySelector("#main .gantt-body");
+      if (!board || !gantt) return null;
+      return {
+        follows: (gantt.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+      };
+    });
+    check(
+      (await portfolioBoard.count()) === 1 && boardPlacement !== null && boardPlacement.follows,
+      "the portfolio view carries the roll-up board below the Gantt",
+    );
+    const pbPortfolio = page.locator(
+      `#portfolio-board .pb-portfolio[data-portfolio="${PFB_PORTFOLIO}"]`,
+    );
+    check(
+      (await pbPortfolio.count()) === 1 &&
+        (await pbPortfolio.innerText())
+          .toLowerCase()
+          .includes(`portfolio ${PFB_PORTFOLIO.slice(0, 8)}`),
+      "the board groups its live rows under the id-derived portfolio label",
+    );
+    const pbProgramme = page.locator(
+      `#portfolio-board .pb-programme[data-programme="${PFB_PROG}"]`,
+    );
+    check(
+      (await pbProgramme.count()) === 1 &&
+        (await page
+          .locator(
+            `#portfolio-board .pb-programme[data-programme="${PFB_PROG}"] .pb-programme-head a[href="#portfolio/${PFB_PROG}"]`,
+          )
+          .count()) === 1,
+      "the live programme has its own group and its head drills to the programme view",
+    );
+    const pbTrancheOrder = await page.evaluate(
+      (programmeId) =>
+        [...document.querySelectorAll(
+          `#portfolio-board .pb-programme[data-programme="${programmeId}"] .pb-tranche`,
+        )].map((node) => node.getAttribute("data-tranche")),
+      PFB_PROG,
+    );
+    check(
+      pbTrancheOrder.join(",") === "12,13",
+      "the live members are grouped under their MSP tranches in order: " +
+        JSON.stringify(pbTrancheOrder),
+    );
+    const pbPortfolioTranche12 = page.locator(
+      `#portfolio-board .pb-programme[data-programme="${PFB_PROG}"] .pb-tranche[data-tranche="12"]`,
+    );
+    const pbPortfolioTranche13 = page.locator(
+      `#portfolio-board .pb-programme[data-programme="${PFB_PROG}"] .pb-tranche[data-tranche="13"]`,
+    );
+    check(
+      (await pbPortfolioTranche12.count()) === 1 && (await pbPortfolioTranche13.count()) === 1,
+      "tranche 12 and tranche 13 are each drawn",
+    );
+    check(
+      (await pbPortfolioTranche12.innerText()).includes("PF12A tranche 12 project"),
+      "tranche 12 names its boarded member project",
+    );
+    const pbTranche13Text = await pbPortfolioTranche13.innerText();
+    check(
+      pbTranche13Text.includes("PF13B tranche 13 quiet project") &&
+        pbTranche13Text.includes("PF13C tranche 13 unboarded project"),
+      "tranche 13 names both of its live member projects",
+    );
+    check(
+      (pbTranche13Text.match(/no board in the snapshot/g) || []).length === 2,
+      "each boardless member row says exactly that, never zero",
+    );
+    // The counts read the live cards off the member's existing board: three open on the backlog
+    // lane, two on the done lane, one archived. Archived and done-lane cards are never open.
+    const pbPortfolioCounts = (await pbPortfolioTranche12.locator(".pb-count").allInnerTexts()).join(" ");
+    const pbTranche12Text = await pbPortfolioTranche12.innerText();
+    check(
+      /\b3\b/.test(pbPortfolioCounts) && /open/i.test(pbTranche12Text),
+      "the member's open count is its three live backlog cards",
+    );
+    check(
+      /\b2\b/.test(pbPortfolioCounts) && /done/i.test(pbTranche12Text),
+      "both done-lane cards are counted as done",
+    );
+    check(
+      /\b1\b/.test(pbPortfolioCounts) && /archived/i.test(pbTranche12Text),
+      "the archived card is named in the archived count",
+    );
+    check(
+      !/\b(4|5|6)\b[^0-9]{0,6}open\b|\bopen\b[^0-9]{0,6}\b(4|5|6)\b/i.test(pbPortfolioCounts),
+      "the done-lane and archived cards are not counted as open",
+    );
+    const pbPortfolioCardHrefs = await page.evaluate(() =>
+      [...document.querySelectorAll("#portfolio-board a.pb-card")].map(
+        (node) => node.getAttribute("href") || "",
+      ),
+    );
+    check(
+      pbPortfolioCardHrefs.length >= 1 &&
+        pbPortfolioCardHrefs.every((href) => href.startsWith("#projects/") && href.includes("/wp/")),
+      "every roll-up card links to a project work-package route",
+    );
+    check(
+      pbPortfolioCardHrefs.includes(`#projects/${PFB_12A}/wp/${PFB_CARD_ONE}`),
+      "a live card drills to #projects/<projectId>/wp/<cardId>",
+    );
+    check(
+      !pbPortfolioCardHrefs.some((href) => href.includes(PFB_CARD_ARCHIVED)),
+      "the archived card is not tiled as a link",
+    );
+    const pbPortfolioText = await portfolioBoard.innerText();
+    const pbTiledText = await page.evaluate(() =>
+      [...document.querySelectorAll("#portfolio-board .pb-card")]
+        .map((node) => node.textContent || "")
+        .join(" | "),
+    );
+    check(
+      !pbTiledText.includes("Roll-up card retired"),
+      "the archived card's name is not tiled",
+    );
+    const pbSolo = page.locator("#portfolio-board .pb-solo", {
+      hasText: "PS1 portfolio solo project",
+    });
+    const pbSoloCounts = (await pbSolo.locator(".pb-count").allInnerTexts()).join(" ");
+    const pbSoloText = (await pbSolo.allInnerTexts()).join(" ");
+    check(
+      (await pbSolo.count()) === 1 &&
+        /\b1\b/.test(pbSoloCounts) &&
+        /open/i.test(pbSoloText) &&
+        /done/i.test(pbSoloText),
+      "the solo group names its live project with its one open and one done card",
+    );
+    check(
+      !pbPortfolioText.includes("PFB closed programme") &&
+        !pbPortfolioText.includes("PFX1 closed programme member") &&
+        !pbPortfolioText.includes("PS2 closed solo project") &&
+        !pbPortfolioText.includes("Closed programme card") &&
+        !pbPortfolioText.includes("Closed solo card"),
+      "a closed programme, its member, a closed solo project and their cards are not listed",
+    );
+    const pbClosedHrefs = await page.evaluate(
+      (ids) =>
+        [...document.querySelectorAll("#portfolio-board a")].filter((node) =>
+          ids.some((id) => (node.getAttribute("href") || "").includes(id)),
+        ).length,
+      [PFB_CLOSED_PROG, PFB_CLOSED_MEMBER, PFB_CLOSED_SOLO],
+    );
+    check(pbClosedHrefs === 0, "no closed row carries a drill link");
+    const pbProgrammeHead = page.locator(
+      `#portfolio-board .pb-programme[data-programme="${PFB_PROG}"] .pb-programme-head`,
+    );
+    const pbHeadCounts = (await pbProgrammeHead.locator(".pb-count").allInnerTexts()).join(" ");
+    check(
+      (await pbProgrammeHead.count()) === 1 &&
+        /\b3\b/.test(pbHeadCounts) &&
+        /\b2\b/.test(pbHeadCounts) &&
+        /\b1\b/.test(pbHeadCounts) &&
+        /open/i.test(pbHeadCounts) &&
+        /done/i.test(pbHeadCounts) &&
+        /archived/i.test(pbHeadCounts),
+      "the programme head badge sums its boarded members' open, done and archived cards",
     );
 
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));

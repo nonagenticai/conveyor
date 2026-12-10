@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>P3.1 — the yield after #900, measured at one deployed revision (2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-11-28-p31-yield.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="p31--the-yield-after-900-measured-at-one-deployed-revision-2026-11-28">P3.1 — the yield after #900, measured at one deployed revision (2026-11-28)</h1>
+<p>Issue #12 (owner-reopened for the missing live proof) and #900's P1 fix (PR #909, <code>70576b12d</code>). Two fresh 12-case arms, the same inputs as the 2026-11-27 measurement, at the first revision that carried the fix through a working deploy (the #922 migration repair, <code>4775b3312</code>, is an ancestor).</p>
+<h2 id="the-deployed-revision">The deployed revision</h2>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONVEYOR_GIT_SHA</code></td>
+<td><code>e6c36e664ad071a144491b8537be162efd4cd8e0</code> — read with <code>printenv</code> on both <code>deploy/conveyor</code> and <code>deploy/conveyor-worker</code>, not taken from the manifest</td>
+</tr>
+<tr>
+<td>image</td>
+<td><code>ghcr.io/nonagenticai/conveyor:latest@sha256:31f94da4…</code> (the <code>:latest</code> the image policy resolved at the run)</td>
+</tr>
+<tr>
+<td>schema</td>
+<td><code>_sqlx_migrations</code> max <code>110</code>, 107 applied; <code>project_register_item_change_impact</code> <code>convalidated = f</code></td>
+</tr>
+<tr>
+<td>pods</td>
+<td><code>conveyor</code> 2/2, <code>conveyor-worker</code> 1/1 — no <code>Init:CrashLoopBackOff</code></td>
+</tr>
+<tr>
+<td>suite</td>
+<td><code>verified50-v1</code> · <code>01a1d039-0d04-7568-98ab-457e1d84fab0</code></td>
+</tr>
+<tr>
+<td>subset</td>
+<td>the same 12 django instances, <code>concurrency=6</code>, <code>with_failing_test=true</code>, oracle <code>files+test</code></td>
+</tr>
+<tr>
+<td>subject</td>
+<td>capability agent <code>development_source_security_patch</code> · <code>01a1d3e9-5ac3-7bac-90f6-d3fb266147f6</code> · <code>subject_version=4</code> · model <code>local-llm</code></td>
+</tr>
+</tbody>
+</table>
+<p>The deployment itself is the #921/#922 proof: migration 98 applied, the 0083 constraint is back <code>NOT VALID</code> with its 0083 expression, and 99–110 ran clean for the first time on the live database.</p>
+<h2 id="the-two-runs">The two runs</h2>
+<table>
+<thead>
+<tr>
+<th>run</th>
+<th>arm</th>
+<th>id</th>
+<th>n</th>
+<th>graded</th>
+<th>resolved</th>
+<th>unresolved</th>
+<th>apply_failed</th>
+<th>no_attempt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>direct</td>
+<td><code>baseline</code></td>
+<td><code>01a221ff-cc49-7dec-8b4c-84431bc999d4</code></td>
+<td>12</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>6</td>
+</tr>
+<tr>
+<td>pipeline</td>
+<td><code>conveyor</code></td>
+<td><code>01a22202-2624-710c-b089-41316fd203ed</code></td>
+<td>12</td>
+<td>3</td>
+<td>1</td>
+<td>2</td>
+<td>3</td>
+<td>6</td>
+</tr>
+</tbody>
+</table>
+<p>Both runs <code>succeeded</code>; the windows are 11:52–11:59Z and 11:53–12:01Z on 2026-11-28. No merge or rollout landed inside either window (the worker pods were 10 minutes old at the second run's end).</p>
+<h2 id="the-idempotency-fix-is-live-and-measured">The idempotency fix is live and measured</h2>
+<p>Neither arm recorded an <code>idempotency-conflict</code>. The 2026-11-27 pipeline arm recorded three (<code>a request with this Idempotency-Key is still running</code>, written as a terminal <code>no_attempt</code>). #900's P1 — a claim whose call's own deadline has passed is reclaimable, so the retry executes — is deployed at <code>e6c36e664</code> and works.</p>
+<h2 id="the-compare">The compare</h2>
+<p><code>benchmark_runs.compare {"a_run_id": &lt;pipeline&gt;, "b_run_id": &lt;direct&gt;}</code>:</p>
+<pre class="json"><code>{&quot;comparable&quot;: true, &quot;both&quot;: 0, &quot;neither&quot;: 0, &quot;a_only&quot;: 0, &quot;b_only&quot;: 0,
+ &quot;discordant&quot;: 0, &quot;missing_in_one&quot;: 5, &quot;p_value&quot;: 1.0}</code></pre>
+<p>The paired intersection — <code>both + neither + a_only + b_only</code> — is <strong>0</strong>: no case carries a verdict in both arms. The verdict rule needs six same-direction discordant pairs; the instrument yields none.</p>
+<h2 id="why-the-denominator-is-zero">Why the denominator is zero</h2>
+<ul>
+<li><strong>The baseline arm refuses 5 of 12 cases on a 64 KiB source cap.</strong> <code>source_context</code> (<code>apps/server/src/benchmark_producer.rs</code>, <code>MAX_SOURCE_BYTES = 64 * 1024</code>) fetches every oracle file whole and records <code>no_attempt</code> when one exceeds the cap. The five notes name the file: <code>options.py</code> (11149), <code>compiler.py</code> (11490), <code>related.py</code> (13112), <code>query.py</code> (13158), <code>fields/__init__.py</code> (13401). This is structural: the direct arm cannot grade more than seven of these twelve, whatever the model does.</li>
+<li><strong><code>apply_failed</code> still withholds produced patches</strong> — malformed diffs (#908): 4 of 6 in the direct arm, 3 of 6 in the pipeline arm.</li>
+<li><strong><code>inference answered 524</code></strong> (the gateway's 100 s timeout) hit three produce jobs; one died at attempt 3. The pipeline arm also recorded four <code>the agent produced no patch</code>.</li>
+</ul>
+<h2 id="per-case">Per case</h2>
+<table>
+<thead>
+<tr>
+<th>instance</th>
+<th>direct</th>
+<th>pipeline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>django__django-10880</code></td>
+<td><code>resolved</code></td>
+<td><code>no_attempt</code> (no patch)</td>
+</tr>
+<tr>
+<td><code>django__django-11149</code></td>
+<td><code>no_attempt</code> (source cap: <code>options.py</code>)</td>
+<td><code>no_attempt</code> (524)</td>
+</tr>
+<tr>
+<td><code>django__django-11163</code></td>
+<td><code>apply_failed</code></td>
+<td><code>apply_failed</code></td>
+</tr>
+<tr>
+<td><code>django__django-11451</code></td>
+<td><code>apply_failed</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11490</code></td>
+<td><code>no_attempt</code> (source cap: <code>compiler.py</code>)</td>
+<td><code>no_attempt</code> (no patch)</td>
+</tr>
+<tr>
+<td><code>django__django-11848</code></td>
+<td><code>unresolved</code></td>
+<td><code>no_attempt</code> (no patch)</td>
+</tr>
+<tr>
+<td><code>django__django-11880</code></td>
+<td><code>apply_failed</code></td>
+<td><code>unresolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-13112</code></td>
+<td><code>no_attempt</code> (source cap: <code>related.py</code>)</td>
+<td><code>apply_failed</code></td>
+</tr>
+<tr>
+<td><code>django__django-13158</code></td>
+<td><code>no_attempt</code> (source cap: <code>query.py</code>)</td>
+<td><code>no_attempt</code> (524)</td>
+</tr>
+<tr>
+<td><code>django__django-13401</code></td>
+<td><code>no_attempt</code> (source cap: <code>fields/__init__.py</code>)</td>
+<td><code>apply_failed</code></td>
+</tr>
+<tr>
+<td><code>django__django-13512</code></td>
+<td><code>apply_failed</code></td>
+<td><code>unresolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-14500</code></td>
+<td><code>no_attempt</code> (524, attempt 3)</td>
+<td><code>no_attempt</code> (no patch)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="conclusion">Conclusion</h2>
+<ul>
+<li><strong>#900's P1 is proven live</strong>: zero idempotency conflicts in either arm.</li>
+<li><strong>The P3.1 bar is not met</strong> — <code>paired intersection ≥ 6</code> fails at 0 — and the cause is not #900's fix. The baseline arm's source guard removes five cases by construction, <code>apply_failed</code> removes most produced patches (#908), and the upstream 524s remove more.</li>
+<li><strong>#12's acceptance is not met</strong>: a decisive verdict needs six same-direction discordant pairs and the instrument cannot produce one at this shape. No PR.</li>
+</ul>
+<h2 id="artefacts">Artefacts</h2>
+<ul>
+<li>Run ids above are the durable handles: <code>benchmark_runs.get</code>, <code>benchmark_cases.list</code> and <code>benchmark_runs.compare</code> re-read them.</li>
+<li>The next unit is the baseline arm's source-context cap (a whole-file 64 KiB refusal); #908 remains open for the produced-diff shape. Only after both does a 50-case verdict run have a denominator.</li>
+</ul>
+<h2 id="p21--after-938-the-source-refusal-is-gone-the-524-is-what-remains">P2.1 — after #938: the source refusal is gone; the 524 is what remains</h2>
+<p>#938's deployment-gated DoD, measured on 2026-11-28 at the first deployed revisions that carry the fix. #938 merged as <code>b59c97c8d</code>; <code>0c9d7c36f</code> and <code>e9628d61a</code> both descend from it.</p>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>deployment</td>
+<td><code>CONVEYOR_GIT_SHA</code> <code>0c9d7c36f…</code> at run 1 and at run 2's start; <code>e9628d61a…</code> from the 17:11Z worker roll inside run 2's window — <code>printenv</code> on both deployments, not the manifest</td>
+</tr>
+<tr>
+<td>schema / pods</td>
+<td><code>_sqlx_migrations</code> max 110; <code>conveyor</code> 2/2, <code>conveyor-worker</code> 1/1</td>
+</tr>
+<tr>
+<td>suite, subset</td>
+<td><code>01a1d039-0d04-7568-98ab-457e1d84fab0</code>, the same 12 django instances, <code>with_failing_test=true</code></td>
+</tr>
+<tr>
+<td>run 1</td>
+<td><code>01a22314-5053-7cd0-ab71-536e57e8cae5</code> · arm <code>baseline</code> · <code>concurrency=6</code> · 16:54–17:05Z</td>
+</tr>
+<tr>
+<td>run 2</td>
+<td><code>01a2231d-7a39-79f8-8798-cda45939097f</code> · the same arm at <code>concurrency=2</code> · 17:04–17:29Z</td>
+</tr>
+</tbody>
+</table>
+<h3 id="per-case-1">Per case</h3>
+<table>
+<thead>
+<tr>
+<th>instance</th>
+<th>run 1 (c=6)</th>
+<th>run 2 (c=2)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>django__django-10880</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11149</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+</tr>
+<tr>
+<td><code>django__django-11163</code></td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11451</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+</tr>
+<tr>
+<td><code>django__django-11490</code></td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+<td><code>no_attempt</code> (524)</td>
+</tr>
+<tr>
+<td><code>django__django-11848</code></td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+<td><code>ok</code> → <code>unresolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11880</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-13112</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>no_attempt</code> (524)</td>
+</tr>
+<tr>
+<td><code>django__django-13158</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>no_attempt</code> (524)</td>
+</tr>
+<tr>
+<td><code>django__django-13401</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+</tr>
+<tr>
+<td><code>django__django-13512</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+</tr>
+<tr>
+<td><code>django__django-14500</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>no_attempt</code> (524)</td>
+</tr>
+</tbody>
+</table>
+<p>Union across the two arms: <strong>three of the five former refusals produce</strong> (<code>11149</code>, <code>11490</code>, <code>13401</code>), and every case the model answered produced — neither arm records a source-cap <code>no_attempt</code>.</p>
+<h3 id="why-the-other-two-never-produced">Why the other two never produced</h3>
+<p><code>11149</code>/<code>11490</code>/<code>13112</code>/<code>13158</code>/<code>13401</code> all show <code>attempts = 3</code> and <code>job.last_error = agent.run: action-upstream-failed: inference answered 524</code>. A source-cap refusal is a different shape: it is recorded on the <strong>first</strong> attempt, with a note naming the file, and the producer stops there. Three spent attempts mean <code>source_context</code> returned a prompt each time — the over-cap source was fetched and carried — and the model call then timed out at the gateway. The 524 is the third cap the P3.1 section above names; it is independent of this fix.</p>
+<h3 id="verdict-on-p21">Verdict on P2.1</h3>
+<ul>
+<li>"None of the five carries a source-cap <code>no_attempt</code>" — <strong>met</strong>, on both arms.</li>
+<li>"Their <code>produce_status</code> is ok" — <strong>not met</strong>: <code>13112</code> and <code>13158</code> were answered by a 524 in both arms, so their produce status is <code>no_attempt</code> for a reason that is not the cap.</li>
+</ul>
+<p>#938 therefore stays open, with this measurement as its evidence: the code is merged, deployed and proven on every case the gateway answered; the live row waits on the 524. No arm recorded <code>idempotency-conflict</code>, and the <code>apply_failed</code> results are #908's shape cap (merged 2026-11-28 as <code>09838eeb2</code>, not yet deployed when these arms ran).</p>
+<h2 id="the-524-was-the-tenants-public-endpoint--fixed-and-the-budget-is-what-remains">The 524 was the tenant's public endpoint — fixed, and the budget is what remains</h2>
+<p>Later on 2026-11-28 the 524's cause was found and changed, so this record's "524" is now history.</p>
+<p><strong>Cause.</strong> <code>tenant_inference_endpoint</code> for tenant <code>nonagentic</code> held <code>https://api.nonagentic.ai/inference-router</code> — the <strong>public Cloudflare path</strong> — and a tenant row takes precedence over the platform <code>CONVEYOR_EXTERNAL_INFERENCE_URL</code> (already the in-cluster service). Cloudflare cuts a long non-streamed response at ~100 s as 524, which the producer records as <code>inference answered 524</code>. The same fact is in the #307 evidence (2026-11-17: "runs past the CDN's response window and is cut as 524").</p>
+<p><strong>Change.</strong> <code>inference_endpoint.set</code> → <code>http://inference-router.inference-router.svc.cluster.local:8150</code> (credential retained; rollback = the public URL above). Verified: the internal <code>/health</code> is 200 from the conveyor pod, and the smoke call was accepted by the router, not refused.</p>
+<p><strong>Re-measurement at <code>09838eeb2</code> (the #908 image), one 12-case direct arm, <code>concurrency=6</code>:</strong></p>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run</td>
+<td><code>01a223ca-9336-72fd-b40e-e2a336d188f9</code> · arm <code>baseline</code> · label <code>baseline-oracle-files+failing-test-internal</code> · 20:19–20:27Z</td>
+</tr>
+<tr>
+<td>result</td>
+<td>5 <code>ok</code> (<code>11880</code> resolved, <code>11848</code>/<code>11451</code>/<code>11163</code>/<code>11149</code> apply_failed), 7 <code>no_attempt</code></td>
+</tr>
+</tbody>
+</table>
+<p>Every <code>no_attempt</code> in this arm is <code>attempts = 1</code> and <code>agent.timeout: the agent ran 300000 ms; its cap is 300000 ms</code> — the agent budget, not transport. With 6 concurrent calls the gpu-1 engine queues them and the large prompts exceed the 300 s cap; the earlier Cloudflare path had cut those calls earlier at 100 s, which is why that arm's ratio was similar for a different reason.</p>
+<p><strong>State after the change:</strong> the transport cap is gone; the binding constraint on the largest prompts is the <strong>300 s agent budget (CONTRACT §17)</strong> — the agent loop refuses any <code>timeout_ms</code> above the anatomy bound, so raising it is a bound decision, and shrinking the #938 excerpt is the alternative. A single-case arm of <code>13158</code> also showed the 300 s call outliving the produce job's attempt window and colliding with its own in-flight claim (<code>idempotency-conflict</code> on the retry), which is the #900 class reachable only once calls can exceed ~100 s. #12's decisive verdict waits on that decision, not on the instrument.</p>
+<p><strong>Concurrency is not the lever.</strong> The same 12-case arm at <code>concurrency=2</code> (<code>01a223d6-25f8-745e-ac8c-5759b64d31f9</code>, internal endpoint, 20:35–21:00Z) gives the same shape: 5 <code>ok</code>, 7 <code>no_attempt</code>, the same cases (<code>13112</code>, <code>13158</code>, <code>13401</code>, <code>13512</code>, <code>11490</code>, <code>14500</code>) at <code>agent.timeout</code> on the first attempt. Those calls individually exceed 300 s at the engine's current throughput; nothing in the instrument's configuration moves them under it.</p>
+<h2 id="p31-after-1017--the-former-refusals-at-the-deployed-streaming-fix">P3.1 after #1017 — the former refusals at the deployed streaming fix</h2>
+<p>Run <code>01a228e8-522c-7e61-994c-b1ef945b7497</code> on deployed <code>d5a1101ec</code> (12 cases, concurrency 6, 20:04–20:45Z, label <code>baseline-oracle-files+failing-test-1017</code>).</p>
+<table>
+<thead>
+<tr>
+<th>former refusal (zero tokens, ~1,100 s each)</th>
+<th>after #1017</th>
+<th>attempts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>13512</code>, <code>13401</code>, <code>13112</code></td>
+<td><code>ok</code> — a patch was produced (apply_failed: #908's diff-shape class)</td>
+<td>1–2</td>
+</tr>
+<tr>
+<td><code>14500</code>, <code>13158</code></td>
+<td><code>no_attempt</code>, detail <code>{}</code> — retried to the attempt cap, never "produced no patch"</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>Whole run: 7 <code>apply_failed</code>, 1 <code>resolved</code> (<code>10880</code>), 1 <code>unresolved</code> (<code>11848</code>), 3 <code>no_attempt</code> (<code>11490</code> among them at one attempt). <code>inference_call</code> in the run window: 10 calls, <strong>0 zero-token</strong>, all <code>ok</code>, latency 7.2 s–737 s.</p>
+<p>The engine now retries a served-nothing stream (retryable 502 through the existing <code>action-upstream-failed</code> mapping) instead of recording a terminal no-patch. The remaining paired-denominator cap is #908's malformed-diff shape (7 <code>apply_failed</code>), not the transport.</p>
+<h2 id="p31-at-the-2026-12-01-deployment--the-direct-arm-grades-4-of-12-below-the-gate">P3.1 at the 2026-12-01 deployment — the direct arm grades 4 of 12, below the gate</h2>
+<p>Run to test the post-#908 yield before a pair. <strong>The gate is not met:</strong> the direct arm graded 4 cases, and the issue's rule requires at least six before a candidate starts, so no candidate was started and no verdict exists.</p>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONVEYOR_GIT_SHA</code> at start</td>
+<td><code>b6e4865ca</code> on both <code>deploy/conveyor</code> and <code>deploy/conveyor-worker</code> (2 commits behind main at 07:32Z)</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_GIT_SHA</code> at end</td>
+<td><code>13b81ce8f</code> on both — the pods rolled at 07:47:30–07:48:00Z, <strong>inside the window</strong></td>
+</tr>
+<tr>
+<td>image</td>
+<td><code>sha256:5b209310…</code> at start; <code>sha256:89977fb5…</code> after the roll</td>
+</tr>
+<tr>
+<td>suite</td>
+<td><code>verified50-v1</code> · <code>01a1d039-0d04-7568-98ab-457e1d84fab0</code></td>
+</tr>
+<tr>
+<td>subset</td>
+<td>the same 12 django instances, <code>concurrency=6</code>, <code>with_failing_test=true</code></td>
+</tr>
+<tr>
+<td>model</td>
+<td><code>local-llm</code></td>
+</tr>
+<tr>
+<td>run</td>
+<td><code>01a23087-d805-70af-8d1a-5587c4aa9afc</code> · arm <code>baseline</code> · label <code>baseline-oracle-files-908+failing-test</code> · 07:35:45–07:59:31Z</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-endpoint-had-drifted-before-the-run">The endpoint had drifted before the run</h3>
+<p><code>inference_endpoint.get</code> returned <code>https://api.nonagentic.ai/inference-router</code> (the public Cloudflare path) before the run. It was set back to <code>http://inference-router.inference-router.svc.cluster.local:8150</code> — credential retained — and re-read before the start. A run on the public path would have recorded 524s again.</p>
+<h3 id="result">Result</h3>
+<table>
+<thead>
+<tr>
+<th>resolved</th>
+<th>unresolved</th>
+<th>apply_failed</th>
+<th>no_attempt (verdict pending)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>1</td>
+<td>2</td>
+<td>6</td>
+</tr>
+</tbody>
+</table>
+<p><code>n_graded = 4</code> (<code>resolved + unresolved</code>); the gate needs 6. The 2 <code>apply_failed</code> are <code>11451</code> (malformed hunk: <code>@@ -39,5 +39,7 @@</code> declares -5 +7) and <code>11149</code> (<code>no apply command succeeded</code>) — #908's shape is reduced (7 at <code>d5a1101ec</code>) but not gone. The 6 <code>no_attempt</code> are <code>14500</code>, <code>13512</code>, <code>13401</code>, <code>13158</code>, <code>13112</code>, <code>11490</code>: each <code>attempts = 3</code>, <code>detail {}</code> and no verdict. The worker log names the cause — every one is <code>agent.run: idempotency-conflict: a request with this Idempotency-Key is still running (still held after 3 attempts)</code>. The pods rolled at 07:47:30–07:48:00Z, inside the window; a killed producer does not release its claim, so the six large calls were leaked, and the producer spent its three-attempt budget on <strong>waits</strong> rather than on produces. The 1200 s agent bound (<code>BASELINE_TIMEOUT_MS</code>, the owner's 2026-11-29 ruling) was already in force; it is not the cap that failed. The empty <code>detail</code> is why the case rows alone could not show this: the producer logs the note but never stores it.</p>
+<p>The six inference calls this arm did make lasted 61.9–186.0 s, all under the 300 s bound.</p>
+<h3 id="per-case-2">Per case</h3>
+<table>
+<thead>
+<tr>
+<th>instance</th>
+<th>direct arm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>django__django-10880</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11149</code></td>
+<td><code>apply_failed</code> (no apply command succeeded)</td>
+</tr>
+<tr>
+<td><code>django__django-11163</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11451</code></td>
+<td><code>apply_failed</code> (malformed hunk)</td>
+</tr>
+<tr>
+<td><code>django__django-11490</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-11848</code></td>
+<td><code>unresolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11880</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-13112</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-13158</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-13401</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-13512</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-14500</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="a-discarded-preflight-run">A discarded preflight run</h3>
+<p>The first attempt (<code>01a23085…</code>, label <code>baseline-oracle-files+failing-test-908</code>) was cancelled at 07:35Z before it could be used: the arm is derived from the label's <strong>suffix</strong>, and <code>…-908</code> derives <code>files</code>, not <code>files+test</code> (<code>crates/domain/src/benchmark/arm.rs</code>), which would have made the pair incomparable. No result from it is used.</p>
+<h3 id="conclusion-1">Conclusion</h3>
+<ul>
+<li><strong>The direct-arm gate is not met (4 &lt; 6).</strong> No candidate was started; there is no pair and no verdict.</li>
+<li>The six <code>no_attempt</code>s are an <strong>idempotency-wait defect exposed by the mid-window pod roll</strong>: the producer spent its three-attempt budget on waits while the six calls it had started were still running against leaked claims. Without a roll there are no leaked claims to wait on.</li>
+<li>The 300 s CONTRACT §17 story from the 2026-11-28 measurement no longer holds: <code>BASELINE_TIMEOUT_MS</code> is 1_200_000 since the owner's 2026-11-29 ruling, and this run's calls all completed inside 186 s. No bound change is needed.</li>
+<li>Next: a clean re-run at a stable revision (the deployment rolled to <code>6043705ba</code> at 08:12Z, after this run closed). If the six produce and the gate reaches six graded, start the pair. If the six still refuse without a roll, the producer's wait budget needs its own unit: refund the attempt a wait spent so a case is waited for up to its own 1200 s call bound. The empty no-attempt <code>detail</code> remains a separate observability gap — the note is logged, never stored.</li>
+</ul>
+<h2 id="the-stable-revision-re-run--the-gate-fails-again-2026-12-01-08180904z">The stable-revision re-run — the gate fails again (2026-12-01 08:18–09:04Z)</h2>
+<p>A second direct arm started at a stable revision (<code>6043705ba</code>, pods of 08:12Z) and still crossed a pod roll (<code>811337c0</code> at 09:03Z), reproducing the gate failure:</p>
+<table>
+<thead>
+<tr>
+<th>run</th>
+<th>revision window</th>
+<th>resolved</th>
+<th>unresolved</th>
+<th>apply_failed</th>
+<th>no_attempt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a230ae-db3b-7783-bd8f-27f9f3a66189</code></td>
+<td><code>6043705ba</code> → <code>811337c0</code></td>
+<td>3</td>
+<td>1</td>
+<td>4</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+<p><code>n_graded = 4</code> again. The four <code>no_attempt</code> are <code>14500</code>, <code>13158</code>, <code>13112</code>, <code>11490</code>: each <code>detail {}</code>, <code>attempts</code> 2–3. The worker log records the last one at 09:04:24 with the same note: <code>agent.run: idempotency-conflict: a request with this Idempotency-Key is still running (still held after 3 attempts)</code>; the earlier notes were in the pods the roll replaced. The four <code>apply_failed</code> are the #908 shape — two malformed hunks (<code>13512</code>, <code>11163</code>) and two no-apply (<code>13401</code>, <code>11451</code>).</p>
+<h3 id="per-case-3">Per case</h3>
+<table>
+<thead>
+<tr>
+<th>instance</th>
+<th>direct arm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>django__django-10880</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11149</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11163</code></td>
+<td><code>apply_failed</code> (malformed hunk)</td>
+</tr>
+<tr>
+<td><code>django__django-11451</code></td>
+<td><code>apply_failed</code> (no apply command succeeded)</td>
+</tr>
+<tr>
+<td><code>django__django-11490</code></td>
+<td><code>no_attempt</code> (2 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-11848</code></td>
+<td><code>unresolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11880</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-13112</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-13158</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-13401</code></td>
+<td><code>apply_failed</code> (no apply command succeeded)</td>
+</tr>
+<tr>
+<td><code>django__django-13512</code></td>
+<td><code>apply_failed</code> (malformed hunk)</td>
+</tr>
+<tr>
+<td><code>django__django-14500</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="conclusion-of-the-two-runs">Conclusion of the two runs</h3>
+<p>Two runs, both 4 graded. The 12-case subset cannot reach the issue's 6-graded gate while (a) a deploy roll's leaked claims exhaust the producer's attempt budget and (b) the <code>apply_failed</code> shape removes produced patches.</p>
+<ul>
+<li>(a) is <strong>#1151</strong> (PR #1154): the in-flight wait now returns the attempt it spent, so the case is waited for up to its own 1200 s call bound instead of being written <code>no_attempt</code> after three waits. The fix must merge and deploy before #12 re-runs.</li>
+<li>(b) is #908's residual class (two malformed hunks, two no-apply) and is outside #1151.</li>
+<li>The empty no-attempt <code>detail</code> is still an observability gap: the note is logged, never stored.</li>
+</ul>
+<h2 id="the-post-1151-run--the-rolls-are-survived-the-gate-is-still-not-met-2026-12-01-15331624z">The post-#1151 run — the rolls are survived, the gate is still not met (2026-12-01 15:33–16:24Z)</h2>
+<p>One direct arm on the first deployment that carried #1151, the same 12-case subset and options as the 08:18 run.</p>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run</td>
+<td><code>01a2323c-df47-788d-a9c0-8ff08a99c22d</code> · arm <code>baseline</code> · label <code>baseline-oracle-files-1151+failing-test</code></td>
+</tr>
+<tr>
+<td>window</td>
+<td>15:33:01–16:24:39Z</td>
+</tr>
+<tr>
+<td>revision at start</td>
+<td><code>sha-1c2134f</code> (image <code>sha256:5a7575f6…</code>, pods 15:28:43–15:29:14Z on both deployments)</td>
+</tr>
+<tr>
+<td>revision at end</td>
+<td><code>sha-6ace066</code> (image <code>sha256:d558e077…</code>) — the pods rolled twice inside the window: <code>sha-811b158</code> at 15:58Z and <code>sha-6ace066</code> at 16:18Z</td>
+</tr>
+<tr>
+<td>result</td>
+<td>2 resolved, 1 unresolved, 4 apply_failed, 5 no_attempt (the <code>counts.pending</code> bucket) · <strong><code>n_graded = 3</code></strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="per-case-4">Per case</h3>
+<table>
+<thead>
+<tr>
+<th>instance</th>
+<th>produce</th>
+<th>attempts</th>
+<th>verdict / note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>django__django-10880</code></td>
+<td><code>ok</code></td>
+<td>2</td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11149</code></td>
+<td><code>ok</code></td>
+<td>2</td>
+<td><code>apply_failed</code> — no apply command succeeded</td>
+</tr>
+<tr>
+<td><code>django__django-11163</code></td>
+<td><code>ok</code></td>
+<td>2</td>
+<td><code>apply_failed</code> — no apply command succeeded</td>
+</tr>
+<tr>
+<td><code>django__django-11451</code></td>
+<td><code>ok</code></td>
+<td>2</td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11490</code></td>
+<td><code>no_attempt</code></td>
+<td>3</td>
+<td>detail <code>{}</code></td>
+</tr>
+<tr>
+<td><code>django__django-11848</code></td>
+<td><code>ok</code></td>
+<td>3</td>
+<td><code>unresolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11880</code></td>
+<td><code>ok</code></td>
+<td>1</td>
+<td><code>apply_failed</code> — not a valid unified diff</td>
+</tr>
+<tr>
+<td><code>django__django-13112</code></td>
+<td><code>no_attempt</code></td>
+<td>3</td>
+<td>detail <code>{}</code></td>
+</tr>
+<tr>
+<td><code>django__django-13158</code></td>
+<td><code>no_attempt</code></td>
+<td>3</td>
+<td>detail <code>{}</code></td>
+</tr>
+<tr>
+<td><code>django__django-13401</code></td>
+<td><code>no_attempt</code></td>
+<td>3</td>
+<td>detail <code>{}</code></td>
+</tr>
+<tr>
+<td><code>django__django-13512</code></td>
+<td><code>ok</code></td>
+<td>1</td>
+<td><code>apply_failed</code> — not a valid unified diff</td>
+</tr>
+<tr>
+<td><code>django__django-14500</code></td>
+<td><code>no_attempt</code></td>
+<td>3</td>
+<td>detail <code>{}</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-wait-fix-is-live">The wait fix is live</h3>
+<p>The worker log on the <code>sha-6ace066</code> pods records the new path, not the old terminal one:</p>
+<pre><code>&quot;message&quot;:&quot;job failed&quot;, &quot;kind&quot;:&quot;benchmark.case.produce&quot;, &quot;permanent&quot;:false,
+&quot;failure&quot;:&quot;agent.run: idempotency-conflict: a request with this Idempotency-Key is still
+running; waiting for the claim to settle&quot;                                    (16:19:23Z)</code></pre>
+<p>In the surviving pods' 95-minute window: <strong>1</strong> such wait, <strong>0</strong> <code>still held after 3 attempts</code>. The two pods killed by the 15:58Z and 16:18Z rolls carried the earlier notes; their logs are gone with them. So #1151 does what it was built to do — a roll no longer exhausts a case's attempt budget on waits — and the run still ended with five <code>no_attempt</code> cases.</p>
+<h3 id="what-the-five-no-attempts-are-now">What the five no-attempts are now</h3>
+<p>The case rows keep <code>detail {}</code> (the same observability gap). The one dead produce job for this run that the job table still carries is <code>django__django-13158</code> at 3/3, with <code>agent.run: action-upstream-failed: inference answered 502</code>; the other four cases' produce jobs are not in the dead page, and their notes were in the pods the rolls replaced. This is a different class from the roll-leaked claims: an inference answer, not a claim wait.</p>
+<h3 id="conclusion-2">Conclusion</h3>
+<p>The gate is not met: <code>n_graded = 3</code>, below the issue's 6, so no candidate run, no comparison and no verdict were started. The classes that remove grading from this subset are #908's <code>apply_failed</code> (4: two invalid diffs, two no-apply) and the 5 <code>no_attempt</code> cases (one measured as an inference 502; the rest unnamed). Three runs at this shape have now graded 5, 4 and 3 — the 12-case subset does not reach 6 while those two classes take 9 of the 12 cases. The honest next step is an instrument decision, not another arm: either the 50-case suite with the same two classes as separate units, or a fix to the inference-502 class first. No PR.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/2026-11-28-p31-yield.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

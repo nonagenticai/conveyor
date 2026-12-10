@@ -100,12 +100,26 @@ pub const GENERATE_IMAGE: &str = "media.generate_image";
 /// (#1746). No executor envelope, no job row: the engine calls the host and stores the SVG.
 pub const GENERATE_SVG: &str = "media.generate_svg";
 
+/// `media.generate_video` — the v1 video-provider transport served directly by the engine
+/// (submit, bounded poll, stored clip; conveyor#1725 S10). It has no executor envelope or job
+/// row, and it spends the tenant's money.
+pub const GENERATE_VIDEO: &str = "media.generate_video";
+
 /// The capability kinds [`KINDS`] does not cover: declared here so the probe's test can name them.
 ///
 /// `media.transcribe` joins `media.generate_image`: both are served directly by an external model
 /// host rather than by an executor job, and both spend the tenant's money instead of writing the
-/// store alone (#173). `media.generate_svg` is the third (#1746).
-pub const DIRECT_KINDS: [&str; 3] = [GENERATE_IMAGE, "media.transcribe", GENERATE_SVG];
+/// store alone (#173). `media.generate_svg` is the third (#1746). `media.captions` is the fourth
+/// (#1819): the engine calls the ASR host, maps its segments onto the shot windows and stores the
+/// export — again no executor envelope and no job row. `media.generate_video` is the fifth
+/// (#1725 S10).
+pub const DIRECT_KINDS: [&str; 5] = [
+    GENERATE_IMAGE,
+    "media.transcribe",
+    GENERATE_SVG,
+    crate::captions::ACTION,
+    GENERATE_VIDEO,
+];
 
 /// The kinds that produce an artefact. The other four only measure.
 pub const WRITE_KINDS: [&str; 7] = [
@@ -126,6 +140,11 @@ const OCR_PSM: [u32; 6] = [3, 6, 7, 11, 12, 13];
 
 /// The languages the OCR image installs.
 const OCR_LANGS: [&str; 1] = ["eng"];
+
+/// The runner input name the run's attached music bed is downloaded to
+/// (`<work_dir>/inputs/music`). Reserved: a caller-named `music` document is refused, because
+/// the bed is resolved from the tenant's attachment, never from a caller-named file.
+const MUSIC_INPUT: &str = "music";
 
 fn invalid(field: &str, detail: impl Into<String>) -> ActionError {
     ActionError::invalid_input(vec![FieldError {
@@ -328,6 +347,12 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             name: GHERKIN_REPORT.to_owned(),
             content_type: "application/json",
         }],
+        // `verify.command` writes the same per-scenario report for a non-browser command; the
+        // kind is registered in `crate::scenario_executor` as the second executor (conveyor#1693).
+        crate::verify::VERIFY_COMMAND => vec![Declared {
+            name: crate::verify::VERIFY_REPORT.to_owned(),
+            content_type: "application/json",
+        }],
         // ⛔ NOT DECLARED, with the reason, because a silent `[]` is how an artefact goes missing:
         //
         // `media.thumbnail` and `media.concat_audio` write under `{namespace}/` (thumbnail.rs:88,
@@ -344,7 +369,10 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
 /// The dedupe key is the SHA-256 of the exact payload the dispatcher will read. Two calls that
 /// differ in one parameter therefore produce two jobs, and two identical calls made while the
 /// first is live produce one.
-async fn enqueue_job(
+///
+/// Shared with `verify.command` ([`crate::verify`]): the one enqueue path, so the dedupe key and
+/// the payload shape cannot drift between runner actions (conveyor#1693).
+pub(crate) async fn enqueue_job(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     kind: &'static str,
@@ -656,6 +684,11 @@ pub struct CompileVideoIn {
     /// inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The run whose attached attested music bed this compile carries. The bed is resolved from
+    /// the tenant's attachment for this run, never from a caller-named file, so the id is read
+    /// by the action and never echoed into the executor params.
+    #[serde(default, skip_serializing)]
+    pub run_id: Option<Uuid>,
     /// The shots to join, in timeline order; at least one.
     pub shots: Vec<CompileShotIn>,
     /// The master cadence; snapped to the executor's legal set. Defaults to 30.
@@ -1122,9 +1155,10 @@ pub struct RunGherkinIn {
     /// inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
-    /// The card whose stored work-package spec supplies the feature and the scenario. Input-only:
-    /// the resolved feature is what the executor receives, never the card id.
-    #[serde(default, skip_serializing)]
+    /// The card whose stored work-package spec supplies the feature and the scenario. It travels
+    /// in the job's params so the close gate binds the attempt to the card that asked for it
+    /// (conveyor#1693 `exec-foreign-card`); the executor ignores it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub card_id: Option<Uuid>,
     /// The scenario to run when `card_id` is supplied, cited by its scenario key or its
     /// `@verify` id. Resolution replaces it with the scenario's own name — the string the
@@ -1172,59 +1206,22 @@ impl RunGherkinIn {
         match (feature.as_deref(), card_id, scenario.as_deref()) {
             (Some(_), None, None) => Ok(()),
             (None, Some(card_id), Some(cited)) => {
-                let spec = store::work_package_spec::get_tx(&mut *tx, tenant, card_id)
-                    .await
-                    .map_err(|error| {
-                        tracing::error!(%error, %card_id, "media.run_gherkin: read the spec");
-                        ActionError::internal()
-                    })?
-                    .ok_or_else(|| {
-                        ActionError::new(
-                            422,
-                            "work_package_scenario_unknown",
-                            "media.run_gherkin names a card with no work-package spec",
-                        )
-                    })?;
-                let scenarios = conveyor_domain::work_package_spec::validate(
-                    &conveyor_domain::work_package_spec::WorkPackageSpecIn {
-                        story_persona: spec.story_persona.clone(),
-                        story_action: spec.story_action.clone(),
-                        story_benefit: spec.story_benefit.clone(),
-                        feature: spec.feature.clone(),
-                        dor: spec.dor.clone(),
-                    },
+                let resolved = crate::board::work_package_specs::resolve_card_scenario(
+                    tx,
+                    tenant,
+                    card_id,
+                    cited,
+                    RUN_GHERKIN,
                 )
-                .map_err(|error| {
-                    ActionError::new(
-                        422,
-                        "work_package_scenarios_missing",
-                        format!(
-                            "the work package's stored feature yields no acceptance scenario: \
-                             {error}"
-                        ),
-                    )
-                })?;
-                let resolved = scenarios
-                    .iter()
-                    .find(|candidate| candidate.key == cited || candidate.verify == cited)
-                    .ok_or_else(|| {
-                        ActionError::new(
-                            422,
-                            "work_package_scenario_unknown",
-                            format!(
-                                "scenario {cited:?} is neither a scenario key nor an @verify id \
-                                 of the card's spec"
-                            ),
-                        )
-                    })?;
+                .await?;
                 // The executor's grammar is a closed plain Feature/Scenario document: it refuses
                 // `Scenario Outline` by name, while the domain validator accepts and expands
                 // outlines. Send the selected scenario as its own plain document — the expanded
                 // steps, the same name the selector matches, and the @verify tag for provenance —
                 // so a valid §5.8 spec cannot enqueue a job that can never run.
                 self.feature =
-                    Some(conveyor_domain::work_package_spec::selected_scenario_feature(resolved));
-                self.scenario = Some(resolved.name.clone());
+                    Some(conveyor_domain::work_package_spec::selected_scenario_feature(&resolved));
+                self.scenario = Some(resolved.name);
                 Ok(())
             }
             _ => Err(invalid(
@@ -1300,8 +1297,37 @@ async fn media_render_html(
     ctx: HandlerCtx,
     input: RenderHtmlIn,
 ) -> Result<MediaJobOut, ActionError> {
+    enqueue_render_html(tx, &ctx, input).await
+}
+
+/// Enqueue a `media.render_html` job from outside this action family — the `produce.still` seam
+/// (#1725 P7).
+///
+/// `produce.still` composes its own HTML and rides this executor; sharing this function keeps the
+/// job's declared inputs, outputs and dedupe key identical to the `media.render_html` action's, so
+/// one executor has one enqueue path.
+pub(crate) async fn enqueue_render_html(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: RenderHtmlIn,
+) -> Result<MediaJobOut, ActionError> {
     let documents = input.documents.clone();
-    enqueue_job(tx, &ctx, RENDER_HTML, input.params()?, documents).await
+    enqueue_job(tx, ctx, RENDER_HTML, input.params()?, documents).await
+}
+
+/// Enqueue a `media.thumbnail` job from outside this action family — the `analyse.extract_frames`
+/// seam (#1725 S11).
+///
+/// `analyse.extract_frames` resolves a stored video to a declared input and rides this executor;
+/// sharing this function keeps the job's declared inputs, outputs and dedupe key identical to the
+/// `media.thumbnail` action's, so one executor has one enqueue path.
+pub(crate) async fn enqueue_thumbnail(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: ThumbnailIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, ctx, THUMBNAIL, input.params()?, documents).await
 }
 
 /// Compile shots into one encoded video.
@@ -1321,8 +1347,50 @@ async fn media_compile_video(
     ctx: HandlerCtx,
     input: CompileVideoIn,
 ) -> Result<MediaJobOut, ActionError> {
-    let documents = input.documents.clone();
-    enqueue_job(tx, &ctx, COMPILE_VIDEO, input.params()?, documents).await
+    // Read before `params()` consumes the input; both fields are skipped in serialisation, so
+    // neither reaches the executor's params.
+    let run_id = input.run_id;
+    let mut documents = input.documents.clone();
+    let mut params = input.params()?;
+    // The name is reserved unconditionally: the bed's input is the one document slot this
+    // action creates itself, and a caller document of the same name would either collide with
+    // it or ride along unused. Refusing it always makes the rule a property of the action, not
+    // of whether this particular run happens to carry a bed.
+    if documents
+        .as_ref()
+        .is_some_and(|documents| documents.contains_key(MUSIC_INPUT))
+    {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "documents".to_owned(),
+            code: "reserved".to_owned(),
+            detail: format!(
+                "`{MUSIC_INPUT}` is reserved for the run's attached music bed; name the \
+                 document something else"
+            ),
+        }]));
+    }
+    if let Some(run_id) = run_id {
+        let attached = store::music::music_attachment_for_run_tx(&mut *tx, ctx.tenant, run_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %run_id, "media: read the run's attached music bed");
+                ActionError::internal()
+            })?;
+        if let Some((_, track)) = attached {
+            documents
+                .get_or_insert_with(Default::default)
+                .insert(MUSIC_INPUT.to_owned(), track.document_id);
+            params
+                .as_object_mut()
+                .ok_or_else(ActionError::internal)?
+                .insert(
+                    MUSIC_INPUT.to_owned(),
+                    serde_json::json!({ "url": format!("inputs/{MUSIC_INPUT}") }),
+                );
+        }
+    }
+    let documents = documents.filter(|documents| !documents.is_empty());
+    enqueue_job(tx, &ctx, COMPILE_VIDEO, params, documents).await
 }
 
 /// Extract poster candidates from a video.
@@ -1652,6 +1720,7 @@ mod tests {
     fn compile_refuses_an_empty_shot_list() {
         let input = CompileVideoIn {
             documents: None,
+            run_id: None,
             shots: Vec::new(),
             cadence: None,
             emit_shot_timeline: None,

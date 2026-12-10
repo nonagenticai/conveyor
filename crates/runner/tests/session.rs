@@ -265,12 +265,12 @@ fn an_oversized_session_is_refused() {
 /// What the fake API server saw on the wire.
 #[derive(Clone, Debug, Default)]
 struct Observed {
+    method: String,
     path: String,
     query: String,
     protocol: Option<String>,
     authorization: Option<String>,
     stdin: Vec<u8>,
-    stdin_closed: bool,
 }
 
 fn header(request: &ServerRequest, name: &str) -> Option<String> {
@@ -303,12 +303,14 @@ fn status_frame(code: i32) -> Vec<u8> {
     frame(3, &payload)
 }
 
-/// A fake exec endpoint: complete the handshake (echoing the v5 subprotocol), read stdin until
-/// the close channel, then send the scripted reply. Returns the port and the task's observation.
+/// A fake exec endpoint: complete the handshake (echoing the v5 subprotocol), read the stdin
+/// frame when the test feeds one, then send the scripted reply. Returns the port and the task's
+/// observation.
 async fn reply_server(
     stdout: Vec<u8>,
     stderr: Vec<u8>,
     status: Option<i32>,
+    stdin_expected: bool,
 ) -> (u16, tokio::task::JoinHandle<Observed>) {
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
         .await
@@ -322,6 +324,7 @@ async fn reply_server(
             stream,
             move |request: &ServerRequest, mut response: ServerResponse| {
                 let mut observed = recorder.lock().expect("recorder");
+                observed.method = request.method().as_str().to_owned();
                 observed.path = request.uri().path().to_owned();
                 observed.query = request.uri().query().unwrap_or_default().to_owned();
                 observed.protocol = header(request, "Sec-WebSocket-Protocol");
@@ -338,22 +341,39 @@ async fn reply_server(
         .expect("handshake");
 
         let mut observed = recorded.lock().expect("recorder").clone();
-        loop {
-            match socket.next().await {
-                Some(Ok(WsMessage::Binary(bytes))) => {
-                    let bytes: &[u8] = &bytes;
-                    match bytes.first().copied() {
-                        Some(0) => observed.stdin.extend_from_slice(&bytes[1..]),
-                        Some(255) => {
-                            observed.stdin_closed = true;
+        // The client sends its stdin frame (when it has any) and then waits for the reply; it
+        // must never follow it with the v4 binary `255` marker, which aborts the real v5 server
+        // (#1803). So when the test feeds stdin the fake takes the first channel-0 frame, then
+        // drains for a brief, bounded idle window in which a re-added marker would arrive and
+        // fail the test; with no stdin it drains the same window before replying.
+        if stdin_expected {
+            loop {
+                match socket.next().await {
+                    Some(Ok(WsMessage::Binary(bytes))) => {
+                        let bytes: &[u8] = &bytes;
+                        if bytes.first() == Some(&0) {
+                            observed.stdin.extend_from_slice(&bytes[1..]);
                             break;
                         }
-                        _ => {}
                     }
+                    Some(Ok(_)) => {}
+                    Some(Err(err)) => panic!("the fake server's read failed: {err}"),
+                    None => break,
                 }
-                Some(Ok(_)) => {}
-                Some(Err(err)) => panic!("the fake server's read failed: {err}"),
-                None => break,
+            }
+        }
+        // Any frame in this window is unexpected; the only frame the client ever sends after its
+        // stdin data is the forbidden marker, so seeing one here fails the test.
+        while let Ok(Some(Ok(message))) =
+            tokio::time::timeout(Duration::from_millis(250), socket.next()).await
+        {
+            if let WsMessage::Binary(bytes) = message {
+                let bytes: &[u8] = &bytes;
+                assert_ne!(
+                    bytes.first(),
+                    Some(&255u8),
+                    "the client must not send the v4 end-of-stdin marker (#1803)"
+                );
             }
         }
         socket
@@ -376,11 +396,14 @@ async fn reply_server(
 }
 
 /// @verify=EXECTOOLS-P2.2
+/// @verify=EXECSTDIN.1
 /// The full round trip: the path, the query, the v5 subprotocol, the bearer token, stdin on
-/// channel 0 and its close, then stdout/stderr/status frames become bounded output and an exit.
+/// channel 0 with no end-of-stdin marker, then stdout/stderr/status frames become bounded output
+/// and an exit.
 #[tokio::test]
 async fn exec_returns_bounded_output_and_the_exit_status() {
-    let (port, task) = reply_server(b"hello\n".to_vec(), b"warning\n".to_vec(), Some(3)).await;
+    let (port, task) =
+        reply_server(b"hello\n".to_vec(), b"warning\n".to_vec(), Some(3), true).await;
     let argv = vec!["echo".to_owned(), "hello world".to_owned()];
     let out = tokio::time::timeout(
         Duration::from_secs(5),
@@ -426,14 +449,51 @@ async fn exec_returns_bounded_output_and_the_exit_status() {
     assert_eq!(observed.protocol.as_deref(), Some("v5.channel.k8s.io"));
     assert_eq!(observed.authorization.as_deref(), Some("Bearer token-1"));
     assert_eq!(observed.stdin, b"echo hi\n".to_vec());
-    assert!(observed.stdin_closed, "stdin must be closed");
+}
+
+/// @verify=EXECVERB.1
+/// The exec opening handshake is an RFC 6455 GET upgrade (the only method a strict client may
+/// send), and Kubernetes maps the method to the authorizer's verb: GET is `get`, POST is
+/// `create`. The sandbox Role grants `pods/exec` `get`, so the case session's upgrade authorizes
+/// (#1803; the live GET handshake was a 403 while only `create` was granted).
+#[tokio::test]
+async fn the_exec_handshake_is_a_get_upgrade() {
+    let (port, task) = reply_server(Vec::new(), Vec::new(), Some(0), false).await;
+    let out = tokio::time::timeout(
+        Duration::from_secs(5),
+        session_at(format!("http://127.0.0.1:{port}")).exec(
+            "swbs-test-pod",
+            SESSION_CONTAINER,
+            &["true".to_owned()],
+            None,
+            Duration::from_secs(2),
+            4096,
+        ),
+    )
+    .await
+    .expect("the exec must not hang")
+    .expect("exec");
+    assert_eq!(out.exit_code, 0);
+
+    let observed = task.await.expect("the fake server task");
+    assert_eq!(
+        observed.method, "GET",
+        "the exec opening handshake must be the RFC 6455 GET upgrade the RBAC grants"
+    );
+    assert_eq!(observed.protocol.as_deref(), Some("v5.channel.k8s.io"));
+    assert_eq!(observed.authorization.as_deref(), Some("Bearer token-1"));
+    assert!(
+        observed.path.ends_with("/exec"),
+        "still the exec subresource: {}",
+        observed.path
+    );
 }
 
 /// @verify=EXECTOOLS-P2.2
 /// Output over the cap is truncated at the cap with an explicit marker; a clean exit status is 0.
 #[tokio::test]
 async fn exec_truncates_output_over_the_cap() {
-    let (port, task) = reply_server(vec![b'y'; 100], Vec::new(), Some(0)).await;
+    let (port, task) = reply_server(vec![b'y'; 100], Vec::new(), Some(0), false).await;
     let argv = vec!["yes".to_owned()];
     let out = session_at(format!("http://127.0.0.1:{port}"))
         .exec(

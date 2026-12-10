@@ -79,6 +79,21 @@ pub struct WorkPackageSpecView {
     pub version: i64,
 }
 
+/// One parsed step with the structure Gherkin attaches to it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScenarioStepOut {
+    /// The resolved step type: `given`, `when` or `then` (an `And`/`But` keeps its context).
+    pub kind: String,
+    /// The step text, outline placeholders substituted.
+    pub text: String,
+    /// The step's docstring, when it carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub docstring: Option<String>,
+    /// The step's data table rows (first row = header), when it carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table: Option<Vec<Vec<String>>>,
+}
+
 /// One parsed acceptance scenario.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ScenarioOut {
@@ -94,6 +109,8 @@ pub struct ScenarioOut {
     pub then: Vec<String>,
     /// The id named by the scenario's `@verify=<id>` tag.
     pub verify: String,
+    /// The scenario's steps in order, each with its docstring and data table.
+    pub steps: Vec<ScenarioStepOut>,
 }
 
 /// One derived Definition-of-Done row: exactly one per scenario.
@@ -304,6 +321,16 @@ fn scenario_out(scenario: &Scenario) -> ScenarioOut {
         when: scenario.when.clone(),
         then: scenario.then.clone(),
         verify: scenario.verify.clone(),
+        steps: scenario
+            .steps
+            .iter()
+            .map(|step| ScenarioStepOut {
+                kind: step.kind.clone(),
+                text: step.text.clone(),
+                docstring: step.docstring.clone(),
+                table: step.table.clone(),
+            })
+            .collect(),
     }
 }
 
@@ -340,8 +367,28 @@ fn spec_out(
     }
 }
 
-/// Re-parse a stored feature. A stored row that no longer validates is corruption, not a caller
-/// error: it was validated when written, so this is a `500` with the row's id in the log.
+/// The typed refusal for a stored spec that no longer validates (conveyor#1694).
+///
+/// A row written before the validator refused a construct (a `Background:` step, say) is not a
+/// caller error and not a `500`: every re-parse of a stored spec answers this one `409`, naming
+/// the card and carrying the validator's own message, so a reader can tell a legacy row from a
+/// corrupt read.
+pub(crate) fn unsupported_stored_spec(card_id: Uuid, error: &SpecError) -> ActionError {
+    tracing::error!(
+        card_id = %card_id,
+        %error,
+        "a stored work-package spec no longer validates"
+    );
+    ActionError::new(
+        409,
+        "work_package_spec_unsupported",
+        format!("the stored work-package spec of card {card_id} no longer validates: {error}"),
+    )
+}
+
+/// Re-parse a stored feature. A row that no longer validates is the typed `409`
+/// [`unsupported_stored_spec`] — the row was validated when written, but a later validator may
+/// refuse it, and that is a refusal about the stored data, never a `500`.
 fn parse_stored(record: &WorkPackageSpecRecord) -> Result<Vec<Scenario>, ActionError> {
     let input = WorkPackageSpecIn {
         story_persona: record.story_persona.clone(),
@@ -350,14 +397,51 @@ fn parse_stored(record: &WorkPackageSpecRecord) -> Result<Vec<Scenario>, ActionE
         feature: record.feature.clone(),
         dor: record.dor.clone(),
     };
-    validate(&input).map_err(|error| {
-        tracing::error!(
-            card_id = %record.card_id,
-            %error,
-            "a stored work-package spec no longer validates"
-        );
-        ActionError::internal()
-    })
+    validate(&input).map_err(|error| unsupported_stored_spec(record.card_id, &error))
+}
+
+/// Resolve one of a card's stored scenarios by its scenario key or its `@verify` id.
+///
+/// Shared by every action that runs a card's §5.8 scenario (`media.run_gherkin`,
+/// `verify.command`), so two producers cannot disagree about what the card declares. A card with
+/// no spec and a citation that is neither a key nor a `@verify` id are both
+/// `422 work_package_scenario_unknown`, naming the action; a stored spec the validator now
+/// refuses is the typed `409` [`unsupported_stored_spec`] (conveyor#1694).
+pub(crate) async fn resolve_card_scenario(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    cited: &str,
+    action: &str,
+) -> Result<Scenario, ActionError> {
+    let spec = store::work_package_spec::get_tx(&mut *tx, tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %card_id, %action, "read the card's work-package spec");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "work_package_scenario_unknown",
+                format!("{action} names a card with no work-package spec"),
+            )
+        })?;
+    let scenarios = parse_stored(&spec)?;
+    scenarios
+        .iter()
+        .find(|candidate| candidate.key == cited || candidate.verify == cited)
+        .cloned()
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "work_package_scenario_unknown",
+                format!(
+                    "scenario {cited:?} is neither a scenario key nor an @verify id \
+                     of the card's spec"
+                ),
+            )
+        })
 }
 
 /// The approved `card_done` gate's whole `meta`, or `None` when no gate has been approved.

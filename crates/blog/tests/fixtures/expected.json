@@ -1,0 +1,17 @@
+{
+  "recorded": "2026-12-07",
+  "checker": "homepage origin/main scripts/research.py:check_dossier (the rule blog_check.py calls)",
+  "note": "The verdicts below were produced by running check_dossier on these exact fixtures; the Rust differential test asserts blog.dossier_validate reaches the same verdict on the same bytes.",
+  "valid": {
+    "ok": true,
+    "problems": []
+  },
+  "invalid": {
+    "ok": false,
+    "problems": [
+      "goldratt-goal claim 1: chapters must name the chapter, e.g. 'ch. 4'",
+      "goldratt-goal claim 1: quote is 16 words; the cap is 15",
+      "artefact 1: no date"
+    ]
+  }
+}

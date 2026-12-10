@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DRAFT ONLY. Not ingested, not reviewed, not published. The human review gate
+  (procedures.review_source) has not been passed and no approver has signed.
+  Subject: the run-stage review and timecoded-annotation lifecycle (U3 + U4).
+  Source of behaviour: w2v_orchestrator/src/api/routes/{review_inbox,annotations}.py
+  (read-only): a checkpoint pause is queued; a reviewer reads it, annotates a
+  timecoded region, and each annotation is applied or dismissed; applying joins
+  the run-regenerate transaction, dismissing is a status update; re-review
+  resolves the item or dismisses it. No process_flow type key is invented.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://nonagentic.ai/w2v-gap">
+  <process id="review-and-annotation" name="Run-stage review and timecoded annotation" isExecutable="false">
+    <laneSet id="lanes">
+      <lane id="lane-author" name="Author">
+        <flowNodeRef>start</flowNodeRef>
+        <flowNodeRef>submit-stage</flowNodeRef>
+        <flowNodeRef>apply-annotation</flowNodeRef>
+        <flowNodeRef>return-for-rereview</flowNodeRef>
+      </lane>
+      <lane id="lane-reviewer" name="Reviewer">
+        <flowNodeRef>read-item</flowNodeRef>
+        <flowNodeRef>g-review</flowNodeRef>
+        <flowNodeRef>dismiss-item</flowNodeRef>
+        <flowNodeRef>end-dismissed</flowNodeRef>
+        <flowNodeRef>create-annotation</flowNodeRef>
+        <flowNodeRef>g-annotate</flowNodeRef>
+        <flowNodeRef>record-dismissed</flowNodeRef>
+        <flowNodeRef>g-remaining</flowNodeRef>
+        <flowNodeRef>g-rereview</flowNodeRef>
+        <flowNodeRef>mark-resolved</flowNodeRef>
+        <flowNodeRef>end-resolved</flowNodeRef>
+      </lane>
+    </laneSet>
+
+    <startEvent id="start" name="A run stage reaches a review checkpoint" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="submit-stage" />
+
+    <userTask id="submit-stage" name="Submit the run stage for review" />
+    <sequenceFlow id="f2" sourceRef="submit-stage" targetRef="read-item" />
+
+    <userTask id="read-item" name="Read the review item and its flagged stage region" />
+    <sequenceFlow id="f3" sourceRef="read-item" targetRef="g-review" />
+
+    <exclusiveGateway id="g-review" name="Does the review need a timecoded annotation?" />
+    <sequenceFlow id="f4" name="annotate" sourceRef="g-review" targetRef="create-annotation" />
+    <sequenceFlow id="f5" name="dismiss" sourceRef="g-review" targetRef="dismiss-item" />
+
+    <task id="dismiss-item" name="Dismiss the review item with a recorded reason" />
+    <sequenceFlow id="f6" sourceRef="dismiss-item" targetRef="end-dismissed" />
+
+    <userTask id="create-annotation" name="Create a timecoded annotation on the stage region">
+      <standardLoopCharacteristics loopMaximum="5" />
+    </userTask>
+    <sequenceFlow id="f7" sourceRef="create-annotation" targetRef="g-annotate" />
+
+    <exclusiveGateway id="g-annotate" name="Apply or dismiss the annotation?" />
+    <sequenceFlow id="f8" name="apply" sourceRef="g-annotate" targetRef="apply-annotation" />
+    <sequenceFlow id="f9" name="dismiss" sourceRef="g-annotate" targetRef="record-dismissed" />
+
+    <userTask id="apply-annotation" name="Apply the annotation to the stage content" />
+    <sequenceFlow id="f10" sourceRef="apply-annotation" targetRef="return-for-rereview" />
+
+    <userTask id="return-for-rereview" name="Return the revised stage for re-review" />
+    <sequenceFlow id="f11" sourceRef="return-for-rereview" targetRef="g-rereview" />
+
+    <exclusiveGateway id="g-rereview" name="Does re-review accept the revision?" />
+    <sequenceFlow id="f12" name="accept" sourceRef="g-rereview" targetRef="mark-resolved" />
+    <sequenceFlow id="f13" name="reject" sourceRef="g-rereview" targetRef="create-annotation" />
+
+    <task id="mark-resolved" name="Mark the review resolved" />
+    <sequenceFlow id="f14" sourceRef="mark-resolved" targetRef="end-resolved" />
+
+    <task id="record-dismissed" name="Record the annotation as dismissed" />
+    <sequenceFlow id="f15" sourceRef="record-dismissed" targetRef="g-remaining" />
+
+    <exclusiveGateway id="g-remaining" name="Does another annotation remain open?" />
+    <sequenceFlow id="f16" name="yes" sourceRef="g-remaining" targetRef="create-annotation" />
+    <sequenceFlow id="f17" name="no" sourceRef="g-remaining" targetRef="end-dismissed" />
+
+    <endEvent id="end-resolved" name="Review ends: resolved" />
+    <endEvent id="end-dismissed" name="Review ends: dismissed" />
+  </process>
+</definitions>

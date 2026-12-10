@@ -1,0 +1,698 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "W2V-GAP",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "w2v-gap-uml-c-hld-v1",
+  "title": "W2V-GAP — Six unowned w2v→conveyor units (C / HLD)",
+  "description": "The six unowned w2v gap units as one component surface over the existing conveyor actions, media executor, documents and store, plus their external services (ASR, narrative model, object storage); one sequence view per unit for its primary ordered interaction: caption build/export/burn-in, music upload/attach/duck, review queue read/dismiss, annotation create/apply/dismiss, storyboard branch/diff/merge, app capture/assess/report. Names marked 'to create' do not exist in conveyor today; real route names are taken from w2v_orchestrator (read-only reference).",
+  "elements": [
+    {
+      "key": "cmp-web",
+      "kind": "component",
+      "name": "Conveyor web app (Leptos / wasm)",
+      "documentation": "The same-origin browser application. The six units add panes (to create) for captions, the tenant music library, the review inbox, run-stage annotations, storyboard branches and app review; every pane invokes an action through the existing client and follows jobs through jobs.list and the job-artefact routes."
+    },
+    {
+      "key": "cmp-api",
+      "kind": "component",
+      "name": "Conveyor API server (crates/api)",
+      "documentation": "The action invocation route family POST /api/actions/{name}/invocations and the tenant-scoped document and job-artefact routes."
+    },
+    {
+      "key": "cmp-actions",
+      "kind": "component",
+      "name": "Conveyor action engine (crates/actions)",
+      "documentation": "The existing media.rs actions (media.transcribe, media.compile_video, media.record_browser, media.run_gherkin), the documents/ action family and #1804 storyboard panels/versions; the six units add captions.build|export, tenant.music.*, music.attach, review_inbox.*, annotations.* and storyboard.branches.* (to create), and reuse documents.create, analyse.app and analyse.report for mobile app review; #1804 registers storyboards.update (branch scope to create)."
+    },
+    {
+      "key": "cmp-media",
+      "kind": "component",
+      "name": "Media executor (apps/media worker)",
+      "documentation": "Executes queue jobs: ffmpeg for burn-in and the sidechain-ducked audio mix, and browser capture for recording and app review. Writes outputs to object storage and records one runner_artefact row per output."
+    },
+    {
+      "key": "cmp-store",
+      "kind": "component",
+      "name": "Conveyor store (crates/store)",
+      "documentation": "Documents, runs and stages, the job queue and runner rows, #1804 storyboard panels/versions. The units add rows (to create) for music tracks and audio-bed attachments, annotations and storyboard branches with their branch_base snapshots; the review inbox adds no row because it is derived from paused run checkpoints."
+    },
+    {
+      "key": "cmp-objects",
+      "kind": "component",
+      "name": "Object storage (CONVEYOR_S3_*)",
+      "documentation": "Conveyor's object store: job artefacts, tenant music audio bytes, capture screenshots and recordings. External to the application process and addressed by a runner_artefact or music_tracks object_key."
+    },
+    {
+      "key": "cmp-asr",
+      "kind": "component",
+      "name": "ASR model host (external)",
+      "documentation": "The speech-recognition host behind media.transcribe. It returns transcript text only, with no word-level timing, so captions cannot be timed from ASR output; U1 derives cue timing from #1804 per-shot boundaries and treats media.transcribe as an optional transcript import."
+    },
+    {
+      "key": "cmp-narrative",
+      "kind": "component",
+      "name": "Narrative model (inference transport, external)",
+      "documentation": "The completion transport shared with produce.redesign; U6 buys exactly one typed assessment per call. No other unit calls it."
+    },
+    {
+      "key": "cmp-u-captions",
+      "kind": "component",
+      "name": "U1 — Captions/subtitles pipeline (to create)",
+      "documentation": "Build timed cues from per-shot storyboard text (ASR has no word timing), compose a WebVTT document, export SRT/VTT, and burn in or attach the caption track through media.compile_video. This unit is unowned."
+    },
+    {
+      "key": "cmp-u-music",
+      "kind": "component",
+      "name": "U2 — Tenant music library and audio bed (to create)",
+      "documentation": "Tenant music CRUD with a mandatory rights attestation (modeled on the w2v tenant.music.* routes: object bytes + row + rights_attested_by), attaching a track to a run, and a sidechain-ducking audio_bed payload for media.compile_video. Unowned."
+    },
+    {
+      "key": "cmp-u-inbox",
+      "kind": "component",
+      "name": "U3 — Review inbox (to create)",
+      "documentation": "review_inbox.list and review_inbox.dismiss over existing run checkpoint pauses (pause_reason='checkpoint'), with the 24h reminder derived from paused_at at read time, never stored. Modeled on w2v GET /api/review-inbox and POST /api/review-inbox/{run_id}/dismiss. Unowned."
+    },
+    {
+      "key": "cmp-u-annotations",
+      "kind": "component",
+      "name": "U4 — Timecoded annotations (to create)",
+      "documentation": "annotations.create|list|apply|dismiss over run stage outputs. Status is open -> applied (set only by the regenerate transaction, never forced by a route) or dismissed. Modeled on w2v GET/PATCH/DELETE /api/annotations/{id}. Unowned."
+    },
+    {
+      "key": "cmp-u-branches",
+      "kind": "component",
+      "name": "U5 — Storyboard branches and three-way merge (to create)",
+      "documentation": "Extends #1804 panels/versions with branch create, branch-scoped panel update, a lineage-keyed three-way diff (base/root/branch), root_fingerprint optimistic concurrency, an auto-snapshot before merge, and sibling diff/merge-into. Modeled on w2v storyboard.branches.diff|diffSibling|merge|mergeInto. Unowned."
+    },
+    {
+      "key": "cmp-u-appreview",
+      "kind": "component",
+      "name": "U6 — App-review flow (to create)",
+      "documentation": "Client-uploaded mobile captures (documents.create: screenshots/screen pages supplied by the reviewer — no device instrumentation), measured by the existing analyse.app, with analyse.report composing the report document. Unowned."
+    },
+    {
+      "key": "iface-invoke",
+      "kind": "interface",
+      "name": "Action invocation API",
+      "documentation": "POST /api/actions/{name}/invocations returning the action's output envelope."
+    },
+    {
+      "key": "iface-documents",
+      "kind": "interface",
+      "name": "Document API",
+      "documentation": "documents.compose|list|get|download|preview; the text and byte path for captions, annotations context and the app-review report."
+    },
+    {
+      "key": "iface-artefacts",
+      "kind": "interface",
+      "name": "Job artefact API",
+      "documentation": "GET /api/jobs/{job_id}/artefacts (JSON list) and /{name} (bytes, ETag sha256), tenant scoped."
+    },
+    {
+      "key": "iface-objects",
+      "kind": "interface",
+      "name": "Object store API",
+      "documentation": "The put/get contract over CONVEYOR_S3_*."
+    },
+    {
+      "key": "ll-operator",
+      "kind": "lifeline",
+      "name": "Tenant operator or reviewer",
+      "documentation": "The human driving a studio pane: owner of the run, reviewer of a checkpoint, or author of a storyboard branch."
+    },
+    {
+      "key": "ll-client",
+      "kind": "lifeline",
+      "name": "Web client (api.invoke, GET /api/jobs/...)",
+      "documentation": "The authenticated same-origin client: invoke() for actions, direct GET for the job-artefact routes."
+    },
+    {
+      "key": "ll-api",
+      "kind": "lifeline",
+      "name": "API server",
+      "documentation": "The invocation route family and jobs_artefacts.rs."
+    },
+    {
+      "key": "ll-store",
+      "kind": "lifeline",
+      "name": "Conveyor store",
+      "documentation": "Runs, stage outputs, documents, job/runner rows, and the unit rows added by the migrations."
+    },
+    {
+      "key": "ll-documents",
+      "kind": "lifeline",
+      "name": "Document store (documents.* actions)",
+      "documentation": "The tenant-scoped document rows and bytes behind documents.compose|download|preview."
+    },
+    {
+      "key": "ll-media-handler",
+      "kind": "lifeline",
+      "name": "Media action handler",
+      "documentation": "Validates a media request and enqueues one job; the response is {job_id} only."
+    },
+    {
+      "key": "ll-queue",
+      "kind": "lifeline",
+      "name": "Job queue (store::jobs)",
+      "documentation": "The durable queue the media executor claims from."
+    },
+    {
+      "key": "ll-worker",
+      "kind": "lifeline",
+      "name": "Media executor",
+      "documentation": "Executes the claimed job with ffmpeg or browser capture and records its outputs."
+    },
+    {
+      "key": "ll-objects",
+      "kind": "lifeline",
+      "name": "Object storage",
+      "documentation": "Where runner_artefact and tenant music bytes live."
+    },
+    {
+      "key": "ll-captions-pane",
+      "kind": "lifeline",
+      "name": "Captions pane (to create)",
+      "documentation": "Chooses the caption source, previews the cues, offers SRT/VTT and starts the burn-in compile."
+    },
+    {
+      "key": "ll-captions-action",
+      "kind": "lifeline",
+      "name": "captions.build / captions.export handler (to create)",
+      "documentation": "Builds cues from per-shot storyboard text and exports them from the stored caption document; never invents word timing the ASR host does not return."
+    },
+    {
+      "key": "ll-music-pane",
+      "kind": "lifeline",
+      "name": "Music pane (to create)",
+      "documentation": "Uploads a track with the rights attestation, lists the tenant library, attaches a bed to a run and starts the ducking compile."
+    },
+    {
+      "key": "ll-music-action",
+      "kind": "lifeline",
+      "name": "tenant.music.* / music.attach handler (to create)",
+      "documentation": "Enforces rights_attested=true, writes the object and row, records the duration, and stores the run audio-bed attachment."
+    },
+    {
+      "key": "ll-inbox-pane",
+      "kind": "lifeline",
+      "name": "Review inbox pane (to create)",
+      "documentation": "Lists the caller's checkpoint pauses oldest first, flags a 24h reminder, and dismisses a notice."
+    },
+    {
+      "key": "ll-inbox-action",
+      "kind": "lifeline",
+      "name": "review_inbox.list|dismiss handler (to create)",
+      "documentation": "Derives the inbox from run rows and applies the dismissal stamp rules; it never stores a second queue."
+    },
+    {
+      "key": "ll-annotation-pane",
+      "kind": "lifeline",
+      "name": "Annotation pane (to create)",
+      "documentation": "Creates a timecoded annotation, shows open/applied/dismissed, and asks for apply or dismiss."
+    },
+    {
+      "key": "ll-annotation-action",
+      "kind": "lifeline",
+      "name": "annotations.create|apply|dismiss handler (to create)",
+      "documentation": "Writes the annotation and, on apply, joins the existing runs regenerate path so status='applied' is set in that transaction, not by a direct route call."
+    },
+    {
+      "key": "ll-storyboard-pane",
+      "kind": "lifeline",
+      "name": "Storyboard branch pane (to create)",
+      "documentation": "Creates a branch, edits panels, renders the three-way diff and collects an explicit resolution per conflict before merge."
+    },
+    {
+      "key": "ll-storyboard-action",
+      "kind": "lifeline",
+      "name": "storyboard.branches.* handler (to create)",
+      "documentation": "Owns branch_base snapshots, the lineage-keyed diff, root_fingerprint checks, the pre-merge auto-snapshot, and sibling diff/merge-into."
+    },
+    {
+      "key": "ll-appreview-pane",
+      "kind": "lifeline",
+      "name": "App-review pane (to create)",
+      "documentation": "Starts a mobile capture, plays the captured screens, requests the assessment and opens the report."
+    },
+    {
+      "key": "ll-appreview-action",
+      "kind": "lifeline",
+      "name": "analyse.app|report handler (existing)",
+      "documentation": "Reads the capture artefacts, buys one typed assessment from the narrative model, and composes the report document."
+    },
+    {
+      "key": "ll-narrative",
+      "kind": "lifeline",
+      "name": "Narrative model (inference transport)",
+      "documentation": "Answers one typed assessment over the captured screens and the rubric."
+    }
+  ],
+  "relationships": [
+    {"key": "r1", "kind": "realization", "source": "cmp-api", "target": "iface-invoke"},
+    {"key": "r2", "kind": "realization", "source": "cmp-api", "target": "iface-documents"},
+    {"key": "r3", "kind": "realization", "source": "cmp-api", "target": "iface-artefacts"},
+    {"key": "r4", "kind": "realization", "source": "cmp-objects", "target": "iface-objects"},
+    {"key": "r5", "kind": "dependency", "source": "cmp-web", "target": "iface-invoke"},
+    {"key": "r6", "kind": "dependency", "source": "cmp-web", "target": "iface-documents"},
+    {"key": "r7", "kind": "dependency", "source": "cmp-web", "target": "iface-artefacts"},
+    {"key": "r8", "kind": "dependency", "source": "cmp-api", "target": "cmp-actions"},
+    {"key": "r9", "kind": "dependency", "source": "cmp-api", "target": "cmp-store"},
+    {"key": "r10", "kind": "dependency", "source": "cmp-actions", "target": "cmp-store"},
+    {"key": "r11", "kind": "dependency", "source": "cmp-media", "target": "cmp-store"},
+    {"key": "r12", "kind": "dependency", "source": "cmp-media", "target": "cmp-objects"},
+    {"key": "r13", "kind": "dependency", "source": "cmp-store", "target": "iface-objects"},
+    {"key": "r14", "kind": "dependency", "source": "cmp-actions", "target": "cmp-asr"},
+    {"key": "r15", "kind": "dependency", "source": "cmp-actions", "target": "cmp-narrative"},
+    {"key": "r16", "kind": "dependency", "source": "cmp-web", "target": "cmp-u-captions"},
+    {"key": "r17", "kind": "dependency", "source": "cmp-web", "target": "cmp-u-music"},
+    {"key": "r18", "kind": "dependency", "source": "cmp-web", "target": "cmp-u-inbox"},
+    {"key": "r19", "kind": "dependency", "source": "cmp-web", "target": "cmp-u-annotations"},
+    {"key": "r20", "kind": "dependency", "source": "cmp-web", "target": "cmp-u-branches"},
+    {"key": "r21", "kind": "dependency", "source": "cmp-web", "target": "cmp-u-appreview"},
+    {"key": "r22", "kind": "dependency", "source": "cmp-u-captions", "target": "cmp-actions"},
+    {"key": "r23", "kind": "dependency", "source": "cmp-u-captions", "target": "cmp-store"},
+    {"key": "r24", "kind": "dependency", "source": "cmp-u-captions", "target": "cmp-media"},
+    {"key": "r25", "kind": "dependency", "source": "cmp-u-captions", "target": "cmp-objects"},
+    {"key": "r26", "kind": "dependency", "source": "cmp-u-music", "target": "cmp-actions"},
+    {"key": "r27", "kind": "dependency", "source": "cmp-u-music", "target": "cmp-store"},
+    {"key": "r28", "kind": "dependency", "source": "cmp-u-music", "target": "cmp-media"},
+    {"key": "r29", "kind": "dependency", "source": "cmp-u-music", "target": "cmp-objects"},
+    {"key": "r30", "kind": "dependency", "source": "cmp-u-inbox", "target": "cmp-actions"},
+    {"key": "r31", "kind": "dependency", "source": "cmp-u-inbox", "target": "cmp-store"},
+    {"key": "r32", "kind": "dependency", "source": "cmp-u-annotations", "target": "cmp-actions"},
+    {"key": "r33", "kind": "dependency", "source": "cmp-u-annotations", "target": "cmp-store"},
+    {"key": "r34", "kind": "dependency", "source": "cmp-u-branches", "target": "cmp-actions"},
+    {"key": "r35", "kind": "dependency", "source": "cmp-u-branches", "target": "cmp-store"},
+    {"key": "r36", "kind": "dependency", "source": "cmp-u-appreview", "target": "cmp-actions"},
+    {"key": "r37", "kind": "dependency", "source": "cmp-u-appreview", "target": "cmp-media"},
+    {"key": "r38", "kind": "dependency", "source": "cmp-u-appreview", "target": "cmp-store"},
+    {"key": "r39", "kind": "dependency", "source": "cmp-u-appreview", "target": "cmp-objects"},
+    {"key": "r40", "kind": "dependency", "source": "cmp-u-appreview", "target": "cmp-narrative"},
+    {"key": "cap-1", "kind": "message", "source": "ll-operator", "target": "ll-captions-pane", "name": "Select a run and choose caption source: per-shot storyboard text or a stored transcript document"},
+    {"key": "cap-2", "kind": "message", "source": "ll-captions-pane", "target": "ll-client", "name": "invoke captions.build {run_id, source:\"per_shot\"|document_id, max_chars?} (to create)"},
+    {"key": "cap-3", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/captions.build/invocations (to create)"},
+    {"key": "cap-4", "kind": "message", "source": "ll-api", "target": "ll-captions-action", "name": "captions.build {run_id, source} (to create)"},
+    {"key": "cap-5", "kind": "message", "source": "ll-captions-action", "target": "ll-store", "name": "Read #1804 storyboard panels with shot boundaries and caption text"},
+    {"key": "cap-6", "kind": "message", "source": "ll-store", "target": "ll-captions-action", "name": "ordered panels {shot_key, start_ms, end_ms, caption_text}"},
+    {"key": "cap-7", "kind": "message", "source": "ll-captions-action", "target": "ll-documents", "name": "documents.compose a timed WebVTT document {title, body, category} (existing)"},
+    {"key": "cap-8", "kind": "message", "source": "ll-documents", "target": "ll-captions-action", "name": "document id"},
+    {"key": "cap-9", "kind": "message", "source": "ll-captions-action", "target": "ll-api", "name": "output {document:{id}, cues} (to create)"},
+    {"key": "cap-10", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "cap-11", "kind": "message", "source": "ll-client", "target": "ll-captions-pane", "name": "document id and cue count"},
+    {"key": "cap-12", "kind": "message", "source": "ll-captions-pane", "target": "ll-client", "name": "captions.export {document_id, format:\"srt\"|\"vtt\"} (to create)"},
+    {"key": "cap-13", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/captions.export/invocations (to create)"},
+    {"key": "cap-14", "kind": "message", "source": "ll-api", "target": "ll-captions-action", "name": "captions.export {document_id, format} (to create)"},
+    {"key": "cap-15", "kind": "message", "source": "ll-captions-action", "target": "ll-documents", "name": "documents.download {id} (existing)"},
+    {"key": "cap-16", "kind": "message", "source": "ll-documents", "target": "ll-captions-action", "name": "WebVTT body"},
+    {"key": "cap-17", "kind": "message", "source": "ll-captions-action", "target": "ll-api", "name": "output {format, media_type, body, sha256} (to create)"},
+    {"key": "cap-18", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "cap-19", "kind": "message", "source": "ll-client", "target": "ll-captions-pane", "name": "SRT or VTT text with sha256"},
+    {"key": "cap-20", "kind": "message", "source": "ll-captions-pane", "target": "ll-client", "name": "media.compile_video {..., captions:{document_id, mode:\"burn_in\"|\"soft\"}} (existing action; captions payload to create)"},
+    {"key": "cap-21", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/media.compile_video/invocations"},
+    {"key": "cap-22", "kind": "message", "source": "ll-api", "target": "ll-media-handler", "name": "media.compile_video {captions} (payload to create)"},
+    {"key": "cap-23", "kind": "message", "source": "ll-media-handler", "target": "ll-queue", "name": "Enqueue one media job"},
+    {"key": "cap-24", "kind": "message", "source": "ll-media-handler", "target": "ll-api", "name": "output {job_id}"},
+    {"key": "cap-25", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "cap-26", "kind": "message", "source": "ll-client", "target": "ll-captions-pane", "name": "job_id"},
+    {"key": "cap-27", "kind": "message", "source": "ll-queue", "target": "ll-worker", "name": "Claim the job"},
+    {"key": "cap-28", "kind": "message", "source": "ll-worker", "target": "ll-objects", "name": "Write the burned-in MP4 (ffmpeg subtitles filter) or the soft-caption stream"},
+    {"key": "cap-29", "kind": "message", "source": "ll-worker", "target": "ll-store", "name": "Record runner_run and one runner_artefact per output"},
+    {"key": "cap-30", "kind": "message", "source": "ll-captions-pane", "target": "ll-client", "name": "GET /api/jobs/{job_id}/artefacts (existing)"},
+    {"key": "cap-31", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "GET /api/jobs/{job_id}/artefacts"},
+    {"key": "cap-32", "kind": "message", "source": "ll-api", "target": "ll-store", "name": "artefacts_for_job over the latest attempt"},
+    {"key": "cap-33", "kind": "message", "source": "ll-store", "target": "ll-api", "name": "[{name,content_type,bytes,sha256}]"},
+    {"key": "cap-34", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "JSON list"},
+    {"key": "cap-35", "kind": "message", "source": "ll-client", "target": "ll-captions-pane", "name": "Artefacts or an empty list"},
+    {"key": "cap-36", "kind": "message", "source": "ll-captions-pane", "target": "ll-operator", "name": "Play or download SRT, VTT or the burned-in video; a failed job shows last_error; an empty list is stated"},
+    {"key": "mus-1", "kind": "message", "source": "ll-operator", "target": "ll-music-pane", "name": "Choose an audio file, category and confirm the rights attestation"},
+    {"key": "mus-2", "kind": "message", "source": "ll-music-pane", "target": "ll-client", "name": "tenant.music.upload multipart {file, rights_attested:\"true\", category, slug?} (w2v route shape)"},
+    {"key": "mus-3", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/tenancy/music (multipart) (to create in conveyor)"},
+    {"key": "mus-4", "kind": "message", "source": "ll-api", "target": "ll-music-action", "name": "tenant.music.upload {file, rights_attested, category, slug} (to create)"},
+    {"key": "mus-5", "kind": "message", "source": "ll-music-action", "target": "ll-objects", "name": "Put the audio object under the tenant prefix"},
+    {"key": "mus-6", "kind": "message", "source": "ll-music-action", "target": "ll-store", "name": "Insert music_tracks {sound_id, category, object_key, duration_s, rights_attested_by} (row to create)"},
+    {"key": "mus-7", "kind": "message", "source": "ll-music-action", "target": "ll-api", "name": "output {track:{id, sound_id, duration_s, content_type}}"},
+    {"key": "mus-8", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "201"},
+    {"key": "mus-9", "kind": "message", "source": "ll-client", "target": "ll-music-pane", "name": "track"},
+    {"key": "mus-10", "kind": "message", "source": "ll-music-pane", "target": "ll-client", "name": "music.attach {run_id, track_id, bed:{gain_db, start_ms, end_ms}} (to create)"},
+    {"key": "mus-11", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/music.attach/invocations (to create)"},
+    {"key": "mus-12", "kind": "message", "source": "ll-api", "target": "ll-music-action", "name": "music.attach {run_id, track_id, bed} (to create)"},
+    {"key": "mus-13", "kind": "message", "source": "ll-music-action", "target": "ll-store", "name": "Write the run audio-bed attachment row (to create)"},
+    {"key": "mus-14", "kind": "message", "source": "ll-store", "target": "ll-music-action", "name": "attachment id"},
+    {"key": "mus-15", "kind": "message", "source": "ll-music-action", "target": "ll-api", "name": "output {attachment_id}"},
+    {"key": "mus-16", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "mus-17", "kind": "message", "source": "ll-client", "target": "ll-music-pane", "name": "attachment id"},
+    {"key": "mus-18", "kind": "message", "source": "ll-music-pane", "target": "ll-client", "name": "media.compile_video {..., audio_bed:{track_id, ducking:{threshold_db, ratio, attack_ms, release_ms}}} (existing action; audio_bed payload to create)"},
+    {"key": "mus-19", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/media.compile_video/invocations"},
+    {"key": "mus-20", "kind": "message", "source": "ll-api", "target": "ll-media-handler", "name": "media.compile_video {audio_bed} (payload to create)"},
+    {"key": "mus-21", "kind": "message", "source": "ll-media-handler", "target": "ll-queue", "name": "Enqueue one media job"},
+    {"key": "mus-22", "kind": "message", "source": "ll-media-handler", "target": "ll-api", "name": "output {job_id}"},
+    {"key": "mus-23", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "mus-24", "kind": "message", "source": "ll-client", "target": "ll-music-pane", "name": "job_id"},
+    {"key": "mus-25", "kind": "message", "source": "ll-queue", "target": "ll-worker", "name": "Claim the job"},
+    {"key": "mus-26", "kind": "message", "source": "ll-worker", "target": "ll-objects", "name": "Read the track bytes and write the mixed audio (ffmpeg sidechaincompress: narration ducks the bed)"},
+    {"key": "mus-27", "kind": "message", "source": "ll-worker", "target": "ll-store", "name": "Record runner_run and one runner_artefact per output"},
+    {"key": "mus-28", "kind": "message", "source": "ll-music-pane", "target": "ll-client", "name": "GET /api/jobs/{job_id}/artefacts (existing)"},
+    {"key": "mus-29", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "GET /api/jobs/{job_id}/artefacts"},
+    {"key": "mus-30", "kind": "message", "source": "ll-api", "target": "ll-store", "name": "artefacts_for_job"},
+    {"key": "mus-31", "kind": "message", "source": "ll-store", "target": "ll-api", "name": "artefact list"},
+    {"key": "mus-32", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "JSON list"},
+    {"key": "mus-33", "kind": "message", "source": "ll-client", "target": "ll-music-pane", "name": "Artefacts or an empty list"},
+    {"key": "mus-34", "kind": "message", "source": "ll-music-pane", "target": "ll-operator", "name": "Play the mixed result; a failed job shows last_error; an empty list is stated"},
+    {"key": "inb-1", "kind": "message", "source": "ll-operator", "target": "ll-inbox-pane", "name": "Open the review inbox"},
+    {"key": "inb-2", "kind": "message", "source": "ll-inbox-pane", "target": "ll-client", "name": "review_inbox.list {} (w2v route shape)"},
+    {"key": "inb-3", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "GET /api/review-inbox (to create in conveyor)"},
+    {"key": "inb-4", "kind": "message", "source": "ll-api", "target": "ll-inbox-action", "name": "review_inbox.list {tenant_id, subject_id} (to create)"},
+    {"key": "inb-5", "kind": "message", "source": "ll-inbox-action", "target": "ll-store", "name": "Read paused runs with pause_reason='checkpoint' owned by the caller (existing run rows)"},
+    {"key": "inb-6", "kind": "message", "source": "ll-store", "target": "ll-inbox-action", "name": "rows {run_id, current_stage, paused_at, project_title, deliverable_name}"},
+    {"key": "inb-7", "kind": "message", "source": "ll-inbox-action", "target": "ll-api", "name": "items; reminder = paused_at older than 24h, derived at read and never stored"},
+    {"key": "inb-8", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 items"},
+    {"key": "inb-9", "kind": "message", "source": "ll-client", "target": "ll-inbox-pane", "name": "items, oldest wait first"},
+    {"key": "inb-10", "kind": "message", "source": "ll-inbox-pane", "target": "ll-operator", "name": "Queue with a reminder flag after 24h; an empty inbox is stated"},
+    {"key": "inb-11", "kind": "message", "source": "ll-operator", "target": "ll-inbox-pane", "name": "Dismiss the notice; confirm the reminder flag when it is shown"},
+    {"key": "inb-12", "kind": "message", "source": "ll-inbox-pane", "target": "ll-client", "name": "review_inbox.dismiss {run_id, reminder:true|false} (w2v route shape)"},
+    {"key": "inb-13", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/review-inbox/{run_id}/dismiss?reminder=true (to create in conveyor)"},
+    {"key": "inb-14", "kind": "message", "source": "ll-api", "target": "ll-inbox-action", "name": "review_inbox.dismiss {run_id, reminder} (to create)"},
+    {"key": "inb-15", "kind": "message", "source": "ll-inbox-action", "target": "ll-store", "name": "Set review_notice_dismissed_at: a plain dismiss keeps the first stamp; a reminder dismissal is final for the pause"},
+    {"key": "inb-16", "kind": "message", "source": "ll-store", "target": "ll-inbox-action", "name": "updated"},
+    {"key": "inb-17", "kind": "message", "source": "ll-inbox-action", "target": "ll-api", "name": "204"},
+    {"key": "inb-18", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "204"},
+    {"key": "inb-19", "kind": "message", "source": "ll-client", "target": "ll-inbox-pane", "name": "dismissed"},
+    {"key": "inb-20", "kind": "message", "source": "ll-inbox-pane", "target": "ll-operator", "name": "Notice hidden until 24h elapse or the run resumes and pauses again"},
+    {"key": "ann-1", "kind": "message", "source": "ll-operator", "target": "ll-annotation-pane", "name": "Select a run stage and a timecode"},
+    {"key": "ann-2", "kind": "message", "source": "ll-annotation-pane", "target": "ll-client", "name": "annotations.create {run_id, stage_id, timecode_ms, body} (to create)"},
+    {"key": "ann-3", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/annotations.create/invocations (to create)"},
+    {"key": "ann-4", "kind": "message", "source": "ll-api", "target": "ll-annotation-action", "name": "annotations.create {run_id, stage_id, timecode_ms, body} (to create)"},
+    {"key": "ann-5", "kind": "message", "source": "ll-annotation-action", "target": "ll-store", "name": "Insert annotation {stage_output_id, timecode_ms, body, status:'open'} (row to create)"},
+    {"key": "ann-6", "kind": "message", "source": "ll-store", "target": "ll-annotation-action", "name": "annotation id"},
+    {"key": "ann-7", "kind": "message", "source": "ll-annotation-action", "target": "ll-api", "name": "output {annotation:{id,status:'open'}}"},
+    {"key": "ann-8", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "ann-9", "kind": "message", "source": "ll-client", "target": "ll-annotation-pane", "name": "annotation"},
+    {"key": "ann-10", "kind": "message", "source": "ll-annotation-pane", "target": "ll-operator", "name": "Timecoded marker shown on the stage"},
+    {"key": "ann-11", "kind": "message", "source": "ll-operator", "target": "ll-annotation-pane", "name": "Apply or dismiss the annotation"},
+    {"key": "ann-12", "kind": "message", "source": "ll-annotation-pane", "target": "ll-client", "name": "annotations.apply {annotation_id, expected_stage_revision} (to create)"},
+    {"key": "ann-13", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/annotations.apply/invocations (to create)"},
+    {"key": "ann-14", "kind": "message", "source": "ll-api", "target": "ll-annotation-action", "name": "annotations.apply {annotation_id, expected_stage_revision} (to create)"},
+    {"key": "ann-15", "kind": "message", "source": "ll-annotation-action", "target": "ll-store", "name": "Read the annotation and the stage revision"},
+    {"key": "ann-16", "kind": "message", "source": "ll-store", "target": "ll-annotation-action", "name": "annotation row and stage revision"},
+    {"key": "ann-17", "kind": "message", "source": "ll-annotation-action", "target": "ll-store", "name": "Regenerate the stage through the existing runs lifecycle with the annotation applied; set status='applied' in that transaction (link to create)"},
+    {"key": "ann-18", "kind": "message", "source": "ll-store", "target": "ll-annotation-action", "name": "new stage revision; annotation applied"},
+    {"key": "ann-19", "kind": "message", "source": "ll-annotation-action", "target": "ll-api", "name": "output {annotation:{status:'applied'}, revision_id}"},
+    {"key": "ann-20", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "ann-21", "kind": "message", "source": "ll-client", "target": "ll-annotation-pane", "name": "applied annotation and revision"},
+    {"key": "ann-22", "kind": "message", "source": "ll-annotation-pane", "target": "ll-client", "name": "annotations.dismiss {annotation_id, reason} (to create)"},
+    {"key": "ann-23", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/annotations.dismiss/invocations (to create)"},
+    {"key": "ann-24", "kind": "message", "source": "ll-api", "target": "ll-annotation-action", "name": "annotations.dismiss {annotation_id, reason} (to create)"},
+    {"key": "ann-25", "kind": "message", "source": "ll-annotation-action", "target": "ll-store", "name": "Set status='dismissed' (a direct route may not force 'applied')"},
+    {"key": "ann-26", "kind": "message", "source": "ll-store", "target": "ll-annotation-action", "name": "updated"},
+    {"key": "ann-27", "kind": "message", "source": "ll-annotation-action", "target": "ll-api", "name": "output {annotation:{status:'dismissed'}}"},
+    {"key": "ann-28", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "ann-29", "kind": "message", "source": "ll-client", "target": "ll-annotation-pane", "name": "dismissed annotation"},
+    {"key": "ann-30", "kind": "message", "source": "ll-annotation-pane", "target": "ll-operator", "name": "Open, applied or dismissed is shown honestly; the route alone never claims 'applied'"},
+    {"key": "brn-1", "kind": "message", "source": "ll-operator", "target": "ll-storyboard-pane", "name": "Open a storyboard and choose New branch"},
+    {"key": "brn-2", "kind": "message", "source": "ll-storyboard-pane", "target": "ll-client", "name": "storyboard.branches.create {project_id, name, from_revision} (to create; #1804 has no branches)"},
+    {"key": "brn-3", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/storyboard.branches.create/invocations (to create)"},
+    {"key": "brn-4", "kind": "message", "source": "ll-api", "target": "ll-storyboard-action", "name": "storyboard.branches.create {project_id, name, from_revision} (to create)"},
+    {"key": "brn-5", "kind": "message", "source": "ll-storyboard-action", "target": "ll-store", "name": "Insert the branch row with its branch_base snapshot (row/snapshot to create; the row is backed by a hidden child project, matching the draft's Q1 default)"},
+    {"key": "brn-6", "kind": "message", "source": "ll-store", "target": "ll-storyboard-action", "name": "branch id"},
+    {"key": "brn-7", "kind": "message", "source": "ll-storyboard-action", "target": "ll-api", "name": "output {branch:{id,status:'open'}}"},
+    {"key": "brn-8", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "brn-9", "kind": "message", "source": "ll-client", "target": "ll-storyboard-pane", "name": "branch"},
+    {"key": "brn-10", "kind": "message", "source": "ll-storyboard-pane", "target": "ll-operator", "name": "Branch open"},
+    {"key": "brn-11", "kind": "message", "source": "ll-operator", "target": "ll-storyboard-pane", "name": "Edit branch panels and request the three-way diff"},
+    {"key": "brn-12", "kind": "message", "source": "ll-storyboard-pane", "target": "ll-client", "name": "storyboards.update {branch_id, panel_id, patch, expected_lock_version} (#1804 action id; the branch scope is to create)"},
+    {"key": "brn-13", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/storyboards.update/invocations"},
+    {"key": "brn-14", "kind": "message", "source": "ll-api", "target": "ll-storyboard-action", "name": "storyboards.update {branch_id, panel_id, patch, expected_lock_version}"},
+    {"key": "brn-15", "kind": "message", "source": "ll-storyboard-action", "target": "ll-store", "name": "Upsert the panel on the branch by lineage (origin_id or id)"},
+    {"key": "brn-16", "kind": "message", "source": "ll-store", "target": "ll-storyboard-action", "name": "panel"},
+    {"key": "brn-17", "kind": "message", "source": "ll-storyboard-action", "target": "ll-api", "name": "output {panel}"},
+    {"key": "brn-18", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "brn-19", "kind": "message", "source": "ll-client", "target": "ll-storyboard-pane", "name": "panel"},
+    {"key": "brn-20", "kind": "message", "source": "ll-storyboard-pane", "target": "ll-client", "name": "storyboard.branches.diff {branch_id} (to create; w2v shape storyboard.branches.diff)"},
+    {"key": "brn-21", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/storyboard.branches.diff/invocations (to create)"},
+    {"key": "brn-22", "kind": "message", "source": "ll-api", "target": "ll-storyboard-action", "name": "storyboard.branches.diff {branch_id} (to create)"},
+    {"key": "brn-23", "kind": "message", "source": "ll-storyboard-action", "target": "ll-store", "name": "Read base snapshot, root board and branch board by lineage"},
+    {"key": "brn-24", "kind": "message", "source": "ll-store", "target": "ll-storyboard-action", "name": "{entries, conflict_count, root_fingerprint}"},
+    {"key": "brn-25", "kind": "message", "source": "ll-storyboard-action", "target": "ll-api", "name": "output"},
+    {"key": "brn-26", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "brn-27", "kind": "message", "source": "ll-client", "target": "ll-storyboard-pane", "name": "diff entries, conflicts and root_fingerprint"},
+    {"key": "brn-28", "kind": "message", "source": "ll-storyboard-pane", "target": "ll-operator", "name": "Changed fields per panel; every conflict needs an explicit resolution"},
+    {"key": "brn-29", "kind": "message", "source": "ll-operator", "target": "ll-storyboard-pane", "name": "Resolve conflicts and merge into the root"},
+    {"key": "brn-30", "kind": "message", "source": "ll-storyboard-pane", "target": "ll-client", "name": "storyboard.branches.merge {branch_id, root_fingerprint, resolutions, field_resolutions} (to create; w2v shape)"},
+    {"key": "brn-31", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/storyboard.branches.merge/invocations (to create)"},
+    {"key": "brn-32", "kind": "message", "source": "ll-api", "target": "ll-storyboard-action", "name": "storyboard.branches.merge {branch_id, root_fingerprint, resolutions, field_resolutions} (to create)"},
+    {"key": "brn-33", "kind": "message", "source": "ll-storyboard-action", "target": "ll-store", "name": "Check root_fingerprint, auto-snapshot the root, upsert resolved panels, close the branch 'merged'"},
+    {"key": "brn-34", "kind": "message", "source": "ll-store", "target": "ll-storyboard-action", "name": "merged revision and auto_snapshot_id"},
+    {"key": "brn-35", "kind": "message", "source": "ll-storyboard-action", "target": "ll-api", "name": "output {revision_id, auto_snapshot_id}"},
+    {"key": "brn-36", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "brn-37", "kind": "message", "source": "ll-client", "target": "ll-storyboard-pane", "name": "merged"},
+    {"key": "brn-38", "kind": "message", "source": "ll-storyboard-pane", "target": "ll-operator", "name": "Merged; the auto snapshot offers undo. A stale fingerprint is 409 and an unresolved conflict is 422"},
+    {"key": "app-1", "kind": "message", "source": "ll-operator", "target": "ll-appreview-pane", "name": "Enter the mobile app URL/build and select a capture profile"},
+    {"key": "app-2", "kind": "message", "source": "ll-appreview-pane", "target": "ll-client", "name": "documents.create {title, content_type, content_base64} (existing; a reviewer-uploaded mobile screenshot/page)"},
+    {"key": "app-3", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/documents.create/invocations (existing)"},
+    {"key": "app-4", "kind": "message", "source": "ll-api", "target": "ll-media-handler", "name": "documents.create {title, content_type, content_base64} (existing)"},
+    {"key": "app-5", "kind": "message", "source": "ll-media-handler", "target": "ll-queue", "name": "Enqueue one capture job"},
+    {"key": "app-6", "kind": "message", "source": "ll-media-handler", "target": "ll-api", "name": "output {job_id}"},
+    {"key": "app-7", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "app-8", "kind": "message", "source": "ll-client", "target": "ll-appreview-pane", "name": "job_id"},
+    {"key": "app-9", "kind": "message", "source": "ll-queue", "target": "ll-worker", "name": "Claim the job"},
+    {"key": "app-10", "kind": "message", "source": "ll-worker", "target": "ll-objects", "name": "Write screenshots and the screen recording to object storage"},
+    {"key": "app-11", "kind": "message", "source": "ll-worker", "target": "ll-store", "name": "Record runner_run and one runner_artefact per output"},
+    {"key": "app-12", "kind": "message", "source": "ll-appreview-pane", "target": "ll-client", "name": "GET /api/jobs/{job_id}/artefacts (existing)"},
+    {"key": "app-13", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "GET /api/jobs/{job_id}/artefacts"},
+    {"key": "app-14", "kind": "message", "source": "ll-api", "target": "ll-store", "name": "artefacts_for_job"},
+    {"key": "app-15", "kind": "message", "source": "ll-store", "target": "ll-api", "name": "artefact list"},
+    {"key": "app-16", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "JSON list"},
+    {"key": "app-17", "kind": "message", "source": "ll-client", "target": "ll-appreview-pane", "name": "artefacts or an empty list"},
+    {"key": "app-18", "kind": "message", "source": "ll-appreview-pane", "target": "ll-operator", "name": "Captured screens play; an empty list is stated"},
+    {"key": "app-19", "kind": "message", "source": "ll-appreview-pane", "target": "ll-client", "name": "analyse.app {document_ids, routes} (existing; structural assessment of the uploaded captures)"},
+    {"key": "app-20", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/analyse.app/invocations (existing)"},
+    {"key": "app-21", "kind": "message", "source": "ll-api", "target": "ll-appreview-action", "name": "analyse.app {document_ids, routes} (existing; structural assessment of the uploaded captures)"},
+    {"key": "app-22", "kind": "message", "source": "ll-appreview-action", "target": "ll-store", "name": "Read the capture's artefact keys"},
+    {"key": "app-23", "kind": "message", "source": "ll-store", "target": "ll-appreview-action", "name": "artefact keys"},
+    {"key": "app-24", "kind": "message", "source": "ll-appreview-action", "target": "ll-narrative", "name": "One completion over the captured screens and the rubric"},
+    {"key": "app-25", "kind": "message", "source": "ll-narrative", "target": "ll-appreview-action", "name": "typed assessment {scores, findings, ranked_fixes}"},
+    {"key": "app-26", "kind": "message", "source": "ll-appreview-action", "target": "ll-api", "name": "output assessment"},
+    {"key": "app-27", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "app-28", "kind": "message", "source": "ll-client", "target": "ll-appreview-pane", "name": "assessment"},
+    {"key": "app-29", "kind": "message", "source": "ll-appreview-pane", "target": "ll-operator", "name": "Scores and findings; an empty findings list is stated"},
+    {"key": "app-30", "kind": "message", "source": "ll-appreview-pane", "target": "ll-client", "name": "analyse.report {document_id, claims} (existing; composes/checks the report claims)"},
+    {"key": "app-31", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/analyse.report/invocations (existing)"},
+    {"key": "app-32", "kind": "message", "source": "ll-api", "target": "ll-appreview-action", "name": "analyse.report {document_id, claims} (existing; composes/checks the report claims)"},
+    {"key": "app-33", "kind": "message", "source": "ll-appreview-action", "target": "ll-documents", "name": "documents.compose the report {title, body, category} (existing)"},
+    {"key": "app-34", "kind": "message", "source": "ll-documents", "target": "ll-appreview-action", "name": "document id"},
+    {"key": "app-35", "kind": "message", "source": "ll-appreview-action", "target": "ll-api", "name": "output {document:{id}}"},
+    {"key": "app-36", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "app-37", "kind": "message", "source": "ll-client", "target": "ll-appreview-pane", "name": "document id"},
+    {"key": "app-38", "kind": "message", "source": "ll-appreview-pane", "target": "ll-client", "name": "documents.preview|download {id} (existing)"},
+    {"key": "app-39", "kind": "message", "source": "ll-client", "target": "ll-api", "name": "POST /api/actions/documents.download/invocations"},
+    {"key": "app-40", "kind": "message", "source": "ll-api", "target": "ll-documents", "name": "documents.download {id}"},
+    {"key": "app-41", "kind": "message", "source": "ll-documents", "target": "ll-api", "name": "content_type, content_base64"},
+    {"key": "app-42", "kind": "message", "source": "ll-api", "target": "ll-client", "name": "200 output"},
+    {"key": "app-43", "kind": "message", "source": "ll-client", "target": "ll-appreview-pane", "name": "report bytes"},
+    {"key": "app-44", "kind": "message", "source": "ll-appreview-pane", "target": "ll-operator", "name": "Preview or download the report; a failed capture shows last_error"}
+  ],
+  "views": [
+    {
+      "key": "view-w2v-gap-components",
+      "kind": "uml_diagram",
+      "name": "W2V-GAP — Six units and the conveyor surface they reuse",
+      "meta": {
+        "viewpoint": "Component",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "component"
+      },
+      "objects": [
+        {"element": "cmp-web", "bounds": {"x": 40, "y": 40, "w": 230, "h": 80}, "position": 0},
+        {"element": "iface-invoke", "bounds": {"x": 330, "y": 40, "w": 210, "h": 70}, "position": 1},
+        {"element": "iface-documents", "bounds": {"x": 330, "y": 130, "w": 210, "h": 70}, "position": 2},
+        {"element": "iface-artefacts", "bounds": {"x": 330, "y": 220, "w": 210, "h": 70}, "position": 3},
+        {"element": "cmp-api", "bounds": {"x": 600, "y": 40, "w": 210, "h": 80}, "position": 4},
+        {"element": "cmp-actions", "bounds": {"x": 600, "y": 160, "w": 210, "h": 80}, "position": 5},
+        {"element": "cmp-store", "bounds": {"x": 600, "y": 280, "w": 210, "h": 80}, "position": 6},
+        {"element": "cmp-media", "bounds": {"x": 880, "y": 160, "w": 210, "h": 80}, "position": 7},
+        {"element": "iface-objects", "bounds": {"x": 880, "y": 40, "w": 210, "h": 70}, "position": 8},
+        {"element": "cmp-objects", "bounds": {"x": 880, "y": 280, "w": 210, "h": 80}, "position": 9},
+        {"element": "cmp-asr", "bounds": {"x": 600, "y": 400, "w": 210, "h": 80}, "position": 10},
+        {"element": "cmp-narrative", "bounds": {"x": 880, "y": 400, "w": 210, "h": 80}, "position": 11},
+        {"element": "cmp-u-captions", "bounds": {"x": 40, "y": 540, "w": 230, "h": 90}, "position": 12},
+        {"element": "cmp-u-music", "bounds": {"x": 300, "y": 540, "w": 230, "h": 90}, "position": 13},
+        {"element": "cmp-u-inbox", "bounds": {"x": 560, "y": 540, "w": 230, "h": 90}, "position": 14},
+        {"element": "cmp-u-annotations", "bounds": {"x": 820, "y": 540, "w": 230, "h": 90}, "position": 15},
+        {"element": "cmp-u-branches", "bounds": {"x": 1080, "y": 540, "w": 230, "h": 90}, "position": 16},
+        {"element": "cmp-u-appreview", "bounds": {"x": 1340, "y": 540, "w": 230, "h": 90}, "position": 17}
+      ],
+      "connections": [
+        "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10",
+        "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20",
+        "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29", "r30",
+        "r31", "r32", "r33", "r34", "r35", "r36", "r37", "r38", "r39", "r40"
+      ]
+    },
+    {
+      "key": "view-captions-sequence",
+      "kind": "uml_diagram",
+      "name": "W2V-GAP — U1 caption build, export and burn-in",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/cap-1..cap-36"
+      },
+      "objects": [
+        {"element": "ll-operator", "bounds": {"x": 40, "y": 40, "w": 170, "h": 900}, "position": 0},
+        {"element": "ll-captions-pane", "bounds": {"x": 230, "y": 40, "w": 170, "h": 900}, "position": 1},
+        {"element": "ll-client", "bounds": {"x": 420, "y": 40, "w": 170, "h": 900}, "position": 2},
+        {"element": "ll-api", "bounds": {"x": 610, "y": 40, "w": 170, "h": 900}, "position": 3},
+        {"element": "ll-captions-action", "bounds": {"x": 800, "y": 40, "w": 170, "h": 900}, "position": 4},
+        {"element": "ll-store", "bounds": {"x": 990, "y": 40, "w": 170, "h": 900}, "position": 5},
+        {"element": "ll-documents", "bounds": {"x": 1180, "y": 40, "w": 170, "h": 900}, "position": 6},
+        {"element": "ll-media-handler", "bounds": {"x": 1370, "y": 40, "w": 170, "h": 900}, "position": 7},
+        {"element": "ll-queue", "bounds": {"x": 1560, "y": 40, "w": 170, "h": 900}, "position": 8},
+        {"element": "ll-worker", "bounds": {"x": 1750, "y": 40, "w": 170, "h": 900}, "position": 9},
+        {"element": "ll-objects", "bounds": {"x": 1940, "y": 40, "w": 170, "h": 900}, "position": 10}
+      ],
+      "connections": [
+        "cap-1", "cap-2", "cap-3", "cap-4", "cap-5", "cap-6", "cap-7", "cap-8", "cap-9", "cap-10",
+        "cap-11", "cap-12", "cap-13", "cap-14", "cap-15", "cap-16", "cap-17", "cap-18", "cap-19", "cap-20",
+        "cap-21", "cap-22", "cap-23", "cap-24", "cap-25", "cap-26", "cap-27", "cap-28", "cap-29", "cap-30",
+        "cap-31", "cap-32", "cap-33", "cap-34", "cap-35", "cap-36"
+      ]
+    },
+    {
+      "key": "view-music-sequence",
+      "kind": "uml_diagram",
+      "name": "W2V-GAP — U2 music upload, attach and ducking compile",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/mus-1..mus-34"
+      },
+      "objects": [
+        {"element": "ll-operator", "bounds": {"x": 40, "y": 40, "w": 170, "h": 900}, "position": 0},
+        {"element": "ll-music-pane", "bounds": {"x": 230, "y": 40, "w": 170, "h": 900}, "position": 1},
+        {"element": "ll-client", "bounds": {"x": 420, "y": 40, "w": 170, "h": 900}, "position": 2},
+        {"element": "ll-api", "bounds": {"x": 610, "y": 40, "w": 170, "h": 900}, "position": 3},
+        {"element": "ll-music-action", "bounds": {"x": 800, "y": 40, "w": 170, "h": 900}, "position": 4},
+        {"element": "ll-store", "bounds": {"x": 990, "y": 40, "w": 170, "h": 900}, "position": 5},
+        {"element": "ll-media-handler", "bounds": {"x": 1180, "y": 40, "w": 170, "h": 900}, "position": 6},
+        {"element": "ll-queue", "bounds": {"x": 1370, "y": 40, "w": 170, "h": 900}, "position": 7},
+        {"element": "ll-worker", "bounds": {"x": 1560, "y": 40, "w": 170, "h": 900}, "position": 8},
+        {"element": "ll-objects", "bounds": {"x": 1750, "y": 40, "w": 170, "h": 900}, "position": 9}
+      ],
+      "connections": [
+        "mus-1", "mus-2", "mus-3", "mus-4", "mus-5", "mus-6", "mus-7", "mus-8", "mus-9", "mus-10",
+        "mus-11", "mus-12", "mus-13", "mus-14", "mus-15", "mus-16", "mus-17", "mus-18", "mus-19", "mus-20",
+        "mus-21", "mus-22", "mus-23", "mus-24", "mus-25", "mus-26", "mus-27", "mus-28", "mus-29", "mus-30",
+        "mus-31", "mus-32", "mus-33", "mus-34"
+      ]
+    },
+    {
+      "key": "view-inbox-sequence",
+      "kind": "uml_diagram",
+      "name": "W2V-GAP — U3 review queue read and dismiss",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/inb-1..inb-20"
+      },
+      "objects": [
+        {"element": "ll-operator", "bounds": {"x": 40, "y": 40, "w": 170, "h": 700}, "position": 0},
+        {"element": "ll-inbox-pane", "bounds": {"x": 230, "y": 40, "w": 170, "h": 700}, "position": 1},
+        {"element": "ll-client", "bounds": {"x": 420, "y": 40, "w": 170, "h": 700}, "position": 2},
+        {"element": "ll-api", "bounds": {"x": 610, "y": 40, "w": 170, "h": 700}, "position": 3},
+        {"element": "ll-inbox-action", "bounds": {"x": 800, "y": 40, "w": 170, "h": 700}, "position": 4},
+        {"element": "ll-store", "bounds": {"x": 990, "y": 40, "w": 170, "h": 700}, "position": 5}
+      ],
+      "connections": [
+        "inb-1", "inb-2", "inb-3", "inb-4", "inb-5", "inb-6", "inb-7", "inb-8", "inb-9", "inb-10",
+        "inb-11", "inb-12", "inb-13", "inb-14", "inb-15", "inb-16", "inb-17", "inb-18", "inb-19", "inb-20"
+      ]
+    },
+    {
+      "key": "view-annotations-sequence",
+      "kind": "uml_diagram",
+      "name": "W2V-GAP — U4 annotation create, apply and dismiss",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/ann-1..ann-30"
+      },
+      "objects": [
+        {"element": "ll-operator", "bounds": {"x": 40, "y": 40, "w": 170, "h": 900}, "position": 0},
+        {"element": "ll-annotation-pane", "bounds": {"x": 230, "y": 40, "w": 170, "h": 900}, "position": 1},
+        {"element": "ll-client", "bounds": {"x": 420, "y": 40, "w": 170, "h": 900}, "position": 2},
+        {"element": "ll-api", "bounds": {"x": 610, "y": 40, "w": 170, "h": 900}, "position": 3},
+        {"element": "ll-annotation-action", "bounds": {"x": 800, "y": 40, "w": 170, "h": 900}, "position": 4},
+        {"element": "ll-store", "bounds": {"x": 990, "y": 40, "w": 170, "h": 900}, "position": 5}
+      ],
+      "connections": [
+        "ann-1", "ann-2", "ann-3", "ann-4", "ann-5", "ann-6", "ann-7", "ann-8", "ann-9", "ann-10",
+        "ann-11", "ann-12", "ann-13", "ann-14", "ann-15", "ann-16", "ann-17", "ann-18", "ann-19", "ann-20",
+        "ann-21", "ann-22", "ann-23", "ann-24", "ann-25", "ann-26", "ann-27", "ann-28", "ann-29", "ann-30"
+      ]
+    },
+    {
+      "key": "view-branches-sequence",
+      "kind": "uml_diagram",
+      "name": "W2V-GAP — U5 storyboard branch, three-way diff and merge",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/brn-1..brn-38"
+      },
+      "objects": [
+        {"element": "ll-operator", "bounds": {"x": 40, "y": 40, "w": 170, "h": 900}, "position": 0},
+        {"element": "ll-storyboard-pane", "bounds": {"x": 230, "y": 40, "w": 170, "h": 900}, "position": 1},
+        {"element": "ll-client", "bounds": {"x": 420, "y": 40, "w": 170, "h": 900}, "position": 2},
+        {"element": "ll-api", "bounds": {"x": 610, "y": 40, "w": 170, "h": 900}, "position": 3},
+        {"element": "ll-storyboard-action", "bounds": {"x": 800, "y": 40, "w": 170, "h": 900}, "position": 4},
+        {"element": "ll-store", "bounds": {"x": 990, "y": 40, "w": 170, "h": 900}, "position": 5}
+      ],
+      "connections": [
+        "brn-1", "brn-2", "brn-3", "brn-4", "brn-5", "brn-6", "brn-7", "brn-8", "brn-9", "brn-10",
+        "brn-11", "brn-12", "brn-13", "brn-14", "brn-15", "brn-16", "brn-17", "brn-18", "brn-19", "brn-20",
+        "brn-21", "brn-22", "brn-23", "brn-24", "brn-25", "brn-26", "brn-27", "brn-28", "brn-29", "brn-30",
+        "brn-31", "brn-32", "brn-33", "brn-34", "brn-35", "brn-36", "brn-37", "brn-38"
+      ]
+    },
+    {
+      "key": "view-appreview-sequence",
+      "kind": "uml_diagram",
+      "name": "W2V-GAP — U6 app capture, assess and report",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/app-1..app-44"
+      },
+      "objects": [
+        {"element": "ll-operator", "bounds": {"x": 40, "y": 40, "w": 170, "h": 1100}, "position": 0},
+        {"element": "ll-appreview-pane", "bounds": {"x": 230, "y": 40, "w": 170, "h": 1100}, "position": 1},
+        {"element": "ll-client", "bounds": {"x": 420, "y": 40, "w": 170, "h": 1100}, "position": 2},
+        {"element": "ll-api", "bounds": {"x": 610, "y": 40, "w": 170, "h": 1100}, "position": 3},
+        {"element": "ll-media-handler", "bounds": {"x": 800, "y": 40, "w": 170, "h": 1100}, "position": 4},
+        {"element": "ll-queue", "bounds": {"x": 990, "y": 40, "w": 170, "h": 1100}, "position": 5},
+        {"element": "ll-worker", "bounds": {"x": 1180, "y": 40, "w": 170, "h": 1100}, "position": 6},
+        {"element": "ll-store", "bounds": {"x": 1370, "y": 40, "w": 170, "h": 1100}, "position": 7},
+        {"element": "ll-objects", "bounds": {"x": 1560, "y": 40, "w": 170, "h": 1100}, "position": 8},
+        {"element": "ll-appreview-action", "bounds": {"x": 1750, "y": 40, "w": 170, "h": 1100}, "position": 9},
+        {"element": "ll-narrative", "bounds": {"x": 1940, "y": 40, "w": 170, "h": 1100}, "position": 10},
+        {"element": "ll-documents", "bounds": {"x": 2130, "y": 40, "w": 170, "h": 1100}, "position": 11}
+      ],
+      "connections": [
+        "app-1", "app-2", "app-3", "app-4", "app-5", "app-6", "app-7", "app-8", "app-9", "app-10",
+        "app-11", "app-12", "app-13", "app-14", "app-15", "app-16", "app-17", "app-18", "app-19", "app-20",
+        "app-21", "app-22", "app-23", "app-24", "app-25", "app-26", "app-27", "app-28", "app-29", "app-30",
+        "app-31", "app-32", "app-33", "app-34", "app-35", "app-36", "app-37", "app-38", "app-39", "app-40",
+        "app-41", "app-42", "app-43", "app-44"
+      ]
+    }
+  ]
+}

@@ -18,9 +18,10 @@ use crate::spec::{FieldError, HandlerOutput};
 use crate::views::{
     ActionApprovalView, ActionManifest, ActionManifestEntry, ActionSpecView, ActionsAvailableIn,
     ActionsAvailableOut, ActionsDescribeIn, AuditListIn, AuditView, DepartmentOut,
-    DepartmentsCreateIn, EmptyIn, EventView, EventsListIn, JobIdIn, JobView, JobsListIn,
-    LicenceView, MeView, MemberView, MembersSetRoleIn, MembershipView, Page, PageIn, PrincipalView,
-    ScheduleOut, SchedulesUpsertIn, TenantSettingsIn, TenantView,
+    DepartmentsCreateIn, EmptyIn, EventView, EventsListIn, JobArtefactView, JobAttemptView,
+    JobGetOut, JobIdIn, JobView, JobsListIn, LicenceView, MeView, MemberView, MembersSetRoleIn,
+    MembershipView, Page, PageIn, PrincipalView, ScheduleOut, SchedulesUpsertIn, TenantSettingsIn,
+    TenantView,
 };
 
 /// A parent that did not resolve in this tenant: a `404`, never an FK violation.
@@ -739,7 +740,7 @@ async fn jobs_get(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     input: JobIdIn,
-) -> Result<JobView, ActionError> {
+) -> Result<JobGetOut, ActionError> {
     // `job` carries FORCE ROW LEVEL SECURITY under `app_current_tenant()`, so an id belonging
     // to another tenant is absent here rather than forbidden: it must not confirm it exists.
     let Some(row) = store::actions::job_get(&mut *tx, input.id)
@@ -749,19 +750,44 @@ async fn jobs_get(
         return Err(ActionError::resource_not_found("such job"));
     };
     let mut view = job_view(&row);
-    // A media/render job's outputs live on its latest `runner_run` attempt, not in the job
-    // payload: that result document is what a workflow polls for (`media.render_html`). A job
-    // whose handler recorded its result on the payload (`record_result`) falls back to that.
-    if let Some(run) = store::runner::latest_tx(&mut *tx, ctx.tenant, row.id)
+    // The latest attempt is where a dispatched pod records its verdict and artefacts. A job no
+    // worker has claimed yet answers with the row alone: no attempt, no artefacts, no error.
+    let attempt = store::runner::latest_tx(&mut *tx, ctx.tenant, row.id)
         .await
-        .map_err(|error| store_error(error, "jobs.get"))?
-    {
-        view.outputs = run.result;
+        .map_err(|error| store_error(error, "jobs.get"))?;
+    let mut artefacts = Vec::new();
+    if let Some(run) = &attempt {
+        artefacts = store::runner::artefacts_tx(&mut *tx, run.id)
+            .await
+            .map_err(|error| store_error(error, "jobs.get"))?
+            .into_iter()
+            .map(|row| JobArtefactView {
+                name: row.name,
+                sha256: row.sha256,
+                bytes: row.bytes,
+                content_type: row.content_type,
+            })
+            .collect();
+        // A media/render job's outputs live on its latest `runner_run` attempt, not in the job
+        // payload: that result document is what a workflow polls for (`media.render_html`). A job
+        // whose handler recorded its result on the payload (`record_result`) falls back to that.
+        view.outputs = run.result.clone();
     }
     if view.outputs.is_none() {
         view.outputs = row.payload.get("result").cloned();
     }
-    Ok(view)
+    Ok(JobGetOut {
+        job: view,
+        attempt: attempt.map(|run| JobAttemptView {
+            attempt: run.attempt,
+            status: run.status,
+            result: run.result,
+            progress: run.progress,
+            started_at: run.started_at,
+            finished_at: run.finished_at,
+        }),
+        artefacts,
+    })
 }
 
 /// Re-queue a failed or dead job.

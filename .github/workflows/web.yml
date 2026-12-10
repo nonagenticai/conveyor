@@ -98,6 +98,14 @@ jobs:
       # suite starts `apps/web/e2e/github-stub.mjs`; the token is a stub value, never a secret.
       GITHUB_READ_TOKEN: test-github-read-token
       CONVEYOR_GITHUB_API_BASE: http://127.0.0.1:8932
+      # #1805: #1764's close re-observes the live check, and `probe_live_check` refuses every
+      # loopback host unless this is set. The stub is on 127.0.0.1, so the harness lifts the
+      # loopback branch for this suite only — link-local and multicast stay refused.
+      CONVEYOR_PROBE_ALLOW_LOOPBACK: "1"
+      # #1805: the acceptance spec creates the tenant secret the closure receipt opens. The KEK
+      # is a fixed test double, exactly like GITHUB_READ_TOKEN above — never a deployment secret.
+      # base64("0123456789abcdef0123456789abcdef") — 32 bytes, the length the store requires.
+      CONVEYOR_SECRET_KEK: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
       # The designed test double for the object store (#370): eval-interop needs it and no
       # bucket is provisioned on a GitHub runner.
       CONVEYOR_S3_BACKEND: memory
@@ -262,6 +270,19 @@ jobs:
           tail -n 50 /tmp/model-stub.log || true
           echo "=== github stub"
           tail -n 50 /tmp/github-stub.log || true
+
+      # #1993: the serve log's tail started minutes after the one measured flake and explained
+      # nothing. The Playwright trace, screenshots and error context are what diagnose a red;
+      # they live under apps/web/test-results (the config's output dir) and were never uploaded.
+      # The step is `if: failure()` and does not mask the failure; an absent directory (a
+      # failure before Playwright starts) is ignored so the upload itself never reds the job.
+      - name: the Playwright evidence on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-test-results
+          path: apps/web/test-results/
+          if-no-files-found: ignore
 
   # The required context. It reports on every pull request and merge-group commit: success without
   # the suite for a non-UI change, success only after the suite for a UI change.
