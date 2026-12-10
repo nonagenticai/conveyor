@@ -96,7 +96,7 @@ One resolver: `crates/domain/src/template.rs::resolve(&Value, &TemplateCtx) -> R
 
 ### 5.5 Execution
 
-- **Start** (one tx): card matches the procedure's `card_type` (else 409 `procedure.card_type_mismatch`), procedure `published`; insert `run` with `inputs`; one `run_step(position, action, status='queued', attempt=1)` per step; `queued→running`; enqueue `procedure.step` with `dedupe_key="<run_id>:<position>:<attempt>"`.
+- **Start** (one tx): card matches the procedure's `card_type` (else 409 `process.card_type_mismatch`), procedure `published`; insert `run` with `inputs`; one `run_step(position, action, status='queued', attempt=1)` per step; `queued→running`; enqueue `procedure.step` with `dedupe_key="<run_id>:<position>:<attempt>"`.
 - **Step**: claim `UPDATE run_step SET status='running' WHERE id=$1 AND status='queued'` (0 rows ⇒ stored result); resolve, validate, invoke; the record tx writes result, `action_invocation`, `audit_event`, `run_step.changed`. The call sits between the transactions with `Idempotency-Key` = uuidv5 of `run_id:position:attempt`.
 - **Gate**: `gate_kind` K creates `approval(gate=K, kind='procedure', required_decisions/expires_at` from `catalogue_entry(kind='gate').meta)` in the `run_step` tx, transitions `running→waiting_approval`, enqueues nothing; `approved` enqueues the step and resumes, `rejected|expired` applies `on_error`. A gate authorises the step, never its outcome.
 - **Retry and cancel**: `failed` + `on_error='retry'` + `attempt < max_attempts` inserts `run_step(position, attempt+1)` and enqueues — only the failed position re-enters; `fail` ends the run, `continue` marks `skipped`. Cancel is `running|waiting_approval → cancelled`, approval `voided`, open steps `skipped`.
@@ -180,7 +180,7 @@ test "$(Q "select count(*) from run_step where run_id='$RUN' and status='succeed
 Green when three `run_step` rows are `succeeded` with non-empty `input`/`output`, the run is `succeeded`, one `approval` exists. Negatives:
 
 - unresolved variable: `{{run.inputs.nope}}` returns **422** `process.template_unresolved` with a problem+json `type` — not `""`, not 500.
-- unknown action: `{"action":"cards.nope"}` makes `procedures.publish` return 422 `procedure.action_unknown`; no run, no `run_step`.
+- unknown action: `{"action":"cards.nope"}` makes `procedures.publish` return 422 `process.action_unknown`; no run, no `run_step`.
 - retry: step 2 failing once (`on_error=retry`) leaves position 1 = 1 row, position 2 = 2 rows, `action_invocation` for `cards.claim` = 1.
 
 ## 8. Traps
