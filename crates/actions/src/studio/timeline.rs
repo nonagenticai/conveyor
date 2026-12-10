@@ -1642,7 +1642,7 @@ fn derive_duration(body: &mut TimelineBody) -> Result<(), String> {
 }
 
 /// Load one active timeline row, refusing any other document with the same id.
-async fn timeline_record_tx(
+pub(crate) async fn timeline_record_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     document_id: Uuid,

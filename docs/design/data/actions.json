@@ -749,6 +749,8 @@
     "strategic_themes.get",
     "strategic_themes.list",
     "strategic_themes.update",
+    "studio.presence_list",
+    "studio.presence_report",
     "studio.project_create",
     "studio.project_get",
     "studio.timeline_apply",

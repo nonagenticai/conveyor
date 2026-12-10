@@ -174,7 +174,7 @@ use serde_json::{Value, json};
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
 /// family joins at the 2026-12-09 merge. The merged head:
 /// **841 actions, 804 internal + 37 external**.
-const EXPECTED: [&str; 858] = [
+const EXPECTED: [&str; 860] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -924,6 +924,8 @@ const EXPECTED: [&str; 858] = [
     "strategic_themes.get",
     "strategic_themes.list",
     "strategic_themes.update",
+    "studio.presence_list",
+    "studio.presence_report",
     "studio.project_create",
     "studio.project_get",
     "studio.timeline_apply",
@@ -1179,7 +1181,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
     // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
-    assert_eq!((internal, external), (821, 37));
+    // #1749 (M5V W8) adds two internal reads (`studio.presence_report|presence_list`, the
+    // collaboration slice's heartbeat and roster): 821 -> 823 internal; external stays 37.
+    assert_eq!((internal, external), (823, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

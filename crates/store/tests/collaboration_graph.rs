@@ -358,6 +358,7 @@ async fn a_note_to_a_vacant_seat_is_refused_at_the_store() {
             thread_id: None,
             intent: "ask".to_owned(),
             body: "Please review the register".to_owned(),
+            meta: json!({}),
         },
     )
     .await;
@@ -377,6 +378,7 @@ async fn a_note_to_a_vacant_seat_is_refused_at_the_store() {
             thread_id: None,
             intent: "ask".to_owned(),
             body: "Please review the register".to_owned(),
+            meta: json!({}),
         },
     )
     .await
@@ -411,6 +413,7 @@ async fn a_note_to_a_vacant_seat_is_refused_at_the_store() {
             thread_id: None,
             intent: "inform".to_owned(),
             body: "anonymous".to_owned(),
+            meta: json!({}),
         },
     )
     .await;
@@ -516,6 +519,7 @@ async fn a_thread_resolves_into_a_card_and_never_a_decision() {
             thread_id: Some(thread.id),
             intent: "answer".to_owned(),
             body: "Resolved already".to_owned(),
+            meta: json!({}),
         },
     )
     .await;
@@ -603,6 +607,7 @@ async fn a_thread_resolves_into_a_card_and_never_a_decision() {
             thread_id: Some(third.id),
             intent: "inform".to_owned(),
             body: "Into the void".to_owned(),
+            meta: json!({}),
         },
     )
     .await;
@@ -673,6 +678,7 @@ async fn a_thread_log_lists_its_notes_in_posting_order() {
         thread_id,
         intent: "inform".to_owned(),
         body: body.to_owned(),
+        meta: json!({}),
     };
     let first = message_post_tx(&mut tx, fx.tenant, &note("first", Some(thread.id)))
         .await
@@ -1149,6 +1155,7 @@ async fn the_two_new_tables_are_force_rls_and_read_only_their_tenant() {
             thread_id: Some(open_thread_ids[1]),
             intent: "inform".to_owned(),
             body: "cross-tenant".to_owned(),
+            meta: json!({}),
         },
     )
     .await;
@@ -1170,6 +1177,7 @@ async fn the_two_new_tables_are_force_rls_and_read_only_their_tenant() {
             thread_id: Some(open_thread_ids[0]),
             intent: "inform".to_owned(),
             body: "in-thread".to_owned(),
+            meta: json!({}),
         },
     )
     .await
