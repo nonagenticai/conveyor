@@ -34,7 +34,7 @@ fn an_npc_shifts_between_idle_and_working_pace() {
     // 1500 — and the floor is working again. Both indices are computed from STEP, so the test
     // cannot drift from the model's own arithmetic.
     let first = WorkCycle::WORK_FOR.as_nanos().div_ceil(STEP.as_nanos()) as usize;
-    let after_first = STEP.as_nanos() * first as u64;
+    let after_first = STEP.as_nanos() * first as u128;
     let second = (after_first + WorkCycle::IDLE_FOR.as_nanos()).div_ceil(STEP.as_nanos()) as usize;
 
     let mut shifts: Vec<(usize, Pace)> = Vec::new();
