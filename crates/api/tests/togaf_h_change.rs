@@ -441,3 +441,62 @@ async fn an_outcome_on_a_non_delivery_contract_does_not_satisfy_h() {
         "{refused}"
     );
 }
+
+// @verify=ART.7 — Phase H demands exactly one typed outcome and a systemic finding yields a
+// kata candidate (v1-p81-6 no longer reproduces; the plan's missing selector is added here).
+#[tokio::test]
+async fn a_systemic_finding_produces_a_kata_candidate() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let project_uuid = Uuid::parse_str(&project).expect("project id");
+    let candidate = kata_candidate(&f, project_uuid).await;
+    let contract = arch::request_contract(&f.running, &project, "statement_of_intent", "h").await;
+    let contract_id = arch::id_of(&contract);
+
+    // A systemic finding is carried as the one kata-candidate outcome, never a change row.
+    let kata = arch::created_as(
+        &f.running,
+        support::REVIEWER,
+        "architecture.reviews_record",
+        json!({
+            "project_id": project,
+            "contract_id": contract_id,
+            "level": "non_conformant",
+            "delegation_ref": f.delegation,
+            "findings": [{ "finding": "systemic: the review ritual itself failed" }],
+            "outcome": { "kind": "kata", "kata_candidate_id": candidate },
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(kata["outcome"]["kind"], "kata", "{kata}");
+    assert_eq!(
+        kata["outcome"]["kata_candidate_id"],
+        candidate.to_string(),
+        "the systemic finding did not yield its kata candidate: {kata}"
+    );
+
+    // Exactly one typed outcome per project: a second outcome on another contract is refused.
+    let second =
+        arch::request_contract(&f.running, &project, "request_for_architecture", "h").await;
+    let (status, refused) = arch::call_as(
+        &f.running,
+        support::REVIEWER,
+        "architecture.reviews_record",
+        json!({
+            "project_id": project,
+            "contract_id": arch::id_of(&second),
+            "level": "non_conformant",
+            "delegation_ref": f.delegation,
+            "outcome": { "kind": "kata", "kata_candidate_id": candidate },
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 409, "a second phase-H outcome: {refused}");
+    assert_eq!(
+        refused["type"], "architecture_outcome_already_recorded",
+        "{refused}"
+    );
+}
