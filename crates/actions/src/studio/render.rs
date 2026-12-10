@@ -17,19 +17,26 @@
 //! no `export` document (only a final render does, §6.4), so `output_document_id` stays absent;
 //! the frame is the job's declared artefact.
 //!
-//! W8 owns `studio.render_start`/`render_finalize`; this module deliberately does not anticipate
-//! them. The final render remains authoritative.
+//! W8 adds the export half (§5.2 actions 13/15, §6.1, §6.6). `studio.render_start` derives the
+//! whole `studio.render-plan/1` plan in the action layer — segments bounded by the project's
+//! `segment_max_ticks`, each segment's EDL and canonical cache key — stores the plan as a
+//! document the executor downloads by id, and enqueues `media.render_timeline` at
+//! `quality:"final"`. `studio.render_finalize` verifies the attempt's declared artefact against
+//! the plan and the result, then in one transaction creates the segment attachments, the
+//! `export` render document, the `studio.render-report/1` report and the `conveyor.delivery/1`
+//! manifest, and records `meta.studio.last_render` on the timeline as a new revision.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use conveyor_domain::compare::canonical_json;
+use conveyor_domain::compare::{canonical_json, content_hash};
 use conveyor_store as store;
-use conveyor_store::document::{DocumentFilter, DocumentPage};
+use conveyor_store::document::{DocumentFilter, DocumentPage, DocumentRecord, NewDocument};
 use schemars::JsonSchema;
 
 use crate::invoke::ActionError;
@@ -38,7 +45,8 @@ use crate::spec::HandlerOutput;
 
 use super::project::{ProjectSettings, settings_from_card};
 use super::timeline::{
-    Clip, TICKS_PER_SECOND, TimelineBody, TrackKind, body_value_of, timeline_record_tx,
+    Clip, Cue, Fit, TICKS_PER_SECOND, TimelineBody, TrackKind, Transition, TransitionKind,
+    body_value_of, timeline_record_tx,
 };
 
 /// The preview document schema an attachment would carry, if a later slice stores one.
@@ -573,6 +581,1443 @@ async fn studio_render_status(
         segments_total: total,
         output_document_id: None,
         error: job.last_error.clone(),
+    }))
+}
+
+// ── W8 — the final render: plan, enqueue, finalize (§5.2 actions 13/15, §6.1, §6.6) ───────
+
+/// The render plan body schema; the executor's authority is `apps/media/src/timeline/plan.rs`.
+pub const PLAN_SCHEMA: &str = "studio.render-plan/1";
+
+/// The render report body schema `studio.render_finalize` stores (§6.6 step 4).
+pub const REPORT_SCHEMA: &str = "studio.render-report/1";
+
+/// The executor's default output name when the plan names none.
+const DEFAULT_RENDER_NAME: &str = "render.mp4";
+/// The mastered audio contract the plan's cache keys are computed with (§6.4/§6.5).
+const MASTER_LUFS: f64 = -14.0;
+const MASTER_TRUE_PEAK_DB: f64 = -1.0;
+/// The final quality marker the job params carry (§6.4).
+const FINAL_QUALITY: &str = "final";
+/// The category slots the finalize documents carry.
+const RENDER_CATEGORY: &str = "render";
+const SEGMENT_CATEGORY: &str = "render-segment";
+const REPORT_CATEGORY: &str = "render-report";
+const MANIFEST_CATEGORY: &str = "delivery-manifest";
+/// The longest output name one plain file name may carry.
+const MAX_OUTPUT_NAME_CHARS: usize = 200;
+
+fn render_incomplete(detail: impl Into<String>) -> ActionError {
+    ActionError::new(409, "render_incomplete", detail)
+}
+
+fn render_not_ready(detail: impl Into<String>) -> ActionError {
+    ActionError::new(409, "render_not_ready", detail)
+}
+
+/// `studio.render_start` input (§5.2 action 13).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderStartIn {
+    /// The `timeline` document the plan is derived from.
+    pub document_id: Uuid,
+    /// The version the caller rendered from; a stale request is refused before a plan exists.
+    pub expected_version: u64,
+    /// A partial render; the plan still covers the whole timeline (§6.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub range: Option<RenderRangeIn>,
+    /// Project-settings overrides for this render; the plan's canonical settings govern.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings_override: Option<RenderSettingsOverride>,
+}
+
+/// A tick range on the timeline (90 000 ticks per second).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderRangeIn {
+    /// The first rendered tick.
+    pub start_ticks: u64,
+    /// The exclusive end tick.
+    pub end_ticks: u64,
+}
+
+/// The closed project-settings override `studio.render_start` accepts. Every member is optional;
+/// an absent member keeps the project card's value.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderSettingsOverride {
+    /// Frame width, a positive even integer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// Frame height, a positive even integer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    /// Frames per second, in `1..=240`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fps: Option<u32>,
+    /// Audio sample rate, in `8000..=192000`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample_rate: Option<u32>,
+    /// The output file name; `render.mp4` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+/// `studio.render_start` output (§5.2 action 13).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RenderStartOut {
+    /// The `media.render_timeline` job the runner executes.
+    pub job_id: Uuid,
+    /// The stored `studio.render-plan/1` document the job carries as the `plan` input.
+    pub plan_document_id: Uuid,
+}
+
+/// `studio.render_finalize` input (§5.2 action 15).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderFinalizeIn {
+    /// The succeeded `media.render_timeline` job.
+    pub job_id: Uuid,
+}
+
+/// `studio.render_finalize` output (§5.2 action 15).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RenderFinalizeOut {
+    /// The `export` render document over the job's output artefact.
+    pub output_document_id: Uuid,
+    /// The `conveyor.delivery/1` manifest over the output and segment documents.
+    pub manifest_document_id: Uuid,
+}
+
+/// The canonical plan settings one final render is derived with.
+#[derive(Clone, Debug)]
+struct RenderSettings {
+    width: u32,
+    height: u32,
+    fps: u32,
+    sample_rate: u32,
+    name: Option<String>,
+}
+
+impl RenderSettings {
+    /// Resolve the project settings with the caller's closed override (§5.2 action 13).
+    fn resolve(
+        project: &ProjectSettings,
+        over: Option<&RenderSettingsOverride>,
+    ) -> Result<Self, ActionError> {
+        let width = over.and_then(|over| over.width).unwrap_or(project.width);
+        let height = over.and_then(|over| over.height).unwrap_or(project.height);
+        let fps = over
+            .and_then(|over| over.fps)
+            .unwrap_or_else(|| integer_fps(project.fps));
+        let sample_rate = over
+            .and_then(|over| over.sample_rate)
+            .unwrap_or(project.sample_rate);
+        let name = over.and_then(|over| over.name.clone());
+        if width == 0 || !width.is_multiple_of(2) {
+            return Err(invalid(
+                "settings_override.width",
+                "the width must be a positive even integer",
+            ));
+        }
+        if height == 0 || !height.is_multiple_of(2) {
+            return Err(invalid(
+                "settings_override.height",
+                "the height must be a positive even integer",
+            ));
+        }
+        if !(1..=240).contains(&fps) {
+            return Err(invalid(
+                "settings_override.fps",
+                "the frame rate must be in [1, 240]",
+            ));
+        }
+        if !(8_000..=192_000).contains(&sample_rate) {
+            return Err(invalid(
+                "settings_override.sample_rate",
+                "the sample rate must be in [8000, 192000]",
+            ));
+        }
+        if let Some(name) = &name {
+            require_output_name(name)?;
+        }
+        Ok(Self {
+            width,
+            height,
+            fps,
+            sample_rate,
+            name,
+        })
+    }
+
+    /// The plan's canonical settings object (the output name included; the cache key drops it).
+    fn plan_value(&self) -> Value {
+        let mut value = json!({
+            "width": self.width,
+            "height": self.height,
+            "fps": self.fps,
+            "sample_rate": self.sample_rate,
+        });
+        if let Some(name) = &self.name {
+            value["name"] = json!(name);
+        }
+        value
+    }
+
+    /// The settings the segment cache key is computed with (§6.2): the output name never changes
+    /// the pixels, so it is absent, exactly as `Plan::segment_key` drops it.
+    fn key_value(&self) -> Value {
+        json!({
+            "width": self.width,
+            "height": self.height,
+            "fps": self.fps,
+            "sample_rate": self.sample_rate,
+        })
+    }
+}
+
+/// One source a final render downloads: originals only, never a proxy (§6.4).
+#[derive(Clone, Debug)]
+struct PlanSource {
+    document_id: Uuid,
+    content_type: String,
+    /// The plan's source name (`inputs/<leaf>`), which every EDL clip references.
+    input: String,
+    /// The runner input key (the leaf), which the job's `documents` map names.
+    declared: String,
+    sha256: String,
+}
+
+/// A render output name must be one plain file name: no separators, no traversal.
+fn require_output_name(name: &str) -> Result<(), ActionError> {
+    let plain = !name.is_empty()
+        && name.len() <= MAX_OUTPUT_NAME_CHARS
+        && name == name.trim()
+        && !name.contains('/')
+        && !name.contains('\\')
+        && !name.contains("..")
+        && !name.contains('\0');
+    if !plain {
+        return Err(invalid(
+            "settings_override.name",
+            "the output name must be one plain file name",
+        ));
+    }
+    Ok(())
+}
+
+/// The plan's track-kind spelling (`apps/media/src/timeline/plan.rs`).
+fn track_kind_name(kind: TrackKind) -> &'static str {
+    match kind {
+        TrackKind::Video => "video",
+        TrackKind::Overlay => "overlay",
+        TrackKind::Audio => "audio",
+        TrackKind::Music => "music",
+        TrackKind::Caption => "caption",
+    }
+}
+
+/// The plan's fit spelling (`apps/media/src/timeline/plan.rs`).
+fn plan_fit_name(fit: Fit) -> &'static str {
+    match fit {
+        Fit::Contain => "contain",
+        Fit::Cover => "cover",
+        Fit::Stretch => "stretch",
+        Fit::None => "none",
+    }
+}
+
+/// The plan's transition half (§6.3's closed executor set). A dip-to-black has no executor
+/// counterpart; refusing it is honest, never silently rendered as a cross-fade.
+fn plan_transition(transition: &Transition) -> Result<Option<Value>, ActionError> {
+    let kind = match transition.kind {
+        TransitionKind::Cut => return Ok(None),
+        TransitionKind::Fade => "fade",
+        TransitionKind::Wipe => "wipeleft",
+        TransitionKind::Slide => "slideright",
+        TransitionKind::DipToBlack => {
+            return Err(ActionError::new(
+                422,
+                "transition_unsupported",
+                "the final executor cannot render a dip-to-black transition",
+            ));
+        }
+    };
+    Ok(Some(json!({
+        "kind": kind,
+        "duration_ticks": transition.duration_ticks,
+    })))
+}
+
+/// One clip in the plan's EDL shape, with only the fields the typed `Edl` reserialises.
+fn plan_clip_value(
+    body: &TimelineBody,
+    clip: &Clip,
+    source: &PlanSource,
+) -> Result<Value, ActionError> {
+    let mut map = serde_json::Map::new();
+    map.insert("source".to_owned(), json!(source.input));
+    map.insert("source_in_ticks".to_owned(), json!(clip.source_in_ticks));
+    map.insert("source_out_ticks".to_owned(), json!(clip.source_out_ticks));
+    map.insert("start_ticks".to_owned(), json!(clip.start_ticks));
+    map.insert(
+        "speed".to_owned(),
+        json!({"num": clip.speed.num, "den": clip.speed.den}),
+    );
+    map.insert("fit".to_owned(), json!(plan_fit_name(clip.fit)));
+    if let Some(transform) = &clip.transform {
+        map.insert(
+            "transform".to_owned(),
+            json!({
+                "x": transform.x,
+                "y": transform.y,
+                "scale": transform.scale,
+                "rotation_deg": transform.rotation_deg,
+            }),
+        );
+    }
+    if let Some(opacity) = clip.opacity {
+        map.insert("opacity".to_owned(), json!(opacity));
+    }
+    map.insert("volume".to_owned(), json!(clip.volume.unwrap_or(1.0)));
+    map.insert(
+        "fade_in_ticks".to_owned(),
+        json!(clip.fade.map(|fade| fade.in_ticks).unwrap_or(0)),
+    );
+    map.insert(
+        "fade_out_ticks".to_owned(),
+        json!(clip.fade.map(|fade| fade.out_ticks).unwrap_or(0)),
+    );
+    if let Some(transition) = &clip.transition_in
+        && let Some(value) = plan_transition(transition)?
+    {
+        map.insert("transition_in".to_owned(), value);
+    }
+    if let Some(duck) = &clip.duck_under {
+        let kind = body
+            .tracks
+            .iter()
+            .find(|track| track.id.as_str() == duck.as_str())
+            .map(|track| track_kind_name(track.kind))
+            .ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "timeline_invalid",
+                    format!("clip {:?} ducks under unknown track {duck:?}", clip.id),
+                )
+            })?;
+        map.insert("duck_under".to_owned(), json!(kind));
+    }
+    if let Some(depth) = clip.duck_db {
+        map.insert("duck_db".to_owned(), json!(depth));
+    }
+    Ok(Value::Object(map))
+}
+
+/// One caption cue in the plan's EDL shape.
+fn plan_cue_value(cue: &Cue) -> Value {
+    let words: Vec<Value> = cue
+        .words
+        .iter()
+        .map(|word| {
+            json!({
+                "text": word.text,
+                "start_ticks": word.start_ticks,
+                "end_ticks": word.end_ticks,
+            })
+        })
+        .collect();
+    json!({
+        "id": cue.id,
+        "start_ticks": cue.start_ticks,
+        "end_ticks": cue.end_ticks,
+        "text": cue.text,
+        "words": words,
+    })
+}
+
+/// One segment's EDL: every track whose clips intersect the span, plus the cues it covers.
+fn plan_segment_edl(
+    body: &TimelineBody,
+    sources: &BTreeMap<Uuid, PlanSource>,
+    start: u64,
+    end: u64,
+) -> Result<Value, ActionError> {
+    let mut tracks: Vec<Value> = Vec::new();
+    let mut captions: Vec<Value> = Vec::new();
+    for track in &body.tracks {
+        if track.hidden {
+            continue;
+        }
+        if track.kind == TrackKind::Caption {
+            for cue in &track.captions {
+                if cue.end_ticks > start && cue.start_ticks < end {
+                    captions.push(plan_cue_value(cue));
+                }
+            }
+            continue;
+        }
+        let mut clips: Vec<Value> = Vec::new();
+        for clip in &track.clips {
+            let intersects = clip_span(clip)
+                .is_some_and(|(clip_start, clip_end)| clip_end > start && clip_start < end);
+            if !intersects {
+                continue;
+            }
+            let source = sources.get(&clip.media_document_id).ok_or_else(|| {
+                tracing::error!(media = %clip.media_document_id, "studio.render_start: a clip's source was not resolved");
+                ActionError::internal()
+            })?;
+            clips.push(plan_clip_value(body, clip, source)?);
+        }
+        if clips.is_empty() {
+            continue;
+        }
+        tracks.push(json!({
+            "kind": track_kind_name(track.kind),
+            "muted": track.muted,
+            "hidden": false,
+            "clips": clips,
+        }));
+    }
+    Ok(json!({"tracks": tracks, "captions": captions}))
+}
+
+/// The content's last tick: the maximum clip or cue end, never the frame-rounded
+/// `duration_ticks` floor (which would add an empty tail segment).
+fn content_end(body: &TimelineBody) -> u64 {
+    let mut end = 0;
+    for track in &body.tracks {
+        for clip in &track.clips {
+            if let Some((_, clip_end)) = clip_span(clip) {
+                end = end.max(clip_end);
+            }
+        }
+        for cue in &track.captions {
+            end = end.max(cue.end_ticks);
+        }
+    }
+    end
+}
+
+/// The §6.2 boundary union this v1 honours: the timeline's content start/end, every clip
+/// start/end and every caption cue start/end.
+fn plan_boundaries(body: &TimelineBody) -> Vec<u64> {
+    let end = content_end(body);
+    let mut set = BTreeSet::new();
+    set.insert(0);
+    set.insert(end);
+    for track in &body.tracks {
+        for clip in &track.clips {
+            if let Some((clip_start, clip_end)) = clip_span(clip) {
+                set.insert(clip_start.min(end));
+                set.insert(clip_end.min(end));
+            }
+        }
+        for cue in &track.captions {
+            set.insert(cue.start_ticks.min(end));
+            set.insert(cue.end_ticks.min(end));
+        }
+    }
+    set.into_iter().collect()
+}
+
+/// Collapse boundaries closer than one frame; the content end is always kept (§6.2).
+fn collapse_boundaries(raw: Vec<u64>, frame: u64, end: u64) -> Vec<u64> {
+    let mut kept: Vec<u64> = Vec::with_capacity(raw.len());
+    for boundary in raw {
+        let Some(&last) = kept.last() else {
+            kept.push(boundary);
+            continue;
+        };
+        if boundary <= last {
+            continue;
+        }
+        if boundary != end && boundary - last < frame {
+            continue;
+        }
+        kept.push(boundary);
+    }
+    kept
+}
+
+/// Split any span longer than `segment_max_ticks` at the frame grid (§6.2).
+fn plan_spans(boundaries: &[u64], segment_max_ticks: u64, frame: u64) -> Vec<(u64, u64)> {
+    let mut spans: Vec<(u64, u64)> = Vec::new();
+    for pair in boundaries.windows(2) {
+        let (mut start, end) = (pair[0], pair[1]);
+        if end <= start {
+            continue;
+        }
+        while end - start > segment_max_ticks {
+            let mut cut = start + segment_max_ticks;
+            if frame > 1 {
+                let aligned = cut - cut % frame;
+                if aligned > start {
+                    cut = aligned;
+                }
+            }
+            if cut <= start || cut >= end {
+                cut = start + (end - start) / 2;
+            }
+            spans.push((start, cut));
+            start = cut;
+        }
+        spans.push((start, end));
+    }
+    spans
+}
+
+/// The §6.2 cache key, byte-compatible with `Plan::segment_key` in
+/// `apps/media/src/timeline/plan.rs`: the same canonical value and the same `serde_json` bytes.
+fn final_segment_key(settings: &RenderSettings, edl: &Value) -> String {
+    let canonical = json!({
+        "audio_contract": {
+            "master_lufs": MASTER_LUFS,
+            "true_peak_db": MASTER_TRUE_PEAK_DB,
+            "sample_rate": settings.sample_rate,
+        },
+        "edl": edl,
+        "encoder": {
+            "video_codec": "h264",
+            "crf": 18,
+            "pix_fmt": "yuv420p",
+            "audio_codec": "aac",
+            "audio_bitrate": "192k",
+        },
+        "settings": settings.key_value(),
+    });
+    crate::spec::sha256_hex(
+        &serde_json::to_vec(&canonical).expect("the segment key is plain JSON and serialises"),
+    )
+}
+
+/// Resolve one final-render source: an active tenant media document with stored bytes. A final
+/// render uses originals, never the editing proxy (§6.4).
+async fn resolve_plan_source_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    media_id: Uuid,
+    action: &str,
+) -> Result<(String, String), ActionError> {
+    let media = store::document::get_document_tx(&mut *tx, ctx.tenant, media_id)
+        .await
+        .map_err(|error| crate::documents::document_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such media document"))?;
+    if media.status != "active" || media.object_key.is_none() {
+        return Err(ActionError::new(
+            422,
+            "media_unavailable",
+            format!("media document {media_id} is not active or has no stored bytes"),
+        ));
+    }
+    let content_type = media
+        .meta
+        .get("content_type")
+        .and_then(Value::as_str)
+        .unwrap_or("application/octet-stream")
+        .to_owned();
+    if !(content_type.starts_with("video/")
+        || content_type.starts_with("audio/")
+        || content_type.starts_with("image/"))
+    {
+        return Err(ActionError::new(
+            422,
+            "media_not_renderable",
+            format!("media document {media_id} is {content_type}, not a renderable source"),
+        ));
+    }
+    let sha256 = media
+        .content_hash
+        .clone()
+        .ok_or_else(ActionError::internal)?;
+    Ok((content_type, sha256))
+}
+
+/// Resolve every distinct source the timeline's clips name, in track order.
+async fn plan_sources_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    body: &TimelineBody,
+    action: &str,
+) -> Result<BTreeMap<Uuid, PlanSource>, ActionError> {
+    let mut sources: BTreeMap<Uuid, PlanSource> = BTreeMap::new();
+    for clip in body.tracks.iter().flat_map(|track| track.clips.iter()) {
+        if let Some(source) = sources.get(&clip.media_document_id) {
+            if source.sha256 != clip.media_hash {
+                return Err(ActionError::new(
+                    422,
+                    "media_unresolved",
+                    format!(
+                        "clip {:?} names media hash {}, but document {} holds {}",
+                        clip.id, clip.media_hash, clip.media_document_id, source.sha256
+                    ),
+                ));
+            }
+            continue;
+        }
+        let (content_type, sha256) =
+            resolve_plan_source_tx(&mut *tx, ctx, clip.media_document_id, action).await?;
+        if sha256 != clip.media_hash {
+            return Err(ActionError::new(
+                422,
+                "media_unresolved",
+                format!(
+                    "clip {:?} names media hash {}, but document {} holds {sha256}",
+                    clip.id, clip.media_hash, clip.media_document_id
+                ),
+            ));
+        }
+        let extension = extension(&content_type).ok_or_else(|| {
+            ActionError::new(
+                422,
+                "media_unsupported",
+                format!(
+                    "media document {} is {content_type}, which the final render cannot read",
+                    clip.media_document_id
+                ),
+            )
+        })?;
+        let declared = format!("source-{}.{}", sources.len(), extension);
+        sources.insert(
+            clip.media_document_id,
+            PlanSource {
+                document_id: clip.media_document_id,
+                content_type,
+                input: format!("inputs/{declared}"),
+                declared,
+                sha256,
+            },
+        );
+    }
+    Ok(sources)
+}
+
+/// Build the whole-timeline `studio.render-plan/1` value (§6.1/§6.2).
+fn build_render_plan(
+    body: &TimelineBody,
+    settings: &RenderSettings,
+    segment_max_ticks: u64,
+    sources: &BTreeMap<Uuid, PlanSource>,
+) -> Result<Value, ActionError> {
+    let end = content_end(body);
+    if end == 0 {
+        return Err(ActionError::new(
+            422,
+            "render_empty",
+            "the timeline has no picture, audio or captions to render",
+        ));
+    }
+    let frame = frame_ticks(body.timebase.frame_rate);
+    let boundaries = collapse_boundaries(plan_boundaries(body), frame, end);
+    let spans = plan_spans(&boundaries, segment_max_ticks.max(1), frame);
+    if spans.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "render_empty",
+            "the timeline has no span to render",
+        ));
+    }
+    let mut segments: Vec<Value> = Vec::with_capacity(spans.len());
+    for (position, (start, segment_end)) in spans.iter().enumerate() {
+        let edl = plan_segment_edl(body, sources, *start, *segment_end)?;
+        let key = final_segment_key(settings, &edl);
+        segments.push(json!({
+            "index": u32::try_from(position).map_err(|_| ActionError::internal())?,
+            "start_ticks": start,
+            "end_ticks": segment_end,
+            "key": key,
+            "edl": edl,
+        }));
+    }
+    let sources_value: Vec<Value> = sources
+        .values()
+        .map(|source| {
+            json!({
+                "name": source.input,
+                "document_id": source.document_id.to_string(),
+                "sha256": source.sha256,
+            })
+        })
+        .collect();
+    Ok(json!({
+        "schema": PLAN_SCHEMA,
+        "settings": settings.plan_value(),
+        "sources": sources_value,
+        "segments": segments,
+    }))
+}
+
+/// Store the plan as a document and enqueue `media.render_timeline` at final quality.
+#[crate::action(
+    name = "studio.render_start",
+    version = 1,
+    kind = "internal",
+    scopes = ["studio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "spend",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn studio_render_start(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RenderStartIn,
+) -> Result<HandlerOutput<RenderStartOut>, ActionError> {
+    let action = "studio.render_start";
+    let record = timeline_record_tx(&mut *tx, &ctx, input.document_id).await?;
+    let head = record.version.get();
+    if head != input.expected_version {
+        return Err(ActionError::new(
+            409,
+            "version_mismatch",
+            format!(
+                "the timeline is at version {head}, not {}; reload the head before rendering",
+                input.expected_version
+            ),
+        ));
+    }
+    let body_value = body_value_of(&record, action)?;
+    let timeline_hash = content_hash(&body_value);
+    let body: TimelineBody = serde_json::from_value(body_value).map_err(|error| {
+        ActionError::new(
+            422,
+            "timeline_invalid",
+            format!("the body does not match studio.timeline/1: {error}"),
+        )
+    })?;
+    if body.duration_ticks < content_end(&body) {
+        return Err(ActionError::new(
+            422,
+            "timeline_invalid",
+            "the body's duration_ticks is shorter than its content",
+        ));
+    }
+    let card_id = record.card_id.ok_or_else(|| {
+        ActionError::new(
+            422,
+            "timeline_unlinked",
+            "the timeline is not linked to a project card",
+        )
+    })?;
+    let card = super::timeline::project_card_tx(&mut *tx, &ctx, card_id).await?;
+    let project = settings_from_card(&card)?;
+    let settings = RenderSettings::resolve(&project, input.settings_override.as_ref())?;
+    let end = content_end(&body);
+    let range = match input.range {
+        None => None,
+        Some(range) => {
+            if range.end_ticks <= range.start_ticks {
+                return Err(invalid(
+                    "range.end_ticks",
+                    "the range's end must exceed its start",
+                ));
+            }
+            let range_end = range.end_ticks.min(end);
+            if range.start_ticks >= range_end {
+                return Err(ActionError::new(
+                    422,
+                    "render_empty",
+                    "the requested range holds no content",
+                ));
+            }
+            Some(RenderRangeIn {
+                start_ticks: range.start_ticks,
+                end_ticks: range_end,
+            })
+        }
+    };
+    let sources = plan_sources_tx(&mut *tx, &ctx, &body, action).await?;
+    let plan_value = build_render_plan(&body, &settings, project.segment_max_ticks, &sources)?;
+    let plan_text = canonical_json(&plan_value);
+    let plan_hash = content_hash(&plan_value);
+
+    let plan_title = format!("Render plan {}", record.id);
+    let plan_meta = json!({
+        "studio": {
+            "schema": PLAN_SCHEMA,
+            "timeline_document_id": record.id.to_string(),
+            "timeline_version": head,
+            "timeline_hash": timeline_hash,
+        }
+    });
+    let (plan_document, _version) = crate::documents::actions::create_from_bytes(
+        &mut *tx,
+        &ctx.call(),
+        crate::documents::actions::NewBytesDocument {
+            action,
+            title: &plan_title,
+            content_type: "application/json",
+            kind: "document",
+            project_id: record.project_id,
+            parent_document_id: None,
+            category: None,
+            unit: None,
+            meta: Some(plan_meta),
+        },
+        plan_text.into_bytes(),
+    )
+    .await?;
+    let plan_document_id = plan_document.id.parse::<Uuid>().map_err(|error| {
+        tracing::error!(%error, "studio.render_start: the stored plan id is not a UUID");
+        ActionError::internal()
+    })?;
+
+    let mut documents: BTreeMap<String, Uuid> = BTreeMap::new();
+    documents.insert("plan".to_owned(), plan_document_id);
+    for source in sources.values() {
+        documents.insert(source.declared.clone(), source.document_id);
+    }
+    let mut params = json!({
+        "plan": {"document_id": plan_document_id, "sha256": plan_hash},
+        "settings": settings.plan_value(),
+        "quality": FINAL_QUALITY,
+    });
+    if let Some(range) = &range {
+        params["range"] = json!({
+            "start_ticks": range.start_ticks,
+            "end_ticks": range.end_ticks,
+        });
+    }
+    let job = crate::media::enqueue_job(
+        &mut *tx,
+        &ctx,
+        crate::media::RENDER_TIMELINE,
+        params,
+        Some(documents),
+    )
+    .await?;
+    Ok(HandlerOutput::ok(RenderStartOut {
+        job_id: job.job_id,
+        plan_document_id,
+    }))
+}
+
+/// Create one finalize document and its `created` revision.
+#[allow(clippy::too_many_arguments)]
+async fn create_render_document_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    action: &str,
+    project_id: Option<Uuid>,
+    card_id: Uuid,
+    parent_document_id: Option<Uuid>,
+    kind: &str,
+    title: String,
+    object_key: Option<String>,
+    content_hash: Option<String>,
+    body: Option<String>,
+    category: &str,
+    meta: Value,
+) -> Result<DocumentRecord, ActionError> {
+    let created = store::document::create_document_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewDocument {
+            id: Uuid::now_v7(),
+            project_id,
+            card_id: Some(card_id),
+            parent_document_id,
+            kind: kind.to_owned(),
+            title,
+            status: "active".to_owned(),
+            object_key,
+            content_hash,
+            body,
+            external_ref: None,
+            meta,
+            publishable: false,
+            category: Some(category.to_owned()),
+            unit: None,
+            created_by: Some(ctx.actor_id),
+            updated_by: Some(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| crate::documents::document_error(error, action))?;
+    store::document::write_document_revision_tx(
+        &mut *tx,
+        ctx.tenant,
+        &created,
+        "created",
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| crate::documents::document_error(error, action))?;
+    Ok(created)
+}
+
+/// The finalize documents already written for this job, looked up by `meta.studio`.
+async fn existing_finalize_documents_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card_id: Uuid,
+    job_id: Uuid,
+    action: &str,
+) -> Result<(Option<DocumentRecord>, Option<DocumentRecord>), ActionError> {
+    let job = job_id.to_string();
+    let find = |rows: Vec<DocumentRecord>, role: &'static str| {
+        rows.into_iter().find(|row| {
+            row.status == "active"
+                && row.meta.pointer("/studio/role").and_then(Value::as_str) == Some(role)
+                && row.meta.pointer("/studio/job_id").and_then(Value::as_str) == Some(job.as_str())
+        })
+    };
+    let (renders, _) = store::document::list_documents_tx(
+        &mut *tx,
+        ctx.tenant,
+        &DocumentFilter {
+            card_id: Some(card_id),
+            category: Some(RENDER_CATEGORY.to_owned()),
+            ..DocumentFilter::default()
+        },
+        &DocumentPage::new(50),
+    )
+    .await
+    .map_err(|error| crate::documents::document_error(error, action))?;
+    let (manifests, _) = store::document::list_documents_tx(
+        &mut *tx,
+        ctx.tenant,
+        &DocumentFilter {
+            card_id: Some(card_id),
+            category: Some(MANIFEST_CATEGORY.to_owned()),
+            ..DocumentFilter::default()
+        },
+        &DocumentPage::new(50),
+    )
+    .await
+    .map_err(|error| crate::documents::document_error(error, action))?;
+    Ok((find(renders, "render"), find(manifests, "manifest")))
+}
+
+/// Turn a succeeded `media.render_timeline` job into the render documents (§6.6).
+#[crate::action(
+    name = "studio.render_finalize",
+    version = 1,
+    kind = "internal",
+    scopes = ["studio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn studio_render_finalize(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RenderFinalizeIn,
+) -> Result<HandlerOutput<RenderFinalizeOut>, ActionError> {
+    let action = "studio.render_finalize";
+    let job = store::jobs::get_tx(&mut *tx, ctx.tenant, input.job_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, job = %input.job_id, "studio.render_finalize: read the job");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| ActionError::resource_not_found("such job"))?;
+    if job.kind != crate::media::RENDER_TIMELINE {
+        return Err(ActionError::new(
+            422,
+            "job_not_render",
+            format!(
+                "job {} is {}, not {}",
+                input.job_id,
+                job.kind,
+                crate::media::RENDER_TIMELINE
+            ),
+        ));
+    }
+    if job.status != "succeeded" {
+        return Err(render_not_ready(format!(
+            "the render job is {}; finalize runs only after it succeeds",
+            job.status
+        )));
+    }
+    let result = job
+        .payload
+        .get("result")
+        .filter(|value| value.is_object())
+        .ok_or_else(|| render_not_ready("the succeeded render job carries no result document"))?;
+    let plan_id: Uuid = job
+        .payload
+        .pointer("/params/plan/document_id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "job_not_render",
+                "the job payload names no plan document",
+            )
+        })?
+        .parse()
+        .map_err(|_| {
+            ActionError::new(
+                422,
+                "job_not_render",
+                "the job's plan document id is not a UUID",
+            )
+        })?;
+    let declared_plan_hash = job
+        .payload
+        .pointer("/params/plan/sha256")
+        .and_then(Value::as_str)
+        .ok_or_else(|| render_incomplete("the job payload declares no plan sha256"))?
+        .to_owned();
+    let plan_record = store::document::get_document_tx(&mut *tx, ctx.tenant, plan_id)
+        .await
+        .map_err(|error| crate::documents::document_error(error, action))?
+        .ok_or_else(|| render_incomplete("the job's plan document is gone"))?;
+    if plan_record.status != "active" {
+        return Err(render_incomplete(format!(
+            "the plan document is {}, not active",
+            plan_record.status
+        )));
+    }
+    let loaded_plan = crate::documents::actions::fetch_bytes(&mut *tx, ctx.tenant, plan_id, action)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, document = %plan_id, "studio.render_finalize: read the plan bytes");
+            ActionError::internal()
+        })?;
+    if loaded_plan.content_hash != declared_plan_hash {
+        return Err(render_incomplete(
+            "the plan document does not hold the hash the job declared",
+        ));
+    }
+    let plan_value: Value = serde_json::from_slice(&loaded_plan.bytes)
+        .map_err(|_| render_incomplete("the plan document is not JSON"))?;
+    let plan_segments = plan_value
+        .get("segments")
+        .and_then(Value::as_array)
+        .filter(|segments| !segments.is_empty())
+        .ok_or_else(|| render_incomplete("the plan carries no segments"))?;
+
+    // The plan names the timeline version and hash its EDLs were derived from (§6.6 step 3).
+    let timeline_id: Uuid = plan_record
+        .meta
+        .pointer("/studio/timeline_document_id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| render_incomplete("the plan does not name its timeline"))?
+        .parse()
+        .map_err(|_| render_incomplete("the plan's timeline id is not a UUID"))?;
+    let timeline_version = plan_record
+        .meta
+        .pointer("/studio/timeline_version")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| render_incomplete("the plan does not name its timeline version"))?;
+    let timeline_hash = plan_record
+        .meta
+        .pointer("/studio/timeline_hash")
+        .and_then(Value::as_str)
+        .ok_or_else(|| render_incomplete("the plan does not name its timeline hash"))?
+        .to_owned();
+    let record = timeline_record_tx(&mut *tx, &ctx, timeline_id).await?;
+    let card_id = record.card_id.ok_or_else(|| {
+        ActionError::new(
+            422,
+            "timeline_unlinked",
+            "the timeline is not linked to a project card",
+        )
+    })?;
+
+    // The attempt's artefacts and the result it reported (§6.6 step 1).
+    let run = store::runner::latest_tx(&mut *tx, ctx.tenant, input.job_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, job = %input.job_id, "studio.render_finalize: read the attempt");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| render_not_ready("the render job has no dispatched attempt"))?;
+    let artefacts = store::runner::artefacts_tx(&mut *tx, run.id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, run = %run.id, "studio.render_finalize: read the artefacts");
+            ActionError::internal()
+        })?;
+    let expected_output = plan_value
+        .pointer("/settings/name")
+        .and_then(Value::as_str)
+        .unwrap_or(DEFAULT_RENDER_NAME)
+        .to_owned();
+    let result_output = result
+        .get("output")
+        .and_then(Value::as_str)
+        .ok_or_else(|| render_incomplete("the job result names no output"))?;
+    if result_output != expected_output {
+        return Err(render_incomplete(format!(
+            "the job wrote {result_output:?}, but the plan declares {expected_output:?}"
+        )));
+    }
+    let result_sha = result
+        .get("sha256")
+        .and_then(Value::as_str)
+        .filter(|sha| sha.len() == 64 && sha.chars().all(|c| c.is_ascii_hexdigit()))
+        .ok_or_else(|| render_incomplete("the job result carries no output sha256"))?;
+    let result_bytes = result
+        .get("bytes")
+        .and_then(Value::as_i64)
+        .ok_or_else(|| render_incomplete("the job result carries no output size"))?;
+    let artefact = artefacts
+        .iter()
+        .find(|artefact| artefact.name == expected_output)
+        .ok_or_else(|| {
+            render_incomplete(format!(
+                "the plan declares output {expected_output:?}, but the attempt stored no such artefact"
+            ))
+        })?;
+    if artefact.sha256 != result_sha || artefact.bytes != result_bytes {
+        return Err(render_incomplete(format!(
+            "the stored artefact {} does not match the result's hash and size",
+            artefact.name
+        )));
+    }
+    let declared_outputs = job
+        .payload
+        .get("outputs")
+        .and_then(Value::as_array)
+        .map(|outputs| {
+            outputs
+                .iter()
+                .filter_map(|output| output.get("name").and_then(Value::as_str))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    for name in &declared_outputs {
+        if !artefacts
+            .iter()
+            .any(|artefact| artefact.name.as_str() == *name)
+        {
+            return Err(render_incomplete(format!(
+                "the job declared output {name:?}, but the attempt stored no such artefact"
+            )));
+        }
+    }
+    let executed = result
+        .get("segments")
+        .and_then(Value::as_array)
+        .map(Vec::len);
+    if executed != Some(plan_segments.len()) {
+        return Err(render_incomplete(format!(
+            "the attempt reported {executed:?} segments, but the plan carries {}",
+            plan_segments.len()
+        )));
+    }
+    let mut cue_count = 0_u64;
+    for segment in plan_segments {
+        cue_count += segment
+            .pointer("/edl/captions")
+            .and_then(Value::as_array)
+            .map_or(0, |cues| cues.len() as u64);
+    }
+    let caption_mode = if cue_count > 0 { "burned_in" } else { "none" };
+
+    // Idempotency (§6.6): a re-invocation returns the documents the first call wrote.
+    let (existing_output, existing_manifest) =
+        existing_finalize_documents_tx(&mut *tx, &ctx, card_id, input.job_id, action).await?;
+    match (existing_output, existing_manifest) {
+        (Some(output), Some(manifest)) => {
+            return Ok(HandlerOutput::ok(RenderFinalizeOut {
+                output_document_id: output.id,
+                manifest_document_id: manifest.id,
+            }));
+        }
+        (Some(_), None) | (None, Some(_)) => {
+            tracing::error!(
+                job = %input.job_id,
+                "studio.render_finalize: only half of the finalize documents exists"
+            );
+            return Err(ActionError::internal());
+        }
+        (None, None) => {}
+    }
+
+    let project_id = record.project_id;
+    let duration_seconds = result
+        .get("duration_seconds")
+        .cloned()
+        .unwrap_or(Value::Null);
+    let loudness = result.get("loudness").cloned().unwrap_or(Value::Null);
+    let reused = result.get("reused").cloned().unwrap_or_else(|| json!([]));
+    let rendered = result.get("rendered").cloned().unwrap_or_else(|| json!([]));
+
+    // One attachment document per segment (§6.6 step 2), parented to the plan.
+    let mut segment_documents: Vec<DocumentRecord> = Vec::with_capacity(plan_segments.len());
+    for (position, segment) in plan_segments.iter().enumerate() {
+        let index = segment
+            .get("index")
+            .and_then(Value::as_u64)
+            .unwrap_or(position as u64);
+        let key = segment
+            .get("key")
+            .and_then(Value::as_str)
+            .ok_or_else(|| render_incomplete("a plan segment carries no cache key"))?;
+        let edl = segment
+            .get("edl")
+            .cloned()
+            .ok_or_else(|| render_incomplete("a plan segment carries no EDL"))?;
+        let body = canonical_json(&edl);
+        let size_bytes = body.len() as i64;
+        let body_hash = content_hash(&edl);
+        let start_ticks = segment
+            .get("start_ticks")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let end_ticks = segment
+            .get("end_ticks")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let meta = json!({
+            "content_type": "application/json",
+            "size_bytes": size_bytes,
+            "studio": {
+                "role": "segment",
+                "segment_key": key,
+                "index": index,
+                "start_ticks": start_ticks,
+                "end_ticks": end_ticks,
+                "plan_document_id": plan_id.to_string(),
+                "job_id": input.job_id.to_string(),
+            }
+        });
+        segment_documents.push(
+            create_render_document_tx(
+                &mut *tx,
+                &ctx,
+                action,
+                project_id,
+                card_id,
+                Some(plan_id),
+                "attachment",
+                format!("Segment {index}"),
+                None,
+                Some(body_hash),
+                Some(body),
+                SEGMENT_CATEGORY,
+                meta,
+            )
+            .await?,
+        );
+    }
+
+    // The export render document over the artefact's stored bytes (§6.6 step 3).
+    let export_meta = json!({
+        "content_type": artefact.content_type,
+        "size_bytes": artefact.bytes,
+        "studio": {
+            "role": "render",
+            "job_id": input.job_id.to_string(),
+            "plan_document_id": plan_id.to_string(),
+            "plan_sha256": declared_plan_hash,
+            "duration_seconds": duration_seconds,
+            "loudness": loudness,
+            "caption_mode": caption_mode,
+            "timeline_document_id": timeline_id.to_string(),
+            "timeline_version": timeline_version,
+            "timeline_hash": timeline_hash,
+        }
+    });
+    let export = create_render_document_tx(
+        &mut *tx,
+        &ctx,
+        action,
+        project_id,
+        card_id,
+        Some(plan_id),
+        "export",
+        format!("Final render {timeline_id}"),
+        Some(artefact.object_key.clone()),
+        Some(artefact.sha256.clone()),
+        None,
+        RENDER_CATEGORY,
+        export_meta,
+    )
+    .await?;
+
+    // The render report names the plan, the segments, the captions, the loudness and every hash.
+    let segment_report: Vec<Value> = plan_segments
+        .iter()
+        .enumerate()
+        .map(|(position, segment)| {
+            json!({
+                "document_id": segment_documents[position].id.to_string(),
+                "index": segment.get("index").cloned().unwrap_or(json!(position)),
+                "start_ticks": segment.get("start_ticks").cloned().unwrap_or(json!(0)),
+                "end_ticks": segment.get("end_ticks").cloned().unwrap_or(json!(0)),
+                "key": segment.get("key").cloned().unwrap_or(Value::Null),
+            })
+        })
+        .collect();
+    let report_value = json!({
+        "schema": REPORT_SCHEMA,
+        "job_id": input.job_id.to_string(),
+        "plan": {
+            "document_id": plan_id.to_string(),
+            "sha256": declared_plan_hash,
+            "schema": PLAN_SCHEMA,
+        },
+        "timeline": {
+            "document_id": timeline_id.to_string(),
+            "version": timeline_version,
+            "content_hash": timeline_hash,
+        },
+        "output": {
+            "document_id": export.id.to_string(),
+            "name": artefact.name,
+            "content_type": artefact.content_type,
+            "bytes": artefact.bytes,
+            "sha256": artefact.sha256,
+        },
+        "duration_seconds": duration_seconds,
+        "loudness": loudness,
+        "caption_mode": caption_mode,
+        "captions": {"mode": caption_mode, "cues": cue_count},
+        "segments": segment_report,
+        "reused": reused,
+        "rendered": rendered,
+    });
+    let report_body = canonical_json(&report_value);
+    let report_size = report_body.len() as i64;
+    let report_hash = content_hash(&report_value);
+    let report = create_render_document_tx(
+        &mut *tx,
+        &ctx,
+        action,
+        project_id,
+        card_id,
+        Some(plan_id),
+        "report",
+        format!("Render report {timeline_id}"),
+        None,
+        Some(report_hash),
+        Some(report_body),
+        REPORT_CATEGORY,
+        json!({
+            "content_type": "application/json",
+            "size_bytes": report_size,
+            "studio": {
+                "role": "render-report",
+                "job_id": input.job_id.to_string(),
+                "plan_document_id": plan_id.to_string(),
+            }
+        }),
+    )
+    .await?;
+
+    // The delivery manifest, built exactly as `produce.deliver` builds one (§6.6 step 4).
+    let mut entries: Vec<conveyor_produce::deliver::Entry> =
+        Vec::with_capacity(1 + segment_documents.len());
+    for document in std::iter::once(&export).chain(segment_documents.iter()) {
+        entries.push(conveyor_produce::deliver::Entry {
+            document_id: document.id.to_string(),
+            title: document.title.clone(),
+            kind: document.kind.clone(),
+            category: document.category.clone(),
+            content_type: document
+                .meta
+                .get("content_type")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            size_bytes: document.meta.get("size_bytes").and_then(Value::as_i64),
+            content_hash: document.content_hash.clone(),
+            status: document.status.clone(),
+        });
+    }
+    let manifest = conveyor_produce::deliver::build(
+        Some(format!("Render manifest {timeline_id}")),
+        None,
+        Utc::now().to_rfc3339(),
+        entries,
+    );
+    let manifest_body = conveyor_produce::deliver::body_json(&manifest);
+    let manifest_size = manifest_body.len() as i64;
+    let manifest_hash = crate::spec::sha256_hex(manifest_body.as_bytes());
+    let manifest_document = create_render_document_tx(
+        &mut *tx,
+        &ctx,
+        action,
+        project_id,
+        card_id,
+        Some(plan_id),
+        "export",
+        "Delivery manifest".to_owned(),
+        None,
+        Some(manifest_hash),
+        Some(manifest_body),
+        MANIFEST_CATEGORY,
+        json!({
+            "schema": conveyor_produce::deliver::SCHEMA,
+            "source_hash": manifest.source_hash,
+            "entry_count": manifest.entries.len(),
+            "content_type": "application/json",
+            "size_bytes": manifest_size,
+            "studio": {
+                "role": "manifest",
+                "job_id": input.job_id.to_string(),
+                "plan_document_id": plan_id.to_string(),
+            }
+        }),
+    )
+    .await?;
+
+    // Record the render on the timeline as a new revision (§6.6 step 5).
+    let mut meta = match &record.meta {
+        Value::Object(map) => map.clone(),
+        _ => serde_json::Map::new(),
+    };
+    let mut studio = match meta.get("studio") {
+        Some(Value::Object(map)) => map.clone(),
+        _ => serde_json::Map::new(),
+    };
+    studio.insert(
+        "last_render".to_owned(),
+        json!({
+            "document_id": export.id.to_string(),
+            "manifest_document_id": manifest_document.id.to_string(),
+            "plan_document_id": plan_id.to_string(),
+            "job_id": input.job_id.to_string(),
+            "duration_seconds": duration_seconds,
+            "loudness": loudness,
+            "caption_mode": caption_mode,
+            "timeline_version": timeline_version,
+            "timeline_hash": timeline_hash,
+            "rendered_at": Utc::now().to_rfc3339(),
+        }),
+    );
+    meta.insert("studio".to_owned(), Value::Object(studio));
+    let body_value = body_value_of(&record, action)?;
+    let body_text = record.body.clone().ok_or_else(|| {
+        tracing::error!(document = %record.id, "studio.render_finalize: the timeline has no body");
+        ActionError::internal()
+    })?;
+    let body_hash = record
+        .content_hash
+        .clone()
+        .unwrap_or_else(|| content_hash(&body_value));
+    super::timeline::write_timeline_version_tx(
+        &mut *tx,
+        &ctx,
+        &record,
+        record.version,
+        body_text,
+        body_hash,
+        Value::Object(meta),
+        "render finalize",
+        action,
+        |current| {
+            json!({
+                "schema": super::timeline::CONFLICT_SCHEMA,
+                "document_id": timeline_id,
+                "base_version": record.version.get(),
+                "head_version": current,
+            })
+        },
+    )
+    .await?;
+
+    Ok(HandlerOutput::ok(RenderFinalizeOut {
+        output_document_id: export.id,
+        manifest_document_id: manifest_document.id,
     }))
 }
 

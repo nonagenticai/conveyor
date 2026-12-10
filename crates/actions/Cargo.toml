@@ -76,6 +76,9 @@ flate2 = "1.1.11"
 
 [dev-dependencies]
 tar = "0.4.46"
+# #1749 M5V W8: `tests/studio_render.rs` parses the plan `studio.render_start` writes with the
+# executor's own `Plan::parse`/`Plan::segment_key` — the schema authority is that crate.
+conveyor-media = { path = "../../apps/media" }
 # #781: the skill allowlist test parses each role playbook's YAML frontmatter.
 # #1769: parsed as a dynamic value into `serde_json::Value`; the parser is `serde-saphyr`.
 serde-saphyr = { workspace = true }
