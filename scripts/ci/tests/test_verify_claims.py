@@ -291,6 +291,11 @@ class WriteProofs(unittest.TestCase):
         self.assertEqual(
             {effect: sum(1 for item in effects.values() if item == effect)
              for effect in ("write", "destructive", "spend")},
+            # Measured 2026-12-10 against the deployed manifest (858 served) and the recorded
+            # run: decks.animate is the 11th spend. produce.run and produce.blueprints are
+            # declared at main but absent from the deployed manifest (deploy lag, #2128), so
+            # Tier A carries both MISSING — not in this measured set; produce.run stays named
+            # in the bindings file and bound to crates/actions/tests/produce_run.rs.
             {"write": 436, "destructive": 41, "spend": 11},
             "the measured write set changed without a re-measure",
         )
