@@ -143,8 +143,12 @@ pub(in crate::destinations) fn sync(
     // and the typed values.
     let path = state::open_path();
     let mut next = Preserved::default();
+    // The path is recorded even when nothing is kept. A screen opened for the first time has
+    // nothing to preserve, but if its path is not written here the next rebuild compares an
+    // empty `open` against the live path, reads every refetch as a different screen, and drops
+    // the player's place — the one thing this struct exists to protect.
+    next.open = path.clone();
     if preserved.keeps(path.as_deref()) {
-        next.open = path.clone();
         next.scroll = roots
             .iter()
             .next()

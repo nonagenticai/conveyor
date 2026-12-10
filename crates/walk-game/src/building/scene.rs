@@ -880,8 +880,14 @@ fn spawn_chair(parent: &mut ChildSpawnerCommands, cube: &Handle<Mesh>, art: &Art
 
 pub(crate) fn colleague_body(station: &super::Station) -> CharacterBody {
     CharacterBody {
-        x: station.x + 0.72,
-        z: station.z + 1.55,
+        // Beside the desk, not in front of it. The old approach point (+1.55 on the aisle
+        // side) stood the figure between the camera and the monitor, so its silhouette
+        // covered the monitor's projected point: a click aimed at the workstation landed
+        // on the colleague and the destination never opened (#1970 WALK-STATIONS.1, measured
+        // at both a 0.6 m and a 2.5 m strafe). At this offset the sight line to the monitor
+        // clears the figure from the aisle side; a seated colleague still takes the chair.
+        x: station.x + 1.35,
+        z: station.z + 0.55,
         radius: COLLEAGUE_RADIUS,
     }
 }
