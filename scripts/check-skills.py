@@ -55,6 +55,10 @@ AGENT_BOUNCE_BACK = "NEEDS-SPLIT"
 # zero dispatches while their names sat in a table. The token is compared against the installed
 # set, so the heading "dispatch the one that answers the question" names nothing.
 AGENT_DISPATCH = re.compile(r"\bdispatch\s+`?([a-z][a-z0-9-]+)`?", re.I)
+# The typed-dispatch rule lives in CLAUDE.md, so it needs a pin of its own (#2145): an unpinned
+# instruction is the state that produced 48 Agent calls with no subagent_type, and the fifth
+# commit's claim that "pins keep all four from regressing" was false for this one.
+AGENT_TYPE_RULE = "Every dispatch names a type the session already lists"
 # Text that must NOT appear: the one owner of a command is its card, and a second live copy has
 # already drifted once (#2145). `issue-deliver` routes to `issue-verify`; it does not restate the
 # gate command, because a session that can copy the command runs it and never loads the card.
@@ -477,9 +481,26 @@ def check_set(
     failures += check_agents(agents_dir)
     failures += check_agent_table(agents_dir, claude_md)
     failures += check_agent_routing(agents_dir, skills_dir, claude_md)
+    failures += check_dispatch_type_rule(claude_md)
     failures += check_lane_cap(skills_dir, claude_md, root)
     failures += check_refusal_catalog(skills_dir, root)
     return failures, warnings
+
+
+def check_dispatch_type_rule(claude_md: Path) -> list[str]:
+    """A CLAUDE.md with an Agents section must carry the typed-dispatch rule (#2145)."""
+    try:
+        text = claude_md.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    if "## Agents" not in text:
+        return []
+    if AGENT_TYPE_RULE not in text:
+        return [
+            f"{claude_md.name}: the Agents section carries no typed-dispatch rule "
+            f"({AGENT_TYPE_RULE!r})"
+        ]
+    return []
 
 
 def check_skills(
@@ -583,7 +604,8 @@ def self_test() -> int:
         )
         (root / "CLAUDE.md").write_text(
             f"## Roles — load the skill\n\n{index}\n\n"
-            f"## Agents — dispatch one\n\n| Question | Agent |\n|---|---|\n{agent_index}",
+            f"## Agents — dispatch one\n\n| Question | Agent |\n|---|---|\n{agent_index}\n\n"
+            f"{AGENT_TYPE_RULE}.\n",
             encoding="utf-8",
         )
         return root
@@ -734,6 +756,16 @@ def self_test() -> int:
         passed += 1
         root = tree({"issue-deliver": "The gate is `issue-verify` §1."})
         assert not any("restates" in finding for finding in run(root)), run(root)
+        passed += 1
+
+        # The typed-dispatch rule is pinned, not advice (#2145): dropping it reddens the check.
+        root = tree({"alpha": "Run `scripts/real.sh`."})
+        assert not any("typed-dispatch" in finding for finding in run(root)), run(root)
+        passed += 1
+        (root / "CLAUDE.md").write_text(
+            "## Agents — dispatch one\n\n| q | `alpha` |\n", encoding="utf-8"
+        )
+        assert any("typed-dispatch" in finding for finding in run(root)), run(root)
         passed += 1
 
     print(f"check-skills: self-test OK ({passed} checks)")

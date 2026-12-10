@@ -155,7 +155,7 @@ case "$out" in
   *) bad "@verify=agentroute.1 (got: $out)";;
 esac
 skill_tree "$tmp/sk9b" 'Dispatch `worker`. Do the work.' '| work | `alpha` |'
-printf '\n## Agents — dispatch one\n\n| Question | Agent |\n|---|---|\n| q | `worker` |\n' \
+printf '\n## Agents — dispatch one\n\n| Question | Agent |\n|---|---|\n| q | `worker` |\n\nEvery dispatch names a type the session already lists.\n' \
   >>"$tmp/sk9b/CLAUDE.md"
 printf '%s' "$AGENT_MD" >"$tmp/sk9b/.claude/agents/worker.md"
 if run_check "$tmp/sk9b" >/dev/null 2>&1; then
@@ -300,6 +300,14 @@ if [ -z "$route6_missing" ]; then
   ok "route.6 the stop and red-main cards are reachable"
 else
   bad "route.6 unreached card(s):$route6_missing"
+fi
+
+# route.7 — the typed-dispatch rule in CLAUDE.md is pinned by check-skills (#2145); this asserts
+# the sentence the pin reads is the one the repository ships.
+if grep -qF 'Every dispatch names a type the session already lists' CLAUDE.md; then
+  ok "route.7 CLAUDE.md carries the pinned typed-dispatch rule"
+else
+  bad "route.7 CLAUDE.md lost the typed-dispatch rule"
 fi
 
 # route.5 — the Agents index carries the conveyor-ship row.
