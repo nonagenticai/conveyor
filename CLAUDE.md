@@ -65,6 +65,7 @@ this repository does not reach the cluster (conveyor#803).
 | Flow protection: blocked cards, triage, remedy, escalation | `kanban-coach` |
 | Systemic improvement: the six Gets, instrument, measurement, adoption | `kata` |
 | Queue truth, claim, issue body, PR mechanics | `issue-pickup`, `issue-sweep`, `issue-create`, `issue-deliver` |
+| The proof before a merge: the exact-sha gate, the red-run rule, the DoD gate, one bounded wait | `issue-verify` |
 | A PR that will not enter or leave the merge queue; generated-file conflicts | `queue-operations` |
 | A hook, guard or classifier refusal — the exact string and its sanctioned route | `conveyor-refusals` |
 | The scheduled acceptance harness red on main; what it proves and does not | `conveyor-acceptance` |

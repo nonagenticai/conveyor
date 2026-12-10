@@ -159,8 +159,10 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "document_id",
     ),
     # The delivery skill must send a session through the diff gate and, after a red run, through
-    # the exact failing test locally. This is the process failure that let #1090 push twice.
-    "issue-deliver": ("gate-affected.sh", "exact failing test"),
+    # the exact failing test locally. This is the process failure that let #1090 push twice. Split
+    # at the write/judge seam (#2017): the proof lives in `issue-verify`, the mutations in
+    # `issue-deliver`.
+    "issue-verify": ("gate-affected.sh", "exact failing test", "10 min"),
 }
 
 
