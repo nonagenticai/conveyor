@@ -213,11 +213,17 @@ if [ "$MODE" = "self-test" ]; then
   check "a non-migration edit is not a migration edit" \
     "$(printf 'M\tcrates/store/src/migrate.rs\n' | edited_migrations)" ""
   # #2070: the blob lookup the refusal rests on — an untouched migration resolves to its HEAD
-  # blob, so only a real edit or a restore can differ from it.
+  # blob, so only a real edit or a restore can differ from it. Exercised in its own throwaway
+  # repository: the caller's tree may be a fixture with no migrations at all (gate_affected_scope).
+  blobdir="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-blob.XXXXXX")"
+  ( cd "$blobdir" && git init -q . && mkdir -p migrations \
+    && printf 'CREATE TABLE a(x int);\n' > migrations/0157_a.sql \
+    && git add -A && git -c user.name=gate -c user.email=gate@example.invalid commit -qm one ) >/dev/null 2>&1
   check "an untouched migration resolves to its first-published blob" \
-    "$([ "$(git rev-parse HEAD:migrations/0001_platform.sql)" = \
-         "$(original_migration_blob migrations/0001_platform.sql "$BASE")" ] && echo same || echo differs)" \
+    "$( cd "$blobdir" && [ "$(git rev-parse HEAD:migrations/0157_a.sql)" = \
+         "$(original_migration_blob migrations/0157_a.sql HEAD)" ] && echo same || echo differs )" \
     "same"
+  rm -rf "$blobdir"
   # #1678: a diff with no Rust package selects no test target.
   check "no affected package runs no package test" "$(affected_test_packages HEAD HEAD)" ""
   check "stale parts" \
