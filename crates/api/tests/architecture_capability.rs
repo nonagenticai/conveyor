@@ -281,3 +281,209 @@ async fn board_list_returns_the_opened_body() {
     assert_eq!(items[0]["id"], id, "{listed}");
     assert_eq!(items[0]["key"], "architecture-board", "{listed}");
 }
+
+/// The acceptance record the seeded content pack reproduces (2026-11-25): every row the
+/// standard serves, keyed by its key, with its kind, phase, plateau and mandatory flag.
+///
+/// A change to the pack is a change to this record; the test fails rather than letting the
+/// served standard drift away from the artefact that accepted it.
+const PACK: [(&str, &str, &str, &str, bool); 36] = [
+    (
+        "principles_catalog",
+        "principles_catalog",
+        "preliminary",
+        "psa",
+        true,
+    ),
+    (
+        "principle_derivation",
+        "diagram",
+        "preliminary",
+        "psa",
+        true,
+    ),
+    (
+        "principle_realization",
+        "diagram",
+        "preliminary",
+        "psa",
+        true,
+    ),
+    ("stakeholder_map", "matrix", "a", "psa", true),
+    ("driver_goal_objective", "catalog", "a", "psa", true),
+    ("requirements_catalog", "catalog", "a", "psa", true),
+    ("solution_concept", "diagram", "a", "psa", true),
+    ("business_capability_map", "diagram", "b", "hld", true),
+    ("data_entity_catalog", "catalog", "c", "hld", true),
+    ("technology_standards", "catalog", "d", "hld", true),
+    ("gap_analysis", "matrix", "e", "hld", true),
+    ("candidate_solutions", "catalog", "e", "hld", true),
+    ("project_context_diagram", "diagram", "e", "hld", true),
+    ("benefits_diagram", "diagram", "e", "hld", true),
+    ("implementation_migration_plan", "catalog", "f", "hld", true),
+    ("compliance_review", "catalog", "g", "hld", true),
+    ("architecture_change_request", "catalog", "h", "hld", true),
+    ("architecture_requirement", "catalog", "h", "hld", true),
+    ("data_entity_business_function", "matrix", "c", "hld", false),
+    ("application_data", "matrix", "c", "hld", false),
+    ("conceptual_data", "diagram", "c", "hld", false),
+    ("logical_data", "diagram", "c", "hld", false),
+    ("data_dissemination", "diagram", "c", "hld", false),
+    ("application_portfolio", "catalog", "c", "hld", false),
+    ("interface_catalog", "catalog", "c", "hld", false),
+    ("application_organization", "matrix", "c", "hld", false),
+    ("role_application", "matrix", "c", "hld", false),
+    ("application_function", "matrix", "c", "hld", false),
+    ("application_interaction", "matrix", "c", "hld", false),
+    ("application_communication", "diagram", "c", "hld", false),
+    ("application_use_case", "diagram", "c", "hld", false),
+    (
+        "process_application_realization",
+        "diagram",
+        "c",
+        "hld",
+        false,
+    ),
+    ("application_migration", "diagram", "c", "hld", false),
+    ("software_distribution", "diagram", "c", "hld", false),
+    ("business_use_case", "diagram", "b", "hld", false),
+    ("process_flow", "diagram", "b", "hld", false),
+];
+
+// @verify=ART.2
+#[tokio::test]
+async fn the_mandatory_pack_covers_phases_e_to_h() {
+    // #2089 ART.2: the eight E–H artefacts and the four Phase-E documents each resolve to a
+    // live `artifact_type` row. The pack is read from the service, not asserted from the seed.
+    let f = arch::fixture().await;
+    arch::seed_standard(&f).await;
+    let read = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let standard = read["standard"].as_array().expect("the standard");
+    let expected = [
+        ("gap_analysis", "e"),
+        ("candidate_solutions", "e"),
+        ("project_context_diagram", "e"),
+        ("benefits_diagram", "e"),
+        ("implementation_migration_plan", "f"),
+        ("compliance_review", "g"),
+        ("architecture_change_request", "h"),
+        ("architecture_requirement", "h"),
+    ];
+    for (key, phase) in expected {
+        let row = standard
+            .iter()
+            .find(|row| row["key"] == key)
+            .unwrap_or_else(|| panic!("{key} is absent from the mandatory pack"));
+        assert_eq!(row["mandatory"], true, "{row}");
+        assert_eq!(row["phase_code"], phase, "{row}");
+        assert!(
+            row["id"].as_str().is_some_and(|id| !id.is_empty()),
+            "the pack row resolves to a live type: {row}"
+        );
+    }
+    let mut phase_e: Vec<&str> = standard
+        .iter()
+        .filter(|row| row["phase_code"] == "e" && row["mandatory"] == true)
+        .map(|row| row["key"].as_str().unwrap_or_default())
+        .collect();
+    phase_e.sort_unstable();
+    assert_eq!(
+        phase_e,
+        [
+            "benefits_diagram",
+            "candidate_solutions",
+            "gap_analysis",
+            "project_context_diagram"
+        ],
+        "the four Phase-E category documents"
+    );
+}
+
+// @verify=ART.3
+#[tokio::test]
+async fn the_phase_e_requirement_set_is_not_empty() {
+    // #2089 ART.3: the served Phase-E set is non-empty, and the pack check refuses an empty set
+    // by name rather than treating it as satisfied.
+    let f = arch::fixture().await;
+    arch::seed_standard(&f).await;
+    let read = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let standard = read["standard"].as_array().expect("the standard");
+    let count = standard
+        .iter()
+        .filter(|row| row["phase_code"] == "e" && row["mandatory"] == true)
+        .count();
+    assert!(count >= 1, "the Phase-E requirement set is empty: {read}");
+
+    let (status, body) = f
+        .running
+        .invoke(
+            "architecture.profile_tailor",
+            arch::TOKEN,
+            json!({
+                "key": "empty-e",
+                "name": "Empty Phase E",
+                "phase_set": ["e"],
+                "artifact_requirements": { "e": { "hld": [] } },
+                "contract_kinds": {},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "an empty Phase-E set is refused: {body}");
+    assert!(
+        body.to_string().contains("names no artefact requirements"),
+        "the refusal names the empty set: {body}"
+    );
+}
+
+// @verify=ART.4
+#[tokio::test]
+async fn the_2026_11_25_acceptance_record_is_regenerated() {
+    // #2089 ART.4: applying the content pack regenerates the acceptance record exactly, and a
+    // second application is a no-op — the record is derived from the pack, not hand-maintained.
+    let f = arch::fixture().await;
+    arch::seed_standard(&f).await;
+    let first = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let mut served: Vec<(String, String, String, String, bool)> = first["standard"]
+        .as_array()
+        .expect("the standard")
+        .iter()
+        .map(|row| {
+            (
+                row["key"].as_str().expect("a key").to_owned(),
+                row["artifact_kind"].as_str().expect("a kind").to_owned(),
+                row["phase_code"].as_str().expect("a phase").to_owned(),
+                row["plateau"].as_str().expect("a plateau").to_owned(),
+                row["mandatory"].as_bool().expect("a mandatory flag"),
+            )
+        })
+        .collect();
+    served.sort();
+    let mut record: Vec<(String, String, String, String, bool)> = PACK
+        .iter()
+        .map(|(key, kind, phase, plateau, mandatory)| {
+            (
+                (*key).to_owned(),
+                (*kind).to_owned(),
+                (*phase).to_owned(),
+                (*plateau).to_owned(),
+                *mandatory,
+            )
+        })
+        .collect();
+    record.sort();
+    assert_eq!(
+        served, record,
+        "the served pack differs from the acceptance record"
+    );
+
+    // The record regenerates: re-applying the pack inserts nothing and changes nothing.
+    arch::seed_standard(&f).await;
+    let second = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    assert_eq!(
+        second["standard"], first["standard"],
+        "a second application changed the record"
+    );
+}
