@@ -590,11 +590,14 @@ fn ThreadsPanel(
     // invalidates the pages appended after it, because the cursor they continued from is gone.
     let more_threads = RwSignal::new(Vec::<ThreadRow>::new());
     let threads_cursor = RwSignal::new(None::<String>);
+    // Invalidates an in-flight "Load more" when page one is re-read: the cursor it continued is gone.
+    let threads_generation = RwSignal::new(0u64);
     let loading_threads = RwSignal::new(false);
     Effect::new(move |_| {
         if let Some(Ok(payload)) = threads.get() {
             more_threads.set(Vec::new());
             threads_cursor.set(payload.next_cursor);
+            threads_generation.update(|g| *g += 1);
         }
     });
     let load_threads: Callback<()> = Callback::new(move |_| {
@@ -604,6 +607,7 @@ fn ThreadsPanel(
         if loading_threads.get_untracked() {
             return;
         }
+        let started_at = threads_generation.get_untracked();
         loading_threads.set(true);
         let kind = page_kind.clone();
         let id = page_id.clone();
@@ -621,8 +625,11 @@ fn ThreadsPanel(
                 Ok(invocation) => {
                     match serde_json::from_value::<ThreadsPayload>(invocation.output) {
                         Ok(page) => {
-                            more_threads.update(|rows| rows.extend(page.threads));
-                            threads_cursor.set(page.next_cursor);
+                            // Page one moved on: drop this stale page rather than append it.
+                            if threads_generation.get_untracked() == started_at {
+                                more_threads.update(|rows| rows.extend(page.threads));
+                                threads_cursor.set(page.next_cursor);
+                            }
                         }
                         Err(error) => ctx.report(&ApiError::Network(format!("threads: {error}"))),
                     }
@@ -658,11 +665,14 @@ fn ThreadsPanel(
     // cursor, and a page that lands after the switch is discarded rather than appended.
     let more_notes = RwSignal::new(Vec::<NoteRow>::new());
     let notes_cursor = RwSignal::new(None::<String>);
+    // Invalidates an in-flight "Load more" when page one is re-read: the cursor it continued is gone.
+    let notes_generation = RwSignal::new(0u64);
     let loading_notes = RwSignal::new(false);
     Effect::new(move |_| {
         if let Some(Ok(payload)) = notes.get() {
             more_notes.set(Vec::new());
             notes_cursor.set(payload.next_cursor);
+            notes_generation.update(|g| *g += 1);
         }
     });
     let load_notes: Callback<()> = Callback::new(move |_| {
@@ -673,6 +683,7 @@ fn ThreadsPanel(
         if thread.is_empty() || loading_notes.get_untracked() {
             return;
         }
+        let started_at = notes_generation.get_untracked();
         loading_notes.set(true);
         leptos::task::spawn_local(async move {
             let client = ctx.client();
@@ -684,7 +695,10 @@ fn ThreadsPanel(
                 Ok(invocation) => {
                     match serde_json::from_value::<ThreadsPayload>(invocation.output) {
                         Ok(page) => {
-                            if selected.get_untracked() == thread {
+                            // Drop the page if the thread changed or page one was re-read meanwhile.
+                            if selected.get_untracked() == thread
+                                && notes_generation.get_untracked() == started_at
+                            {
                                 more_notes.update(|rows| rows.extend(page.messages));
                                 notes_cursor.set(page.next_cursor);
                             }

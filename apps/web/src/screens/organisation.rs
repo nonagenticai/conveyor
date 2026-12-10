@@ -503,11 +503,14 @@ fn RequestsPanel() -> impl IntoView {
     // invalidates the pages appended after it, because the cursor they continued from is gone.
     let more = RwSignal::new(Vec::<Value>::new());
     let cursor = RwSignal::new(None::<String>);
+    // Invalidates an in-flight "Load more" when page one is re-read: the cursor it continued is gone.
+    let generation = RwSignal::new(0u64);
     let loading_more = RwSignal::new(false);
     Effect::new(move |_| {
         if let Some(Ok((_, next_cursor))) = requests.get() {
             more.set(Vec::new());
             cursor.set(next_cursor);
+            generation.update(|g| *g += 1);
         }
     });
     let retry = Callback::new(move |_| requests.refetch());
@@ -520,6 +523,7 @@ fn RequestsPanel() -> impl IntoView {
         if loading_more.get_untracked() {
             return;
         }
+        let started_at = generation.get_untracked();
         loading_more.set(true);
         leptos::task::spawn_local(async move {
             let client = ctx.client();
@@ -533,8 +537,11 @@ fn RequestsPanel() -> impl IntoView {
                         |error| ApiError::Network(format!("collaboration requests: {error}")),
                     ) {
                         Ok(page) => {
-                            more.update(|rows| rows.extend(page.items));
-                            cursor.set(page.next_cursor);
+                            // Page one moved on: drop this stale page rather than append it.
+                            if generation.get_untracked() == started_at {
+                                more.update(|rows| rows.extend(page.items));
+                                cursor.set(page.next_cursor);
+                            }
                         }
                         Err(error) => ctx.report(&error),
                     }

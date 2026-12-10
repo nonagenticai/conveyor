@@ -229,3 +229,55 @@ test("@verify=D4.2 a structured request renders and its answer is recorded", asy
   await answer.getByRole("button", { name: "Close" }).click();
   await expect(table.locator("tr", { hasText: programme.id })).toContainText("accepted");
 });
+
+// conveyor#1810 — the screen follows the action's next_cursor: the Load more control sends the
+// cursor and appends the second page rather than replacing the first.
+test("the request list follows next_cursor", async ({ page, request }) => {
+  const tag = Date.now();
+  const people = await invoke<{ items: { user_id: string }[] }>(request, "members.list", {
+    limit: 50,
+  });
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Paging programme ${tag}`,
+  });
+  const from = await invoke<{ id: string }>(request, "positions.create", {
+    chain: "change",
+    scope_kind: "programme",
+    scope_id: programme.id,
+    holder_user_id: people.items[0].user_id,
+    title: `Paging requester ${tag}`,
+  });
+  const to = await invoke<{ id: string }>(request, "positions.create", {
+    chain: "change",
+    scope_kind: "programme",
+    scope_id: programme.id,
+    holder_user_id: people.items[0].user_id,
+    parent_position_id: from.id,
+    title: `Paging addressee ${tag}`,
+  });
+  for (let index = 0; index < 51; index += 1) {
+    await invoke(request, "collaboration.request", {
+      kind: "review",
+      from_position_id: from.id,
+      to_position_id: to.id,
+      subject_kind: "programme",
+      subject_id: programme.id,
+    });
+  }
+
+  await page.goto("/organisation");
+  const rows = page.getByTestId("organisation-requests").locator("tbody tr");
+  await expect(rows).toHaveCount(50);
+
+  const [pageTwo] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().includes("/collaboration.list/invocations") &&
+        (response.request().postData() ?? "").includes('"cursor"'),
+    ),
+    page.getByRole("button", { name: "Load more" }).click(),
+  ]);
+  const output = (await pageTwo.json()).output as { items: unknown[] };
+  expect(output.items.length).toBeGreaterThan(0);
+  await expect.poll(async () => rows.count()).toBe(50 + output.items.length);
+});
