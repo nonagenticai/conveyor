@@ -464,6 +464,25 @@ class WriteProofs(unittest.TestCase):
         self.assertIn("remediation", result.stderr)
         self.assertEqual((self.root / "docs" / "evidence" / "claims.json").read_bytes(), before)
 
+    # @verify=WRITE.5
+    def test_the_scratch_receipt_proves_a_round_trip(self) -> None:
+        receipt_dir = ROOT / "docs" / "evidence" / "scratch-probes" / "20261210T190505Z"
+        summary = json.loads((receipt_dir / "summary.json").read_text(encoding="utf-8"))
+        self.assertEqual(summary["tenant"], "claims-scratch-conveyor")
+        self.assertEqual((summary["count"], summary["proven"], summary["residual"], summary["failed"]), (51, 32, 19, 0))
+        required = {"tenant", "class", "approval_id", "read_back", "cleanup", "proven"}
+        proven = 0
+        for path in sorted(receipt_dir.glob("*.json")):
+            if path.name == "summary.json":
+                continue
+            receipt = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(receipt["tenant"], "claims-scratch-conveyor", path.name)
+            self.assertTrue(required <= set(receipt), path.name)
+            if receipt.get("proven"):
+                proven += 1
+                self.assertIsNotNone(receipt.get("read_back"), path.name)
+        self.assertEqual(proven, 32)
+
     # @verify=WRITE.6
     def test_the_programme_tenant_is_refused(self) -> None:
         module = load_verify_claims()
