@@ -22,10 +22,12 @@ name: ci
 
 on:
   pull_request:
-    # A body edit starts a fresh run (#1675): the previous run's payload and its `pr-contract`
-    # verdict describe the body as it was, and `pr-contract` now reads the live body itself.
+    # A body edit must not cancel the in-flight suite; body fixes fire a fresh event (an empty
+    # signed commit, per `.claude/skills/queue-operations/SKILL.md`). Evidence: run 48642582206
+    # flipped all seven contexts to cancelled 1s after a body edit at 20:43:38, and run 48629450942
+    # recorded `queue_wait_s=2985` on `checks` after every shard it aggregates had succeeded.
     # Adding `types` replaces the default set, so opened/synchronize/reopened are kept.
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
   # The main ruleset carries the merge_queue rule, and a queued PR is validated on a synthetic
   # merge-group ref: the queue waits for the required checks to appear on THAT ref. Without this
   # trigger those checks never run, and every queued PR sits in AWAITING_CHECKS forever (measured
@@ -63,7 +65,8 @@ jobs:
   # `classify` before anything is skipped.
   classify:
     if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
+    # A same-repo PR and every push/merge_group run the trusted pool; a fork PR stays on GitHub-hosted because a fork can edit `runs-on`.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-medium' || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -72,9 +75,6 @@ jobs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       generated_only: ${{ steps.classify.outputs.generated_only }}
       image_needed: ${{ steps.classify.outputs.image_needed }}
-      # A body `edited` event changes no file, so only the PR contract is re-proved (#1233/#1675).
-      # When true, the heavy jobs skip and the `checks` aggregate reads pr-contract alone.
-      edited_only: ${{ steps.classify.outputs.edited_only }}
       # #1201: the publish-service-images matrix for this push, one line of JSON.
       service_matrix: ${{ steps.classify.outputs.service_matrix }}
     steps:
@@ -85,7 +85,6 @@ jobs:
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
-          EVENT_ACTION: ${{ github.event.action }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
@@ -103,18 +102,7 @@ jobs:
             # Fail safe: every service image, until the changed-path list says otherwise. A
             # workflow_dispatch (a manual republish) and an unreadable or empty diff keep it.
             echo "service_matrix=$(python3 scripts/ci/service-images-affected.py --all)"
-            echo "edited_only=false"
           } >> "$GITHUB_OUTPUT"
-          # A body `edited` event changes no file, so there is nothing to classify: only the PR
-          # contract must be re-proven on the live body (#1675). Emit edited_only=true and stop
-          # before the diff, so every heavy job skips and a body edit never re-runs the suite. The
-          # diff outputs above keep their fail-safe defaults; every job that reads them skips on
-          # edited_only. On any other event (opened/synchronize/reopened/push/merge_group) this is
-          # false and classification runs exactly as before.
-          if [ "${EVENT_ACTION}" = "edited" ]; then
-            echo "edited_only=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
@@ -194,10 +182,8 @@ jobs:
   # own toolchain (measured 2026-12-07: Lean 4.30.0-rc2, autoImplicit=false) and runs the same
   # sources the prover elaborates.
   lean-model:
-    # A body edit changes no file, so the model cannot change: only the PR contract re-runs
-    # (#1233/#1675). Gate on classify's edited_only rather than repeating the event test per job.
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -240,7 +226,7 @@ jobs:
     needs: classify
     # Generated-only changes take the fast path on a PR and the queue (classify proves the JSON);
     # a push to main always runs the gates, because it builds the image that carries the data.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -731,7 +717,7 @@ jobs:
     # rust-cache already a hit). The suite is skipped on a docs-only or generated-only pull
     # request; it still runs on a push to main, because the Dockerfile bakes the design data and
     # the seed into the image that is built there.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && github.event_name != 'merge_group' && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -1147,7 +1133,7 @@ jobs:
   # the required `checks` context below fails when it fails.
   evidence-ratchet:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1182,7 +1168,7 @@ jobs:
   # required context, so this job is the enforcement.
   delivery-governance:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1212,9 +1198,9 @@ jobs:
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
   # proves the brief; this job proves the pull request used it — the story, the Gherkin
   # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The body
-  # is read from the API at job time, never from the frozen event payload: a body edit fires
-  # `edited` (not this job's event) and a rerun replays the old payload, so the intended
-  # remedy — edit the PR, rerun — could never turn the check green (#1434). The required
+  # is read from the API at job time, never from the frozen event payload: a rerun replays the
+  # old payload, so the intended remedy — fix the body, fire a fresh event with an empty signed
+  # commit — could never turn the check green (#1434). The required
   # context stays `checks`; this job is one of its needs. It runs on `pull_request` only: a
   # merge-group ref has no PR body of its own, so there the job is `skipped` and the aggregator
   # treats that as not applicable rather than a failure.
@@ -1292,7 +1278,8 @@ jobs:
   checks:
     needs: [classify, checks-fast, checks-shard, checks-merge, evidence-ratchet, delivery-governance, pr-contract, lean-model, lint, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
-    runs-on: ubuntu-latest
+    # A same-repo PR and every push/merge_group run the trusted pool; a fork PR stays on GitHub-hosted because a fork can edit `runs-on`.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-medium' || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -1311,25 +1298,11 @@ jobs:
           # Only to name the upstream cause when a shard was skipped because a fast gate failed.
           LINT_RESULT: ${{ needs.lint.result }}
           NO_PRIVATE_REFS_RESULT: ${{ needs.no-private-refs.result }}
-          EDITED_ONLY: ${{ needs.classify.outputs.edited_only }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          # A body `edited` event changes no file: only the PR contract re-runs (#1233/#1675). The
-          # heavy jobs are skipped by `edited_only`, so their results are `skipped`, not a verdict.
-          # Read pr-contract alone and let the merge queue prove the suite. A pr-contract FAILURE on
-          # an edit is real (the live body broke the contract) and stays red; a `cancelled` one is
-          # supersession, not a verdict.
-          if [ "${EDITED_ONLY:-false}" = "true" ]; then
-            if [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ]; then
-              echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on a body edit, not 'success'"
-              exit 1
-            fi
-            echo "body edit: only the PR contract re-ran; the suite is proven in the merge queue"
-            exit 0
-          fi
           # A needed job `cancelled` by concurrency supersession is NOT a verdict: a newer run on
           # the same ref carries the real one, and GitHub reads the latest check per name. Only a
           # `failure` is red here, so a superseded run never posts a false aggregate red (measured
@@ -1482,7 +1455,7 @@ jobs:
   # already gated by `checks-fast`; the queue and main are unchanged.
   image:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -1681,7 +1654,7 @@ jobs:
   # the smoke is "build, start, answer /health".
   service-image:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

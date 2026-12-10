@@ -74,7 +74,9 @@ jobs:
       || github.event_name == 'workflow_dispatch'
       || (github.event_name == 'pull_request'
         && github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: ubuntu-latest
+    # This job executes only the default branch's own script (`workflow_run` checks out the base repository and a fork head is never fetched), so it runs on the trusted self-hosted pool
+    # instead of competing with the suites it polices. Evidence: 6 alarm runs queued 21:20Z, oldest pool wait 110 min.
+    runs-on: arc-small
     # The heal class that matters most (`served-spec-lock`) runs `cargo run` to regenerate the
     # lock, which is a cold compile on a GitHub-hosted runner. 20 was the pre-heal cap, then 45 —
     # and 45 is STILL below the one measured cold `checks-merge` (49-51 min), so the only heal that
