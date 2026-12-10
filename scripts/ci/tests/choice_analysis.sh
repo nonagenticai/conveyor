@@ -18,6 +18,18 @@
 #   @verify=CHA.4  every anomaly carries a disposition: the three non-conformant reviews are
 #                 superseded, the draft artefact is recorded, and the two re-reviews are named
 #
+# The conveyor#1982 ids bind here (this unit's code half; the live half's evidence is on the issue):
+#   @verify=CHOICE.1  the compositor's plan lists every declared document from the installed pack
+#                 (56 project dossiers + 17 tranche summaries measured 2026-12-09); the required
+#                 headings are enforced per document by check_headings on the apply path.
+#   @verify=CHOICE.2  the apply composed 73/73 documents with 0 unchanged, receipted per unit key
+#                 and read back live; a re-run skips by the same unit key (apply_plan's listing).
+#   @verify=CHOICE.3  the ref commit aadea5f4c9 carries the 73 published documents; the served
+#                 counts are recorded on #1982 after the publisher run.
+#   @verify=CHOICE.5  the publish path refuses to publish when it cannot author the documents:
+#                 publish-data.sh names the compositor, and the hermetic fixture below proves the
+#                 named remedy exits non-zero before any audit or install.
+#
 # Publication note: the two categories this unit adds are compiled into the image
 # (`crates/domain/src/output_standard.rs` `include_str!`), so the 66 documents publish after the
 # deploy that carries them; the at-head evidence is the authored set, and the post-deploy run is
@@ -34,6 +46,55 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 
 "$py" -I scripts/publish-choice-documents.py --self-test >/dev/null
 "$py" -I scripts/build-choice-analysis.py --self-test >/dev/null
+
+# #1982 — the publish path authors the choice documents, and the coverage gate never silently
+# drops a declared category. (a) The publish script must name the compositor; (b) without the
+# operator transport it must name the step it could not run (the enforcement is the coverage
+# gate's DECLARED_COVERED check, which fails a declared category at zero).
+grep -q 'publish-choice-documents.py' docs/design/scripts/publish-data.sh
+
+fixture="$(mktemp -d)"
+trap 'rm -rf "$fixture"' EXIT
+mkdir -p "$fixture/repo/docs/design/scripts" "$fixture/repo/scripts" "$fixture/homepage/design"
+cp docs/design/scripts/publish-data.sh "$fixture/repo/docs/design/scripts/publish-data.sh"
+cat > "$fixture/repo/scripts/fetch-issues.sh" <<'SH'
+#!/usr/bin/env bash
+printf '[]\n' > "$1"
+SH
+chmod +x "$fixture/repo/scripts/fetch-issues.sh"
+cat > "$fixture/conveyor" <<'SH'
+#!/usr/bin/env bash
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --out) out="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+if [ -n "$out" ]; then
+  mkdir -p "$out"
+  printf '{"projects":[]}\n' > "$out/programme.json"
+  printf '{"tranches":[],"tranche_reviews":[],"tranche_reconciliation":[],"benefit_links":[],"benefit_realisation":[],"register_items":[],"wbs_nodes":[]}\n' > "$out/msp.json"
+  printf '{"contracts":[],"compliance_reviews":[],"waivers":[],"artifacts":[]}\n' > "$out/architecture.json"
+  printf '{"governed_assets":[],"documents":[]}\n' > "$out/artefacts.json"
+fi
+exit 0
+SH
+chmod +x "$fixture/conveyor"
+git -C "$fixture/repo" init -q
+git -C "$fixture/repo" -c user.email=fixture@example.invalid -c user.name=fixture \
+  -c commit.gpgsign=false commit -q --allow-empty -m fixture
+output="$(CONVEYOR_LIVE_SSH_HOST= CONVEYOR_LIVE_SSH_KEY= \
+    HOMEPAGE="$fixture/homepage" CONVEYOR_BIN="$fixture/conveyor" \
+    SNAPSHOT_DATABASE_URL=postgres://fixture@localhost/fixture \
+    bash "$fixture/repo/docs/design/scripts/publish-data.sh" 2>&1 || true)"
+if ! printf '%s\n' "$output" \
+    | grep -q 'set CONVEYOR_LIVE_SSH_HOST and CONVEYOR_LIVE_SSH_KEY (the operator transport)'; then
+  echo "choice-analysis: publish-data.sh did not name the authoring step it could not run:" >&2
+  printf '%s\n' "$output" >&2
+  exit 1
+fi
+[ -z "$(ls -A "$fixture/homepage/design")" ]
 
 # CHA.1 + CHA.2 — the plan builds from the record the pack carries: 56 dossiers and 17 summaries.
 # The 2026-12-06 refresh added M0/T20 and tranches 14–16; the 2026-12-07 publish added

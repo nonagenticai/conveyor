@@ -1481,9 +1481,15 @@ def ensure_artefact(live: Live, binding: dict, model: dict, state: dict, profile
             return
     live.write(
         "architecture.artifacts_update",
+        # The model path carries the artefact's full entry set too: a supersede copies the
+        # predecessor's entries and the store upserts by key, so without the replace flag a
+        # superseded prose row's entries survive beside the drawn objects (measured on T20,
+        # 2026-12-09: 38 entries for 25 drawn objects, 15 for 8). `replace_entries` is the
+        # store's full-set contract (#1736), the same flag the process bridge already sends.
         {"id": target["id"], "title": binding["title"], "purpose": binding.get("purpose"),
          "scope": binding.get("scope"), "stakeholders": binding.get("stakeholders"),
-         "document_id": document_id, "meta": meta, "entries": entries},
+         "document_id": document_id, "meta": meta, "entries": entries,
+         "replace_entries": True},
         key=key,
         header=f"# {binding['title']} — the model-backed draft\n\nAction "
                f"`architecture.artifacts_update` at If-Match {target['version']}. Document "
@@ -2991,6 +2997,37 @@ def self_test() -> int:
                   file=sys.stderr)
             return 1
         print("  self-test: RV.3 a mis-cited process artefact is caught")
+
+        # #1987 — the completeness gate must refuse an approved diagram row that is neither
+        # backed nor authored+evidenced. The fixture pack carries one approved row on a project
+        # with no source directory and no evidence, so `--coverage --complete` exits 1 naming it.
+        complete_pack = root / "complete-pack"
+        complete_pack.mkdir()
+        (complete_pack / "architecture.json").write_text(json.dumps({
+            "standard": [{"id": "t-diagram", "key": "solution_concept",
+                          "artifact_kind": "diagram"}],
+            "artifacts": [{"id": "a-complete", "project_id": "self-test-project",
+                           "artifact_type_id": "t-diagram", "status": "approved",
+                           "document_id": None, "meta": {}, "entries": []}],
+            "links": []}))
+        (complete_pack / "programme.json").write_text(json.dumps({
+            "projects": [{"id": "self-test-project", "key": "SELF-TEST-NO-SOURCE",
+                          "name": "Self-test", "status": "active"}]}))
+        try:
+            PACK = complete_pack
+            complete_out, complete_err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(complete_out), \
+                    contextlib.redirect_stderr(complete_err):
+                complete_code = coverage_complete()
+        finally:
+            PACK = original_pack
+        complete_text = complete_out.getvalue() + complete_err.getvalue()
+        if complete_code != 1 or "SELF-TEST-NO-SOURCE" not in complete_text \
+                or "solution_concept" not in complete_text:
+            print(f"FAIL: COMPLETE.1 an outstanding row was not refused: exit {complete_code}, "
+                  f"output {complete_text!r}", file=sys.stderr)
+            return 1
+        print("  self-test: COMPLETE.1 an outstanding row fails --coverage --complete")
 
         # conveyor#1597 — verify proves the entries are exactly the drawn objects, and a short
         # row is not current, so the next apply re-authors it. The source model carries two
