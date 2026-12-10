@@ -178,9 +178,9 @@ use serde_json::{Value, json};
 /// internal** (`produce.walkthrough`, `media.mux_video`, `media.generate_deck`,
 /// `youtube.consent_url`, `youtube.token_import`); **#1979 (R09)
 /// adds 7 internal** (`blog.claims_query|cores_compose|split_refuse|research_plan|
-/// research_compose|review_plan|review_converge`). The merged head:
-/// **864 actions, 827 internal + 37 external**.
-const EXPECTED: [&str; 864] = [
+/// research_compose|review_plan|review_converge`); **#1976 adds the internal `decks.animate`**.
+/// The merged head: **865 actions, 828 internal + 37 external**.
+const EXPECTED: [&str; 865] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -413,6 +413,7 @@ const EXPECTED: [&str; 864] = [
     "decisions.list",
     "decisions.transition",
     "decisions.update",
+    "decks.animate",
     "decks.render",
     "departments.create",
     "departments.list",
@@ -1048,6 +1049,7 @@ const EXPECTED: [&str; 864] = [
 ];
 
 // @verify=endpoint-registry-mirror
+// @verify=DECKMOTION.8
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -1194,9 +1196,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // 2026-12-10 merge.
     // #1953/#1802 add nine internal actions (storyboards.fork|branches|diff|merge,
     // produce.walkthrough, media.mux_video|generate_deck, youtube.consent_url|token_import);
-    // #1979 (R09) adds seven internal blog actions.
-    // Merged head: 827 internal + 37 external = 864.
-    assert_eq!((internal, external), (827, 37));
+    // #1979 (R09) adds seven internal blog actions; #1976 adds the internal decks.animate.
+    // Merged head: 828 internal + 37 external = 865.
+    assert_eq!((internal, external), (828, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
