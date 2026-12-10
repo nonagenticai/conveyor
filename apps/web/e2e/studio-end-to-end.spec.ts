@@ -238,7 +238,8 @@ test("@verify=M5V.10 the brief-to-export run exercises every phase registered at
     "positions.list",
     { status: "active" },
   );
-  let seat = seats.find((row) => row.holder_user_id)?.id;  if (!seat) {
+  let seat = seats.find((row) => row.holder_user_id)?.id;
+  if (!seat) {
     const created = await invoke<{ id: string }>(request, "positions.create", {
       chain: "line",
       scope_kind: "tenant",
@@ -266,20 +267,31 @@ test("@verify=M5V.10 the brief-to-export run exercises every phase registered at
       },
     },
   });
-  // Presence is a real heartbeat and a real roster read.
+  // Presence is a real heartbeat and a real roster read; the caller's own principal must be on
+  // it (the suite runs as `dev:alice` locally and as one OIDC user in the deployed suite).
+  const me = await invoke<{ principal: { id: string; display_name: string } }>(
+    request,
+    "me.get",
+    {},
+  );
   await invoke(request, "studio.presence_report", { document_id: project.timelineId });
-  const roster = await invoke<{ ttl_s: number; members: { name: string }[] }>(
+  const roster = await invoke<{ ttl_s: number; members: { user_id: string; name: string }[] }>(
     request,
     "studio.presence_list",
     { document_id: project.timelineId },
   );
   expect(roster.ttl_s).toBe(30);
-  expect(roster.members.map((member) => member.name)).toContain("Alice");
+  expect(roster.members.map((member) => member.user_id)).toContain(me.principal.id);
 
   // ── The editor renders the same phases: presence, the timecoded comment and its seek. ──
   await openEditor(page, project);
-  const presence = page.getByTestId("editor-presence-member");
-  await expect(presence.first()).toContainText("Alice", { timeout: 20_000 });
+  // The composed edit renders as real lane rows: two clips and two cues.
+  await expect(page.getByTestId("editor-clip")).toHaveCount(2);
+  await expect(page.getByTestId("editor-caption-row")).toHaveCount(2);
+  const presence = page.locator(
+    `[data-testid="editor-presence-member"][data-user-id="${me.principal.id}"]`,
+  );
+  await expect(presence.first()).toBeVisible({ timeout: 20_000 });
 
   const seededRow = page.getByTestId("editor-comment").filter({ hasText: "Cut the music under the reveal here." });
   await expect(seededRow).toBeVisible();
