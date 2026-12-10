@@ -2,20 +2,20 @@
 # conveyor#2033 — the four plan documents carry their categories and their plan categories are due.
 #
 # The unit's scenarios and where this test witnesses them:
-#   @verify=D1.1  the four plan documents are published on P0 with their categories — the
+#   @verify=PLANDOC.1  the four plan documents are published on P0 with their categories — the
 #                 committed live receipts (compose + publish under the _version precondition).
-#   @verify=D1.2  each published plan body carries the template's required H2 headings with
+#   @verify=PLANDOC.2  each published plan body carries the template's required H2 headings with
 #                 a non-empty body, witnessed from the committed live receipts.
-#   @verify=D2.1  the materialised design-pack record lists at least one artefact row for
+#   @verify=PLANDOC.3  the materialised design-pack record lists at least one artefact row for
 #                 each of the four plan categories.
-#   @verify=D3.1  the four templates are in scope (their due:false is gone) and the coverage
+#   @verify=PLANDOC.4  the four templates are in scope (their due:false is gone) and the coverage
 #                 gate is green over the record.
-#   @verify=D3.2  the flip grows no evidence-ratchet baseline and the data gate is green —
+#   @verify=PLANDOC.5  the flip grows no evidence-ratchet baseline and the data gate is green —
 #                 witnessed by scripts/ci/gate-affected.sh, whose exit and head the DoD records.
-#   @verify=D4.1  the study derivation, the page and the evidence agree — the offline re-measure
+#   @verify=PLANDOC.6  the study derivation, the page and the evidence agree — the offline re-measure
 #                 fixture; the live --live parity runs at delivery.
 #
-# The live runs behind D1.1/D2.1 executed at delivery (2026-12-10T08:24-08:35Z): four
+# The live runs behind PLANDOC.1/PLANDOC.3 executed at delivery (2026-12-10T08:24-08:35Z): four
 # documents.compose + documents.publish calls and the design-pack-live install; their receipts
 # are committed under docs/evidence/asset-authoring/p0/, so this fixture witnesses them offline.
 #
@@ -67,7 +67,7 @@ for cat in plans:
             if line.strip():
                 following.append(line)
         assert following, (cat, heading, "empty body")
-print("D1.2 pass — four categorised plan documents, every required heading covered")
+print("PLANDOC.2 pass — four categorised plan documents, every required heading covered")
 PY
 fi
 
@@ -86,7 +86,7 @@ for row in record.get("artefacts") or []:
 plans = ("information-plan", "communications-plan", "quality-plan", "resource-plan")
 missing = [cat for cat in plans if counts.get(cat, 0) < 1]
 assert not missing, f"the record carries no row for {missing}: {counts}"
-print("D2.1 pass — the record carries at least one row per plan category")
+print("PLANDOC.3 pass — the record carries at least one row per plan category")
 PY
   "$py" -I scripts/ci/standards_coverage.py --self-test >/dev/null
   "$py" -I scripts/ci/standards_coverage.py >/dev/null
@@ -96,13 +96,13 @@ std = json.loads(open("seed/output-standard.json", encoding="utf-8").read())
 for cat in ("information-plan", "communications-plan", "quality-plan", "resource-plan"):
     template = std["templates"][cat]
     assert template["mandatory"] is True and template.get("due") is not False, cat
-print("D3.1 pass — the four plan categories are in scope")
+print("PLANDOC.4 pass — the four plan categories are in scope")
 PY
-  # @verify=D4.1 — the offline re-measure fixture (page ↔ evidence) and the freshness checker's
+  # @verify=PLANDOC.6 — the offline re-measure fixture (page ↔ evidence) and the freshness checker's
   # parity/drift cases; the live --live parity against the served record runs at delivery.
   bash scripts/ci/tests/study_remeasure.sh >/dev/null
   bash scripts/ci/tests/check_study_freshness.sh >/dev/null
-  echo "D4.1 pass — the study page, the evidence and the checker agree offline"
+  echo "PLANDOC.6 pass — the study page, the evidence and the checker agree offline"
 fi
 
 echo "msp_plan_documents: pass — four plan documents categorised, recorded and due"
