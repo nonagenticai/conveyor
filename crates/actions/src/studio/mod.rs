@@ -13,7 +13,10 @@
 //! undo/redo and named versions; media is W3 (the bin and its tenant-service transports);
 //! the editor UI is W4; W8 adds presence, the comments reuse of the card thread and the
 //! collaboration enforcement; W7 adds [`proposal`] — an AI job binding proposes a typed
-//! patch as a `proposal` document and a person accepts or rejects it.
+//! patch as a `proposal` document and a person accepts or rejects it. [`captions`] is the
+//! CaptionEditor's two actions (§5.2 rows 16–17): the ASR transcription and the caption
+//! track's ordinary revision.
+pub mod captions;
 pub mod media;
 pub mod presence;
 pub mod project;

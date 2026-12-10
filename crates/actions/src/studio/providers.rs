@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
-//! M5V W3 — the tenant-service transports behind `studio.media_generate` and URL ingest.
+//! M5V — the tenant-service transports behind `studio.media_generate`, URL ingest and
+//! `studio.caption_transcribe`.
 //!
 //! **Why these are transports and not `HandlerRef::External` actions.** The studio picks one of
 //! three existing capabilities (`media.generate_image`, `media.generate_video`, `produce.speech`)
@@ -21,6 +22,13 @@
 //! ever formatted into a response, an event or a log; a provider's error body is redacted of the
 //! bearer before it is logged.
 //!
+//! **The caption transcription leg** dials the tenant's ASR destination's word-timing route,
+//! `POST {base}/api/transcribe` with `word_timestamps`. The estate host's OpenAI-compatible
+//! `/v1/audio/transcriptions` deliberately carries no word timings (`asr_backend`'s `models.rs`:
+//! "Word timings are the w2v contract (`/api/transcribe`), not this one"), so §5.2 row 16's
+//! `word_timing` input would be a silent no-op on that route. The service key (`asr`), the
+//! destination order and the credential order are the same ones `media.transcribe` declares.
+//!
 //! **URL ingest** fetches one caller-supplied URL for `studio.media_import`. It is a bounded GET
 //! (20 s, the document upload cap) that never follows a redirect and refuses the addresses an
 //! outbound fetch has no business reaching: loopback (unless the test harness opens it),
@@ -39,7 +47,9 @@ use sqlx::PgConnection;
 use conveyor_store as store;
 
 use crate::documents::MAX_UPLOAD_BYTES;
-use crate::integrations::audio::{LICENCE_TOKEN_SECRET, SPEECH_SERVICE, SpeechIn};
+use crate::integrations::audio::{
+    LICENCE_TOKEN_SECRET, SPEECH_SERVICE, SpeechIn, TRANSCRIBE_SERVICE,
+};
 use crate::integrations::imagegen::{GenerateImageIn, SERVICE as IMAGE_SERVICE};
 use crate::invoke::{
     ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker, service_url,
@@ -55,6 +65,15 @@ const IMAGES_PATH: &str = "/v1/images/generations";
 
 /// The narration route the speech host mounts (see `integrations/audio.rs`).
 const SPEECH_PATH: &str = "/api/tts/synthesize";
+
+/// The word-timing transcription route the ASR host mounts (see `integrations/audio.rs`; its
+/// OpenAI shape, `/v1/audio/transcriptions`, never carries word timings on this host).
+const TRANSCRIBE_PATH: &str = "/api/transcribe";
+
+/// The caption transcription leg's budget: the same 600 s `media.transcribe` declares, because a
+/// long narration is linear in audio length and the host's queue is shared with the estate's
+/// speech and image work.
+pub(crate) const TRANSCRIBE_TIMEOUT_MS: u32 = 600_000;
 
 /// URL ingest is a bounded fetch, not a media job; the document upload cap is its ceiling.
 const URL_TIMEOUT_MS: u32 = 20_000;
@@ -87,6 +106,70 @@ struct ImageDatum {
 struct SpeechAnswer {
     #[serde(default)]
     audio_base64: Option<String>,
+}
+
+/// The ASR host's `/api/transcribe` answer, read only for its timestamped segments.
+#[derive(Debug, Deserialize)]
+struct TranscriptAnswer {
+    /// Absent in a body that carries no transcript at all; read as "no speech".
+    #[serde(default)]
+    segments: Vec<TranscriptSegmentAnswer>,
+}
+
+/// One segment of the ASR answer. The envelope carries more members (`backend`, `model`,
+/// `duration`, `srt`, `usage`, per-word `probability`, …); they are deliberately not modelled,
+/// so they can never leak into the action's output.
+#[derive(Debug, Deserialize)]
+struct TranscriptSegmentAnswer {
+    /// Seconds from the start of the audio.
+    #[serde(default)]
+    start: f64,
+    /// Seconds from the start of the audio.
+    #[serde(default)]
+    end: f64,
+    /// What was said.
+    #[serde(default)]
+    text: String,
+    /// Word timings, present when the caller asked for them.
+    #[serde(default)]
+    words: Vec<TranscriptWordAnswer>,
+}
+
+/// One word's timing in the ASR answer. The host names the text `word`; OpenAI's verbose_json
+/// uses the same member, so a BYO host shaped either way is read.
+#[derive(Debug, Deserialize)]
+struct TranscriptWordAnswer {
+    /// The word as the model tokenised it (often with a leading space).
+    #[serde(alias = "text")]
+    word: String,
+    /// Seconds from the start of the audio.
+    #[serde(default)]
+    start: f64,
+    /// Seconds from the start of the audio.
+    #[serde(default)]
+    end: f64,
+}
+
+/// One word of the transcription, as the caption handler times it.
+pub(crate) struct TranscribedWord {
+    /// The word's text, untrimmed (the host may carry a leading space).
+    pub text: String,
+    /// Seconds from the start of the audio.
+    pub start: f64,
+    /// Seconds from the start of the audio.
+    pub end: f64,
+}
+
+/// One timestamped segment of the transcription.
+pub(crate) struct TranscribedSegment {
+    /// Seconds from the start of the audio.
+    pub start: f64,
+    /// Seconds from the start of the audio.
+    pub end: f64,
+    /// The segment's text.
+    pub text: String,
+    /// Word timings, empty when the caller did not ask for them.
+    pub words: Vec<TranscribedWord>,
 }
 
 /// What one generation leg produced: the bytes and the facts the media document records.
@@ -317,6 +400,118 @@ pub(crate) async fn generate_speech(
         content_type: "audio/wav",
         duration_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
     })
+}
+
+/// `studio.caption_transcribe`: upload one media document to the tenant's ASR destination and
+/// read back its timestamped segments.
+///
+/// The destination and the credential are resolved by [`destination_tx`] and [`bearer_tx`] — the
+/// same BYO order `studio.media_generate` uses, under the same `asr` service key
+/// `media.transcribe` declares; there is no second resolution path. The route is the host's
+/// word-timing contract ([`TRANSCRIBE_PATH`]); `word_timing` maps to `word_timestamps`, which the
+/// host honours by skipping the token-timing decode it does not need.
+pub(crate) async fn transcribe(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    bytes: Vec<u8>,
+    content_type: &str,
+    language: &str,
+    word_timing: bool,
+) -> Result<Vec<TranscribedSegment>, ActionError> {
+    let base = destination_tx(&mut *tx, ctx, TRANSCRIBE_SERVICE).await?;
+    let token = bearer_tx(
+        &mut *tx,
+        ctx,
+        TRANSCRIBE_SERVICE,
+        Some(LICENCE_TOKEN_SECRET),
+    )
+    .await?
+    .ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
+    let part = reqwest::multipart::Part::bytes(bytes)
+        .file_name("upload")
+        .mime_str(content_type)
+        .map_err(|_| ActionError::internal())?;
+    let form = reqwest::multipart::Form::new()
+        .part("file", part)
+        .text("language", language.to_owned())
+        .text(
+            "word_timestamps",
+            if word_timing { "true" } else { "false" },
+        );
+    let response = licence_headers(
+        reqwest::Client::new()
+            .post(format!("{}{TRANSCRIBE_PATH}", base.trim_end_matches('/')))
+            .header(reqwest::header::ACCEPT, "application/json")
+            .timeout(Duration::from_millis(u64::from(TRANSCRIBE_TIMEOUT_MS)))
+            .multipart(form),
+        &token,
+    )
+    .send()
+    .await
+    .map_err(|error| {
+        if error.is_timeout() {
+            ActionError::timeout("studio.caption_transcribe", TRANSCRIBE_TIMEOUT_MS)
+        } else {
+            tracing::warn!(%error, service = TRANSCRIBE_SERVICE, "studio.caption_transcribe: the ASR transport failed");
+            ActionError::upstream_unreachable(TRANSCRIBE_SERVICE)
+        }
+    })?;
+    let status = response.status();
+    let body = response
+        .bytes()
+        .await
+        .map_err(|_| ActionError::upstream_failed(TRANSCRIBE_SERVICE, status.as_u16()))?;
+    if !status.is_success() {
+        let upstream = redact(&String::from_utf8_lossy(&body), Some(&token));
+        if let Some(marker) =
+            licence_refusal_marker(Some(LICENCE_TOKEN_SECRET), status.as_u16(), &body)
+        {
+            tracing::warn!(
+                service = TRANSCRIBE_SERVICE,
+                status = status.as_u16(),
+                marker,
+                upstream,
+                "studio.caption_transcribe: the licence gate did not admit the tenant's credential"
+            );
+            return Err(ActionError::licence_refused(
+                TRANSCRIBE_SERVICE,
+                ctx.tenant,
+                marker,
+            ));
+        }
+        tracing::warn!(
+            service = TRANSCRIBE_SERVICE,
+            status = status.as_u16(),
+            upstream,
+            "studio.caption_transcribe: the ASR host refused the call"
+        );
+        return Err(ActionError::upstream_failed(
+            TRANSCRIBE_SERVICE,
+            status.as_u16(),
+        ));
+    }
+    let answer: TranscriptAnswer = serde_json::from_slice(&body).map_err(|error| {
+        tracing::warn!(%error, service = TRANSCRIBE_SERVICE, "studio.caption_transcribe: the ASR answer is not a transcript");
+        ActionError::upstream_failed(TRANSCRIBE_SERVICE, 502)
+    })?;
+    Ok(answer
+        .segments
+        .into_iter()
+        .map(|segment| TranscribedSegment {
+            start: segment.start,
+            end: segment.end,
+            text: segment.text,
+            words: segment
+                .words
+                .into_iter()
+                .map(|word| TranscribedWord {
+                    text: word.word,
+                    start: word.start,
+                    end: word.end,
+                })
+                .collect(),
+        })
+        .collect())
 }
 
 /// Fetch one caller-supplied URL for the media bin: bounded, no redirects, address-checked, and
