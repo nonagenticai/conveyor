@@ -583,6 +583,7 @@
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.blueprints",
     "produce.brief",
     "produce.deliver",
     "produce.qc",

@@ -171,7 +171,9 @@ use serde_json::{Value, json};
 /// The merged head: **856 actions, 819 internal + 37 external** — main's 851
 /// (`fa258e3ec8`) plus #1802's five internal actions (`produce.walkthrough`,
 /// `produce.speech`, `media.mux_video`, `media.generate_deck`, `youtube.token_import`).
-const EXPECTED: [&str; 856] = [
+/// #2064 adds one internal read, `produce.blueprints`: **857 actions, 820 internal + 37
+/// external**.
+const EXPECTED: [&str; 857] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -755,6 +757,7 @@ const EXPECTED: [&str; 856] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.blueprints",
     "produce.brief",
     "produce.deliver",
     "produce.qc",
@@ -1031,6 +1034,8 @@ const EXPECTED: [&str; 856] = [
 ];
 
 // @verify=endpoint-registry-mirror
+// @verify=PRB.4.1 conveyor#2064: the added read is in the frozen set and its split, and the walk
+// grounding self-test proves every served action is grounded (857).
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -1168,8 +1173,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
-    // Main's 851 actions (814 internal + 37 external) plus #1802's five internal actions.
-    assert_eq!((internal, external), (819, 37));
+    // Main's 851 actions (814 internal + 37 external) plus #1802's five internal actions, plus
+    // #2064's `produce.blueprints` (internal, read): 819 -> 820; external stays 37.
+    assert_eq!((internal, external), (820, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

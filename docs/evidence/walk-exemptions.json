@@ -928,9 +928,16 @@
   {
    "surface": "media.captions",
    "disposition": "plan",
-   "reason": "web-first: the Studio Captions pane drives media.captions on a stored audio document (conveyor#1823); the walk renders no caption station yet",
+   "reason": "web-first: the Studio Captions pane drives media.captions on a stored audio document (conveyor#1823); the walk's captions station names the action and its submit form remains the console's (conveyor#2064)",
    "signer": "conveyor#1823 delivery author",
    "expires": "2027-03-08"
+  },
+  {
+   "surface": "produce.blueprints",
+   "disposition": "exempt",
+   "reason": "app-only: the production catalogue is read through the action API by the console and the game client; no pane exists until the blueprint flow's client surface is designed (M2), and the walk's Studio lists panes, not blueprints",
+   "signer": "conveyor#2064 delivery author",
+   "expires": "2027-03-10"
   }
  ]
 }

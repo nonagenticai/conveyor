@@ -1,4 +1,4 @@
-// The Studio destination (conveyor#1814): the content tool bench. `/studio` lists the six
+// The Studio destination (conveyor#1814): the content tool bench. `/studio` lists the nine
 // panes and their grant state; `/studio/:tool` opens one pane. The screen's only reads are the
 // transcript/design panes' `documents.list`; the pane submit forms and the edits are the
 // console's (`apps/web/src/screens/studio/*.rs`). A manifest with none of the pane actions is
@@ -11,6 +11,8 @@ import { el } from "../dom.js";
 const PANES = [
   ["voice", "Voice", ["produce.speech"]],
   ["transcribe", "Transcript", ["media.transcribe"]],
+  ["captions", "Captions", ["media.captions"]],
+  ["music", "Music", ["music.register", "music.list", "music.attach"]],
   ["record", "Recording", ["media.record_browser", "media.run_gherkin"]],
   ["design", "Web design", ["produce.redesign"]],
   ["decks", "Decks", ["decks.render"]],
@@ -24,6 +26,7 @@ const PANES = [
       "media.probe_video",
     ],
   ],
+  ["reviews", "Reviews", ["review.inbox"]],
 ];
 
 /** @param {any} ctx @param {string[]} actions */
@@ -61,7 +64,7 @@ export async function render(ctx) {
         el("h1", { text: "The content studio is not in this role's manifest" }),
         el("p", {
           class: "field-hint",
-          text: "None of produce.speech, media.transcribe, media.record_browser, produce.redesign, decks.render or media.produce_video is granted to this role. The panes appear when one of them is.",
+          text: "None of produce.speech, media.transcribe, media.captions, music.register, media.record_browser, produce.redesign, decks.render, media.produce_video or review.inbox is granted to this role. The panes appear when one of them is.",
         }),
       ),
       title: "Content studio",
@@ -114,7 +117,7 @@ function list(ctx) {
       el("h1", { text: "Content studio" }),
       el("p", {
         class: "lede",
-        text: "One bench over the content actions: speech, transcription, browser recording, site redesign, decks and video. The panes open from the action console; an absent action or an unconfigured service is named, never simulated.",
+        text: "One bench over the content actions: speech, transcription, captions, music, browser recording, site redesign, decks, video and review. The panes open from the action console; an absent action or an unconfigured service is named, never simulated.",
       }),
       nav,
       el(
@@ -152,7 +155,7 @@ async function detail(ctx, tool) {
         el("h2", { text: `No pane "${tool}"` }),
         el("p", {
           class: "field-hint",
-          text: "The Studio has voice, transcribe, record, design, decks and video panes.",
+          text: "The Studio has voice, transcribe, captions, music, record, design, decks, video and reviews panes.",
         }),
       ),
     );

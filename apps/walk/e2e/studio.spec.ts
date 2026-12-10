@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 // The Studio destination (conveyor#1814): the plan gate when no pane action is granted, the
-// six-pane overview, the transcript pane's documents.list read, and the refusal panel.
-// The pane submit forms are the console's; the walk proves the destination and its read.
+// nine-pane overview the console's PANES table declares (#2064), the transcript pane's
+// documents.list read, and the refusal panel. The pane submit forms are the console's; the walk
+// proves the destination and its read.
 
 type Json = { output: unknown };
 
@@ -18,6 +19,10 @@ function json(route: any, body: unknown) {
 const PANE_ACTIONS = [
   "produce.speech",
   "media.transcribe",
+  "media.captions",
+  "music.register",
+  "music.list",
+  "music.attach",
   "media.record_browser",
   "media.run_gherkin",
   "produce.redesign",
@@ -26,6 +31,7 @@ const PANE_ACTIONS = [
   "media.compile_video",
   "media.thumbnail",
   "media.probe_video",
+  "review.inbox",
 ];
 
 /** Keep exactly the pane actions named in `keep` in the role-filtered manifest. */
@@ -60,14 +66,28 @@ test("without any pane action the studio is the plan gate naming them", async ({
   await expect(page.getByText(/produce\.speech, media\.transcribe/)).toBeVisible();
 });
 
-test("the overview lists the six panes and marks the ungranted ones unavailable", async ({ page }) => {
-  await grant(page, ["produce.speech", "media.transcribe"]);
+// @verify=PRB.3.1 conveyor#2064: the walk's Studio lists the nine panes the console's PANES
+// table declares, so a role granted captions/music/reviews reaches them in the game client.
+test("the overview lists every pane the console offers and marks the ungranted ones unavailable", async ({ page }) => {
+  await grant(page, ["produce.speech", "media.transcribe", "media.captions", "review.inbox"]);
   await page.goto("/studio");
   const overview = page.getByTestId("studio-overview");
   await expect(overview).toContainText("Voice");
   await expect(overview).toContainText("produce.speech");
   await expect(page.getByTestId("studio-tab-voice")).toBeVisible();
   await expect(page.getByTestId("studio-tab-decks")).toContainText("Decks (unavailable)");
+  // The panes the console has carried since #1819/#1820/#1821 and the walk did not (#2064).
+  for (const slug of ["captions", "music", "reviews"]) {
+    await expect(page.getByTestId(`studio-tab-${slug}`)).toBeVisible();
+  }
+  await expect(page.getByTestId("studio-tab-reviews")).toContainText("Reviews");
+});
+
+test("a granted captions pane opens", async ({ page }) => {
+  await grant(page, ["media.captions"]);
+  await page.goto("/studio/captions");
+  await expect(page.getByRole("heading", { name: "Captions" })).toBeVisible();
+  await expect(page.getByText(/media.captions/)).toBeVisible();
 });
 
 test("transcribe reads documents.list and renders the selector; a refusal is shown verbatim", async ({
