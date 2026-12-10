@@ -78,10 +78,12 @@ product ships — which is exactly the failure this integration exists to preven
   `{baseline_run_id?, points: [{run_id, subject_kind, subject_id, subject_version, started_at, n_graded,
   n_resolved, rate, control_ok, vs_baseline: {discordant, a_only, b_only, p_value, direction}}]}` — computed from
   the stored runs/cases, no new table.
-- **The improvement job** `benchmark.improvement.run`: `{suite_id, candidate_subject, baseline_run_id}` → starts a
-  run, waits on `benchmark_run.changed`/`get`, compares with the baseline, and records `keep | revert |
-  inconclusive` with the McNemar delta. It invokes `benchmark_runs.start`, `benchmark_runs.get`,
-  `benchmark_runs.compare` — never SQL and never a private path.
+- **The improvement job** `benchmark.improvement.run`: `{run_id, baseline_run_id}` → waits on
+  `benchmark_run.changed`/`get`, compares with the baseline, and records `keep | revert |
+  inconclusive` with the McNemar delta. The candidate is the run a person started through
+  `benchmark_runs.start` with `baseline_run_id` — that start is also the job's one enqueuer. The
+  job invokes `benchmark_runs.get` and `benchmark_runs.compare` — never SQL and never a private
+  path, and it starts no run of its own.
 - **Screen 14** declared for S12: version → rate, baseline line, control badges, regression flags, and the
   Start-candidate control (`improvement.spec.ts`).
 
@@ -94,7 +96,7 @@ grader-only, so trap 1 still holds. The oracle for the extraction is the 50 gold
 (astropy's names its `pytest -rA ...` line), and the session projection is proved to carry neither the gold
 patch nor `PASS_TO_PASS`.
 
-Tests: `apps/server/tests/benchmark_arm.rs`, `crates/api/tests/benchmark_trend.rs`,
+Tests: `crates/api/tests/benchmark_arm.rs`, `crates/api/tests/benchmark_trend.rs`,
 `apps/server/tests/benchmark_improvement.rs` — the gate's three named targets.
 
 ## 6. Build order

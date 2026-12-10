@@ -11,9 +11,10 @@
 //!   written before any candidate or measurement exists (P1.1);
 //! - `kata.propose` — Get to Solution: the candidate change, after the hypothesis;
 //! - `kata.measure` — the held-out measurement (P1.2): only the locked `test` split is read, and
-//!   the result names the split and the instrument version; P2 compares the directed delta with
-//!   the threshold recorded at open, and a regression past it restores the pre-kata procedure
-//!   version and appends the revert;
+//!   the result names the split and the instrument version. On a benchmark it consumes the
+//!   improvement job's recorded exact-McNemar verdict — the one judge — rather than inventing a
+//!   second rate-delta rule; a recorded regression restores the pre-kata procedure version and
+//!   appends the revert;
 //! - `kata.adopt` — P3's person's gate: a human holding `evals:approve` (Admin literally, never
 //!   the machine `KataExecutor`) adopts a measured improvement behind an approved `kata.adopt`
 //!   gate for `kata/<id>`, decided by a different human — the kata's own actor and a non-human
@@ -42,6 +43,7 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::benchmark::compare_two_tx;
 use crate::control::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
@@ -104,6 +106,13 @@ pub struct KataMeasurementView {
     pub threshold: Option<f64>,
     /// `improved | flat | regressed` (P2's threshold comparison).
     pub verdict: String,
+    /// The improvement job's recorded verdict on a benchmark measurement
+    /// (`keep | revert | inconclusive`).
+    pub improvement_verdict: Option<String>,
+    /// Why the improvement job recorded that verdict.
+    pub improvement_note: Option<String>,
+    /// The exact comparison the job recorded (the `benchmark_runs.compare` view).
+    pub comparison: Option<Value>,
     /// When it was written.
     pub recorded_at: DateTime<Utc>,
 }
@@ -235,6 +244,17 @@ fn measurement_view(row: &KataMeasurementRow) -> KataMeasurementView {
             .and_then(Value::as_str)
             .unwrap_or("unknown")
             .to_owned(),
+        improvement_verdict: row
+            .result
+            .get("improvement_verdict")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        improvement_note: row
+            .result
+            .get("improvement_note")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        comparison: row.result.get("comparison").cloned(),
         recorded_at: row.created_at,
     }
 }
@@ -1664,24 +1684,17 @@ async fn benchmark_measure(
             format!("{action}: the kata names no benchmark suite"),
         ));
     };
-    let mut scores = [0f64; 2];
-    let mut cases = [0i32; 2];
-    for (index, (run_id, arm)) in [
-        (input.candidate_run_id, "conveyor"),
-        (input.baseline_run_id, "baseline"),
-    ]
-    .into_iter()
-    .enumerate()
+    // One judge (S18 §9 decision 1): the improvement job's recorded exact-McNemar verdict,
+    // never a second rate-delta rule. The candidate must have been started with the baseline,
+    // so the job compared it; this action only reads and records that result.
+    let mut runs = [None, None];
+    for (index, run_id) in [input.candidate_run_id, input.baseline_run_id]
+        .into_iter()
+        .enumerate()
     {
-        let run = store::kata::benchmark_run_score_tx(&mut *tx, ctx.tenant, run_id)
+        let run = store::benchmark::get_run_tx(&mut *tx, ctx.tenant, run_id)
             .await
-            .map_err(|error| kata_error(error, action))?;
-        let Some(run) = run else {
-            return Err(benchmark_run_refused(
-                run_id,
-                "no such benchmark run in this tenant",
-            ));
-        };
+            .map_err(|error| crate::benchmark::benchmark_error(error, action))?;
         if run.suite_id != suite_id {
             return Err(benchmark_run_refused(
                 run_id,
@@ -1697,25 +1710,84 @@ async fn benchmark_measure(
                 ),
             ));
         }
-        if run.arm != arm {
-            return Err(benchmark_run_refused(
-                run_id,
-                &format!(
-                    "the run is the {:?} arm; this side of the measurement is the {arm:?} arm",
-                    run.arm
-                ),
-            ));
-        }
         if run.n_graded <= 0 {
             return Err(benchmark_run_refused(run_id, "the run graded no case"));
         }
-        cases[index] = run.n_graded;
-        scores[index] = f64::from(run.n_resolved) / f64::from(run.n_graded);
+        runs[index] = Some(run);
     }
-    let delta = scores[0] - scores[1];
-    let verdict = verdict(delta, threshold);
+    let candidate = runs[0].take().expect("the candidate run was loaded");
+    let baseline = runs[1].take().expect("the baseline run was loaded");
+
+    if candidate.arm != "conveyor" {
+        return Err(benchmark_run_refused(
+            candidate.id,
+            "the candidate is not a conveyor run",
+        ));
+    }
+    if baseline.arm != "conveyor" && baseline.arm != "baseline" {
+        return Err(benchmark_run_refused(
+            baseline.id,
+            "the baseline is neither the promoted conveyor run nor a baseline-arm run",
+        ));
+    }
+    let Some(recorded) = candidate.improvement_verdict.as_deref() else {
+        return Err(ActionError::new(
+            409,
+            "benchmark_not_compared",
+            format!(
+                "{action}: the candidate run {} carries no improvement verdict; start it with \
+                 baseline_run_id so the improvement job records the exact comparison",
+                candidate.id
+            ),
+        ));
+    };
+    if candidate.improvement_of_run_id != Some(baseline.id) {
+        return Err(ActionError::new(
+            409,
+            "benchmark_not_compared",
+            format!(
+                "{action}: the candidate run {} was compared against {:?}, not the baseline {}",
+                candidate.id, candidate.improvement_of_run_id, baseline.id
+            ),
+        ));
+    }
+    // Re-derive the exact comparison from the two runs so the measurement names what was
+    // compared; the verdict itself stays the job's recorded one.
+    let comparison = compare_two_tx(&mut *tx, ctx.tenant, &candidate, &baseline, action).await?;
+    if !comparison.comparable {
+        return Err(benchmark_run_refused(
+            candidate.id,
+            comparison
+                .reason
+                .as_deref()
+                .unwrap_or("the runs are not comparable"),
+        ));
+    }
+    let kata_verdict = match recorded {
+        "keep" => Verdict::Improved,
+        "revert" => Verdict::Regressed,
+        "inconclusive" => Verdict::Flat,
+        other => {
+            return Err(ActionError::new(
+                409,
+                "benchmark_not_compared",
+                format!(
+                    "{action}: the recorded improvement verdict {other:?} is not keep, revert or \
+                     inconclusive"
+                ),
+            ));
+        }
+    };
+    let candidate_score = f64::from(candidate.n_resolved) / f64::from(candidate.n_graded);
+    let baseline_score = f64::from(baseline.n_resolved) / f64::from(baseline.n_graded);
+    let delta = candidate_score - baseline_score;
+    let (p_value, a_only, b_only) = (
+        comparison.p_value.unwrap_or(1.0),
+        comparison.a_only.unwrap_or(0),
+        comparison.b_only.unwrap_or(0),
+    );
     let result = json!({
-        "split": "test",
+        "split": HELD_OUT_SPLIT,
         "instrument_kind": "benchmark",
         "instrument_id": suite_id,
         "instrument_version": kata.instrument_version,
@@ -1723,55 +1795,61 @@ async fn benchmark_measure(
         "better": "higher",
         "threshold": threshold,
         "candidate": {
-            "run_id": input.candidate_run_id,
-            "cases": cases[0],
-            "score": scores[0],
+            "run_id": candidate.id,
+            "cases": candidate.n_graded,
+            "score": candidate_score,
         },
         "baseline": {
-            "run_id": input.baseline_run_id,
-            "cases": cases[1],
-            "score": scores[1],
+            "run_id": baseline.id,
+            "cases": baseline.n_graded,
+            "score": baseline_score,
         },
         "delta": delta,
         "directed_delta": delta,
-        "verdict": verdict.as_str(),
+        "improvement_verdict": recorded,
+        "improvement_note": candidate.improvement_note.clone(),
+        "comparison": comparison.clone(),
+        "verdict": kata_verdict.as_str(),
     });
     let (row, _measurement) = store::kata::benchmark_measurement_tx(
         &mut *tx,
         ctx.tenant,
         store::kata::NewBenchmarkMeasurement {
             kata_id: kata.id,
-            candidate_run_id: input.candidate_run_id,
-            baseline_run_id: input.baseline_run_id,
-            candidate_cases: cases[0],
-            baseline_cases: cases[1],
-            candidate_score: scores[0],
-            baseline_score: scores[1],
+            candidate_run_id: candidate.id,
+            baseline_run_id: baseline.id,
+            candidate_cases: candidate.n_graded,
+            baseline_cases: baseline.n_graded,
+            candidate_score,
+            baseline_score,
             delta,
             result,
         },
     )
     .await
     .map_err(|error| kata_error(error, action))?;
-    if verdict != Verdict::Regressed {
+    if kata_verdict != Verdict::Regressed {
         let view = view_tx(&mut *tx, ctx.tenant, row).await?;
         emit(&mut *tx, ctx, kata.id, "kata.measured", &view.status).await?;
         return Ok(HandlerOutput::ok(view));
     }
-    // P2's regression rule reaches the benchmark too. A procedure surface restores its pinned
-    // version; any other surface records the revert as not restored, exactly like the eval path.
+    // The improvement job's recorded regression reaches the kata. A procedure surface restores
+    // its pinned version; any other surface records the revert as not restored, exactly like the
+    // eval path.
     let reason = format!(
-        "the benchmark resolved rate moved {delta:+.4} against the recorded threshold \
-         {threshold:.4}; the candidate regressed past the threshold and was reverted"
+        "the improvement job recorded `{recorded}` (p = {p_value:.4}; {a_only} candidate-only \
+         vs {b_only} baseline-only); the candidate was reverted"
     );
     let evidence = json!({
         "metric_key": "resolved_rate",
         "better": "higher",
         "delta": delta,
         "directed_delta": delta,
-        "threshold": threshold,
-        "candidate_score": scores[0],
-        "baseline_score": scores[1],
+        "improvement_verdict": recorded,
+        "improvement_note": candidate.improvement_note,
+        "comparison": comparison,
+        "candidate_score": candidate_score,
+        "baseline_score": baseline_score,
     });
     let mut baseline_version_id = None;
     let mut candidate_version_id = None;
