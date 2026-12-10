@@ -120,6 +120,10 @@ SPEC_ARTEFACT_CATEGORIES = {
         "programme-risk-register",
         "stakeholder-profiles",
         "benefit-transition",
+        "information-plan",
+        "communications-plan",
+        "quality-plan",
+        "resource-plan",
     ),
 }
 # The operated registers, the programme mandate, benefits registry and evaluation, and TOGAF

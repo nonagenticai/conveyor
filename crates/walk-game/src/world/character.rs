@@ -47,6 +47,9 @@ pub(crate) struct ActorAnimation {
     avatar: bool,
     nodes: Vec<AnimationNodeIndex>,
     phase: f32,
+    /// The figure root this player belongs to (`None` for the avatar): the seating system's
+    /// phase freezes the idle clip while the colleague occupies its seat.
+    figure: Option<Entity>,
 }
 
 #[derive(Resource, Default)]
@@ -137,6 +140,7 @@ pub fn attach_players(
         if animated_by.0 != entity {
             continue;
         }
+        let mut figure_root = None;
         let mut ancestor = entity;
         while let Ok(parent) = parents.get(ancestor) {
             ancestor = parent.parent();
@@ -144,6 +148,9 @@ pub fn attach_players(
             let avatar = avatars.contains(ancestor);
             if !avatar && figure.is_none() {
                 continue;
+            }
+            if figure.is_some() {
+                figure_root = Some(ancestor);
             }
             let rig = if figure.is_some_and(|figure| figure.maya) {
                 &walk.staff
@@ -158,6 +165,7 @@ pub fn attach_players(
                         avatar,
                         nodes: rig.nodes.clone(),
                         phase: figure.map_or(0.0, |figure| figure.phase),
+                        figure: figure_root,
                     },
                 ));
             }
@@ -213,6 +221,7 @@ pub(super) fn drive_avatar(
     mut motion: ResMut<Motion>,
     travel: Res<Travel>,
     mut walk: ResMut<CharacterWalk>,
+    seated: Query<&crate::building::scene::SeatedAgent>,
     mut players: Query<(&ActorAnimation, &mut AnimationPlayer)>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
 ) {
@@ -247,8 +256,21 @@ pub(super) fn drive_avatar(
     for (actor, mut player) in &mut players {
         if !actor.avatar {
             let idle = actor.nodes[0];
-            if player.animation(idle).is_none() {
+            let occupied = actor
+                .figure
+                .and_then(|figure| seated.get(figure).ok())
+                .is_some_and(|agent| agent.assignment.seated());
+            if occupied {
+                // No rig carries a sitting clip, so the seated pose is the documented
+                // compromise (`model::seating`): the seating system lowers the figure to seat
+                // height, and this freezes a deterministic idle frame in place of the sway.
+                let animation = player.play(idle).repeat();
+                animation.set_speed(0.0).set_seek_time(actor.phase % 5.0);
+            } else if player.animation(idle).is_none() {
                 player.play(idle).repeat().set_seek_time(actor.phase % 5.0);
+            } else if let Some(animation) = player.animation_mut(idle) {
+                // A released colleague resumes its idle from the frozen frame.
+                animation.set_speed(1.0);
             }
             continue;
         }

@@ -41,6 +41,27 @@ if [ "${1:-}" = "--print-route" ]; then
   exit 0
 fi
 
+# The slot wait is bounded, and an exhausted queue is an outcome rather than a red gate (#2032).
+# `cargo-guard` serialises compiles machine-wide on two slots and waits CARGO_GUARD_TIMEOUT
+# seconds -- default 3600 -- before dying with exit 1, indistinguishable from a compile failure.
+# Measured over 72 conveyor sessions: 289 of those waits died on the timeout in 18 sessions.
+export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
+
+guard_run() {
+  local log
+  log="$(mktemp "${TMPDIR:-/tmp}/gate.XXXXXX")"
+  if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
+    tail -3 "$log"; rm -f "$log"; return 0
+  fi
+  cat "$log"
+  if grep -q 'cargo-guard: no build slot freed within' "$log"; then
+    echo "GATE BUSY: both build slots held; waited ${CARGO_GUARD_TIMEOUT}s" >&2
+    rm -f "$log"
+    exit 75
+  fi
+  rm -f "$log"; return 1
+}
+
 # The design pack first: the cheapest checks, and the same list CI's design-pack job runs —
 # scripts/ci/design-pack.sh is the one source (#1086). Before this step the header's claim
 # "the same checks the repository's CI runs" was false for the thirty data checks.
@@ -61,12 +82,21 @@ python3 scripts/check-skills.py --check
 python3 scripts/check-skills.py --self-test
 bash scripts/ci/tests/skills_contract.sh
 
+# The guards themselves are source (#2032): every PreToolUse hook is driven through the harness
+# payload, and a guard change that breaks a rule fails here before it can refuse a peer's work.
+echo "==> repository guard fixtures"
+guard_log="$(mktemp "${TMPDIR:-/tmp}/guard-fixtures.XXXXXX")"
+if ! python3 .claude/hooks/tests/test-guards.py >"$guard_log" 2>&1; then
+  cat "$guard_log"; rm -f "$guard_log"; exit 1
+fi
+tail -1 "$guard_log"; rm -f "$guard_log"
+
 need cargo "install Rust from https://rustup.rs"
 
 # Check the guard's floor before any service starts: this is the cheapest guarded command
 # and it compiles nothing.
 if [ "$guarded" = 1 ]; then
-  "${CARGO_RUN[@]}" metadata --no-deps --format-version 1 >/dev/null
+  guard_run metadata --no-deps --format-version 1 >/dev/null
 fi
 
 need docker "install Docker and start the daemon"
@@ -83,9 +113,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "==> starting Postgres 18 and Redis on random local ports"
+echo "==> starting Postgres 19 and Redis on random local ports"
 PG=$(docker run -d --rm -e POSTGRES_PASSWORD=postgres --tmpfs /var/lib/postgresql \
-  -p 127.0.0.1::5432 postgres:18 -c fsync=off -c max_connections=300)
+  -p 127.0.0.1::5432 postgres:19 -c fsync=off -c max_connections=300)
 RD=$(docker run -d --rm --tmpfs /data -p 127.0.0.1::6379 library/redis:8.10.1-alpine)
 # The FLUSHALL rehearsal's private server: the wipe cannot reach the shared one, and the test
 # starts no container of its own.
@@ -123,7 +153,7 @@ echo "==> cargo fmt"
 cargo fmt --all -- --check
 
 echo "==> cargo clippy"
-"${CARGO_RUN[@]}" clippy --all-targets --locked -- -D warnings
+guard_run clippy --all-targets --locked -- -D warnings
 
 echo "==> cargo audit"
 if command -v cargo-audit >/dev/null 2>&1; then
@@ -133,8 +163,8 @@ else
 fi
 
 echo "==> cargo nextest"
-"${CARGO_RUN[@]}" nextest run --no-tests=fail --color never --locked
-"${CARGO_RUN[@]}" test --doc --locked
+guard_run nextest run --no-tests=fail --color never --locked
+guard_run test --doc --locked
 
 echo "==> egress allowlist (S09 property f)"
 python3 scripts/check-egress.py --check

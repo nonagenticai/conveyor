@@ -97,6 +97,8 @@ pub mod mcp;
 mod captions;
 // #139 P3.1: the media group's toolkit — one action per capability kind, plus the probe.
 pub mod media;
+// #1802 P4: the narration mux — one ffmpeg job joining a stored video and its narration.
+pub mod media_mux;
 pub mod produce;
 // S15: work-package memory — remember (the only writing action) and recall.
 pub mod memory;
@@ -157,6 +159,7 @@ pub mod spec;
 pub mod spine;
 // #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.
 pub mod storyboard;
+pub mod storyboard_branches;
 // T13 (SPEC_V2 §11.10): the job object-storage adapter — tenant-prefixed, hashed, capped.
 pub mod storage;
 pub mod storage_actions;

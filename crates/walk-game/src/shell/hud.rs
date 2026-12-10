@@ -22,11 +22,14 @@ use crate::ui::render::{Theme, UiConfig};
 use crate::ui::tokens::Tokens;
 use crate::world::{ActiveFloor, Boom, BuildingData, WorldPrompt};
 
-use super::{directory, lab, palette};
+use super::{directory, inbox, lab, map, palette};
 
 /// The game bar's root (also what the status surface reads for the active panel colour).
 #[derive(Component)]
 pub struct HudRoot;
+
+#[derive(Component)]
+pub(crate) struct InboxButton;
 
 /// The bar's own hint line.
 pub(crate) const HINT: &str = "WASD  Walk    Shift  Jog    E  Interact    V  View";
@@ -193,6 +196,42 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, building: &Building, level: u
         },
     );
 
+    let map_button = button::spawn_button(
+        commands,
+        bar,
+        tokens,
+        &ButtonSpec {
+            key: "hud.map".into(),
+            label: "Map (M)".into(),
+            kind: ButtonKind::Default,
+        },
+    );
+    commands
+        .entity(map_button)
+        .observe(|_: On<Activate>, mut state: ResMut<map::MapState>| {
+            state.requested = true;
+        });
+
+    let inbox_button = button::spawn_button(
+        commands,
+        bar,
+        tokens,
+        &ButtonSpec {
+            key: "hud.inbox".into(),
+            label: "Inbox (I)".into(),
+            kind: ButtonKind::Default,
+        },
+    );
+    commands.entity(inbox_button).insert(InboxButton).observe(
+        |_: On<Activate>,
+         mut commands: Commands,
+         theme: Res<Theme>,
+         mut stack: ResMut<ModalStack>,
+         mut panel: ResMut<inbox::InboxPanel>| {
+            inbox::toggle(&mut commands, &theme.tokens, &mut stack, &mut panel);
+        },
+    );
+
     let view_button = button::spawn_button(
         commands,
         bar,
@@ -288,7 +327,7 @@ pub(crate) fn sync_prompt(
     existing: Query<Entity, With<PromptHud>>,
     mut last: Local<String>,
 ) {
-    let line = if capture.0 {
+    let line = if capture.blocked {
         String::new()
     } else if !prompt.dialogue.is_empty() {
         format!("{}\n{}", prompt.dialogue, prompt.hint)
@@ -335,4 +374,27 @@ pub(crate) fn sync_prompt(
                 TextLayout::justify(Justify::Center),
             ));
         });
+}
+
+/// Shows pending requests and unread notifications in the HUD without rebuilding its focus
+/// group.
+pub(crate) fn sync_inbox_count(
+    buttons: Query<&Children, With<InboxButton>>,
+    mut texts: Query<&mut Text>,
+) {
+    let count = inbox::pending_count() + inbox::unread_count();
+    for children in &buttons {
+        for &child in children {
+            if let Ok(mut text) = texts.get_mut(child) {
+                let label = if count == 0 {
+                    "Inbox (I)".into()
+                } else {
+                    format!("Inbox ({count}) · I")
+                };
+                if text.0 != label {
+                    text.0 = label;
+                }
+            }
+        }
+    }
 }

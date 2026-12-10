@@ -276,6 +276,11 @@ async fn an_upload_job_uploads_once_and_records_the_video_id() {
         .await
         .expect("read the job payload");
     assert_eq!(payload["result"]["video_id"], STUB_VIDEO, "{payload}");
+    assert_eq!(
+        payload["result"]["video_url"],
+        format!("https://www.youtube.com/watch?v={STUB_VIDEO}").as_str(),
+        "the caller reads the watch URL from the same row: {payload}"
+    );
 
     // A retried attempt of the SAME job reads the recorded id and finishes without uploading
     // again. The row is re-read from the database, exactly as the next claim would read it.

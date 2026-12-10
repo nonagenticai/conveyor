@@ -33,6 +33,7 @@
 //! | `name` | the output base name (`name` wins when both are given) |
 //! | `duration_ms` / `duration_seconds` | the clip's length (100–120000 ms; exactly one) |
 //! | `fps` | 1–60; defaults to 25, the reference's own measured recording cadence |
+//! | `session` | a work-directory file holding a Playwright `storageState` JSON; its cookies are applied before the first frame and the file is deleted after the read |
 //! | `width` / `height`, `recording_config.viewport_{width,height}` | the viewport (required, even pixels) |
 //! | `recording_config.output_format` | `mp4` (the only container this kind encodes) |
 //! | `recording_config.headless` | `true`/absent (the image has no display) |
@@ -43,22 +44,40 @@
 //! `duration_ms`/`duration_seconds`, `width` and `height` are required. `fps` defaults to 25,
 //! which the capture does pin: the measured reference recording is "320×240, 1.8 s @ 25 fps" with
 //! no rate in the request. Every other captured field — the scroll
-//! config, scripted-part `scripts_dir`/`auth_config`, screenshot `steps`/`record_clips`, URL
-//! `auth_info`, `webhook_url`, and the recording-config knobs this port cannot honour (capture
-//! scale, interaction steps, retries, slow-mo, quality presets, post-load delay, `timeout_ms`,
-//! `wait_for_selector`) — is **refused by a stable code**, never accepted and silently ignored.
+//! config, scripted-part `scripts_dir`, screenshot `steps`/`record_clips`, `webhook_url`, and the
+//! recording-config knobs this port cannot honour (capture scale, interaction steps, retries,
+//! slow-mo, quality presets, post-load delay, `timeout_ms`, `wait_for_selector`) — is **refused by
+//! a stable code**, never accepted and silently ignored.
+//!
+//! ## Authenticated sessions
+//!
+//! A `session` names a JSON document in the job's work directory: a Playwright `storageState`
+//! payload (`{"cookies": [...]}`). The executor reads it, **deletes the file**, and applies the
+//! cookies to the recording browser through the CDP `Storage.setCookies` command — the same
+//! Chromium the frames are captured with, bootstrapped once into the profile the frame launches
+//! share, then closed cleanly so the cookie store is flushed. The applied session is reported as
+//! `{"applied": true, "cookies": N}` in the result; the cookie values never enter a log line, the
+//! job params or the result. A missing, malformed or non-cookie session document is a typed
+//! refusal (`session_*` codes), never a silent unauthenticated recording. Inline `auth_config` /
+//! `auth_info` in the params stay refused: a cookie payload belongs in the document, not in a job
+//! parameter a log can carry. `origins` (localStorage) cannot be seeded into a profile without
+//! loading the origin, so a non-empty `origins` list is refused by name rather than half-applied.
 //!
 //! The output is `config.out_dir/<name>.mp4`; the result document is
 //! `{"output","bytes","sha256","width","height","fps","duration_seconds","frames","capture"}` with
-//! `capture` naming the mechanism (`virtual_time`). `duration_seconds` is the achieved length
-//! (`frames / fps`), which is the requested duration within half a frame.
+//! `capture` naming the mechanism (`virtual_time`), plus `session` when one was applied.
+//! `duration_seconds` is the achieved length (`frames / fps`), which is the requested duration
+//! within half a frame.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::common::{CapabilityError, Config, process};
+
+use super::cdp;
 
 /// The kind slug this module implements.
 pub const KIND: &str = "media.record_browser";
@@ -69,7 +88,17 @@ pub mod code {
     pub const EGRESS_DENIED: &str = "egress_denied";
     pub const SCRIPTS_DIR: &str = "scripts_dir_not_mounted";
     pub const SCREENS: &str = "screenshot_steps_not_supported";
+    /// Inline `auth_config`/`auth_info` in the params. The session document is the supported
+    /// spelling; a cookie payload is a secret and does not belong in a job parameter.
     pub const AUTH: &str = "auth_not_supported";
+    /// The `session` file is not in the work directory or cannot be read.
+    pub const SESSION_UNREADABLE: &str = "session_unreadable";
+    /// The `session` file is not a valid Playwright `storageState` cookie payload.
+    pub const SESSION_MALFORMED: &str = "session_malformed";
+    /// The document carries `origins` (localStorage), which this port cannot seed.
+    pub const SESSION_ORIGINS: &str = "session_origins_not_supported";
+    /// The browser accepted the session document but the cookies could not be applied.
+    pub const SESSION_UNAPPLIED: &str = "session_unapplied";
     pub const WEBHOOK: &str = "webhook_not_supported";
     pub const SCROLL: &str = "scroll_not_supported";
     pub const OUTPUT_FORMAT: &str = "output_format_not_supported";
@@ -149,6 +178,15 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         CapabilityError::Failed(format!("cannot create {frames_dir:?}: {error}"))
     })?;
     let profile = config.work_dir.join(format!("{}.profile", plan.stem));
+    // An applied session leaves its cookies in this profile. The guard deletes the profile when
+    // `record` returns — success or failure — so the credentials do not outlive the recording.
+    let _session_profile = plan
+        .session
+        .as_ref()
+        .map(|_| SessionProfile(profile.clone()));
+    if let Some(session) = &plan.session {
+        session.apply(&chrome, &profile).await?;
+    }
     for index in 0..plan.frames {
         let frame = frames_dir.join(format!("frame-{index:05}.png"));
         let args = chrome_args(
@@ -228,7 +266,7 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         ));
     }
 
-    Ok(json!({
+    let mut result = json!({
         "output": plan.file_name,
         "bytes": bytes.len(),
         "sha256": hex(&Sha256::digest(&bytes)),
@@ -238,12 +276,19 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         "duration_seconds": round_seconds(plan.frames as f64 / f64::from(plan.fps)),
         "frames": plan.frames,
         "capture": "virtual_time",
-    }))
+    });
+    if let Some(session) = &plan.session {
+        // The counts, never a name or a value: the result is stored and served.
+        result["session"] = json!({"applied": true, "cookies": session.cookies.len()});
+    }
+    Ok(result)
 }
 
 /// One parsed recording request, reduced to what this port honours.
 struct Plan {
     page: Page,
+    /// The validated session whose cookies are applied before the first frame, if one was given.
+    session: Option<Session>,
     /// The bare output file name (`<base>.mp4`).
     file_name: String,
     /// The output base name without the extension; also names the frame and profile directories.
@@ -278,7 +323,7 @@ impl Plan {
             match key.as_str() {
                 "html" | "html_content" | "input" | "url" | "part_id" | "name" | "duration_ms"
                 | "duration_seconds" | "fps" | "width" | "height" | "allow_network"
-                | "recording_config" => {}
+                | "recording_config" | "session" | "session_secret" => {}
                 "scroll_config" => scroll_refusal(value)?,
                 "output_format" => match value {
                     Value::Null => {}
@@ -301,7 +346,17 @@ impl Plan {
                 "quality_preset" => refuse_when_present(value, code::QUALITY, "quality_preset")?,
                 "webhook_url" => refuse_when_present(value, code::WEBHOOK, "webhook_url")?,
                 "auth_info" | "auth_config" => {
-                    no_op_or_refuse(value, code::AUTH, key, is_empty_object)?;
+                    // Inline auth stays refused: a cookie payload is a secret, and the supported
+                    // spelling is the `session` file the pod materialises, reads and deletes.
+                    if !(value.is_null() || is_empty_object(value)) {
+                        return Err(refuse(
+                            code::AUTH,
+                            format!(
+                                "{key} is not implemented; pass the cookies as a Playwright \
+                                 storageState payload in the action's `session` input"
+                            ),
+                        ));
+                    }
                 }
                 "scripts_dir" => refuse_when_present(value, code::SCRIPTS_DIR, "scripts_dir")?,
                 "part_type" => match value {
@@ -366,9 +421,14 @@ impl Plan {
             .round()
             .max(1.0) as u64;
         let (file_name, stem) = output_name(map)?;
+        // Last, and deliberately before any frame runs: the document is read, deleted and
+        // validated here, so a session that cannot be applied never becomes an unauthenticated
+        // recording.
+        let session = session_document(map, work_dir)?;
 
         Ok(Self {
             page,
+            session,
             file_name,
             stem,
             width,
@@ -377,6 +437,23 @@ impl Plan {
             frames,
         })
     }
+}
+
+/// Resolve the optional `session` file inside the work directory and validate it.
+fn session_document(
+    map: &Map<String, Value>,
+    work_dir: &Path,
+) -> Result<Option<Session>, CapabilityError> {
+    let Some(name) = string_field(map, "session")? else {
+        return Ok(None);
+    };
+    let path = process::resolve_input(work_dir, name).map_err(|error| {
+        refuse(
+            code::SESSION_UNREADABLE,
+            format!("the session document is not in the job's work directory: {error}"),
+        )
+    })?;
+    Session::load(&path).map(Some)
 }
 
 /// Resolve the one page source the request names, refusing an un-granted remote URL by name.
@@ -454,6 +531,303 @@ fn page_source(
         ));
     }
     Ok(Page::Remote(url.to_string()))
+}
+
+// ── the session document ────────────────────────────────────────────────────────────────
+
+/// How long a Playwright session cookie is given when it is written to the bootstrap profile.
+///
+/// Playwright exports session cookies with `expires: -1`; CDP would keep those in the bootstrap
+/// browser's memory and lose them when it closes. The cookie store is flushed to the profile the
+/// frame launches share, so the bootstrap cookie must be persistent — one hour outlives any
+/// recording (120 s ceiling) and dies with the profile, which [`SessionProfile`] deletes.
+const SESSION_COOKIE_SECS: i64 = 3600;
+
+/// How long the bootstrap browser has to close and flush the cookie store.
+const SESSION_SHUTDOWN: Duration = Duration::from_secs(30);
+
+/// A validated Playwright `storageState` session.
+struct Session {
+    cookies: Vec<SessionCookie>,
+}
+
+/// One Playwright storage-state cookie, in the shape CDP's `Storage.setCookies` takes.
+struct SessionCookie {
+    name: String,
+    value: String,
+    domain: Option<String>,
+    url: Option<String>,
+    path: String,
+    /// Seconds since the epoch; `None` (Playwright's `-1`) is a session cookie.
+    expires: Option<f64>,
+    http_only: bool,
+    secure: bool,
+    same_site: Option<String>,
+}
+
+impl Session {
+    /// Read, validate and **delete** the session document.
+    ///
+    /// The file is a secret with one reader. It is removed whatever the verdict — a retry gets a
+    /// fresh download, and no later step can re-read it — and no error message repeats its
+    /// contents, only the position of the offending field.
+    fn load(path: &Path) -> Result<Self, CapabilityError> {
+        let bytes = std::fs::read(path).map_err(|error| {
+            refuse(
+                code::SESSION_UNREADABLE,
+                format!("the session document could not be read: {error}"),
+            )
+        })?;
+        let _ = std::fs::remove_file(path);
+        let value: Value = serde_json::from_slice(&bytes).map_err(|error| {
+            refuse(
+                code::SESSION_MALFORMED,
+                format!("the session document is not JSON: {error}"),
+            )
+        })?;
+        Self::parse(&value)
+    }
+
+    /// Validate the Playwright `storageState` shape: a JSON object whose `cookies` list is what
+    /// this port applies. Unknown fields are refused rather than dropped, so a typo cannot turn an
+    /// authenticated recording into an unauthenticated one that looks the same.
+    fn parse(value: &Value) -> Result<Self, CapabilityError> {
+        let map = value
+            .as_object()
+            .ok_or_else(|| malformed("the session document must be a JSON object"))?;
+        for key in map.keys() {
+            match key.as_str() {
+                "cookies" | "origins" => {}
+                other => {
+                    return Err(malformed(format!(
+                        "unknown session document field {other:?}"
+                    )));
+                }
+            }
+        }
+
+        // localStorage cannot be seeded into a profile without loading the origin, and doing that
+        // would navigate the bootstrap browser to the authenticated app. Refuse by name rather
+        // than half-apply the state.
+        match map.get("origins") {
+            None | Some(Value::Null) => {}
+            Some(Value::Array(origins)) if origins.is_empty() => {}
+            Some(Value::Array(_)) => {
+                return Err(refuse(
+                    code::SESSION_ORIGINS,
+                    "the session document carries origins (localStorage); this port applies \
+                     cookies only — export a cookies-only storage state",
+                ));
+            }
+            Some(_) => return Err(malformed("origins must be a list")),
+        }
+
+        let cookies = match map.get("cookies") {
+            None | Some(Value::Null) => {
+                return Err(malformed("the session document carries no cookies"));
+            }
+            Some(Value::Array(cookies)) => cookies,
+            Some(_) => return Err(malformed("cookies must be a list")),
+        };
+        if cookies.is_empty() {
+            return Err(malformed("the session document carries no cookies"));
+        }
+        let cookies = cookies
+            .iter()
+            .enumerate()
+            .map(|(index, cookie)| SessionCookie::parse(index, cookie))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self { cookies })
+    }
+
+    /// The `Storage.setCookies` parameter list. Returns the cookies without a value anywhere.
+    fn cdp_params(&self) -> Value {
+        let session_expiry = chrono::Utc::now().timestamp() + SESSION_COOKIE_SECS;
+        let cookies: Vec<Value> = self
+            .cookies
+            .iter()
+            .map(|cookie| {
+                let mut object = Map::new();
+                object.insert("name".to_owned(), json!(cookie.name));
+                object.insert("value".to_owned(), json!(cookie.value));
+                object.insert("path".to_owned(), json!(cookie.path));
+                object.insert("httpOnly".to_owned(), json!(cookie.http_only));
+                object.insert("secure".to_owned(), json!(cookie.secure));
+                if let Some(domain) = &cookie.domain {
+                    object.insert("domain".to_owned(), json!(domain));
+                }
+                if let Some(url) = &cookie.url {
+                    object.insert("url".to_owned(), json!(url));
+                }
+                if let Some(same_site) = &cookie.same_site {
+                    object.insert("sameSite".to_owned(), json!(same_site));
+                }
+                let expires = cookie
+                    .expires
+                    .filter(|expires| *expires > 0.0)
+                    .map(|expires| expires as i64)
+                    .unwrap_or(session_expiry);
+                object.insert("expires".to_owned(), json!(expires));
+                Value::Object(object)
+            })
+            .collect();
+        json!({ "cookies": cookies })
+    }
+
+    /// Apply the cookies to the profile the frame launches share.
+    ///
+    /// The frame loop drives Chromium through the `--screenshot` CLI, one process per frame; a
+    /// CLI process has no way to receive a cookie. So one bootstrap browser is opened over CDP,
+    /// the cookies are set on it, and it is closed cleanly — the shutdown is what flushes the
+    /// cookie store to `profile`, which every frame launch then reads. A browser that does not
+    /// close is a typed failure: the alternative is a recording that silently lost its session.
+    async fn apply(&self, chrome: &str, profile: &Path) -> Result<(), CapabilityError> {
+        let (mut child, mut browser) = cdp::Session::launch(chrome, profile, &[])
+            .await
+            .map_err(session_unapplied)?;
+        browser
+            .call("Storage.setCookies", self.cdp_params())
+            .await
+            .map_err(session_unapplied)?;
+        // `Browser.close` is a browser-domain method; the flattened page session still routes it
+        // (measured against this image's Chromium, 2026-12-07).
+        browser
+            .call("Browser.close", json!({}))
+            .await
+            .map_err(session_unapplied)?;
+        match tokio::time::timeout(SESSION_SHUTDOWN, child.wait()).await {
+            Ok(Ok(_)) => Ok(()),
+            Ok(Err(error)) => Err(refuse(
+                code::SESSION_UNAPPLIED,
+                format!("the session browser could not be waited on: {error}"),
+            )),
+            Err(_) => {
+                let _ = child.start_kill();
+                Err(refuse(
+                    code::SESSION_UNAPPLIED,
+                    format!(
+                        "the session browser did not exit within {} s of closing",
+                        SESSION_SHUTDOWN.as_secs()
+                    ),
+                ))
+            }
+        }
+    }
+}
+
+impl SessionCookie {
+    fn parse(index: usize, value: &Value) -> Result<Self, CapabilityError> {
+        let map = value
+            .as_object()
+            .ok_or_else(|| malformed(format!("cookie {index} must be a JSON object")))?;
+        for key in map.keys() {
+            if !matches!(
+                key.as_str(),
+                "name"
+                    | "value"
+                    | "domain"
+                    | "url"
+                    | "path"
+                    | "expires"
+                    | "httpOnly"
+                    | "secure"
+                    | "sameSite"
+            ) {
+                return Err(malformed(format!(
+                    "unknown cookie field {key:?} in cookie {index}"
+                )));
+            }
+        }
+        let text = |key: &str| -> Result<Option<String>, CapabilityError> {
+            match map.get(key) {
+                None | Some(Value::Null) => Ok(None),
+                Some(Value::String(text)) => Ok(Some(text.clone())),
+                Some(_) => Err(malformed(format!("cookie {index}: {key} must be a string"))),
+            }
+        };
+        let name = text("name")?
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| malformed(format!("cookie {index} has no name")))?;
+        let value =
+            text("value")?.ok_or_else(|| malformed(format!("cookie {index} has no value")))?;
+        let domain = text("domain")?;
+        let url = text("url")?;
+        match (&domain, &url) {
+            (None, None) => {
+                return Err(malformed(format!(
+                    "cookie {index} names neither a domain nor a url"
+                )));
+            }
+            (Some(_), Some(_)) => {
+                return Err(malformed(format!(
+                    "cookie {index} names both a domain and a url"
+                )));
+            }
+            _ => {}
+        }
+        let path = text("path")?.unwrap_or_else(|| "/".to_owned());
+        let expires =
+            match map.get("expires").filter(|expires| !expires.is_null()) {
+                None => None,
+                Some(expires) => Some(expires.as_f64().ok_or_else(|| {
+                    malformed(format!("cookie {index}: expires must be a number"))
+                })?),
+            };
+        let flag = |key: &str| -> Result<bool, CapabilityError> {
+            match map.get(key) {
+                None | Some(Value::Null) => Ok(false),
+                Some(Value::Bool(flag)) => Ok(*flag),
+                Some(_) => Err(malformed(format!(
+                    "cookie {index}: {key} must be a boolean"
+                ))),
+            }
+        };
+        let http_only = flag("httpOnly")?;
+        let secure = flag("secure")?;
+        let same_site = match text("sameSite")? {
+            None => None,
+            Some(site) if matches!(site.as_str(), "Strict" | "Lax" | "None") => Some(site),
+            Some(_) => {
+                return Err(malformed(format!(
+                    "cookie {index}: sameSite must be \"Strict\", \"Lax\" or \"None\""
+                )));
+            }
+        };
+        Ok(Self {
+            name,
+            value,
+            domain,
+            url,
+            path,
+            expires,
+            http_only,
+            secure,
+            same_site,
+        })
+    }
+}
+
+fn malformed(message: impl Into<String>) -> CapabilityError {
+    refuse(code::SESSION_MALFORMED, message)
+}
+
+/// The inner CDP failure, named as the session application's own refusal.
+fn session_unapplied(error: CapabilityError) -> CapabilityError {
+    refuse(
+        code::SESSION_UNAPPLIED,
+        format!("the session cookies could not be applied: {error}"),
+    )
+}
+
+/// A profile directory holding an applied session: deleted when the recording ends, so the
+/// cookie store never outlives the job's use of it. The unauthenticated path creates no guard and
+/// keeps its current profile behaviour.
+struct SessionProfile(PathBuf);
+
+impl Drop for SessionProfile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 /// The recorded viewport: `width`/`height`, or `recording_config.viewport_{width,height}`. Both
@@ -1105,6 +1479,208 @@ mod tests {
             error.to_string().contains("scripts_dir_not_mounted"),
             "{error}"
         );
+    }
+
+    // ── the session document ────────────────────────────────────────────────────────────
+
+    /// Recording params naming a session file under `inputs/`, the path the runner downloads a
+    /// declared input to.
+    fn session_plan() -> Value {
+        json!({
+            "html": "<p>session</p>",
+            "part_id": "session001",
+            "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
+            "session": "inputs/session.storage-state.json",
+        })
+    }
+
+    fn write_session(config: &Config, body: &str) -> PathBuf {
+        let inputs = config.work_dir.join("inputs");
+        std::fs::create_dir_all(&inputs).expect("create the inputs directory");
+        let path = inputs.join("session.storage-state.json");
+        std::fs::write(&path, body).expect("write the session document");
+        path
+    }
+
+    #[test]
+    fn the_session_document_is_validated_and_deleted() {
+        let config = scratch("session-parse");
+        let path = write_session(
+            &config,
+            r#"{"cookies":[{"name":"session","value":"SECRET-1802","domain":"example.test","path":"/","expires":-1,"httpOnly":true,"secure":true,"sameSite":"Lax"}],"origins":[]}"#,
+        );
+        let plan = Plan::parse(&session_plan(), &config.work_dir)
+            .expect("a Playwright storage state is a valid session");
+        let session = plan.session.expect("the session is present");
+        assert_eq!(session.cookies.len(), 1);
+        assert_eq!(session.cookies[0].name, "session");
+        let cdp = session.cdp_params();
+        assert_eq!(cdp["cookies"][0]["domain"], json!("example.test"));
+        assert_eq!(cdp["cookies"][0]["secure"], json!(true));
+        assert_eq!(cdp["cookies"][0]["sameSite"], json!("Lax"));
+        // A session cookie is made persistent for the bootstrap profile; one hour outlives the
+        // 120 s recording ceiling.
+        let expires = cdp["cookies"][0]["expires"]
+            .as_i64()
+            .expect("expires is a number");
+        assert!(
+            expires > chrono::Utc::now().timestamp() + 3000,
+            "expires={expires} must outlive the recording"
+        );
+        assert!(
+            !path.exists(),
+            "the session document is a secret with one reader and is deleted after the read"
+        );
+    }
+
+    #[test]
+    fn a_malformed_session_document_is_refused_by_name() {
+        let config = scratch("session-bad");
+        let path = write_session(&config, "{}");
+        for (body, expected) in [
+            // Not JSON.
+            ("{not json", "session_malformed"),
+            // No cookies at all — an ordinary Playwright header-only state is not a session.
+            (r#"{"cookies":[]}"#, "session_malformed"),
+            // A cookie with no address cannot be set anywhere.
+            (
+                r#"{"cookies":[{"name":"session","value":"SECRET-1802"}]}"#,
+                "session_malformed",
+            ),
+            // An unknown field is refused, never silently dropped.
+            (
+                r#"{"cookies":[{"name":"session","value":"SECRET-1802","domain":"example.test","secret":true}]}"#,
+                "session_malformed",
+            ),
+            // localStorage cannot be seeded without loading the origin.
+            (
+                r#"{"cookies":[{"name":"session","value":"SECRET-1802","domain":"example.test"}],"origins":[{"origin":"https://example.test","localStorage":[{"name":"token","value":"SECRET-1802"}]}]}"#,
+                "session_origins_not_supported",
+            ),
+        ] {
+            std::fs::write(&path, body).expect("rewrite the session document");
+            let error = Plan::parse(&session_plan(), &config.work_dir)
+                .err()
+                .expect("a malformed session must never record unauthenticated");
+            let message = error.to_string();
+            assert!(message.contains(expected), "{body}: {message}");
+            assert!(
+                !message.contains("SECRET-1802"),
+                "no refusal may repeat a cookie value: {message}"
+            );
+            assert!(
+                !path.exists(),
+                "{body}: the document is deleted whatever the verdict"
+            );
+        }
+
+        // A named session that is not in the work directory is a typed refusal too.
+        let error = Plan::parse(&session_plan(), &config.work_dir)
+            .err()
+            .expect("a missing session document must be refused");
+        assert!(error.to_string().contains("session_unreadable"), "{error}");
+    }
+
+    #[test]
+    fn an_inline_auth_block_is_still_refused() {
+        let config = scratch("auth-inline");
+        let params = json!({
+            "html": "<p>inline auth</p>",
+            "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
+            "auth_info": {"cookies": [{"name": "session", "value": "SECRET-1802"}]},
+        });
+        let error = Plan::parse(&params, &config.work_dir)
+            .err()
+            .expect("inline cookies are not a parameter");
+        let message = error.to_string();
+        assert!(message.contains("auth_not_supported"), "{message}");
+        assert!(message.contains("session"), "{message}");
+        assert!(!message.contains("SECRET-1802"), "{message}");
+    }
+
+    /// A page whose background is green only when the `session=ok` cookie is present.
+    const COOKIE_GATED_PAGE: &str = r#"<!doctype html>
+<html><head><style>html, body { margin: 0; height: 100%; background: #ff0000; }</style></head>
+<body><script>
+  document.body.style.background =
+    document.cookie.indexOf('session=ok') >= 0 ? '#00ff00' : '#ff0000';
+</script></body></html>
+"#;
+
+    /// A one-page HTTP server on an ephemeral loopback port. The browser is a child process, so
+    /// it can reach the listener the test thread serves.
+    fn spawn_page_server(page: &'static str) -> u16 {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a loopback port");
+        let port = listener.local_addr().expect("the loopback port").port();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { break };
+                let mut request = [0u8; 1024];
+                let _ = stream.read(&mut request);
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{page}",
+                    page.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+            }
+        });
+        port
+    }
+
+    #[tokio::test]
+    async fn an_authenticated_page_is_recorded_with_the_session() {
+        if chrome_binary().is_none() {
+            return;
+        }
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            return;
+        }
+        let port = spawn_page_server(COOKIE_GATED_PAGE);
+        let config = scratch("session-applied");
+        write_session(
+            &config,
+            r#"{"cookies":[{"name":"session","value":"ok","domain":"127.0.0.1","path":"/","expires":-1,"httpOnly":false,"secure":false,"sameSite":"Lax"}],"origins":[]}"#,
+        );
+        let params = json!({
+            "url": format!("http://127.0.0.1:{port}/"),
+            "allow_network": true,
+            "part_id": "auth001",
+            "duration_ms": 500,
+            "fps": 4,
+            "width": 320,
+            "height": 240,
+            "session": "inputs/session.storage-state.json",
+        });
+        let result = record(&params, &config)
+            .await
+            .expect("the authenticated recording completes");
+        assert_eq!(result["session"], json!({"applied": true, "cookies": 1}));
+        assert!(
+            !config
+                .work_dir
+                .join("inputs/session.storage-state.json")
+                .exists(),
+            "the session document is deleted after the read"
+        );
+        assert!(
+            !config.work_dir.join("auth001.profile").exists(),
+            "the profile holding the applied cookies is deleted with the recording"
+        );
+
+        // Both frames must show the green authenticated page; red is the unauthenticated page.
+        let colours = frame_colours(&config.out_dir.join("auth001.mp4"), 2).await;
+        for (index, colour) in colours.iter().enumerate() {
+            assert!(
+                colour[1] > 200 && colour[0] < 50,
+                "frame {index} is {colour:?}, not the cookie-gated green page"
+            );
+        }
     }
 
     #[tokio::test]

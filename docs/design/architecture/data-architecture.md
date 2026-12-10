@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-220 tables in 13 bounded contexts; 28 core entities.
+222 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -372,7 +372,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `kata_measurement` | kata | force | append-only (created, never updated) | `0066_kata.sql` |
 | `kata_propagation` | kata | force | mutable (updated in place) | `0094_kata_union.sql` |
 | `kata_revert` | kata | force | append-only (created, never updated) | `0067_kata_gate.sql` |
-| `app_capture` | knowledge | force | mutable (updated in place) | `0161_app_review.sql` |
+| `app_capture` | knowledge | force | mutable (updated in place) | `0162_app_review.sql` |
 | `authoring_asset` | knowledge | force | mutable (updated in place) | `0064_authoring.sql` |
 | `authoring_intake` | knowledge | force | mutable (updated in place) | `0064_authoring.sql` |
 | `document` | knowledge | force | mutable (updated in place) | `0013_documents.sql` |
@@ -382,6 +382,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `procedure` | knowledge | force | mutable (updated in place) | `0035_process_tree.sql` |
 | `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_branch` | knowledge | force | mutable (updated in place) | `0161_storyboard_branch.sql` |
+| `storyboard_merge` | knowledge | force | append-only (created, never updated) | `0161_storyboard_branch.sql` |
 | `storyboard_panel` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_scene` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_vo_line` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
@@ -450,7 +452,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tenant` | spine | none | mutable (updated in place) | `0001_platform.sql` |
 | `tenant_role_scope` | spine | force | mutable (updated in place) | `0028_rbac_provisioning.sql` |
 | `webhook_subscription` | spine | force | mutable (updated in place) | `0004_board.sql` |
-| `app_review` | work | force | mutable (updated in place) | `0161_app_review.sql` |
+| `app_review` | work | force | mutable (updated in place) | `0162_app_review.sql` |
 | `board` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `board_membership` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `card` | work | force | mutable (updated in place) | `0002_domain.sql` |

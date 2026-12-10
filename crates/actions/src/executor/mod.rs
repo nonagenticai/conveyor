@@ -155,6 +155,7 @@ pub(crate) fn service_ctx(
         policy: Default::default(),
         channel: None,
         request_id: None,
+        depth: 0,
         version: None,
         if_match: None,
         action,

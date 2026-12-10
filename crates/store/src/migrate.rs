@@ -686,9 +686,15 @@ mod tests {
                 // (0160_benchmark_case_note.sql; renumbered from 0159 above main's
                 // 0159_run_annotation.sql at the 2026-12-10 merge).
                 (160, "benchmark case note".to_owned()),
+                // conveyor#1953 U5: storyboard branches — the hidden child project columns, the
+                // branch link (root, base, head) and the recorded three-way merge
+                // (0161_storyboard_branch.sql; renumbered above main's 0160_benchmark_case_note.sql
+                // at the 2026-12-10 merge).
+                (161, "storyboard branch".to_owned()),
                 // #1992 W2V gap U6: a mobile-app screen capture bound to one store document and
-                // the running -> complete review that scores it (0161_app_review.sql).
-                (161, "app review".to_owned()),
+                // the running -> complete review that scores it (0162_app_review.sql; renumbered
+                // above main's 0161_storyboard_branch.sql at the 2026-12-10 merge).
+                (162, "app review".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
