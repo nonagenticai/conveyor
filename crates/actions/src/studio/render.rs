@@ -279,7 +279,7 @@ fn clip_span(clip: &Clip) -> Option<(u64, u64)> {
 }
 
 /// The picture clips a window intersects, in track order, with their resolved sources.
-fn picture_clips<'a>(body: &'a TimelineBody, start: u64, end: u64) -> Vec<(&'a Clip, bool)> {
+fn picture_clips(body: &TimelineBody, start: u64, end: u64) -> Vec<(&Clip, bool)> {
     let mut tracks: Vec<_> = body.tracks.iter().collect();
     tracks.sort_by_key(|track| track.index);
     let mut out = Vec::new();
