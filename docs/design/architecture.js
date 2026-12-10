@@ -921,7 +921,7 @@ erDiagram
         { id: "pods", kind: "technology_node", name: "conveyor pods · 3", sub: "one binary · liveness/readiness", x: 380, y: 210, w: 280, h: 76, status: "V1" },
         { id: "artifact", kind: "artifact", name: "image · sha-<sha>", sub: "promoted to :latest", x: 720, y: 210, w: 300, h: 76, status: "V1" },
         { id: "flux", kind: "technology_node", name: "Flux + registry", sub: "image digest → deployment", x: 60, y: 342, w: 240, h: 70, status: "V1" },
-        { id: "postgres", kind: "system_software", name: "Postgres 18", sub: "primary · 83+ tables", x: 380, y: 342, w: 240, h: 70, status: "V1" },
+        { id: "postgres", kind: "system_software", name: "Postgres 19", sub: "primary · 83+ tables", x: 380, y: 342, w: 240, h: 70, status: "V1" },
         { id: "minio", kind: "system_software", name: "MinIO", sub: "tenant/<id>/ prefix · SSE", x: 700, y: 342, w: 260, h: 70, status: "V1" },
         { id: "constraint", kind: "constraint", name: "No Redis · no new port · no external executor", sub: "the tool broker is in-process", x: 60, y: 448, w: 320, h: 64, status: "V1" },
         { id: "laya", kind: "technology_node", name: "laya on pgx :9210", sub: "System-1 bridge", x: 60, y: 576, w: 240, h: 64, status: "V2" },
@@ -1229,6 +1229,10 @@ erDiagram
     const docs = ((S && S.artefacts && S.artefacts.documents) || []).filter(
       (d) => projectId && d.project_id === projectId,
     );
+    // The snapshot writes every document row with kind "document"; the record's own kind is the
+    // category (user-stories, project-wbs, project-registers, …). Read the category first and keep
+    // kind as the fallback, or three families are named absent while the pack carries them.
+    const kindOf = (d) => d.category || d.kind;
     const msp = (S && S.msp) || {};
     const benefits = msp.benefit_profiles || [];
     const risks = (msp.register_items || []).filter((r) => r && r.kind === "risk");
@@ -1248,11 +1252,13 @@ erDiagram
     const uml = artifacts.filter((a) => UML_KEYS.includes(keyOf(a)));
     const bpmn = artifacts.filter((a) => keyOf(a) === "process_flow");
     const bdd = docs.filter((d) =>
-      ["user-stories", "acceptance-criteria", "definition-of-ready", "definition-of-done"].includes(d.kind),
+      ["user-stories", "acceptance-criteria", "definition-of-ready", "definition-of-done"].includes(
+        kindOf(d),
+      ),
     );
     const projectDocs = docs.filter((d) =>
       ["project-brief", "project-wbs", "project-baseline", "project-registers", "change-control"].includes(
-        d.kind,
+        kindOf(d),
       ),
     );
     const benefitRenders = artifacts.filter((a) => keyOf(a) === "benefits_diagram");
@@ -1301,7 +1307,7 @@ erDiagram
       familyRow(
         "Risk",
         `register items (${risks.length} risk rows programme-wide)`,
-        docs.filter((d) => d.kind === "project-registers").map(docLink),
+        docs.filter((d) => kindOf(d) === "project-registers").map(docLink),
         "no project-registers document row",
       ),
     ].join("");

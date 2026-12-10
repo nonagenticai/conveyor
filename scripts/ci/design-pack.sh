@@ -120,6 +120,9 @@ DATA=(
   # entries, the P0 determination, the published source document, the live apply's receipts and
   # the study evidence, in one fixture the PR contract binds the unit's scenarios to.
   "bash scripts/ci/tests/msp_plan_artefacts.sh"
+  # #2033: the four categorised plan documents — the live compose/publish receipts, the record
+  # rows and the in-scope flags, in one fixture the PR contract binds the unit's scenarios to.
+  "bash scripts/ci/tests/msp_plan_documents.sh"
   # #1468: the record packages — the 52 determinations, the 68 published outputs and the 2
   # GEMBA-WALK archives, witnessed from the committed receipts.
   "bash scripts/ci/tests/rework_record_packages.sh"
