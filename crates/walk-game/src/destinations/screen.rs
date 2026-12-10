@@ -1719,8 +1719,26 @@ fn spawn_storyboard_writes(
             });
         }
 
-        // The voice-over fields: the typed values the save/audition read at click time. All are
+        // The voice-over fields: the values the save/audition read at click time. All are
         // single-line controls (the e2e selects-then-types), so the typed text is the whole value.
+        // They are seeded from the panel's saved line: an editor that opens empty beside a line
+        // the read just delivered invites the reviewer to overwrite it with a fragment, and a
+        // save then stores the fragment. The last written line is the one the editor shows.
+        let saved_line = panel
+            .get("vo_lines")
+            .and_then(Value::as_array)
+            .and_then(|lines| lines.last());
+        let number = |v: Option<&Value>| match v.and_then(Value::as_f64) {
+            Some(n) => format!("{n}"),
+            None => String::new(),
+        };
+        let saved_text = saved_line
+            .and_then(|l| l.get("text"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let saved_seconds = number(saved_line.and_then(|l| l.get("seconds")));
+        let saved_speed = number(saved_line.and_then(|l| l.get("speed")));
         let mut text_control = None;
         if save || audition {
             let (_, control) = input::spawn_input(
@@ -1731,7 +1749,7 @@ fn spawn_storyboard_writes(
                     key: format!("vo-{index}-text"),
                     label: "Voice-over text".to_string(),
                     hint: String::new(),
-                    initial: String::new(),
+                    initial: saved_text,
                     multiline: false,
                 },
             );
@@ -1748,7 +1766,7 @@ fn spawn_storyboard_writes(
                     key: format!("vo-{index}-seconds"),
                     label: "Seconds".to_string(),
                     hint: String::new(),
-                    initial: String::new(),
+                    initial: saved_seconds,
                     multiline: false,
                 },
             );
@@ -1761,7 +1779,7 @@ fn spawn_storyboard_writes(
                     key: format!("vo-{index}-speed"),
                     label: "Speed (0.5–2.0)".to_string(),
                     hint: String::new(),
-                    initial: String::new(),
+                    initial: saved_speed,
                     multiline: false,
                 },
             );

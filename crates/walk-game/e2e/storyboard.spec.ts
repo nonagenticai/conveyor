@@ -545,11 +545,17 @@ test("SB.3 approve and reorder carry the locks; a stale reorder's 409 is drawn v
 test("SB.4 a line is saved byte-exact with a bounded speed; a refusal is drawn verbatim", async ({
   page,
 }) => {
+  // The merged client types at ~2.9 s per character on the software renderer (measured from the
+  // trace of run 48515389534: 25 characters took 73 s, one click 11–34 s). Three typed fields and
+  // the refusal round no longer fit the suite's 60 s base budget — at 720 s this scenario ran out
+  // mid-typing. It names its own: t(90_000) is 18 min on the CI runner, 90 s on a GPU machine.
+  test.setTimeout(t(90_000));
   const setCalls: any[] = [];
   let setRefusal = false;
   // Leading and trailing spaces, a collapsible run, mixed case and a digit: the value must
-  // survive un-normalised, so any trim or whitespace fold is caught.
-  const SAVED_TEXT = "  Ada  keeps watch 12A  ";
+  // survive un-normalised, so any trim or whitespace fold is caught. Twelve characters rather
+  // than twenty-five: every discriminating property is kept, and the typing cost is halved.
+  const SAVED_TEXT = "  Ada  12A  ";
 
   await page.route("**/api/actions/storyboards.get/invocations", (route: any) =>
     output(route, WRITE_BOOK),
@@ -639,9 +645,14 @@ test("SB.5 the audition is bounded to 240 characters and persists nothing", asyn
   await waitForKey(page, "vo-0-audition");
   await waitForKey(page, "vo-0-text");
 
-  // Panel 0's line is longer than the audition's bound. The editor is the channel the screen
-  // exposes for it (a keyed `EditableText`, a real typed field), so the audition reads that.
-  await clearAndType(page, "vo-0-text", LONG_VO);
+  // Panel 0's line is longer than the audition's bound. The editor opens on the panel's saved
+  // line (the screen seeds it from `vo_lines`), so the long line is already in the field the
+  // audition reads — retyping 241 characters at ~2.9 s each is what timed this scenario out
+  // (run 48515389534). Asserting the seed is also the stronger check: it proves the field shows
+  // what the read delivered rather than what the test typed.
+  await expect
+    .poll(async () => fieldValue(page, "vo-0-text"), { timeout: t(20_000) })
+    .toBe(LONG_VO);
   await clickKey(page, "vo-0-audition");
   await expect.poll(() => speechCalls.length, { timeout: t(20_000) }).toBeGreaterThan(0);
   const spoken = speechCalls[0].text as string;
