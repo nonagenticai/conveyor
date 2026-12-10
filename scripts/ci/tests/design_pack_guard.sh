@@ -59,6 +59,25 @@ cp "$repo/docs/design/scripts/repin-manifest.py" "$tmp/docs/design/scripts/"
 for f in outputs.js documents.json documents.js; do
   [ -f "$repo/docs/design/docs/$f" ] && cp "$repo/docs/design/docs/$f" "$tmp/docs/design/docs/"
 done
+# The v1-pack-3 manifest lists every rendered page (`../docs/<name>`, #2190), and the rehash
+# resolves each entry relative to the data dir. Carry every listed page the fetched pack holds;
+# a page the manifest lists and the pack lacks still refuses, which is the guard's purpose.
+python3 - "$tmp/docs/design/data/manifest.json" > "$tmp/.pinned-pages" <<'PY'
+import json
+import sys
+
+manifest = json.load(open(sys.argv[1], encoding="utf-8"))
+for entry in manifest.get("files", []):
+    path = entry.get("path", "")
+    if path.startswith("../docs/"):
+        print(path[len("../docs/"):])
+PY
+while IFS= read -r page; do
+  [ -n "$page" ] || continue
+  [ -f "$repo/docs/design/docs/$page" ] || continue
+  mkdir -p "$tmp/docs/design/docs/$(dirname "$page")"
+  cp "$repo/docs/design/docs/$page" "$tmp/docs/design/docs/$page"
+done < "$tmp/.pinned-pages"
 cp "$repo/docs/evidence/v1-conformance-findings.json" "$tmp/docs/evidence/"
 for d in 3 4 5; do
   cp "$repo/docs/evidence/record-w$d/deep-review-findings.json" "$tmp/docs/evidence/record-w$d/"
