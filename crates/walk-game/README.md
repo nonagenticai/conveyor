@@ -9,8 +9,8 @@ To walk downstairs from the lobby, keep the starting camera angle. Hold **S** to
 From the checkout root, with the repository's Rust toolchain, its wasm target, and `wasm-bindgen-cli` 0.2.130 installed:
 
 ```sh
-RUSTC="$(rustup which rustc)" rustup run 1.100.0 cargo build --locked --release -p walk-game --target wasm32-unknown-unknown
-wasm-bindgen --target web --no-typescript --out-dir web/pkg target/wasm32-unknown-unknown/release/walk_game.wasm
+RUSTC="$(rustup which rustc)" rustup run 1.100.0 cargo build --locked --profile wasm -p walk-game --target wasm32-unknown-unknown
+wasm-bindgen --target web --no-typescript --out-dir web/pkg target/wasm32-unknown-unknown/wasm/walk_game.wasm
 python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
 PORT=8981 node crates/walk-game/e2e/server.mjs
 ```
