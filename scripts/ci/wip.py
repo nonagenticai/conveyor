@@ -3,12 +3,15 @@
 
 WHY THIS EXISTS
 ---------------
-The owner asked for a WIP cap on 2026-12-07 and set it at eight lanes on 2026-12-08. The
-four-lane limit had been withdrawn on 2026-11-29 because the owner had not asked for it (#993),
-and the Build Control page recorded "No cap is applied here (owner decision 2026-12-04)". The
-2026-12-07 direction reverses that, deliberately and on the record, and the 2026-12-08 decision
-fixes the number: at most eight active lanes exist at claim time, and an over-cap claim proceeds
-only with an audited `--override-reason` that the claim comment records.
+The owner asked for a WIP cap on 2026-12-07 (four lanes), raised it to eight on 2026-12-08, and
+raised it again on 2026-12-10 to twenty-four: the queue measured 15 lanes when the direction was
+given and 22 an hour later, so the number carries headroom over the live queue and the next
+programme unit; the cap reports the queue instead of refusing every claim. The four-lane limit had been withdrawn on 2026-11-29
+because the owner had not asked for it (#993), and the Build Control page recorded "No cap is
+applied here (owner decision 2026-12-04)". The 2026-12-07 direction reverses that, deliberately and
+on the record, and each later decision fixes the number: at most `LANE_CAP` active lanes exist at
+claim time, and an over-cap claim proceeds only with an audited `--override-reason` that the claim
+comment records.
 
 A lane is the board's evidence, never a label: a live `issue/<n>-*` branch or an open PR from one
 (`board.py`'s `active_lanes`). A `status:claimed` issue with neither is a reservation, not a lane.
@@ -28,10 +31,12 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
-# Owner decision, 2026-12-08: eight lanes, raised from the four the owner re-introduced on
-# 2026-12-07 (itself the withdrawn 2026-11-29 policy's number). The number is the owner's, not
-# a session's; do not change it without a dated direction.
-LANE_CAP = 8
+# Owner decision, 2026-12-10: twenty-four lanes, raised from the eight of 2026-12-08 (itself the
+# four of 2026-12-07, the withdrawn 2026-11-29 policy's number). The queue measured 15 lanes when
+# the direction was given and 22 an hour later; twenty-four admits the next programme unit with
+# headroom, and still refuses a claim at twenty-four. The number is the owner's, not a session's;
+# do not change it without a dated direction.
+LANE_CAP = 24
 
 # #2029: a live claim with no open pull request and no commit in this many days is stale. Seven
 # days is one weekly PMO cycle and survives a weekend. The number is the gate's, not a session's.
@@ -117,16 +122,19 @@ def stale_claims(
 
 def self_test() -> int:
     """Fixture matrix: the boundaries the gate and the report both depend on."""
+    # The boundaries are derived from `LANE_CAP`, never written as literals, so raising the cap
+    # cannot leave the fixture asserting a number the gate no longer uses.
+    cap = LANE_CAP
     cases = [
         # name, count, expected state
         ("zero lanes -> below the cap", 0,
-         {"cap": LANE_CAP, "count": 0, "over": False, "at_cap": False}),
-        ("seven lanes -> below the cap, an eighth claim is admitted", 7,
-         {"cap": LANE_CAP, "count": 7, "over": False, "at_cap": False}),
-        ("eight lanes -> at the cap, a new claim waits", 8,
-         {"cap": LANE_CAP, "count": 8, "over": False, "at_cap": True}),
-        ("nine lanes -> over the cap, the drain is overdue", 9,
-         {"cap": LANE_CAP, "count": 9, "over": True, "at_cap": True}),
+         {"cap": cap, "count": 0, "over": False, "at_cap": False}),
+        (f"{cap - 1} lanes -> below the cap, the next claim is admitted", cap - 1,
+         {"cap": cap, "count": cap - 1, "over": False, "at_cap": False}),
+        (f"{cap} lanes -> at the cap, a new claim waits", cap,
+         {"cap": cap, "count": cap, "over": False, "at_cap": True}),
+        (f"{cap + 1} lanes -> over the cap, the drain is overdue", cap + 1,
+         {"cap": cap, "count": cap + 1, "over": True, "at_cap": True}),
     ]
     # #2029: a claim that has gone quiet is named; a fresh claim and a branch with an open PR
     # are not; an unreadable or missing tip date is unknown, never fresh.

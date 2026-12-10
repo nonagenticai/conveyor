@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "263f50fdb837a5932e0ad895776245d3cf679ef7e9ae9c71e71a4d6ca5cb17bf",
+    "GET /api/actions": "71cfed7e2c6054ef56d3955c43852c41a4c9e44ebb572e1e8b7267f73c72a6a7",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -254,7 +254,8 @@
     "POST /api/actions/decisions.list/invocations": "cb036c454320c687bf4164ed3c87a71ca41cf1dca93a9296079c858fa8135cff",
     "POST /api/actions/decisions.transition/invocations": "7524ac3eefa3ea02dcaae5dcfd4e3f71643b240220234ba1783b09c34f7f1098",
     "POST /api/actions/decisions.update/invocations": "32c999fe0dca38fda125b3535fd9412c9d1355217cee2c872543ef99ddcfb282",
-    "POST /api/actions/decks.render/invocations": "88a4cd8b5fc1794f06f656a9b3333415480a72bcfe7caa66af311c74856c490e",
+    "POST /api/actions/decks.animate/invocations": "5e5fe6ff49e2d62a827ac6b198a9278241f54c3f8738d409372489f3e89d0706",
+    "POST /api/actions/decks.render/invocations": "0f8e86d3e1838e2c803b3d38c67eee1515d65bbe4286214373ea6bec2a555b9e",
     "POST /api/actions/departments.create/invocations": "b9c76b4eabd2f83813526698dd2ca566c533f5ea1d5395848d18d2613c8a2287",
     "POST /api/actions/departments.list/invocations": "0f40f82a6d6153238bc49b956b05cc32acd824978d4de1143911f200c5364b01",
     "POST /api/actions/dev.implement/invocations": "421d855b0b69de58175d67ebbe79f0c24bf8e9e2d90aa7c4a9fdf4d5e336f536",

@@ -13,7 +13,10 @@
 
 use std::borrow::Cow;
 
-use crate::{Deck, PreparedImage, Slide};
+use crate::{
+    AnimationEntry, AnimationTrigger, Deck, Direction, EntranceEffect, PreparedImage, ShapeRole,
+    Slide, Transition, TransitionType, entry_starts,
+};
 
 const XML_DECL: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
 const NS_A: &str = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -21,6 +24,8 @@ const NS_R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relati
 const NS_P: &str = "http://schemas.openxmlformats.org/presentationml/2006/main";
 const NS_REL: &str = "http://schemas.openxmlformats.org/package/2006/relationships";
 const NS_CT: &str = "http://schemas.openxmlformats.org/package/2006/content-types";
+const NS_MC: &str = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+const NS_P14: &str = "http://schemas.microsoft.com/office/powerpoint/2010/main";
 
 const REL_OFFICE_DOCUMENT: &str =
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument";
@@ -174,7 +179,7 @@ pub(crate) fn package(deck: &Deck, images: &[Option<PreparedImage>]) -> Result<V
 
     for (index, plan) in plans.iter().enumerate() {
         let number = index + 1;
-        let (xml, relationships) = slide_part(plan);
+        let (xml, relationships) = slide_part(plan, deck, number);
         parts.push(Part::owned(format!("ppt/slides/slide{number}.xml"), xml));
         parts.push(Part::owned(
             format!("ppt/slides/_rels/slide{number}.xml.rels"),
@@ -378,7 +383,11 @@ fn theme() -> String {
 
 /// One slide part and its relationships. `rId1` is always the layout; an image or a notes slide
 /// takes `rId2`, because no layout carries both.
-fn slide_part(plan: &SlidePlan<'_>) -> (String, String) {
+///
+/// After the colour map, in schema order, the slide carries its transition (when the deck sets
+/// one) and its timing tree (when it animates any shape). A plain deck emits neither, so its
+/// bytes are exactly the pre-animation writer's.
+fn slide_part(plan: &SlidePlan<'_>, deck: &Deck, number: usize) -> (String, String) {
     let mut relationships =
         relationship("rId1", REL_SLIDE_LAYOUT, "../slideLayouts/slideLayout1.xml");
     let mut shapes = String::new();
@@ -467,15 +476,283 @@ fn slide_part(plan: &SlidePlan<'_>) -> (String, String) {
         }
     }
 
-    (slide_xml(&shapes), relationships_document(&relationships))
+    let transition = deck
+        .transition_for(number)
+        .map(transition_xml)
+        .unwrap_or_default();
+    let entries = deck.animations_for(number);
+    let timing = if entries.is_empty() {
+        String::new()
+    } else {
+        timing_xml(plan.slide, entries)
+    };
+
+    (
+        slide_xml(&shapes, &transition, &timing),
+        relationships_document(&relationships),
+    )
 }
 
-fn slide_xml(shapes: &str) -> String {
+fn slide_xml(shapes: &str, transition: &str, timing: &str) -> String {
     format!(
         "{XML_DECL}<p:sld xmlns:a=\"{NS_A}\" xmlns:r=\"{NS_R}\" xmlns:p=\"{NS_P}\">\
          <p:cSld><p:spTree>{}</p:spTree></p:cSld>\
-         <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>",
+         <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>{transition}{timing}</p:sld>",
         group_props_and(shapes)
+    )
+}
+
+/// A transition element, after the slide's colour map.
+///
+/// A cut is a plain element: it is instant, so there is no duration to preserve. Every other
+/// kind is wrapped in `mc:AlternateContent` — the `p14` choice carries the duration in
+/// milliseconds, and the fallback is the same transition without it, so a consumer that does not
+/// know `p14` still sees the effect.
+fn transition_xml(transition: &Transition) -> String {
+    let speed = match transition.duration_ms {
+        0..=500 => "fast",
+        501..=1000 => "med",
+        _ => "slow",
+    };
+    let element = match transition.kind {
+        TransitionType::Cut => "<p:cut/>".to_string(),
+        TransitionType::Fade => "<p:fade/>".to_string(),
+        TransitionType::Dissolve => "<p:dissolve/>".to_string(),
+        TransitionType::Wipe => format!(
+            "<p:wipe dir=\"{}\"/>",
+            direction_letter(transition.direction.unwrap_or(Direction::Up))
+        ),
+        TransitionType::Push => format!(
+            "<p:push dir=\"{}\"/>",
+            direction_letter(transition.direction.unwrap_or(Direction::Left))
+        ),
+        TransitionType::Cover => format!(
+            "<p:cover dir=\"{}\"/>",
+            direction_letter(transition.direction.unwrap_or(Direction::Left))
+        ),
+        TransitionType::Uncover => format!(
+            "<p:uncover dir=\"{}\"/>",
+            direction_letter(transition.direction.unwrap_or(Direction::Left))
+        ),
+    };
+    if transition.kind == TransitionType::Cut {
+        return format!("<p:transition spd=\"{speed}\" advClick=\"1\">{element}</p:transition>");
+    }
+    format!(
+        "<mc:AlternateContent xmlns:mc=\"{NS_MC}\"><mc:Choice Requires=\"p14\">\
+         <p:transition xmlns:p14=\"{NS_P14}\" spd=\"{speed}\" advClick=\"1\" \
+         p14:dur=\"{duration}\">{element}</p:transition></mc:Choice>\
+         <mc:Fallback><p:transition spd=\"{speed}\" advClick=\"1\">{element}</p:transition>\
+         </mc:Fallback></mc:AlternateContent>",
+        duration = transition.duration_ms
+    )
+}
+
+/// The single-letter direction attribute OOXML uses.
+fn direction_letter(direction: Direction) -> &'static str {
+    match direction {
+        Direction::Left => "l",
+        Direction::Right => "r",
+        Direction::Up => "u",
+        Direction::Down => "d",
+    }
+}
+
+/// The single-word direction a wipe filter uses.
+fn direction_word(direction: Direction) -> &'static str {
+    match direction {
+        Direction::Left => "left",
+        Direction::Right => "right",
+        Direction::Up => "up",
+        Direction::Down => "down",
+    }
+}
+
+/// The role-to-shape-id map of a slide as [`slide_part`] emits it: shapes are numbered from 2 in
+/// layout order, so an absent optional title numbers the shapes after it one lower.
+fn role_shape_ids(slide: &Slide) -> Vec<(ShapeRole, usize)> {
+    match slide {
+        Slide::Title { subtitle, .. } => {
+            let mut ids = vec![(ShapeRole::Title, 2)];
+            if subtitle.is_some() {
+                ids.push((ShapeRole::Subtitle, 3));
+            }
+            ids
+        }
+        Slide::Bullets { title, .. } => {
+            if title.is_some() {
+                vec![(ShapeRole::Title, 2), (ShapeRole::Body, 3)]
+            } else {
+                vec![(ShapeRole::Body, 2)]
+            }
+        }
+        Slide::Image { title, caption, .. } => {
+            let mut ids = Vec::new();
+            let mut next = 2;
+            if title.is_some() {
+                ids.push((ShapeRole::Title, next));
+                next += 1;
+            }
+            ids.push((ShapeRole::Picture, next));
+            next += 1;
+            if caption.is_some() {
+                ids.push((ShapeRole::Caption, next));
+            }
+            ids
+        }
+        Slide::Notes { .. } => vec![(ShapeRole::Title, 2)],
+    }
+}
+
+/// The shape id a role was emitted with on this slide.
+fn emitted_shape_id(slide: &Slide, role: ShapeRole) -> usize {
+    role_shape_ids(slide)
+        .into_iter()
+        .find(|(candidate, _)| *candidate == role)
+        .map(|(_, id)| id)
+        .expect("prepare refuses an animation on a shape the slide does not carry")
+}
+
+/// Allocate the timing tree's `p:cTn` ids in document order: root is 1, the main sequence is 2,
+/// then every group, effect and behaviour takes the next integer as it is written.
+struct TimingIds {
+    next: u32,
+}
+
+impl TimingIds {
+    fn new() -> Self {
+        Self { next: 3 }
+    }
+
+    fn next(&mut self) -> u32 {
+        let id = self.next;
+        self.next += 1;
+        id
+    }
+}
+
+/// The slide's timing tree and, for a bullets slide that animates its body, its build list.
+///
+/// One `p:par` click group per on-click entry; every entry is a `p:par` effect whose behaviour
+/// is a visibility set plus the effect itself. The starts follow [`entry_starts`], the same
+/// arithmetic validation caps, so the written tree and the validated timeline cannot disagree.
+fn timing_xml(slide: &Slide, entries: &[AnimationEntry]) -> String {
+    let starts = entry_starts(entries);
+    let mut ids = TimingIds::new();
+    let mut groups = String::new();
+    let mut group: Option<(u32, String)> = None;
+    for (entry, start) in entries.iter().zip(starts.iter()) {
+        if entry.trigger == AnimationTrigger::OnClick {
+            if let Some((group_id, body)) = group.take() {
+                push_click_group(&mut groups, group_id, &body);
+            }
+            group = Some((ids.next(), String::new()));
+        }
+        let effect = effect_xml(slide, entry, *start, &mut ids);
+        group
+            .as_mut()
+            .expect("validation refuses a first entry that is not on click")
+            .1
+            .push_str(&effect);
+    }
+    if let Some((group_id, body)) = group.take() {
+        push_click_group(&mut groups, group_id, &body);
+    }
+
+    let mut build = String::new();
+    if matches!(slide, Slide::Bullets { .. })
+        && entries.iter().any(|entry| entry.shape == ShapeRole::Body)
+    {
+        build = format!(
+            "<p:bldLst><p:bldP spid=\"{}\" grpId=\"0\" build=\"p\"/></p:bldLst>",
+            emitted_shape_id(slide, ShapeRole::Body)
+        );
+    }
+
+    format!(
+        "<p:timing><p:tnLst><p:par><p:cTn id=\"1\" nodeType=\"tmRoot\"><p:childTnLst>\
+         <p:seq concurrent=\"1\" nextAc=\"seek\"><p:cTn id=\"2\" nodeType=\"mainSeq\">\
+         <p:childTnLst>{groups}</p:childTnLst></p:cTn></p:seq>\
+         </p:childTnLst></p:cTn></p:par></p:tnLst>{build}</p:timing>"
+    )
+}
+
+fn push_click_group(groups: &mut String, id: u32, effects: &str) {
+    groups.push_str(&format!(
+        "<p:par><p:cTn id=\"{id}\" fill=\"hold\"><p:stCondLst>\
+         <p:cond delay=\"indefinite\"/></p:stCondLst><p:childTnLst>{effects}\
+         </p:childTnLst></p:cTn></p:par>"
+    ));
+}
+
+/// One effect: the visibility set that makes the shape appear, then the behaviour of its
+/// entrance effect.
+fn effect_xml(slide: &Slide, entry: &AnimationEntry, start_ms: u32, ids: &mut TimingIds) -> String {
+    let shape = emitted_shape_id(slide, entry.shape);
+    let node_type = match entry.trigger {
+        AnimationTrigger::OnClick => "clickEffect",
+        AnimationTrigger::WithPrevious => "withEffect",
+        AnimationTrigger::AfterPrevious => "afterEffect",
+    };
+    let preset = match entry.effect {
+        EntranceEffect::Appear => 1,
+        EntranceEffect::Fade => 10,
+        EntranceEffect::Wipe | EntranceEffect::Mask => 22,
+        EntranceEffect::Rise => 26,
+    };
+    let effect_id = ids.next();
+    let set_id = ids.next();
+    let mut behaviours = String::new();
+    match entry.effect {
+        EntranceEffect::Appear => {}
+        EntranceEffect::Fade => behaviours.push_str(&fade_xml(entry.duration_ms, shape, ids)),
+        EntranceEffect::Rise => {
+            behaviours.push_str(&fade_xml(entry.duration_ms, shape, ids));
+            behaviours.push_str(&rise_xml(entry.duration_ms, shape, ids));
+        }
+        EntranceEffect::Wipe | EntranceEffect::Mask => {
+            let filter = format!(
+                "wipe({})",
+                direction_word(entry.direction.unwrap_or(Direction::Up))
+            );
+            behaviours.push_str(&anim_effect_xml(&filter, entry.duration_ms, shape, ids));
+        }
+    }
+    format!(
+        "<p:par><p:cTn id=\"{effect_id}\" presetID=\"{preset}\" presetClass=\"entr\" \
+         fill=\"hold\" grpId=\"0\" nodeType=\"{node_type}\"><p:stCondLst>\
+         <p:cond delay=\"{start_ms}\"/></p:stCondLst><p:childTnLst>\
+         <p:set><p:cBhvr><p:cTn id=\"{set_id}\" dur=\"1\" fill=\"hold\"><p:stCondLst>\
+         <p:cond delay=\"0\"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid=\"{shape}\"/>\
+         </p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst>\
+         </p:cBhvr><p:to><p:strVal val=\"visible\"/></p:to></p:set>{behaviours}\
+         </p:childTnLst></p:cTn></p:par>"
+    )
+}
+
+fn fade_xml(duration_ms: u32, shape: usize, ids: &mut TimingIds) -> String {
+    anim_effect_xml("fade", duration_ms, shape, ids)
+}
+
+fn anim_effect_xml(filter: &str, duration_ms: u32, shape: usize, ids: &mut TimingIds) -> String {
+    let id = ids.next();
+    format!(
+        "<p:animEffect transition=\"in\" filter=\"{filter}\"><p:cBhvr>\
+         <p:cTn id=\"{id}\" dur=\"{duration_ms}\"/><p:tgtEl><p:spTgt spid=\"{shape}\"/>\
+         </p:tgtEl></p:cBhvr></p:animEffect>"
+    )
+}
+
+/// Rise: a fade plus a vertical move from 8% below the shape's position to its position.
+fn rise_xml(duration_ms: u32, shape: usize, ids: &mut TimingIds) -> String {
+    let id = ids.next();
+    format!(
+        "<p:anim><p:cBhvr><p:cTn id=\"{id}\" dur=\"{duration_ms}\" fill=\"hold\"/>\
+         <p:tgtEl><p:spTgt spid=\"{shape}\"/></p:tgtEl><p:attrNameLst>\
+         <p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst>\
+         <p:tav tm=\"0\"><p:val><p:strVal val=\"#ppt_y+0.08\"/></p:val></p:tav>\
+         <p:tav tm=\"100000\"><p:val><p:strVal val=\"#ppt_y\"/></p:val></p:tav>\
+         </p:tavLst></p:anim>"
     )
 }
 
