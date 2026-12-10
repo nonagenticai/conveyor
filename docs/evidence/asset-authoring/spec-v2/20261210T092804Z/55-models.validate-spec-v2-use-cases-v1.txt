@@ -1,0 +1,3 @@
+# Validate SPEC-V2 — Business use cases
+
+Action `models.validate` for model 01a25f48-5c7e-76fd-9465-e922a6e0c5c3.

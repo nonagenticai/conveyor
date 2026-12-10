@@ -39,6 +39,8 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
+  "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
   # #1987: the corpus finish line — every approved diagram row is backed or authored+evidenced,
   # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
   # self-test above proves the refusal's negative arm.
@@ -164,6 +166,8 @@ DATA=(
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
+  # conveyor#2037: the walk-gate decision names the census, and the suite is never vetoed by it.
+  "bash scripts/ci/tests/walk_gate_decision.sh"
   # conveyor#2038: the committed v2 coverage must be the generator's projection (COV.1).
   "bash scripts/ci/tests/v2_coverage_current.sh"
   # #1200: the walk coverage is a build output on walk-live; a tree that tracks it fails here.
@@ -268,6 +272,8 @@ DATA=(
   # #1781: the safe-portfolio outputs derive from the live record — the proxy sources are gone
   # and every declared pointer resolves in the materialised pack.
   "REQUIRE_PACK=1 bash scripts/ci/tests/safe_portfolio_sources.sh"
+  # #2043: the delivery assessment producer — fixtures, NOT MEASURED, determinism.
+  "bash scripts/ci/tests/design_pack_assessment.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"

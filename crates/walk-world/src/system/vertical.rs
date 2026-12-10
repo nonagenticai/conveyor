@@ -2,6 +2,7 @@
 //! machine (ECS §6). Nothing here reads a wall clock; the `WorldClock` is the only clock.
 
 use bevy_ecs::prelude::*;
+use walk_stairs::{Mouth, entry_mouth, landing, rails, rise_fraction};
 
 use crate::building::LinkKind;
 use crate::component::{
@@ -10,13 +11,9 @@ use crate::component::{
 use crate::message::{FloorChanged, Input, InputIn};
 use crate::resource::{SessionState, StairFlight, StairTransit, WorldClock};
 
-// The east stairwell uses the rendered flight's dimensions. The lower mouth is north.
-pub(crate) const STAIR_LEFT: f32 = 8.9;
-pub(crate) const STAIR_RIGHT: f32 = 12.1;
-pub(crate) const STAIR_BOTTOM: f32 = 1.65;
-pub(crate) const STAIR_TOP: f32 = 7.25;
-/// The storey height one flight climbs.
-pub const STOREY_HEIGHT: f32 = 3.6;
+pub use walk_stairs::STOREY_HEIGHT;
+pub(crate) use walk_stairs::{STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP};
+
 /// The lift's call, boarding and per-floor travel, in fixed ticks.
 pub const LIFT_CALL_TICKS: u64 = 20;
 pub const LIFT_BOARD_TICKS: u64 = 20;
@@ -38,8 +35,6 @@ pub fn integrate_stairs(
     let from = on_floor.0;
     let start = transit.step_origin;
     let width = body.half_extents.x;
-    let rail_left = STAIR_LEFT + width;
-    let rail_right = STAIR_RIGHT - width;
     let position = &mut position.0;
 
     if transit.flight.is_none() {
@@ -54,31 +49,19 @@ pub fn integrate_stairs(
         if served.peek().is_none() {
             return;
         }
-        let mouth = if start.z <= STAIR_BOTTOM && position.z > STAIR_BOTTOM {
-            Some(STAIR_BOTTOM)
-        } else if start.z >= STAIR_TOP && position.z < STAIR_TOP {
-            Some(STAIR_TOP)
-        } else {
-            None
-        };
-        if let Some(mouth) = mouth {
-            let fraction = (mouth - start.z) / (position.z - start.z);
-            let crossing_x = start.x + (position.x - start.x) * fraction;
-            if (rail_left..=rail_right).contains(&crossing_x) {
-                transit.flight = served
-                    .find(|(link, _)| {
-                        let landing = if mouth == STAIR_BOTTOM {
-                            link.lower
-                        } else {
-                            link.upper
-                        };
-                        landing == from
-                    })
-                    .map(|(link, _)| StairFlight {
-                        lower: link.lower,
-                        upper: link.upper,
-                    });
-            }
+        if let Some(mouth) = entry_mouth([start.x, start.z], [position.x, position.z], width) {
+            transit.flight = served
+                .find(|(link, _)| {
+                    let landing = match mouth {
+                        Mouth::Lower => link.lower,
+                        Mouth::Upper => link.upper,
+                    };
+                    landing == from
+                })
+                .map(|(link, _)| StairFlight {
+                    lower: link.lower,
+                    upper: link.upper,
+                });
         }
         if transit.flight.is_none() {
             // The shaft edge blocks side entry and stair mouths with no connection.
@@ -99,15 +82,13 @@ pub fn integrate_stairs(
     }
 
     if let Some(flight) = transit.flight {
-        position.x = position.x.clamp(rail_left, rail_right);
-        let landing = if position.z <= STAIR_BOTTOM {
-            Some(flight.lower)
-        } else if position.z >= STAIR_TOP {
-            Some(flight.upper)
-        } else {
-            None
-        };
-        if let Some(to) = landing {
+        let rails = rails(width);
+        position.x = position.x.clamp(*rails.start(), *rails.end());
+        if let Some(mouth) = landing(position.z) {
+            let to = match mouth {
+                Mouth::Lower => flight.lower,
+                Mouth::Upper => flight.upper,
+            };
             transit.flight = None;
             position.y = 0.0;
             if from != to {
@@ -116,7 +97,7 @@ pub fn integrate_stairs(
                 changed.write(FloorChanged { from, to });
             }
         } else {
-            let slope = (position.z - STAIR_BOTTOM) / (STAIR_TOP - STAIR_BOTTOM);
+            let slope = rise_fraction(position.z);
             let relative = if from == flight.lower {
                 slope
             } else {

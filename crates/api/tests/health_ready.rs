@@ -9,6 +9,7 @@ mod support;
 
 use serde_json::Value;
 
+/// @verify=readyfp.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn readiness_resolves_the_tenant_action_surface() {
     let pg = support::Pg::fresh().await;

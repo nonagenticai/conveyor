@@ -3,7 +3,7 @@
 use bevy_math::{Vec2, Vec3};
 
 use super::collision::{AVATAR_RADIUS, CharacterBody, CollisionMap};
-use super::traversal::{STAIR_LEFT, STAIR_RIGHT, StairFlight, stop_at_lift_door};
+use super::traversal::{StairFlight, StairLinks, stop_at_lift_door};
 
 pub const WALK_SPEED: f32 = 1.62;
 pub const JOG_SPEED: f32 = 3.10;
@@ -14,6 +14,7 @@ pub struct GroundStep<'a> {
     pub colliders: &'a CollisionMap,
     pub characters: &'a [CharacterBody],
     pub floor: u32,
+    pub stairs: &'a StairLinks,
     pub intent: Vec2,
     pub running: bool,
     pub lift_doors: f32,
@@ -44,6 +45,7 @@ impl GroundMotion {
             colliders,
             characters,
             floor,
+            stairs: stair_links,
             intent,
             running,
             lift_doors,
@@ -82,10 +84,11 @@ impl GroundMotion {
         z = stop_at_lift_door(x, position.z, z, lift_doors);
 
         if stairs.is_none() {
-            *stairs = StairFlight::entering(floor, x, position.z, z);
+            *stairs = stair_links.entering(floor, [position.x, position.z], [x, z]);
         }
         let landing = if let Some(flight) = *stairs {
-            x = x.clamp(STAIR_LEFT + AVATAR_RADIUS, STAIR_RIGHT - AVATAR_RADIUS);
+            let rails = walk_stairs::rails(AVATAR_RADIUS);
+            x = x.clamp(*rails.start(), *rails.end());
             position.y = flight.support_y(z);
             flight.landing(z)
         } else {
