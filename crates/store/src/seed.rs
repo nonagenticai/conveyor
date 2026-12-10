@@ -757,9 +757,10 @@ async fn seed_prompt_audit(
     Ok(())
 }
 
-/// The seeded suite plus two finished control runs (gold resolves all, empty none) with eight
-/// case rows each. No baseline or conveyor run is seeded: those arms are refused by the action
-/// until S18, and a fixture that produced them would be the exact fake the screen refuses.
+/// The seeded suite: two finished controls (gold resolves all, empty none), a promoted conveyor
+/// baseline and two judged candidates (one significant revert, one inconclusive), eight case rows
+/// each. The conveyor rows are seed data for screen 14's verdict column and significance-gated
+/// regression tile — the screen still reads them through the real trend action, never a fixture.
 async fn seed_benchmark_controls(
     conn: &mut sqlx::PgConnection,
     tenant_id: Uuid,
@@ -789,56 +790,156 @@ async fn seed_benchmark_controls(
         ));
     }
 
+    // A conveyor run pins a real capability agent (the schema refuses `arm='conveyor'` on a
+    // `suite` subject), so the fixture owns one. It is also what the screen's candidate picker
+    // lists, so the dev screen is not empty.
+    let capability_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, 'improvement', 'Kata improvement', 'active')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET updated_at = now()
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let agent_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, status, model_ref, prompt_ref, max_iterations,
+              timeout_secs)
+         VALUES ($1, $2, 'improvement-agent', 'active', 'claude-sonnet-5-5', 'agent@1', 20, 300)
+         ON CONFLICT (tenant_id, key) DO UPDATE SET updated_at = now()
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(capability_id)
+    .fetch_one(&mut *conn)
+    .await?;
+
+    struct SeededRun<'a> {
+        id: &'a str,
+        case_prefix: &'a str,
+        arm: &'a str,
+        label: &'a str,
+        agent: Option<Uuid>,
+        resolved: i32,
+        control_ok: Option<bool>,
+        verdict: Option<&'a str>,
+        of_run: Option<Uuid>,
+        note: Option<&'a str>,
+    }
+
+    const BASELINE: &str = "0195f4c0-0000-7000-8000-000000000003";
+    let baseline = Uuid::parse_str(BASELINE).expect("the seeded baseline id is a uuid");
+    // Baseline 7/8; the revert candidate 0/8 (7 baseline-only, p = 0.015625); the inconclusive
+    // candidate 6/8 (1 baseline-only, p = 1.0).
     let runs = [
-        (
-            "0195f4c0-0000-7000-8000-000000000001",
-            "gold",
-            "gold",
-            8i32,
-            serde_json::json!({"resolved": 8}),
-        ),
-        (
-            "0195f4c0-0000-7000-8000-000000000002",
-            "empty",
-            "empty",
-            0i32,
-            serde_json::json!({"unresolved": 8}),
-        ),
+        SeededRun {
+            id: "0195f4c0-0000-7000-8000-000000000001",
+            case_prefix: "0195f4c1-0000-7000-8000-",
+            arm: "gold",
+            label: "gold",
+            agent: None,
+            resolved: 8,
+            control_ok: Some(true),
+            verdict: None,
+            of_run: None,
+            note: None,
+        },
+        SeededRun {
+            id: "0195f4c0-0000-7000-8000-000000000002",
+            case_prefix: "0195f4c2-0000-7000-8000-",
+            arm: "empty",
+            label: "empty",
+            agent: None,
+            resolved: 0,
+            control_ok: Some(true),
+            verdict: None,
+            of_run: None,
+            note: None,
+        },
+        SeededRun {
+            id: BASELINE,
+            case_prefix: "0195f4c3-0000-7000-8000-",
+            arm: "conveyor",
+            label: "conveyor-oracle-files",
+            agent: Some(agent_id),
+            resolved: 7,
+            control_ok: None,
+            verdict: None,
+            of_run: None,
+            note: None,
+        },
+        SeededRun {
+            id: "0195f4c0-0000-7000-8000-000000000004",
+            case_prefix: "0195f4c4-0000-7000-8000-",
+            arm: "conveyor",
+            label: "conveyor-oracle-files",
+            agent: Some(agent_id),
+            resolved: 0,
+            control_ok: None,
+            verdict: Some("revert"),
+            of_run: Some(baseline),
+            note: Some("p = 0.0156 with a negative delta (7 baseline-only vs 0)"),
+        },
+        SeededRun {
+            id: "0195f4c0-0000-7000-8000-000000000005",
+            case_prefix: "0195f4c5-0000-7000-8000-",
+            arm: "conveyor",
+            label: "conveyor-oracle-files",
+            agent: Some(agent_id),
+            resolved: 6,
+            control_ok: None,
+            verdict: Some("inconclusive"),
+            of_run: Some(baseline),
+            note: Some("p = 1.0000 is not below 0.05: the candidate has not moved the result"),
+        },
     ];
-    for (id, arm, label, resolved, counts) in runs {
+    for run in runs {
+        let counts = serde_json::json!({
+            "resolved": run.resolved,
+            "unresolved": 8 - run.resolved,
+        });
+        let subject_kind = if run.agent.is_some() {
+            "capability_agent"
+        } else {
+            "suite"
+        };
         sqlx::query(
             "INSERT INTO benchmark_run
-                 (id, tenant_id, suite_id, arm, subject_kind, label, model, status, n, n_graded,
-                  n_resolved, n_no_attempt, counts, control_ok, last_polled_at, started_at,
-                  finished_at, environment, options, created_at, updated_at)
-             VALUES ($1::uuid, $2, $3, $4, 'suite', $5, 'claude-sonnet-5-5', 'succeeded', 8, 8,
-                     $6, 0, $7, true, now() - interval '2 hours',
-                     now() - interval '3 hours', now() - interval '2 hours', '{}', '{}',
+                 (id, tenant_id, suite_id, arm, subject_kind, capability_agent_id, label, model,
+                  status, n, n_graded, n_resolved, n_no_attempt, counts, control_ok,
+                  improvement_verdict, improvement_of_run_id, improvement_note, last_polled_at,
+                  started_at, finished_at, environment, options, created_at, updated_at)
+             VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7, 'claude-sonnet-5-5', 'succeeded',
+                     8, 8, $8, 0, $9, $10, $11, $12::uuid, $13,
+                     now() - interval '2 hours', now() - interval '3 hours',
+                     now() - interval '2 hours', '{}', '{}',
                      now() - interval '3 hours', now() - interval '2 hours')
              ON CONFLICT (id) DO NOTHING",
         )
-        .bind(id)
+        .bind(run.id)
         .bind(tenant_id)
         .bind(suite_id)
-        .bind(arm)
-        .bind(label)
-        .bind(resolved)
+        .bind(run.arm)
+        .bind(subject_kind)
+        .bind(run.agent)
+        .bind(run.label)
+        .bind(run.resolved)
         .bind(&counts)
+        .bind(run.control_ok)
+        .bind(run.verdict)
+        .bind(run.of_run)
+        .bind(run.note)
         .execute(&mut *conn)
         .await?;
 
-        let case_prefix = if arm == "gold" {
-            "0195f4c1-0000-7000-8000-"
-        } else {
-            "0195f4c2-0000-7000-8000-"
-        };
-        let verdict = if arm == "gold" {
-            "resolved"
-        } else {
-            "unresolved"
-        };
         for (index, (instance,)) in instances.iter().enumerate() {
-            let case_id = format!("{case_prefix}{:012}", index + 1);
+            let case_id = format!("{}{:012}", run.case_prefix, index + 1);
+            let verdict = if (index as i32) < run.resolved {
+                "resolved"
+            } else {
+                "unresolved"
+            };
             sqlx::query(
                 "INSERT INTO benchmark_case
                      (id, tenant_id, benchmark_run_id, instance_id, produce_status, attempts,
@@ -849,7 +950,7 @@ async fn seed_benchmark_controls(
             )
             .bind(&case_id)
             .bind(tenant_id)
-            .bind(id)
+            .bind(run.id)
             .bind(instance)
             .bind(verdict)
             .bind(45.0 + (index as f64) * 17.5)
@@ -857,6 +958,18 @@ async fn seed_benchmark_controls(
             .await?;
         }
     }
+
+    // The promoted baseline the trend reads; re-setting the same row is idempotent.
+    sqlx::query(
+        "UPDATE benchmark_suite
+            SET baseline_run_id = $3::uuid, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant_id)
+    .bind(suite_id)
+    .bind(BASELINE)
+    .execute(&mut *conn)
+    .await?;
     Ok(())
 }
 

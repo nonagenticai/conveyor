@@ -1,14 +1,15 @@
 //! S18 step 3 — the improvement job performs the same calls a person does.
 //!
-//! Three properties, each a way the loop could become a second runtime:
+//! Two properties, each a way the loop could become a second runtime:
 //!
 //! 1. **The candidate is observed through `benchmark_runs.get`.** The job records a verdict on a
 //!    terminal run and leaves an `action_invocation` row for the read and the comparison.
 //! 2. **The verdict is the action's.** A candidate that resolves six paired cases the baseline
 //!    missed is `keep` at the exact McNemar p, with the baseline id recorded on the candidate.
-//! 3. **A candidate may be started through `benchmark_runs.start`.** A payload that names a
-//!    subject instead of a run id starts the run through the public action and schedules its own
-//!    next look — no private store write and no second state machine.
+//!
+//! The job has one start shape: the candidate is a run a person started through
+//! `benchmark_runs.start` with `baseline_run_id`, which is also what enqueues this job. The
+//! unreachable suite-start branch was removed (S18 §5, §9.1).
 //!
 //! `rbuild -- test -p conveyor-server --test benchmark_improvement`.
 
@@ -288,71 +289,4 @@ async fn the_loop_reads_and_compares_through_the_public_actions() {
         compares >= 1,
         "the loop judged through benchmark_runs.compare"
     );
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_candidate_can_be_started_through_the_public_action() {
-    // The sandbox check is fail-closed at the door, so the start path needs it configured.
-    static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| unsafe {
-        std::env::set_var("SANDBOX_NAMESPACE", "swe-bench");
-    });
-
-    let db = common::TestDb::fresh().await;
-    let f = fixture(&db).await;
-
-    run(
-        &db.runtime,
-        f.tenant,
-        APP_KEY,
-        &json!({
-            "suite_id": f.suite,
-            "arm": "conveyor",
-            "subject_kind": "capability_agent",
-            "capability_agent_id": f.agent,
-            "label": "candidate-started-by-the-loop",
-            "baseline_run_id": f.baseline,
-        }),
-    )
-    .await
-    .expect("the improvement job starts the candidate");
-
-    let candidate: Uuid = sqlx::query_scalar(
-        "SELECT id FROM benchmark_run
-          WHERE tenant_id = $1 AND label = 'candidate-started-by-the-loop'",
-    )
-    .bind(f.tenant.as_uuid())
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("the started run");
-    let status: String =
-        sqlx::query_scalar("SELECT status FROM benchmark_run WHERE tenant_id = $1 AND id = $2")
-            .bind(f.tenant.as_uuid())
-            .bind(candidate)
-            .fetch_one(&db.super_pool)
-            .await
-            .expect("the started run's status");
-    assert_eq!(status, "queued", "the action created the candidate");
-
-    let starts: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM action_invocation
-          WHERE tenant_id = $1 AND action = 'benchmark_runs.start'",
-    )
-    .bind(f.tenant.as_uuid())
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("the start invocation");
-    assert!(starts >= 1, "the loop started it through the action");
-
-    let ticks: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM job
-          WHERE tenant_id = $1 AND kind = 'benchmark.improvement.run'
-            AND payload->>'run_id' = $2",
-    )
-    .bind(f.tenant.as_uuid())
-    .bind(candidate.to_string())
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("the loop's next look");
-    assert_eq!(ticks, 1, "a queued candidate gets exactly one next look");
 }

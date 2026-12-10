@@ -12,31 +12,44 @@ async function as(page: Page, login: string) {
   ]);
 }
 
-// Screen 14 — Improvement. The fixture is the seeded suite and its two control runs (gold and
-// empty) in dev-a; nothing is route-mocked. Two facts this spec exists to hold:
-//   * a point with no baseline is shown as a point, never plotted against one;
+// Screen 14 — Improvement. The fixture is the seeded suite in dev-a: two controls (gold, empty),
+// a promoted conveyor baseline and two judged candidates (one significant revert, one
+// inconclusive); nothing is route-mocked. The facts this spec holds:
+//   * a control is shown with its refusal and never plotted against the baseline;
+//   * the improvement job's recorded verdict is rendered, and only a significant negative delta
+//     counts as a regression (a one-case negative sign is not one);
 //   * a candidate that cannot start says why in the API's own words, never a fake run.
 
-test("the seeded suite shows its control points, and no control is offered a baseline", async ({
+test("the seeded suite shows its controls, baseline, verdicts and significance-gated regressions", async ({
   page,
 }) => {
   await page.goto("/evals/improvement");
   await expect(page.getByRole("heading", { name: "Improvement", exact: true })).toBeVisible();
 
-  // The two seeded controls, each a point with its own denominator.
-  await expect(page.locator("table tbody tr")).toHaveCount(2);
+  // Five seeded runs: two controls, the promoted baseline, and two judged candidates.
+  await expect(page.locator("table tbody tr")).toHaveCount(5);
   await expect(page.locator("table tbody")).toContainText("gold");
   await expect(page.locator("table tbody")).toContainText("empty");
   await expect(page.locator("table tbody")).toContainText("8/8");
   await expect(page.locator("table tbody")).toContainText("0/8");
 
-  // No baseline is promoted, so no point is plotted against one — and nothing claims otherwise.
-  await expect(page.locator("table tbody")).toContainText("no baseline");
-  await expect(page.locator(".tile", { hasText: "Baseline" }).first()).toContainText("none");
-  await expect(page.locator(".tile", { hasText: "Comparable" })).toContainText("0/2");
+  // The promoted baseline is read from the suite; the two candidates are plotted against it, the
+  // controls are refused, and the baseline is not compared with itself.
+  await expect(page.locator(".tile", { hasText: "Baseline" }).first()).not.toContainText("none");
+  await expect(page.locator(".tile", { hasText: "Comparable" })).toContainText("2/5");
 
-  // A control is never offered as the subject baseline.
-  await expect(page.getByRole("button", { name: "Promote" })).toHaveCount(0);
+  // The improvement job's verdict is on the row, and its significance rule is stated.
+  await expect(page.locator("table tbody")).toContainText("revert");
+  await expect(page.locator("table tbody")).toContainText("inconclusive");
+  // Only the significant negative delta is a regression: the inconclusive point keeps its
+  // "baseline better" sign but is not counted.
+  await expect(page.locator(".tile", { hasText: "Regressions" })).toContainText("1");
+  await expect(page.locator(".tile", { hasText: "Regressions" })).toContainText(
+    "significant (p<0.05), baseline better",
+  );
+
+  // A control is never offered as the subject baseline; only the conveyor runs are.
+  await expect(page.getByRole("button", { name: "Promote" })).toHaveCount(2);
 
   // The trend/candidate controls are live controls: the agent list is the tenant's real rows
   // and the start button is enabled. The start path itself refuses in dev with the API's own
@@ -58,7 +71,7 @@ test("a candidate with no sandbox surfaces the API's 503, never a fabricated run
 
   // The refusal is the action's own sentence (503 benchmark_sandbox_not_configured in dev).
   await expect(page.getByText(/SANDBOX_NAMESPACE is unset/)).toBeVisible();
-  await expect(page.locator("table tbody tr")).toHaveCount(2);
+  await expect(page.locator("table tbody tr")).toHaveCount(5);
 });
 
 test("a tenant with no suite sees Improvement's own empty state", async ({ page }) => {
