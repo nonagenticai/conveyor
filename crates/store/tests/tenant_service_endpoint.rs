@@ -208,8 +208,8 @@ async fn the_registry_is_tenant_isolated_under_force_rls() {
 
 /// @verify=P6.3 — a write refuses a plaintext destination, and the key check refuses `LLM`.
 ///
-/// The https rule is the store's guard, not the table's check: the check admits `http` for the
-/// row migration 0157 copies out of the record (#1991), so the write path carries the rule.
+/// The https rule is the store's guard, not the table's check: `0162` widens the check to admit
+/// `http` for a row the record already holds (#1991), so the write path carries the rule.
 #[tokio::test]
 async fn the_schema_checks_reject_an_http_url_and_a_non_key_service() {
     let db = support::TestDb::fresh().await;
@@ -254,11 +254,14 @@ async fn the_schema_checks_reject_an_http_url_and_a_non_key_service() {
 }
 
 /// @verify=mig157.1 — the table carries the legacy plain-http destination the record holds.
+/// @verify=bug0157.2 — `0162` widens the check after `0157`, which stays https-only as published.
 ///
-/// This is the migration's copy replayed at its destination: `0157` inserts the live
-/// `tenant_inference_endpoint` row verbatim, and that row is plain-http in-cluster. A check that
-/// refused it aborted the migration on the live record and crashlooped the deploy's `migrate`
-/// init container (#1991). The shape rule still refuses a destination with no scheme at all.
+/// This is the row the record's copy carries: `0157` inserts `tenant_inference_endpoint` verbatim
+/// and its shape check is https-only, so `0163_tenant_service_endpoint_http_carry.sql` widens it
+/// afterwards for a destination the record already holds (#1991). The widening could not be an
+/// edit to `0157` — that file's checksum is in the live ledger and an edited applied migration
+/// stopped every later image from starting (#2070). The shape rule still refuses a destination
+/// with no scheme at all.
 #[tokio::test]
 async fn the_registry_accepts_the_legacy_plain_http_destination() {
     let db = support::TestDb::fresh().await;

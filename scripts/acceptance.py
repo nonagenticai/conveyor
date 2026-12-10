@@ -243,6 +243,61 @@ def check_probes(
     return passed
 
 
+def playwright_report(output: str) -> dict | None:
+    """The Playwright JSON reporter's report, or None when the output carries none."""
+    start = output.rfind('\n{')
+    candidate = output[start + 1 :] if start >= 0 else output
+    try:
+        report = json.loads(candidate)
+    except json.JSONDecodeError:
+        return None
+    return report if isinstance(report, dict) else None
+
+
+def playwright_specs(output: str) -> list[dict] | None:
+    """Every spec in a Playwright report, with whether a passing test proves it.
+
+    Walks nested suites the way `scripts/build-walk-coverage.py`'s `load_report` does. A spec is
+    proven only by a test whose outcome is `expected`/`flaky` and which carries a result with
+    status `passed`: a skipped spec is present and unproven, and a count is not a pass (#2073).
+    """
+    report = playwright_report(output)
+    if report is None:
+        return None
+    specs: list[dict] = []
+
+    def walk(suite: dict) -> None:
+        for spec in suite.get("specs", []) or []:
+            proven = any(
+                test.get("status") in {"expected", "flaky"}
+                and any((result or {}).get("status") == "passed" for result in test.get("results", []) or [])
+                for test in spec.get("tests", []) or []
+            )
+            specs.append({"title": str(spec.get("title") or ""), "ok": bool(spec.get("ok")), "proven": proven})
+        for child in suite.get("suites", []) or []:
+            walk(child)
+
+    for suite in report.get("suites", []) or []:
+        walk(suite)
+    return specs
+
+
+def missing_required_tests(output: str, required: list[str]) -> list[str] | None:
+    """The declared scenario ids no passing spec proves, or None when the report is unreadable."""
+    specs = playwright_specs(output)
+    if specs is None:
+        return None
+    missing: list[str] = []
+    for needle in required:
+        # The id must not be a prefix of a longer one: `@verify=D1.agent.1` is not proved by
+        # `@verify=D1.agent.10` (measured by a validator on #2073, 2026-12-10).
+        pattern = re.compile(re.escape(needle) + r"(?!\d)")
+        matched = [spec for spec in specs if pattern.search(spec["title"])]
+        if not any(spec["ok"] and spec["proven"] for spec in matched):
+            missing.append(needle)
+    return missing
+
+
 def selected_tests(rule: str, output: str) -> int | None:
     """How many tests the runner actually selected, or None when the output is unparseable."""
     if rule == "nextest":
@@ -252,12 +307,10 @@ def selected_tests(rule: str, output: str) -> int | None:
         counts = [int(value) for value in re.findall(r"running ([0-9]+) tests?", output)]
         return sum(counts) if counts else 0
     if rule == "playwright":
-        start = output.rfind('\n{')
-        candidate = output[start + 1 :] if start >= 0 else output
-        try:
-            stats = json.loads(candidate).get("stats") or {}
-        except json.JSONDecodeError:
+        report = playwright_report(output)
+        if report is None:
             return None
+        stats = report.get("stats") or {}
         return int(stats.get("expected") or 0) + int(stats.get("unexpected") or 0)
     return None
 
@@ -288,6 +341,25 @@ def check_commands(manifest: dict) -> bool:
             passed = False
         else:
             ok(f"commands: {name!r} selected {selected} tests (>= {minimum})")
+        required = [str(needle) for needle in row.get("require_tests", []) or []]
+        if not required:
+            continue
+        if rule != "playwright":
+            fail(f"commands: {name!r} declares require_tests but its runner is {rule!r}; only playwright binds a scenario id")
+            passed = False
+            continue
+        missing = missing_required_tests(output, required)
+        if missing is None:
+            fail(f"commands: {name!r} declares {len(required)} required scenario(s) but its Playwright report is unreadable")
+            passed = False
+        elif missing:
+            fail(
+                f"commands: {name!r} did not prove {len(missing)} required scenario(s): "
+                + ", ".join(missing)
+            )
+            passed = False
+        else:
+            ok(f"commands: {name!r} proved all {len(required)} required scenarios")
     return passed
 
 
@@ -319,6 +391,49 @@ def self_test() -> int:
     )
     expect(selected_tests("libtest", "no summary at all") == 0, "unparseable libtest is zero, never a pass")
     expect(selected_tests("playwright", "not json") is None, "unparseable playwright is unknown")
+
+    def report(*specs: dict) -> str:
+        """A Playwright report whose first suite nests the given `specs` a level deeper."""
+        return "\n" + json.dumps({"stats": {"expected": 1, "unexpected": 0},
+                                  "suites": [{"suites": [{"specs": list(specs)}]}]})
+
+    def spec(title: str, *, ok: bool = True, status: str = "expected",
+             results: list[dict] | None = None) -> dict:
+        return {"title": title, "ok": ok,
+                "tests": [{"status": status, "results": results if results is not None
+                           else [{"status": "passed"}]}]}
+
+    expect(
+        missing_required_tests(report(spec("@verify=D1.memory.1 a remembered fact is recalled")),
+                               ["@verify=D1.memory.1"]) == [],
+        "a nested suite's passing spec proves its declared scenario id",
+    )
+    expect(
+        missing_required_tests(report(spec("@verify=D1.memory.1 a remembered fact is recalled")),
+                               ["@verify=D1.procedure.1"]) == ["@verify=D1.procedure.1"],
+        "a declared id with no spec is refused, never silently counted",
+    )
+    expect(
+        missing_required_tests(report(spec("@verify=D1.agent.10 ten agents are listed")),
+                               ["@verify=D1.agent.1"]) == ["@verify=D1.agent.1"],
+        "a longer id does not prove the shorter id it starts with",
+    )
+    expect(
+        missing_required_tests(report(spec("@verify=D1.process.1 a process is authored", ok=False,
+                                           status="unexpected", results=[{"status": "failed"}])),
+                               ["@verify=D1.process.1"]) == ["@verify=D1.process.1"],
+        "a failed spec does not prove its id",
+    )
+    expect(
+        missing_required_tests(report(spec("@verify=D1.department.1 the organisation writes",
+                                           status="skipped", results=[])),
+                               ["@verify=D1.department.1"]) == ["@verify=D1.department.1"],
+        "a skipped spec does not prove its id",
+    )
+    expect(
+        missing_required_tests("not json", ["@verify=D1.memory.1"]) is None,
+        "an unreadable report proves no id",
+    )
     expect(context_conclusions({"name": "checks"}) == {"success"}, "a context defaults to success")
     expect(
         context_conclusions({"name": "dco", "conclusions": ["success", "skipped"]}) == {"success", "skipped"},
