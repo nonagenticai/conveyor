@@ -89,6 +89,7 @@ pub struct Runtime {
     pub tenant: Option<String>,
     /// The principal's display name and subject.
     pub principal: Option<(String, String)>,
+    principal_id: Option<String>,
     /// The active tenant's slug, for display.
     pub tenant_slug: String,
     /// Every tenant the principal belongs to (`/api/me`), in the server's order. The chooser
@@ -134,6 +135,24 @@ pub struct Runtime {
     pub pushed: bool,
     /// The number of decisions the panel has drawn (a stable, human-visible count).
     pub listed: usize,
+}
+
+impl Runtime {
+    /// The authenticated app_user id used by attendance and position records.
+    pub fn principal_id(&self) -> Option<&str> {
+        self.principal_id.as_deref()
+    }
+}
+
+/// Scope for keeping tenant-specific UI data and in-flight requests independent.
+pub fn session_key() -> Option<(String, String)> {
+    with(|rt| {
+        if rt.status != Status::SignedIn {
+            return None;
+        }
+        let principal = rt.principal_id().unwrap_or(&rt.principal.as_ref()?.1);
+        Some((rt.tenant.clone()?, principal.to_owned()))
+    })
 }
 
 thread_local! {
@@ -590,7 +609,9 @@ async fn refresh_me_with(retried: bool) -> Result<(), String> {
         with(|rt| {
             rt.status = Status::SignedOut;
             rt.principal = None;
+            rt.principal_id = None;
             rt.tenant = None;
+            rt.manifest.clear();
         });
         return Ok(());
     }
@@ -599,7 +620,9 @@ async fn refresh_me_with(retried: bool) -> Result<(), String> {
         with(|rt| {
             rt.status = Status::SignedOut;
             rt.principal = None;
+            rt.principal_id = None;
             rt.tenant = None;
+            rt.manifest.clear();
         });
         return Ok(());
     }
@@ -607,6 +630,11 @@ async fn refresh_me_with(retried: bool) -> Result<(), String> {
         return Err(format!("/api/me answered {}", reply.status));
     }
     let me: Value = serde_json::from_str(&reply.body).map_err(|error| error.to_string())?;
+    let principal_id = me
+        .pointer("/principal/id")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned);
     let display = me
         .pointer("/principal/display_name")
         .and_then(Value::as_str)
@@ -635,12 +663,16 @@ async fn refresh_me_with(retried: bool) -> Result<(), String> {
     let tenant = tenant::choose_active(active.as_deref(), &memberships)
         .or_else(|| with(|rt| rt.tenant.clone()));
     with(|rt| {
+        if rt.tenant != tenant || rt.principal_id != principal_id {
+            rt.manifest.clear();
+        }
         rt.status = if must_choose && tenant.is_none() {
             Status::TenantRequired
         } else {
             Status::SignedIn
         };
         rt.principal = Some((display.clone(), subject.clone()));
+        rt.principal_id = principal_id;
         rt.tenant = tenant;
         rt.tenant_slug = active_slug;
         rt.memberships = memberships;
@@ -657,12 +689,17 @@ async fn refresh_me_with(retried: bool) -> Result<(), String> {
 
 /// `GET /api/actions`: the role-filtered manifest, cached for the page's life.
 async fn load_manifest() -> Result<(), String> {
+    let Some(session) = session_key() else {
+        return Ok(());
+    };
     let reply = request("GET", "/api/actions", &session_headers(), None).await?;
     if reply.status != 200 {
         return Err(format!("/api/actions answered {}", reply.status));
     }
     let entries = manifest::parse(&reply.body);
-    with(|rt| rt.manifest = entries);
+    if session_key().as_ref() == Some(&session) {
+        with(|rt| rt.manifest = entries);
+    }
     Ok(())
 }
 
@@ -828,6 +865,9 @@ pub fn choose_tenant(tenant_id: &str) {
         return;
     };
     with(|rt| {
+        if rt.tenant.as_deref() != Some(membership.id.as_str()) {
+            rt.manifest.clear();
+        }
         rt.tenant = Some(membership.id.clone());
         rt.tenant_slug = membership.slug.clone();
         rt.status = Status::SignedIn;

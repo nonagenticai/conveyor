@@ -3,9 +3,13 @@
 pub mod art;
 pub mod building;
 pub mod collision;
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(crate) mod inbox;
 pub mod layout;
 pub mod lift;
 pub mod locomotion;
+pub mod navigation;
+pub mod seating;
 pub mod simulation;
 pub mod sky;
 pub mod skycube;

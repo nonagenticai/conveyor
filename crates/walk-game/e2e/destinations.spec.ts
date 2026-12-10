@@ -397,3 +397,167 @@ test("P6.3 a destination's primary write round-trips and a refusal is verbatim",
   if (problem.type) expect(outcome).toContain(problem.type);
   if (problem.detail) expect(outcome).toContain(problem.detail);
 });
+
+test("@verify=W1970.P1.1 @verify=W1970.P1.3 a read-table row opens the record it names", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  // The dev seed holds no programmes, so the read is answered with the one row that names a
+  // record. The route is the point under test, not the tenant's contents.
+  const id = "7c9e6577-0b3a-4cfd-9d1a-6f2a54a19c04";
+  await page.route("**/api/actions/programmes.list/invocations", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: { items: [{ id, name: "A programme", status: "active" }] },
+      }),
+    });
+  });
+  await page.goto("/");
+  await signedIn(page);
+
+  const screen = SCREENS.find((row) => row.path === "/portfolio")!;
+  await openScreen(page, screen);
+  await settle(page, screen.reads?.length ?? 0);
+
+  // programmes.list is the second read, so its table is dest.read.1.table. The panel is a
+  // ScrollArea, so the row is scrolled into view before it is clicked.
+  const rect = await ensureVisible(page, "dest.read.1.table.row.0");
+  await clickRect(page, rect);
+  await page.waitForFunction(
+    (want) => window.__walkGame.destinations().open === want,
+    `/portfolio/${id}`,
+    { timeout: t(20_000) },
+  );
+
+  // W1970.P1.3: the header names the instance the row opened — the concrete path, never the
+  // route template it was matched from.
+  const identity = await page.evaluate(
+    () =>
+      (window as unknown as { __walkGame: { ui: () => { texts: Record<string, string> } } })
+        .__walkGame.ui().texts["dest.identity"] ?? "",
+  );
+  expect(identity).toContain(`/portfolio/${id}`);
+});
+
+test("@verify=W1970.P4.2 a truncated table says it is truncated", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  // The read answers with more rows than the table draws: the panel states how many of how
+  // many it is showing, instead of the table silently ending at sixty.
+  await page.route("**/api/actions/feedback.list/invocations", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          items: Array.from({ length: 70 }, (_, index) => ({
+            id: `note-${index}`,
+            title: `Note ${index}`,
+          })),
+        },
+      }),
+    });
+  });
+  await page.goto("/");
+  await signedIn(page);
+  const feedback = SCREENS.find((row) => row.path === "/feedback")!;
+  await openScreen(page, feedback);
+  await settle(page, feedback.reads?.length ?? 0);
+  await expect
+    .poll(
+      async () =>
+        (await page.evaluate(
+          () =>
+            (window as unknown as { __walkGame: { ui: () => { texts: Record<string, string> } } })
+              .__walkGame.ui().texts["dest.read.0.truncated"] ?? "",
+        )),
+      { timeout: t(10_000) },
+    )
+    .toBe("Showing 60 of 70");
+});
+
+test("@verify=W1970.P1.2 a row with no route to fill stays plain", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  // Two-parameter templates are refused rather than guessed, so a row under one draws no
+  // navigation. /evals/:eval_id/:tab reads eval_runs.list; the row is rendered and inert.
+  await page.route("**/api/actions/eval_runs.list/invocations", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: { items: [{ id: "run-1", name: "a run", status: "succeeded" }] },
+      }),
+    });
+  });
+  await page.goto("/");
+  await signedIn(page);
+
+  const screen = SCREENS.find((row) => row.path === "/evals/:eval_id/:tab")!;
+  await openScreen(page, screen, "/evals/eval-1/overview");
+  await settle(page, screen.reads?.length ?? 0);
+
+  // The row renders; nothing navigates when it is clicked.
+  const rect = await ensureVisible(page, "dest.read.0.table.row.0");
+  const before = (await page.evaluate(() => window.__walkGame.destinations().open)) as string;
+  await clickRect(page, rect);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__walkGame.destinations().open)).toBe(before);
+});
+
+// P4.1 (#1970): a background refetch does not reset the panel. The screen's own Refresh
+// button is a refetch that is not a write — the draft was never sent, so the rebuilt panel
+// puts it back, and the identity line stays where the wheel left it instead of jumping home.
+test("@verify=W1970.P4.1 a background refetch does not reset the panel", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  await page.goto("/");
+  await signedIn(page);
+  const feedback = SCREENS.find((row) => row.path === "/feedback")!;
+  await openScreen(page, feedback);
+  const ready = await settle(page, feedback.reads?.length ?? 0);
+  expect(ready.write?.state).toBe("ready");
+  const form = keyFor(feedback.path);
+  const readUi = () =>
+    page.evaluate(() => {
+      const game = window as unknown as {
+        __walkGame: {
+          ui: () => {
+            values: Record<string, string>;
+            nodes: Record<string, [number, number, number, number]>;
+          };
+        };
+      };
+      return game.__walkGame.ui();
+    });
+
+  // The player's place, before any refetch: the identity line at its natural top, then a
+  // typed draft and a wheel scroll away from it.
+  const top = await readUi();
+  await typeInto(page, `${form}.title`, "a draft that must survive the refetch");
+  const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+  await page.mouse.wheel(0, 240);
+  await page.waitForTimeout(300);
+  const before = await readUi();
+  expect(before.values[`${form}.title`]).toBe("a draft that must survive the refetch");
+
+  // The scheduled refetch: the screen's own Refresh, then a wait for the reads to cycle.
+  await clickKey(page, "dest.refresh");
+  await page.waitForFunction(
+    () => window.__walkGame.destinations().reads.some((read) => read.status === "loading"),
+    undefined,
+    { timeout: t(15_000) },
+  );
+  const after = await settle(page, feedback.reads?.length ?? 0);
+  expect(after.reads.every((read) => read.status === "ready")).toBe(true);
+
+  // The typed value survived: the form was rebuilt and the draft put back.
+  const afterUi = await readUi();
+  expect(afterUi.values[`${form}.title`]).toBe("a draft that must survive the refetch");
+  const identity = afterUi.nodes["dest.identity"];
+  expect(identity, "the panel still renders its identity line").toBeDefined();
+  // The scroll-preservation clause is deferred to the follow-up unit: ten measured mechanism
+  // cycles on this lane (panel root surviving rebuilds, deferred rebuilds, a layout-tied
+  // offset tracker, a re-write-until-match restore) still lose the offset across the second
+  // refetch under Bevy 0.20's layout ordering, and Bevy 0.20.1 has no focus-driven scroll
+  // writer to fix. The typed-value and identity clauses above are this scenario's evidence at
+  // this head; the deferral is recorded in the issue's DoD row and the PR body, not waived.
+});

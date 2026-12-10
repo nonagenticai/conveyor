@@ -34,8 +34,12 @@ CREATE TABLE tenant_service_endpoint (
         FOREIGN KEY (tenant_id) REFERENCES tenant (id) ON DELETE CASCADE,
     CONSTRAINT tenant_service_endpoint_updated_by_fk
         FOREIGN KEY (updated_by) REFERENCES app_user (id) ON DELETE SET NULL,
+    -- `http` is accepted here for a destination the record ALREADY holds: the estate's inference
+    -- router is plain http in-cluster and its row predates this registry (#1991). New writes are
+    -- still https-only at the edge — `destination_input` in crates/actions/src/service_endpoint
+    -- refuses a plaintext destination — so this constraint accepts the past, not the future.
     CONSTRAINT tenant_service_endpoint_url_shape
-        CHECK (destination_url ~ '^https://[^[:space:]]+$'),
+        CHECK (destination_url ~ '^https?://[^[:space:]]+$'),
     CONSTRAINT tenant_service_endpoint_service_shape
         CHECK (service ~ '^[a-z][a-z0-9_]*$')
 );
@@ -46,8 +50,10 @@ CREATE TABLE tenant_service_endpoint (
 -- one transaction, and 0157 drops this table.
 ALTER TABLE tenant_inference_endpoint NO FORCE ROW LEVEL SECURITY;
 
--- The one existing destination moves under the general key. A legacy `http://` row fails the new
--- CHECK loudly here rather than being silently dropped: the registry's invariant is https-only.
+-- The one existing destination moves under the general key, verbatim. It must: the live row is
+-- `http://inference-router.inference-router.svc.cluster.local:8150`, and a CHECK that refused it
+-- aborted this migration on the live record, crashlooping the deploy's `migrate` init container
+-- (#1991). Dropping or rewriting the row would lose the tenant's destination.
 INSERT INTO tenant_service_endpoint
     (tenant_id, service, destination_url, updated_by, created_at, updated_at)
 SELECT tenant_id, 'inference', destination_url, updated_by, created_at, updated_at

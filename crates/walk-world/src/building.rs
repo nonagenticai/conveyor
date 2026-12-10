@@ -8,8 +8,7 @@ use std::collections::BTreeSet;
 
 use crate::entity::LevelId;
 
-/// The embedded building map (the crate's `data/building.json`).
-pub const BUILDING_JSON: &str = include_str!("../data/building.json");
+pub use walk_stairs::BUILDING_JSON;
 
 /// The number of storeys the graph carries.
 pub const LEVELS: usize = 9;

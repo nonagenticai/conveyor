@@ -27,7 +27,11 @@ failure is named in `errors`. The pack is built in one pass and the file is writ
 
 Usage:
     python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
+    python3 scripts/ci/control_snapshot.py --claims-only --out "$RUNNER_TEMP/control.json"
     python3 scripts/ci/control_snapshot.py --self-test     # pure functions, no network
+
+`--claims-only` measures just the claimed branches and their stale state (plus the open pull
+request list it needs to know which claims have a PR); the daily PMO card reads that file.
 
 The publish job supplies GH_TOKEN (the Actions token); locally the `gh` CLI's session is used.
 """
@@ -300,6 +304,67 @@ def claimed_branches(repo: str) -> list[dict]:
     return parse_issue_branches(cp.stdout)
 
 
+def stale_claim_reading(
+    errors: list[str],
+    repo: str,
+    claims: list[dict] | None,
+    pr_heads: list[str] | None,
+    measured: datetime,
+) -> list[dict] | None:
+    """`wip.stale_claims` rows: the claims with no open PR and no commit in seven days.
+
+    Only claims without an open pull request are read (`gh api repos/{repo}/commits/{sha}`),
+    because a branch with an open PR is never stale. A per-claim read failure is named in
+    `errors` and passed to the pure function as an unknown date, never as fresh. An unreadable
+    claims or open-PR source makes the whole reading `None` (unknown), never an empty list.
+    """
+    if claims is None:
+        return None  # the claims section already named the failure
+    if pr_heads is None:
+        errors.append("stale claims: the open pull request list could not be read")
+        return None
+    open_issues = wip.open_pr_issues(pr_heads)
+    last_commits: dict[str, str | None] = {}
+    for branch in claims:
+        if branch["issue"] in open_issues:
+            continue
+        sha = branch.get("head_sha") or ""
+
+        def commit_date(sha=sha):
+            payload = gh_json(["api", f"repos/{repo}/commits/{sha}"])
+            commit = payload.get("commit") or {}
+            moment = ((commit.get("committer") or {}).get("date")
+                      or (commit.get("author") or {}).get("date"))
+            if not moment:
+                raise ControlError("the commit carries no committer or author date")
+            return moment
+
+        try:
+            last_commits[sha] = commit_date()
+        except (ControlError, subprocess.SubprocessError, json.JSONDecodeError, OSError) as error:
+            errors.append(f"stale claims: issue #{branch['issue']} tip date: {error}")
+            last_commits[sha] = None
+    return wip.stale_claims(claims, pr_heads, last_commits, measured)
+
+
+def stale_summary(rows: list[dict] | None) -> dict | None:
+    """The `wip.stale_claims` shape: `count` is proven-stale only; `items` carries unknowns."""
+    if rows is None:
+        return None
+    return {"count": sum(1 for row in rows if row.get("age_days") is not None), "items": rows}
+
+
+def source_sha() -> str | None:
+    sha = os.environ.get("SOURCE_SHA") or os.environ.get("GITHUB_SHA")
+    if not sha:
+        try:
+            sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
+                                 text=True, timeout=30).stdout.strip() or None
+        except OSError:
+            sha = None
+    return sha
+
+
 # ------------------------------------------------------------------------------------ collecting
 
 
@@ -508,31 +573,26 @@ def collect(repo: str, branch: str, latency_sample: int, measured: datetime) -> 
     coverage = coverage_reading(errors)
     agreement = agreement_reading(errors)
 
-    lanes = lane_numbers(
-        claims,
-        [row["head"] for row in pull_rows] if pulls is not None else None,
+    pull_heads = [row["head"] for row in pull_rows] if pulls is not None else None
+    lanes = lane_numbers(claims, pull_heads)
+    stale_rows = section(
+        errors, "stale claims",
+        lambda: stale_claim_reading(errors, repo, claims, pull_heads, measured),
     )
-
-    source_sha = os.environ.get("SOURCE_SHA") or os.environ.get("GITHUB_SHA")
-    if not source_sha:
-        try:
-            source_sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
-                                        text=True, timeout=30).stdout.strip() or None
-        except OSError:
-            source_sha = None
 
     return {
         "schema": SCHEMA,
         "measured_at": iso(measured),
         "repo": repo,
         "branch": branch,
-        "source_sha": source_sha,
+        "source_sha": source_sha(),
         "stale_after_seconds": STALE_AFTER_SECONDS,
         "wip": {
             "open_pull_requests": len(pull_rows) if pulls is not None else None,
             "holds": len(holds) if pulls is not None else None,
             "open_units": units["open"] if units else None,
             "claim_branches": len(claims) if claims is not None else None,
+            "stale_claims": stale_summary(stale_rows),
             "queue_entries": len(queue) if queue is not None else None,
             "cap": wip.LANE_CAP,
             "active_lanes": len(lanes) if lanes is not None else None,
@@ -547,10 +607,47 @@ def collect(repo: str, branch: str, latency_sample: int, measured: datetime) -> 
         "check_counts": check_counts if pulls is not None else None,
         "holds": holds if pulls is not None else None,
         "units": units,
-        "claims": ({"branch_count": len(claims), "branches": claims}
+        "claims": ({"branch_count": len(claims), "branches": claims, "stale": stale_rows}
                    if claims is not None else None),
         "merge_queue": {"count": len(queue), "entries": queue} if queue is not None else None,
         "merge_latency": latency,
+        "errors": errors,
+    }
+
+
+def collect_claims(repo: str, branch: str, measured: datetime) -> dict:
+    """The claims half of the snapshot, for the daily card's stale-claim gate.
+
+    No merge queue, no per-pull-request check runs, no latency sample. The open pull request
+    list is still read once, because a claim with an open PR is never stale.
+    """
+    errors: list[str] = []
+    pulls = section(errors, "open pull requests",
+                    lambda: list_pages(f"repos/{repo}/pulls?state=open&per_page=100"))
+    pull_heads = ([((pull.get("head") or {}).get("ref")) or "" for pull in pulls]
+                  if pulls is not None else None)
+    claims = section(errors, "claimed branches", lambda: claimed_branches(repo))
+    stale_rows = section(
+        errors, "stale claims",
+        lambda: stale_claim_reading(errors, repo, claims, pull_heads, measured),
+    )
+    lanes = lane_numbers(claims, pull_heads)
+    return {
+        "schema": SCHEMA,
+        "measured_at": iso(measured),
+        "repo": repo,
+        "branch": branch,
+        "source_sha": source_sha(),
+        "stale_after_seconds": STALE_AFTER_SECONDS,
+        "wip": {
+            "claim_branches": len(claims) if claims is not None else None,
+            "stale_claims": stale_summary(stale_rows),
+            "cap": wip.LANE_CAP,
+            "active_lanes": len(lanes) if lanes is not None else None,
+            "over_cap": (len(lanes) >= wip.LANE_CAP) if lanes is not None else None,
+        },
+        "claims": ({"branch_count": len(claims), "branches": claims, "stale": stale_rows}
+                   if claims is not None else None),
         "errors": errors,
     }
 
@@ -693,6 +790,32 @@ def self_test() -> bool:
     check("a readable source contributes only its evidence",
           lane_numbers([{"issue": 950}], None) == [950])
 
+    # #2029: the stale-claim reading. A no-PR claim at or beyond seven days is named with its
+    # last commit and age; a fresh claim and a branch with an open PR are not; an unreadable
+    # date is listed as unknown and is never counted stale.
+    stale_now = parse_iso("2026-12-10T12:00:00Z")
+    stale_rows = wip.stale_claims(
+        [{"issue": 2029, "ref": "issue/2029-stale-claim-surface", "head_sha": "a"},
+         {"issue": 2030, "ref": "issue/2030-fresh", "head_sha": "b"},
+         {"issue": 2031, "ref": "issue/2031-with-pr", "head_sha": "c"},
+         {"issue": 2032, "ref": "issue/2032-unreadable", "head_sha": "d"}],
+        ["issue/2031-with-pr"],
+        {"a": "2026-12-01T12:00:00Z", "b": "2026-12-09T12:00:00Z",
+         "c": "2026-11-01T00:00:00Z", "d": None},
+        stale_now,
+    )
+    summary = stale_summary(stale_rows)
+    check("the stale claim is named and the fresh and open-PR claims are not",
+          [row["issue"] for row in summary["items"]] == [2029, 2032],
+          json.dumps(summary))
+    check("a stale claim carries its last commit and age",
+          summary["items"][0]["last_commit_at"] == "2026-12-01T12:00:00Z"
+          and summary["items"][0]["age_days"] == 9, json.dumps(summary))
+    check("an unknown date is listed but never counted stale",
+          summary["count"] == 1 and summary["items"][1]["age_days"] is None,
+          json.dumps(summary))
+    check("an unreadable stale source is unknown, not zero", stale_summary(None) is None)
+
     # Coverage: a valid seed/record is a reading; a malformed input is null + a named error.
     with tempfile.TemporaryDirectory(prefix="control-coverage-") as raw_tmp:
         tmp = Path(raw_tmp)
@@ -775,6 +898,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--branch", default="main")
     parser.add_argument("--out", help="write the snapshot here (stdout when omitted)")
     parser.add_argument("--latency-sample", type=int, default=30)
+    parser.add_argument("--claims-only", action="store_true",
+                        help="measure only the claims (the daily PMO card's stale-claim gate)")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
 
@@ -782,7 +907,10 @@ def main(argv: list[str]) -> int:
         return 0 if self_test() else 1
 
     measured = utcnow()
-    payload = collect(args.repo, args.branch, args.latency_sample, measured)
+    if args.claims_only:
+        payload = collect_claims(args.repo, args.branch, measured)
+    else:
+        payload = collect(args.repo, args.branch, args.latency_sample, measured)
     if args.out:
         write_atomic(Path(args.out), payload)
         target = args.out
@@ -790,14 +918,24 @@ def main(argv: list[str]) -> int:
         print(json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False))
         target = "stdout"
 
-    wip = payload["wip"]
-    print(
-        "control_snapshot: {prs} open PRs ({fail} failing, {cancel} cancelled-only), "
-        "{units} units, {claims} claims, {queue} queue entries -> {target}".format(
-            prs=wip["open_pull_requests"], fail=wip["failing_pull_requests"],
-            cancel=wip["cancelled_only_pull_requests"], units=wip["open_units"],
-            claims=wip["claim_branches"], queue=wip["queue_entries"], target=target),
-        file=sys.stderr)
+    block = payload["wip"]
+    stale = block.get("stale_claims")
+    stale_count = stale.get("count") if isinstance(stale, dict) else None
+    if args.claims_only:
+        print(
+            "control_snapshot: {claims} claims ({stale} stale) -> {target}".format(
+                claims=block["claim_branches"], stale=stale_count, target=target),
+            file=sys.stderr)
+    else:
+        print(
+            "control_snapshot: {prs} open PRs ({fail} failing, {cancel} cancelled-only), "
+            "{units} units, {claims} claims ({stale} stale), {queue} queue entries -> "
+            "{target}".format(
+                prs=block["open_pull_requests"], fail=block["failing_pull_requests"],
+                cancel=block["cancelled_only_pull_requests"], units=block["open_units"],
+                claims=block["claim_branches"], stale=stale_count,
+                queue=block["queue_entries"], target=target),
+            file=sys.stderr)
     for error in payload["errors"]:
         print(f"control_snapshot: unknown field — {error}", file=sys.stderr)
     return 0
