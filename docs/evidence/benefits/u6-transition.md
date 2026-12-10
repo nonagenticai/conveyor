@@ -100,7 +100,7 @@ The sitting this slice could not claim was held on 2026-12-04 and recorded by #1
 ([`realisations-2026-12-06.md`](realisations-2026-12-06.md)): meeting
 `01a24269-efc6-7a65-b3f4-99f093d53f90` closed at 2026-12-04T18:57:11Z with one counted position,
 its item resolved to an approved approval through the meeting, and the minutes published and
-approved; the post reading `01a249be-43e0-7fd6-b9b7-e87836dadb71` is **1.0 qualifying meeting**.
+approved; the post reading `01a2426b-4fcb-7bfc-ac2c-7378bf1e14c2` is **1.0 qualifying meeting**.
 
 This session re-read the live record through the operator action path (`conveyor admin action
 invoke` on `deploy/conveyor`, tenant `nonagentic`) on 2026-12-10. The read-backs are committed as

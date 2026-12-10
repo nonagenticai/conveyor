@@ -103,7 +103,8 @@ The programme owner's 2026-11-27 decision (recorded on #853, "decide rather than
 **B7 with T19** as the first transition. It is enacted on the live record (2026-11-29):
 
 - baseline **0 qualifying meetings** at `2026-11-24T23:59:59Z`, before the T19F forum bindings;
-- enacted at `2026-11-25T09:14:16Z` — the T19F live gate, **12/12** at `2329d06fa`
+- enacted at the T19F live gate `2026-11-25T09:14:16Z` (the transition row records
+  `enacted_at 2026-11-26T00:00:00Z`), **12/12** at `2329d06fa`
   (`docs/evidence/t19f/live-gate-check.txt`); the sitting `01a210c8-94ee-73ba-9147-88f2b4729ae0`
   carries the seated decision;
 - post-measurement: **taken 2026-12-04** — meeting `01a24269-efc6-7a65-b3f4-99f093d53f90`, one
