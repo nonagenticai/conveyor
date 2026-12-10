@@ -2915,3 +2915,150 @@ fn business_refusal_is_not_retryable() {
         );
     }
 }
+
+// ── COACH.11 — the archive claim names its indexes ───────────────────────────────────────
+
+/// The CREATE INDEX statement for `name` in one migration file, from `CREATE` to the `;`.
+fn index_statement<'a>(sql: &'a str, name: &str) -> &'a str {
+    let marker = format!("CREATE INDEX {name}");
+    let start = sql
+        .find(&marker)
+        .unwrap_or_else(|| panic!("{name} is created in this migration"));
+    let rest = &sql[start..];
+    let end = rest.find(';').expect("the CREATE INDEX statement ends") + 1;
+    &rest[..end]
+}
+
+/// @verify=COACH.11
+///
+/// v1-s03-2 (S03 compliance review; design review GAP-2091-8): the plan claimed every hot index
+/// filters archived cards, but 0002 gave the predicate to only the two board-scan indexes. The
+/// realized truth is the before/after pair: 0002 created `card_assignee_lease_idx` and
+/// `card_tsv_idx` without the predicate, and migration 0129 (#1389) redefined both with it. The
+/// plan's claim is therefore true of four named indexes, not of every index.
+///
+/// Carried half — a named finding, never a silent pass: `card_name_trgm_idx` and
+/// `card_wbs_node_idx` add no `archived_at` predicate and still index stamped cards. That half of
+/// v1-s03-2 remains carried under GAP-2091-7 (the unit's disposition; the design review files the
+/// archive item at GAP-2091-8), refined — ADR 0030.
+#[test]
+fn archive_claim_names_board_scan_indexes() {
+    const DOMAIN: &str = include_str!("../../../migrations/0002_domain.sql");
+    const ARCHIVE_EXCLUSION: &str =
+        include_str!("../../../migrations/0129_card_hot_index_archive_exclusion.sql");
+
+    // The two board scans have carried the exclusion since the domain migration.
+    for index in ["card_board_list_position_idx", "card_board_position_idx"] {
+        let statement = index_statement(DOMAIN, index);
+        assert!(
+            statement.contains("archived_at IS NULL"),
+            "the board scan {index} excludes stamped cards: {statement}"
+        );
+    }
+
+    // The lease and search indexes did not carry it in 0002; 0129 is the redefinition that makes
+    // the claim true of them, so the test proves the pair rather than reading the redefinition as
+    // if it had always been there.
+    for index in ["card_assignee_lease_idx", "card_tsv_idx"] {
+        assert!(
+            !index_statement(DOMAIN, index).contains("archived_at IS NULL"),
+            "the 0002 form of {index} is the pre-0129 form the review measured"
+        );
+        assert!(
+            index_statement(ARCHIVE_EXCLUSION, index).contains("archived_at IS NULL"),
+            "migration 0129 redefines {index} to exclude stamped cards"
+        );
+    }
+
+    // 0129 redefined only that pair; the trigram and WBS indexes are the carried half above.
+    assert!(
+        !ARCHIVE_EXCLUSION.contains("card_name_trgm_idx")
+            && !ARCHIVE_EXCLUSION.contains("card_wbs_node_idx"),
+        "0129 redefined only the lease/search pair"
+    );
+}
+
+// ── COACH.12 — the run-tree reference matches the migration tree ─────────────────────────
+
+/// @verify=COACH.12
+///
+/// Design review GAP-2091-8: the plan's run-tree reference cited migration 0033 and `step_id`,
+/// and named one reader against §2.3/§2.4. The run tree's columns land in 0037 as
+/// `workflow_step_id`, and the plan now names two readers — a first reader and a second reader
+/// against §2.3/§2.4 — as the review asks.
+#[test]
+fn run_tree_reference_cites_migration_0037_and_has_two_readers() {
+    const PLAN: &str = include_str!("../../../docs/plans/slices/S03-domain-schema.md");
+
+    assert!(
+        PLAN.contains("The columns land in migration `0037`"),
+        "the run-tree reference cites migration 0037"
+    );
+    assert!(
+        !PLAN.contains("The columns land in migration `0033`"),
+        "the run-tree reference no longer cites migration 0033"
+    );
+    assert!(
+        PLAN.contains("workflow_step_id"),
+        "the run tree's column is workflow_step_id"
+    );
+    assert!(
+        !PLAN.contains("`step_id uuid → process_step`"),
+        "the old step_id column name is gone"
+    );
+
+    let readers = PLAN.matches("reader against §2.3/§2.4").count();
+    assert!(
+        readers >= 2,
+        "a first reader and a second reader against §2.3/§2.4 are present; found {readers}"
+    );
+}
+
+// ── COACH.20 — the four recorded design deviations are resolved ──────────────────────────
+
+/// @verify=COACH.20
+///
+/// Design review GAP-2091-13: the T4 design and the delivered build differ in the migration name,
+/// a column, the card type and placement, and the register did not carry the four. The closure
+/// review now records each with its source and a disposition — a recorded decision or a matching
+/// code change — so none is left as a silent pass.
+#[test]
+fn four_recorded_design_deviations_are_resolved() {
+    const REGISTER: &str =
+        include_str!("../../../docs/evidence/standards-authoring/closure-review/T4.md");
+
+    // 1. Migration name — 0052_t4_coach.sql shipped as 0057_coach.sql.
+    assert!(REGISTER.contains("migration name"));
+    assert!(REGISTER.contains("0052_t4_coach.sql"));
+    assert!(REGISTER.contains("0057_coach.sql"));
+
+    // 2. Column — state/closed_at shipped as status.
+    assert!(REGISTER.contains("column"));
+    assert!(REGISTER.contains("`state` / `closed_at`"));
+    assert!(REGISTER.contains("`status`"));
+
+    // 3. Card type — coach_interruption shipped as coach.
+    assert!(REGISTER.contains("card type"));
+    assert!(REGISTER.contains("coach_interruption"));
+    assert!(REGISTER.contains("`coach`"));
+
+    // 4. Placement — the design's table/module placement shipped in the coach migration/modules.
+    assert!(REGISTER.contains("placement"));
+    assert!(REGISTER.contains("the design's table/module placement"));
+
+    // Each row cites the T4 closure review as its source and ends in a disposition.
+    assert!(
+        REGISTER.matches("T4 closure review").count() >= 4,
+        "each of the four deviations names the T4 closure review as its source"
+    );
+    let dispositions = REGISTER.matches("Recorded decision").count()
+        + REGISTER.matches("Resolved by code").count();
+    assert_eq!(
+        dispositions, 4,
+        "each deviation is closed by a recorded decision or a matching code change"
+    );
+    assert!(
+        REGISTER.contains("GAP-2091-13"),
+        "the register cites the design review's gap"
+    );
+}
