@@ -204,5 +204,31 @@ fn studio_serves_the_new_documents() {
             recorded.contains(title),
             "{id} title carries {title}: {recorded}"
         );
+        // The captured body is committed beside the capture, so the recorded sha256 is checkable
+        // rather than an assertion: the bytes the studio served are the bytes the capture names.
+        let body = std::fs::read(
+            root.join("docs/evidence/asset-authoring/blog-programme/live-studio")
+                .join(format!("{id}.html")),
+        )
+        .unwrap_or_else(|error| panic!("the captured body for {id}: {error}"));
+        assert_eq!(
+            body.len() as u64,
+            bytes,
+            "{id} body length matches the capture"
+        );
+        let digest = sha256_hex(&body);
+        assert_eq!(
+            entry["sha256"].as_str(),
+            Some(digest.as_str()),
+            "{id} body sha256 matches the capture"
+        );
     }
+}
+
+/// The hex SHA-256 of a byte slice.
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    format!("{:x}", hasher.finalize())
 }
