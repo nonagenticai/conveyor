@@ -578,7 +578,7 @@ async fn agent_create_validates_the_spec() {
 
     // Every ceiling is refused as a 422 naming the field, never a 500 from the CHECK.
     for (overrides, field) in [
-        (json!({"max_iterations": 21}), "max_iterations"),
+        (json!({"max_iterations": 33}), "max_iterations"),
         (json!({"max_iterations": 0}), "max_iterations"),
         (json!({"timeout_secs": 1201}), "timeout_secs"),
         (json!({"prompt_ref": "missing"}), "prompt_ref"),

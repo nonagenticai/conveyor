@@ -701,10 +701,13 @@ mod tests {
                 // renumbered from 0162 above main's 0162_tenant_service_endpoint_settings.sql at the
                 // 2026-12-10 merge).
                 (163, "tenant service endpoint http carry".to_owned()),
+                // conveyor#2042 P1: the turn ceiling is the estate's 32
+                // (0164_capability_max_iterations_32.sql; 0161-0163 are on main).
+                (164, "capability max iterations 32".to_owned()),
                 // #1992 W2V gap U6: a mobile-app screen capture bound to one store document and
-                // the running -> complete review that scores it (0164_app_review.sql; renumbered
-                // from 0165 after the concurrent #2007 lane did not land its 0164).
-                (164, "app review".to_owned()),
+                // the running -> complete review that scores it (0165_app_review.sql; kept at
+                // 0165 because #2042 landed 0164 on main at the 2026-12-10 merge).
+                (165, "app review".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
