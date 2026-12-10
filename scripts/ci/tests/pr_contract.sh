@@ -687,6 +687,35 @@ else
   bad "T3 expected exit 1 naming cjs-binding.1, got exit $rc: $out"
 fi
 
+# ── #1990 PCART.1/PCART.2 — a build artefact under a test directory never binds an id ────────
+# @verify=PCART.1 a .pyc under tests/__pycache__ does not bind the id
+# @verify=PCART.2 the verdict with the artefact equals the clean-tree verdict
+# Measured 2026-12-09 on the #1942 lane (PR #1973): after a test run left
+# tests/__pycache__/*.pyc beside the source, its compiled docstring bound RENDERKEY.1 a second
+# time and the local check reported "the tag appears in 2" — an ambiguity CI (a clean checkout)
+# cannot see. The source test binds the id; the artefact beside it must not.
+artefact_tree="$tmp/artefact-tree"
+mkdir -p "$artefact_tree/scripts/ci/tests/__pycache__"
+printf '# @verify=CI-x1\n' >"$artefact_tree/scripts/ci/tests/fixture_ids.sh"
+printf '# @verify=CI-x1\n' >"$artefact_tree/scripts/ci/tests/__pycache__/fixture_ids.cpython-315.pyc"
+rc=0
+out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$artefact_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+  ok "PCART.1 a .pyc artefact under tests/__pycache__ does not bind the id"
+else
+  bad "PCART.1 the artefact bound the id (a phantom ambiguity): $out"
+fi
+
+# The same tree with the artefact removed reports the same verdict, so the artefact changes none.
+rm -rf "$artefact_tree/scripts/ci/tests/__pycache__"
+rc=0
+out_clean=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$artefact_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [ "$out_clean" = "$out" ]; then
+  ok "PCART.2 the verdict with the artefact equals the clean-tree verdict"
+else
+  bad "PCART.2 the artefact changed the verdict (exit $rc): $out_clean"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "pr_contract: FAILED"
   exit 1

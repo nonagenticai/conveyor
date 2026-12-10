@@ -678,6 +678,10 @@ mod tests {
                 // conveyor#1725 P6 (M5T): the contract step — the compatibility view and the
                 // retired single-purpose table are dropped (0158_drop_tenant_inference_view.sql).
                 (158, "drop tenant inference view".to_owned()),
+                // #1822 U4: timecoded annotations on run stages — the author, the optional
+                // millisecond timecode and the open -> applied | dismissed lifecycle
+                // (0159_run_annotation.sql; renumbered above main's 0157/0158 at the 2026-12-09 merge).
+                (159, "run annotation".to_owned()),
                 // conveyor#1953 U5: storyboard branches — the hidden child project columns, the
                 // branch link (root, base, head) and the recorded three-way merge
                 // (0160_storyboard_branch.sql; 0156–0159 belong to main/#1822 at the 2026-12-09 merges).
