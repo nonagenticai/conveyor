@@ -104,7 +104,7 @@ async fn the_programme_seed_gives_every_active_project_a_board() {
         .expect("the programme seeds");
     assert_eq!(first[0].1.created, 57, "the programme and its 56 projects");
     assert_eq!(
-        first[0].1.boards_created, 54,
+        first[0].1.boards_created, 55,
         "every non-archived project gets a board; `S06a` is archived and stays board-less"
     );
 
@@ -159,7 +159,7 @@ async fn the_programme_seed_gives_every_active_project_a_board() {
         .fetch_one(&db.super_pool)
         .await
         .expect("count boards");
-    assert_eq!(boards, 54);
+    assert_eq!(boards, 55);
 }
 
 /// A tenant with no board template gets its projects and a warning, never invented lanes.
