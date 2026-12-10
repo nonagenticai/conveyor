@@ -17,6 +17,7 @@ which is the lexer trap `block-duplicate-pr.py` documents.
 # @verify=wipcap.7 a reasoned override is admitted and logged
 # @verify=wipcap.8 an empty override does not admit
 # @verify=wipcap.9 the guard suite passes
+# @verify=WIPCAPFIX.1 the fallback and the documents carry the gate's number
 
 from __future__ import annotations
 
