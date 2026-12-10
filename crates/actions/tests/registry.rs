@@ -172,9 +172,14 @@ use serde_json::{Value, json};
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
-/// family joins at the 2026-12-09 merge. The merged head:
-/// **854 actions, 817 internal + 37 external**.
-const EXPECTED: [&str; 854] = [
+/// family joins at the 2026-12-09 merge.
+/// **#1953 adds 4 internal** (`storyboards.fork|branches|diff|merge`) and **#1802 adds 5
+/// internal** (`produce.walkthrough`, `media.mux_video`, `media.generate_deck`,
+/// `youtube.consent_url`, `youtube.token_import`); **#1979 (R09)
+/// adds 7 internal** (`blog.claims_query|cores_compose|split_refuse|research_plan|
+/// research_compose|review_plan|review_converge`). The merged head:
+/// **863 actions, 826 internal + 37 external**.
+const EXPECTED: [&str; 863] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -586,9 +591,11 @@ const EXPECTED: [&str; 854] = [
     "media.captions",
     "media.compile_video",
     "media.concat_audio",
+    "media.generate_deck",
     "media.generate_image",
     "media.generate_svg",
     "media.generate_video",
+    "media.mux_video",
     "media.ocr",
     "media.probe_video",
     "media.produce_video",
@@ -771,6 +778,7 @@ const EXPECTED: [&str; 854] = [
     "produce.speech",
     "produce.still",
     "produce.storyboard",
+    "produce.walkthrough",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -918,9 +926,13 @@ const EXPECTED: [&str; 854] = [
     "storage.get",
     "storage.put",
     "storyboards.approve",
+    "storyboards.branches",
     "storyboards.create",
+    "storyboards.diff",
+    "storyboards.fork",
     "storyboards.get",
     "storyboards.list",
+    "storyboards.merge",
     "storyboards.reorder",
     "storyboards.restore",
     "storyboards.update",
@@ -1024,10 +1036,12 @@ const EXPECTED: [&str; 854] = [
     "youtube.client_get",
     "youtube.client_set",
     "youtube.connect",
+    "youtube.consent_url",
     "youtube.disconnect",
     "youtube.privacy",
     "youtube.retract",
     "youtube.status",
+    "youtube.token_import",
     "youtube.upload",
 ];
 
@@ -1174,8 +1188,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joins at the 2026-12-09 merge. Merged head: 817 internal + 37 external = 854.
-    assert_eq!((internal, external), (817, 37));
+    // joins at the 2026-12-09 merge.
+    // #1953/#1802 add nine internal actions (storyboards.fork|branches|diff|merge,
+    // produce.walkthrough, media.mux_video|generate_deck, youtube.consent_url|token_import);
+    // #1979 (R09) adds seven internal blog actions.
+    // Merged head: 826 internal + 37 external = 863.
+    assert_eq!((internal, external), (826, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

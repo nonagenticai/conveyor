@@ -55,10 +55,20 @@ impl Default for Theme {
 
 /// Whether the world's keyboard input is captured by the UI this frame.
 ///
-/// True while a modal is open or a text field has focus — the two cases where WASD, E and the
-/// floor keys must not also act on the avatar. The world's input systems read this.
+/// `blocked` is true while a modal is open or a text field has focus — the two cases where WASD,
+/// E and the floor keys must not also act on the avatar. The world's input systems read it.
+///
+/// `typing` is the narrower half: a text field holds the keyboard. A character typed into a field
+/// is text, so the shortcut keys gate on `typing` and not on `blocked` — a modal's own surfaces
+/// (the palette's search box, the lab's fields) hold focus while they are open, and gating those
+/// keys on `blocked` would also silence the toggles that close them (#1970 P4.3).
 #[derive(Resource, Default)]
-pub struct KeyboardCapture(pub bool);
+pub struct KeyboardCapture {
+    /// A modal is open, or a text field has focus.
+    pub blocked: bool,
+    /// A text field has focus.
+    pub typing: bool,
+}
 
 /// The UI framework plugin. Added by the app entry after `WorldPlugin` so its systems can see
 /// the world's resources (`InputFocus` exists from `DefaultPlugins`).
@@ -121,16 +131,25 @@ fn capture_keyboard(
     let typing = focus
         .get()
         .is_some_and(|entity| text_inputs.get(entity).is_ok());
-    capture.0 = typing || !modal.open.is_empty();
+    capture.typing = typing;
+    capture.blocked = typing || !modal.open.is_empty();
 }
 
 /// `[` / `]` zoom the interface and `F4` toggles contrast. The palette, directory and lab keys
 /// belong to the shell (`crate::shell`), which owns those surfaces.
+///
+/// A bracket typed into a focused text field is text, not a zoom step (#1970 P4.3). Neither key
+/// here is a toggle over an open surface, so both yield to any text focus — including the focus a
+/// modal's own field holds.
 fn shortcuts(
     keys: Res<ButtonInput<KeyCode>>,
+    capture: Res<KeyboardCapture>,
     mut config: ResMut<UiConfig>,
     mut scale: ResMut<UiScale>,
 ) {
+    if capture.typing {
+        return;
+    }
     let zoom = |scale: &mut UiScale, delta: f32| {
         scale.0 = (scale.0 + delta).clamp(0.7, 1.6);
     };

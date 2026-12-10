@@ -22,11 +22,32 @@ type Person = { name: string; room: string; x: number; z: number; radius: number
 type Game = {
   state: () => WalkState;
   inventory: () => { people: Person[] };
-  ui: () => { nodes: Record<string, [number, number, number, number]> };
+  ui: () => {
+    nodes: Record<string, [number, number, number, number]>;
+    texts: Record<string, string>;
+  };
+  platform: () => { status: string; manifestCount: number };
 };
 
 function state(page: Page) {
   return page.evaluate(() => (window as unknown as { __walkGame: Game }).__walkGame.state());
+}
+
+function ui(page: Page) {
+  return page.evaluate(() => (window as unknown as { __walkGame: Game }).__walkGame.ui());
+}
+
+async function clickNode(page: Page, key: string) {
+  await expect
+    .poll(async () => (await ui(page)).nodes[key], { timeout: 15_000 })
+    .toBeDefined();
+  const [x, y, width, height] = (await ui(page)).nodes[key];
+  const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
+  await page.mouse.move(canvas.x + x + width / 2, canvas.y + y + height / 2);
+  await page.waitForTimeout(120);
+  await page.mouse.down();
+  await page.waitForTimeout(120);
+  await page.mouse.up();
 }
 
 async function openGame(page: Page) {
@@ -58,6 +79,7 @@ async function walkUntil(page: Page, key: string, reached: (state: WalkState) =>
 }
 
 // @verify=BEVY-TICK.3 Both signed-out scenarios below exercise the packaged controller.
+// @verify=WALK-STAIR-ADAPTER.2
 test("@verify=WALK-DEMO.2 the published game walks down the stairwell and physically rides the lift back", async ({ page }, testInfo) => {
   test.setTimeout(85_000);
   const errors: string[] = [];
@@ -171,4 +193,133 @@ test("@verify=WALK-DEMO.1 a colleague stops the avatar, opens their workstation 
   const closedAt = (await state(page)).avatar[1];
   await walkUntil(page, "KeyS", ({ avatar }) => avatar[1] > closedAt + 0.25);
   expect(apiRequests).toEqual([]);
+});
+
+// The dev sign-in goes through the panel's own button (the dev cookie, then the reload)
+// exactly like inbox.world.spec.ts::signIn — against the live proxied server, whose dev
+// licence the running keeper holds fresh.
+async function signIn(page: Page) {
+  await clickNode(page, "platform.signin");
+  // The dev sign-in reloads the page: the game is briefly absent, so the predicate must
+  // tolerate it (the inbox spec's rule).
+  await page.waitForFunction(
+    () => {
+      const game = (window as unknown as { __walkGame?: { platform?: () => { status: string; manifestCount: number } } })
+        .__walkGame;
+      const bridge = game?.platform?.();
+      return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
+    },
+    undefined,
+    { timeout: 30_000 },
+  );
+}
+
+// The boot gate after the sign-in reload: a published frame and the canvas focused, so keys
+// land on the game (the passing specs' `ready()` rule).
+async function bootedAfterReload(page: Page) {
+  await page.waitForFunction(
+    () => {
+      const game = (window as unknown as { __walkGame?: { state?: () => { frame?: number } } }).__walkGame;
+      return (game?.state?.().frame ?? 0) > 10;
+    },
+    undefined,
+    { timeout: 35_000 },
+  );
+  await page.locator("#walk-game-canvas").click({ position: { x: 90, y: 460 } });
+}
+
+// @verify=W1970.P3.1 Given the player stands within conversation range of a colleague, when the
+// player opens the colleague and asks a question, then a thread opens for that colleague and
+// the question is posted into it. The thread is the seat's message history: the question goes
+// out as a `messages.post` ask and the history line then shows it.
+test("@verify=W1970.P3.1 a colleague within range opens a thread and the typed question posts into the record", async ({ page }, testInfo) => {
+  test.setTimeout(180_000);
+  const posts: { input?: { to_position_id?: string; intent?: string; body?: string } }[] = [];
+  page.on("request", request => {
+    if (
+      request.method() === "POST"
+      && new URL(request.url()).pathname === "/api/actions/messages.post/invocations"
+    ) {
+      try {
+        posts.push(request.postDataJSON());
+      } catch {
+        // A non-JSON body is not the ask; the history assertion below is the verdict.
+      }
+    }
+  });
+  await openGame(page);
+  await signIn(page);
+  await bootedAfterReload(page);
+
+  // The same colleague the WALK-DEMO.1 scenario walks to; the dev seed holds one seat per
+  // agent room, so the card names the seat on record once positions.list has answered.
+  const person = await page.evaluate(() => {
+    const { people } = (window as unknown as { __walkGame: Game }).__walkGame.inventory();
+    return people
+      .filter(person => person.z < 4.2 && person.x < 1.0)
+      .sort((a, b) => b.z - a.z || Math.abs(a.x + 3) - Math.abs(b.x + 3))[0];
+  });
+  expect(person).toBeDefined();
+  await walkUntil(page, person.x < -3 ? "KeyA" : "KeyD", ({ avatar }) =>
+    Math.abs(avatar[0] - person.x) < 0.23,
+  );
+  await walkUntil(page, "KeyW", ({ prompt }) => prompt.includes("Talk to"));
+  await page.keyboard.press("KeyE");
+  await expect
+    .poll(async () => (await state(page)).dialogue, { timeout: 30_000 })
+    .toContain("seat on record");
+  await page.screenshot({ path: testInfo.outputPath("colleague-card.png") });
+
+  // Q opens the colleague's thread: the question form and the seat's message history.
+  await page.keyboard.press("KeyQ");
+  const threadText = async () =>
+    (await ui(page)).texts["world.colleague.thread"] ?? "";
+  await expect
+    .poll(threadText, { timeout: 20_000 })
+    .not.toContain("Loading");
+  const question = "Which release should I verify first?";
+  await clickNode(page, "world.colleague.ask.body");
+  await page.keyboard.type(question);
+  await clickNode(page, "world.colleague.ask.submit");
+
+  // The ask lands on the live server with the typed body...
+  await expect.poll(() => posts.length, { timeout: 20_000 }).toBe(1);
+  expect(posts[0].input?.intent).toBe("ask");
+  expect(posts[0].input?.body).toBe(question);
+  expect(posts[0].input?.to_position_id).toBeTruthy();
+  // ...and the history then shows it.
+  await expect.poll(threadText, { timeout: 30_000 }).toContain(question);
+  await expect
+    .poll(async () => (await ui(page)).texts["world.colleague.posted"] ?? "", {
+      timeout: 20_000,
+    })
+    .toBe("Question posted.");
+  await page.screenshot({ path: testInfo.outputPath("colleague-thread.png") });
+});
+
+// P3.2 (#1970): a colleague is named in world space. The plates are UI text keyed by room
+// (`world.label.<room>`, the player's `world.label.you`), projected over each figure's head —
+// `Text2d` does not render under `Camera3d`, so the label module places UI nodes at the
+// projection. A plate the camera cannot see (behind it, off screen) hides and leaves the
+// bridge's surface, so what is asserted here is what the player sees.
+test("@verify=W1970.P3.2 a colleague is named in world space and the player is marked", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openGame(page);
+  await signIn(page);
+  await bootedAfterReload(page);
+  await expect
+    .poll(
+      async () =>
+        Object.keys((await ui(page)).nodes).filter((key) =>
+          key.startsWith("world.label."),
+        ).length,
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThan(0);
+  const texts = (await ui(page)).texts;
+  expect(texts["world.label.you"]).toBe("YOU");
+  const named = Object.entries(texts).filter(
+    ([key, value]) => key.startsWith("world.label.") && key !== "world.label.you" && value.length > 0,
+  );
+  expect(named.length, "the floor's colleagues are named in world space").toBeGreaterThan(0);
 });

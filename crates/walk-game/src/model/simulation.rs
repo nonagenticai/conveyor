@@ -18,6 +18,7 @@ pub enum Press {
     Floor(i32),
     Interact,
     UseLift,
+    RideTo(u32),
 }
 
 pub enum PressOutcome {
@@ -45,6 +46,7 @@ impl Press {
                 return PressOutcome::InspectRoom;
             }
             Self::Interact | Self::UseLift => lift.use_lift(floor, x, z),
+            Self::RideTo(target) => lift.ride_to(floor, target, x, z),
         }
         PressOutcome::Handled
     }
@@ -58,4 +60,45 @@ pub struct Presses(pub VecDeque<Press>);
 #[derive(Default, Resource)]
 pub struct PhysicalArrival {
     pub target: Option<u32>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::traversal::{LIFT_DOOR, LIFT_X};
+
+    #[test]
+    fn a_direct_lift_choice_needs_an_open_occupied_car_and_a_different_floor() {
+        let floor = 5;
+        let aboard = 3.2;
+        let lobby = LIFT_DOOR + 0.6;
+        let mut lift = Lift::default();
+        Press::RideTo(0).apply(&mut lift, floor, LIFT_X, lobby);
+        assert_eq!(lift.phase, LiftPhase::Closed);
+
+        Press::UseLift.apply(&mut lift, floor, LIFT_X, lobby);
+        for _ in 0..100 {
+            assert_eq!(lift.tick(floor, LIFT_X, lobby, STEP.as_secs_f32()), None);
+        }
+        assert_eq!(lift.phase, LiftPhase::Open);
+        let previous = lift.target;
+        for (target, z) in [
+            (0, lobby),
+            (0, LIFT_DOOR - 0.36),
+            (floor, aboard),
+            (LEVELS, aboard),
+        ] {
+            Press::RideTo(target).apply(&mut lift, floor, LIFT_X, z);
+            assert_eq!(lift.phase, LiftPhase::Open);
+            assert_eq!(lift.target, previous);
+        }
+
+        Press::RideTo(0).apply(&mut lift, floor, LIFT_X, aboard);
+        assert_eq!(lift.phase, LiftPhase::Closing);
+        Press::RideTo(2).apply(&mut lift, floor, LIFT_X, aboard);
+        assert_eq!(lift.target, 0);
+        let arrived = (0..400).find_map(|_| lift.tick(floor, LIFT_X, aboard, STEP.as_secs_f32()));
+        assert_eq!(arrived, Some(0));
+        assert_eq!(lift.phase, LiftPhase::Opening);
+    }
 }

@@ -1290,9 +1290,11 @@
         "media.captions",
         "media.compile_video",
         "media.concat_audio",
+        "media.generate_deck",
         "media.generate_image",
         "media.generate_svg",
         "media.generate_video",
+        "media.mux_video",
         "media.ocr",
         "media.probe_video",
         "media.produce_video",
@@ -1590,7 +1592,8 @@
         "produce.script",
         "produce.speech",
         "produce.still",
-        "produce.storyboard"
+        "produce.storyboard",
+        "produce.walkthrough"
       ]
     },
     {
@@ -2171,10 +2174,12 @@
         "youtube.client_get",
         "youtube.client_set",
         "youtube.connect",
+        "youtube.consent_url",
         "youtube.disconnect",
         "youtube.privacy",
         "youtube.retract",
         "youtube.status",
+        "youtube.token_import",
         "youtube.upload"
       ]
     }

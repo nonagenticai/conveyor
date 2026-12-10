@@ -1,0 +1,50 @@
+{
+  "artefact": {
+    "artifact_kind": "diagram",
+    "artifact_type_id": "01a22e43-1d9c-7050-a941-97ab76e82aca",
+    "artifact_version": 1,
+    "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+    "change_initiative": "",
+    "contract_id": null,
+    "document_id": "01a25f4c-85b3-70a9-b2cd-673474e479c2",
+    "id": "01a25f4c-cb68-7eae-84df-f1e6b7bdb859",
+    "meta": {
+      "artifact_type_key": "business_use_case",
+      "authoring_key": "spec-v2-business_use_case-v1",
+      "authoring_source_sha256": "4c736677366df7214e447ff746db03d086a5d49ea6dd122442c467bfbea3ef24",
+      "building_block": "UML 2.5.1",
+      "diagram_kind": "use_case",
+      "graph_hash": "a9ebd7df8ba91bc825893e9e730c7a2c8ec6556af864a91b0b4b6a687b41645f",
+      "metamodel": "UML 2.5.1",
+      "model_id": "01a25f48-5c7e-76fd-9465-e922a6e0c5c3",
+      "notation": "UML 2.5.1",
+      "render_sha256": "bb154d6ff0493f0f86848cafd51870deeb3d581a6fb864dd2126e95f62fc55f0",
+      "renderer_version": "conveyor-render/2",
+      "ruleset": "conveyor-uml-2.5.1-v1",
+      "view_id": "01a25f4a-4596-70a7-b180-2689d43b5701",
+      "viewpoint": "Use case"
+    },
+    "phase_code": "b",
+    "plateau": "hld",
+    "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+    "purpose": "The actor-goal set of the organisational operating model: who charters, contracts, gates, delivers, measures and reviews, and the includes a use case always performs.",
+    "reviewed_at": "2026-12-10T09:34:01.809361Z",
+    "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "scope": "docs/SPEC_V2.md \u00a74.1\u2013\u00a74.7 (the organisational model), \u00a75.1\u2013\u00a75.5 (the work model) and \u00a75.8 (the delivery-item standard); docs/plans/03-DELIVERY.md \u00a7 The unit, \u00a7 Claim, \u00a7 The PR, \u00a7 Handoff.",
+    "stakeholders": [
+      "Owner / sponsoring group",
+      "the architecture board",
+      "the delivery architect",
+      "the tenant admin"
+    ],
+    "status": "approved",
+    "superseded_by_id": null,
+    "supersedes_id": null,
+    "title": "SPEC-V2 \u2014 Business use cases",
+    "version": 2
+  },
+  "measured_at": "2026-12-10T09:35:00Z",
+  "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+  "read": "architecture.artifacts_list",
+  "tenant": "nonagentic"
+}

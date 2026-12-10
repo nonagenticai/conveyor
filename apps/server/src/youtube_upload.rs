@@ -222,10 +222,20 @@ pub async fn run(
         .map_err(map_provider_error)?;
 
     // The retry's witness. If this write fails the attempt fails; the retry re-uploads, which is
-    // the documented crash window, not a silent second copy on top of a recorded id.
-    store::jobs::record_result(pool, tenant, job_id, json!({ "video_id": video_id }))
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+    // the documented crash window, not a silent second copy on top of a recorded id. The caller's
+    // read-back gets the watch URL as well as the id: a caller that must build the URL itself is
+    // where "id/url is returned" gets half-done (P3.1).
+    store::jobs::record_result(
+        pool,
+        tenant,
+        job_id,
+        json!({
+            "video_id": video_id.clone(),
+            "video_url": format!("https://www.youtube.com/watch?v={video_id}"),
+        }),
+    )
+    .await
+    .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
 
     tracing::info!(
         job = %job_id,
