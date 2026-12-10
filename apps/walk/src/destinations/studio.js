@@ -1,4 +1,4 @@
-// The Studio destination (conveyor#1814): the content tool bench. `/studio` lists the six
+// The Studio destination (conveyor#1814): the content tool bench. `/studio` lists the nine
 // panes and their grant state; `/studio/:tool` opens one pane. The screen's only reads are the
 // transcript/design panes' `documents.list`; the pane submit forms and the edits are the
 // console's (`apps/web/src/screens/studio/*.rs`). A manifest with none of the pane actions is
@@ -11,6 +11,8 @@ import { el } from "../dom.js";
 const PANES = [
   ["voice", "Voice", ["produce.speech"]],
   ["transcribe", "Transcript", ["media.transcribe"]],
+  ["captions", "Captions", ["media.captions"]],
+  ["music", "Music", ["music.register", "music.list", "music.attach"]],
   ["record", "Recording", ["media.record_browser", "media.run_gherkin"]],
   ["design", "Web design", ["produce.redesign"]],
   ["decks", "Decks", ["decks.render"]],
@@ -24,6 +26,8 @@ const PANES = [
       "media.probe_video",
     ],
   ],
+  ["reviews", "Reviews", ["review.inbox"]],
+  ["blueprints", "Blueprints", ["produce.blueprints", "produce.run"]],
 ];
 
 /** @param {any} ctx @param {string[]} actions */
@@ -61,7 +65,7 @@ export async function render(ctx) {
         el("h1", { text: "The content studio is not in this role's manifest" }),
         el("p", {
           class: "field-hint",
-          text: "None of produce.speech, media.transcribe, media.record_browser, produce.redesign, decks.render or media.produce_video is granted to this role. The panes appear when one of them is.",
+          text: "None of produce.speech, media.transcribe, media.captions, music.register, media.record_browser, produce.redesign, decks.render, media.produce_video or review.inbox is granted to this role. The panes appear when one of them is.",
         }),
       ),
       title: "Content studio",
@@ -114,7 +118,7 @@ function list(ctx) {
       el("h1", { text: "Content studio" }),
       el("p", {
         class: "lede",
-        text: "One bench over the content actions: speech, transcription, browser recording, site redesign, decks and video. The panes open from the action console; an absent action or an unconfigured service is named, never simulated.",
+        text: "One bench over the content actions: speech, transcription, captions, music, browser recording, site redesign, decks, video and review. The panes open from the action console; an absent action or an unconfigured service is named, never simulated.",
       }),
       nav,
       el(
@@ -152,7 +156,7 @@ async function detail(ctx, tool) {
         el("h2", { text: `No pane "${tool}"` }),
         el("p", {
           class: "field-hint",
-          text: "The Studio has voice, transcribe, record, design, decks and video panes.",
+          text: "The Studio has voice, transcribe, captions, music, record, design, decks, video, reviews and blueprints panes.",
         }),
       ),
     );
@@ -176,6 +180,8 @@ async function detail(ctx, tool) {
 
   if (tool === "transcribe") {
     await transcribe(ctx, section);
+  } else if (tool === "blueprints") {
+    await blueprints(ctx, section);
   } else {
     section.append(
       el(
@@ -190,6 +196,64 @@ async function detail(ctx, tool) {
     );
   }
   return { element: section, title: pane[1] };
+}
+
+/** The blueprints pane's read: the sixteen committed production blueprints (conveyor#2064). */
+async function blueprints(ctx, section) {
+  let catalogue;
+  try {
+    catalogue = (await ctx.api.invoke("produce.blueprints", {})).output;
+  } catch (error) {
+    section.append(ctx.shell.problemPanel(error));
+    return;
+  }
+  const list = Array.isArray(catalogue?.blueprints) ? catalogue.blueprints : [];
+  if (list.length === 0) {
+    section.append(
+      el("div", { class: "empty" }, el("p", { text: "No blueprint is committed in this build." })),
+    );
+    return;
+  }
+  const tbody = el("tbody");
+  for (const blueprint of list) {
+    const phases = Array.isArray(blueprint.phases) ? blueprint.phases : [];
+    tbody.append(
+      el(
+        "tr",
+        { "data-testid": `studio-blueprints-row-${text(blueprint, "key")}` },
+        el("td", { class: "mono", text: text(blueprint, "key") }),
+        el("td", { text: text(blueprint, "title") }),
+        el("td", { text: text(blueprint, "family") }),
+        el("td", {
+          class: "mono",
+          text: phases.map((phase) => `${text(phase, "id")} → ${text(phase, "action")}`).join(", "),
+        }),
+      ),
+    );
+  }
+  section.append(
+    el("p", {
+      class: "field-hint",
+      text: "Starting a run supplies one input per phase; the start form is the console's (apps/web/src/screens/studio/blueprints.rs).",
+    }),
+    el(
+      "table",
+      { class: "table", "data-testid": "studio-blueprints" },
+      el(
+        "thead",
+        {},
+        el(
+          "tr",
+          {},
+          el("th", { text: "Blueprint" }),
+          el("th", { text: "Title" }),
+          el("th", { text: "Family" }),
+          el("th", { text: "Phases" }),
+        ),
+      ),
+      tbody,
+    ),
+  );
 }
 
 /** The transcript pane's only read: `documents.list`, the stored-document selector. */
