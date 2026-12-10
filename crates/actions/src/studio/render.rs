@@ -780,7 +780,6 @@ impl RenderSettings {
 #[derive(Clone, Debug)]
 struct PlanSource {
     document_id: Uuid,
-    content_type: String,
     /// The plan's source name (`inputs/<leaf>`), which every EDL clip references.
     input: String,
     /// The runner input key (the leaf), which the job's `documents` map names.
@@ -1183,7 +1182,6 @@ async fn plan_sources_tx(
             clip.media_document_id,
             PlanSource {
                 document_id: clip.media_document_id,
-                content_type,
                 input: format!("inputs/{declared}"),
                 declared,
                 sha256,
@@ -1879,7 +1877,7 @@ async fn studio_render_finalize(
     let report_body = canonical_json(&report_value);
     let report_size = report_body.len() as i64;
     let report_hash = content_hash(&report_value);
-    let report = create_render_document_tx(
+    create_render_document_tx(
         &mut *tx,
         &ctx,
         action,
