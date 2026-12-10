@@ -3242,6 +3242,52 @@
         "gate": "the M5T brief/spec adopted; the registry and tools green before closure"
       },
       "programme_stage": "delivery"
+    },
+    {
+      "key": "M2",
+      "name": "Full capability design — content workspace and fabric orchestration",
+      "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M2-target-architecture.md)",
+      "status": "active",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "meta": {
+        "plan": "docs/plans/merqi/M0/briefs/M2-target-architecture.md",
+        "track": "merqi",
+        "issues": [
+          2104
+        ],
+        "depends_on": [
+          "M0"
+        ],
+        "plan_status": "active",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "measured_status": "proposed",
+        "tranche": 14,
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "adm_phase": "A",
+        "gate": "the design pack, the typed artefacts and a live delivery contract are validated by fresh agents; the owner records the D6 implementation decision"
+      },
+      "programme_stage": "definition"
     }
   ]
 }
