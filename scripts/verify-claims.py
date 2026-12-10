@@ -641,11 +641,15 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def run(cmd: list[str], cwd: pathlib.Path, timeout: int = 300) -> tuple[int, str]:
+def run(cmd: list[str], cwd: pathlib.Path, timeout: int = 300, env: dict | None = None) -> tuple[int, str]:
+    import os
     import subprocess
 
+    merged = {**os.environ, **(env or {})}
     try:
-        proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(
+            cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=merged
+        )
     except (OSError, subprocess.TimeoutExpired) as error:
         return 1, str(error)
     return proc.returncode, proc.stdout + proc.stderr
@@ -704,6 +708,87 @@ def probe_instruments(ledger: dict, root: pathlib.Path) -> int:
         }
         if verdict == "FALSE":
             failures += 1
+    return failures
+
+
+def probe_screens(
+    ledger: dict,
+    root: pathlib.Path,
+    base: str,
+    password_file: pathlib.Path,
+    out: pathlib.Path,
+    username: str = "conveyor-approver",
+    only: list[str] | None = None,
+) -> int:
+    """Run the signed-in browser probe and record one row per screen from its evidence.
+
+    The probe signs in as the designated approver (the password is read from `password_file` by
+    the script, never printed), visits each screen and writes `screens.json`. A screen is PROVEN
+    only when it rendered signed in and made at least one successful API read; rows rendered with
+    no API read are FALSE; no read and no rows is UNPROVEN (the surface may read on interaction,
+    which this pass does not exercise). Controls are not individually clicked — the evidence says
+    so, and a control-level claim needs a per-screen card.
+    """
+    rows = [row for row in ledger["rows"] if row["kind"] == "screen"]
+    if only:
+        wanted = set(only)
+        rows = [row for row in rows if row["subject"] in wanted]
+    if not rows:
+        return 0
+    out.mkdir(parents=True, exist_ok=True)
+    env = {
+        "BASE": base,
+        "USERNAME": username,
+        "PASSWORD_FILE": str(password_file),
+        "SCREENS": ",".join(row["subject"] for row in rows),
+        "OUT": str(out),
+    }
+    code, log = run(["node", "docs/design/scripts/claim-screens.cjs"], root, timeout=900, env=env)
+    evidence_file = out / "screens.json"
+    if not evidence_file.exists():
+        raise ClaimError(f"the screen probe wrote no evidence (exit {code}): {log[-400:]}")
+    evidence = json.loads(read(evidence_file))
+    by_key = {item["key"]: item for item in evidence.get("screens", [])}
+    failures = 0
+    for row in rows:
+        screen = by_key.get(row["subject"])
+        detail = screen or {}
+        row["verified_by"] = "claim-screens.cjs (signed-in browser)"
+        row["evidence"] = {
+            "probe_id": "screens",
+            "sha256": sha256_file(evidence_file),
+            "recorded_at": iso_now(),
+            "detail": {
+                **detail,
+                "signed_in": evidence.get("signed_in"),
+                "controls_exercised": False,
+            },
+        }
+        if not evidence.get("signed_in"):
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = "the probe did not reach a signed-in console"
+        elif screen is None:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = "the probe produced no record for this screen"
+        elif screen.get("api_ok", 0) > 0:
+            row["verdict"] = "PROVEN"
+            row["reason"] = (
+                f"signed in; {screen['api_ok']} successful API read(s); controls not "
+                "individually exercised"
+            )
+        elif screen.get("rows", 0) > 0:
+            row["verdict"] = "FALSE"
+            row["reason"] = (
+                f"rendered {screen['rows']} row(s) with no successful API read: the data is not "
+                "the live record"
+            )
+            failures += 1
+        else:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = (
+                "signed in, no API read on load and no rows rendered; the surface may read on "
+                "interaction, which this pass does not exercise"
+            )
     return failures
 
 
@@ -831,6 +916,18 @@ def main() -> None:
     parser.add_argument("--instruments", action="store_true", help="mutation-test the claim-bearing checks")
     parser.add_argument("--screens", action="store_true", help="emit one browser card per screen claim")
     parser.add_argument("--live", action="store_true", help="probe the deployed site")
+    parser.add_argument(
+        "--password-file",
+        type=pathlib.Path,
+        help="with --screens --live: the 0600 file holding the probe user's password",
+    )
+    parser.add_argument("--username", default="conveyor-approver", help="with --screens --live")
+    parser.add_argument(
+        "--screens-out",
+        type=pathlib.Path,
+        default=ROOT / "docs" / "evidence" / "claim-screens",
+        help="where the screen probe writes screens.json and screenshots",
+    )
     parser.add_argument("--base-url", default=LIVE)
     parser.add_argument("--token-file", type=pathlib.Path)
     parser.add_argument(
@@ -900,11 +997,27 @@ def main() -> None:
         return
 
     if args.screens:
-        for row in ledger["rows"]:
-            if row["kind"] != "screen":
-                continue
-            print(f"{row['id']:24} {row['title']:24} verdict={row['verdict']}")
-            print(f"  probe: {row['probe']}")
+        if not args.live:
+            for row in ledger["rows"]:
+                if row["kind"] != "screen":
+                    continue
+                print(f"{row['id']:24} {row['title']:24} verdict={row['verdict']}")
+                print(f"  probe: {row['probe']}")
+            return
+        if not args.password_file or not args.password_file.exists():
+            raise ClaimError("--screens --live needs --password-file with the probe user's password")
+        only = [row["subject"] for row in ledger["rows"] if row["kind"] == "screen"][: args.limit]
+        failures = probe_screens(
+            ledger,
+            ROOT,
+            args.base_url,
+            args.password_file,
+            args.screens_out,
+            args.username,
+            only=only,
+        )
+        write_ledger(ledger)
+        print(f"claims: screen probe wrote {len(only)} rows; {failures} FALSE")
         return
 
     if args.check:
