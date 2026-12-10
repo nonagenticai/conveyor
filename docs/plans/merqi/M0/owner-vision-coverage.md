@@ -26,7 +26,7 @@ a session can see what is in, what is honestly gated, and what is out.
 - The w2v production layer is partly absorbed: `analyse.*`, `media.*`, `produce.script`,
   `produce.speech`, `decks.render`, `youtube.*` and the blueprint manifest with sixteen blueprints
   are measured on main; `produce.still` and `produce.qc` are absent, and `produce.render` is absent
-  and out of v1 (D7). D10 (2026-12-06) authorises M5T to build this tool estate now; the state
+  and deferred to M5V (#1749) under CR-M5T-004 (D10). D10 (2026-12-06) authorises M5T to build this tool estate now; the state
   above is the pre-M5T baseline.
 - The old sales, marketing and growth applications and the Twenty fork live outside conveyor; every
   claim about their behaviour starts `unverified` (`M0/as-is-evidence-register.md`).
@@ -51,7 +51,7 @@ this increment.
 | Strategy (BMC, Operating Model, GTM) | strategy artefacts and reads | — (no read exists yet) | **gate** — no merqi project; revisit trigger in GEMBA §15 | GTM room gate on Strategic 2 |
 | Marketing | target discovery and enrichment, campaigns, multi-channel engagement, lead scoring, handover | campaign = programme; projects, work packages, typed cards; runs and procedures; `analyse.*`, `webscraper.*`, inference | M2 design, M4 build, M5A tools | `apps/web`; existing Portfolio & plan destinations; no walk room (D5) |
 | Sales | lead intake, demo, pricing, proposal, contract, onboarding | lead = typed card + linked contact/company cards; sales procedure; approvals and documents; campaign programme | M2 design, M3 build | `apps/web`; existing Portfolio & plan destinations; no walk room (D5) |
-| Content creation | text/documents, still images and audio/voice as governed production | project or work package under a campaign programme; procedure; `produce.*` (except render), `media.*`, `decks.*`; documents hold the artefacts | M5T tools; M5A build; M3/M4 consume | `apps/web`; existing destinations per M2 |
+| Content creation | text/documents, still images, audio/voice and video as governed production | project or work package under a campaign programme; procedure; the M5T tool estate (`produce.*`, `media.*`, `decks.*`; video through the tenant's external provider; `produce.render` in M5V, #1749); documents hold the artefacts | M5T tools; M5A build; M5V edits/renders video; M3/M4 consume | `apps/web`; existing destinations per M2 |
 | Content analysis | production QC, campaign performance, audience/market research | project or work package; run; `produce.qc`, `analyse.*`, `webscraper.*`; documents hold the findings | M5T tools; M5B build; M4 consumes | `apps/web`; existing destinations per M2 |
 | Website review and redesign | review report and redesign specification/mockup as documents | project or work package; run; website-family blueprints; `analyse.site`/`analyse.app`; documents hold the deliverables | M5T tools; M5C; M4 consumes | `apps/web`; existing destinations per M2 |
 | Growth (autonomy governance) | approval queue and lifecycle; capability matrix; policy history; effective autonomy | `approvals.*`, authority layers, RACI, policies; the queue and area accountability are covered, the matrix/history/effective-autonomy gaps are M2 design (`M0/autonomy-governance-coverage.md`) | M2 gap design; M6 only on a measured M1 case (D4) | `apps/web` `/approvals`, `/organisation`; no Twenty host |

@@ -56,7 +56,7 @@ fn artefact(claim_stable_id: &str) -> blog_evidence::NewArtefact {
     blog_evidence::NewArtefact {
         claim_stable_id: claim_stable_id.to_owned(),
         kind: "migration".to_owned(),
-        reference: "migrations/0162_blog_evidence.sql".to_owned(),
+        reference: "migrations/0163_blog_evidence.sql".to_owned(),
         observed_date: NaiveDate::from_ymd_opt(2026, 12, 9).expect("a valid date"),
         note: None,
     }

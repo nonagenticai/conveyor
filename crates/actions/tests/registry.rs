@@ -172,14 +172,15 @@ use serde_json::{Value, json};
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
-/// family joins at the 2026-12-09 merge.
+/// family joins at the 2026-12-09 merge; #2030 adds the internal `service_endpoint.test` at the
+/// 2026-12-10 merge.
 /// **#1953 adds 4 internal** (`storyboards.fork|branches|diff|merge`) and **#1802 adds 5
 /// internal** (`produce.walkthrough`, `media.mux_video`, `media.generate_deck`,
 /// `youtube.consent_url`, `youtube.token_import`); **#1979 (R09)
 /// adds 7 internal** (`blog.claims_query|cores_compose|split_refuse|research_plan|
 /// research_compose|review_plan|review_converge`). The merged head:
-/// **863 actions, 826 internal + 37 external**.
-const EXPECTED: [&str; 863] = [
+/// **864 actions, 827 internal + 37 external**.
+const EXPECTED: [&str; 864] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -912,6 +913,7 @@ const EXPECTED: [&str; 863] = [
     "service_endpoint.get",
     "service_endpoint.list",
     "service_endpoint.set",
+    "service_endpoint.test",
     "sheets.export",
     "sheets.import",
     "stakeholders.create",
@@ -1188,12 +1190,13 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joins at the 2026-12-09 merge.
+    // joins at the 2026-12-09 merge; #2030 adds the internal service_endpoint.test at the
+    // 2026-12-10 merge.
     // #1953/#1802 add nine internal actions (storyboards.fork|branches|diff|merge,
     // produce.walkthrough, media.mux_video|generate_deck, youtube.consent_url|token_import);
     // #1979 (R09) adds seven internal blog actions.
-    // Merged head: 826 internal + 37 external = 863.
-    assert_eq!((internal, external), (826, 37));
+    // Merged head: 827 internal + 37 external = 864.
+    assert_eq!((internal, external), (827, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

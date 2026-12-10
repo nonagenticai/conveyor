@@ -1,0 +1,14 @@
+{
+  "action": "documents.delete",
+  "why": "the first information-plan attempt passed parent_document_id, which the create path turns into an attachment with category=null (crates/actions/src/documents/actions.rs:456); the approved information_plan governed asset is the record and this attachment only duplicated it on the source page",
+  "target": "document/01a25f0c-fb21-7277-a3d1-a7559723ae3f",
+  "approval": {
+    "id": "01a25f0f-d56d-7343-b9e4-34a63ffdf123",
+    "gate": "documents.delete",
+    "status": "approved",
+    "required_decisions": 1,
+    "evidence": [{"kind": "governed_asset", "id": "01a25c38-eca5-7bfc-b704-e0c239bca7d4"}],
+    "decided_by": "conveyor-approver (human actor, HTTP route), owner directive 2026-11-30"
+  },
+  "result": {"id": "01a25f0c-fb21-7277-a3d1-a7559723ae3f", "status": "deleted", "version": 2}
+}

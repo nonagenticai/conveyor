@@ -37,6 +37,9 @@ pub struct Service {
     pub tenant_registrable: bool,
     /// The platform default a `get` may advertise, when one is verified.
     pub platform_hint: Option<PlatformHint>,
+    /// The closed set of provider settings a registration may carry (conveyor#2030,
+    /// CR-M5T-008). A key outside this set is refused by name; an empty set refuses every key.
+    pub settings: &'static [&'static str],
 }
 
 /// Every service, registrable services first (the spec's order).
@@ -47,6 +50,7 @@ pub static SERVICES: [Service; 12] = [
         env_var: "CONVEYOR_EXTERNAL_INFERENCE_URL",
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::DeploymentDefault),
+        settings: &["model"],
     },
     Service {
         key: "tts",
@@ -54,6 +58,7 @@ pub static SERVICES: [Service; 12] = [
         env_var: "CONVEYOR_EXTERNAL_TTS_URL",
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/tts/")),
+        settings: &["model", "voice"],
     },
     Service {
         key: "asr",
@@ -61,6 +66,7 @@ pub static SERVICES: [Service; 12] = [
         env_var: "CONVEYOR_EXTERNAL_ASR_URL",
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/asr/")),
+        settings: &["language", "model"],
     },
     Service {
         key: "image_gen",
@@ -68,6 +74,7 @@ pub static SERVICES: [Service; 12] = [
         env_var: "CONVEYOR_EXTERNAL_IMAGE_GEN_URL",
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/image-gen/")),
+        settings: &["model", "size"],
     },
     Service {
         key: "video_gen",
@@ -76,6 +83,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: true,
         // No local video service exists: the tenant registers an external provider.
         platform_hint: None,
+        settings: &["model"],
     },
     Service {
         key: "laya",
@@ -83,6 +91,7 @@ pub static SERVICES: [Service; 12] = [
         env_var: "CONVEYOR_EXTERNAL_LAYA_URL",
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/laya/")),
+        settings: &[],
     },
     Service {
         key: "webscraper",
@@ -90,6 +99,7 @@ pub static SERVICES: [Service; 12] = [
         env_var: "CONVEYOR_EXTERNAL_WEBSCRAPER_URL",
         tenant_registrable: false,
         platform_hint: None,
+        settings: &[],
     },
     Service {
         key: "media_discovery",
@@ -97,6 +107,7 @@ pub static SERVICES: [Service; 12] = [
         env_var: "CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL",
         tenant_registrable: false,
         platform_hint: None,
+        settings: &[],
     },
     Service {
         key: "lean4",
@@ -104,6 +115,7 @@ pub static SERVICES: [Service; 12] = [
         env_var: "CONVEYOR_EXTERNAL_LEAN4_URL",
         tenant_registrable: false,
         platform_hint: None,
+        settings: &[],
     },
     Service {
         key: "scientific",
@@ -111,6 +123,7 @@ pub static SERVICES: [Service; 12] = [
         env_var: "CONVEYOR_EXTERNAL_SCIENTIFIC_URL",
         tenant_registrable: false,
         platform_hint: None,
+        settings: &[],
     },
     Service {
         key: "coding",
@@ -118,6 +131,7 @@ pub static SERVICES: [Service; 12] = [
         env_var: "CONVEYOR_EXTERNAL_CODING_URL",
         tenant_registrable: false,
         platform_hint: None,
+        settings: &[],
     },
     Service {
         key: "strata_rag",
@@ -125,6 +139,7 @@ pub static SERVICES: [Service; 12] = [
         env_var: "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
         tenant_registrable: false,
         platform_hint: None,
+        settings: &[],
     },
 ];
 
@@ -217,6 +232,32 @@ mod tests {
                 "{} must read the standard environment variable",
                 service.key
             );
+        }
+    }
+
+    #[test]
+    fn the_settings_sets_are_closed_and_named() {
+        assert_eq!(
+            lookup("tts").expect("tts is a service").settings,
+            &["model", "voice"],
+            "tts defines model and voice; the set is closed"
+        );
+        assert!(
+            lookup("laya")
+                .expect("laya is a service")
+                .settings
+                .is_empty(),
+            "laya defines no settings, so every key is refused"
+        );
+        for service in &SERVICES {
+            for key in service.settings {
+                assert!(
+                    key.chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'),
+                    "{}'s setting {key:?} must be a snake_case key",
+                    service.key
+                );
+            }
         }
     }
 

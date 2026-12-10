@@ -30,6 +30,60 @@ struct ServiceRow {
     /// The verified platform default the server advertises; absent where none is verified.
     #[serde(default)]
     platform_default_url: Option<String>,
+    /// The closed provider settings registered with the destination (conveyor#2030).
+    #[serde(default)]
+    settings: Option<Value>,
+}
+
+/// The typed answer `service_endpoint.test` returns (conveyor#2030).
+#[derive(Clone, Debug, Default)]
+struct ProbeResult {
+    state: String,
+    status_class: Option<String>,
+    http_status: Option<u64>,
+    latency_ms: Option<i64>,
+    detail: Option<String>,
+}
+
+impl ProbeResult {
+    fn parse(output: &Value) -> ProbeResult {
+        ProbeResult {
+            state: output["state"].as_str().unwrap_or("unknown").to_owned(),
+            status_class: output["status_class"].as_str().map(str::to_owned),
+            http_status: output["http_status"].as_u64(),
+            latency_ms: output["latency_ms"].as_i64(),
+            detail: output["detail"].as_str().map(str::to_owned),
+        }
+    }
+
+    fn summary(&self) -> String {
+        let mut text = self.state.clone();
+        if let Some(class) = &self.status_class {
+            text.push_str(&format!(" · {class}"));
+        }
+        if let Some(code) = self.http_status {
+            text.push_str(&format!(" · HTTP {code}"));
+        }
+        if let Some(ms) = self.latency_ms {
+            text.push_str(&format!(" · {ms} ms"));
+        }
+        if let Some(detail) = &self.detail {
+            text.push_str(&format!(" — {detail}"));
+        }
+        text
+    }
+}
+
+/// The stored settings as a stable `key=value, ...` line (keys sorted by the server's object).
+fn settings_text(settings: &Option<Value>) -> String {
+    match settings {
+        Some(Value::Object(map)) if !map.is_empty() => map
+            .iter()
+            .map(|(key, value)| format!("{key}={}", value.as_str().unwrap_or_default()))
+            .collect::<Vec<_>>()
+            .join(", "),
+        _ => "none".to_owned(),
+    }
 }
 
 fn non_empty(value: Option<String>) -> Option<String> {
@@ -121,6 +175,22 @@ fn EndpointEditor(
     let credential = RwSignal::new(String::new());
     let can_write = ctx.has_action("service_endpoint.set");
     let can_reset = ctx.has_action("service_endpoint.delete");
+    let can_probe = ctx.has_action("service_endpoint.test");
+    let stored_settings = row.settings.clone();
+    let settings_shown = settings_text(&stored_settings);
+    let probe = RwSignal::new(Option::<ProbeResult>::None);
+    let defines_voice = service == "tts";
+    let defines_model = service != "laya";
+    let initial_setting = |key: &str| {
+        stored_settings
+            .as_ref()
+            .and_then(|settings| settings.get(key))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let voice = RwSignal::new(initial_setting("voice"));
+    let model = RwSignal::new(initial_setting("model"));
 
     let save = {
         let service = service.clone();
@@ -131,10 +201,26 @@ fn EndpointEditor(
             let refresh = refresh.clone();
             let url = destination.get_untracked().trim().to_owned();
             let secret = credential.get_untracked();
+            let mut settings = serde_json::Map::new();
+            if defines_voice {
+                let value = voice.get_untracked();
+                if !value.trim().is_empty() {
+                    settings.insert("voice".to_owned(), Value::String(value));
+                }
+            }
+            if defines_model {
+                let value = model.get_untracked();
+                if !value.trim().is_empty() {
+                    settings.insert("model".to_owned(), Value::String(value));
+                }
+            }
             leptos::task::spawn_local(async move {
                 let mut input = json!({ "service": service, "destination_url": url });
                 if !secret.trim().is_empty() {
                     input["credential"] = Value::String(secret);
+                }
+                if !settings.is_empty() {
+                    input["settings"] = Value::Object(settings);
                 }
                 match ctx
                     .invoke("service_endpoint.set", input, InvokeOptions::default())
@@ -144,6 +230,67 @@ fn EndpointEditor(
                         credential.set(String::new());
                         notice.set(Some(
                             "Saved. The next call to this service uses this destination.".into(),
+                        ));
+                        refresh.run(());
+                    }
+                    Err(error) => notice.set(Some(error.to_string())),
+                }
+            });
+        }
+    };
+
+    let run_probe = {
+        let service = service.clone();
+        move |_| {
+            let ctx = ctx;
+            let service = service.clone();
+            leptos::task::spawn_local(async move {
+                match ctx
+                    .invoke(
+                        "service_endpoint.test",
+                        json!({ "service": service }),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    Ok(result) => probe.set(Some(ProbeResult::parse(&result.output))),
+                    Err(error) => probe.set(Some(ProbeResult {
+                        state: "error".to_owned(),
+                        detail: Some(error.to_string()),
+                        ..ProbeResult::default()
+                    })),
+                }
+            });
+        }
+    };
+
+    let clear_credential = {
+        let service = service.clone();
+        let refresh = refresh;
+        move |_| {
+            let ctx = ctx;
+            let service = service.clone();
+            let refresh = refresh.clone();
+            let url = destination.get_untracked().trim().to_owned();
+            if url.is_empty() {
+                return;
+            }
+            leptos::task::spawn_local(async move {
+                match ctx
+                    .invoke(
+                        "service_endpoint.set",
+                        json!({
+                            "service": service,
+                            "destination_url": url,
+                            "clear_credential": true,
+                        }),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    Ok(_) => {
+                        notice.set(Some(
+                            "Credential cleared. The destination is unchanged.".into(),
                         ));
                         refresh.run(());
                     }
@@ -210,6 +357,14 @@ fn EndpointEditor(
             <p class="muted" data-testid="credential-badge">
                 {if credential_present { "credential set" } else { "no credential set" }}
             </p>
+            <p class="muted mono" data-testid="settings" data-settings=settings_shown.clone()>
+                {format!("Settings: {}", settings_shown.clone())}
+            </p>
+            {move || probe.get().map(|result| view! {
+                <p class="muted" data-testid="probe-result" data-state=result.state.clone()>
+                    {result.summary()}
+                </p>
+            })}
             {can_write.then(|| view! {
                 <div class="field">
                     <label for=id_url.clone()>"Destination URL"</label>
@@ -239,7 +394,40 @@ fn EndpointEditor(
                         on:input=move |event| credential.set(input_value(&event))
                     />
                 </div>
+                {defines_voice.then(|| view! {
+                    <div class="field">
+                        <label for=format!("service-{service}-voice")>"Voice"</label>
+                        <input
+                            id=format!("service-{service}-voice")
+                            data-testid="setting-voice"
+                            type="text"
+                            autocomplete="off"
+                            placeholder="the provider's voice key"
+                            prop:value=move || voice.get()
+                            on:input=move |event| voice.set(input_value(&event))
+                        />
+                    </div>
+                })}
+                {defines_model.then(|| view! {
+                    <div class="field">
+                        <label for=format!("service-{service}-model")>"Model"</label>
+                        <input
+                            id=format!("service-{service}-model")
+                            data-testid="setting-model"
+                            type="text"
+                            autocomplete="off"
+                            placeholder="the provider's model key"
+                            prop:value=move || model.get()
+                            on:input=move |event| model.set(input_value(&event))
+                        />
+                    </div>
+                })}
                 <div class="filterbar">
+                    {can_probe.then(|| view! {
+                        <button class="btn" data-testid="probe" on:click=run_probe>
+                            "Test"
+                        </button>
+                    })}
                     <button
                         class="btn primary"
                         data-testid="save"
@@ -251,6 +439,16 @@ fn EndpointEditor(
                     {can_reset.then(|| view! {
                         <button class="btn" data-testid="reset" on:click=reset>
                             "Use platform default"
+                        </button>
+                    })}
+                    {credential_present.then(|| view! {
+                        <button
+                            class="btn"
+                            data-testid="clear-credential"
+                            disabled=move || destination.get().trim().is_empty()
+                            on:click=clear_credential
+                        >
+                            "Clear credential"
                         </button>
                     })}
                 </div>
