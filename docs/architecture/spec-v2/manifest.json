@@ -21,13 +21,17 @@
     },
     {
       "path": "models/e_hld.archimate.json"
+    },
+    {
+      "path": "models/b_hld.uml.json"
     }
   ],
   "artefacts": [
     "artefacts/solution_concept.json",
     "artefacts/business_capability_map.json",
     "artefacts/benefits_diagram.json",
-    "artefacts/project_context_diagram.json"
+    "artefacts/project_context_diagram.json",
+    "artefacts/business_use_case.json"
   ],
   "processes": [
     "processes/delivery_unit_lifecycle.json",
@@ -36,12 +40,14 @@
   ],
   "notation": {
     "uml": {
-      "required": false,
-      "keys": [],
-      "reason": "The three delivery processes are procedures, not software structure or actor-goal use cases; the sources examined name no UML subject.",
+      "required": true,
+      "keys": ["business_use_case"],
+      "reason": "The operating model names an actor-goal set, not software structure: the sponsoring group and the architecture board charter and judge, the delivery architect charts, contracts and delivers, the tenant admin publishes procedures while the delivery job executes. The use-case family is the legitimate rendering, and the standard's only UML row at phase B/HLD is business_use_case; a class or sequence type key is #2014's, so none is added here.",
       "sources": [
-        "docs/plans/03-DELIVERY.md",
-        "docs/SPEC_V2.md §5.6–§5.7"
+        "docs/SPEC_V2.md §4.1–§4.7 — the organisational model (roles and authority)",
+        "docs/SPEC_V2.md §5.1–§5.5 — the work model (charter, WBS, baseline, gates)",
+        "docs/plans/03-DELIVERY.md § The unit, § Claim, § The PR, § Handoff",
+        "docs/design/data/architecture.json — the standard's UML rows (business_use_case, application_use_case)"
       ]
     },
     "bpmn": {

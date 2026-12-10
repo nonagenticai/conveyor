@@ -380,3 +380,24 @@ figure[data-diagram="er-organisation-work"] .arch-frame img {
     font-size: 10px;
   }
 }
+
+/* The seven-family model record: one row per family, the artefacts as links, an absent family named. */
+.arch-record td:first-child small {
+  display: block;
+  font-size: 11px;
+}
+.arch-record-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.arch-record-list li {
+  margin: 2px 0;
+}
+.arch-record-list a {
+  color: var(--accent, #0b5d6b);
+  text-decoration: none;
+}
+.arch-record-list a:hover {
+  text-decoration: underline;
+}

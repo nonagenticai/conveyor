@@ -174,6 +174,29 @@ const shot = (name) =>
     ])
       check(high.includes(phrase), "high-level view names " + phrase);
 
+    // 3b. Model record: one row per family, an absent family named, and the two study figures.
+    check(
+      (await page.locator('.arch-tabs [data-arch-tab="Model record"]').count()) === 1,
+      "tab Model record",
+    );
+    await tab("Model record");
+    const record = await content();
+    for (const family of ["ArchiMate", "UML", "BPMN", "BDD", "Benefit", "Project", "Risk"])
+      check(record.includes(family), "model record names " + family);
+    check(
+      (await page.locator(".arch-record tbody tr").count()) === 7,
+      "the model record has one row per family",
+    );
+    check(
+      record.includes("a family with no row is named"),
+      "the record states an absent family is named, never a blank panel",
+    );
+    check(
+      (await page.locator('figure[data-diagram="uml-model"]').count()) === 1 &&
+        (await page.locator('figure[data-diagram="bpmn-delivery"]').count()) === 1,
+      "the UML and BPMN study figures render",
+    );
+
     // 4. Runtime: the five low-level diagrams.
     await tab("Runtime");
     check(
