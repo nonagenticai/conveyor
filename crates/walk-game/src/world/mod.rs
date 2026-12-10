@@ -210,8 +210,8 @@ impl Plugin for WorldPlugin {
             // machines the models carry, registered here so a system and the UI read one state.
             .init_resource::<crate::model::seating::PlayerSeat>()
             .init_resource::<crate::model::building::ZoneFilter>()
-            .init_resource::<scene::PlayerSeatDrop>()
-            .init_resource::<scene::SeatOffer>()
+            .init_resource::<crate::building::scene::PlayerSeatDrop>()
+            .init_resource::<crate::building::scene::SeatOffer>()
             // Start the GLB loads and build the materials before furnishing the first floor.
             // The model scenes attach when their GLBs are ready.
             .add_systems(

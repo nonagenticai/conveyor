@@ -9,6 +9,7 @@
 //! The model is native-compiled and tested: `bevy.yml`'s native job runs these tests, and the
 //! wasm app embeds the same JSON with `include_str!`.
 
+use bevy_ecs::resource::Resource;
 use serde::{Deserialize, Serialize};
 
 use super::traversal::StairLinks;
@@ -168,7 +169,7 @@ impl Building {
 ///
 /// Pure state, like the seat plan: the scene reads it and paints from it, and the native tests
 /// drive it without a renderer.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Resource)]
 pub struct ZoneFilter {
     /// The zone the floor is narrowed to, or `None` for the whole floor.
     active: Option<String>,

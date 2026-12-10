@@ -1033,7 +1033,7 @@ pub(super) fn sync_seat_controls(
     let existing = layer
         .iter()
         .next()
-        .map(|(entity, family)| (*entity, *family));
+        .map(|(entity, family)| (entity, *family));
     if let Some((entity, family)) = existing
         && Some(family) != wanted
     {
@@ -1178,14 +1178,14 @@ pub(super) fn sync_zone_chips(
         let state = keyed
             .iter()
             .find(|(_, key, text)| key.0 == state_key && text.is_some_and(|found| found.0 == value))
-            .map(|(entity, ..)| *entity);
+            .map(|(entity, ..)| entity);
         match state {
             Some(_) => {}
             None => {
                 let stale = keyed
                     .iter()
                     .find(|(_, key, _)| key.0 == state_key)
-                    .map(|(entity, ..)| *entity);
+                    .map(|(entity, ..)| entity);
                 match stale {
                     Some(entity) => {
                         commands.entity(entity).insert(Text::new(value.to_owned()));

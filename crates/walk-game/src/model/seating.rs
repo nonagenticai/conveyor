@@ -12,6 +12,7 @@
 //! deterministic frame (`world::character::drive_avatar`). The drop sinks the rig's straight
 //! legs below the slab; the opaque floor hides them from the boom camera's eye level.
 
+use bevy_ecs::resource::Resource;
 use bevy_math::Vec2;
 
 use super::collision::{COLLEAGUE_RADIUS, CollisionMap};
@@ -160,7 +161,7 @@ pub enum PlayerSeatPhase {
 ///
 /// Pure data, like [`SeatAssignment`]: no renderer and no ECS, so the native tests drive the
 /// whole machine and the scene only reads its answers.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Resource)]
 pub struct PlayerSeat {
     /// The point the player stood at when the seat was claimed — where standing returns them.
     pub home: Vec2,

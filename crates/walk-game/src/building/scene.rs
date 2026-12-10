@@ -593,14 +593,16 @@ fn spawn_floor_finish(
         // G1970.P2.2). The clone is per band at furnish time, never in `build_art`, so the art
         // inventory still counts the palette's carpets and not the floor's copies.
         let own = {
-            let shared = materials.get(&carpet);
-            let base = shared.base_color;
-            materials.add(StandardMaterial {
-                base_color: base,
-                ..default()
-            })
+            let base = materials.get(&carpet).map(|shared| shared.base_color);
+            match base {
+                Some(base) => materials.add(StandardMaterial {
+                    base_color: base,
+                    ..default()
+                }),
+                None => carpet.clone(),
+            }
         };
-        let tint = materials.get(&own).base_color;
+        let tint = materials.get(&own).map(|material| material.base_color);
         parent.spawn((
             Mesh3d(cube.clone()),
             MeshMaterial3d(own),
@@ -609,7 +611,10 @@ fn spawn_floor_finish(
             Pickable::IGNORE,
             ZoneCarpet {
                 zone: band.zone.clone(),
-                colour: [tint.red(), tint.green(), tint.blue(), tint.alpha()],
+                colour: match tint {
+                    Some(tint) => [tint.red(), tint.green(), tint.blue(), tint.alpha()],
+                    None => [0.0, 0.0, 0.0, 1.0],
+                },
             },
         ));
         let accent = building
@@ -1515,7 +1520,7 @@ pub(crate) fn apply_zone_filter(
         };
         let dims = filter.dims(&carpet.zone);
         let [r, g, b, a] = carpet_colour(carpet.colour, dims);
-        material.base_color = bevy::color::LinearRgba::new(r, g, b, a);
+        material.base_color = Color::LinearRgba(bevy::color::LinearRgba::new(r, g, b, a));
     }
 }
 
