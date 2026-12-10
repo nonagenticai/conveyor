@@ -11,8 +11,8 @@ import { authFor, isDevAuth } from "../helpers";
 // `invoke` sends no `x-active-tenant`, so it would act in the caller's default tenant. These
 // local helpers post with `{authorization: Bearer dev:<login>, x-active-tenant: <tenant id>}`
 // and carry `{input}`, exactly as the console does. A gate is requested by `dev:fr-test` and
-// decided by `dev:kata-approver` (the seed's second `kata` admin), never by its requester
-// (§5.4).
+// decided by `dev:kata-reviewer` (the branch seed's second `kata` admin), never by its
+// requester (§5.4).
 
 const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
 
@@ -113,19 +113,13 @@ async function newGateTenant(
   return opened;
 }
 
-/**
- * Decide a tenant's gate as `dev:kata-approver` — the seed's second admin of `kata`.
- *
- * A distinct principal, not `dev:reviewer` with a second membership: a multi-tenant principal
- * must name its tenant with `X-Active-Tenant` on every call, and the suite's other specs decide
- * their gates as `dev:reviewer` through the shared helper, which sends no such header.
- */
-async function decideAsKataApprover(
+/** Decide a tenant's gate as `dev:kata-reviewer` — the seed's second admin of `kata`. */
+async function decideAsReviewerTenant(
   request: APIRequestContext,
   tenantId: string,
   approvalId: string,
 ): Promise<void> {
-  await invokeTenant(request, tenantId, "kata-approver", "approvals.decide", {
+  await invokeTenant(request, tenantId, "kata-reviewer", "approvals.decide", {
     approval_id: approvalId,
     decision: "approve",
   });
@@ -154,13 +148,13 @@ async function activateJobTenant(
     "job_catalogue.update",
     "job_activation",
   );
-  await decideAsKataApprover(request, tenantId, activation.id);
+  await decideAsReviewerTenant(request, tenantId, activation.id);
 }
 
 /**
  * Build one real ACTIVE `internal_agent` binding in a tenant, through the proven execution.spec
  * chain: industry → department → job (born draft) → activation gate → release → binding gate.
- * Everything is created as `dev:fr-test`; every gate is decided by `dev:reviewer`.
+ * Everything is created as `dev:fr-test`; every gate is decided by `dev:kata-reviewer`.
  */
 async function activeBinding(request: APIRequestContext, tenantId: string): Promise<string> {
   const login = "fr-test";
@@ -267,7 +261,7 @@ async function activeBinding(request: APIRequestContext, tenantId: string): Prom
     "job_bindings.create",
     "job_binding",
   );
-  await decideAsKataApprover(request, tenantId, gate.id);
+  await decideAsReviewerTenant(request, tenantId, gate.id);
   return binding.id;
 }
 
@@ -285,7 +279,7 @@ test("@verify=D2.kata.1 an opened kata is the row the improve screen shows", asy
 }) => {
   test.skip(
     !isDevAuth(),
-    "the kata fixture opens its gates as a second principal (dev:reviewer); run with DEV_AUTH_TOKEN",
+    "the kata fixture opens its gates as a second principal (dev:kata-reviewer); run with DEV_AUTH_TOKEN",
   );
 
   const stamp = Date.now();

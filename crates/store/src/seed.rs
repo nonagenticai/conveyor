@@ -53,24 +53,20 @@ pub const DEV_TENANTS: [(&str, &str); 4] = [
 ];
 
 /// `(oidc_subject, email, display_name, tenant slug)` for the dev principals: the one member of
-/// each tenant, plus a second admin in each tenant whose gates must be decidable — `dev:reviewer`
-/// for `dev-a` and `dev:kata-approver` for `kata` — so a gate one principal requested can be
-/// decided by another (SPEC_V2 §5.4's requester exclusion).
-///
-/// Each principal here holds exactly ONE membership on purpose: a multi-tenant principal must
-/// name its tenant with `X-Active-Tenant` on every invocation, and the suite's shared helpers do
-/// not, so a second membership on a principal the specs already decide gates as would refuse
-/// every decision with `active_tenant_required`.
+/// each tenant, plus a second admin per tenant whose owner cannot decide their own gate
+/// (SPEC_V2 §5.4's requester exclusion): `dev:reviewer` in `dev-a` and `dev:kata-reviewer` in
+/// `kata`. `dev:reviewer` holds `dev-a` alone — a principal with two memberships must name one
+/// in `x-active-tenant`, and the shared `invoke` helper sends none.
 pub const DEV_USERS: [(&str, &str, &str, &str); 4] = [
     ("dev:alice", "alice@dev.invalid", "Alice", "dev-a"),
     ("dev:reviewer", "reviewer@dev.invalid", "Reviewer", "dev-a"),
-    ("dev:bob", "bob@dev.invalid", "Bob", "dev-b"),
     (
-        "dev:kata-approver",
-        "kata-approver@dev.invalid",
-        "Kata Approver",
+        "dev:kata-reviewer",
+        "kata-reviewer@dev.invalid",
+        "Kata Reviewer",
         "kata",
     ),
+    ("dev:bob", "bob@dev.invalid", "Bob", "dev-b"),
 ];
 
 /// The seeded platform admin: `fr-test`, admin of `kata` and `execution`, holder of
@@ -80,6 +76,17 @@ pub const DEV_PLATFORM_ADMIN: (&str, &str, &str) =
 
 /// The tenants the platform admin owns.
 pub const DEV_PLATFORM_TENANTS: [&str; 2] = ["kata", "execution"];
+
+/// `(oidc_subject, tenant slug)` for a second principal in a tenant one person owns.
+///
+/// `kata` belongs to [`DEV_PLATFORM_ADMIN`] alone, so every job and binding activation gate in
+/// it is undecidable — the requester cannot decide their own gate (SPEC_V2 §5.4) — and the
+/// improvement domain cannot run on a fresh database. `dev:kata-reviewer` already holds `kata`
+/// as its primary tenant ([`DEV_USERS`]); this adds the coached `execution` tenant, so the kata
+/// domain's reviewer is a genuine two-membership principal and the spec that names its tenant
+/// exercises the `x-active-tenant` path. `dev:reviewer` stays a single-tenant `dev-a` admin: it
+/// decides `dev-a` gates through the shared `invoke`, which sends no `x-active-tenant`.
+pub const DEV_SECOND_MEMBERSHIPS: [(&str, &str); 1] = [("dev:kata-reviewer", "execution")];
 
 /// Failures while seeding.
 #[derive(Debug, thiserror::Error)]
@@ -273,6 +280,46 @@ pub async fn dev(pool: &PgPool) -> Result<(), SeedError> {
             tx.commit().await?;
         }
         crate::rbac::grant_platform_admin(pool, user_id, None).await?;
+    }
+
+    // A second principal in a tenant its owner cannot decide alone: the membership insert is
+    // the same one above (tenant-scoped, FORCE-RLS), and so is the licence row the invocation
+    // gate reads. Idempotent, like every fixture here.
+    for (subject, tenant_slug) in DEV_SECOND_MEMBERSHIPS {
+        let tenant_id: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = $1")
+            .bind(tenant_slug)
+            .fetch_optional(pool)
+            .await?
+            .ok_or(SeedError::Missing("tenant", tenant_slug))?;
+        let user_id: Uuid = sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = $1")
+            .bind(subject)
+            .fetch_optional(pool)
+            .await?
+            .ok_or(SeedError::Missing("app_user", subject))?;
+        let tenant = TenantId::from_uuid(tenant_id)?;
+        let mut tx = begin_scoped(pool, tenant).await?;
+        ensure_parent_tx(&mut tx, tenant, Parent::AppUser, user_id).await?;
+        sqlx::query(
+            "INSERT INTO membership (tenant_id, user_id, role)
+             VALUES ($1, $2, 'admin')
+             ON CONFLICT (tenant_id, user_id) DO NOTHING",
+        )
+        .bind(tenant_id)
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "INSERT INTO app_licence (tenant_id, app_key, status, checked_at)
+             VALUES ($1, $2, 'active', now())
+             ON CONFLICT (tenant_id, app_key) DO UPDATE
+                 SET status = 'active', checked_at = now(),
+                     version = app_licence.version + 1, updated_at = now()",
+        )
+        .bind(tenant_id)
+        .bind(crate::licence::DEFAULT_APP_KEY)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
     }
 
     // The S16 usage fixture: dev-a gets a ledger, dev-b stays empty so the empty state is a
