@@ -541,7 +541,7 @@ pub async fn reviewer_two_id(pg: &Pg) -> Uuid {
 /// (`meta.target = "document/<id>"`) resolved approved with an approving decision. This writes
 /// the same two rows `crates/actions/tests/document_gate.rs` seeds — the approval through the
 /// store, the decision by an approver distinct from every fixture author.
-pub async fn publish_gate(pg: &Pg, tenant: TenantId, document: &str) -> Uuid {
+pub async fn publish_gate(pg: &Pg, tenant: TenantId, document: impl std::fmt::Display) -> Uuid {
     let mut tx = begin_scoped(&pg.runtime, tenant)
         .await
         .expect("scope the publish gate");
