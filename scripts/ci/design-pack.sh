@@ -31,6 +31,9 @@ cd "$(git rev-parse --show-toplevel)"
 export RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/design-pack.XXXXXX")}"
 
 DATA=(
+  # #2071: a delivered status exists only on a PROVEN claim row. The ledger is committed; the
+  # statuses build-coverage publishes are taken from it, and a live/built row without proof is red.
+  "python3 -I scripts/verify-claims.py --check"
   "python3 scripts/build-coverage.py --check"
   "python3 scripts/build-v2-coverage.py --check"
   # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's

@@ -57,6 +57,11 @@ LIVE = "https://conveyor.nonagentic.ai"
 SCHEMA = "claims/v1"
 VERDICTS = ("PROVEN", "HONEST-EMPTY", "UNPROVEN", "FALSE", "MISSING")
 KINDS = ("screen", "project", "action", "output", "output-category", "instrument")
+INSTRUMENTS = (
+    ("check-outputs", "docs/design/scripts/check-outputs.cjs"),
+    ("check-coverage", "docs/design/scripts/check-coverage.cjs"),
+    ("check-data", "docs/design/scripts/check-data.cjs"),
+)
 # The categories that assert a capability was delivered. The rest are supporting documents and
 # are sampled per category rather than probed one by one.
 GOVERNANCE = (
@@ -235,6 +240,22 @@ def output_claims(index: dict) -> list[dict]:
     return sorted(rows, key=lambda row: row["id"])
 
 
+def instrument_claims() -> list[dict]:
+    return [
+        {
+            "id": f"instrument:{name}",
+            "kind": "instrument",
+            "subject": name,
+            "title": name,
+            "source": path,
+            "claim": f"{name} refuses the state it exists to catch",
+            "probe": "remove the subject in a scratch copy and assert the check fails; run its "
+            "self-test",
+        }
+        for name, path in INSTRUMENTS
+    ]
+
+
 def claimed_statuses(root: pathlib.Path, coverage: pathlib.Path | None) -> dict[str, str]:
     path = coverage or COVERAGE_RECORD
     if not path.exists():
@@ -273,6 +294,7 @@ def build(root: pathlib.Path, index: dict | None, coverage: pathlib.Path | None)
         + project_claims(root)
         + action_claims(root)
         + (output_claims(index) if index else [])
+        + instrument_claims()
     )
     existing: dict[str, dict] = {}
     if LEDGER.exists():
@@ -378,10 +400,22 @@ def bearer(path: pathlib.Path) -> str:
         return raw
 
 
-def http(method: str, url: str, token: str, body: dict | None = None, timeout: int = 15):
+def http(
+    method: str,
+    url: str,
+    token: str,
+    body: dict | None = None,
+    timeout: int = 15,
+    tenant: str | None = None,
+):
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(url, data=data, method=method)
     request.add_header("Authorization", f"Bearer {token}")
+    # Cloudflare refuses urllib's default agent (error 1010); the probe is a normal client.
+    request.add_header("User-Agent", "conveyor-verify-claims/1")
+    if tenant:
+        # A human token can hold several memberships; the route requires the active one.
+        request.add_header("X-Active-Tenant", tenant)
     if data is not None:
         request.add_header("Content-Type", "application/json")
     try:
@@ -421,23 +455,60 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
     return "UNPROVEN", f"unclassified status {status}"
 
 
-def probe_actions(ledger: dict, token: str, base: str, limit: int | None) -> int:
+def probe_actions(
+    ledger: dict, token: str, base: str, limit: int | None, tenant: str | None = None
+) -> int:
+    """Tier A probes the manifest's **read** effects only.
+
+    Invoking a write with an empty input is not a read: an action whose fields are all optional
+    would perform the write. The effect class is read from the live manifest and anything that is
+    not `read` stays `UNPROVEN` until a round trip on the scratch tenant proves it.
+    """
+    status, payload = http("GET", f"{base}/api/actions", token, tenant=tenant)
+    if status != 200:
+        raise ClaimError(f"the actions manifest answered {status}; no sweep is possible")
+    manifest = {item["name"]: item for item in json.loads(payload).get("actions", [])}
     rows = [row for row in ledger["rows"] if row["kind"] == "action"]
     if limit is not None:
         rows = rows[:limit]
     failures = 0
     for row in rows:
-        status, payload = http(
-            "POST", f"{base}/api/actions/{row['subject']}/invocations", token, {"input": {}}
+        item = manifest.get(row["subject"])
+        if item is None:
+            row["verdict"] = "MISSING"
+            row["reason"] = (
+                "the deployed manifest does not serve this action (declared at main; check the "
+                "deploy lag before calling it broken)"
+            )
+            row["evidence"] = {"probe_id": "tier-a", "recorded_at": iso_now(), "detail": {}}
+            failures += 1
+            continue
+        effect = item.get("effect")
+        if effect != "read":
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = f"effect {effect}: Tier A probes reads; Tier B runs on the scratch tenant"
+            row["verified_by"] = "verify-claims --actions (Tier A)"
+            row["evidence"] = {
+                "probe_id": "tier-a",
+                "recorded_at": iso_now(),
+                "detail": {"effect": effect},
+            }
+            continue
+        code, body = http(
+            "POST",
+            f"{base}/api/actions/{row['subject']}/invocations",
+            token,
+            {"input": {}},
+            tenant=tenant,
         )
-        verdict, reason = classify(status, payload)
+        verdict, reason = classify(code, body)
         row["verdict"] = verdict
         row["reason"] = reason
         row["verified_by"] = "verify-claims --actions (Tier A)"
         row["evidence"] = {
             "probe_id": "tier-a",
             "recorded_at": iso_now(),
-            "detail": {"status": status, "class": reason},
+            "detail": {"status": code, "class": reason, "effect": effect},
         }
         if verdict == "FALSE":
             failures += 1
@@ -445,8 +516,10 @@ def probe_actions(ledger: dict, token: str, base: str, limit: int | None) -> int
 
 
 def fetch(url: str) -> tuple[int, bytes]:
+    request = urllib.request.Request(url)
+    request.add_header("User-Agent", "conveyor-verify-claims/1")
     try:
-        with urllib.request.urlopen(url, timeout=30) as response:
+        with urllib.request.urlopen(request, timeout=30) as response:
             return response.status, response.read()
     except urllib.error.HTTPError as error:
         return error.code, error.read()
@@ -507,6 +580,76 @@ def probe_outputs(ledger: dict, base: str, limit: int | None) -> tuple[int, dict
             row["verdict"] = "UNPROVEN"
             row["reason"] = "gate recorded; the assertion is not yet mapped to a PROVEN claim"
     return failures, {"outputs": len(index.get("outputs", [])), "probed": len(rows)}
+
+
+def sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def run(cmd: list[str], cwd: pathlib.Path, timeout: int = 300) -> tuple[int, str]:
+    import subprocess
+
+    try:
+        proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return 1, str(error)
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def mutate_check_outputs(root: pathlib.Path) -> tuple[int, int, str]:
+    """A scratch copy where the index names one page: remove the page and the check must fail."""
+    import shutil
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        base = pathlib.Path(tmp) / "docs" / "design"
+        (base / "scripts").mkdir(parents=True)
+        (base / "docs").mkdir(parents=True)
+        shutil.copy2(root / "docs" / "design" / "scripts" / "check-outputs.cjs", base / "scripts")
+        index = {"outputs": [{"id": "x", "path": "docs/output-x.html"}], "schema": "design-outputs/v1"}
+        (base / "docs" / "outputs.js").write_text(
+            "window.CONVEYOR_OUTPUTS = " + json.dumps(index) + ";\n", encoding="utf-8"
+        )
+        page = base / "docs" / "output-x.html"
+        page.write_text("<!doctype html><title>x</title>\n", encoding="utf-8")
+        before, _ = run(["node", "scripts/check-outputs.cjs"], base)
+        page.unlink()
+        after, output = run(["node", "scripts/check-outputs.cjs"], base)
+        return before, after, output
+
+
+def probe_instruments(ledger: dict, root: pathlib.Path) -> int:
+    failures = 0
+    for row in ledger["rows"]:
+        if row["kind"] != "instrument":
+            continue
+        path = next(path for name, path in INSTRUMENTS if name == row["subject"])
+        self_exit, self_out = run(["node", path, "--self-test"], root)
+        detail: dict = {"self_test_exit": self_exit}
+        transcript = self_out
+        verdict = "PROVEN" if self_exit == 0 else "FALSE"
+        reason = "self-test green" if self_exit == 0 else "the self-test is red"
+        if row["subject"] == "check-outputs":
+            before, after, output = mutate_check_outputs(root)
+            detail.update({"fixture_exit": before, "mutated_exit": after})
+            transcript += output
+            if before != 0 or after == 0:
+                verdict = "FALSE"
+                reason = "the check does not refuse a page removed from its index"
+            else:
+                reason = "self-test green; a removed page is refused"
+        row["verdict"] = verdict
+        row["reason"] = reason
+        row["verified_by"] = "verify-claims --instruments"
+        row["evidence"] = {
+            "probe_id": "instruments",
+            "sha256": sha256_text(transcript),
+            "recorded_at": iso_now(),
+            "detail": detail,
+        }
+        if verdict == "FALSE":
+            failures += 1
+    return failures
 
 
 # --------------------------------------------------------------------------- recording
@@ -630,10 +773,14 @@ def main() -> None:
     parser.add_argument("--remediation", help="with --record: the unit that fixes a FALSE")
     parser.add_argument("--actions", action="store_true", help="Tier-A sweep over the served actions")
     parser.add_argument("--outputs", action="store_true", help="probe the published governance outputs")
+    parser.add_argument("--instruments", action="store_true", help="mutation-test the claim-bearing checks")
     parser.add_argument("--screens", action="store_true", help="emit one browser card per screen claim")
     parser.add_argument("--live", action="store_true", help="probe the deployed site")
     parser.add_argument("--base-url", default=LIVE)
     parser.add_argument("--token-file", type=pathlib.Path)
+    parser.add_argument(
+        "--tenant", default="nonagentic", help="X-Active-Tenant for a token holding several memberships"
+    )
     parser.add_argument("--outputs-file", type=pathlib.Path, help="an offline outputs index")
     parser.add_argument("--limit", type=int, help="cap the rows a live probe touches")
     parser.add_argument("--self-test", action="store_true")
@@ -678,7 +825,9 @@ def main() -> None:
     if args.actions and args.live:
         if not args.token_file or not args.token_file.exists():
             raise SystemExit("--actions --live needs --token-file with the machine bearer")
-        failures = probe_actions(ledger, bearer(args.token_file), args.base_url, args.limit)
+        failures = probe_actions(
+            ledger, bearer(args.token_file), args.base_url, args.limit, args.tenant
+        )
         write_ledger(ledger)
         print(f"claims: Tier-A sweep wrote {sum(1 for r in ledger['rows'] if r['kind']=='action')} action rows; {failures} FALSE")
         return
@@ -687,6 +836,12 @@ def main() -> None:
         failures, detail = probe_outputs(ledger, args.base_url, args.limit)
         write_ledger(ledger)
         print(f"claims: outputs probe {detail}; {failures} failures")
+        return
+
+    if args.instruments:
+        failures = probe_instruments(ledger, ROOT)
+        write_ledger(ledger)
+        print(f"claims: instrument probes wrote {len(INSTRUMENTS)} rows; {failures} FALSE")
         return
 
     if args.screens:
@@ -699,7 +854,7 @@ def main() -> None:
 
     if args.check:
         failures = check_rows(ledger, staleness=args.staleness)
-        claims = screen_claims(ROOT) + project_claims(ROOT) + action_claims(ROOT)
+        claims = screen_claims(ROOT) + project_claims(ROOT) + action_claims(ROOT) + instrument_claims()
         failures += require_claims(ledger, claims)
         if failures:
             for failure in failures:
