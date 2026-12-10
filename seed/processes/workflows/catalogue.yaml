@@ -269,9 +269,9 @@ workflows:
                   parameters: {type: object, properties: {}}
             messages:
               - role: system
-                content: "You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source."
+                content: 'You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Return one JSON research reference: {"source_id": string, "kind": "secondary", "claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. An artefact names one of this source''s claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question.'
               - role: user
-                content: "Research item {{loops.research.item.id}}: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these sources."
+                content: 'Research item {{loops.research.item.id}}: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these sources, returning one JSON research reference with `source_id`, `kind`, `claims`, and, when applicable, `artefacts` and `open_questions`.'
         - id: research_compose
           kind: action
           action: blog.research_compose

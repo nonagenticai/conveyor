@@ -162,7 +162,7 @@ async fn collected_evidence_merges_once() {
     assert_eq!(questions, 1, "the open-question row is written");
 }
 
-/// @verify=R07.4 — an action outside the researcher's surface is refused `action-not-found`, and the
+/// The research surface lists the eight actions; the executor predicate test below is the gate proof — an action outside the researcher's surface is refused `action-not-found`, and the
 /// refusing gate is pinned.
 ///
 /// The researcher's surface is the eight `tools` on its agent node. The first refusing gate is the

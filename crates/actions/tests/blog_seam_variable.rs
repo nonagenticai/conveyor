@@ -285,7 +285,7 @@ async fn drive_research(pg: &support::Pg, seeded: &support::Seeded) -> ResearchR
     panic!("the research run did not finish within 512 steps");
 }
 
-/// @verify=R07.2/R07.6/R07.7 — eight research items, real compose + merge, idempotent re-merge.
+/// @verify=R07.6/R07.7 — eight research items, real compose + merge, idempotent re-merge.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn research_lane_drives_eight_items_through_real_actions() {
     let pg = support::Pg::fresh().await;
@@ -634,7 +634,7 @@ async fn drive_review(pg: &support::Pg, seeded: &support::Seeded) -> ReviewRun {
     panic!("the review run did not reach certify within 256 steps");
 }
 
-/// @verify=R08.1/R08.2/R09.7 — six verifier iterations, a passing convergence, one pass row.
+/// @verify=R08.2/R09.7 — six verifier iterations, a passing convergence, one pass row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn review_lane_drives_six_verifiers_through_real_actions() {
     let pg = support::Pg::fresh().await;

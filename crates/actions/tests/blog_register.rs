@@ -33,7 +33,7 @@ fn application_keys(root: &Path) -> Vec<String> {
 }
 
 /// @verify=R05.3
-/// @verify=R11.2 — the extended ArchiMate/UML/BPMN model carries the new fan-out shape and passes
+/// @verify=R11.2 — offline half only: the extended ArchiMate/UML/BPMN model carries the new fan-out shape and passes
 /// the offline `model-artefacts --check --project BLOG-PROGRAMME`; the live studio publish of the
 /// new documents is a recorded post-merge step, not this offline check.
 #[test]
@@ -73,7 +73,7 @@ fn model_carries_the_render_and_dist_steps() {
 }
 
 /// @verify=R05.4
-/// @verify=R11.4 — the offline register and plan checks pass; serving the new documents from the
+/// @verify=R11.4 — offline half only: the offline register and plan checks pass; serving the new documents from the
 /// live studio is a recorded post-merge step, not this offline check.
 #[test]
 fn register_and_plans_pass_their_offline_checks() {
