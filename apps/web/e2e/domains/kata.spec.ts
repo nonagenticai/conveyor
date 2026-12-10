@@ -11,7 +11,7 @@ import { authFor, isDevAuth } from "../helpers";
 // `invoke` sends no `x-active-tenant`, so it would act in the caller's default tenant. These
 // local helpers post with `{authorization: Bearer dev:<login>, x-active-tenant: <tenant id>}`
 // and carry `{input}`, exactly as the console does. A gate is requested by `dev:fr-test` and
-// decided by `dev:reviewer` (the branch seed's second `kata` admin), never by its requester
+// decided by `dev:kata-approver` (the seed's second `kata` admin), never by its requester
 // (§5.4).
 
 const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
@@ -113,13 +113,19 @@ async function newGateTenant(
   return opened;
 }
 
-/** Decide a tenant's gate as `dev:reviewer` — the seed's second admin of `kata`. */
-async function decideAsReviewerTenant(
+/**
+ * Decide a tenant's gate as `dev:kata-approver` — the seed's second admin of `kata`.
+ *
+ * A distinct principal, not `dev:reviewer` with a second membership: a multi-tenant principal
+ * must name its tenant with `X-Active-Tenant` on every call, and the suite's other specs decide
+ * their gates as `dev:reviewer` through the shared helper, which sends no such header.
+ */
+async function decideAsKataApprover(
   request: APIRequestContext,
   tenantId: string,
   approvalId: string,
 ): Promise<void> {
-  await invokeTenant(request, tenantId, "reviewer", "approvals.decide", {
+  await invokeTenant(request, tenantId, "kata-approver", "approvals.decide", {
     approval_id: approvalId,
     decision: "approve",
   });
@@ -148,7 +154,7 @@ async function activateJobTenant(
     "job_catalogue.update",
     "job_activation",
   );
-  await decideAsReviewerTenant(request, tenantId, activation.id);
+  await decideAsKataApprover(request, tenantId, activation.id);
 }
 
 /**
@@ -261,7 +267,7 @@ async function activeBinding(request: APIRequestContext, tenantId: string): Prom
     "job_bindings.create",
     "job_binding",
   );
-  await decideAsReviewerTenant(request, tenantId, gate.id);
+  await decideAsKataApprover(request, tenantId, gate.id);
   return binding.id;
 }
 
