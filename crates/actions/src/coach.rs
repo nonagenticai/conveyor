@@ -1443,17 +1443,17 @@ async fn coach_remedy(
         .map(|value| value.to_string().parse::<f64>().unwrap_or(0.0))
         .unwrap_or(0.0);
     let named = input.remedy_class.as_deref().map(str::trim);
-    if let Some(remedy) = named {
-        if !store::coach::REMEDY_CLASSES.contains(&remedy) {
-            return Err(invalid(
-                "remedy_class",
-                "invalid_value",
-                format!(
-                    "{remedy:?} is not one of {}",
-                    store::coach::REMEDY_CLASSES.join(", ")
-                ),
-            ));
-        }
+    if let Some(remedy) = named
+        && !store::coach::REMEDY_CLASSES.contains(&remedy)
+    {
+        return Err(invalid(
+            "remedy_class",
+            "invalid_value",
+            format!(
+                "{remedy:?} is not one of {}",
+                store::coach::REMEDY_CLASSES.join(", ")
+            ),
+        ));
     }
     // T4-AM-01: after the closed set, the class→remedy matrix and the confidence floor are the
     // only gates. A refused cell is a typed refusal naming the cell; below the floor the coach

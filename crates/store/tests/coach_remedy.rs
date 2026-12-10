@@ -189,7 +189,7 @@ fn refused_matrix_cell_is_refused_in_code() {
                 RemedyCell::Default | RemedyCell::Allowed => {
                     assert_eq!(
                         resolve_remedy(triage, Some(remedy), 1.0, 0.7),
-                        Ok(*remedy),
+                        Ok(remedy),
                         "the {cell:?} ({triage}, {remedy}) cell must proceed"
                     );
                 }
