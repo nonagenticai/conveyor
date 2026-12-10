@@ -328,35 +328,6 @@ fn unavailable(reason: String) -> StackPodsOut {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    /// SCH.1: the tenant tier's empty list is still serialised. The output schema marks
-    /// `dependencies` required, so omitting it when the list is empty would ship a 2xx body its
-    /// own contract calls impossible.
-    #[test]
-    fn an_empty_dependencies_list_is_always_serialised() {
-        let out = DependenciesOut {
-            tier: "tenant".to_owned(),
-            checked_at: "2026-12-10T00:00:00+00:00".to_owned(),
-            dependencies: Vec::new(),
-            summary: Some(DependencySummaryOut {
-                up: 0,
-                down: 0,
-                total: 0,
-            }),
-        };
-        let body = serde_json::to_value(&out).expect("DependenciesOut serialises");
-        assert_eq!(
-            body.get("dependencies"),
-            Some(&json!([])),
-            "an empty list must still be present: the output schema requires it"
-        );
-    }
-}
-
 /// The platform lane's pod list. Reads only when this process carries the cluster credential
 /// (`OPS_API_URL`/`OPS_TOKEN`, or the mounted service-account token); an unconfigured process
 /// reports why instead of opening a second cluster path (#958). The namespace is the process's
@@ -403,5 +374,34 @@ async fn pods_section() -> StackPodsOut {
             unavailable(format!("the cluster answered {status}: {body}"))
         }
         Err(error) => unavailable(error.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// SCH.1: the tenant tier's empty list is still serialised. The output schema marks
+    /// `dependencies` required, so omitting it when the list is empty would ship a 2xx body its
+    /// own contract calls impossible.
+    #[test]
+    fn an_empty_dependencies_list_is_always_serialised() {
+        let out = DependenciesOut {
+            tier: "tenant".to_owned(),
+            checked_at: "2026-12-10T00:00:00+00:00".to_owned(),
+            dependencies: Vec::new(),
+            summary: Some(DependencySummaryOut {
+                up: 0,
+                down: 0,
+                total: 0,
+            }),
+        };
+        let body = serde_json::to_value(&out).expect("DependenciesOut serialises");
+        assert_eq!(
+            body.get("dependencies"),
+            Some(&json!([])),
+            "an empty list must still be present: the output schema requires it"
+        );
     }
 }
