@@ -30,7 +30,8 @@ use crate::ui::tokens::Tokens;
 const LANE_WIDTH: f32 = 30.0;
 
 /// The board section's keyed root.
-pub fn spawn_board(
+#[allow(clippy::too_many_arguments)]
+pub(in crate::destinations) fn spawn_board(
     commands: &mut Commands,
     root: Entity,
     tokens: &Tokens,
@@ -105,7 +106,7 @@ pub fn spawn_board(
         spawn_lane(commands, lanes_row, tokens, spec, lane, &cards);
     }
 
-    spawn_sheet(commands, block, tokens, forms, &preserved, &lanes);
+    spawn_sheet(commands, block, tokens, forms, preserved, &lanes);
 }
 
 fn spawn_lane(

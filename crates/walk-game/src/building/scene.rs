@@ -1545,6 +1545,7 @@ fn device_aimed_at(
         })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn on_colleague_click(
     mut click: On<PointerClick>,
     active: Res<ActiveFloor>,

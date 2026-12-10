@@ -161,12 +161,14 @@ pub(in crate::destinations) fn sync(
     // The player's place, read before the panel is torn down. A rebuild onto a different
     // instance is a different screen and keeps nothing; onto the same one it keeps the scroll
     // and the typed values.
-    let mut next = Preserved::default();
     // The path is recorded even when nothing is kept. A screen opened for the first time has
     // nothing to preserve, but if its path is not written here the next rebuild compares an
     // empty `open` against the live path, reads every refetch as a different screen, and drops
     // the player's place — the one thing this struct exists to protect.
-    next.open = path.clone();
+    let mut next = Preserved {
+        open: path.clone(),
+        ..Default::default()
+    };
     if preserved.keeps(path.as_deref()) {
         // The tracker, not the live component: the wheel never bumps the revision that wakes
         // this sync, and a loading refetch clamps the ScrollArea to zero against the empty
@@ -415,7 +417,7 @@ fn spawn(
                         root,
                         tokens,
                         forms,
-                        &preserved,
+                        preserved,
                         board,
                         index,
                         index + 1,
