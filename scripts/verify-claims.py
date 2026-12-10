@@ -279,13 +279,16 @@ def project_receipt(
 
     Deliberately not the action evidence shape: an action records a probe id and a status class,
     while a project's closure rests on its plan command, so the receipt names the command (the
-    probe string), the exit, the CI run and the revision. `state` is `RUN` only when an exit was
-    captured; the receipt is the run on the merge commit (issue #2167, open question 1). An exit
-    claim carries `executed` and the `basis` the run's own steps give it; a probe the run did not
-    execute is recorded as `execution`, never as a receipt.
+    probe string), the exit, the run and the revision. `state` is `RUN` for a captured exit 0,
+    `FAILED` for a captured non-zero exit, and `NOT-RUN` before any execution; the receipt is the
+    run on the merge commit (issue #2167, open question 1) or the declared local run when the
+    issue owner asks for the plan's environment. An exit claim carries `executed` and the `basis`
+    the run's own steps give it; a probe the run did not execute is recorded as `execution`, never
+    as a receipt.
     """
+    state = "NOT-RUN" if exit_code is None else ("RUN" if exit_code == 0 else "FAILED")
     return {
-        "state": "RUN" if exit_code is not None else "NOT-RUN",
+        "state": state,
         "command": probe,
         "executed": executed,
         "basis": basis,
@@ -568,7 +571,7 @@ def build(root: pathlib.Path, index: dict | None, coverage: pathlib.Path | None)
         recorded = row.get("receipt") if isinstance(row.get("receipt"), dict) else {}
         if (
             claim.get("receipt")
-            and recorded.get("state") == "RUN"
+            and recorded.get("state") in ("RUN", "FAILED")
             and recorded.get("command") == claim["probe"]
         ):
             claim["receipt"] = recorded
@@ -1170,6 +1173,17 @@ def self_test() -> None:
     )
     assert run["state"] == "RUN" and run["exit"] == 0 and run["run_id"] == "123", run
     assert run["conclusion"] == "success" and run["revision"] == "abc", run
+    failed = project_receipt(
+        "cargo test --workspace (declared in plan.md)",
+        exit_code=1,
+        run_id="123",
+        revision="abc",
+        conclusion="failure",
+        recorded_at="2026-12-10T00:00:00+00:00",
+        executed=True,
+        reason="cargo test --workspace exited 1",
+    )
+    assert failed["state"] == "FAILED" and failed["exit"] == 1 and failed["reason"], failed
 
     assert executed_probe("cargo test --workspace; cargo clippy --workspace --all-targets -- -D warnings")
     assert executed_probe("cargo test -p conveyor-api --test golden_path  # a comment (declared in x)")

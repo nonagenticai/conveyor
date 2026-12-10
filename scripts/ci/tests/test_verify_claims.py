@@ -213,15 +213,27 @@ class ProjectAcceptance(unittest.TestCase):
         self.assertTrue(receipt["recorded_at"], receipt)
         self.assertIn("cargo test -p conveyor-api --test portfolio_roundtrip", receipt["command"])
         # Every exit claim is an executed command with the run's basis; no blanket receipts.
+        # A recorded failure carries its non-zero exit and names why; it is never a green receipt.
         receipted = [row for row in rows.values() if "receipt" in row]
         self.assertTrue(receipted, "the executed receipt set is empty")
         for row in receipted:
             detail = row["receipt"]
-            self.assertIs(detail["executed"], True, row["id"])
             self.assertTrue(detail["basis"], row["id"])
             self.assertRegex(detail["run_id"], r"^\d+$", row["id"])
             self.assertRegex(detail["revision"], r"^[0-9a-f]{40}$", row["id"])
-            self.assertEqual(detail["exit"], 0, row["id"])
+            if detail["state"] == "RUN":
+                self.assertIs(detail["executed"], True, row["id"])
+                self.assertEqual(detail["exit"], 0, row["id"])
+                self.assertEqual(detail["conclusion"], "success", row["id"])
+            elif detail["state"] == "FAILED":
+                self.assertIs(detail["executed"], True, row["id"])
+                self.assertIsInstance(detail["exit"], int, row["id"])
+                self.assertNotEqual(detail["exit"], 0, row["id"])
+                self.assertEqual(detail["conclusion"], "failure", row["id"])
+                self.assertTrue(detail["reason"], row["id"])
+            else:
+                self.assertIsNone(detail["exit"], row["id"])
+                self.assertTrue(detail["reason"], row["id"])
         for key in ("S00", "SPEC-V2"):
             self.assertNotIn("receipt", rows[key], f"{key} manufactures a receipt")
             self.assertNotIn("execution", rows[key], f"{key} manufactures an execution record")
@@ -234,14 +246,24 @@ class ProjectAcceptance(unittest.TestCase):
         self.assertTrue(not_executed, "no not-executed row was recorded")
         # The measured failures: a psql RLS check, a dev stack, and release evidence/playwright
         # steps were never executed by the named CI run.
-        for key in ("S04", "S14", "S17"):
+        for key in ("S14", "S17", "S19"):
             self.assertIn("execution", by_key[key], key)
             self.assertNotIn("receipt", by_key[key], key)
         for row in rows:
             if "receipt" in row:
-                self.assertIs(row["receipt"]["executed"], True, f"{row['id']} claims an exit")
-                self.assertEqual(row["receipt"]["exit"], 0, f"{row['id']} records a failing exit")
-                self.assertEqual(row["receipt"]["conclusion"], "success", row["id"])
+                detail = row["receipt"]
+                if detail["state"] == "RUN":
+                    self.assertIs(detail["executed"], True, f"{row['id']} claims an exit")
+                    self.assertEqual(detail["exit"], 0, f"{row['id']} records a failing exit")
+                    self.assertEqual(detail["conclusion"], "success", row["id"])
+                elif detail["state"] == "FAILED":
+                    self.assertIs(detail["executed"], True, f"{row['id']} hid a failure")
+                    self.assertNotEqual(detail["exit"], 0, f"{row['id']} calls a failure a pass")
+                    self.assertEqual(detail["conclusion"], "failure", row["id"])
+                    self.assertTrue(detail["reason"], row["id"])
+                else:
+                    self.assertIsNone(detail["exit"], f"{row['id']} claims an exit it did not observe")
+                    self.assertTrue(detail["reason"], row["id"])
                 self.assertNotIn("execution", row, f"{row['id']} carries both record kinds")
             if "execution" in row:
                 execution = row["execution"]
