@@ -1536,7 +1536,13 @@ jobs:
           # The pinned toolchain, installed from rust-toolchain.toml (the bevy.yml pattern).
           rustup show
           rustup target add wasm32-unknown-unknown
-          cargo build --release --locked -p walk-game --target wasm32-unknown-unknown
+          # Verbatim bevy.yml's measured game build (#1970 A/B): the transfer budget covers every
+          # crate in the artifact, dependencies are where the bytes are, and the whole graph at
+          # opt-level "s" with one codegen unit measured 8,604,663 B gzip wasm+glue against
+          # 12,807,736 B at the release default. Without this line the image shipped a build the
+          # gate never measured — and the shipped one was the over-budget one.
+          RUSTFLAGS="-C opt-level=s -C codegen-units=1" \
+            cargo build --release --locked -p walk-game --target wasm32-unknown-unknown
           mkdir -p web/pkg
           tools="$RUNNER_TEMP/tools"
           mkdir -p "$tools"
@@ -1553,6 +1559,20 @@ jobs:
             --out-dir web/pkg --out-name walk_game \
             target/wasm32-unknown-unknown/release/walk_game.wasm
           python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
+          # The CR-WALK-005 transfer gate, on the artifact THIS job ships. bevy.yml measures the
+          # same build (same RUSTFLAGS above, same strip), but the gate lived only there, and the
+          # image built its own: on 2026-12-10 the image's game wasm was the release-default build
+          # (12,807,736 B measured, 80,635 over the ceiling) while the gate measured the opt-level
+          # "s" one. A gate on a build nobody ships proves nothing, so the budget is checked here
+          # too — on the bytes the browser actually receives.
+          wasm=web/pkg/walk_game_bg.wasm
+          glue=web/pkg/walk_game.js
+          transfer=$(( $(gzip -9 -c < "$wasm" | wc -c) + $(gzip -9 -c < "$glue" | wc -c) ))
+          echo "gzip wasm + glue=$transfer bytes (CR-WALK-005 ceiling 12727101)"
+          if (( transfer > 12727101 )); then
+            echo "::error::the shipped game artifact exceeds the CR-WALK-005 transfer ceiling"
+            exit 1
+          fi
 
       # ⛔ A CACHE MOUNT IS NOT A CACHE ACROSS RUNS. The Dockerfile's
       # `--mount=type=cache,target=/src/target` lives on the BUILDER, and a GitHub-hosted runner
@@ -1710,6 +1730,15 @@ jobs:
     # that is the image the Dockerfile bakes docs/design and the seed into.
     if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.classify.outputs.generated_only != 'true' && needs.classify.outputs.service_matrix != '{"include":[]}' && needs.classify.outputs.service_matrix != '' }}
     runs-on: ubuntu-latest
+    # #2086: a publish must not be replaced by the next push. The workflow-level group is one per
+    # ref, and `cancel-in-progress: false` only protects a RUNNING run — a PENDING one in the same
+    # group is replaced by design. Measured 2026-12-10: run 48525579205 (merge 6ac6f492) cancelled
+    # at 10:29:49Z and the dispatched republish 48532771944 at ~11:12Z, so the service images for
+    # those commits were never built. A per-sha group gives every push its own, so no push can end
+    # another's publish.
+    concurrency:
+      group: publish-${{ github.ref }}-${{ github.sha }}
+      cancel-in-progress: false
     # One cold Rust build per matrix entry; the server `image` job above allows 60.
     timeout-minutes: 45
     permissions:
