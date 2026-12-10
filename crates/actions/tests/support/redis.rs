@@ -18,7 +18,7 @@ use conveyor_bus::{Bus, BusError};
 use tokio::sync::OnceCell;
 use uuid::Uuid;
 
-/// The image used when `TEST_REDIS_IMAGE` is unset, pinned exactly as `postgres:18` is: a moving
+/// The image used when `TEST_REDIS_IMAGE` is unset, pinned exactly as `postgres:19` is: a moving
 /// tag would turn a changed stream reply into "a version difference" instead of a bug.
 const IMAGE: &str = "library/redis:8.10.1-alpine";
 
