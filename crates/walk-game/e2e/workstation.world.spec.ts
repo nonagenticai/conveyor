@@ -437,6 +437,15 @@ test("@verify=WALK-STATIONS.1 a physical colleague and their monitor open differ
     strafeKey,
     ({ avatar }) => Math.abs(avatar[0] - figureX) > 2.5,
   );
+  // The camera trails the avatar: wait for the monitor's projection to settle before aiming,
+  // or the click lands where the monitor was mid-drift and the ray answers silence (measured).
+  let settlePoint = "";
+  for (let i = 0; i < 20; i++) {
+    const point = (await inspect(page, "state")).devices[ROOM]?.join(",") ?? "";
+    if (point !== "" && point === settlePoint) break;
+    settlePoint = point;
+    await page.waitForTimeout(150);
+  }
   const { portfolio, programme } = await openToday(page, () => clickWorldTarget(page, "devices", ROOM));
   await expectReads(page, "ready");
   await expectProgrammesReady(programme, tenant);
@@ -515,7 +524,15 @@ test("@verify=W1970.P3.3 a click that cannot act says why", async ({ page }) => 
         const to = (await inspect(page, "state")).avatar[0];
         const key = Math.abs(to - figureX) > Math.abs(from - figureX) ? "KeyD" : "KeyA";
         await walkUntil(page, key, ({ avatar }) => Math.abs(avatar[0] - figureX) > 1.5);
-        await page.waitForTimeout(300);
+        // Wait for the camera to settle before re-reading the projection (the click aims at
+        // where the monitor is, not where it was mid-drift).
+        let settlePoint = "";
+        for (let i = 0; i < 20; i++) {
+          const point = (await inspect(page, "state")).devices[candidate.room]?.join(",") ?? "";
+          if (point !== "" && point === settlePoint) break;
+          settlePoint = point;
+          await page.waitForTimeout(150);
+        }
       }
     }
     const point = (await inspect(page, "state")).devices[candidate.room];

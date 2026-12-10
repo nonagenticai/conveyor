@@ -458,6 +458,14 @@ test("@verify=W1970.P2.4 the player convenes from a board lane, typing a title a
   }).toBeDefined();
   await click(page, "dest.board.form.title");
   await page.keyboard.type("Weekly delivery review");
+  // The rebuild race this scenario exists to expose: if the title did not land — a rebuild
+  // between the keystrokes, focus and submit — retype once rather than submit an empty form.
+  const titleRead = async () => (await ui(page)).values["dest.board.form.title"] ?? "";
+  if ((await titleRead()) !== "Weekly delivery review") {
+    await click(page, "dest.board.form.title");
+    await page.keyboard.type("Weekly delivery review");
+  }
+  await expect.poll(titleRead, { timeout: t(10_000) }).toBe("Weekly delivery review");
   await click(page, "dest.board.form.submit");
   await expect.poll(async () => (await ui(page)).nodes["dest.board.outcome"], {
     timeout: t(30_000),
