@@ -1,0 +1,196 @@
+{
+  "schema": "study-snapshot/v1",
+  "measured_at": "2026-12-10T03:39:52Z",
+  "command": "a scratch driver imported parse_snapshot()/figures() from scripts/ci/check-study-freshness.py and fetched https://conveyor.nonagentic.ai/design/data/snapshot.js over HTTPS with the checker's client headers (read started 2026-12-10T03:39:39Z, completed 03:39:52Z), then wrote each of the four sections as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for the source hashes",
+  "transport": "the live public snapshot fetched over HTTPS from https://conveyor.nonagentic.ai/design/data/snapshot.js at 2026-12-10T03:39:52Z; served by the deployed image ghcr.io/nonagenticai/conveyor@sha256:cacf1bf12d341b7e77179ad5cb2c791c3dce448c263d05ba13811cbf28872b95 (the deployment conveyor and the running ReplicaSet conveyor-86ccc678f6 carry that digest; its pods started 2026-12-10T00:06:02Z); the serving container's /usr/local/bin/conveyor binary has sha256 dc09ebe09adf07ed6982a1e2370a7b883c541744bc064b4a8812e9bf6dfd4f37; the payload carries git_sha 1f6a173f3ca5b4b20e4a9c05cf9c2282c8ab2bfe and deployed_at 2026-12-09T23:48:13Z; the migration (159, run annotation) is the deployed tree's highest at that commit — the served projection carries no manifest field; no database URL, host name or secret is recorded here.",
+  "manifest": {
+    "generated_at": "2026-12-09T19:29:22.826290+00:00",
+    "git_sha": "1f6a173f3ca5b4b20e4a9c05cf9c2282c8ab2bfe",
+    "migration": {
+      "version": 159,
+      "description": "run annotation"
+    },
+    "tenant": "nonagentic"
+  },
+  "source_files": {
+    "programme.json": "15aa974e7e7df7aea14458605c4f84698500e904460c124c3c07042574c4f7d3",
+    "msp.json": "e7fc1bdab14738bddd9e5bc5ba81ea0da1aa7227d4cca5b002f8f88524b432ee",
+    "architecture.json": "db4f9d9c1e7370773ff8797d851b288c279eb7d9584b2c78a6cd4c161c7a7202",
+    "artefacts.json": "f3dc429fe48896af5f88451060761d2998bf85696cdd1c5465e9a2396d2a07c6"
+  },
+  "figures": {
+    "artefacts": {
+      "documents": 1861,
+      "documents_published": 1861,
+      "governed_assets": 283,
+      "plans_approved": [
+        "benefits_realization_plan",
+        "communications_plan",
+        "information_plan",
+        "programme_plan",
+        "quality_plan",
+        "resource_plan"
+      ],
+      "realization_plans": [
+        {
+          "key": "benefits_realization_plan_programme_definition",
+          "status": "approved"
+        }
+      ],
+      "strategies_approved": 8
+    },
+    "benefit_dependencies": {
+      "total": 4
+    },
+    "benefits": {
+      "links": 12,
+      "measurements": 22,
+      "profiles": 9,
+      "realisation": {
+        "baselined": 1,
+        "realised": 4,
+        "transitioned": 4
+      },
+      "status": {
+        "active": 4,
+        "draft": 2,
+        "realized": 3
+      },
+      "transitions": 9
+    },
+    "contracts": {
+      "compliance_reviews": 124,
+      "kinds": {
+        "delivery_contract": 117,
+        "request_for_architecture": 5,
+        "statement_of_architecture_work": 105,
+        "statement_of_intent": 41
+      },
+      "levels": {
+        "compliant": 91,
+        "conformant": 4,
+        "consistent": 26,
+        "non_conformant": 3
+      },
+      "live": 150,
+      "live_without_compliance_review": 99,
+      "projects_with_live_contract": 52,
+      "projects_without_live_contract": 4,
+      "projects_without_live_contract_keys": [
+        "BLOG-PROGRAMME",
+        "CONVEYOR-1921-SRE-GRANT-PROBE",
+        "M0",
+        "S06a"
+      ],
+      "superseded": 118,
+      "total": 268
+    },
+    "iterations": {
+      "focus_cells": 1760,
+      "total": 165
+    },
+    "p0_definition_set": {
+      "closure_outputs": [
+        "evidence",
+        "closure-review"
+      ],
+      "closure_outputs_published": {
+        "closure-review": true,
+        "evidence": true
+      },
+      "declared_outputs": 36,
+      "missing_outputs": [],
+      "published_outputs": 36
+    },
+    "plan_bindings": {
+      "total": 9
+    },
+    "projects": {
+      "adm_phase": {
+        "G": 48,
+        "Preliminary": 6,
+        "unset": 2
+      },
+      "legacy_meta_plateau": {},
+      "programme_stage": {
+        "capability": 22,
+        "definition": 6,
+        "delivery": 26,
+        "unset": 2
+      },
+      "status": {
+        "active": 5,
+        "archived": 1,
+        "closed": 49,
+        "draft": 1
+      },
+      "total": 56
+    },
+    "registers": {
+      "assumption": {
+        "accepted": 12,
+        "held": 49,
+        "met": 2,
+        "open": 52,
+        "satisfied": 3
+      },
+      "benefit": {
+        "accepted": 12,
+        "baselined": 8,
+        "claimed": 2,
+        "identified": 3,
+        "open": 93,
+        "planned": 1,
+        "realized": 4
+      },
+      "change": {
+        "accepted": 12,
+        "approved": 56,
+        "open": 1
+      },
+      "dependency": {
+        "accepted": 12,
+        "at-risk": 1,
+        "closed": 2,
+        "met": 10,
+        "open": 74,
+        "satisfied": 13
+      },
+      "issue": {
+        "accepted": 21,
+        "cancelled": 1,
+        "closed": 19,
+        "open": 93
+      },
+      "risk": {
+        "archived": 10,
+        "mitigated": 3,
+        "open": 141
+      }
+    },
+    "streams": {
+      "cells": 85,
+      "streams": 5,
+      "tranches": 17,
+      "unassigned": 1
+    },
+    "tranches": {
+      "numbers": [
+        0,
+        16
+      ],
+      "reviews": {
+        "close": 1,
+        "continue": 13,
+        "pause": 1,
+        "stop": 1,
+        "total": 16
+      },
+      "states": {
+        "closed": 14,
+        "planned": 3
+      },
+      "total": 17
+    }
+  }
+}

@@ -136,18 +136,19 @@ certification or full conformance; what is claimed is testable: the artefacts an
 organisation uses are rows, the process runs, and a deviation is a decision record rather than a
 silent fork.
 
-## 5. The buildout under its own capability — measured 2026-12-09
+## 5. The buildout under its own capability — measured 2026-12-10
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from a fresh, read-only snapshot of the live programme at **2026-12-09T19:17Z**, produced by the
-deployed engine (migration 156, git sha `42e33617`; the record's generated stamp is
-2026-12-09T19:06Z). The command, the image and binary digests and the sha256 of the four source
-projections are committed in `docs/evidence/study-snapshot-2026-12-09-p1977/figures.json`; no
-count below is typed from memory. This is the second re-measure on 2026-12-09, answering the
-daily freshness check (#1708) after #1977 put the five guide-paired plans and their source
-document on the record: against the 15:12Z measure, documents moved 1,785→1,859, governed assets
-277→283 and approved plan assets 1→6; every other cited figure is unchanged, and the page states
-the measured record.
+from a fresh, read-only snapshot of the live programme at **2026-12-10T03:39Z**, produced by the
+deployed engine (migration 159, git sha `1f6a173f`; the record's generated stamp is
+2026-12-09T19:29Z). The command, the image and binary digests and the sha256 of the four source
+projections are committed in `docs/evidence/study-snapshot-2026-12-10/figures.json`; no
+count below is typed from memory. This is the re-measure on 2026-12-10, answering the
+daily freshness check (#1708): #1977 put the five guide-paired plans and their source document on
+the record (against the 15:12Z measure, documents moved 1,785→1,859, governed assets 277→283 and
+approved plan assets 1→6), and the 19:29Z republish then published two rendered T20 architecture
+artefacts — against the 19:17Z measure, documents moved 1,859→1,861 and every other cited figure
+is unchanged.
 
 - **The programme carries 56 projects**: 49 closed, 5 active, 1 archived and 1 draft
   (`BLOG-PROGRAMME`, registered 2026-12-06). 48 are declared at ADM phase G and 6 at Preliminary;
@@ -156,7 +157,7 @@ the measured record.
   `project.programme_stage` — delivery 26, capability 22, definition 6, and those two projects
   unset; the 0142 repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
-  `closure-review` closure outputs. 1,859 of 1,859 documents are published.
+  `closure-review` closure outputs. 1,861 of 1,861 documents are published.
 - **The 17 live tranches (numbers 0–16) are 14 closed and 3 planned.** Sixteen tranche reviews
   record 13 `continue`, 1 `pause`, 1 `stop` and the terminal `close`. The committed seed carries
   the same 17 tranches and 54 projects; the record now carries 56 (the seed plus `BLOG-PROGRAMME`
@@ -199,9 +200,9 @@ assurance fields, #1591 the plan kinds, the plan↔profile binding and the benef
 #1592 the streams and the stream × tranche matrix, and #1593 the programme-stage field and the
 iteration focus matrix. #1594 was the first re-measure; #1637, the #1708 first-run re-measure,
 #1755 (after #1710's projections) and #1829 followed; #1946 was the 15:12Z re-measure after the
-register repair (#1943) and the 2026-12-09 landings; #1977 is this one, the same day's second
-measure, after the five guide-paired plan assets and their source document went live, with the
-mapping below.
+register repair (#1943) and the 2026-12-09 landings; #1977 is this one, re-measured on 2026-12-10
+after the five guide-paired plan assets and their source document went live, with the mapping
+below.
 
 ### 5.1 Decision forums — where MSP, TOGAF and SAFe meet
 
@@ -320,7 +321,7 @@ make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-09-p1977/` — the measured figures behind §5, the command,
+- `docs/evidence/study-snapshot-2026-12-10/` — the measured figures behind §5, the command,
   the deployed image and binary digests, and the sha256 of the source projections.
 - The units that built the layer: #216 (the rigour layer), #81/T9 (the ADM capability), #82/T10
   (tranches and benefits), #84/T11 (metrics, metering and maturity), #302 (closure gate), #303
