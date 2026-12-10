@@ -444,7 +444,11 @@
     {
      "sha256": "8e98c206c0d40cd0",
      "text": "project-brief output: the expected output has no published document at this snapshot; the published evidence page links output-01a1e008-0d4f-7170-8a5e-0e89861340fe , which is absent from the published index. It remains an open item, not a T0 gate clause.",
-     "carrier": null
+     "carrier": {
+      "kind": "issue",
+      "ref": "#2150",
+      "basis": "the tracked issue opened for this residual"
+     }
     },
     {
      "sha256": "a199424dcdaa9e94",

@@ -250,6 +250,10 @@ DATA=(
   # #1780: the ten record-only closures' reviews are on main, titled and carrying their open
   # items — a closure whose review loses them is not terminal.
   "bash scripts/ci/tests/closure_reviews.sh"
+  # #2088: every published closure-review open item resolves to a tracked issue, a recorded
+  # decision or a historical disposition. The seeded ledger carries the corpus; conveyor#2150
+  # is the one carrier the corpus could not derive, declared as an override in the generator.
+  "python3 -I scripts/closure-open-items.py --check"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4

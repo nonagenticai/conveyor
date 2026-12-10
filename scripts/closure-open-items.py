@@ -116,6 +116,17 @@ OWNER_RE = re.compile(
     re.IGNORECASE,
 )
 
+# A carrier the corpus cannot derive: the tracked issue the programme opened for the one item
+# the classifier correctly refused (conveyor#2088's own review; the item is conveyor#2150).
+# Keyed by review id and seeded item hash, so `--write` still reproduces the ledger exactly.
+CARRIER_OVERRIDES = {
+    ("01a1ff47-7d5c-7431-9a56-63b73c739d92", "8e98c206c0d40cd0"): {
+        "kind": "issue",
+        "ref": "#2150",
+        "basis": "the tracked issue opened for this residual",
+    },
+}
+
 # --- html -------------------------------------------------------------------------------
 
 TAG_RE = re.compile(r"<[^>]+>", re.S)
@@ -189,6 +200,9 @@ def item_hash(text: str) -> str:
 
 def classify(review: dict, item: str) -> dict | None:
     """Resolve one item to a carrier, or None when it genuinely has none."""
+    override = CARRIER_OVERRIDES.get((review["id"], item_hash(item)))
+    if override is not None:
+        return dict(override)
     issues = ISSUE_RE.findall(item)
     if issues:
         return {
