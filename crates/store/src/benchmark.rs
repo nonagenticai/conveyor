@@ -847,6 +847,8 @@ pub struct Case {
     pub patch: Option<String>,
     /// The patch hash.
     pub patch_sha256: Option<String>,
+    /// The producer's note: why a `no_attempt` case produced nothing, or what it produced.
+    pub produce_note: Option<String>,
     /// `pending | resolved | unresolved | apply_failed | eval_timeout | infra_error`.
     pub verdict: String,
     /// The eval duration.
@@ -907,8 +909,8 @@ pub async fn finalise_case_tx(
           WHERE tenant_id = $1 AND benchmark_run_id = $2 AND instance_id = $3
             AND verdict = 'pending'
           RETURNING id, benchmark_run_id, instance_id, produce_status, attempts, patch,
-                    patch_sha256, verdict, seconds, sandbox_ref, log_document_id, detail,
-                    created_at, updated_at",
+                    patch_sha256, produce_note, verdict, seconds, sandbox_ref, log_document_id,
+                    detail, created_at, updated_at",
     )
     .bind(tenant.as_uuid())
     .bind(run_id)
@@ -981,8 +983,8 @@ pub async fn list_cases_tx(
 ) -> Result<Vec<Case>, BenchmarkStoreError> {
     let rows = sqlx::query_as::<_, CaseRow>(
         "SELECT id, benchmark_run_id, instance_id, produce_status, attempts, patch,
-                patch_sha256, verdict, seconds, sandbox_ref, log_document_id, detail,
-                created_at, updated_at
+                patch_sha256, produce_note, verdict, seconds, sandbox_ref, log_document_id,
+                detail, created_at, updated_at
            FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
             AND ($3::text IS NULL OR verdict = $3)
@@ -1212,8 +1214,9 @@ pub async fn clear_session_refs_tx(
 /// Write what a conveyor run produced for one case (S18 step 1).
 ///
 /// `produce_status` is `ok` when a patch was produced and `no_attempt` when the run was refused
-/// before any model call (CONTRACT §19: an outage is never published as a model failure). A
-/// produced case becomes eligible for its grading Job; the case is never written twice.
+/// before any model call (CONTRACT §19: an outage is never published as a model failure). The
+/// producer's `note` is persisted beside the status and patch so the reason survives a restart.
+/// A produced case becomes eligible for its grading Job; the case is never written twice.
 pub async fn record_produced_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1221,10 +1224,11 @@ pub async fn record_produced_tx(
     produce_status: &str,
     patch: Option<&str>,
     patch_sha256: Option<&str>,
+    note: &str,
 ) -> Result<bool, BenchmarkStoreError> {
     let result = sqlx::query(
         "UPDATE benchmark_case
-            SET produce_status = $3, patch = $4, patch_sha256 = $5,
+            SET produce_status = $3, patch = $4, patch_sha256 = $5, produce_note = $6,
                 produced_at = now(), updated_at = now()
           WHERE tenant_id = $1 AND id = $2
             AND verdict = 'pending' AND produce_status = 'pending' AND sandbox_ref IS NULL",
@@ -1234,6 +1238,7 @@ pub async fn record_produced_tx(
     .bind(produce_status)
     .bind(patch)
     .bind(patch_sha256)
+    .bind(note)
     .execute(&mut *conn)
     .await?;
     Ok(result.rows_affected() == 1)
@@ -1858,6 +1863,7 @@ struct CaseRow {
     attempts: i32,
     patch: Option<String>,
     patch_sha256: Option<String>,
+    produce_note: Option<String>,
     verdict: String,
     seconds: Option<Decimal>,
     sandbox_ref: Option<String>,
@@ -1877,6 +1883,7 @@ impl CaseRow {
             attempts: self.attempts,
             patch: self.patch,
             patch_sha256: self.patch_sha256,
+            produce_note: self.produce_note,
             verdict: self.verdict,
             seconds: self.seconds,
             sandbox_ref: self.sandbox_ref,

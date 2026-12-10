@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Seed the MSP programme-definition set as typed governed assets on P0.
 
-SPEC_V2 §8.3 requires fifteen typed definition kinds on the programme-definition project: eight
+SPEC_V2 §8.3 requires twenty typed definition kinds on the programme-definition project: eight
 narrative kinds (``mandate``, ``programme_brief``, ``blueprint``, ``business_case``,
-``refined_vision``, ``benefits_strategy``, ``benefits_realization_plan``, ``projects_dossier``)
-and seven strategy kinds (``information_strategy`` … ``resource_strategy``).  The live record
+``refined_vision``, ``benefits_strategy``, ``benefits_realization_plan``, ``projects_dossier``),
+seven strategy kinds (``information_strategy`` … ``resource_strategy``) and the five paired plan
+kinds (``information_plan``, ``communications_plan``, ``quality_plan``, ``resource_plan``,
+``programme_plan``).  The live record
 carried none of them: the definition existed only as published documents, and five programme-level
 narrative ``kind='adr'`` rows carried fragments under a key grammar the ADR register cannot accept.
 
@@ -39,6 +41,7 @@ The append-only journal is the unit's evidence: a second ``--apply`` must report
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -182,6 +185,46 @@ MANIFEST: tuple[dict[str, Any], ...] = (
         "source_title": "Programme Strategies — conveyor buildout (retrospective, 2026-11-22)",
         "category": "programme-strategies",
         "section": "## Resource strategy",
+    },
+    {
+        "kind": "information_plan",
+        "title": "Information plan — programme definition",
+        "source": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+        "source_title": "Programme Plans — conveyor buildout (retrospective, 2026-12-09)",
+        "category": "information-plan",
+        "section": "## Information plan",
+    },
+    {
+        "kind": "communications_plan",
+        "title": "Communications plan — programme definition",
+        "source": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+        "source_title": "Programme Plans — conveyor buildout (retrospective, 2026-12-09)",
+        "category": "communications-plan",
+        "section": "## Communications plan",
+    },
+    {
+        "kind": "quality_plan",
+        "title": "Quality plan — programme definition",
+        "source": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+        "source_title": "Programme Plans — conveyor buildout (retrospective, 2026-12-09)",
+        "category": "quality-plan",
+        "section": "## Quality plan",
+    },
+    {
+        "kind": "resource_plan",
+        "title": "Resource plan — programme definition",
+        "source": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+        "source_title": "Programme Plans — conveyor buildout (retrospective, 2026-12-09)",
+        "category": "resource-plan",
+        "section": "## Resource plan",
+    },
+    {
+        "kind": "programme_plan",
+        "title": "Programme plan — programme definition",
+        "source": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+        "source_title": "Programme Plans — conveyor buildout (retrospective, 2026-12-09)",
+        "category": "programme-plan",
+        "section": "## Programme plan",
     },
 )
 
@@ -365,8 +408,8 @@ def build_plan(
     kinds = [entry["kind"] for entry in MANIFEST]
     if len(kinds) != len(set(kinds)):
         raise SeedError("the manifest names a kind twice")
-    if len(kinds) != 15:
-        raise SeedError(f"the manifest carries {len(kinds)} kinds; SPEC_V2 §8.3 requires 15")
+    if len(kinds) != 20:
+        raise SeedError(f"the manifest carries {len(kinds)} kinds; SPEC_V2 §8.3 requires 20")
     for key in FOREIGN_NARRATIVE_KEYS:
         if any(c["key"] == key for c in CARRIED):
             raise SeedError(f"the foreign narrative row {key!r} is listed as carried")
@@ -559,11 +602,17 @@ class FakeClient:
     def __init__(self) -> None:
         self.assets: dict[str, dict[str, Any]] = {}
         self.documents: dict[str, dict[str, Any]] = {}
+        self.bytes: dict[str, str] = {}
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self._next = 0
 
     def add_document(self, doc_id: str, title: str, category: str, body: str) -> None:
         self.documents[doc_id] = {"id": doc_id, "title": title, "category": category, "body": body}
+
+    def add_byte_document(self, doc_id: str, title: str, category: str, body: str) -> None:
+        """A byte-backed source: `documents.get` returns no body; the text is the stored object."""
+        self.documents[doc_id] = {"id": doc_id, "title": title, "category": category, "body": None}
+        self.bytes[doc_id] = base64.b64encode(body.encode("utf-8")).decode("ascii")
 
     def add_asset(self, **row: Any) -> None:
         self.assets[row["id"]] = row
@@ -575,6 +624,17 @@ class FakeClient:
             if document is None:
                 raise SeedError(f"no document {payload['id']}")
             return dict(document)
+        if name == "documents.download":
+            payload_bytes = self.bytes.get(payload["id"])
+            if payload_bytes is None:
+                raise SeedError(f"no document bytes {payload['id']}")
+            return {
+                "id": payload["id"],
+                "content_type": "text/markdown",
+                "content_base64": payload_bytes,
+                "content_hash": "0" * 64,
+                "byte_len": 0,
+            }
         if name == "governed_assets.get":
             row = self.assets.get(payload["id"])
             if row is None:
@@ -620,10 +680,19 @@ class FakeClient:
 
 def read_sources(client: Any) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], list[dict[str, Any]]]:
     documents: dict[str, dict[str, Any]] = {}
+    by_source: dict[str, dict[str, Any]] = {}
     for entry in MANIFEST:
-        if entry["kind"] in documents:
-            continue
-        documents[entry["kind"]] = client.invoke("documents.get", {"id": entry["source"]})
+        source = entry["source"]
+        if source not in by_source:
+            document = client.invoke("documents.get", {"id": source})
+            if not (document.get("body") or "").strip():
+                # A byte-backed document carries no body on `documents.get`; its text is the
+                # stored object, served (hash-verified) by `documents.download`.
+                payload = client.invoke("documents.download", {"id": source})
+                text = base64.b64decode(payload["content_base64"]).decode("utf-8")
+                document = {**document, "body": text}
+            by_source[source] = document
+        documents[entry["kind"]] = by_source[source]
     carried_rows: dict[str, dict[str, Any]] = {
         entry["key"]: client.invoke("governed_assets.get", {"id": entry["id"]}) for entry in CARRIED
     }
@@ -644,9 +713,20 @@ def self_test() -> int:
                 + "".join(f"{heading}\n\nThe {heading[3:]} content.\n\n" for heading in
                           ("## Information strategy", "## Risk strategy", "## Issue strategy",
                            "## Monitoring strategy", "## Communications strategy",
-                           "## Quality strategy", "## Resource strategy"))
+                           "## Quality strategy", "## Resource strategy",
+                           "## Information plan", "## Communications plan", "## Quality plan",
+                           "## Resource plan", "## Programme plan"))
             )
             client.add_document(entry["source"], entry["source_title"], entry.get("category", ""), body)
+        # One source is byte-backed, so the `documents.download` fallback is exercised offline:
+        # deleting the fallback leaves an empty body and the section slice refuses.
+        plan_source = "01a25c33-715a-72ea-87f7-f5330bbae5bc"
+        client.add_byte_document(
+            plan_source,
+            client.documents[plan_source]["title"],
+            client.documents[plan_source]["category"],
+            client.documents[plan_source]["body"],
+        )
         for carried in CARRIED:
             client.add_asset(
                 id=carried["id"], key=carried["key"], kind="adr", status="approved",
@@ -662,20 +742,21 @@ def self_test() -> int:
             )
         return client
 
-    # 1. The manifest covers the fifteen kinds exactly once.
+    # 1. The manifest covers the twenty kinds exactly once.
     kinds = [entry["kind"] for entry in MANIFEST]
-    assert len(kinds) == 15 and len(set(kinds)) == 15, "manifest kinds"
+    assert len(kinds) == 20 and len(set(kinds)) == 20, "manifest kinds"
 
     # 2. A full apply, then a second apply is a no-op (idempotency).
     client = fixture()
     documents, carried_rows, p0_assets = read_sources(client)
+    assert any(name == "documents.download" for name, _ in client.calls), "the byte-backed source fallback"
     steps = build_plan(documents, carried_rows, p0_assets)
-    assert sum(1 for step in steps if step.action == "create") == 15, "first run creates 15"
+    assert sum(1 for step in steps if step.action == "create") == 20, "first run creates 20"
     assert sum(1 for step in steps if step.action == "archive") == 5, "first run archives 5"
     with tempfile.TemporaryDirectory() as directory:
         receipts = Receipts(Path(directory) / "run1")
         first = apply_plan(client, steps, documents, carried_rows, receipts)
-        assert first["created"] == 15 and first["archived"] == 5, first
+        assert first["created"] == 20 and first["archived"] == 5, first
         assert all(client.assets[c["id"]]["status"] == "archived" for c in CARRIED), "carried archived"
         approved = {row["kind"] for row in client.assets.values()
                     if row["project_id"] == P0_PROJECT_ID and row["status"] == "approved"}
@@ -685,14 +766,14 @@ def self_test() -> int:
         documents, carried_rows, p0_assets = read_sources(client)
         steps = build_plan(documents, carried_rows, p0_assets)
         second = apply_plan(client, steps, documents, carried_rows, Receipts(Path(directory) / "run2"))
-        assert second == {"created": 0, "advanced": 0, "archived": 0, "unchanged": 20}, second
-        assert all(name in {"documents.get", "governed_assets.get", "governed_assets.list"}
+        assert second == {"created": 0, "advanced": 0, "archived": 0, "unchanged": 25}, second
+        assert all(name in {"documents.get", "documents.download", "governed_assets.get", "governed_assets.list"}
                    for name, _ in client.calls[calls_after_first:]), "second run writes nothing"
 
         # 3. The receipts exist for every write of the first run and the journal is append-only.
         run1 = Path(directory) / "run1"
         receipts_written = sorted(path.name for path in run1.glob("*.txt"))
-        assert len(receipts_written) == 15 * 3 + 5, receipts_written
+        assert len(receipts_written) == 20 * 3 + 5, receipts_written
         assert (Path(directory) / "journal.jsonl").exists()
 
     # 4. A re-homed narrative row is carried into its successor's body and meta.
@@ -752,7 +833,7 @@ def self_test() -> int:
     touched = {step.row["key"] for step in steps if step.row is not None}
     assert not (touched & set(FOREIGN_NARRATIVE_KEYS)), touched & set(FOREIGN_NARRATIVE_KEYS)
 
-    print("self-test: 8 checks pass (15 creates, 5 archives, idempotent second run, receipts, "
+    print("self-test: 8 checks pass (20 creates, 5 archives, idempotent second run, receipts, "
           "re-homed text, section slice, two refusals, foreign rows untouched)")
     return 0
 

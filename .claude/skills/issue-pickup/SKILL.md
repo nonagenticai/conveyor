@@ -95,13 +95,17 @@ python3 scripts/ci/board.py --repo <owner/name> --dor N  # Programme + INVEST/Do
 python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check N  # exit 0 admits; exit 1 refuses at the cap
 git fetch origin
 git worktree add -b issue/N-<slug> .worktrees/issue-N origin/main
-git commit --allow-empty -m "claim: conveyor#N <slug> (nonce $(uuidgen))"
+git commit --allow-empty --signoff -m "claim: conveyor#N <slug> (nonce $(uuidgen))"
 git push -u origin issue/N-<slug>
 git ls-remote --heads origin refs/heads/issue/N-<slug>   # MUST equal git rev-parse HEAD
 gh issue edit N --add-label status:claimed --remove-label status:ready
 gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 ```
 
+- `--signoff` is not optional: `ci-public.yml` runs DCO 1.1 over every non-merge commit in the PR
+  (`git rev-list --no-merges`), and `dco` is a required context. An unsigned marker fails the whole
+  PR before a reviewer sees it — measured on conveyor#2022, whose claim commit was the only one
+  missing the trailer.
 - The nonce is load-bearing: identical marker commits can share a SHA and make the loser's push
   look successful.
 - Write the `## Claim` block into the body in the same operation — branch, HEAD, session, updated,
