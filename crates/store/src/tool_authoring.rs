@@ -820,6 +820,8 @@ pub struct PromotionRecord {
     pub review_approval_id: Uuid,
     /// `requested | withdrawn | accepted | refused`.
     pub status: String,
+    /// The stamped platform-catalogue version, set when the promotion is `accepted` (0165).
+    pub platform_version: Option<i64>,
     /// When it was opened.
     pub created_at: DateTime<Utc>,
 }
@@ -861,8 +863,15 @@ pub async fn approved_development_review_tx(
     Ok(id)
 }
 
-/// Open (or return) the one open promotion request for a toolkit.
-pub async fn open_promotion_tx(
+/// Stamp a promotion into the platform catalogue: the row is `accepted` and carries the platform
+/// version it produced (#2168, TOOL.9). The design record's "no authoring action stamps a
+/// platform version" refusal is replaced by this writer; the migration's CHECK makes an
+/// `accepted` row without a stamp impossible.
+///
+/// The version is monotonic per tenant. `MAX()+1` is not a concurrency guarantee on its own, so
+/// a per-tenant advisory transaction lock serialises the stamp and the unique index is the
+/// backstop.
+pub async fn accept_promotion_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     toolkit_id: Uuid,
@@ -870,10 +879,21 @@ pub async fn open_promotion_tx(
     review_approval_id: Uuid,
     requested_by: Option<Uuid>,
 ) -> Result<PromotionRecord, ToolAuthoringStoreError> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1), 0)")
+        .bind(format!(
+            "tool_promotion_platform_version:{}",
+            tenant.as_uuid()
+        ))
+        .execute(&mut *conn)
+        .await?;
+    // A second promotion of the same toolkit answers the stamped row it already has.
     let existing: Option<PromotionRecord> = sqlx::query_as(
-        "SELECT id, toolkit_id, development_project_id, review_approval_id, status, created_at
+        "SELECT id, toolkit_id, development_project_id, review_approval_id, status,
+                platform_version, created_at
            FROM tool_promotion
-          WHERE tenant_id = $1 AND toolkit_id = $2 AND status = 'requested'",
+          WHERE tenant_id = $1 AND toolkit_id = $2 AND status = 'accepted'
+          ORDER BY platform_version DESC
+          LIMIT 1",
     )
     .bind(tenant.as_uuid())
     .bind(toolkit_id)
@@ -882,35 +902,33 @@ pub async fn open_promotion_tx(
     if let Some(record) = existing {
         return Ok(record);
     }
-    let sql = "INSERT INTO tool_promotion (tenant_id, toolkit_id, development_project_id,
-                                           review_approval_id, requested_by, meta)
-               VALUES ($1, $2, $3, $4, $5, $6)
-               RETURNING id, toolkit_id, development_project_id, review_approval_id, status,
-                         created_at";
-    let inserted: Result<PromotionRecord, sqlx::Error> = sqlx::query_as(sql)
-        .bind(tenant.as_uuid())
-        .bind(toolkit_id)
-        .bind(development_project_id)
-        .bind(review_approval_id)
-        .bind(requested_by)
-        .bind(json!({"requested_via": "development_project"}))
-        .fetch_one(&mut *conn)
-        .await;
-    match inserted {
-        Ok(record) => Ok(record),
-        Err(error) if unique_violation(&error, "tool_promotion_open_key") => {
-            let record: PromotionRecord = sqlx::query_as(
-                "SELECT id, toolkit_id, development_project_id, review_approval_id, status,
-                        created_at
-                   FROM tool_promotion
-                  WHERE tenant_id = $1 AND toolkit_id = $2 AND status = 'requested'",
-            )
-            .bind(tenant.as_uuid())
-            .bind(toolkit_id)
-            .fetch_one(&mut *conn)
-            .await?;
-            Ok(record)
-        }
-        Err(error) => Err(ToolAuthoringStoreError::Database(error)),
-    }
+    let platform_version: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(MAX(platform_version), 0) + 1
+           FROM tool_promotion
+          WHERE tenant_id = $1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *conn)
+    .await?;
+    let record: PromotionRecord = sqlx::query_as(
+        "INSERT INTO tool_promotion (tenant_id, toolkit_id, development_project_id,
+                                     review_approval_id, status, platform_version,
+                                     requested_by, meta)
+         VALUES ($1, $2, $3, $4, 'accepted', $5, $6, $7)
+         RETURNING id, toolkit_id, development_project_id, review_approval_id, status,
+                   platform_version, created_at",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_id)
+    .bind(development_project_id)
+    .bind(review_approval_id)
+    .bind(platform_version)
+    .bind(requested_by)
+    .bind(json!({
+        "requested_via": "development_project",
+        "stamped_by": "tool_authoring.promote",
+    }))
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(record)
 }

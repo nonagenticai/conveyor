@@ -331,11 +331,18 @@ impl Fixture {
     }
 
     /// Declare the toolkit's auth adapter (§11.8). The fixture seeds `none` — a destination that
-    /// needs no tenant credential; `bearer` marks one that a binding must credential.
+    /// needs no tenant credential; `bearer` marks one that a binding must credential. Since 0165
+    /// a published toolkit's content is immutable, so the write is made while the row is a draft
+    /// and the row is published again in the same transaction.
     async fn set_auth_adapter(&self, adapter: &str) {
         let mut tx = begin_scoped(&self.pg.owner, self.tenant)
             .await
             .expect("a scoped write");
+        sqlx::query("UPDATE toolkit SET status = 'draft' WHERE tenant_id = $1")
+            .bind(self.tenant.as_uuid())
+            .execute(&mut *tx)
+            .await
+            .expect("draft the toolkit to change its adapter");
         sqlx::query(
             "UPDATE toolkit SET auth_adapter = $2, updated_at = now() WHERE tenant_id = $1",
         )
@@ -344,6 +351,13 @@ impl Fixture {
         .execute(&mut *tx)
         .await
         .expect("set the toolkit's auth adapter");
+        sqlx::query(
+            "UPDATE toolkit SET status = 'published', updated_at = now() WHERE tenant_id = $1",
+        )
+        .bind(self.tenant.as_uuid())
+        .execute(&mut *tx)
+        .await
+        .expect("publish the toolkit again");
         tx.commit().await.expect("commit the auth adapter");
     }
 

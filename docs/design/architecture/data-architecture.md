@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-222 tables in 13 bounded contexts; 28 core entities.
+223 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -364,6 +364,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tool_promotion` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `tool_source` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `toolkit` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
+| `toolkit_publication` | inference | force | append-only (created, never updated) | `0166_toolkit_publication_invariants.sql` |
 | `work_package_memory` | inference | force | append-only (created, never updated) | `0020_capability.sql` |
 | `kata` | kata | force | mutable (updated in place) | `0066_kata.sql` |
 | `kata_adoption` | kata | force | append-only (created, never updated) | `0067_kata_gate.sql` |

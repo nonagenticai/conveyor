@@ -11,17 +11,16 @@
 //! first time an action changed — and the drift would surface as a `422` on a legitimate call.
 
 use conveyor_store as store;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 
 use super::manifest::{self, ToolkitManifest};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{Effect, FieldError};
-use crate::views::EmptyIn;
 
 /// One toolkit's outcome.
-#[derive(Clone, Debug, Serialize, schemars::JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct PublishedToolkit {
     /// The toolkit key.
     pub key: String,
@@ -34,10 +33,20 @@ pub struct PublishedToolkit {
 }
 
 /// The publish answer: one row per embedded toolkit.
-#[derive(Clone, Debug, Serialize, schemars::JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ToolkitsPublishOut {
     /// Every toolkit the wave touched, in manifest order.
     pub toolkits: Vec<PublishedToolkit>,
+}
+
+/// `toolkits.publish` input.
+#[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ToolkitsPublishIn {
+    /// An optional idempotency key: a second publish naming the same key returns the first
+    /// response and writes no second wave (TOOL.12, #2168).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub idempotency_key: Option<String>,
 }
 
 #[crate::action(
@@ -54,8 +63,29 @@ pub struct ToolkitsPublishOut {
 async fn toolkits_publish(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    _input: EmptyIn,
+    input: ToolkitsPublishIn,
 ) -> Result<ToolkitsPublishOut, ActionError> {
+    let key = input
+        .idempotency_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|key| !key.is_empty());
+    let request_hash = match key {
+        Some(_) => conveyor_store::idempotency::request_hash(
+            &serde_json::to_value(&input).map_err(ActionError::serialize)?,
+        ),
+        None => String::new(),
+    };
+    if let Some(key) = key
+        && let Some(record) = store::tool::publication_by_key_tx(&mut *tx, ctx.tenant, key)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "publish: read the idempotency record");
+                ActionError::internal()
+            })?
+    {
+        return replay(record, &request_hash);
+    }
     let manifests = manifest::manifests().map_err(|error| {
         tracing::error!(%error, "publish: the embedded toolkit manifests are invalid");
         ActionError::internal()
@@ -64,7 +94,38 @@ async fn toolkits_publish(
     for entry in manifests {
         out.push(publish_one(&mut *tx, ctx.clone(), entry).await?);
     }
-    Ok(ToolkitsPublishOut { toolkits: out })
+    let out = ToolkitsPublishOut { toolkits: out };
+    if let Some(key) = key {
+        let response = serde_json::to_value(&out).map_err(ActionError::serialize)?;
+        let record =
+            store::tool::record_publication_tx(&mut *tx, ctx.tenant, key, &request_hash, &response)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "publish: record the idempotency key");
+                    ActionError::internal()
+                })?;
+        if record.response != response {
+            return replay(record, &request_hash);
+        }
+    }
+    Ok(out)
+}
+
+/// Answer a keyed publish from its stored record: the same key returns the first wave's
+/// versions verbatim, and a different input under the same key is a typed conflict.
+fn replay(
+    record: store::tool::PublicationRecord,
+    request_hash: &str,
+) -> Result<ToolkitsPublishOut, ActionError> {
+    if record.request_hash != request_hash {
+        return Err(ActionError::idempotency(
+            "the same idempotency key names a different publication input",
+        ));
+    }
+    serde_json::from_value(record.response).map_err(|error| {
+        tracing::error!(%error, "publish: the stored idempotency response is not a publication");
+        ActionError::internal()
+    })
 }
 
 async fn publish_one(

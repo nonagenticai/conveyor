@@ -1362,3 +1362,63 @@ pub async fn contract_tool_by_name_tx(
     .await?;
     Ok(row)
 }
+
+/// A publication wave's idempotency record (0165, TOOL.12).
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct PublicationRecord {
+    /// The caller's idempotency key.
+    pub idempotency_key: String,
+    /// The canonical hash of the input the key was first used with.
+    pub request_hash: String,
+    /// The `ToolkitsPublishOut` document the first call returned.
+    pub response: Value,
+}
+
+/// The publication record a key already names, if any.
+pub async fn publication_by_key_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    idempotency_key: &str,
+) -> Result<Option<PublicationRecord>, ToolStoreError> {
+    let row: Option<PublicationRecord> = sqlx::query_as(
+        "SELECT idempotency_key, request_hash, response
+           FROM toolkit_publication
+          WHERE tenant_id = $1 AND idempotency_key = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(idempotency_key)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row)
+}
+
+/// Record a publication wave under its idempotency key, returning the winning row.
+///
+/// `ON CONFLICT DO NOTHING` makes the unique index the guarantee: a concurrent caller that lost
+/// the race reads the winner's row back and replays it instead of running a second wave.
+pub async fn record_publication_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    idempotency_key: &str,
+    request_hash: &str,
+    response: &Value,
+) -> Result<PublicationRecord, ToolStoreError> {
+    let inserted: Option<PublicationRecord> = sqlx::query_as(
+        "INSERT INTO toolkit_publication (tenant_id, idempotency_key, request_hash, response)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
+         RETURNING idempotency_key, request_hash, response",
+    )
+    .bind(tenant.as_uuid())
+    .bind(idempotency_key)
+    .bind(request_hash)
+    .bind(response)
+    .fetch_optional(&mut *conn)
+    .await?;
+    match inserted {
+        Some(record) => Ok(record),
+        None => publication_by_key_tx(conn, tenant, idempotency_key)
+            .await?
+            .ok_or(ToolStoreError::Database(sqlx::Error::RowNotFound)),
+    }
+}

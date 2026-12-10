@@ -4118,6 +4118,21 @@
       ]
     },
     {
+      "table": "toolkit_publication",
+      "context": "inference",
+      "created_in": "0166_toolkit_publication_invariants.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "trace_link",
       "context": "architecture",
       "created_in": "0002_domain.sql",

@@ -708,6 +708,11 @@ mod tests {
                 // the running -> complete review that scores it (0165_app_review.sql; renumbered
                 // from 0164 after conveyor#2042 took 0164 on main).
                 (165, "app review".to_owned()),
+                // conveyor#2168 (T13 toolkit catalogue, #2092 slice B): the published-toolkit
+                // immutability trigger, the promotion's platform_version stamp and the
+                // publication idempotency record (0166_toolkit_publication_invariants.sql;
+                // renumbered from 0165 to sit above main's 0165_app_review.sql at the merge).
+                (166, "toolkit publication invariants".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

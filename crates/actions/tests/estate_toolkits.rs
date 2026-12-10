@@ -314,9 +314,19 @@ async fn a_publish_is_idempotent_and_a_change_bumps_the_version() {
 
     // A changed manifest content — simulated by rewriting the stored hash, which is exactly what
     // a different manifest would produce — inserts the next version and leaves the old one alone.
+    // Since 0165 a PUBLISHED toolkit row is content-immutable, so the simulation rewrites the
+    // draft row it becomes: the real changed content arrives as a new row, never an edit.
     let mut tx = begin_scoped(&fixture.pg.owner, fixture.tenant)
         .await
         .expect("a scoped write");
+    sqlx::query(
+        "UPDATE toolkit SET status = 'draft'
+          WHERE tenant_id = $1 AND key = 'coding'",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .execute(&mut *tx)
+    .await
+    .expect("draft the row to rewrite its content");
     sqlx::query(
         "UPDATE toolkit SET meta = meta || '{\"content_hash\": \"stale\"}'::jsonb
           WHERE tenant_id = $1 AND key = 'coding'",

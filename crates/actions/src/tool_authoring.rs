@@ -655,8 +655,51 @@ fn parse_operation(
     })
 }
 
+/// Refuse an OpenAPI 3.1 typed `$ref` — a reference carrying sibling keywords.
+///
+/// `crate::ingest::resolve` resolves a `$ref` and DROPS its siblings, which would be a silent
+/// partial import. The design (T15-R1) requires a typed refusal naming the construct instead, so
+/// the import never accepts a document whose meaning it cannot preserve.
+fn refuse_typed_refs(value: &Value, path: &str) -> Result<(), ActionError> {
+    match value {
+        Value::Object(map) => {
+            if let Some(reference) = map.get("$ref").and_then(Value::as_str) {
+                let siblings: Vec<&str> = map
+                    .keys()
+                    .map(String::as_str)
+                    .filter(|key| *key != "$ref")
+                    .collect();
+                if !siblings.is_empty() {
+                    return Err(invalid(
+                        path,
+                        "unsupported_ref_siblings",
+                        format!(
+                            "the $ref {reference:?} carries sibling keyword(s) {}; an OpenAPI 3.1 \
+                             typed $ref is refused rather than silently resolved",
+                            siblings.join(", ")
+                        ),
+                    ));
+                }
+                return Ok(());
+            }
+            for (key, nested) in map {
+                refuse_typed_refs(nested, &format!("{path}.{key}"))?;
+            }
+            Ok(())
+        }
+        Value::Array(items) => {
+            for (index, item) in items.iter().enumerate() {
+                refuse_typed_refs(item, &format!("{path}[{index}]"))?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
 /// Parse an OpenAPI 3.x document into draft operations.
 fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
+    refuse_typed_refs(document, "document")?;
     let version = document
         .get("openapi")
         .and_then(Value::as_str)
@@ -1081,7 +1124,7 @@ pub struct PromoteIn {
 /// `tool_authoring.promote` answer.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct PromoteOut {
-    /// The request row.
+    /// The promotion row.
     pub promotion_id: Uuid,
     /// The toolkit.
     pub toolkit_id: Uuid,
@@ -1089,8 +1132,10 @@ pub struct PromoteOut {
     pub development_project_id: Uuid,
     /// The approved review gate.
     pub review_approval_id: Uuid,
-    /// `requested`.
+    /// `accepted`.
     pub status: String,
+    /// The stamped platform-catalogue version the promotion produced (TOOL.9).
+    pub platform_version: i64,
 }
 
 // ── the actions ─────────────────────────────────────────────────────────────────────────
@@ -2321,8 +2366,10 @@ async fn toolkits_discover_mcp(
     })
 }
 
-/// Request promotion of a tenant toolkit into the platform catalogue. A tenant admin alone is
-/// refused; the request names a development project whose review gate is approved.
+/// Promote a tenant toolkit into the platform catalogue. A tenant admin alone is refused; the
+/// promotion names a development project whose review gate is approved, and on success it is
+/// `accepted` with the platform version it produced stamped on the row (TOOL.9, #2168). The
+/// design record's "no authoring action stamps a platform version" refusal is replaced here.
 #[crate::action(
     name = "tool_authoring.promote",
     version = 1,
@@ -2394,7 +2441,7 @@ async fn tool_authoring_promote(
             "the development project has no approved review gate",
         )
     })?;
-    let promotion = store::tool_authoring::open_promotion_tx(
+    let promotion = store::tool_authoring::accept_promotion_tx(
         &mut *tx,
         ctx.tenant,
         toolkit.id,
@@ -2404,12 +2451,17 @@ async fn tool_authoring_promote(
     )
     .await
     .map_err(|error| authoring_store_error(error, "tool_authoring.promote"))?;
+    let platform_version = promotion.platform_version.ok_or_else(|| {
+        tracing::error!(promotion = %promotion.id, "an accepted promotion carries no platform version");
+        ActionError::internal()
+    })?;
     Ok(PromoteOut {
         promotion_id: promotion.id,
         toolkit_id: toolkit.id,
         development_project_id: promotion.development_project_id,
         review_approval_id: promotion.review_approval_id,
         status: promotion.status,
+        platform_version,
     })
 }
 
