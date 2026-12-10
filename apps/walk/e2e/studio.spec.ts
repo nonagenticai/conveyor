@@ -99,7 +99,7 @@ test("transcribe reads documents.list and renders the selector; a refusal is sho
 // disposition that names the console, never a second editor.
 test("the video editor route is a web-only disposition", async ({ page }) => {
   await page.goto("/studio/edit/00000000-0000-4000-8000-000000000174");
-  await expect(page.getByRole("heading", { name: "Video editor" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Video editor", level: 1 })).toBeVisible();
   const panel = page.getByTestId("studio-editor-planned");
   await expect(panel).toContainText("web-only surface");
   await expect(panel).toContainText("/studio/edit/<card_id>");
