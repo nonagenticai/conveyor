@@ -11,6 +11,7 @@
 //! | [`qc`] | `produce.qc` — judges produced media's measurements against the caller's requirements |
 //! | [`deliver`] | `produce.deliver` — assembles a delivery manifest from its active documents |
 //! | [`redesign`] | `produce.redesign` — a typed redesign proposal for a captured site |
+//! | [`walkthrough`] | `produce.walkthrough` — the detached one-run composer (#1802): record, compile, narrate/mux, upload |
 //!
 //! The four model-backed actions share [`compose`], the one transport in this family. That file is
 //! the only one here that speaks HTTP, and it is the one named in
@@ -33,3 +34,4 @@ mod redesign;
 mod script;
 mod still;
 mod storyboard;
+mod walkthrough;

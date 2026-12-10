@@ -682,6 +682,25 @@ mod tests {
                 // millisecond timecode and the open -> applied | dismissed lifecycle
                 // (0159_run_annotation.sql; renumbered above main's 0157/0158 at the 2026-12-09 merge).
                 (159, "run annotation".to_owned()),
+                // conveyor#1942 P3: the producer's note persisted on the measured case
+                // (0160_benchmark_case_note.sql; renumbered from 0159 above main's
+                // 0159_run_annotation.sql at the 2026-12-10 merge).
+                (160, "benchmark case note".to_owned()),
+                // conveyor#1953 U5: storyboard branches — the hidden child project columns, the
+                // branch link (root, base, head) and the recorded three-way merge
+                // (0161_storyboard_branch.sql; renumbered above main's 0160_benchmark_case_note.sql
+                // at the 2026-12-10 merge).
+                (161, "storyboard branch".to_owned()),
+                // conveyor#2030 (M5T CR-M5T-008): the closed provider settings a tenant
+                // registers with a service destination (0162_tenant_service_endpoint_settings.sql;
+                // renumbered from 0161 above main's 0161_storyboard_branch.sql at the merge).
+                (162, "tenant service endpoint settings".to_owned()),
+                // conveyor#2070: #2047's widening of tenant_service_endpoint's destination check
+                // could not be an edit to the already-applied 0157 (its checksum is in the live
+                // ledger); it ships as this new expand step (0163_tenant_service_endpoint_http_carry.sql;
+                // renumbered from 0162 above main's 0162_tenant_service_endpoint_settings.sql at the
+                // 2026-12-10 merge).
+                (163, "tenant service endpoint http carry".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

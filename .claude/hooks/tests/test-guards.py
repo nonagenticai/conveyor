@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive the three repo guards through their `decide()` functions with the harness's real shapes.
+"""Drive the four repo guards through their `decide()` functions with the harness's real shapes.
 
 Run: python3 .claude/hooks/tests/test-guards.py   (exit 0 = every case behaved)
 
@@ -17,6 +17,7 @@ which is the lexer trap `block-duplicate-pr.py` documents.
 # @verify=wipcap.7 a reasoned override is admitted and logged
 # @verify=wipcap.8 an empty override does not admit
 # @verify=wipcap.9 the guard suite passes
+# @verify=WIPCAPFIX.1 the fallback and the documents carry the gate's number
 
 from __future__ import annotations
 
@@ -60,6 +61,8 @@ def load(name: str, filename: str):
 commit_guard = load("block_shared_root_commit", "block-shared-root-commit.py")
 pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
+unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
+thrash_guard = load("block_session_thrash", "block-session-thrash.py")
 
 def linked_worktree() -> tuple[str, bool]:
     """(path, created_by_us). Prefer an existing linked worktree; create one only if absent."""
@@ -120,6 +123,30 @@ def main() -> int:
     add("commit-abs-git-deny", commit_guard, "/usr/bin/git commit -m x", SHARED_ROOT, False)
     add("commit-unparseable-allow", commit_guard, "git commit 'unterminated", SHARED_ROOT,True)
     add("commit-after-cd-allow", commit_guard, f"cd {wt} && git commit -m x", SHARED_ROOT,True)
+
+    # ---- unsigned-commit guard (DCO) ----------------------------------------------------
+    # @verify=signoff.1 the guard refuses an unsigned commit and admits every signing route
+    add("sob-bare-deny", unsigned_guard, "git commit -m x", wt, False)
+    add("sob-short-allow", unsigned_guard, "git commit -s -m x", wt, True)
+    add("sob-long-allow", unsigned_guard, "git commit --signoff -m x", wt, True)
+    add("sob-cluster-allow", unsigned_guard, 'git commit -sm "x"', wt, True)
+    add("sob-in-message-allow", unsigned_guard, 'git commit -m "x\n\nSigned-off-by: a <a@b.c>"', wt, True)
+    add("sob-amend-no-message-allow", unsigned_guard, "git commit --amend --no-edit", wt, True)
+    add("sob-amend-new-message-deny", unsigned_guard, "git commit --amend -m y", wt, False)
+    add("sob-gpg-sign-deny", unsigned_guard, "git commit -S -m x", wt, False)
+    add("sob-writer-allow", unsigned_guard, "~/.claude/scripts/commit-with-retry.sh msg", wt, True)
+    add("sob-via-C-deny", unsigned_guard, f"git -C {SHARED_ROOT} commit -m x", wt, False)
+    add("sob-other-repo-allow", unsigned_guard, "git commit -m x", "/tmp", True)
+    add("sob-mention-allow", unsigned_guard, "echo git commit -m x", wt, True)
+    add(
+        "sob-heredoc-mention-allow",
+        unsigned_guard,
+        "cat > /tmp/doc.md <<'EOF'\ngit commit -m x\nEOF",
+        wt,
+        True,
+    )
+    add("sob-bash-c-deny", unsigned_guard, 'bash -c "git commit -m x"', wt, False)
+    add("sob-merge-allow", unsigned_guard, "git merge origin/main", wt, True)
 
     # ---- unissued-PR guard --------------------------------------------------------------
     add("pr-nonissue-deny", pr_guard, "gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT,False)
@@ -222,12 +249,14 @@ def main() -> int:
 
     # ---- over-cap lane guard ---------------------------------------------------------------
     # The WIP cap at branch creation (#1926; owner direction 2026-12-07, set at eight lanes on
-    # 2026-12-08, #2008). The count is pinned through WIP_LANE_COUNT -- the hook's documented
-    # test/emergency path -- so no case touches GitHub, and the override log is a temp file.
-    # @verify=CAP8.1 the module boundary: scripts/ci/wip.py LANE_CAP = 8, self-test 7/8/9
-    # @verify=CAP8.2 the contract states the decided cap: docs/plans/03-DELIVERY.md says eight
+    # 2026-12-08, raised to twenty-four on 2026-12-10, #2008/#2066). The count is pinned through
+    # WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches GitHub,
+    # and the override log is a temp file.
+    # @verify=WIPCAP.1 the cap admits the live queue: cap-1 lanes admitted, cap refused
+    # @verify=CAP8.1 the module boundary: the fixtures derive from `scripts/ci/wip.py` LANE_CAP
+    # @verify=CAP8.2 the contract states the decided cap: docs/plans/03-DELIVERY.md names it
     #   (bound here; proven by the doc greps in the PR)
-    # @verify=CAP8.3 the hook boundary: seven lanes admitted, eight refused, override admitted
+    # @verify=CAP8.3 the hook boundary: cap-1 lanes admitted, cap refused, override admitted
     # @verify=CAP8.4 a lane on a closed issue is residue, named in the deny, never counted
     def lane_decide(command, count, log=None):
         saved = {key: os.environ.get(key) for key in ("WIP_LANE_COUNT", "WIP_OVERRIDE_LOG")}
@@ -244,25 +273,61 @@ def main() -> int:
                 else:
                     os.environ[key] = value
 
+    cap = lane_guard.LANE_CAP
+    sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
+    import wip as project_wip
+
+    # The hook's `except Exception` fallback is what a tree without `scripts/ci/wip.py` reads, so
+    # it is load-bearing: it must equal the constant the gate reads (#2103). The fixture parses
+    # the source because the fallback only executes when the import fails.
+    hook_source = open(
+        os.path.join(HOOKS, "block-over-cap-lane.py"), encoding="utf-8"
+    ).read()
+    fallback = int(
+        hook_source.split("except Exception:", 1)[1].split("LANE_CAP =", 1)[1].split()[0]
+    )
+    fallback_ok = fallback == project_wip.LANE_CAP == lane_guard.LANE_CAP
+    print(
+        f"{'PASS' if fallback_ok else 'FAIL':4} {'cap-fallback-matches':34} "
+        f"fallback={fallback} gate={project_wip.LANE_CAP}"
+    )
+    if not fallback_ok:
+        failures += 1
+
+    # No document may state a number the gate does not enforce.
+    stale = []
+    for path in (
+        "docs/plans/03-DELIVERY.md",
+        ".claude/skills/issue-pickup/SKILL.md",
+    ):
+        text = open(os.path.join(ROOT, path), encoding="utf-8").read()
+        for phrase in ("cap of eight", "eight active lanes", "currently eight"):
+            if phrase in text:
+                stale.append(f"{path}: {phrase}")
+    stale_ok = not stale
+    print(f"{'PASS' if stale_ok else 'FAIL':4} {'cap-documents-match':34} stale={stale or 'none'}")
+    if not stale_ok:
+        failures += 1
+
     lane_cases = [
-        ("lane-7-switch-allow", "git switch -c issue/1927-next", 7, True),
-        ("lane-7-checkout-allow", "git checkout -b issue/1927-next", 7, True),
-        ("lane-7-attached-allow", "git switch -cissue/1927-next", 7, True),
-        ("lane-8-switch-deny", "git switch -c issue/1927-next", 8, False),
-        ("lane-8-checkout-deny", "git checkout -b issue/1927-next", 8, False),
+        (f"lane-{cap - 1}-switch-allow", "git switch -c issue/1927-next", cap - 1, True),
+        (f"lane-{cap - 1}-checkout-allow", "git checkout -b issue/1927-next", cap - 1, True),
+        (f"lane-{cap - 1}-attached-allow", "git switch -cissue/1927-next", cap - 1, True),
+        (f"lane-{cap}-switch-deny", "git switch -c issue/1927-next", cap, False),
+        (f"lane-{cap}-checkout-deny", "git checkout -b issue/1927-next", cap, False),
         (
-            "lane-8-worktree-deny",
+            f"lane-{cap}-worktree-deny",
             "git worktree add -b issue/1927-next .worktrees/issue-1927",
-            8,
+            cap,
             False,
         ),
-        ("lane-8-bash-c-deny", "bash -c 'git switch -c issue/1927-next'", 8, False),
-        ("lane-8-rescue-allow", "git switch -c rescue/dead-lane", 8, True),
-        ("lane-8-automation-allow", "git checkout -b automation/refresh", 8, True),
+        (f"lane-{cap}-bash-c-deny", "bash -c 'git switch -c issue/1927-next'", cap, False),
+        (f"lane-{cap}-rescue-allow", "git switch -c rescue/dead-lane", cap, True),
+        (f"lane-{cap}-automation-allow", "git checkout -b automation/refresh", cap, True),
         (
-            "lane-8-heredoc-allow",
+            f"lane-{cap}-heredoc-allow",
             "cat > /tmp/doc.md <<'EOF'\ngit switch -c issue/1927-next\nEOF",
-            8,
+            cap,
             True,
         ),
     ]
@@ -310,8 +375,8 @@ def main() -> int:
         override_log = fh.name
     try:
         ok, reason = lane_decide(
-            'WIP_OVERRIDE="drain to 8 by 2026-12-10" git switch -c issue/1927-next',
-            8,
+            'WIP_OVERRIDE="drain to the cap by 2026-12-10" git switch -c issue/1927-next',
+            cap,
             log=override_log,
         )
         try:
@@ -323,11 +388,11 @@ def main() -> int:
             ok
             and len(entries) == 1
             and entries[0].get("lane") == "issue/1927-next"
-            and entries[0].get("count") == 8
-            and "drain to 8" in entries[0].get("reason", "")
+            and entries[0].get("count") == cap
+            and "drain to the cap" in entries[0].get("reason", "")
             and bool(entries[0].get("cwd"))
         )
-        print(f"{'PASS' if override_ok else 'FAIL':4} {'lane-8-override-allow':34} "
+        print(f"{'PASS' if override_ok else 'FAIL':4} {f'lane-{cap}-override-allow':34} "
               f"allowed={ok} log_lines={len(entries)}")
         if not override_ok:
             failures += 1
@@ -347,19 +412,92 @@ def main() -> int:
     if not unknown_ok:
         failures += 1
 
+    # ---- session-thrash guard ---------------------------------------------------------------
+    # Measured over 72 conveyor transcripts: 52/72 sessions ran a `for … $(seq) … gh … sleep`
+    # loop (1,572 occurrences), 36 used a filler sleep (274), and 22 ran one command >=8 times.
+    # @verify=thrash.1 a shell CI-poll loop is refused and names Monitor + run_in_background
+    # @verify=thrash.2 a filler sleep is refused; a condition wait and a real chain are allowed
+    # @verify=thrash.3 the seventh identical call runs, the eighth is refused, a reason admits it
+    thrash_state = tempfile.mkdtemp(prefix="thrash-state-")
+    try:
+        def thrash_decide(command, key="fixture"):
+            return thrash_guard.decide(command, key, state_dir=thrash_state)
+
+        loop = "for i in $(seq 1 50); do gh pr view 1 --json state; sleep 30; done"
+        ok, reason = thrash_decide(loop)
+        loop_ok = not ok and "Monitor" in reason and "run_in_background" in reason
+        print(f"{'PASS' if loop_ok else 'FAIL':4} {'thrash-loop-deny':34} "
+              f"allowed={ok} names-routes={loop_ok}")
+        if not loop_ok:
+            failures += 1
+
+        filler_deny, _ = thrash_decide("sleep 45; echo waited")
+        until_allow, _ = thrash_decide(
+            "until gh pr view 1 --json state >/dev/null; do sleep 5; done"
+        )
+        chain_allow, _ = thrash_decide(
+            "sleep 2 && curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/health"
+        )
+        heredoc_allow, _ = thrash_decide(
+            "cat > /tmp/doc.md <<'EOF'\nfor i in $(seq 1 3); do gh pr view 1; sleep 1; done\nEOF"
+        )
+        filler_ok = (not filler_deny) and until_allow and chain_allow and heredoc_allow
+        print(f"{'PASS' if filler_ok else 'FAIL':4} {'thrash-filler-until-heredoc':34} "
+              f"filler={filler_deny} until={until_allow} chain={chain_allow} heredoc={heredoc_allow}")
+        if not filler_ok:
+            failures += 1
+
+        same = "grep -n open_params src/destinations/state.rs"
+        admitted = [thrash_decide(same)[0] for _ in range(7)]
+        eighth, eighth_reason = thrash_decide(same)
+        repeat_ok = all(admitted) and not eighth and "its 8 time" in eighth_reason
+        print(f"{'PASS' if repeat_ok else 'FAIL':4} {'thrash-repeat-8-deny':34} "
+              f"first7={all(admitted)} eighth={eighth}")
+        if not repeat_ok:
+            failures += 1
+
+        thrash_guard.AUDIT_LOG = os.path.join(thrash_state, "audit.log")
+        override_ok, _ = thrash_decide(
+            'THRASH_OVERRIDE="the fixture proves the audited path" ls'
+        )
+        try:
+            with open(thrash_guard.AUDIT_LOG, encoding="utf-8") as fh:
+                audited = [json.loads(line) for line in fh if line.strip()]
+        except (OSError, json.JSONDecodeError):
+            audited = []
+        override_ok = override_ok and len(audited) == 1 and "audited path" in audited[0].get("reason", "")
+        print(f"{'PASS' if override_ok else 'FAIL':4} {'thrash-override-allow':34} "
+              f"allowed={override_ok} log_lines={len(audited)}")
+        if not override_ok:
+            failures += 1
+    finally:
+        import shutil
+
+        shutil.rmtree(thrash_state, ignore_errors=True)
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
     hooks = settings["hooks"]["PreToolUse"][0]["hooks"]
     lane_cap_hook = any("block-lane-cap.py" in (hook.get("command") or "") for hook in hooks)
     wip_hook = any("block-over-cap-lane.py" in (hook.get("command") or "") for hook in hooks)
-    registered = len(hooks) == 3 and wip_hook and not lane_cap_hook
+    sob_hook = any("block-unsigned-commit.py" in (hook.get("command") or "") for hook in hooks)
+    pr_hook = any("block-unissued-pr.py" in (hook.get("command") or "") for hook in hooks)
+    root_hook = any("block-shared-root-commit.py" in (hook.get("command") or "") for hook in hooks)
+    thrash_hook = any("block-session-thrash.py" in (hook.get("command") or "") for hook in hooks)
+    # Membership, not a count: a new guard must be registered, and the retired lane-cap must not
+    # be, without the next hook having to edit a magic number here.
+    registered = (
+        root_hook and pr_hook and wip_hook and sob_hook and thrash_hook and not lane_cap_hook
+    )
     print(f"{'PASS' if registered else 'FAIL':4} {'settings-registration':34} "
-          f"PreToolUse Bash hooks = {len(hooks)} wip-lane={wip_hook} lane-cap={lane_cap_hook}")
+          f"root={root_hook} pr={pr_hook} wip-lane={wip_hook} signoff={sob_hook} "
+          f"thrash={thrash_hook} lane-cap={lane_cap_hook}")
     if not registered:
         failures += 1
 
-    total = len(cases) + len(lane_cases) + 5  # deny, override, unknown, cap-surface, settings
+    total = len(cases) + len(lane_cases) + 11  # pings above: deny, override, unknown, cap-surface,
+    # settings, cap-fallback, cap-documents, +4 thrash
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 

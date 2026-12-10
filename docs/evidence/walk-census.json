@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-10",
-    "git_sha": "ad2fe7229b57ce1917edc7f8c08ca34f93b906ad",
+    "git_sha": "a2c2b72af481a41b06967e6f69a7be176d568863",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 67,
-    "actions": 861,
-    "attrs": 818,
-    "manual": 43
+    "actions": 878,
+    "attrs": 833,
+    "manual": 45
   },
   "provenance": {
     "app_sha256": "ef8afac400b18c0ca045df32d562d7e73b19f85b3b8375d72291ba641d40fc72",
-    "actions_sha256": "2b26bf1853069cb6552cb028bc9e96ba38e1e7e516ed50c621f3987633437e6f",
-    "actions_json_sha256": "58eb0cd74bab0b8b4e9243910bd6a8f12cd8405936311330fed45a46454c40dd",
+    "actions_sha256": "64374eb5d389a3360b7788f9b0711b0662adfc6047d6b1eec50a9f206752bb37",
+    "actions_json_sha256": "d240a56b87e01c1f71770baeb54ac72af88be797c79be51d25c898c678de867a",
     "scope_map_entries": 83
   },
   "routes": [
@@ -4000,6 +4000,19 @@
       "status": "absent"
     },
     {
+      "name": "decks.animate",
+      "source": "manual",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
       "name": "decks.render",
       "source": "attr",
       "kind": "internal",
@@ -6677,6 +6690,21 @@
       "status": "absent"
     },
     {
+      "name": "media.generate_deck",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "media.generate_image",
       "source": "manual",
       "kind": "external",
@@ -6711,6 +6739,21 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 1200000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "media.mux_video",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
       "scopes": [
         "capabilities:write"
       ],
@@ -7250,7 +7293,7 @@
       "idempotent": false,
       "timeout_ms": 30000,
       "scopes": [
-        "organisation:write"
+        "messages:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -7265,7 +7308,7 @@
       "idempotent": false,
       "timeout_ms": 30000,
       "scopes": [
-        "organisation:write"
+        "messages:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -9481,6 +9524,19 @@
       "status": "absent"
     },
     {
+      "name": "produce.walkthrough",
+      "source": "manual",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
       "name": "programme_lessons.list",
       "source": "attr",
       "kind": "internal",
@@ -11466,6 +11522,21 @@
       "status": "absent"
     },
     {
+      "name": "service_endpoint.test",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 15000,
+      "scopes": [
+        "tenants:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "sheets.export",
       "source": "attr",
       "kind": "internal",
@@ -11676,7 +11747,52 @@
       "status": "absent"
     },
     {
+      "name": "storyboards.branches",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "storyboards.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.diff",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.fork",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
@@ -11716,6 +11832,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.merge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -11871,6 +12002,51 @@
       "status": "absent"
     },
     {
+      "name": "studio.presence_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.presence_report",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.preview_render",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "studio.project_create",
       "source": "attr",
       "kind": "internal",
@@ -11887,6 +12063,51 @@
     },
     {
       "name": "studio.project_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.proposal_decide",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.propose",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "studio:propose"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.render_status",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -13421,6 +13642,21 @@
       "status": "absent"
     },
     {
+      "name": "youtube.consent_url",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "youtube.disconnect",
       "source": "attr",
       "kind": "internal",
@@ -13476,6 +13712,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "youtube.token_import",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"

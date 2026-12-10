@@ -18,8 +18,9 @@ audio/voice are produced by registered actions and database-resident procedures 
 programme, the artefacts land as conveyor documents, and paid generation is metered against the
 programme's budget. The `w2v_orchestrator`'s production procedures — stage and step definitions,
 project types, deliverable templates and blueprint bindings — are converted to conveyor procedures,
-knowledge and artefacts (D2); nothing remains hardcoded in an application. Video/render is out of
-v1 (D7).
+knowledge and artefacts (D2); nothing remains hardcoded in an application. Video/render is in v1
+under D10 through the tenant-registered external provider; `produce.render` is delivered by the
+M5V project (#1749, CR-M5T-004), which produces this project's video deliverables.
 
 ## Boundary
 
@@ -29,7 +30,7 @@ v1 (D7).
 converted production procedures and knowledge rows; the per-programme budget enforcement; the
 documents that hold the artefacts.
 
-**Out:** `produce.render` and video production (D7); the content analysis tools (M5B); website
+**Out:** `produce.render` (deferred to M5V, #1749, under CR-M5T-004) and video production (M5V); the content analysis tools (M5B); website
 review/redesign (M5C); the marketing/sales domain actions (M3/M4); resurrecting the orchestrator
 service or the Studio SPA; external publishing (D7); a second run store, scheduler or document
 store.

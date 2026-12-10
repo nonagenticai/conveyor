@@ -376,6 +376,127 @@ async fn the_trend_reads_each_point_against_the_promoted_baseline() {
     );
 }
 
+/// @verify=S18U1.1 — a non-significant negative delta keeps its sign and is not a regression.
+/// @verify=S18U1.2 — a significant negative delta (p < 0.05) is a regression.
+/// @verify=S18U1.3 — the point carries the run's recorded improvement verdict and note.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_regression_flag_requires_significance_and_the_point_carries_the_verdict() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let agent = subject(&mut tx, seeded.tenant).await;
+    let (suite, _) = benchmark::seed_suite_tx(&mut tx, seeded.tenant, &document("trend-reg"))
+        .await
+        .expect("the regression suite");
+
+    // The baseline resolves every instance, so a candidate can only differ downward.
+    let baseline = run(
+        &mut tx,
+        seeded.tenant,
+        suite.id,
+        &Spec {
+            arm: "conveyor",
+            label: "conveyor-oracle-files",
+            agent: Some(agent),
+            resolved: &(0..N).collect::<Vec<_>>(),
+            control_ok: None,
+        },
+    )
+    .await;
+    // One case short: b_only = 1, so the exact two-sided p is 1.0. A negative direction, no
+    // evidence — this must not be counted as a regression.
+    let noisy = run(
+        &mut tx,
+        seeded.tenant,
+        suite.id,
+        &Spec {
+            arm: "conveyor",
+            label: "conveyor-oracle-files",
+            agent: Some(agent),
+            resolved: &(0..N - 1).collect::<Vec<_>>(),
+            control_ok: None,
+        },
+    )
+    .await;
+    // Resolves nothing: b_only = 13, p = 2/2^13 ≈ 0.000244 — a significant regression.
+    let regressed = run(
+        &mut tx,
+        seeded.tenant,
+        suite.id,
+        &Spec {
+            arm: "conveyor",
+            label: "conveyor-oracle-files",
+            agent: Some(agent),
+            resolved: &[],
+            control_ok: None,
+        },
+    )
+    .await;
+    benchmark::promote_baseline_tx(&mut tx, seeded.tenant, suite.id, baseline)
+        .await
+        .expect("promote the baseline");
+    // The improvement job's recorded verdict, on the candidate it judged (S18 step 3).
+    benchmark::set_improvement_tx(
+        &mut tx,
+        seeded.tenant,
+        regressed,
+        "revert",
+        baseline,
+        "p = 0.0002 with a negative delta (13 baseline-only vs 0)",
+    )
+    .await
+    .expect("record the verdict");
+    tx.commit().await.expect("commit the regression fixture");
+
+    let view = trend(&running, suite.id).await;
+
+    // S18U1.1 — a non-significant negative delta keeps its sign but is not a regression.
+    let noisy_point = point(&view, noisy);
+    assert_eq!(
+        noisy_point["direction"],
+        json!("baseline_better"),
+        "{noisy_point}"
+    );
+    assert_eq!(noisy_point["regression"], json!(false), "{noisy_point}");
+
+    // S18U1.2 — the exact test decides: p < 0.05 with a negative delta is a regression.
+    let regressed_point = point(&view, regressed);
+    assert_eq!(
+        regressed_point["direction"],
+        json!("baseline_better"),
+        "{regressed_point}"
+    );
+    assert_eq!(
+        regressed_point["regression"],
+        json!(true),
+        "{regressed_point}"
+    );
+
+    // S18U1.3 — the point carries the improvement job's recorded verdict and note.
+    assert_eq!(
+        regressed_point["improvement_verdict"],
+        json!("revert"),
+        "{regressed_point}"
+    );
+    assert_eq!(
+        regressed_point["improvement_note"],
+        json!("p = 0.0002 with a negative delta (13 baseline-only vs 0)"),
+        "{regressed_point}"
+    );
+
+    // The candidate that improved (in this suite, the baseline itself) is never flagged.
+    let baseline_point = point(&view, baseline);
+    assert_eq!(
+        baseline_point["regression"],
+        json!(false),
+        "{baseline_point}"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn no_baseline_is_an_honest_empty_and_another_suite_never_appears() {
     let pg = support::Pg::fresh().await;
@@ -438,5 +559,30 @@ async fn no_baseline_is_an_honest_empty_and_another_suite_never_appears() {
     assert!(
         (rate - 2.0 / 13.0).abs() < 1e-12,
         "the rate is n_resolved / n_graded: {view}"
+    );
+}
+
+/// @verify=S18U1.11 — the written record matches the shipped code: the plan cites the real test
+/// path, SPEC_V2 lists the implemented kata actions, and S18-B carries its dated note.
+#[test]
+fn the_written_record_matches_the_shipped_kata_loop() {
+    let plan = include_str!("../../../docs/plans/slices/S18-kata-improvement.md");
+    assert!(
+        !plan.contains("apps/server/tests/benchmark_arm.rs"),
+        "the plan still cites the nonexistent test path"
+    );
+    assert!(
+        plan.contains("crates/api/tests/benchmark_arm.rs"),
+        "the plan must cite the real benchmark_arm test"
+    );
+    let spec = include_str!("../../../docs/SPEC_V2.md");
+    assert!(
+        spec.contains("standardise"),
+        "SPEC_V2's kata action list omits the implemented standardise Get"
+    );
+    let evidence = include_str!("../../../docs/evidence/S18-B.md");
+    assert!(
+        evidence.contains("superseded"),
+        "S18-B must carry its dated superseding note"
     );
 }

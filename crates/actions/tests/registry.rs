@@ -178,7 +178,11 @@ use serde_json::{Value, json};
 /// `studio.preview_render|render_status`, **W8 adds two internal**
 /// `studio.presence_report|presence_list` and **W7 adds two internal**
 /// `studio.propose|proposal_decide` — at this head 858 → **867**, internal 821 → **830**.
-const EXPECTED: [&str; 867] = [
+/// At the 2026-12-10 main merge, main's eleven internal additions after that base join:
+/// `decks.animate`, `media.generate_deck`, `media.mux_video`, `produce.walkthrough`,
+/// `service_endpoint.test`, `storyboards.branches|diff|fork|merge` and
+/// `youtube.consent_url|token_import` — 867 → **878**, internal 830 → **841**, external 37.
+const EXPECTED: [&str; 878] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -404,6 +408,7 @@ const EXPECTED: [&str; 867] = [
     "decisions.list",
     "decisions.transition",
     "decisions.update",
+    "decks.animate",
     "decks.render",
     "departments.create",
     "departments.list",
@@ -584,9 +589,11 @@ const EXPECTED: [&str; 867] = [
     "media.compile_video",
     "media.concat_audio",
     "media.export_captions",
+    "media.generate_deck",
     "media.generate_image",
     "media.generate_svg",
     "media.generate_video",
+    "media.mux_video",
     "media.ocr",
     "media.probe_video",
     "media.produce_video",
@@ -771,6 +778,7 @@ const EXPECTED: [&str; 867] = [
     "produce.speech",
     "produce.still",
     "produce.storyboard",
+    "produce.walkthrough",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -904,6 +912,7 @@ const EXPECTED: [&str; 867] = [
     "service_endpoint.get",
     "service_endpoint.list",
     "service_endpoint.set",
+    "service_endpoint.test",
     "sheets.export",
     "sheets.import",
     "stakeholders.create",
@@ -918,9 +927,13 @@ const EXPECTED: [&str; 867] = [
     "storage.get",
     "storage.put",
     "storyboards.approve",
+    "storyboards.branches",
     "storyboards.create",
+    "storyboards.diff",
+    "storyboards.fork",
     "storyboards.get",
     "storyboards.list",
+    "storyboards.merge",
     "storyboards.reorder",
     "storyboards.restore",
     "storyboards.update",
@@ -1041,14 +1054,17 @@ const EXPECTED: [&str; 867] = [
     "youtube.client_get",
     "youtube.client_set",
     "youtube.connect",
+    "youtube.consent_url",
     "youtube.disconnect",
     "youtube.privacy",
     "youtube.retract",
     "youtube.status",
+    "youtube.token_import",
     "youtube.upload",
 ];
 
 // @verify=endpoint-registry-mirror
+// @verify=DECKMOTION.8
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -1194,8 +1210,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
     // #1749 (M5V W3) adds three internal studio media actions, W6 two preview actions, W8
     // two presence reads and W7 two proposal actions: 821 -> 830 internal, 37 external;
-    // 858 -> 867 total.
-    assert_eq!((internal, external), (830, 37));
+    // 858 -> 867 total. At the 2026-12-10 main merge, main's eleven internal additions join:
+    // 830 -> 841 internal, 37 external; 867 -> 878 total.
+    assert_eq!((internal, external), (841, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

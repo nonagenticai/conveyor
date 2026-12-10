@@ -2019,6 +2019,39 @@
           }
         }
       }
+    },
+    {
+      "code": "crm_company",
+      "label": "CRM company",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [],
+        "acceptance": [],
+        "human_task": false
+      }
+    },
+    {
+      "code": "crm_contact",
+      "label": "CRM contact",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [],
+        "acceptance": [],
+        "human_task": false
+      }
+    },
+    {
+      "code": "crm_lead",
+      "label": "CRM lead",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [],
+        "acceptance": [],
+        "human_task": false
+      }
     }
   ],
   "entries": [
@@ -5253,6 +5286,83 @@
       "label": "ArchiMate 3.2",
       "meta": {
         "version": "3.2"
+      },
+      "sort": 0,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "crm",
+      "label": "CRM",
+      "meta": {
+        "description": "A prospect pipeline: lead, contact and company cards. Named pipeline stages are extra active lanes created at provisioning time; the matrix carries the five lane kinds.",
+        "phases": [],
+        "card_types": [],
+        "matrix": {
+          "crm_company": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "crm_contact": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "crm_lead": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          }
+        }
       },
       "sort": 0,
       "is_active": true

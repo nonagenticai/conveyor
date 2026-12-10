@@ -47,6 +47,10 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/captions.rs": "declared transport: captions composition",
     "crates/actions/src/tool_authoring.rs": "declared transport: tool authoring probes",
     "crates/actions/src/toolkits/probe.rs": "declared transport: toolkit probe",
+    # conveyor#2030: the tenant service-endpoint probe — one bounded GET, no redirects, and the
+    # estate's connect-time address policy (loopback/link-local/metadata refused), reporting a
+    # typed result and writing nothing.
+    "crates/actions/src/service_endpoint/probe.rs": "declared transport: tenant service-endpoint probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",
     "crates/actions/src/channel/connectors/webhook.rs": "declared transport: channel webhook",
     "crates/actions/src/control/channels.rs": "declared transport: channel control",

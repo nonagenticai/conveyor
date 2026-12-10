@@ -36,6 +36,7 @@
 
 mod ooxml;
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -49,6 +50,18 @@ pub const MAX_SLIDES: usize = 100;
 /// The most characters any one text field may carry.
 pub const MAX_TEXT_CHARS: usize = 1000;
 
+/// The most animation entries one slide may carry.
+pub const MAX_ANIMATIONS_PER_SLIDE: usize = 32;
+
+/// The longest one entrance animation may run, in milliseconds.
+pub const MAX_ANIMATION_DURATION_MS: u32 = 60_000;
+
+/// The longest one click group's timeline may run, in milliseconds.
+pub const MAX_ANIMATION_TIMELINE_MS: u32 = 60_000;
+
+/// The longest a slide transition may run, in milliseconds.
+pub const MAX_TRANSITION_DURATION_MS: u32 = 5_000;
+
 pub mod svg;
 
 /// One deck: a title and its ordered slides.
@@ -58,6 +71,10 @@ pub struct Deck {
     pub title: String,
     /// The slides, in presentation order.
     pub slides: Vec<Slide>,
+    /// The per-slide entrance animations and transitions. Empty for a plain deck, and omitted
+    /// from the JSON when empty, so a deck written before this member existed keeps its shape.
+    #[serde(default, skip_serializing_if = "AnimationMetadata::is_empty")]
+    pub animation: AnimationMetadata,
 }
 
 /// One slide. The `layout` tag is the discriminant; the four variants are the whole v1 set.
@@ -94,6 +111,233 @@ pub enum Slide {
         /// The speaker notes, one paragraph each. Empty notes are allowed.
         notes: Vec<String>,
     },
+}
+
+impl Slide {
+    /// The shape roles this layout can carry, whether or not they are present on this slide.
+    pub fn shape_roles(&self) -> Vec<ShapeRole> {
+        match self {
+            Self::Title { .. } => vec![ShapeRole::Title, ShapeRole::Subtitle],
+            Self::Bullets { .. } => vec![ShapeRole::Title, ShapeRole::Body],
+            Self::Image { .. } => vec![ShapeRole::Title, ShapeRole::Picture, ShapeRole::Caption],
+            Self::Notes { .. } => vec![ShapeRole::Title],
+        }
+    }
+
+    /// Whether this slide carries `role`: the layout can carry it and it is present here.
+    ///
+    /// A title slide without a subtitle does not carry [`ShapeRole::Subtitle`], and a bullets
+    /// slide without a title does not carry [`ShapeRole::Title`]; an animation may not target
+    /// either.
+    pub fn has_shape(&self, role: ShapeRole) -> bool {
+        matches!(
+            (self, role),
+            (Self::Title { .. }, ShapeRole::Title)
+                | (
+                    Self::Title {
+                        subtitle: Some(_),
+                        ..
+                    },
+                    ShapeRole::Subtitle
+                )
+                | (Self::Bullets { title: Some(_), .. }, ShapeRole::Title)
+                | (Self::Bullets { .. }, ShapeRole::Body)
+                | (Self::Image { title: Some(_), .. }, ShapeRole::Title)
+                | (Self::Image { .. }, ShapeRole::Picture)
+                | (
+                    Self::Image {
+                        caption: Some(_),
+                        ..
+                    },
+                    ShapeRole::Caption
+                )
+                | (Self::Notes { .. }, ShapeRole::Title)
+        )
+    }
+}
+
+/// The canonical shape id for `role`: title 2; subtitle, body and picture 3; caption 4.
+///
+/// That is the id when every shape before it on the slide is present. A slide whose optional
+/// title is absent numbers the following shapes one lower; the OOXML writer computes the emitted
+/// id from the slide itself, so the animation always targets the shape it names.
+pub fn shape_id(role: ShapeRole) -> usize {
+    match role {
+        ShapeRole::Title => 2,
+        ShapeRole::Subtitle | ShapeRole::Body | ShapeRole::Picture => 3,
+        ShapeRole::Caption => 4,
+    }
+}
+
+/// The shape role an entrance animation targets within a slide's fixed layout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ShapeRole {
+    /// The slide title.
+    Title,
+    /// A title slide's subtitle.
+    Subtitle,
+    /// A bullets slide's body.
+    Body,
+    /// An image slide's picture.
+    Picture,
+    /// An image slide's caption.
+    Caption,
+}
+
+/// One entrance effect.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum EntranceEffect {
+    /// The shape is made visible with no transition.
+    Appear,
+    /// The shape fades in.
+    Fade,
+    /// The shape rises while it fades in.
+    Rise,
+    /// A wipe reveals the shape.
+    Wipe,
+    /// A wipe, declared as the mask alias.
+    Mask,
+}
+
+/// What advances one entrance effect.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AnimationTrigger {
+    /// The effect starts on the presenter's click and opens a new click group.
+    OnClick,
+    /// The effect starts when the previous effect finishes.
+    AfterPrevious,
+    /// The effect starts with the previous effect.
+    WithPrevious,
+}
+
+/// A direction, for the effects and transitions that carry one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Direction {
+    /// Towards the left.
+    Left,
+    /// Towards the right.
+    Right,
+    /// Upwards.
+    Up,
+    /// Downwards.
+    Down,
+}
+
+/// A slide transition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TransitionType {
+    /// An instant cut.
+    Cut,
+    /// A cross-fade.
+    Fade,
+    /// A wipe between the slides.
+    Wipe,
+    /// The new slide pushes the old one out.
+    Push,
+    /// The new slide covers the old one.
+    Cover,
+    /// The old slide uncovers the new one.
+    Uncover,
+    /// A dissolve.
+    Dissolve,
+}
+
+/// One entrance animation: which shape, what effect, when it starts and what triggers it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct AnimationEntry {
+    /// The shape the effect animates.
+    pub shape: ShapeRole,
+    /// The entrance effect.
+    #[serde(rename = "type")]
+    #[schemars(rename = "type")]
+    pub effect: EntranceEffect,
+    /// What advances the effect.
+    pub trigger: AnimationTrigger,
+    /// How long the effect runs, in milliseconds; 1 to [`MAX_ANIMATION_DURATION_MS`].
+    pub duration_ms: u32,
+    /// The delay after the trigger, in milliseconds.
+    #[serde(default)]
+    pub delay_ms: u32,
+    /// The effect's position within the slide; strictly increasing in the array.
+    pub order: u16,
+    /// The direction, for the effects that use one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<Direction>,
+}
+
+/// The transition out of one slide.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Transition {
+    /// The transition kind.
+    #[serde(rename = "type")]
+    #[schemars(rename = "type")]
+    pub kind: TransitionType,
+    /// How long the transition runs, in milliseconds. Cut is 0; the rest at most
+    /// [`MAX_TRANSITION_DURATION_MS`].
+    pub duration_ms: u32,
+    /// The direction, for the kinds that use one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<Direction>,
+}
+
+/// A deck's animations and transitions, keyed by canonical slide key `slide_<n>` (1-based, no
+/// leading zeros).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct AnimationMetadata {
+    /// The entrance animations, one ordered list per slide.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub animations: BTreeMap<String, Vec<AnimationEntry>>,
+    /// One transition per slide.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub transitions: BTreeMap<String, Transition>,
+}
+
+impl AnimationMetadata {
+    /// Whether the deck carries no animation and no transition.
+    pub fn is_empty(&self) -> bool {
+        self.animations.is_empty() && self.transitions.is_empty()
+    }
+
+    /// The canonical key for 1-based slide number `slide`.
+    pub fn slide_key(slide: usize) -> String {
+        format!("slide_{slide}")
+    }
+
+    /// Parse a canonical slide key. `slide_0`, `slide_01` and any non-numeric key are not
+    /// canonical and return `None`.
+    pub fn parse_slide_key(key: &str) -> Option<usize> {
+        let digits = key.strip_prefix("slide_")?;
+        if digits.is_empty()
+            || digits.starts_with('0')
+            || !digits.bytes().all(|byte| byte.is_ascii_digit())
+        {
+            return None;
+        }
+        digits.parse().ok()
+    }
+}
+
+impl Deck {
+    /// The entrance animations for 1-based slide number `slide`; empty when it carries none.
+    pub fn animations_for(&self, slide: usize) -> &[AnimationEntry] {
+        self.animation
+            .animations
+            .get(&AnimationMetadata::slide_key(slide))
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+    }
+
+    /// The transition for 1-based slide number `slide`.
+    pub fn transition_for(&self, slide: usize) -> Option<&Transition> {
+        self.animation
+            .transitions
+            .get(&AnimationMetadata::slide_key(slide))
+    }
 }
 
 /// Why a deck was refused. Every variant has a stable [`DeckError::code`] for logs and rows.
@@ -188,6 +432,115 @@ pub enum DeckError {
         /// The part that did not fit.
         part: String,
     },
+    /// An animation or transition key that is not a canonical slide key for this deck.
+    #[error(
+        "animation key `{key}` is not a canonical slide key (`slide_1`..=`slide_{slides}`, no \
+         leading zeros)"
+    )]
+    AnimationSlideKey {
+        /// The key as the deck wrote it.
+        key: String,
+        /// How many slides the deck carries.
+        slides: usize,
+    },
+    /// More animations on one slide than the model carries.
+    #[error("slide {slide} carries {count} animations; the limit is {MAX_ANIMATIONS_PER_SLIDE}")]
+    AnimationTooMany {
+        /// The 1-based slide number.
+        slide: usize,
+        /// How many entries the slide carries.
+        count: usize,
+    },
+    /// An animation targeting a role the slide's layout cannot carry.
+    #[error("slide {slide}: the layout does not carry shape role {role:?}")]
+    AnimationRoleNotCarried {
+        /// The 1-based slide number.
+        slide: usize,
+        /// The role the animation names.
+        role: ShapeRole,
+    },
+    /// An animation targeting a role the layout carries but this slide does not (a null
+    /// subtitle, title or caption).
+    #[error("slide {slide}: shape role {role:?} is carried by the layout but absent on this slide")]
+    AnimationRoleAbsent {
+        /// The 1-based slide number.
+        slide: usize,
+        /// The role the animation names.
+        role: ShapeRole,
+    },
+    /// Entries whose `order` does not strictly increase in array order.
+    #[error("slide {slide}: order {order} does not increase past {previous}")]
+    AnimationOrder {
+        /// The 1-based slide number.
+        slide: usize,
+        /// The offending entry's order.
+        order: u16,
+        /// The previous entry's order.
+        previous: u16,
+    },
+    /// A slide whose first animation is not triggered on click.
+    #[error("slide {slide}: the first animation must be triggered on click, not {trigger:?}")]
+    AnimationFirstTrigger {
+        /// The 1-based slide number.
+        slide: usize,
+        /// The offending trigger.
+        trigger: AnimationTrigger,
+    },
+    /// A duration of zero or over [`MAX_ANIMATION_DURATION_MS`].
+    #[error(
+        "slide {slide}: {shape:?} animation duration {duration_ms} ms must be \
+         1..={MAX_ANIMATION_DURATION_MS}"
+    )]
+    AnimationDuration {
+        /// The 1-based slide number.
+        slide: usize,
+        /// The animated role.
+        shape: ShapeRole,
+        /// The offending duration.
+        duration_ms: u32,
+    },
+    /// A click group whose cumulative timeline runs past [`MAX_ANIMATION_TIMELINE_MS`].
+    #[error(
+        "slide {slide}: the click group's timeline runs to {timeline_ms} ms; the limit is \
+         {MAX_ANIMATION_TIMELINE_MS}"
+    )]
+    AnimationTimeline {
+        /// The 1-based slide number.
+        slide: usize,
+        /// The offending end of the group's timeline.
+        timeline_ms: u32,
+    },
+    /// A direction on an effect that does not use one, or a rise that is not upwards.
+    #[error("slide {slide}: effect {effect:?} does not allow direction {direction:?}")]
+    AnimationDirection {
+        /// The 1-based slide number.
+        slide: usize,
+        /// The offending effect.
+        effect: EntranceEffect,
+        /// The offending direction.
+        direction: Direction,
+    },
+    /// A transition over [`MAX_TRANSITION_DURATION_MS`], or a cut that is not instant.
+    #[error(
+        "slide {slide}: transition duration {duration_ms} ms must be 0 for cut and at most \
+         {MAX_TRANSITION_DURATION_MS} otherwise"
+    )]
+    TransitionDuration {
+        /// The 1-based slide number.
+        slide: usize,
+        /// The offending duration.
+        duration_ms: u32,
+    },
+    /// A direction on a transition kind that does not use one.
+    #[error("slide {slide}: transition {kind:?} does not allow direction {direction:?}")]
+    TransitionDirection {
+        /// The 1-based slide number.
+        slide: usize,
+        /// The offending kind.
+        kind: TransitionType,
+        /// The offending direction.
+        direction: Direction,
+    },
 }
 
 impl DeckError {
@@ -204,6 +557,17 @@ impl DeckError {
             Self::ImageUnreadable { .. } => "image_unreadable",
             Self::Render { .. } => "render_failed",
             Self::PackageTooLarge { .. } => "package_too_large",
+            Self::AnimationSlideKey { .. } => "animation_slide_key",
+            Self::AnimationTooMany { .. } => "animation_too_many",
+            Self::AnimationRoleNotCarried { .. } => "animation_role_not_carried",
+            Self::AnimationRoleAbsent { .. } => "animation_role_absent",
+            Self::AnimationOrder { .. } => "animation_order",
+            Self::AnimationFirstTrigger { .. } => "animation_first_trigger",
+            Self::AnimationDuration { .. } => "animation_duration",
+            Self::AnimationTimeline { .. } => "animation_timeline",
+            Self::AnimationDirection { .. } => "animation_direction",
+            Self::TransitionDuration { .. } => "transition_duration",
+            Self::TransitionDirection { .. } => "transition_direction",
         }
     }
 }
@@ -301,6 +665,7 @@ fn prepare(deck: &Deck, base: &Path) -> Result<Vec<Option<PreparedImage>>, DeckE
         });
     }
     check_text("deck field `title`".to_string(), &deck.title)?;
+    check_animation(deck)?;
 
     let mut images = Vec::with_capacity(deck.slides.len());
     for (index, slide) in deck.slides.iter().enumerate() {
@@ -351,6 +716,167 @@ fn prepare(deck: &Deck, base: &Path) -> Result<Vec<Option<PreparedImage>>, DeckE
         images.push(image);
     }
     Ok(images)
+}
+
+/// Check every animation and transition refusal without writing anything.
+///
+/// [`validate`] and every writer reach this through [`prepare`], so the model cannot disagree
+/// with what it emits. Keys are canonical `slide_<n>` (1-based, no leading zeros); a refusal
+/// names its stable [`DeckError::code`].
+pub fn check_animation(deck: &Deck) -> Result<(), DeckError> {
+    let slides = deck.slides.len();
+    for (key, entries) in &deck.animation.animations {
+        let number = canonical_slide(key, slides)?;
+        let slide = &deck.slides[number - 1];
+        if entries.len() > MAX_ANIMATIONS_PER_SLIDE {
+            return Err(DeckError::AnimationTooMany {
+                slide: number,
+                count: entries.len(),
+            });
+        }
+        check_entries(number, slide, entries)?;
+    }
+    for (key, transition) in &deck.animation.transitions {
+        let number = canonical_slide(key, slides)?;
+        check_transition(number, transition)?;
+    }
+    Ok(())
+}
+
+/// Resolve one `slide_<n>` key against the deck's slide count.
+fn canonical_slide(key: &str, slides: usize) -> Result<usize, DeckError> {
+    match AnimationMetadata::parse_slide_key(key) {
+        Some(number) if number <= slides => Ok(number),
+        _ => Err(DeckError::AnimationSlideKey {
+            key: key.to_string(),
+            slides,
+        }),
+    }
+}
+
+/// Check one slide's ordered entrance animations, including its click-group timelines.
+fn check_entries(
+    slide_number: usize,
+    slide: &Slide,
+    entries: &[AnimationEntry],
+) -> Result<(), DeckError> {
+    let starts = entry_starts(entries);
+    let mut previous_order = None;
+    for (index, entry) in entries.iter().enumerate() {
+        if index == 0 && entry.trigger != AnimationTrigger::OnClick {
+            return Err(DeckError::AnimationFirstTrigger {
+                slide: slide_number,
+                trigger: entry.trigger,
+            });
+        }
+        if !slide.shape_roles().contains(&entry.shape) {
+            return Err(DeckError::AnimationRoleNotCarried {
+                slide: slide_number,
+                role: entry.shape,
+            });
+        }
+        if !slide.has_shape(entry.shape) {
+            return Err(DeckError::AnimationRoleAbsent {
+                slide: slide_number,
+                role: entry.shape,
+            });
+        }
+        if let Some(previous) = previous_order
+            && entry.order <= previous
+        {
+            return Err(DeckError::AnimationOrder {
+                slide: slide_number,
+                order: entry.order,
+                previous,
+            });
+        }
+        previous_order = Some(entry.order);
+        if entry.duration_ms == 0 || entry.duration_ms > MAX_ANIMATION_DURATION_MS {
+            return Err(DeckError::AnimationDuration {
+                slide: slide_number,
+                shape: entry.shape,
+                duration_ms: entry.duration_ms,
+            });
+        }
+        match entry.effect {
+            EntranceEffect::Appear | EntranceEffect::Fade => {
+                if let Some(direction) = entry.direction {
+                    return Err(DeckError::AnimationDirection {
+                        slide: slide_number,
+                        effect: entry.effect,
+                        direction,
+                    });
+                }
+            }
+            EntranceEffect::Rise => {
+                if let Some(direction) = entry
+                    .direction
+                    .filter(|direction| *direction != Direction::Up)
+                {
+                    return Err(DeckError::AnimationDirection {
+                        slide: slide_number,
+                        effect: entry.effect,
+                        direction,
+                    });
+                }
+            }
+            EntranceEffect::Wipe | EntranceEffect::Mask => {}
+        }
+        let end = starts[index].saturating_add(entry.duration_ms);
+        if end > MAX_ANIMATION_TIMELINE_MS {
+            return Err(DeckError::AnimationTimeline {
+                slide: slide_number,
+                timeline_ms: end,
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Check one slide's transition.
+fn check_transition(slide_number: usize, transition: &Transition) -> Result<(), DeckError> {
+    let over_cap = transition.duration_ms > MAX_TRANSITION_DURATION_MS;
+    let cut_not_instant = transition.kind == TransitionType::Cut && transition.duration_ms != 0;
+    if over_cap || cut_not_instant {
+        return Err(DeckError::TransitionDuration {
+            slide: slide_number,
+            duration_ms: transition.duration_ms,
+        });
+    }
+    let directionless = matches!(
+        transition.kind,
+        TransitionType::Cut | TransitionType::Fade | TransitionType::Dissolve
+    );
+    if directionless && let Some(direction) = transition.direction {
+        return Err(DeckError::TransitionDirection {
+            slide: slide_number,
+            kind: transition.kind,
+            direction,
+        });
+    }
+    Ok(())
+}
+
+/// The start and end of every entry, in array order, with the documented trigger arithmetic.
+///
+/// An on-click entry starts at its delay and opens a new click group; a with-previous entry
+/// starts with the previous entry's start; an after-previous entry starts at the previous
+/// entry's end. Saturating arithmetic keeps an absurd delay a refusal, never an overflow.
+pub(crate) fn entry_starts(entries: &[AnimationEntry]) -> Vec<u32> {
+    let mut starts = Vec::with_capacity(entries.len());
+    let mut previous_start: u32 = 0;
+    let mut previous_end: u32 = 0;
+    for entry in entries {
+        let start = match entry.trigger {
+            AnimationTrigger::OnClick => entry.delay_ms,
+            AnimationTrigger::WithPrevious => previous_start.saturating_add(entry.delay_ms),
+            AnimationTrigger::AfterPrevious => previous_end.saturating_add(entry.delay_ms),
+        };
+        starts.push(start);
+        previous_start = start;
+        previous_end = start.saturating_add(entry.duration_ms);
+    }
+    starts
 }
 
 /// Refuse a text value over [`MAX_TEXT_CHARS`] characters.
@@ -496,6 +1022,7 @@ mod tests {
                 title: None,
                 bullets: vec![String::new()],
             }],
+            animation: AnimationMetadata::default(),
         };
         assert!(validate(&deck, Path::new(".")).is_ok());
     }
@@ -505,6 +1032,7 @@ mod tests {
         let too_many = Deck {
             title: "D".to_string(),
             slides: (0..=MAX_SLIDES).map(|_| title_slide()).collect(),
+            animation: AnimationMetadata::default(),
         };
         assert_eq!(
             validate(&too_many, Path::new(".")).unwrap_err().code(),
@@ -514,6 +1042,7 @@ mod tests {
         let exact = Deck {
             title: "T".repeat(MAX_TEXT_CHARS),
             slides: vec![title_slide()],
+            animation: AnimationMetadata::default(),
         };
         assert!(validate(&exact, Path::new(".")).is_ok());
     }

@@ -280,7 +280,10 @@ pub async fn collaboration_request_get_tx(
         .ok_or(CollaborationStoreError::NotFound("collaboration request"))
 }
 
-/// The tenant's requests, filtered by addressee, requester and subject.
+/// One page of the tenant's requests, filtered by addressee, requester and subject. The keyset
+/// is the row id (UUIDv7, so id order is creation order): `after` is the last id of the previous
+/// page, and at most `limit` rows are returned.
+#[allow(clippy::too_many_arguments)]
 pub async fn collaboration_requests_list_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -288,6 +291,8 @@ pub async fn collaboration_requests_list_tx(
     from_position_id: Option<Uuid>,
     subject_kind: Option<&str>,
     subject_id: Option<Uuid>,
+    limit: i64,
+    after: Option<Uuid>,
 ) -> Result<Vec<CollaborationRequestRow>, CollaborationStoreError> {
     let sql = format!(
         "SELECT {REQUEST_COLUMNS} FROM collaboration_request
@@ -296,7 +301,9 @@ pub async fn collaboration_requests_list_tx(
             AND ($3::uuid IS NULL OR from_position_id = $3)
             AND ($4::text IS NULL OR subject_kind = $4)
             AND ($5::uuid IS NULL OR subject_id = $5)
-          ORDER BY created_at, id"
+            AND ($6::uuid IS NULL OR id > $6)
+          ORDER BY id
+          LIMIT $7"
     );
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
@@ -304,6 +311,8 @@ pub async fn collaboration_requests_list_tx(
         .bind(from_position_id)
         .bind(subject_kind.map(str::to_owned))
         .bind(subject_id)
+        .bind(after)
+        .bind(limit)
         .fetch_all(&mut *conn)
         .await?)
 }
@@ -402,7 +411,9 @@ pub async fn message_thread_get_tx(
         .ok_or(CollaborationStoreError::NotFound("message thread"))
 }
 
-/// The tenant's threads, filtered by seat, status, subject and resolution.
+/// One page of the tenant's threads, filtered by seat, status, subject and resolution. The
+/// keyset is the row id (UUIDv7, so id order is creation order): `after` is the last id of the
+/// previous page, and at most `limit` rows are returned.
 #[allow(clippy::too_many_arguments)]
 pub async fn message_threads_list_tx(
     conn: &mut PgConnection,
@@ -413,6 +424,8 @@ pub async fn message_threads_list_tx(
     subject_id: Option<Uuid>,
     resolution_kind: Option<&str>,
     resolution_id: Option<Uuid>,
+    limit: i64,
+    after: Option<Uuid>,
 ) -> Result<Vec<MessageThreadRow>, CollaborationStoreError> {
     let sql = format!(
         "SELECT {THREAD_COLUMNS} FROM message_thread
@@ -423,7 +436,9 @@ pub async fn message_threads_list_tx(
             AND ($5::uuid IS NULL OR subject_id = $5)
             AND ($6::text IS NULL OR resolution_kind = $6)
             AND ($7::uuid IS NULL OR resolution_id = $7)
-          ORDER BY created_at, id"
+            AND ($8::uuid IS NULL OR id > $8)
+          ORDER BY id
+          LIMIT $9"
     );
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
@@ -433,6 +448,8 @@ pub async fn message_threads_list_tx(
         .bind(subject_id)
         .bind(resolution_kind.map(str::to_owned))
         .bind(resolution_id)
+        .bind(after)
+        .bind(limit)
         .fetch_all(&mut *conn)
         .await?)
 }
@@ -599,14 +616,19 @@ pub async fn message_get_tx(
         .ok_or(CollaborationStoreError::NotFound("message"))
 }
 
-/// The tenant's notes, filtered by addressee, sender seat and thread. A thread's log is
-/// `thread_id` alone, in posting order.
+/// One page of the tenant's notes, filtered by addressee, sender seat and thread. A thread's
+/// log is `thread_id` alone, in posting order. The keyset is the row id (UUIDv7, so id order is
+/// creation order): `after` is the last id of the previous page, and at most `limit` rows are
+/// returned.
+#[allow(clippy::too_many_arguments)]
 pub async fn messages_list_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     to_position_id: Option<Uuid>,
     from_position_id: Option<Uuid>,
     thread_id: Option<Uuid>,
+    limit: i64,
+    after: Option<Uuid>,
 ) -> Result<Vec<NoteRow>, CollaborationStoreError> {
     let sql = format!(
         "SELECT {NOTE_COLUMNS} FROM message
@@ -614,13 +636,17 @@ pub async fn messages_list_tx(
             AND ($2::uuid IS NULL OR to_position_id = $2)
             AND ($3::uuid IS NULL OR from_position_id = $3)
             AND ($4::uuid IS NULL OR thread_id = $4)
-          ORDER BY created_at, id"
+            AND ($5::uuid IS NULL OR id > $5)
+          ORDER BY id
+          LIMIT $6"
     );
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(to_position_id)
         .bind(from_position_id)
         .bind(thread_id)
+        .bind(after)
+        .bind(limit)
         .fetch_all(&mut *conn)
         .await?)
 }

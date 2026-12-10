@@ -12,6 +12,12 @@ use conveyor_store::begin_scoped;
 use serde_json::json;
 use uuid::Uuid;
 
+/// @verify=mig157.2 — the edge still refuses a plaintext destination.
+/// @verify=bug0157.3 — the widened table check did not widen what a tenant may write.
+///
+/// The table's check widens in `0163_tenant_service_endpoint_http_carry.sql` to carry the
+/// record's legacy in-cluster `http` row (#1991); the action's validation is what keeps every NEW
+/// destination https-only.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_cannot() {
     let pg = support::Pg::fresh().await;

@@ -1,0 +1,75 @@
+{
+  "open_units": {
+    "total": 3,
+    "items": [
+      {
+        "number": 1,
+        "title": "the claimed unit",
+        "state": "open",
+        "created_at": "2026-12-01T00:00:00Z",
+        "updated_at": "2026-12-10T05:00:00Z",
+        "closed_at": null,
+        "html_url": "https://github.com/nonagenticai/conveyor/issues/1",
+        "labels": [{ "name": "unit" }, { "name": "status:claimed" }]
+      },
+      {
+        "number": 2,
+        "title": "the blocked unit",
+        "state": "open",
+        "created_at": "2026-12-02T00:00:00Z",
+        "updated_at": "2026-12-10T04:00:00Z",
+        "closed_at": null,
+        "html_url": "https://github.com/nonagenticai/conveyor/issues/2",
+        "labels": [{ "name": "unit" }, { "name": "status:blocked" }]
+      },
+      {
+        "number": 3,
+        "title": "the open unit",
+        "state": "open",
+        "created_at": "2026-12-03T00:00:00Z",
+        "updated_at": "2026-12-10T03:00:00Z",
+        "closed_at": null,
+        "html_url": "https://github.com/nonagenticai/conveyor/issues/3",
+        "labels": [{ "name": "unit" }]
+      }
+    ]
+  },
+  "closed_units": {
+    "total": 10,
+    "items": [
+      {
+        "number": 4,
+        "title": "the merged unit",
+        "state": "closed",
+        "created_at": "2026-12-01T00:00:00Z",
+        "updated_at": "2026-12-09T00:00:00Z",
+        "closed_at": "2026-12-09T00:00:00Z",
+        "html_url": "https://github.com/nonagenticai/conveyor/issues/4",
+        "labels": [{ "name": "unit" }]
+      },
+      {
+        "number": 5,
+        "title": "the unproven unit",
+        "state": "closed",
+        "created_at": "2026-12-01T00:00:00Z",
+        "updated_at": "2026-12-08T00:00:00Z",
+        "closed_at": "2026-12-08T00:00:00Z",
+        "html_url": "https://github.com/nonagenticai/conveyor/issues/5",
+        "labels": [{ "name": "unit" }]
+      }
+    ]
+  },
+  "merged_prs": {
+    "total": 5,
+    "items": [
+      {
+        "number": 40,
+        "state": "closed",
+        "closed_at": "2026-12-09T00:10:00Z",
+        "html_url": "https://github.com/nonagenticai/conveyor/pull/40",
+        "body": "Closes #4",
+        "pull_request": { "merged_at": "2026-12-09T00:10:00Z" }
+      }
+    ]
+  }
+}

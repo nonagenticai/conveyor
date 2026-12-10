@@ -14,6 +14,8 @@ use conveyor_store::seed::{SeedError, capability_export, catalogue_export, seed_
 use uuid::Uuid;
 
 /// First run creates, second run skips exactly those rows; nothing is ever rewritten twice.
+///
+/// @verify=CRMVOCAB.3 — the export counts include the CRM vocabulary and the second run skips it.
 #[tokio::test]
 async fn the_catalogue_seed_imports_every_exported_row_and_is_idempotent() {
     let db = support::TestDb::fresh().await;
@@ -35,9 +37,10 @@ async fn the_catalogue_seed_imports_every_exported_row_and_is_idempotent() {
     // #1329 adds the `bpmn_gateway` gate a converted BPMN gateway names: 46 -> 47.
     // B01 (#1713) adds the `blog_programme` and `blog_article` project types: 47 -> 49, and
     // the `blog_article` card type: 81 -> 82. #1749 (M5V) adds the `video_project` card type:
-    // 82 -> 83.
-    assert_eq!(export.entries.len(), 49, "the export's catalogue entries");
-    assert_eq!(export.card_types.len(), 83, "the export's card types");
+    // 82 -> 83. #2052 adds the CRM vocabulary: the `crm_company`, `crm_contact` and `crm_lead`
+    // card types (83 -> 86) and the `crm` project type (49 -> 50).
+    assert_eq!(export.entries.len(), 50, "the export's catalogue entries");
+    assert_eq!(export.card_types.len(), 86, "the export's card types");
     // #1612 adds `improvement` and `operations`, the two capability codes the live role
     // definitions name: 18 -> 20.
     assert_eq!(
@@ -231,6 +234,71 @@ async fn the_seeded_project_type_carries_its_matrix_and_the_derived_codes_are_pr
     .expect("read the derived card types");
     println!("derived card types imported: {card_types:?}");
     assert_eq!(card_types, vec!["architecture_epic", "architecture_task"]);
+}
+
+/// #2052 — the CRM vocabulary: the three types are `card_type` rows and the `crm` project
+/// type's move matrix is keyed by them.
+///
+/// @verify=CRMVOCAB.2
+#[tokio::test]
+async fn the_crm_vocabulary_is_seeded_with_its_move_matrix() {
+    let db = support::TestDb::fresh().await;
+    conveyor_store::seed::dev(&db.owner)
+        .await
+        .expect("seed the dev tenants");
+    seed_catalogue(&db.runtime, Some("dev-a"))
+        .await
+        .expect("import the catalogue");
+
+    let tenant: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'dev-a'")
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("dev-a exists");
+
+    let codes: Vec<String> = sqlx::query_scalar(
+        "SELECT code FROM card_type
+          WHERE tenant_id = $1 AND code LIKE 'crm\\_%' ESCAPE '\\'
+          ORDER BY code",
+    )
+    .bind(tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the CRM card types");
+    assert_eq!(
+        codes,
+        vec!["crm_company", "crm_contact", "crm_lead"],
+        "the three CRM types are seeded"
+    );
+
+    let meta: serde_json::Value = sqlx::query_scalar(
+        "SELECT meta FROM catalogue_entry
+          WHERE tenant_id = $1 AND kind = 'project_type' AND code = 'crm'",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("project_type/crm is imported");
+
+    let matrix = meta["matrix"]
+        .as_object()
+        .expect("the crm project type carries a move matrix");
+    let mut keys: Vec<&str> = matrix.keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    assert_eq!(
+        keys,
+        vec!["crm_company", "crm_contact", "crm_lead"],
+        "the matrix is keyed by the three CRM types: {meta}"
+    );
+    assert_eq!(
+        matrix["crm_lead"]["intake"],
+        serde_json::json!(["active", "archive"]),
+        "a lead enters active or archive from intake"
+    );
+    assert_eq!(
+        matrix["crm_lead"]["done"],
+        serde_json::json!(["archive"]),
+        "a lead leaves done only to archive"
+    );
 }
 
 /// `--tenant` is typed by hand: an unknown slug must fail naming it, never mean "all".

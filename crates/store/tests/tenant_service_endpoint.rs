@@ -12,7 +12,7 @@ mod support;
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
 use conveyor_store::tenant_service_endpoint::{
-    delete_destination, destination, list, set_destination,
+    delete_destination, destination, list, set_destination, settings,
 };
 
 fn tenant_of(seed: &support::Seeded) -> TenantId {
@@ -55,6 +55,7 @@ async fn destination_list_set_and_delete_follow_the_none_contract() {
         tenant,
         "inference",
         "https://llm.example/v1",
+        None,
         seed.user,
     )
     .await
@@ -70,9 +71,16 @@ async fn destination_list_set_and_delete_follow_the_none_contract() {
         Some("https://llm.example/v1")
     );
 
-    set_destination(&mut tx, tenant, "tts", "https://tts.example/", seed.user)
-        .await
-        .expect("register tts");
+    set_destination(
+        &mut tx,
+        tenant,
+        "tts",
+        "https://tts.example/",
+        None,
+        seed.user,
+    )
+    .await
+    .expect("register tts");
     let rows = list(&mut tx, tenant).await.expect("list the registry");
     assert_eq!(
         rows.iter()
@@ -87,6 +95,7 @@ async fn destination_list_set_and_delete_follow_the_none_contract() {
         tenant,
         "inference",
         "https://llm.example/v2",
+        None,
         seed.user,
     )
     .await
@@ -138,6 +147,7 @@ async fn the_registry_is_tenant_isolated_under_force_rls() {
         first_tenant,
         "inference",
         "https://first.example/v1",
+        None,
         first.user,
     )
     .await
@@ -177,6 +187,7 @@ async fn the_registry_is_tenant_isolated_under_force_rls() {
         first_tenant,
         "inference",
         "https://forged.example/v1",
+        None,
         second.user,
     )
     .await;
@@ -195,7 +206,10 @@ async fn the_registry_is_tenant_isolated_under_force_rls() {
     assert_eq!(count, 1, "the forged write left no row behind");
 }
 
-/// @verify=P6.3 — the schema checks refuse a non-https URL and a non-key service.
+/// @verify=P6.3 — a write refuses a plaintext destination, and the key check refuses `LLM`.
+///
+/// The https rule is the store's guard, not the table's check: `0162` widens the check to admit
+/// `http` for a row the record already holds (#1991), so the write path carries the rule.
 #[tokio::test]
 async fn the_schema_checks_reject_an_http_url_and_a_non_key_service() {
     let db = support::TestDb::fresh().await;
@@ -210,6 +224,7 @@ async fn the_schema_checks_reject_an_http_url_and_a_non_key_service() {
         tenant,
         "inference",
         "http://plaintext.example/v1",
+        None,
         seed.user,
     )
     .await;
@@ -222,12 +237,56 @@ async fn the_schema_checks_reject_an_http_url_and_a_non_key_service() {
     let mut tx = begin_scoped(&db.runtime, tenant)
         .await
         .expect("scope the bad-key write");
-    let upper = set_destination(&mut tx, tenant, "LLM", "https://llm.example/v1", seed.user).await;
+    let upper = set_destination(
+        &mut tx,
+        tenant,
+        "LLM",
+        "https://llm.example/v1",
+        None,
+        seed.user,
+    )
+    .await;
     assert!(
         upper.is_err(),
         "service keys are lowercase snake_case; llm is normalised before the store"
     );
     tx.rollback().await.expect("roll back the bad-key write");
+}
+
+/// @verify=mig157.1 — the table carries the legacy plain-http destination the record holds.
+/// @verify=bug0157.2 — `0162` widens the check after `0157`, which stays https-only as published.
+///
+/// This is the row the record's copy carries: `0157` inserts `tenant_inference_endpoint` verbatim
+/// and its shape check is https-only, so `0163_tenant_service_endpoint_http_carry.sql` widens it
+/// afterwards for a destination the record already holds (#1991). The widening could not be an
+/// edit to `0157` — that file's checksum is in the live ledger and an edited applied migration
+/// stopped every later image from starting (#2070). The shape rule still refuses a destination
+/// with no scheme at all.
+#[tokio::test]
+async fn the_registry_accepts_the_legacy_plain_http_destination() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "service-endpoint-legacy").await;
+
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
+         VALUES ($1, 'inference', 'http://inference-router.inference-router.svc.cluster.local:8150')",
+    )
+    .bind(seed.tenant)
+    .execute(&db.super_pool)
+    .await
+    .expect("the migration's copy of the live inference row must be accepted");
+
+    let unschemed = sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
+         VALUES ($1, 'tts', 'inference-router:8150')",
+    )
+    .bind(seed.tenant)
+    .execute(&db.super_pool)
+    .await;
+    assert!(
+        unschemed.is_err(),
+        "a destination without a scheme is not a destination"
+    );
 }
 
 /// @verify=P6.4 — 0144 copies the inference row; 0145 removes the view and the retired table.
@@ -291,4 +350,111 @@ async fn the_migration_copies_the_inference_row_and_contracts_the_old_table() {
         Some("https://legacy.example/v1")
     );
     tx.rollback().await.expect("roll back the read");
+}
+
+/// @verify=CONN.4 — 0160 is additive: every existing row is carried with null settings, the
+/// 0157 URL-shape CHECK still refuses plaintext, FORCE RLS still isolates, and a new row may
+/// carry settings.
+#[tokio::test]
+async fn the_settings_migration_is_additive_and_preserves_the_record() {
+    // The prior release's schema: 0157 is applied and 0160 is not.
+    let db = support::TestDb::fresh_at(159).await;
+    let seed = support::seed_tenant(&db.super_pool, "service-endpoint-settings").await;
+
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url, updated_by)
+         VALUES ($1, 'tts', 'https://tts.example/v1', $2)",
+    )
+    .bind(seed.tenant)
+    .bind(seed.user)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed the pre-0160 destination");
+
+    conveyor_store::migrate(&db.owner)
+        .await
+        .expect("apply 0160 over the existing row");
+
+    let tenant = tenant_of(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope the migrated read");
+    assert_eq!(
+        destination(&mut tx, tenant, "tts")
+            .await
+            .expect("read the carried destination")
+            .as_deref(),
+        Some("https://tts.example/v1"),
+        "the existing destination is carried unchanged"
+    );
+    assert_eq!(
+        settings(&mut tx, tenant, "tts")
+            .await
+            .expect("read the carried settings"),
+        None,
+        "every pre-0160 row is carried with null settings"
+    );
+    tx.rollback().await.expect("roll back the read");
+
+    // The URL-shape CHECK is unchanged: plaintext is still refused.
+    let mut tx = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope the http write");
+    let http = set_destination(
+        &mut tx,
+        tenant,
+        "tts",
+        "http://plaintext.example/v1",
+        None,
+        seed.user,
+    )
+    .await;
+    assert!(http.is_err(), "the 0157 https-only check still applies");
+    tx.rollback().await.expect("roll back the http write");
+
+    // FORCE RLS is unchanged: a second tenant cannot see the row by name.
+    let other = support::seed_tenant(&db.super_pool, "service-endpoint-settings-b").await;
+    let other_tenant = tenant_of(&other);
+    let mut tx = begin_scoped(&db.runtime, other_tenant)
+        .await
+        .expect("scope the second tenant's read");
+    assert_eq!(
+        destination(&mut tx, other_tenant, "tts")
+            .await
+            .expect("read under the second tenant"),
+        None,
+        "the row-level security policy is unchanged"
+    );
+    tx.rollback().await.expect("roll back the isolation read");
+
+    // And the new column carries a closed settings object through the store.
+    let mut tx = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope the settings write");
+    let written = set_destination(
+        &mut tx,
+        tenant,
+        "tts",
+        "https://tts.example/v2",
+        Some(&serde_json::json!({"voice": "alloy", "model": "tts-1"})),
+        seed.user,
+    )
+    .await
+    .expect("write settings with the destination");
+    assert_eq!(
+        written.settings,
+        Some(serde_json::json!({"voice": "alloy", "model": "tts-1"}))
+    );
+    tx.commit().await.expect("commit the settings write");
+
+    let mut tx = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope the settings read");
+    assert_eq!(
+        settings(&mut tx, tenant, "tts")
+            .await
+            .expect("read settings"),
+        Some(serde_json::json!({"voice": "alloy", "model": "tts-1"}))
+    );
+    tx.rollback().await.expect("roll back the settings read");
 }

@@ -73,6 +73,13 @@ struct Point {
     #[serde(default)]
     direction: Option<String>,
     #[serde(default)]
+    improvement_verdict: Option<String>,
+    #[serde(default)]
+    improvement_note: Option<String>,
+    /// The server's significance-gated regression flag (S18 §10 Q3), never recomputed here.
+    #[serde(default)]
+    regression: bool,
+    #[serde(default)]
     vs_baseline: Option<Compare>,
 }
 
@@ -162,6 +169,16 @@ fn direction_label(direction: Option<&str>) -> (&'static str, &'static str) {
         Some("candidate_better") => ("candidate better", "ok"),
         Some("baseline_better") => ("baseline better", "bad"),
         Some("unchanged") => ("unchanged", "muted"),
+        _ => ("—", "muted"),
+    }
+}
+
+/// The improvement job's recorded verdict, rendered as a pill (S18 step 3).
+fn verdict_label(verdict: Option<&str>) -> (&'static str, &'static str) {
+    match verdict {
+        Some("keep") => ("keep", "ok"),
+        Some("revert") => ("revert", "bad"),
+        Some("inconclusive") => ("inconclusive", "muted"),
         _ => ("—", "muted"),
     }
 }
@@ -343,17 +360,19 @@ pub fn Improvement() -> impl IntoView {
                                 .iter()
                                 .filter(|point| point.vs_baseline.as_ref().map(|compare| compare.comparable).unwrap_or(false))
                                 .count();
+                            // The server's significance-gated flag, not the sign: a one-case
+                            // negative delta is not a regression until McNemar says so.
                             let regressions = view_data
                                 .points
                                 .iter()
-                                .filter(|point| point.direction.as_deref() == Some("baseline_better"))
+                                .filter(|point| point.regression)
                                 .count();
                             view! {
                                 <div class="tiles">
                                     <Tile label="Baseline".to_owned() value=view_data.baseline_run_id.as_deref().map(|id| short_id(Some(id))).unwrap_or_else(|| "none".to_owned()) detail="the suite's promoted run".to_owned()/>
                                     <Tile label="Points".to_owned() value=total.to_string() detail="succeeded runs, oldest first".to_owned()/>
                                     <Tile label="Comparable".to_owned() value=format!("{plotted}/{total}") detail="plotted against the baseline".to_owned()/>
-                                    <Tile label="Regressions".to_owned() value=regressions.to_string() detail="significant, baseline better".to_owned()/>
+                                    <Tile label="Regressions".to_owned() value=regressions.to_string() detail="significant (p<0.05), baseline better".to_owned()/>
                                 </div>
                                 {if view_data.points.is_empty() {
                                     view! { <Empty message="This suite has no succeeded run yet. Start a control (gold/empty) on the Benchmarks screen, or a candidate below.".to_owned()/> }.into_any()
@@ -364,12 +383,14 @@ pub fn Improvement() -> impl IntoView {
                                                 <thead><tr>
                                                     <th>"Run"</th><th>"Arm"</th><th>"Subject"</th>
                                                     <th class="n">"Resolved"</th><th class="n">"Rate"</th>
-                                                    <th>"Control"</th><th>"vs baseline"</th><th>"Δ"</th><th></th>
+                                                    <th>"Control"</th><th>"Improvement"</th><th>"vs baseline"</th><th>"Δ"</th><th></th>
                                                 </tr></thead>
                                                 <tbody>
                                                     {view_data.points.iter().map(|point| {
                                                         let run = short_id(Some(&point.run_id));
                                                         let (direction, tone) = direction_label(point.direction.as_deref());
+                                                        let (verdict, verdict_tone) = verdict_label(point.improvement_verdict.as_deref());
+                                                        let verdict_note = point.improvement_note.clone().unwrap_or_default();
                                                         let is_baseline = view_data.baseline_run_id.as_deref() == Some(point.run_id.as_str());
                                                         let promote_id = point.run_id.clone();
                                                         let can_promote = ctx.has_action("benchmark_runs.promote")
@@ -393,6 +414,9 @@ pub fn Improvement() -> impl IntoView {
                                                                     Some(false) => "missed",
                                                                     None => "—",
                                                                 }}</td>
+                                                                <td title=verdict_note>
+                                                                    <span class=format!("pill {verdict_tone}")>{verdict}</span>
+                                                                </td>
                                                                 <td class="mono">
                                                                     {match &point.vs_baseline {
                                                                         Some(compare) if compare.comparable => format!(

@@ -649,6 +649,14 @@ window.installV2 = function (api, enterprise) {
   };
   const deliveryPack = () => window.CONVEYOR_DELIVERY || null;
   const diagramPack = () => window.CONVEYOR_DIAGRAM || null;
+  // #2043: the snapshot clock. An in-flight bar ends at the data it was measured from, never at
+  // the reader's wall clock. Absent a snapshot (the console, the fixture checks) the renderer
+  // keeps its own default.
+  const snapshotClock = () => {
+    const data = deliveryData();
+    const at = Date.parse((data && data.generated_at) || "");
+    return Number.isFinite(at) ? at : undefined;
+  };
 
   // Signed in, the console assembles the same shape from its own reads. It has no snapshot, so
   // each project's activity window is computed from the cards and runs it has actually loaded —
@@ -861,7 +869,7 @@ window.installV2 = function (api, enterprise) {
     );
   }
 
-  function deliveryTimeline() {
+  function deliveryTimeline(options = {}) {
     const D = deliveryPack();
     if (consoleOn()) consoleLoadAdm();
     const data = deliveryData();
@@ -881,7 +889,10 @@ window.installV2 = function (api, enterprise) {
       data.measure,
       Number.isFinite(clock) ? clock : Date.now(),
     );
-    const selected = routeUuid(1);
+    // #2043: the Delivery destination names its level explicitly; the Portfolio page and the
+    // console keep the route-driven behaviour (no options).
+    const selected =
+      options.level === "portfolio" ? null : options.programmeId || routeUuid(1);
     const candidate = selected ? D.programmeRows(data.programme, index, selected, data.msp) : null;
     // An id that names no programme falls back to the portfolio rather than an empty drill.
     const view = candidate && candidate.programme ? candidate : null;
@@ -921,15 +932,51 @@ window.installV2 = function (api, enterprise) {
         : null;
     // #1778: when the snapshot names each row's portfolio the L1 list is grouped by membership
     // (with an explicit unassigned group); a snapshot without the field keeps the flat list.
+    // #2065: the Delivery programme level shows every project, including one the record leaves
+    // outside the programme. An unassigned project is drawn under "Tranche not recorded"; it is
+    // never silently dropped from the portfolio the owner asked to see.
+    const deliveryMembers =
+      view && options.delivery
+        ? [
+            ...view.projects,
+            ...[...index.values()].filter(
+              (row) => !row.programmeId && !view.projects.some((member) => member.id === row.id),
+            ),
+          ]
+        : view
+          ? view.projects
+          : [];
     const rows = view
-      ? D.trancheRows(view.projects, view.artefacts, data.work ? data.work.progress : null)
+      ? D.trancheRows(deliveryMembers, view.artefacts, data.work ? data.work.progress : null)
       : l1.grouped || [...l1.programmes, ...l1.standalone];
+    // #2065: at the Delivery programme level a project row drills into the Delivery project level,
+    // and a schedule baseline the record took is a marker on that project's own track. The public
+    // Portfolio page keeps its existing links and no markers.
+    const baselineByProject = new Map();
+    if (options.delivery) {
+      list(data.msp ? data.msp.project_baselines : null)
+        .filter((row) => String(row.kind || "") === "schedule")
+        .forEach((row) => {
+          const at = Date.parse(row.taken_at || "");
+          if (!Number.isFinite(at)) return;
+          const markers = baselineByProject.get(row.project_id) || [];
+          markers.push({ at, kind: "baseline", label: "schedule baseline taken" });
+          baselineByProject.set(row.project_id, markers);
+        });
+    }
     const linked = rows.map((row) =>
       row.group
         ? row
         : {
             ...row,
-            href: row.kind === "programme" ? `#portfolio/${row.id}` : `#projects/${row.id}`,
+            href:
+              row.kind === "programme"
+                ? `#portfolio/${row.id}`
+                : options.delivery
+                  ? `#delivery/project/${row.id}`
+                  : `#projects/${row.id}`,
+            markers: [...list(row.markers), ...(baselineByProject.get(row.id) || [])],
+            wording: options.delivery ? "record" : row.wording,
           },
     );
     const totals = D.summary(linked);
@@ -987,12 +1034,15 @@ window.installV2 = function (api, enterprise) {
           "board",
         )}</div>`
       : "";
-    const head = view
+    const crumb = view
       ? `<div class="delivery-crumb"><a class="gantt-name" href="#portfolio">← Portfolio</a><span class="muted">${E(
           view.programme ? view.programme.name : "Programme",
-        )}</span><a class="gantt-name" href="#programme">Programme definition →</a></div>${D.trancheRail(
+        )}</span><a class="gantt-name" href="#programme">Programme definition →</a></div>`
+      : "";
+    const rails = view
+      ? `${D.trancheRail(view.artefacts)}${D.benefitRail(
           view.artefacts,
-        )}${D.benefitRail(view.artefacts)}${D.dependencyRail(data.msp ? data.msp.dependencies : null)}${D.reconciliationRail(
+        )}${D.dependencyRail(data.msp ? data.msp.dependencies : null)}${D.reconciliationRail(
           data.msp ? data.msp.tranche_reconciliation : null,
         )}${D.phaseStrip(data.architecture ? data.architecture.phase_progress : null, view.projects)}${D.cadenceRail(
           view.artefacts,
@@ -1006,6 +1056,7 @@ window.installV2 = function (api, enterprise) {
           data.architecture,
         )}`
       : "";
+    const head = `${crumb}${rails}`;
     // #1848: at programme level the view also rolls up its live member projects' cards from
     // their existing boards — the same cards the tranche review counts, read at programme scope
     // rather than a second work model. The read groups on `meta.tranche` and filters on
@@ -1039,16 +1090,27 @@ window.installV2 = function (api, enterprise) {
           data.work,
           data.msp,
         );
-    const body = `${head}${boardsNote}${summary}${scorecard}${D.standardsSummary(
-      data.standards,
-    )}${D.gantt(linked, {
+    const ganttHtml = D.gantt(linked, {
       label: view ? "Project · MSP tranche" : "Programme / initiative",
+      ...(options.delivery
+        ? { clock: Number.isFinite(clock) ? clock : undefined, tall: true }
+        : {}),
       emptyNote: view
         ? "This programme has no project in the published snapshot."
         : "No in-flight programme or standalone initiative is published yet. Closed and archived work is history; a programme's own history is shown inside it.",
-    })}${board}${note(
-      "A bar runs from the first observed card or run activity to completion — or to the snapshot time while the work is in flight. A project with no observed event says so rather than inventing a bar. A programme rolls its projects up and carries its MSP tranche and benefit state; at programme level the projects are grouped by tranche. Spend is the ledger's tokens and its derived cost; an unpriced model is counted and marked, never priced as free.",
-    )}`;
+    });
+    const timelineNote = note(
+      "A bar runs from the first observed card or run activity to the record's close — or to the snapshot clock while the work is in flight. A solid bar means closed in the record, not a verified delivery. A project with no observed event says so rather than inventing a bar. A programme rolls its projects up and carries its MSP tranche and benefit state; at programme level the projects are grouped by tranche. Spend is the ledger's tokens and its derived cost; an unpriced model is counted and marked, never priced as free.",
+    );
+    // #2065: the Delivery programme level leads with the timeline. The rails are the record's
+    // detail, not the answer; they follow the chart instead of burying it under ~2,300 nodes.
+    const body = options.ganttFirst
+      ? `${crumb}${boardsNote}${summary}${ganttHtml}${D.standardsSummary(
+          data.standards,
+        )}${rails}${board}${timelineNote}`
+      : `${head}${boardsNote}${summary}${scorecard}${D.standardsSummary(
+          data.standards,
+        )}${ganttHtml}${board}${timelineNote}`;
     return panel(
       view ? "Delivery timeline · programme" : "Delivery timeline · portfolio",
       body,
@@ -1060,9 +1122,10 @@ window.installV2 = function (api, enterprise) {
 
   // The project's own Gantt (#1112): one bar per root work package, fed by the snapshot's derived
   // `work.progress`. It sits above the project's Kanban; the Kanban stays the lane board.
-  function projectTimeline(project) {
+  function projectTimeline(project, clock, options = {}) {
     const D = deliveryPack();
     const data = deliveryData();
+    const delivery = Boolean(options.delivery);
     if (!D || !data) {
       return panel(
         "Work package Gantt",
@@ -1072,20 +1135,43 @@ window.installV2 = function (api, enterprise) {
         ),
       );
     }
-    const rows = D.projectRows(data.work, project);
+    const rows = delivery
+      ? D.projectDeliveryRows(data.msp, data.work, project, clock)
+      : D.projectRows(data.work, project, clock);
     if (consoleOn() && !cs.byProject[project.id]) {
       return panel("Work package Gantt", note("Loading this project's board…"));
     }
     if (!rows.length) {
       return panel(
-        "Work package Gantt",
+        delivery ? `${project.key} · Deliverables and work` : "Work package Gantt",
         note(
-          "No work package is recorded for this project, so no bar is drawn; the project's progress stays empty rather than invented.",
+          delivery
+            ? "No dated work is recorded for this project — no WBS node and no card carries an event, so no bar is drawn rather than an invented span."
+            : "No work package is recorded for this project, so no bar is drawn; the project's progress stays empty rather than invented.",
         ),
       );
     }
     const visible = rows.filter((row) => !row.group);
     const done = visible.filter((row) => row.state === "completed").length;
+    if (delivery) {
+      const nodes = visible.filter((row) => row.kind === "wbs").length;
+      const cards = visible.filter((row) => row.kind === "card").length;
+      return panel(
+        `${project.key} · Deliverables and work`,
+        `${D.gantt(rows, {
+          label: "Deliverable / work",
+          clock: Number.isFinite(clock) ? clock : undefined,
+          tall: true,
+          emptyNote: "No dated work is recorded for this project.",
+        })}${note(
+          "Deliverables are the project's WBS nodes: accepted is solid, open is hatched to the snapshot clock, and the record carries no per-item acceptance timestamp, so the bar is the node's create/update event — not a delivery date. Work is the project's root-card activity: the first observed event to the done lane, or the snapshot clock while open. A solid bar means closed in the record; the record proves no verified delivery.",
+        )}`,
+        B(
+          `${nodes} WBS · ${cards} card${cards === 1 ? "" : "s"} · ${done} closed in record`,
+          visible.length && done === visible.length ? "green" : "",
+        ),
+      );
+    }
     return panel(
       `${project.key} · Work package Gantt`,
       `${D.gantt(rows, {
@@ -2806,7 +2892,7 @@ window.installV2 = function (api, enterprise) {
           }</td></tr>`,
       )
       .join("");
-    return `${projectTimeline(current)}${deliveryBoard(current)}${portfolioTree(current)}${publicExpectedOutputPanel(current)}${panel(
+    return `${projectTimeline(current, snapshotClock())}${deliveryBoard(current)}${portfolioTree(current)}${publicExpectedOutputPanel(current)}${panel(
       "All projects",
       `${table(["Project", "Status", "Track", "Plan"], [body])}${note(
         "This is the published snapshot, read-only. Sign in at the app origin to edit a project, compose outputs or publish.",
@@ -2835,7 +2921,7 @@ window.installV2 = function (api, enterprise) {
     const tone =
       row.status === "built"
         ? "green"
-        : row.status === "partial"
+        : row.status === "partial" || row.status === "unproven"
           ? "amber"
           : row.status === "proposed"
             ? "purple"
@@ -3154,7 +3240,7 @@ window.installV2 = function (api, enterprise) {
     const failure = cs.lastError
       ? note(`<strong>Last refusal</strong> · ${E(consoleError(cs.lastError))}`, "bad")
       : "";
-    return `${failure}${projectTimeline(project)}${deliveryBoard(project)}${portfolioTree(project)}${coveragePanel(project)}${board}${cardPanel}${issuePanel}${expectedOutputPanel(project)}${projectOutputs(project)}${projectFeedback(project)}`;
+    return `${failure}${projectTimeline(project, snapshotClock())}${deliveryBoard(project)}${portfolioTree(project)}${coveragePanel(project)}${board}${cardPanel}${issuePanel}${expectedOutputPanel(project)}${projectOutputs(project)}${projectFeedback(project)}`;
   }
 
   function projectOutputs(project) {
@@ -5283,7 +5369,7 @@ window.installV2 = function (api, enterprise) {
   function publicSidebar() {
     const projectCount = live ? snapshotProjects().length : 0;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
   }
 
   function sidebar() {
@@ -5295,7 +5381,7 @@ window.installV2 = function (api, enterprise) {
           ? snapshotProjects().length
           : db.projects.length;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Non-Agentic AI<small>Organisation workspace</small></span><span>⌄</span></div><nav>
-      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", pending())}${N("runs", "Run history", "clock")}</div>
+      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", pending())}${N("runs", "Run history", "clock")}</div>
       <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("agents", "Agents", "agent")}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
       <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("documents", "Documents", "file")}</div>
@@ -5714,6 +5800,171 @@ window.installV2 = function (api, enterprise) {
           : [`<tr><td colspan="2">No dependency edges are published.</td></tr>`],
       )}`,
     )}${portfolioBacklogPanel()}${portfolioCadencePanel()}${portfolioCapacityPanel()}${portfolioMeteringPanel()}</div>`;
+  }
+
+  /* ------------------------------------------------------------ Delivery (#2043) */
+  // The public delivery destination: the assessment (what is proven) above one of three
+  // timelines — portfolio, programme, project — each fed by the snapshot's own rows and by
+  // `data/assessment.json`. The level is in the hash, so a view is linkable and survives a
+  // reload; an unknown level falls back to the portfolio.
+  function deliveryLevels(level) {
+    const link = (key, label) =>
+      `<a class="${level === key ? "on" : ""}" href="#delivery${
+        key === "portfolio" ? "" : `/${key}`
+      }">${label}</a>`;
+    return `<div class="delivery-levels" role="tablist">${link(
+      "portfolio",
+      "Portfolio",
+    )}${link("programme", "Programme")}${link("project", "Project")}</div>`;
+  }
+
+  function deliveryProgrammePicker(programmes, selected) {
+    if (!programmes.length) return "";
+    return `<div class="delivery-picker">${programmes
+      .map(
+        (programme) =>
+          `<a class="${programme.id === selected ? "on" : ""}" href="#delivery/programme/${E(
+            programme.id,
+          )}">${E(programme.name || programme.key || programme.id)}</a>`,
+      )
+      .join("")}</div>`;
+  }
+
+  function deliveryProjectPicker(projects, selected) {
+    if (!projects.length) return "";
+    return `<div class="delivery-picker">${projects
+      .map(
+        (project) =>
+          `<a class="${project.id === selected ? "on" : ""}" href="#delivery/project/${E(
+            project.id,
+          )}">${E(project.key || project.name || project.id)}</a>`,
+      )
+      .join("")}</div>`;
+  }
+
+  // #2065: the portfolio level is the tranche chain. The record holds one programme, so its
+  // roll-up is a single row; the tranches are the time-phased portfolio the owner asked to see.
+  // Each bar is the observed activity of the tranche's projects; authorisation and review are
+  // markers, and a record contradiction (a closed tranche with active projects) is a warning.
+  function deliveryTrancheTimeline(assessment) {
+    const D = deliveryPack();
+    const data = deliveryData();
+    if (!D || !data) {
+      return panel(
+        "Delivery timeline · portfolio",
+        note(
+          "No published snapshot is loaded. The portfolio level reads the programme's own rows.",
+          "bad",
+        ),
+      );
+    }
+    const clock = Date.parse(data.generated_at || "");
+    const at = Number.isFinite(clock) ? clock : Date.now();
+    const index = D.activityIndex(data.programme, data.work, data.measure, at);
+    const rows = D.trancheTimelineRows(data.programme, data.msp, index, at);
+    const projects = list((data.programme || {}).projects);
+    const countStatus = (status) =>
+      projects.filter(
+        (project) => String(project.status || "").toLowerCase() === status,
+      ).length;
+    const closed = countStatus("closed");
+    const active = countStatus("active");
+    const draft = countStatus("draft");
+    const archived = countStatus("archived");
+    const planned = rows.filter((row) => row.planned).length;
+    const warned = rows.filter((row) => list(row.warnings).length).length;
+    const verifiedTier =
+      assessment && assessment.tiers ? assessment.tiers.verified : null;
+    const verifiedText =
+      !verifiedTier || verifiedTier.state === "not_measured"
+        ? "verified NOT MEASURED"
+        : `${verifiedTier.count == null ? "?" : Number(verifiedTier.count)} verified`;
+    const noPlan = !assessment || !assessment.plan || !assessment.plan.baseline;
+    const summary = `<div class="delivery-summary"><span><b>${rows.length}</b> tranches</span><span><b>${
+      rows.length - planned
+    }</b> closed</span><span><b>${planned}</b> planned</span><span><b>${
+      projects.length
+    }</b> projects</span><span><b>${closed}</b> closed</span>${
+      active ? `<span><b>${active}</b> active</span>` : ""
+    }${draft ? `<span><b>${draft}</b> draft</span>` : ""}${
+      archived ? `<span><b>${archived}</b> archived</span>` : ""
+    }${
+      warned
+        ? `<span><b>${warned}</b> record contradiction${warned === 1 ? "" : "s"}</span>`
+        : ""
+    }<span>${E(verifiedText)}</span></div>`;
+    return panel(
+      "Delivery timeline · portfolio",
+      `${summary}${D.gantt(rows, {
+        label: "Tranche",
+        clock: at,
+        tall: true,
+        emptyNote: "No tranche is published in the snapshot.",
+      })}${note(
+        `One row per MSP tranche. The bar is the observed activity of the tranche's projects, open to the snapshot clock while a member is open; a planned tranche with no activity is drawn dotted from its creation to the snapshot clock. ◆ marks the recorded authorisation and review decision. ${
+          noPlan
+            ? "The record carries no planned dates, so no bar is a plan; "
+            : ""
+        }a tranche declared closed while its projects are still active is named as the contradiction it is.`,
+      )}`,
+      `<span class="console-live">${rows.length} tranches</span>`,
+    );
+  }
+
+  function publicDeliveryPage(level, id) {
+    const D = deliveryPack();
+    const data = deliveryData();
+    const assessment = assessmentRecord();
+    if (!assessment) refreshAssessment();
+    const assessmentBody = D
+      ? D.assessmentPanel(assessment)
+      : note("The delivery module is not loaded; no assessment can be rendered.", "bad");
+    const reading = !assessment
+      ? note(
+          assessmentLoading
+            ? 'Reading <span class="mono">data/assessment.json</span>…'
+            : assessmentError ||
+                "No published assessment is loaded. The page states no tier rather than zero.",
+          assessmentError ? "bad" : "",
+        )
+      : "";
+    let picker = "";
+    let body;
+    if (level === "project") {
+      const projects = data ? snapshotProjects() : [];
+      const sorted = [...projects].sort((a, b) =>
+        String(a.key || "").localeCompare(String(b.key || "")),
+      );
+      const selected =
+        sorted.find((project) => project.id === id) ||
+        sorted.find((project) => project.status === "active") ||
+        sorted[0] ||
+        null;
+      picker = deliveryProjectPicker(sorted, selected ? selected.id : null);
+      body = selected
+        ? projectTimeline(selected, snapshotClock(), { delivery: true })
+        : panel("Project timeline", note("No project is published in the snapshot.", "bad"));
+    } else if (level === "programme") {
+      const programmes = data ? list((data.programme || {}).programme) : [];
+      const selected = programmes.find((programme) => programme.id === id) || programmes[0] || null;
+      picker = deliveryProgrammePicker(programmes, selected ? selected.id : null);
+      body = selected
+        ? deliveryTimeline({
+            level: "programme",
+            programmeId: selected.id,
+            delivery: true,
+            ganttFirst: true,
+          })
+        : panel("Programme timeline", note("No programme is published in the snapshot.", "bad"));
+    } else {
+      body = deliveryTrancheTimeline(assessment);
+    }
+    return `<div class="page enterprise">${heading(
+      "Delivery",
+      "What is verified, merged, active or only documented — and where no plan exists. Measured from the published pack, the control snapshot and GitHub; a fact the page cannot read is NOT MEASURED, never zero.",
+      "",
+      "PROGRAMME / DELIVERY",
+    )}${deliveryLevels(level)}${panel("What is proven", `${assessmentBody}${reading}`)}${picker}${body}</div>`;
   }
 
   /* ------------------------------------------------ Programme definition (MSP) */
@@ -8809,6 +9060,51 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       .catch(() => {});
   }
 
+  /* ------------------------------------------------------------------ assessment
+     #2043: the honest delivery assessment is its own published file. It is fetched at most once
+     per interval and re-rendered only when it names a newer measurement; a failed fetch — file://,
+     offline, an unpublished pack — renders NOT MEASURED with the reason, never zero. */
+  const ASSESSMENT_REFRESH_MS = 5 * 60 * 1000;
+  let assessmentRefreshedAt = 0;
+  let assessmentError = null;
+  let assessmentLoading = false;
+
+  function assessmentRecord() {
+    const record = window.CONVEYOR_ASSESSMENT;
+    return record && record.schema === "design-pack-assessment/v1" ? record : null;
+  }
+
+  function refreshAssessment() {
+    if (qaNoSnapshot) return;
+    if (typeof fetch !== "function") return;
+    const now = Date.now();
+    if (now - assessmentRefreshedAt < ASSESSMENT_REFRESH_MS) return;
+    assessmentRefreshedAt = now;
+    assessmentLoading = true;
+    fetch("data/assessment.json", { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`the assessment request returned ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((record) => {
+        if (!record || record.schema !== "design-pack-assessment/v1") {
+          throw new Error("the published assessment has an unknown schema");
+        }
+        assessmentError = null;
+        assessmentLoading = false;
+        window.CONVEYOR_ASSESSMENT = record;
+        render();
+      })
+      .catch((error) => {
+        assessmentLoading = false;
+        assessmentError =
+          error && error.message ? error.message : "the assessment could not be read";
+        render();
+      });
+  }
+
   function standardsPage() {
     const D = deliveryPack();
     const record = standardsRecord();
@@ -9008,6 +9304,13 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     // #782 P2: one delivery unit's real evidence, read from the snapshot's `delivery` section.
     // The route id is user input, matched against the rows by `unitDetail`, never a selector.
     delivery: () => {
+      const segments = routeSegments();
+      const level = segments[1] || "portfolio";
+      // #2043: the Delivery destination is first-class at three levels; #delivery/<id> keeps the
+      // single unit's real evidence.
+      if (level === "portfolio" || level === "programme" || level === "project") {
+        return publicDeliveryPage(level, segments[2] || "");
+      }
       const D = deliveryPack();
       const data = deliveryData();
       if (!D || !data) {
@@ -9080,7 +9383,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
   };
   const titles = {
     portfolio: "Portfolio",
-    delivery: "Delivery unit",
+    delivery: "Delivery",
     programme: "Programme definition",
     adm: "Architecture capability",
     plan: "Plan & WBS",

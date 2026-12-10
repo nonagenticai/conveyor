@@ -186,6 +186,10 @@ reason = "M5V W6 generates the per-source editing proxy video-editor-design §6.
 kind = "media.waveform"
 reason = "M5V W6 generates peak data for audio scrubbing (video-editor-design §6.3/§7.6); the reference exposes no waveform document, so no captured operation evidences it"
 
+[[new]]
+kind = "media.mux_video"
+reason = "the reference muxed narration inside its compile request's `audio_url` branch; the port splits the mux out so the composer can speak the narration as `produce.speech` first (#1802 P4), and no captured operation names a separate mux route"
+
 # html_render_service — one row per captured operation.
 
 [[operation]]

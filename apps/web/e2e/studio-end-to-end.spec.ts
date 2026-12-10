@@ -4,23 +4,22 @@
 // The scenario: "a 60-second multi-track deliverable is produced from brief to export; every
 // phase resolves to a registered action with no unresolved reference."
 //
-// **Dependency record, measured at this head.** The design schedules W8 after W3, W5, W6 and
-// W7, and this slice's branch carries W1, W2, W4 and W5's executor transport (`media.render_*`)
-// only. The following actions the full run names are NOT registered at this head, so this spec
-// cannot and does not produce the final video document or its delivery manifest:
+// **Dependency record, measured at this head.** The lane now carries W1–W8, so the media bin
+// (W3), the preview (W6) and the human proposal decision (W7) are registered and asserted below
+// (the machine-scope `studio.propose` door is asserted by the proposal suite, because the
+// role-filtered manifest never lists it to an editor). What the full run still names and cannot
+// execute is the studio's export half: W5 built the executor (`media.render_timeline`,
+// `media.render_segment`, `media.export_captions`), but `studio.render_start` and
+// `studio.render_finalize` — the export entry point and the delivery manifest's finalize — are
+// not registered, so this spec cannot and does not produce the final video document or its
+// delivery manifest. The live half also waits on the M5T service registration (#1725) and the
+// deployment gate (#18).
 //
-//   * W3 — `studio.media_import`, `studio.media_list`, `studio.media_generate` (the media bin);
-//   * W5's action half — `studio.render_start`, `studio.render_status`, `studio.render_finalize`
-//     (the export and the delivery manifest; the executor `media.render_timeline` is registered,
-//     the studio entry point is not);
-//   * W6 — `studio.preview_render`;
-//   * W7 — `studio.propose`, `studio.proposal_decide`.
-//
-// The live half also waits on the M5T service registration (#1725) and the deployment gate
-// (#18). This spec therefore exercises the phases that exist at this head — the registered
-// brief read, the project, the 60-second multi-track human edit (narration, music and captions),
-// presence and timecoded comments — and ASSERTS the export-phase actions are absent, naming the
-// dependency. It never calls a fixture, stubs a response, or claims the export observable.
+// This spec therefore exercises every phase that exists at this head — the registered brief
+// read, the project, the media bin, the preview status, the proposal door, the 60-second
+// multi-track human edit (narration, music and captions), presence and timecoded comments — and
+// ASSERTS the two export entry points are absent, naming the dependency. It never calls a
+// fixture, stubs a response, or claims the export observable.
 
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 import { authFor, createBoardCard, invoke } from "./helpers";
@@ -142,20 +141,24 @@ const PHASE_ACTIONS = [
   "studio.presence_list",
   "messages.list",
   "messages.post",
-  // The executor transport W5 merged; the studio's render entry points are the dependency.
-  "media.render_timeline",
-];
-
-const BLOCKED_PHASES = [
+  // Media bin (W3), the preview and render status (W6), and the human proposal decision (W7).
+  // `studio.propose` is deliberately absent: it is the machine-scope door (`studio:propose`,
+  // held by AI job bindings and never a tenant viewer), so the role-filtered manifest the
+  // editor reads never lists it. Registration of that door is asserted by the action dump and
+  // the proposal suite, not through this human's manifest.
   "studio.media_import",
   "studio.media_list",
   "studio.media_generate",
   "studio.preview_render",
-  "studio.render_start",
   "studio.render_status",
-  "studio.render_finalize",
-  "studio.propose",
   "studio.proposal_decide",
+  // The executor transport W5 merged; the studio's export entry points are the dependency.
+  "media.render_timeline",
+];
+
+const BLOCKED_PHASES = [
+  "studio.render_start",
+  "studio.render_finalize",
 ];
 
 async function manifestActions(request: APIRequestContext): Promise<Set<string>> {
