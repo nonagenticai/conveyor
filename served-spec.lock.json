@@ -148,7 +148,7 @@
     "POST /api/actions/blog.contract_check/invocations": "f869b3da057f70e8bb6823f88c64ce1c8e99fd0f63f52f106c903f935156fbd2",
     "POST /api/actions/blog.cores_compose/invocations": "bb216c6ce9959c60a327af5e93bca55c16805091754187e1e928b52c1be71856",
     "POST /api/actions/blog.dossier_export/invocations": "d186b0183ed940c5cee9b6c52f3c4d759cd72a5084d576d964a90f48c7b0a930",
-    "POST /api/actions/blog.dossier_merge/invocations": "5b307a6d4dab1dd44141c4cdd743d8b04f6094fed077464e8b524ef6423dcf44",
+    "POST /api/actions/blog.dossier_merge/invocations": "e28605baf2a5e32ae9e7e269aad4f3d96f6fe5b98800915a8a25e492dfced879",
     "POST /api/actions/blog.dossier_slice/invocations": "4ec0e8956b521a93ca12075490bc31190c3f1c1ca61bb386eee62ffdcd56bc1d",
     "POST /api/actions/blog.dossier_validate/invocations": "e8d51ca5c1540d8b6aa3a7c49128af3b42293c290e73ccd3ac4117892713f922",
     "POST /api/actions/blog.framings_plan/invocations": "518eb8530b5ab61be267cfcdea30a7186e0d8df948247f683e2c219859037d21",
