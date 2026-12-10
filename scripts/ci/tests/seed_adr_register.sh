@@ -15,6 +15,15 @@
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
 #                              passes at 33 sources / 88 rows, and the published pack carries it
 #
+# #2190 — the estate repair's scenarios; the design-pack data list (which runs this file) witnesses
+# all six, and this file runs the register/ADR checks they name:
+#   @verify=REPAIR.1  model-artefacts --coverage --complete records M2's determination
+#   @verify=REPAIR.2  check-registers reports no adr_orphan_row over the fetched pack
+#   @verify=REPAIR.3  the ratchet and the register fixtures agree the gap did not grow
+#   @verify=REPAIR.4  the choice-analysis pins follow the pack's 57 dossiers / 17 summaries
+#   @verify=REPAIR.5  the pack guard's builder accepts the register it derived
+#   @verify=REPAIR.6  the 140-command data list exits 0 with no FAILED check
+#
 # Usage: bash scripts/ci/tests/seed_adr_register.sh [pack-dir]
 set -euo pipefail
 
