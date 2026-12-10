@@ -701,12 +701,15 @@ mod tests {
                 // renumbered from 0162 above main's 0162_tenant_service_endpoint_settings.sql at the
                 // 2026-12-10 merge).
                 (163, "tenant service endpoint http carry".to_owned()),
+                // conveyor#2042 P1: the turn ceiling is the estate's 32
+                // (0164_capability_max_iterations_32.sql; 0161-0163 are on main).
+                (164, "capability max iterations 32".to_owned()),
                 // #1811: the publication gate's approval_policy row moves from the old key
                 // `tool_authoring.publish` to the documented `tools.publish`
-                // (0164_tools_publish_gate.sql; renumbered from 0153 behind main's
-                // 0153_bpmn_model_language .. 0163_tenant_service_endpoint_http_carry set;
-                // the ledger is gapless, so no buffer number is possible).
-                (164, "tools publish gate".to_owned()),
+                // (0165_tools_publish_gate.sql; renumbered from 0164 above main's
+                // 0164_capability_max_iterations_32.sql at the 2026-12-10 merge; the ledger
+                // is gapless, so no buffer number is possible).
+                (165, "tools publish gate".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
