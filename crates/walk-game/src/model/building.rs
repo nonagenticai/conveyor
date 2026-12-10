@@ -162,6 +162,83 @@ impl Building {
     }
 }
 
+/// The floor view's zone filter (#2147 G1970.P2.2): which zone, if any, the floor is narrowed
+/// to. One chip per zone in the palette, each a toggle — the chip that is on highlights its own
+/// zone's rooms and dims the rest, and toggling it again restores the full floor.
+///
+/// Pure state, like the seat plan: the scene reads it and paints from it, and the native tests
+/// drive it without a renderer.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ZoneFilter {
+    /// The zone the floor is narrowed to, or `None` for the whole floor.
+    active: Option<String>,
+}
+
+impl ZoneFilter {
+    /// The zone currently narrowed to.
+    pub fn active(&self) -> Option<&str> {
+        self.active.as_deref()
+    }
+
+    /// Toggle a zone's chip. Toggling the zone that is already on turns the filter off and
+    /// restores the full floor; toggling any other zone moves the filter onto it. An id the
+    /// building does not name is refused, so a chip can never filter by a zone that has no rooms.
+    pub fn toggle(&mut self, building: &Building, id: &str) -> bool {
+        if building.zone(id).is_none() {
+            return false;
+        }
+        if self.active.as_deref() == Some(id) {
+            self.active = None;
+        } else {
+            self.active = Some(id.to_string());
+        }
+        true
+    }
+
+    /// Whether this zone's rooms are the highlighted ones: with no filter every zone is shown
+    /// as it is, and with one only the active zone is.
+    pub fn highlights(&self, zone: &str) -> bool {
+        match self.active.as_deref() {
+            None => true,
+            Some(active) => active == zone,
+        }
+    }
+
+    /// Whether this zone's rooms are dimmed — the exact complement of [`Self::highlights`], so
+    /// the floor is never half-lit and never dark everywhere.
+    pub fn dims(&self, zone: &str) -> bool {
+        !self.highlights(zone)
+    }
+
+    /// The chips the floor renders, in the palette's order: one per zone, each keyed by the
+    /// zone's own id.
+    pub fn chips<'a>(&self, building: &'a Building) -> Vec<ZoneChip<'a>> {
+        building
+            .zones
+            .iter()
+            .map(|zone| ZoneChip {
+                id: &zone.id,
+                label: &zone.label,
+                colour: &zone.colour,
+                on: self.active.as_deref() == Some(zone.id.as_str()),
+            })
+            .collect()
+    }
+}
+
+/// One zone chip the floor view renders.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ZoneChip<'a> {
+    /// The zone's id, which is also the chip's stable key suffix (`floor.zone.<id>`).
+    pub id: &'a str,
+    /// The zone's display label.
+    pub label: &'a str,
+    /// The zone's accent colour, the chip's fill.
+    pub colour: &'a str,
+    /// Whether this chip is the one that is on.
+    pub on: bool,
+}
+
 /// Parses a `#rrggbb` colour into linear-ish sRGB components (0–1).
 pub fn hex_to_srgb(hex: &str) -> Option<[f32; 3]> {
     let hex = hex.strip_prefix('#')?;
@@ -206,6 +283,84 @@ mod tests {
             assert!(!room.agent.is_empty(), "{} agent", room.id);
             assert!(!room.label.is_empty(), "{} label", room.id);
         }
+    }
+
+    #[test]
+    fn the_floor_renders_one_chip_per_zone_and_each_toggles() {
+        let building = Building::load();
+        let mut filter = ZoneFilter::default();
+        assert_eq!(filter.active(), None, "the floor starts whole");
+        // Six chips, one per palette entry, in the palette's own order, none of them on.
+        let chips = filter.chips(&building);
+        assert_eq!(chips.len(), 6);
+        assert!(chips.iter().all(|chip| !chip.on));
+        let ids: Vec<&str> = chips.iter().map(|chip| chip.id).collect();
+        assert_eq!(
+            ids,
+            vec!["ops", "change", "kata", "strategy", "arch", "runtime"],
+            "the chip per zone is the palette's zone"
+        );
+        assert!(chips.iter().all(|chip| !chip.colour.is_empty()));
+        assert!(chips.iter().all(|chip| !chip.label.is_empty()));
+        // With no filter the whole floor is shown: every zone is highlighted, none is dimmed.
+        assert!(
+            building
+                .zones
+                .iter()
+                .all(|zone| filter.highlights(&zone.id))
+        );
+        assert!(!building.zones.iter().any(|zone| filter.dims(&zone.id)));
+
+        // Toggling one chip narrows the floor to that zone and dims the other five.
+        assert!(filter.toggle(&building, "ops"));
+        assert_eq!(filter.active(), Some("ops"));
+        assert!(filter.highlights("ops"));
+        for zone in building.zones.iter().filter(|zone| zone.id != "ops") {
+            assert!(filter.dims(&zone.id), "{} is dimmed", zone.id);
+        }
+        // The chip that is on says so, and only that one.
+        let chips = filter.chips(&building);
+        assert_eq!(
+            chips.iter().filter(|chip| chip.on).count(),
+            1,
+            "one chip is on"
+        );
+        assert!(
+            chips
+                .iter()
+                .find(|chip| chip.id == "ops")
+                .expect("the ops chip")
+                .on
+        );
+
+        // Toggling it again restores the full floor.
+        assert!(filter.toggle(&building, "ops"));
+        assert_eq!(filter.active(), None);
+        assert!(
+            building
+                .zones
+                .iter()
+                .all(|zone| filter.highlights(&zone.id))
+        );
+        assert!(!building.zones.iter().any(|zone| filter.dims(&zone.id)));
+    }
+
+    #[test]
+    fn toggling_another_zone_moves_the_filter_and_an_unknown_zone_is_refused() {
+        let building = Building::load();
+        let mut filter = ZoneFilter::default();
+        filter.toggle(&building, "ops");
+        filter.toggle(&building, "kata");
+        assert_eq!(
+            filter.active(),
+            Some("kata"),
+            "the filter moves, never stacks"
+        );
+        assert!(filter.highlights("kata"));
+        assert!(filter.dims("ops"));
+        // A chip for a zone the building does not name cannot filter the floor.
+        assert!(!filter.toggle(&building, "not-a-zone"));
+        assert_eq!(filter.active(), Some("kata"));
     }
 
     #[test]

@@ -137,6 +137,130 @@ impl SeatAssignment {
     }
 }
 
+/// The player's own place in the seat machine (#2147 G1970.P2.1), the same shape as a
+/// colleague's [`SeatAssignment`] but driven by a keyed action instead of a shift clock: the
+/// player claims a desk's chair on demand and gives it back on demand.
+///
+/// `Free` is the only state that walks. While the player is anywhere else the avatar's motion is
+/// held by the caller (`world::input::move_avatar`), so the seat the player sits in is the seat
+/// the model says it is — never a position the player steered to by accident.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayerSeatPhase {
+    /// Walking: no seat is held, and the avatar answers to the player's keys.
+    Free,
+    /// Claimed: walking to the chair.
+    Sitting,
+    /// Occupying the chair.
+    Seated,
+    /// Released: walking back to the point the player stood at when the seat was claimed.
+    Standing,
+}
+
+/// The player's seat: where they stood when they claimed the chair, the chair, and the phase.
+///
+/// Pure data, like [`SeatAssignment`]: no renderer and no ECS, so the native tests drive the
+/// whole machine and the scene only reads its answers.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlayerSeat {
+    /// The point the player stood at when the seat was claimed — where standing returns them.
+    pub home: Vec2,
+    /// The chair the player claimed.
+    pub seat: Vec2,
+    /// The current phase.
+    pub phase: PlayerSeatPhase,
+    /// The role the seat carries, named by the panel while the player occupies it.
+    pub role: String,
+}
+
+impl Default for PlayerSeat {
+    fn default() -> Self {
+        Self {
+            home: Vec2::ZERO,
+            seat: Vec2::ZERO,
+            phase: PlayerSeatPhase::Free,
+            role: String::new(),
+        }
+    }
+}
+
+impl PlayerSeat {
+    /// Whether the avatar answers to the player's keys: only a free player walks.
+    pub fn walks(&self) -> bool {
+        self.phase == PlayerSeatPhase::Free
+    }
+
+    /// Whether the player currently occupies the seat.
+    pub fn seated(&self) -> bool {
+        self.phase == PlayerSeatPhase::Seated
+    }
+
+    /// Claim the seat. Only a free player can claim one, and only a desk carries a seat: the
+    /// caller decides both and hands over the chair, the point the player stands at and the role
+    /// the seat carries. Returns whether the claim took.
+    pub fn claim(&mut self, home: Vec2, seat: Vec2, role: impl Into<String>) -> bool {
+        if !self.walks() {
+            return false;
+        }
+        self.home = home;
+        self.seat = seat;
+        self.role = role.into();
+        self.phase = PlayerSeatPhase::Sitting;
+        true
+    }
+
+    /// Give the seat back. Only an occupying player stands: a player still walking to the chair
+    /// is left walking, exactly as a colleague still walking to its desk is not released.
+    pub fn release(&mut self) -> bool {
+        if !self.seated() {
+            return false;
+        }
+        self.phase = PlayerSeatPhase::Standing;
+        self.role.clear();
+        true
+    }
+
+    /// Advance one step along the straight line to the chair or back home, resolved by the
+    /// floor's collision sweep — the same walk a colleague's [`SeatAssignment`] makes. Returns
+    /// the phase after the step.
+    pub fn advance(
+        &mut self,
+        position: &mut Vec2,
+        colliders: &CollisionMap,
+        dt: f32,
+    ) -> PlayerSeatPhase {
+        match self.phase {
+            PlayerSeatPhase::Sitting | PlayerSeatPhase::Standing => {
+                let target = match self.phase {
+                    PlayerSeatPhase::Sitting => self.seat,
+                    _ => self.home,
+                };
+                let to_target = target - *position;
+                let distance = to_target.length();
+                if distance <= SEAT_ARRIVE {
+                    *position = target;
+                    self.phase = match self.phase {
+                        PlayerSeatPhase::Sitting => PlayerSeatPhase::Seated,
+                        _ => PlayerSeatPhase::Free,
+                    };
+                    // Walking is restored the moment the seat is let go, whether the player
+                    // arrived on the chair or back at the point they stood.
+                    if self.phase == PlayerSeatPhase::Free {
+                        self.role.clear();
+                    }
+                } else {
+                    let step = to_target * ((SEAT_SPEED * dt) / distance).min(1.0);
+                    // The plan's y is the world z; `resolve` takes (x, z, dx, dz).
+                    let (x, z) =
+                        colliders.resolve(position.x, position.y, step.x, step.y, COLLEAGUE_RADIUS);
+                    *position = Vec2::new(x, z);
+                }
+            }
+            PlayerSeatPhase::Free | PlayerSeatPhase::Seated => {}
+        }
+        self.phase
+    }
+}
+
 /// One station's plan facts the seat assignment reads.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SeatCandidate {
@@ -312,6 +436,125 @@ mod tests {
         assert!(assignment.seated());
         assignment.release();
         assert_eq!(assignment.phase, SeatingPhase::Returning);
+    }
+
+    #[test]
+    fn the_player_claims_a_seat_takes_its_role_and_the_stand_action_returns_it() {
+        let map = desk_map();
+        let home = Vec2::new(STANDING_X, STANDING_Z);
+        let seat = Vec2::new(0.0, CHAIR_Z);
+        let role = "Solution design agent";
+        let mut player = PlayerSeat::default();
+        // Free walks, and nothing is held.
+        assert!(player.walks());
+        assert!(!player.seated());
+        assert_eq!(player.phase, PlayerSeatPhase::Free);
+        // A seated player cannot claim a second seat: one player, one seat.
+        assert!(player.claim(home, seat, role));
+        assert_eq!(player.phase, PlayerSeatPhase::Sitting);
+        assert!(
+            !player.walks(),
+            "walking is held while the seat is walked to"
+        );
+        assert!(!player.claim(home, seat, role), "a second claim is refused");
+        // Sitting walks the straight line onto the chair, as a colleague's does.
+        let mut position = home;
+        let mut saw_sitting = false;
+        for step in 0..1000 {
+            let phase = player.advance(&mut position, &map, 0.016);
+            if phase == PlayerSeatPhase::Sitting {
+                saw_sitting = true;
+            }
+            if phase == PlayerSeatPhase::Seated {
+                assert!(saw_sitting, "the walk passed through Sitting");
+                assert_eq!(position, seat, "the player arrives on the chair");
+                assert!(player.seated());
+                assert_eq!(player.role, role, "the panel names the seat's role");
+                // Seated holds: further steps do not move the player.
+                for _ in 0..10 {
+                    assert_eq!(
+                        player.advance(&mut position, &map, 0.016),
+                        PlayerSeatPhase::Seated
+                    );
+                }
+                assert_eq!(position, seat);
+                break;
+            }
+            assert!(step < 999, "the walk to the seat must arrive");
+        }
+        // The stand action returns the seat: the player walks home and walking is restored.
+        assert!(player.release());
+        assert_eq!(player.phase, PlayerSeatPhase::Standing);
+        assert!(!player.seated());
+        assert!(
+            !player.release(),
+            "a player who is not seated is not released twice"
+        );
+        for step in 0..1000 {
+            let phase = player.advance(&mut position, &map, 0.016);
+            if phase == PlayerSeatPhase::Free {
+                assert_eq!(position, home, "the player returns to where they stood");
+                assert!(player.walks(), "walking is restored");
+                assert_eq!(player.role, "", "the role goes with the seat");
+                break;
+            }
+            assert!(step < 999, "the return must arrive");
+        }
+        // Free is terminal until the next claim.
+        for _ in 0..10 {
+            assert_eq!(
+                player.advance(&mut position, &map, 0.016),
+                PlayerSeatPhase::Free
+            );
+        }
+        assert_eq!(position, home);
+        // And the seat can be claimed again.
+        assert!(player.claim(home, seat, role));
+    }
+
+    #[test]
+    fn a_release_while_the_player_is_still_walking_to_the_seat_is_ignored() {
+        let map = desk_map();
+        let home = Vec2::new(STANDING_X, STANDING_Z);
+        let mut player = PlayerSeat::default();
+        player.claim(home, Vec2::new(0.0, CHAIR_Z), "agent");
+        let mut position = home;
+        player.advance(&mut position, &map, 0.016);
+        assert_eq!(player.phase, PlayerSeatPhase::Sitting);
+        assert!(
+            !player.release(),
+            "a player still walking to the chair is not released"
+        );
+        assert_eq!(player.phase, PlayerSeatPhase::Sitting);
+        for _ in 0..1000 {
+            if player.advance(&mut position, &map, 0.016) == PlayerSeatPhase::Seated {
+                break;
+            }
+        }
+        assert!(player.seated());
+        assert!(player.release());
+        assert_eq!(player.phase, PlayerSeatPhase::Standing);
+    }
+
+    #[test]
+    fn the_player_walk_slides_on_the_floor_colliders_instead_of_passing_them() {
+        let mut map = CollisionMap::default();
+        // A solid wall between where the player stood and the chair.
+        map.add(Aabb2::from_centre(0.0, 1.5, 4.0, 0.3));
+        let home = Vec2::new(0.0, 2.5);
+        let mut player = PlayerSeat::default();
+        player.claim(home, Vec2::new(0.0, CHAIR_Z), "agent");
+        let mut position = home;
+        for _ in 0..300 {
+            player.advance(&mut position, &map, 0.016);
+        }
+        // The player never crosses the wall: it holds at the south face plus its radius.
+        let face = 1.5 + 0.3 / 2.0 + COLLEAGUE_RADIUS;
+        assert!(
+            (position.y - face).abs() < 0.01,
+            "the wall holds the player at its face, position = {position:?}"
+        );
+        assert_eq!(position.x, 0.0);
     }
 
     #[test]
