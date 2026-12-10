@@ -187,7 +187,10 @@ jobs:
     # 2026-12-10); these five are advisory, the PR head already ran them, and the merge commit
     # only combines two trees.
     if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
-    runs-on: ubuntu-latest
+    # The hosted pool is the org's 60-job cap shared by every repo. These ten jobs read source
+    # and finish in 0-5 min, so they run on the estate pool and the cap is left to the shards and
+    # image builds.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-medium' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -230,7 +233,7 @@ jobs:
     # Generated-only changes take the fast path on a PR and the queue (classify proves the JSON);
     # a push to main always runs the gates, because it builds the image that carries the data.
     if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && github.event_name != 'merge_group' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-medium' || 'ubuntu-latest' }}
     timeout-minutes: 30
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
@@ -424,7 +427,7 @@ jobs:
   # entry until timeout, so `dco` could not become required until this job ran there.
   dco:
     if: ${{ !github.event.repository.private && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-small' || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -481,7 +484,7 @@ jobs:
   # full-tree scan is the honest one for a repo whose whole point is being public.
   secret-scan:
     if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-small' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -515,7 +518,7 @@ jobs:
   # persona at medium and above — a finding here is a supply-chain defect, not style.
   lint:
     if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-medium' || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -567,7 +570,7 @@ jobs:
   # Run the same script locally before pushing: `bash scripts/ci/no-private-refs.sh`.
   no-private-refs:
     if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-small' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -599,7 +602,7 @@ jobs:
     # lives in `checks` below. The setup measurement and the three killed runs are in the block
     # above.
     if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-medium' || 'ubuntu-latest' }}
     timeout-minutes: 30
     # #1675 re-audit: the dry run writes the control snapshot the publish would commit, so it
     # needs the same read scopes the publisher grants it. Write is never granted: no push here.
@@ -1142,7 +1145,7 @@ jobs:
   evidence-ratchet:
     needs: classify
     if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-small' || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -1177,7 +1180,7 @@ jobs:
   delivery-governance:
     needs: classify
     if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-small' || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -1214,7 +1217,7 @@ jobs:
   # treats that as not applicable rather than a failure.
   pr-contract:
     if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && github.event_name != 'merge_group' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-small' || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read
