@@ -251,6 +251,7 @@ def main() -> int:
     # 2026-12-08, raised to twenty on 2026-12-10, #2008/#2066). The count is pinned through
     # WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches GitHub,
     # and the override log is a temp file.
+    # @verify=WIPCAP.1 the cap admits the live queue: cap-1 lanes admitted, cap refused
     # @verify=CAP8.1 the module boundary: the fixtures derive from `scripts/ci/wip.py` LANE_CAP
     # @verify=CAP8.2 the contract states the decided cap: docs/plans/03-DELIVERY.md names it
     #   (bound here; proven by the doc greps in the PR)
