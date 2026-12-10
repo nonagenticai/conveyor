@@ -54,11 +54,26 @@ human-only gate and was not used to fake one.
 
 ### Runs
 
+Two baselines were cancelled deliberately rather than allowed to span a revision change: a
+12-turn attempt (`01a261bc…`) after the other 12-turn run proved a sub-20 baseline grades 0/50,
+and a 20-turn attempt (`01a261be…`) because the image pipeline repair below would have deployed a
+new revision before its candidate ran. The pair below runs entirely at the revision the repaired
+pipeline publishes.
+
 | Run | Id | Agent version | Status | Counts |
 |---|---|---|---|---|
-| baseline (20 turns) | `01a261be-45a8-7afe-90cd-198c3dab1fab` | 3 | RUN_PENDING | RUN_PENDING |
+| baseline (20 turns) | RUN_PENDING | 3 | RUN_PENDING | RUN_PENDING |
 | candidate (32 turns) | RUN_PENDING | 4 | RUN_PENDING | RUN_PENDING |
 | 12-turn attempts (invalid control) | `01a260f2…` (succeeded, 50 withheld), `01a261bc…` (cancelled) | 2 | — | 0 graded |
+| 20-turn attempt at the pre-fix revision | `01a261be…` (cancelled) | 3 | — | — |
+
+### The deploy path
+
+`ghcr.io/nonagenticai/conveyor:latest` had not published since 17:11Z, so #2042's 32-turn cap
+could not deploy. The break was measured (run 48628741502: `E: Unable to locate package pandoc`)
+and fixed in #2193 / PR #2196: all three design-pack install sites pin pandoc 3.7.0.2 from its
+release tarball. After the fix merges, the main push publishes and Flux rolls the revision
+carrying #2042; the pair starts on that revision with the image policy suspended for the runs.
 
 ### The comparison and the verdict
 
