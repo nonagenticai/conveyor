@@ -29,12 +29,20 @@ a signer, a reason and an expiry that has not passed. A grant names the scenario
 map records every served action name. An action with neither a step nor an approved exclusion is
 app-only: the checker names it and exits 1.
 
+The executed-evidence contract (conveyor#1923 P2.2): every scenario in the committed corpus is
+recorded in `walk-evidence.json` with its run id and result. A failed scenario carries the
+report that shows it (and the trace when the executor wrote one); a scenario that could not be
+dispatched carries the exact reason and, under `--require-run`, counts as a scenario without a
+run. The record is written by `scripts/ci/run-walk-gherkin.py`, which executes the corpus
+through `media.run_gherkin`; this checker never runs a browser.
+
 Usage:
     python3 -I scripts/ci/walk-grounding-check.py --routes \
         --record walk-live:docs/evidence/walk-coverage.json
     python3 -I scripts/ci/walk-grounding-check.py --routes \
         --record docs/evidence/walk-census.json --features apps/walk/features
     python3 -I scripts/ci/walk-grounding-check.py --actions --served served-spec.lock.json
+    python3 -I scripts/ci/walk-grounding-check.py --evidence /tmp/walk-evidence --require-run
 
 `--actions` defaults `--census docs/evidence/walk-census.json`, `--map
 docs/evidence/walk-action-map.json` and `--exemptions docs/evidence/walk-exemptions.json`.
@@ -546,6 +554,169 @@ def check_actions(args: argparse.Namespace) -> int:
     return 1 if findings else 0
 
 
+def check_evidence(args: argparse.Namespace) -> int:
+    """The `--evidence` pass: every corpus scenario carries a run id, a result and its artefacts."""
+    directory = Path(args.features)
+    if not directory.is_dir():
+        print(f"walk-grounding: the feature directory {directory} does not exist", file=sys.stderr)
+        return 2
+    if not sorted(directory.glob("*.feature")):
+        print(f"walk-grounding: no .feature files under {directory}", file=sys.stderr)
+        return 2
+    findings: list[str] = []
+    corpus = corpus_index(directory, findings)
+    evidence = Path(args.require_run)
+    try:
+        record = load_json_path(str(evidence / "walk-evidence.json"), "walk evidence")
+    except Failure as error:
+        print(f"walk-grounding: {error}", file=sys.stderr)
+        return 2
+    if not isinstance(record, dict):
+        print(f"walk-grounding: the walk evidence is not an object", file=sys.stderr)
+        return 2
+    target = record.get("target")
+    origin = target.get("origin") if isinstance(target, dict) else None
+    if not isinstance(origin, str) or not origin:
+        findings.append("the record names no target origin; a run without its target is not evidence")
+    rows = record.get("scenarios")
+    if not isinstance(rows, list):
+        print("walk-grounding: the walk evidence has no scenarios list", file=sys.stderr)
+        return 2
+
+    def inside(spec: object) -> Path | None:
+        """An evidence-relative artefact path, refused when it escapes the directory."""
+        if not isinstance(spec, str) or not spec:
+            return None
+        try:
+            path = (evidence / spec).resolve()
+            path.relative_to(evidence.resolve())
+        except (OSError, ValueError):
+            return None
+        return path
+
+    recorded: dict[str, dict] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            findings.append(f"evidence row is not an object: {row!r}")
+            continue
+        key = row.get("scenario")
+        if not isinstance(key, str) or "::" not in key:
+            findings.append(f"evidence row carries no '<feature path>::<scenario name>' key: {row!r}")
+            continue
+        if key in recorded:
+            findings.append(f"duplicate evidence row for {key}")
+            continue
+        recorded[key] = row
+
+    passed = failed = unavailable = 0
+    for key, scenario in corpus.items():
+        row = recorded.get(key)
+        if row is None:
+            findings.append(f"{key}: no run id and result — the scenario was never recorded")
+            unavailable += 1
+            continue
+        result = row.get("result")
+        if result == "unavailable":
+            reason = row.get("reason")
+            if not isinstance(reason, str) or not reason.strip():
+                findings.append(f"{key}: recorded unavailable without the exact reason")
+            if args.require_run:
+                findings.append(
+                    f"{key}: no run id and result — unavailable: {reason or 'no reason recorded'}"
+                )
+            unavailable += 1
+            continue
+        if result not in ("passed", "failed"):
+            findings.append(f"{key}: result {result!r} is not passed, failed or unavailable")
+            unavailable += 1
+            continue
+        run_id = row.get("run_id")
+        if not isinstance(run_id, str) or not run_id:
+            findings.append(f"{key}: carries no run id")
+            unavailable += 1
+            continue
+        report_spec = row.get("report")
+        report_path = inside(report_spec)
+        if report_path is None:
+            findings.append(f"{key}: carries no report artefact under the evidence directory")
+            unavailable += 1
+            continue
+        try:
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            findings.append(f"{key}: the report {report_spec} cannot be read: {error}")
+            unavailable += 1
+            continue
+        rows_in_report = report.get("scenarios") if isinstance(report, dict) else None
+        entry = None
+        if isinstance(rows_in_report, list):
+            name = key.split("::", 1)[1]
+            entry = next(
+                (candidate for candidate in rows_in_report
+                 if isinstance(candidate, dict) and candidate.get("name") == name),
+                None,
+            )
+        if entry is None:
+            findings.append(f"{key}: the report {report_spec} carries no scenario with that name")
+            unavailable += 1
+            continue
+        reported = entry.get("status")
+        if reported != result:
+            findings.append(
+                f"{key}: the record says {result} but the report says {reported!r}"
+            )
+        if result == "passed":
+            passed += 1
+            continue
+        failed += 1
+        steps = entry.get("steps") if isinstance(entry.get("steps"), list) else []
+        failed_steps = [
+            step for step in steps
+            if isinstance(step, dict) and step.get("status") == "failed"
+        ]
+        if not failed_steps or not any(
+            isinstance(step.get("detail"), str) and step["detail"].strip() for step in failed_steps
+        ):
+            findings.append(
+                f"{key}: a failed scenario must name its failing step and the observed state"
+            )
+        trace = entry.get("trace")
+        if isinstance(trace, str) and trace:
+            trace_spec = row.get("trace")
+            trace_path = inside(trace_spec)
+            if trace_path is None:
+                findings.append(
+                    f"{key}: the report names the trace {trace!r} but the record carries no trace artefact"
+                )
+            elif not trace_path.is_file():
+                findings.append(f"{key}: the trace {trace_spec} does not exist")
+    for key in recorded:
+        if key not in corpus:
+            findings.append(f"{key}: evidence for a scenario the corpus does not carry")
+
+    without_run = unavailable if args.require_run else 0
+    if args.json:
+        print(json.dumps({
+            "scenarios_total": len(corpus),
+            "recorded": len(recorded),
+            "passed": passed,
+            "failed": failed,
+            "unavailable": unavailable,
+            "without_run": without_run,
+            "findings": findings,
+        }, indent=2))
+    elif findings:
+        for finding in findings:
+            print(f"walk-grounding: {finding}", file=sys.stderr)
+    else:
+        print(
+            f"walk-evidence: {len(corpus)} scenarios recorded ({passed} passed, "
+            f"{failed} failed with their artefacts, {unavailable} unavailable); "
+            f"{without_run} without a run id and result"
+        )
+    return 1 if findings else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Ground every walk route, and every served action, in a committed Gherkin scenario."
@@ -553,7 +724,15 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--routes", action="store_true", help="check the route population")
     mode.add_argument("--actions", action="store_true", help="check the served action population")
+    mode.add_argument(
+        "--evidence", action="store_true", help="check the executed-evidence record (--require-run)"
+    )
     parser.add_argument("--record", help="coverage record path or <ref>:<path> (--routes)")
+    parser.add_argument(
+        "--require-run",
+        metavar="DIR",
+        help="the evidence directory; every corpus scenario must carry a run id and result",
+    )
     parser.add_argument("--served", help="served spec lock path (--actions)")
     parser.add_argument(
         "--census", default=DEFAULT_CENSUS, help=f"frozen action census (default: {DEFAULT_CENSUS})"
@@ -586,6 +765,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.actions:
         return check_actions(args)
+    if args.evidence:
+        if not args.require_run:
+            parser.error("--evidence needs --require-run <dir>")
+        return check_evidence(args)
+    if args.require_run:
+        parser.error("--require-run belongs to --evidence")
     if not args.record:
         parser.error("--routes needs --record <path or ref:path>")
 

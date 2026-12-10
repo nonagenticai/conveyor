@@ -391,6 +391,190 @@ JSON
 expect_fail "a served action outside the census is named" "is not in the census" \
   run_actions "$d"
 
+# ---------------------------------------------------------------------------------------------------
+# The --evidence matrix (conveyor#1923 P2.2). A fixture directory carries the corpus and a
+# walk-evidence.json naming each scenario's run id, result and artefact. The checker never runs
+# a browser: it proves the record is complete and that every claim is backed by the job's report.
+run_evidence() { # dir, extra args...
+  local dir="$1"
+  shift
+  ( cd "$dir" && python3 -I "$ROOT/scripts/ci/walk-grounding-check.py" --evidence \
+      --require-run evidence --features features "$@" )
+}
+
+evidence_fixture() { # dir
+  local dir="$1"
+  mkdir -p "$dir/features" "$dir/evidence"
+  cat > "$dir/features/one.feature" <<'FEAT'
+Feature: one destination
+  @route=/
+  Scenario: the entrance opens
+    Given I open "{{WALK_ORIGIN}}/"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+FEAT
+  cat > "$dir/evidence/report.json" <<'JSON'
+{"feature": "one destination", "target_url": "http://127.0.0.1:8932/",
+ "scenarios": [{"name": "the entrance opens", "status": "passed", "duration_ms": 12,
+                "steps": [{"text": "I open \"http://127.0.0.1:8932/\"", "status": "passed", "detail": ""}]}],
+ "passed": 1, "failed": 0, "exit_status": 0}
+JSON
+  cat > "$dir/evidence/walk-evidence.json" <<'JSON'
+{"schema": 1, "mode": "job",
+ "target": {"origin": "http://127.0.0.1:8932", "identity": "test", "measured_at": "2026-12-10T00:00:00Z"},
+ "features": [{"feature": "features/one.feature", "job_id": "job-1", "status": "succeeded"}],
+ "scenarios": [{"scenario": "features/one.feature::the entrance opens", "run_id": "job-1",
+                "result": "passed", "report": "report.json"}]}
+JSON
+}
+
+# 22. A complete record passes: every corpus scenario carries a run id and result.
+d="$base/evidence-pass"
+evidence_fixture "$d"
+expect_pass "the executed record carries every scenario" "0 without a run id and result" \
+  run_evidence "$d"
+
+# 23. A corpus scenario with no record row is named, with its missing run.
+d="$base/evidence-missing"
+evidence_fixture "$d"
+python3 - "$d/evidence/walk-evidence.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+record = json.load(open(p))
+record["scenarios"] = []
+json.dump(record, open(p, "w"))
+PY
+expect_fail "a scenario without a run id and result is named" "no run id and result" \
+  run_evidence "$d"
+
+# 24. A row with no run id is not evidence.
+d="$base/evidence-norun"
+evidence_fixture "$d"
+python3 - "$d/evidence/walk-evidence.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+record = json.load(open(p))
+record["scenarios"][0]["run_id"] = ""
+json.dump(record, open(p, "w"))
+PY
+expect_fail "a row without a run id is named" "carries no run id" \
+  run_evidence "$d"
+
+# 25. A failed scenario carries the report and the trace that show it.
+d="$base/evidence-failed"
+evidence_fixture "$d"
+cat > "$d/evidence/report.json" <<'JSON'
+{"feature": "one destination", "target_url": "http://127.0.0.1:8932/",
+ "scenarios": [{"name": "the entrance opens", "status": "failed", "duration_ms": 12,
+                "steps": [{"text": "I open \"http://127.0.0.1:8932/\"", "status": "failed",
+                           "detail": "net::ERR_CONNECTION_REFUSED"}], "trace": "the-entrance-opens.json"}],
+ "passed": 0, "failed": 1, "exit_status": 1}
+JSON
+echo '{"url": "http://127.0.0.1:8932/"}' > "$d/evidence/the-entrance-opens.json"
+python3 - "$d/evidence/walk-evidence.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+record = json.load(open(p))
+record["scenarios"][0].update({"result": "failed", "trace": "the-entrance-opens.json"})
+json.dump(record, open(p, "w"))
+PY
+expect_pass "a failed scenario carries its report and trace" "1 failed with their artefacts" \
+  run_evidence "$d"
+
+# 26. A report that names a trace the record does not carry is not evidence.
+d="$base/evidence-notrace"
+evidence_fixture "$d"
+python3 - "$d/evidence/report.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+report = json.load(open(p))
+report["scenarios"][0].update({"status": "failed", "trace": "the-entrance-opens.json"})
+report["scenarios"][0]["steps"][0].update({"status": "failed", "detail": "net::ERR_CONNECTION_REFUSED"})
+json.dump(report, open(p, "w"))
+PY
+python3 - "$d/evidence/walk-evidence.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+record = json.load(open(p))
+record["scenarios"][0]["result"] = "failed"
+json.dump(record, open(p, "w"))
+PY
+expect_fail "a named trace with no artefact is named" "carries no trace artefact" \
+  run_evidence "$d"
+
+# 27. A failed step with no observed state is not a failure a reader can act on.
+d="$base/evidence-nodetail"
+evidence_fixture "$d"
+python3 - "$d/evidence/report.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+report = json.load(open(p))
+report["scenarios"][0].update({"status": "failed"})
+report["scenarios"][0]["steps"][0].update({"status": "failed", "detail": ""})
+json.dump(report, open(p, "w"))
+PY
+python3 - "$d/evidence/walk-evidence.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+record = json.load(open(p))
+record["scenarios"][0]["result"] = "failed"
+json.dump(record, open(p, "w"))
+PY
+expect_fail "a failure without its observed state is named" "must name its failing step" \
+  run_evidence "$d"
+
+# 28. An unavailable scenario must carry the exact reason, and under --require-run it is not a run.
+d="$base/evidence-unavailable"
+evidence_fixture "$d"
+python3 - "$d/evidence/walk-evidence.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+record = json.load(open(p))
+record["scenarios"] = [{"scenario": "features/one.feature::the entrance opens",
+                        "result": "unavailable"}]
+json.dump(record, open(p, "w"))
+PY
+expect_fail "an unavailable scenario must carry its reason" "without the exact reason" \
+  run_evidence "$d"
+python3 - "$d/evidence/walk-evidence.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+record = json.load(open(p))
+record["scenarios"] = [{"scenario": "features/one.feature::the entrance opens",
+                        "result": "unavailable",
+                        "reason": "the job pod cannot reach the dev-auth origin"}]
+json.dump(record, open(p, "w"))
+PY
+expect_fail "an unavailable scenario is not a run under --require-run" "unavailable:" \
+  run_evidence "$d"
+
+# 29. Evidence for a scenario the corpus does not carry is named.
+d="$base/evidence-orphan"
+evidence_fixture "$d"
+python3 - "$d/evidence/walk-evidence.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+record = json.load(open(p))
+record["scenarios"].append({"scenario": "features/one.feature::gone",
+                            "run_id": "job-2", "result": "passed", "report": "report.json"})
+json.dump(record, open(p, "w"))
+PY
+expect_fail "evidence for a missing scenario is named" "the corpus does not carry" \
+  run_evidence "$d"
+
+# 30. A record with no target origin is not evidence of a target.
+d="$base/evidence-notarget"
+evidence_fixture "$d"
+python3 - "$d/evidence/walk-evidence.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+record = json.load(open(p))
+del record["target"]
+json.dump(record, open(p, "w"))
+PY
+expect_fail "a record without its target origin is named" "names no target origin" \
+  run_evidence "$d"
+
 if [ "$fail" -ne 0 ]; then
   echo "walk_grounding: failures above"
   exit 1
