@@ -768,6 +768,8 @@
     "studio.project_get",
     "studio.proposal_decide",
     "studio.propose",
+    "studio.render_finalize",
+    "studio.render_start",
     "studio.render_status",
     "studio.timeline_apply",
     "studio.timeline_create",

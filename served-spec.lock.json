@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "96f0c7b97209c0f853a507340353f649655d0a3bd4c622ea8e5897099655a445",
+    "GET /api/actions": "fe2b963f2e2c3b342f998cabdb793bc0bb4f5a5c62d37f3186f9c3fe81dbfa19",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -794,6 +794,8 @@
     "POST /api/actions/studio.project_get/invocations": "bb6939589bd7ddc44abb07d084e8a2670c81b17f434266346911fc7847ccdd81",
     "POST /api/actions/studio.proposal_decide/invocations": "1fcca396cec6ffd0526f7d9a540f0de82f8682e12948d12065936e8012d0a5f1",
     "POST /api/actions/studio.propose/invocations": "ffcc52a399860fa6ba145e5d1e55fef4abb35092737176bc0d1f55208e6c9576",
+    "POST /api/actions/studio.render_finalize/invocations": "7242743c065bd86053c134b20414b5c7bf8d49c8793de4dbb4f98ec1d71bc779",
+    "POST /api/actions/studio.render_start/invocations": "667a82fab97cb702185b729d849ff4d6a199695fbe9fb0b3018044ca9fc1aedb",
     "POST /api/actions/studio.render_status/invocations": "d529507b7f2195fc710c26db451d980b81edfc72f77413fe61f485e51dd547b1",
     "POST /api/actions/studio.timeline_apply/invocations": "5d4a0ae2133bb6b29bf65e085eecd20804de2ca2f5660cedfe581a8d45131048",
     "POST /api/actions/studio.timeline_create/invocations": "ae8da060d6df34b1a273b9ae95eb04c2c97d6fda8d5e371d1ef52937e244f540",

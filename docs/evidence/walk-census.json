@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 67,
-    "actions": 878,
-    "attrs": 833,
+    "actions": 880,
+    "attrs": 835,
     "manual": 45
   },
   "provenance": {
     "app_sha256": "ef8afac400b18c0ca045df32d562d7e73b19f85b3b8375d72291ba641d40fc72",
-    "actions_sha256": "64374eb5d389a3360b7788f9b0711b0662adfc6047d6b1eec50a9f206752bb37",
-    "actions_json_sha256": "d240a56b87e01c1f71770baeb54ac72af88be797c79be51d25c898c678de867a",
+    "actions_sha256": "a44694646ce9b5737b225bdd47926fbb8656e5dccca94fc00eee0265109c4068",
+    "actions_json_sha256": "851895c1c185a2f7012807f7371e590fd21810890cfd253697bd938f93483e94",
     "scope_map_entries": 83
   },
   "routes": [
@@ -12102,6 +12102,36 @@
       "timeout_ms": 120000,
       "scopes": [
         "studio:propose"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.render_finalize",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.render_start",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:write"
       ],
       "metadata_complete": true,
       "status": "absent"

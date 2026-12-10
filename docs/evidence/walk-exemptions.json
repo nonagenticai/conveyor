@@ -1066,6 +1066,20 @@
    "expires": "2027-03-10"
   },
   {
+   "surface": "studio.render_finalize",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's export half finalizes a succeeded render into its documents (conveyor#1749 W8); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.render_start",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's export half enqueues the final render from the timeline (conveyor#1749 W8); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
    "surface": "studio.render_status",
    "disposition": "exempt",
    "reason": "web-only: the M5V editor's preview panel follows its job through the ledger (conveyor#1749 W6); the walk hosts no editing surface",

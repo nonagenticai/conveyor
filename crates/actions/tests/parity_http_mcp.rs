@@ -4860,6 +4860,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("studio.project_get", json!({}), None),
         plain("studio.proposal_decide", json!({}), None),
         plain("studio.propose", json!({}), None),
+        plain("studio.render_finalize", json!({}), None),
+        plain("studio.render_start", json!({}), None),
         plain("studio.render_status", json!({}), None),
         plain("studio.timeline_apply", json!({}), None),
         plain("studio.timeline_create", json!({}), None),

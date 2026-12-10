@@ -184,7 +184,9 @@ use serde_json::{Value, json};
 /// `decks.animate`, `media.generate_deck`, `media.mux_video`, `produce.walkthrough`,
 /// `service_endpoint.test`, `storyboards.branches|diff|fork|merge` and
 /// `youtube.consent_url|token_import` — 867 → **878**, internal 830 → **841**, external 37.
-const EXPECTED: [&str; 878] = [
+/// **#1749's export half adds two internal** `studio.render_start|render_finalize`:
+/// 878 → **880**, internal 841 → **843**.
+const EXPECTED: [&str; 880] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -953,6 +955,8 @@ const EXPECTED: [&str; 878] = [
     "studio.project_get",
     "studio.proposal_decide",
     "studio.propose",
+    "studio.render_finalize",
+    "studio.render_start",
     "studio.render_status",
     "studio.timeline_apply",
     "studio.timeline_create",
@@ -1213,8 +1217,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1749 (M5V W3) adds three internal studio media actions, W6 two preview actions, W8
     // two presence reads and W7 two proposal actions: 821 -> 830 internal, 37 external;
     // 858 -> 867 total. At the 2026-12-10 main merge, main's eleven internal additions join:
-    // 830 -> 841 internal, 37 external; 867 -> 878 total.
-    assert_eq!((internal, external), (841, 37));
+    // 830 -> 841 internal, 37 external; 867 -> 878 total. The export half's two internal
+    // actions take it to 843 internal / 880 total.
+    assert_eq!((internal, external), (843, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
