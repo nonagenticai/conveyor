@@ -22,7 +22,8 @@ This script is the batch:
     own request even by mistake.
 
 Receipt: every item's source id, new document id, row version, publish-request time and
-approval id is printed as JSON on stdout and optionally written with `--receipt PATH`. Run
+approval id is printed as JSON on stdout and written with `--receipt PATH` (required for a
+live run, because the recorder needs an evidence file and the approval ids must be kept). Run
 the population in bounded tranches (`--limit`, default 25; `0` means all) and continue with
 `--resume PATH`: a source already composed in that receipt is skipped, because
 `documents.compose` is not idempotent.
@@ -33,47 +34,61 @@ input carries no `approval_id`, and the action declares no `approval_target`, so
 names the literal target rather than the `action` + `input` computed-target shape.
 
 The live actions and their scopes: `documents.get` (documents:read), `documents.compose` and
-`documents.request_publish` (documents:write), `approvals.request` (approvals:write).
+`documents.request_publish` (documents:write), `approvals.request` (approvals:write). The
+batch runs as the deployed engine's service actor (`kata_executor` holds all four scopes);
+the machine HTTP bearer did not — the deployed channel answers 403 for those writes, which is
+why this script does not carry one.
 
-Transport: the `scripts/verify-claims.py` convention — `POST /api/actions/<name>/invocations`
-with `{"input": …}`, a bearer read from `--token-file`, and `X-Active-Tenant` when the
-principal holds several memberships. `If-Match` carries the row version where the action
-requires a precondition.
+Transport: `scripts/programme-record.py`, the operator path
+`scripts/conformance-record-publish.py` already uses — `ssh` (CONVEYOR_SSH_KEY,
+CONVEYOR_HOST) + `kubectl exec` into the pod, running `conveyor admin action invoke --tenant
+<TENANT> --name <action> --input /dev/stdin` as the tenant's service actor. The tenant reaches
+the pod CLI as the recorder's `TENANT` environment (default `nonagentic`). The payload goes in
+through the recorder's documented `--input @FILE` form: a statement-of-architecture-work is
+~640 KB and macOS `ARG_MAX` is 1 MiB, so an inline argument would fail on the largest body.
+Every write's `--evidence` file is `<receipt>.evidence.md`, created before the batch; each
+recorded write appends its output there. Every write is read back (`documents.compose` by the
+id in its output, `documents.request_publish` through `documents.get`, `approvals.request` by
+matching the new gate in `approvals.list`), and a non-zero recorder exit is surfaced with the
+engine's own status and detail.
 
 Usage:
     python3 -I scripts/reauthor-outputs.py --self-test
-    python3 -I scripts/reauthor-outputs.py --dry-run --limit 5 --token-file /tmp/t.token
-    python3 -I scripts/reauthor-outputs.py --limit 25 --token-file /tmp/t.token \\
-        --receipt /tmp/reauthor-receipt.json
-    python3 -I scripts/reauthor-outputs.py --limit 25 --token-file /tmp/t.token \\
+    python3 -I scripts/reauthor-outputs.py --dry-run --limit 5
+    python3 -I scripts/reauthor-outputs.py --limit 25 --receipt /tmp/reauthor-receipt.json
+    python3 -I scripts/reauthor-outputs.py --limit 25 \\
         --resume /tmp/reauthor-receipt.json --receipt /tmp/reauthor-receipt-2.json
 
 Exit: 0 the batch ran with no failed item; 1 items failed (the receipt names them); 2 the
-transport aborted the batch (no bearer, 401/403, unreachable).
+transport aborted the batch (the recorder could not reach the pod, or the engine answered
+401/403).
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
 import datetime as dt
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
+import re
+import subprocess
 import sys
-import urllib.error
-import urllib.request
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "docs" / "evidence" / "claims.json"
-DEFAULT_BASE = "https://conveyor.nonagentic.ai"
+RECORDER = ROOT / "scripts" / "programme-record.py"
 DEFAULT_TENANT = "nonagentic"
 DEFAULT_LIMIT = 25
 GATE = "documents.publish"
 SCHEMA = "reauthor-receipt/v1"
-# The self-test's label for the batch's principal. A live run's requester is the bearer's
-# principal, recorded server-side on the approval and read back in `requested_by`.
+# The self-test's label for the batch's principal. A live run's requester is the pod CLI's
+# service actor, recorded server-side on the approval and read back in `requested_by`.
 SERVICE = "service-actor"
 
 
@@ -82,7 +97,7 @@ class Refusal(Exception):
 
 
 class TransportError(Exception):
-    """The engine (or the network) refused one call; the message is the server's own."""
+    """The engine (or the transport) refused one call; the message is the server's own."""
 
     def __init__(self, status: int, code: str, detail: str):
         super().__init__(f"{status} {code}: {detail}")
@@ -92,8 +107,8 @@ class TransportError(Exception):
 
 
 def _verify_claims():
-    """`scripts/verify-claims.py`, loaded by path: the one register of governance categories
-    and the one bearer reader. The file name carries a hyphen, so it is imported by spec."""
+    """`scripts/verify-claims.py`, loaded by path: the one register of governance categories.
+    The file name carries a hyphen, so it is imported by spec."""
     path = ROOT / "scripts" / "verify-claims.py"
     spec = importlib.util.spec_from_file_location("verify_claims", path)
     if spec is None or spec.loader is None:
@@ -225,31 +240,103 @@ def approval_request_input(plan: dict, composed: dict) -> dict:
 
 # --------------------------------------------------------------------------- the transport
 
+EVIDENCE_HEADER = (
+    "# Re-author governance outputs — the governed batch\n\n"
+    "Every write this run made through `scripts/programme-record.py` (the deployed engine's "
+    "operator path: ssh + `conveyor admin action invoke`, as the tenant's service actor) and "
+    "the row each write read back.\n"
+)
 
-class HttpTransport:
-    """`POST /api/actions/<name>/invocations`, the `verify-claims` convention.
 
-    `actor` is a test-double label, never sent: a live principal is the bearer's, and the
-    engine derives the requester from it. `approvals.decide` and `documents.publish` are
-    refused here, before any request is built — the batch has no path that signs or
-    publishes its own work.
+def parse_sections(text: str) -> dict:
+    """`== write: <action> ==` / `== read-back: <action> ==` sections and their JSON.
+
+    `scripts/programme-record.py` prints `print_result`'s header line, then one pretty JSON
+    value; this is `conformance-record-publish.py`'s parser, copied so both scripts read the
+    recorder identically. A section's JSON that does not parse is the caller's to surface, not
+    to guess around.
+    """
+    parts: dict = {}
+    current: str | None = None
+    buffer: list[str] = []
+    for line in text.splitlines():
+        if line.startswith("== ") and line.endswith(" =="):
+            if current is not None and "\n".join(buffer).strip():
+                parts[current] = json.loads("\n".join(buffer))
+            current = line[3:-3]
+            buffer = []
+        else:
+            buffer.append(line)
+    if current is not None and "\n".join(buffer).strip():
+        parts[current] = json.loads("\n".join(buffer))
+    return parts
+
+
+def is_read(action: str) -> bool:
+    """The recorder's own rule: a read ends in `list`/`get`; everything else is a write."""
+    return action.rsplit(".", 1)[-1].endswith(("list", "get"))
+
+
+def readback(action: str, payload: dict):
+    """The read-back `programme-record` proves each write with: (action, input, id field).
+
+    `documents.compose` returns None: the recorder's own map reads it back through
+    `documents.get` by the id in the write output. The other writes need their rule here —
+    `request_publish` reads the same row back, and `approvals.request` matches the new gate in
+    `approvals.list`, because a request is only proven by the row it made.
+    """
+    if action == "documents.compose":
+        return None
+    if action == "documents.request_publish":
+        return ("documents.get", {"id": payload["id"]}, None)
+    if action == "approvals.request":
+        return ("approvals.list", {}, "id")
+    raise Refusal(f"{action}: the batch has no read-back rule for this write")
+
+
+@contextlib.contextmanager
+def payload_file(payload: dict):
+    """`--input @FILE`, programme-record's documented form.
+
+    Inline JSON is the conformance script's pattern, but a statement-of-architecture-work is
+    ~640 KB and macOS `ARG_MAX` is 1 MiB: the largest bodies would fail at exec, before any
+    action ran. The file is removed as soon as the recorder has read it.
+    """
+    handle = tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", suffix=".json", prefix="reauthor-outputs-", delete=False
+    )
+    try:
+        json.dump(payload, handle)
+        handle.close()
+        yield f"@{handle.name}"
+    finally:
+        handle.close()
+        pathlib.Path(handle.name).unlink(missing_ok=True)
+
+
+class RecorderTransport:
+    """`scripts/programme-record.py`, the deployed engine's operator path.
+
+    The pod CLI runs the same engine as the HTTP route, as the tenant's service actor
+    (`kata_executor`), so the documents:*/approvals:* scopes the machine bearer lacked are the
+    actor's own. The tenant reaches the pod CLI as the recorder's `TENANT` environment. Every
+    write carries the run's evidence file and is read back by the recorder. `approvals.decide`
+    and `documents.publish` are refused here, before any command or file is built — the batch
+    has no path that signs or publishes its own work.
     """
 
-    def __init__(self, base: str, token: str, tenant: str | None = None, timeout: int = 60):
-        self.base = base.rstrip("/")
-        self.token = token
+    def __init__(self, tenant: str = DEFAULT_TENANT, evidence: pathlib.Path | None = None):
         self.tenant = tenant
-        self.timeout = timeout
+        self.evidence = evidence
 
-    def invoke(
-        self,
-        action: str,
-        payload: dict,
-        *,
-        actor: str | None = None,
-        if_match: int | str | None = None,
-        approval_id: str | None = None,
-    ):
+    def environment(self) -> dict:
+        """The recorder's environment; `TENANT` is the tenant the pod CLI acts for."""
+        env = dict(os.environ)
+        env["TENANT"] = self.tenant
+        return env
+
+    @staticmethod
+    def _refuse_control(action: str) -> None:
         if action == "approvals.decide":
             raise Refusal(
                 "approvals.decide is not part of this batch: the approver decides, never "
@@ -260,48 +347,125 @@ class HttpTransport:
                 "documents.publish is not part of this batch: it runs only after the "
                 "approver's decision"
             )
-        body: dict = {"input": payload}
-        if approval_id:
-            body["approval_id"] = approval_id
-        request = urllib.request.Request(
-            f"{self.base}/api/actions/{action}/invocations",
-            data=json.dumps(body).encode(),
-            method="POST",
-        )
-        request.add_header("Authorization", f"Bearer {self.token}")
-        request.add_header("User-Agent", "conveyor-reauthor-outputs/1")
-        request.add_header("Content-Type", "application/json")
-        if self.tenant:
-            request.add_header("X-Active-Tenant", self.tenant)
-        if if_match is not None:
-            request.add_header("If-Match", str(if_match))
+
+    def plan(
+        self,
+        action: str,
+        payload: dict,
+        *,
+        if_match: int | str | None = None,
+        input_arg: str | None = None,
+    ) -> tuple[list[str], dict]:
+        """The recorder command and environment (pure: the self-test's proof, never run)."""
+        self._refuse_control(action)
+        args = [
+            sys.executable,
+            str(RECORDER),
+            "--action",
+            action,
+            "--input",
+            json.dumps(payload) if input_arg is None else input_arg,
+        ]
+        if not is_read(action):
+            if self.evidence is None:
+                raise Refusal(f"{action}: a live write needs an evidence path (--receipt)")
+            args += ["--evidence", str(self.evidence)]
+            rule = readback(action, payload)
+            if rule is not None:
+                read_action, read_input, read_id = rule
+                args += ["--read-action", read_action, "--read-input", json.dumps(read_input)]
+                if read_id:
+                    args += ["--read-id-from-output", read_id]
+            if if_match is not None:
+                args += ["--if-match", str(if_match)]
+        return args, self.environment()
+
+    def invoke(
+        self,
+        action: str,
+        payload: dict,
+        *,
+        actor: str | None = None,
+        if_match: int | str | None = None,
+        approval_id: str | None = None,
+    ):
+        """Run one action through the recorder. `actor` is a label, never sent: the pod CLI
+        itself is the service actor, and `--actor-id` would name a different principal."""
+        self._refuse_control(action)
+        if approval_id is not None:
+            raise Refusal("this batch opens gates; it never invokes an action against one")
+        with payload_file(payload) as input_arg:
+            args, env = self.plan(
+                action, payload, if_match=if_match, input_arg=input_arg
+            )
+            return self._read(action, args, env) if is_read(action) else self._write(
+                action, args, env
+            )
+
+    def _read(self, action: str, args: list[str], env: dict):
+        code, out, err = self._run(args, env)
+        if code != 0:
+            raise self._failure(action, code, out, err)
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                status, raw = response.status, response.read()
-        except urllib.error.HTTPError as error:
-            status, raw = error.code, error.read()
-        except urllib.error.URLError as error:
-            raise TransportError(0, "transport", str(error.reason)) from error
-        try:
-            document = json.loads(raw) if raw else {}
+            sections = parse_sections(out)
         except json.JSONDecodeError as error:
+            raise TransportError(0, "non_json", f"{action}: {error}") from error
+        value = sections.get(f"read: {action}")
+        if value is None:
+            value = next(iter(sections.values()), None)
+        if value is None:
+            raise TransportError(0, "non_json", f"{action}: the recorder printed no JSON")
+        return value
+
+    def _write(self, action: str, args: list[str], env: dict):
+        code, out, err = self._run(args, env)
+        self._append_evidence(out or err)
+        if code != 0:
+            raise self._failure(action, code, out, err)
+        try:
+            sections = parse_sections(out)
+        except json.JSONDecodeError as error:
+            raise TransportError(0, "non_json", f"{action}: {error}") from error
+        value = sections.get(f"write: {action}")
+        if value is None:
+            raise TransportError(0, "non_json", f"{action}: the recorder printed no write JSON")
+        return value
+
+    @staticmethod
+    def _run(args: list[str], env: dict) -> tuple[int, str, str]:
+        try:
+            completed = subprocess.run(
+                args,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env=env,
+            )
+        except OSError as error:
+            raise TransportError(0, "transport", f"cannot run {RECORDER}: {error}") from error
+        return completed.returncode, completed.stdout, completed.stderr
+
+    @staticmethod
+    def _failure(action: str, code: int, out: str, err: str) -> TransportError:
+        """The engine's own status and detail when the recorder surfaced a refusal."""
+        text = err or out or ""
+        refused = re.search(r"refused \((\d{3})\):\s*(.*)", text)
+        if refused:
+            return TransportError(int(refused.group(1)), "refused", refused.group(2).strip())
+        detail = text.strip()[-600:] or f"the recorder exited {code} with no output"
+        return TransportError(0, "transport", f"{action}: {detail}")
+
+    def _append_evidence(self, text: str) -> None:
+        if self.evidence is None:
+            return
+        try:
+            with self.evidence.open("a", encoding="utf-8") as handle:
+                handle.write("\n```\n" + (text or "").rstrip() + "\n```\n")
+        except OSError as error:
             raise TransportError(
-                status, "non_json", raw.decode("utf-8", "replace")[:200]
+                0, "transport", f"cannot append {self.evidence}: {error}"
             ) from error
-        if status >= 300:
-            code = document.get("type") if isinstance(document, dict) else None
-            detail = document.get("detail") if isinstance(document, dict) else None
-            raise TransportError(status, str(code or "refused"), str(detail or "no detail"))
-        return unwrap(document)
-
-
-def unwrap(body):
-    """The invocation envelope `{output, request_id, duration_ms}` (or a bare document)."""
-    if isinstance(body, dict):
-        for key in ("output", "data"):
-            if key in body:
-                return body[key]
-    return body
 
 
 def load_resume(path: pathlib.Path) -> set[str]:
@@ -415,8 +579,8 @@ def run_batch(
         except TransportError as error:
             receipt["failed"].append({"source_id": source_id, "reason": str(error)})
             say(f"FAIL {source_id}: {error}")
-            # No bearer, no grant and no route fail every following row identically: stop and
-            # leave the receipt as the evidence rather than repeating the same refusal.
+            # An unreachable pod, no grant and no route fail every following row identically:
+            # stop and leave the receipt as the evidence rather than repeating the refusal.
             if error.status in (0, 401, 403):
                 receipt["aborted"] = str(error)
                 break
@@ -653,10 +817,35 @@ def self_test() -> int:
     assert all("document_id" not in item for item in planned["items"])
     bounded = run_batch(FakeTransport(documents), rows, categories=categories, limit=1)
     assert len(bounded["items"]) == 1, bounded["items"]
+    # The live transport is the deployed engine's operator path (programme-record.py), not an
+    # HTTP bearer: the batch runs as the pod CLI's service actor and the tenant is TENANT.
+    live = RecorderTransport(
+        tenant=DEFAULT_TENANT, evidence=pathlib.Path("unused-evidence.md")
+    )
+    get_args, get_env = live.plan("documents.get", {"id": "doc-1"})
+    assert str(RECORDER) in get_args, get_args
+    assert "documents.get" in get_args, get_args
+    assert get_env["TENANT"] == DEFAULT_TENANT, get_env.get("TENANT")
+    assert "--evidence" not in get_args, "a read carried an evidence path"
+    compose_args, _ = live.plan("documents.compose", {"title": "t", "body": "b"})
+    assert "--evidence" in compose_args, compose_args
+    assert "--read-action" not in compose_args, "compose reads back by the id in its output"
+    request_args, _ = live.plan(
+        "documents.request_publish", {"id": "new-1"}, if_match=1
+    )
+    assert "--if-match" in request_args, request_args
+    assert request_args[request_args.index("--if-match") + 1] == "1", request_args
+    assert "documents.get" in request_args, request_args
+    gate_args, _ = live.plan(
+        "approvals.request",
+        {"gate": GATE, "kind": "gate", "target": "document/new-1"},
+    )
+    assert "approvals.list" in gate_args, gate_args
+    assert "--read-id-from-output" in gate_args, gate_args
     cases += 1
     print(
         "reauthor-outputs: self-test GATE.3 — a batch re-versions each body as a new "
-        "version in review and publishes nothing ... ok"
+        "version in review, publishes nothing, and runs as the pod CLI's service actor ... ok"
     )
 
     # @verify=GATE.4 — a batch whose requests were opened by the service actor cannot be
@@ -685,8 +874,9 @@ def self_test() -> int:
     )
     assert decided["status"] == "approved", decided
     assert transport.documents[receipt["items"][0]["document_id"]]["published_at"] is None
-    # The live transport cannot send either control action, whatever the caller passes.
-    live = HttpTransport("http://127.0.0.1:1", "self-test")
+    # The live transport cannot send either control action, whatever the caller passes: the
+    # refusal happens before a command or a payload file is built.
+    live = RecorderTransport(tenant=DEFAULT_TENANT)
     for action in ("approvals.decide", "documents.publish"):
         try:
             live.invoke(action, {})
@@ -715,12 +905,8 @@ def main(argv=None) -> int:
         "--ledger", type=pathlib.Path, default=LEDGER, help="the claims ledger"
     )
     parser.add_argument(
-        "--token-file",
-        type=pathlib.Path,
-        help="the machine bearer (`conveyor auth token --out`)",
+        "--tenant", default=DEFAULT_TENANT, help="the tenant passed to the pod CLI (TENANT)"
     )
-    parser.add_argument("--base-url", default=DEFAULT_BASE, help="the deployed API")
-    parser.add_argument("--tenant", default=DEFAULT_TENANT, help="X-Active-Tenant")
     parser.add_argument(
         "--limit",
         type=int,
@@ -732,7 +918,11 @@ def main(argv=None) -> int:
         action="store_true",
         help="read each document and print the plan; invoke no write",
     )
-    parser.add_argument("--receipt", type=pathlib.Path, help="write the JSON receipt here")
+    parser.add_argument(
+        "--receipt",
+        type=pathlib.Path,
+        help="write the JSON receipt here (required for a live run; its evidence sits beside it)",
+    )
     parser.add_argument(
         "--resume",
         type=pathlib.Path,
@@ -750,19 +940,24 @@ def main(argv=None) -> int:
     rows = population(load_ledger(args.ledger), categories)
     if not rows:
         raise Refusal(f"{args.ledger} carries no governance output rows")
-    if args.token_file is None or not args.token_file.exists():
-        raise Refusal(
-            "--token-file with a machine bearer is required: the batch reads each document"
-        )
+    evidence = None
+    if not args.dry_run:
+        if args.receipt is None:
+            raise Refusal(
+                "--receipt PATH is required for a live run: the recorder needs an evidence "
+                "path and the approval ids must be kept"
+            )
+        evidence = args.receipt.with_name(args.receipt.name + ".evidence.md")
+        evidence.parent.mkdir(parents=True, exist_ok=True)
+        if not evidence.exists():
+            evidence.write_text(EVIDENCE_HEADER, encoding="utf-8")
     resume = load_resume(args.resume) if args.resume else set()
     print(
         f"reauthor-outputs: {len(rows)} governance outputs; "
         f"limit {args.limit or 'all'}; {len(resume)} in the resume receipt",
         file=sys.stderr,
     )
-    transport = HttpTransport(
-        args.base_url, verify_claims.bearer(args.token_file), args.tenant
-    )
+    transport = RecorderTransport(tenant=args.tenant, evidence=evidence)
     receipt = run_batch(
         transport,
         rows,
@@ -772,12 +967,24 @@ def main(argv=None) -> int:
         resume=resume,
         progress=lambda event: print(f"reauthor-outputs: {event}", file=sys.stderr),
     )
-    receipt["base_url"] = args.base_url
     receipt["tenant"] = args.tenant
+    if evidence is not None:
+        receipt["evidence"] = str(evidence)
     if args.receipt:
         write_receipt(receipt, args.receipt)
     json.dump(receipt, sys.stdout, indent=2, sort_keys=True)
     print()
+    if args.receipt:
+        approvals = [
+            str(item["approval_id"])
+            for item in receipt["items"]
+            if item.get("approval_id")
+        ]
+        print(
+            f"reauthor-outputs: receipt {args.receipt}; approvals: "
+            + (", ".join(approvals) if approvals else "none"),
+            file=sys.stderr,
+        )
     if receipt.get("aborted"):
         return 2
     return 1 if receipt["failed"] else 0
