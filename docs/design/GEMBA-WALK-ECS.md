@@ -218,7 +218,9 @@ Within each set the systems are `.chain()`ed where one reads what the previous w
 tick, and it touches no simulated state. `VerticalSet` sits between collision and interaction:
 the stairwell constrains the avatar between the rails and supports it on a slope between the
 landing mouths. Height is relative to the departure floor until reaching the opposite landing.
-A lift advances through call, arrive, board, travel and exit on `WorldClock` ticks. A lift arrival
+The canonical simulation and Bevy game use the `walk-stairs` rules for entry, rails, support and
+landing. The game resolves the canonical graph's links by floor code, then expresses support as
+world height for its renderer. A lift advances through call, arrive, board, travel and exit on `WorldClock` ticks. A lift arrival
 clears any stair traversal. `SceneSet` follows in the same fixed tick:
 `activate_floor` loads the scene for the landed level and frees the previous one, so a frame that
 runs several ticks never leaves a later tick reading the departed floor's scene; only the active

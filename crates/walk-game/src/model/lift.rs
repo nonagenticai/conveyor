@@ -47,6 +47,18 @@ impl Lift {
         self.phase != LiftPhase::Closed && inside_lift(x, z)
     }
 
+    pub fn can_select_floor(&self, x: f32, z: f32) -> bool {
+        self.phase == LiftPhase::Open && inside_lift(x, z) && !in_doorway(x, z)
+    }
+
+    /// Begin a ride selected in the cabin. The simulation owns both the choice and departure.
+    pub fn ride_to(&mut self, floor: u32, target: u32, x: f32, z: f32) {
+        if target < LEVELS && target != floor && self.can_select_floor(x, z) {
+            self.target = target;
+            self.use_lift(floor, x, z);
+        }
+    }
+
     pub fn choose_floor(&mut self, current: u32, delta: i32) {
         let next = (self.target as i32 + delta).clamp(0, LEVELS as i32 - 1) as u32;
         if next == current {
@@ -95,9 +107,7 @@ impl Lift {
                 }
             }
             LiftPhase::Closing => {
-                let in_threshold =
-                    (x - LIFT_X).abs() < LIFT_WIDTH / 2.0 && (z - LIFT_DOOR).abs() < 0.40;
-                if in_threshold || !inside_lift(x, z) {
+                if in_doorway(x, z) || !inside_lift(x, z) {
                     self.phase = LiftPhase::Opening;
                     return None;
                 }
@@ -128,4 +138,8 @@ impl Lift {
 
 pub fn near_lift(x: f32, z: f32) -> bool {
     (x - LIFT_X).abs() < 1.65 && (LIFT_DOOR..=LIFT_DOOR + 1.30).contains(&z)
+}
+
+fn in_doorway(x: f32, z: f32) -> bool {
+    (x - LIFT_X).abs() < LIFT_WIDTH / 2.0 && (z - LIFT_DOOR).abs() < 0.40
 }

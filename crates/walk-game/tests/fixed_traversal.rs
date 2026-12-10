@@ -7,17 +7,24 @@ use bevy_app::{App, FixedUpdate, Update};
 use bevy_ecs::prelude::{Res, ResMut, Resource};
 use bevy_math::{Vec2, Vec3};
 use bevy_time::{Fixed, Time, TimePlugin, TimeUpdateStrategy, Virtual};
+use serde_json::Value;
+use walk_game::model::building::Building;
 use walk_game::model::collision::{AVATAR_RADIUS, Aabb2, CollisionMap};
 use walk_game::model::lift::{Lift, LiftPhase};
 use walk_game::model::locomotion::{GroundMotion, GroundStep};
 use walk_game::model::simulation::{
     MAX_FRAME_DELTA, PhysicalArrival, Press, PressOutcome, Presses, STEP,
 };
-use walk_game::model::traversal::{LIFT_DOOR, LIFT_X, STAIR_TOP, StairFlight, floor_base};
+use walk_game::model::traversal::{
+    LIFT_DOOR, LIFT_X, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, STOREY_HEIGHT,
+    StairFlight, StairLinks, floor_base,
+};
+use walk_stairs::{BUILDING_JSON, Mouth};
 
 const O1: u32 = 5;
 const B1: u32 = 6;
 const COLLISION_FACE: f32 = 11.15;
+const STAIR_CENTRE: f32 = (STAIR_LEFT + STAIR_RIGHT) / 2.0;
 
 #[derive(Debug, PartialEq)]
 struct Tick {
@@ -35,6 +42,7 @@ struct Replay {
     position: Vec3,
     floor: u32,
     maps: [CollisionMap; 2],
+    stair_links: StairLinks,
     ground: GroundMotion,
     stairs: Option<StairFlight>,
     lift: Lift,
@@ -49,6 +57,7 @@ impl Replay {
             position,
             floor,
             maps: Default::default(),
+            stair_links: Building::load().stairs,
             ground: GroundMotion::default(),
             stairs: None,
             lift: Lift::default(),
@@ -75,6 +84,7 @@ impl Replay {
                     GroundStep {
                         colliders: &self.maps[(self.floor - O1) as usize],
                         characters: &[],
+                        stairs: &self.stair_links,
                         floor: self.floor,
                         intent: input,
                         running: false,
@@ -200,6 +210,148 @@ fn close_to(actual: f32, expected: f32) {
     assert!(
         (actual - expected).abs() < 0.00001,
         "{actual} != {expected}"
+    );
+}
+
+fn check_walk_across_flight(stairs: &StairLinks, from: u32, to: u32, mouth_z: f32, direction: f32) {
+    let colliders = CollisionMap::default();
+    let mut ground = GroundMotion::default();
+    let mut flight = None;
+    let mut position = Vec3::new(STAIR_CENTRE, floor_base(from), mouth_z - direction * 0.2);
+    for _ in 0..500 {
+        let was_on_stairs = flight.is_some();
+        let landing = ground.step(
+            &mut position,
+            &mut flight,
+            GroundStep {
+                colliders: &colliders,
+                characters: &[],
+                stairs,
+                floor: from,
+                intent: Vec2::Y * direction,
+                running: false,
+                lift_doors: 0.0,
+                dt: STEP.as_secs_f32(),
+            },
+        );
+        if let Some(landing) = landing {
+            assert!(was_on_stairs, "the route cannot skip the flight");
+            assert_eq!(landing, to);
+            assert_eq!(flight, None);
+            close_to(position.y, floor_base(to));
+            return;
+        }
+        let expected_y = if flight.is_some() {
+            let rise = (position.z - STAIR_BOTTOM) / (STAIR_TOP - STAIR_BOTTOM);
+            floor_base(from.max(to)) + rise * STOREY_HEIGHT
+        } else {
+            floor_base(from)
+        };
+        close_to(position.y, expected_y);
+    }
+    panic!("walking from level {from} did not reach level {to}");
+}
+
+// @verify=WALK-STAIR-ADAPTER.1
+#[test]
+fn game_stairs_follow_canonical_links_and_swept_landings() {
+    let building = Building::load();
+    let graph: Value = serde_json::from_str(BUILDING_JSON).unwrap();
+    let level = |code: &str| {
+        building
+            .levels
+            .iter()
+            .find(|level| level.code == code)
+            .unwrap_or_else(|| panic!("canonical floor {code} must exist in the game"))
+            .index
+    };
+    assert_eq!(level("O1"), O1);
+    assert_eq!(level("B1"), B1);
+
+    let links = graph["links"].as_array().unwrap();
+    let stairs: Vec<_> = links
+        .iter()
+        .filter(|link| link["kind"] == "stair")
+        .collect();
+    assert_eq!(stairs.len(), building.levels.len() - 1);
+    for link in &stairs {
+        let codes = link["floors"].as_array().unwrap();
+        let [mut upper, mut lower] = [
+            level(codes[0].as_str().unwrap()),
+            level(codes[1].as_str().unwrap()),
+        ];
+        if upper > lower {
+            std::mem::swap(&mut upper, &mut lower);
+        }
+        let flight = Some(StairFlight { upper });
+        for (mouth, from, to, z, direction) in [
+            (Mouth::Upper, upper, lower, STAIR_TOP, -1.0),
+            (Mouth::Lower, lower, upper, STAIR_BOTTOM, 1.0),
+        ] {
+            assert_eq!(building.stairs.flight(from, mouth), flight);
+            let before = z - direction * 0.1;
+            let after = z + direction * 0.1;
+            assert_eq!(
+                building
+                    .stairs
+                    .entering(from, [STAIR_CENTRE, before], [STAIR_LEFT, after]),
+                flight,
+                "the swept mouth is reached before the step ends outside a rail",
+            );
+            assert_eq!(
+                building.stairs.entering(
+                    from,
+                    [STAIR_LEFT - 1.0, before],
+                    [STAIR_LEFT + AVATAR_RADIUS + 0.3, after]
+                ),
+                None,
+                "entering the corridor after crossing the mouth does not board the stair",
+            );
+            check_walk_across_flight(&building.stairs, from, to, z, direction);
+        }
+    }
+
+    let mid_z = (STAIR_TOP + STAIR_BOTTOM) / 2.0;
+    for side in [STAIR_LEFT - 0.5, STAIR_RIGHT + 0.5] {
+        assert_eq!(
+            building
+                .stairs
+                .entering(O1, [side, mid_z], [STAIR_CENTRE, mid_z]),
+            None,
+            "enter only through a landing",
+        );
+    }
+    assert_eq!(building.stairs.flight(level("S2"), Mouth::Lower), None);
+    assert_eq!(building.stairs.flight(level("B3"), Mouth::Upper), None);
+
+    let disconnected: Vec<_> = stairs
+        .iter()
+        .filter(|link| link["id"] != "stair-east-o1-b1")
+        .map(|link| {
+            (
+                link["floors"][0].as_str().unwrap(),
+                link["floors"][1].as_str().unwrap(),
+            )
+        })
+        .collect();
+    let without_b1_link = StairLinks::from_codes(&building.levels, &disconnected);
+    assert_eq!(without_b1_link.flight(O1, Mouth::Upper), None);
+    assert_eq!(
+        without_b1_link.entering(
+            O1,
+            [STAIR_CENTRE, STAIR_TOP],
+            [STAIR_CENTRE, STAIR_TOP - 0.1]
+        ),
+        None,
+    );
+    assert_eq!(without_b1_link.flight(B1, Mouth::Lower), None);
+    assert_eq!(
+        without_b1_link.entering(
+            B1,
+            [STAIR_CENTRE, STAIR_BOTTOM],
+            [STAIR_CENTRE, STAIR_BOTTOM + 0.1]
+        ),
+        None,
     );
 }
 

@@ -290,7 +290,27 @@ pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiErr
     // No sweep yet, or the registry changed (a row approved, imported or retired): sweep now,
     // so the first probe after boot answers from a real sweep and a surface that can no longer
     // resolve is NotReady at this probe rather than one TTL later (#1465).
-    let result = action_surface(&state.pool).await;
+    //
+    // The slot is claimed FIRST. An approval burst changes the fingerprint once and then hits the
+    // probe with many concurrent requests, and every one of them used to run its own full sweep,
+    // each holding a pooled connection for its duration (#2024). The probe that claims the slot
+    // sweeps and answers from that sweep; the ones racing it answer the last result.
+    if !state.readiness.begin_refresh() {
+        return match state.readiness.last() {
+            Some(result) => answer(result),
+            None => Err(ApiError::service_unavailable(
+                "the action surface is being verified after a registry change",
+            )),
+        };
+    }
+    let _slot = RefreshSlot(std::sync::Arc::clone(&state.readiness));
+    let result = match tokio::time::timeout(SWEEP_TIMEOUT, action_surface(&state.pool)).await {
+        Ok(result) => result,
+        Err(_) => Err(format!(
+            "the action-surface sweep did not finish within {} s",
+            SWEEP_TIMEOUT.as_secs()
+        )),
+    };
     state.readiness.store(fingerprint, result.clone());
     answer(result)
 }

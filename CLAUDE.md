@@ -23,6 +23,20 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
 - Stopping before merge? Write the `<!-- handoff -->` comment from `03-DELIVERY.md`. Never end
   on a verbal status.
 
+## Refusals you will hit
+
+A hook refused you — that is the control working. The full catalog with the exact strings is the
+`conveyor-refusals` skill; the short version:
+
+| Refusal | Sanctioned route |
+|---|---|
+| `BLOCKED: bare \`cargo test\` compiles locally` | `~/.claude/scripts/cargo-guard.py test <same args>`; the verdict is `preflight.yml` |
+| `Refused: … threw the exit code away` | keep the status: `set -o pipefail` / `PIPESTATUS`; report the exit you measured |
+| `Blocked: sleep N followed by: …` | `Monitor` with an until-loop, or `run_in_background: true` |
+| `#NNNN was MERGED … covers this work` | `gh pr view NNNN`; same unit → report where it is, different → `FLEET_CLAIM_OVERRIDE="why"` |
+| `\`issue/…\` is already pushed … claims this work` | resume on that branch; never force-push or fork a parallel one |
+| `403 human_only_gate` | global skill `conveyor-gate-approval` (approver ≠ requester) |
+
 ## Services outside this repository
 
 `lean4-prover` is **not** a crate here: its source of record is `nonagenticai/lean4-prover`
@@ -51,6 +65,11 @@ this repository does not reach the cluster (conveyor#803).
 | Flow protection: blocked cards, triage, remedy, escalation | `kanban-coach` |
 | Systemic improvement: the six Gets, instrument, measurement, adoption | `kata` |
 | Queue truth, claim, issue body, PR mechanics | `issue-pickup`, `issue-sweep`, `issue-create`, `issue-deliver` |
+| The proof before a merge: the exact-sha gate, the red-run rule, the DoD gate, one bounded wait | `issue-verify` |
+| A PR that will not enter or leave the merge queue; generated-file conflicts | `queue-operations` |
+| A hook, guard or classifier refusal — the exact string and its sanctioned route | `conveyor-refusals` |
+| The scheduled acceptance harness red on main; what it proves and does not | `conveyor-acceptance` |
+| Stopping before merge; the handoff comment and the lane-scoped report | `conveyor-lane-handoff` |
 | The delivery-item standard: one story, Gherkin `@verify` per scenario, INVEST DoR, per-scenario DoD | `bdd-delivery` |
 | Charter, advance, gate and close a delivery unit as a `development_project` row | `delivery-unit` |
 | Reconcile issue/PR/CI facts into the unit record; never invent the live digest | `programme-sync` |

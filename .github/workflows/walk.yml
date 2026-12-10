@@ -169,7 +169,12 @@ jobs:
 
   walk:
     if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' }}
-    needs: [classify, census]
+    # NOT `needs: census`: a failed dependency vetoes a job whose own `if` is true, so a census
+    # failure used to skip the suite and the gate reported "the walk suite did not pass
+    # (skipped)" for a suite that never ran (measured 2026-12-10, merge-group runs 48487520494
+    # and peers). The suite runs whenever classify says walk; `walk-gate` checks the census
+    # BEFORE judging the suite, so the census's own failure is what a reader sees.
+    needs: [classify]
     runs-on: ubuntu-latest
     # NOT CI-RUNNABLE HERE: crates/walk-game/e2e/workstation.world.spec.ts is a full-profile
     # interaction proof that times out on SwiftShader. Its evidence is a local GPU Chrome run,
@@ -350,24 +355,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The decision is a script, not an inline block, so it is executable in a test:
+      # scripts/ci/tests/walk_gate_decision.sh runs it over every result combination.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: the suite is the gate only when the change can touch the walk
         env:
           CLASSIFY_RESULT: ${{ needs.classify.result }}
           CLASSIFY_WALK: ${{ needs.classify.outputs.walk }}
+          CENSUS_RESULT: ${{ needs.census.result }}
           WALK_RESULT: ${{ needs.walk.result }}
-        run: |
-          set -euo pipefail
-          if [ "$CLASSIFY_RESULT" != "success" ]; then
-            echo "classify did not succeed ($CLASSIFY_RESULT); refusing to pass the gate"
-            exit 1
-          fi
-          if [ "$CLASSIFY_WALK" != "true" ]; then
-            echo "no walk change; the suite is not the gate for this commit"
-            exit 0
-          fi
-          if [ "$WALK_RESULT" = "success" ]; then
-            echo "the walk suite passed"
-            exit 0
-          fi
-          echo "the walk suite did not pass ($WALK_RESULT)"
-          exit 1
+        run: bash scripts/ci/walk-gate-decision.sh
