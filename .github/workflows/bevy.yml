@@ -167,6 +167,25 @@ jobs:
           set -euo pipefail
           python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
 
+      - name: optimise the wasm (wasm-opt -Oz)
+        # Owner decision 2026-12-10: #1904's write controls took the transfer 2,578 bytes over
+        # CR-WALK-005's ceiling, and the chosen remedy was to recover headroom in the artifact
+        # itself rather than raise the budget. Pinned by version and sha256 (the wasm-bindgen
+        # pattern); -Oz also drops producers metadata, so it runs after the strip step.
+        run: |
+          set -euo pipefail
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          curl --retry 5 --retry-all-errors -fsSL \
+            -o "$RUNNER_TEMP/binaryen.tgz" \
+            "https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz"
+          echo "e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe  $RUNNER_TEMP/binaryen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/binaryen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/binaryen-version_123/bin/wasm-opt" "$tools/wasm-opt"
+          "$tools/wasm-opt" --version
+          "$tools/wasm-opt" -Oz --strip-debug --strip-producers \
+            web/pkg/walk_game_bg.wasm -o web/pkg/walk_game_bg.wasm
+
       - name: record the artifact bytes
         run: |
           set -euo pipefail
