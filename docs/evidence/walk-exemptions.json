@@ -926,6 +926,20 @@
    "expires": "2027-03-10"
   },
   {
+   "surface": "studio.presence_list",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's presence roster (conveyor#1749 W8), read from the invocation heartbeats; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.presence_report",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's 15-second presence heartbeat (conveyor#1749 W8); it exists only while the editor screen is open, and the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
    "surface": "studio.project_create",
    "disposition": "exempt",
    "reason": "web-only: the M5V video editor's project creation (conveyor#1749 W4); the walk hosts no editing surface",

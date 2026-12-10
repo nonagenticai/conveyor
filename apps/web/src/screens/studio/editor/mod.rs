@@ -8,6 +8,7 @@
 //! names it, never a fixture row.
 
 mod captions;
+mod collab;
 mod ctx;
 mod history;
 mod inspector;
@@ -28,6 +29,7 @@ use crate::state::AppCtx;
 pub use ctx::EditorCtx;
 
 use captions::CaptionEditor;
+use collab::Collaboration;
 use history::History;
 use inspector::ClipInspector;
 use media_bin::MediaBin;
@@ -58,6 +60,12 @@ pub fn StudioEditorScreen() -> impl IntoView {
     // keyboard activation must win (fields, selects, buttons and links).
     let listener = window_event_listener(leptos::ev::keydown, move |event| ctx.on_keydown(event));
     on_cleanup(move || listener.remove());
+    // W8: leaving the route stops the 15 s presence heartbeat, so no poller of the closed
+    // project outlives the screen (§9.3).
+    on_cleanup(move || {
+        ctx.collab_gen
+            .update(|generation| *generation = generation.wrapping_add(1))
+    });
     view! {
         <section
             class="screen studio-editor"
@@ -196,6 +204,7 @@ pub fn StudioEditorScreen() -> impl IntoView {
                                 <CaptionEditor/>
                                 <AudioMixer/>
                                 <History/>
+                                <Collaboration/>
                             </div>
                         }.into_any()
                     }}

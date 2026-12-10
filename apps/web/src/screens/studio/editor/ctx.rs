@@ -17,14 +17,18 @@ use crate::state::AppCtx;
 
 use super::super::artifact::sleep_ms;
 use super::model::{
-    Conflict, ProjectView, Selection, TICKS_PER_SECOND, TimelineState, any_clip_at, clip_duration,
-    clips, duration_ticks, frame_ticks, integer, mint_id, ordered_tracks, selected_clip,
-    track_kind, track_locked,
+    CommentRow, Conflict, PresenceMember, ProjectView, Selection, TICKS_PER_SECOND, ThreadRow,
+    TimelineState, any_clip_at, clip_duration, clips, duration_ticks, frame_ticks, integer,
+    mint_id, ordered_tracks, selected_clip, track_kind, track_locked,
 };
 use super::patch::{PatchOp, apply_local, parent_path, value_at};
 
 /// How long an idle inspector field waits before it joins one patch (§7.5).
 const AUTOSAVE_MS: i32 = 800;
+
+/// The presence heartbeat interval (§9.3: `studio.presence_report` every 15 s while the screen
+/// is open; the roster's TTL is 30 s, twice the interval).
+const PRESENCE_POLL_MS: i32 = 15_000;
 
 /// The editor's state. Every field is an `RwSignal`, so the struct is `Copy` and can move into
 /// every event handler and every async task.
@@ -56,6 +60,18 @@ pub struct EditorCtx {
     pub conflict: RwSignal<Option<Conflict>>,
     pub notice: RwSignal<Option<String>>,
     pub revisions: RwSignal<Vec<Value>>,
+    /// W8 collaboration: the presence roster, the project card's thread and its notes (§9).
+    pub presence: RwSignal<Vec<PresenceMember>>,
+    pub presence_error: RwSignal<Option<String>>,
+    pub comments: RwSignal<Vec<CommentRow>>,
+    pub comments_error: RwSignal<Option<String>>,
+    pub project_thread: RwSignal<Option<ThreadRow>>,
+    /// The comment composer's draft and in-flight state.
+    pub comment_draft: RwSignal<String>,
+    pub comment_busy: RwSignal<bool>,
+    /// The heartbeat loop's generation: bumping it stops the running loop (card switch or
+    /// unmount), so exactly one poller exists per open project.
+    pub collab_gen: RwSignal<u64>,
 }
 
 impl EditorCtx {
@@ -84,6 +100,14 @@ impl EditorCtx {
             conflict: RwSignal::new(None),
             notice: RwSignal::new(None),
             revisions: RwSignal::new(Vec::new()),
+            presence: RwSignal::new(Vec::new()),
+            presence_error: RwSignal::new(None),
+            comments: RwSignal::new(Vec::new()),
+            comments_error: RwSignal::new(None),
+            project_thread: RwSignal::new(None),
+            comment_draft: RwSignal::new(String::new()),
+            comment_busy: RwSignal::new(false),
+            collab_gen: RwSignal::new(0),
         }
     }
 
@@ -107,6 +131,14 @@ impl EditorCtx {
         self.playing.set(false);
         self.shuttle.set(0);
         self.revisions.set(Vec::new());
+        self.presence.set(Vec::new());
+        self.presence_error.set(None);
+        self.comments.set(Vec::new());
+        self.comments_error.set(None);
+        self.project_thread.set(None);
+        // Stop the previous project's heartbeat loop before the new timeline starts its own.
+        self.collab_gen
+            .update(|generation| *generation = generation.wrapping_add(1));
         self.load();
     }
 
@@ -219,6 +251,7 @@ impl EditorCtx {
     }
 
     fn set_timeline(self, state: TimelineState) {
+        let first = self.timeline.get_untracked().is_none();
         // A selection addresses array positions; a reload may have fewer clips.
         if let Some(selection) = self.selected.get_untracked() {
             let positions = state
@@ -245,6 +278,9 @@ impl EditorCtx {
             self.playhead.set(duration);
         }
         self.timeline.set(Some(state));
+        if first {
+            self.start_collab();
+        }
     }
 
     /// Re-read the head and keep any edits queued while the read was in flight.
@@ -311,6 +347,300 @@ impl EditorCtx {
                 }
             }
         });
+    }
+
+    // ── W8 collaboration (§9.3, §9.4) ───────────────────────────────────────────────────
+
+    /// Start the presence heartbeat and the comment read. One loop per open project: the
+    /// generation is bumped by [`EditorCtx::set_card`], which stops the previous loop.
+    fn start_collab(self) {
+        let generation = self.collab_gen.get_untracked().wrapping_add(1);
+        self.collab_gen.set(generation);
+        spawn_local(async move {
+            loop {
+                if self.collab_gen.get_untracked() != generation {
+                    break;
+                }
+                self.heartbeat().await;
+                self.refresh_presence().await;
+                self.refresh_comments().await;
+                sleep_ms(PRESENCE_POLL_MS).await;
+            }
+        });
+    }
+
+    /// `studio.presence_report`: the invocation row is the heartbeat (§9.3). A failure is
+    /// non-fatal — the timeline is still editable; the roster read names the problem.
+    async fn heartbeat(self) {
+        let Some(state) = self.timeline.get_untracked() else {
+            return;
+        };
+        let _ = self
+            .app
+            .client()
+            .invoke(
+                "studio.presence_report",
+                json!({"document_id": state.document_id}),
+                InvokeOptions::default(),
+            )
+            .await;
+    }
+
+    /// `studio.presence_list`: the roster younger than the 30 s TTL.
+    async fn refresh_presence(self) {
+        let Some(state) = self.timeline.get_untracked() else {
+            return;
+        };
+        match self
+            .app
+            .client()
+            .invoke(
+                "studio.presence_list",
+                json!({"document_id": state.document_id}),
+                InvokeOptions::default(),
+            )
+            .await
+        {
+            Ok(invocation) => {
+                let members = invocation
+                    .output
+                    .get("members")
+                    .and_then(Value::as_array)
+                    .map(|rows| {
+                        rows.iter()
+                            .filter_map(|row| {
+                                serde_json::from_value::<PresenceMember>(row.clone()).ok()
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                self.presence.set(members);
+                self.presence_error.set(None);
+            }
+            Err(error) => self.presence_error.set(Some(error.to_string())),
+        }
+    }
+
+    /// The project card's thread, then its notes: both are `messages.list` reads (§9.4). No
+    /// thread yet is an empty state the panel names, never a fabricated row.
+    async fn refresh_comments(self) {
+        if !self.app.has_action("messages.list") {
+            return;
+        }
+        let card_id = self.card_id.get_value();
+        if card_id.is_empty() {
+            return;
+        }
+        let client = self.app.client();
+        let threads = client
+            .invoke(
+                "messages.list",
+                json!({"subject_kind": "card", "subject_id": card_id}),
+                InvokeOptions::default(),
+            )
+            .await;
+        let thread = match threads {
+            Ok(invocation) => invocation
+                .output
+                .get("threads")
+                .and_then(Value::as_array)
+                .and_then(|rows| rows.first())
+                .and_then(|row| serde_json::from_value::<ThreadRow>(row.clone()).ok()),
+            Err(error) => {
+                self.comments_error.set(Some(error.to_string()));
+                return;
+            }
+        };
+        self.project_thread.set(thread.clone());
+        let Some(thread) = thread else {
+            self.comments.set(Vec::new());
+            self.comments_error.set(None);
+            return;
+        };
+        match client
+            .invoke(
+                "messages.list",
+                json!({"thread_id": thread.id}),
+                InvokeOptions::default(),
+            )
+            .await
+        {
+            Ok(invocation) => {
+                let rows = invocation
+                    .output
+                    .get("messages")
+                    .and_then(Value::as_array)
+                    .map(|rows| {
+                        rows.iter()
+                            .filter_map(|row| {
+                                serde_json::from_value::<CommentRow>(row.clone()).ok()
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                self.comments.set(rows);
+                self.comments_error.set(None);
+            }
+            Err(error) => self.comments_error.set(Some(error.to_string())),
+        }
+    }
+
+    /// Refresh the roster and the comments now (the panel's button; the poll runs every 15 s).
+    pub fn refresh_collab_now(self) {
+        spawn_local(async move {
+            self.refresh_presence().await;
+            self.refresh_comments().await;
+        });
+    }
+
+    /// Post the draft as a timecoded comment in the project card's thread. The timecode is the
+    /// playhead; the clip/track are the current selection when there is one (§9.4).
+    pub fn post_comment(self) {
+        let body = self.comment_draft.get_untracked().trim().to_owned();
+        if body.is_empty() {
+            self.notice.set(Some("A comment needs a body.".to_owned()));
+            return;
+        }
+        let Some(thread) = self.project_thread.get_untracked() else {
+            self.notice.set(Some(
+                "The project card has no open thread yet; open the thread first.".to_owned(),
+            ));
+            return;
+        };
+        let Some(state) = self.timeline.get_untracked() else {
+            return;
+        };
+        let ticks = self.playhead.get_untracked();
+        let mut studio = json!({
+            "document_id": state.document_id,
+            "timecode_ticks": ticks,
+        });
+        if let Some(selection) = self.selected.get_untracked() {
+            if let Some(track_id) = state
+                .body
+                .get("tracks")
+                .and_then(Value::as_array)
+                .and_then(|tracks| tracks.get(selection.track))
+                .and_then(|track| track.get("id"))
+                .and_then(Value::as_str)
+            {
+                studio["track_id"] = json!(track_id);
+            }
+            if let Some(clip_id) = selected_clip(&state.body, selection)
+                .and_then(|clip| clip.get("id").and_then(Value::as_str).map(str::to_owned))
+            {
+                studio["clip_id"] = json!(clip_id);
+            }
+        }
+        self.comment_busy.set(true);
+        spawn_local(async move {
+            let answer = self
+                .app
+                .client()
+                .invoke(
+                    "messages.post",
+                    json!({
+                        "thread_id": thread.id,
+                        "to_position_id": thread.position_id,
+                        "intent": "inform",
+                        "body": body,
+                        "meta": {"studio": studio},
+                    }),
+                    InvokeOptions::default(),
+                )
+                .await;
+            self.comment_busy.set(false);
+            match answer {
+                Ok(_) => {
+                    self.comment_draft.set(String::new());
+                    self.notice.set(Some("Comment posted.".to_owned()));
+                    self.refresh_comments().await;
+                }
+                Err(error) => self
+                    .notice
+                    .set(Some(format!("The comment was refused: {error}"))),
+            }
+        });
+    }
+
+    /// Open the project card's thread (`messages.open_thread`) anchored to one of the caller's
+    /// seats. A tenant with no seat is named; the panel never invents one.
+    pub fn open_thread(self) {
+        if !self.app.has_action("messages.open_thread") {
+            return;
+        }
+        let card_id = self.card_id.get_value();
+        if card_id.is_empty() {
+            return;
+        }
+        spawn_local(async move {
+            let client = self.app.client();
+            let me = client
+                .invoke("me.get", json!({}), InvokeOptions::default())
+                .await
+                .ok()
+                .and_then(|invocation| {
+                    invocation
+                        .output
+                        .pointer("/principal/id")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                });
+            let seats = client
+                .invoke(
+                    "positions.list",
+                    json!({"status": "active"}),
+                    InvokeOptions::default(),
+                )
+                .await
+                .ok()
+                .and_then(|invocation| invocation.output.as_array().cloned())
+                .unwrap_or_default();
+            // A seat the caller holds is the natural anchor; any other existing seat can own a
+            // card thread, so it is the fallback when the caller holds none.
+            let seat = seats
+                .iter()
+                .find(|seat| match (&me, seat["holder_user_id"].as_str()) {
+                    (Some(me), Some(holder)) => holder == me.as_str(),
+                    _ => false,
+                })
+                .or_else(|| seats.first())
+                .and_then(|seat| seat["id"].as_str().map(str::to_owned));
+            let Some(seat) = seat else {
+                self.notice.set(Some(
+                    "The tenant has no seat to anchor the project thread; create one first."
+                        .to_owned(),
+                ));
+                return;
+            };
+            match client
+                .invoke(
+                    "messages.open_thread",
+                    json!({"subject_kind": "card", "subject_id": card_id, "position_id": seat}),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(_) => {
+                    self.notice
+                        .set(Some("The project thread is open.".to_owned()));
+                    self.refresh_comments().await;
+                }
+                Err(error) => self
+                    .notice
+                    .set(Some(format!("The thread was refused: {error}"))),
+            }
+        });
+    }
+
+    /// Move the playhead to a comment's timecode.
+    pub fn seek_ticks(self, ticks: u64) {
+        let duration = self
+            .timeline
+            .get_untracked()
+            .map(|state| duration_ticks(&state.body))
+            .unwrap_or(0);
+        self.playhead.set(ticks.min(duration));
     }
 
     fn reapply_pending(self) {
