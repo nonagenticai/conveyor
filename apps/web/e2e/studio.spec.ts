@@ -1,5 +1,11 @@
+import { execFileSync } from "node:child_process";
+
 import { expect, test, type APIRequestContext } from "./fixture";
 import { activateJob, createActiveBinding, createBoardCard, invoke } from "./helpers";
+
+/** The e2e database the local harness and CI publish; the presence fixture's own seam. */
+const PG_URL =
+  process.env.E2E_PG_URL ?? "postgres://postgres:postgres@127.0.0.1:55432/conveyor_e2e";
 
 /** A tiny mono PCM WAV, so the transcriber is handed a real audio document, not a title. */
 function silentWav(samples = 800): Buffer {
@@ -525,6 +531,64 @@ test("@verify=review-inbox-9 the reviews pane lists and dismisses an item", asyn
     page.getByText(/No review item is open in this tenant/),
     "an empty queue renders its named empty state",
   ).toBeVisible();
+});
+
+// @verify=annotation-8 — the video pane lists one open annotation on the stage the operator
+// names, dismisses it with a reason, and renders the named empty state once nothing is open.
+// The run stage and its probe result are inserted through the suite's superuser seam (the
+// presence fixture's); every action the panel drives is the real `annotations.*` surface.
+test("@verify=annotation-8 the video pane annotates and dismisses", async ({ page, request }) => {
+  const stage = execFileSync(
+    "psql",
+    [
+      PG_URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-tAc",
+      `WITH t AS (SELECT id FROM tenant WHERE slug = 'dev-a'),
+            p AS (
+              INSERT INTO project (tenant_id, key, name)
+              VALUES ((SELECT id FROM t), 'E2E-ANNOTATIONS', 'E2E annotations fixture')
+              ON CONFLICT (tenant_id, key) DO UPDATE SET name = EXCLUDED.name
+              RETURNING id
+            ),
+            r AS (
+              INSERT INTO run (tenant_id, project_id, status)
+              VALUES ((SELECT id FROM t), (SELECT id FROM p), 'succeeded')
+              RETURNING id
+            ),
+            s1 AS (
+              INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
+              SELECT (SELECT id FROM t), (SELECT id FROM r), 1, 'media.produce_video',
+                     'succeeded', '{}'::jsonb
+              RETURNING id
+            ),
+            s2 AS (
+              INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
+              SELECT (SELECT id FROM t), (SELECT id FROM r), 2, 'media.probe_video',
+                     'succeeded', '{"duration_seconds": 90.0}'::jsonb
+              RETURNING id
+            )
+       SELECT (SELECT id FROM s1);`,
+    ],
+    { encoding: "utf8" },
+  ).trim();
+
+  await invoke(request, "annotations.create", {
+    run_step_id: stage,
+    body: "the cut lands too early",
+    timecode_ms: 42500,
+  });
+
+  await page.goto(`/studio/video?step=${stage}`);
+  const list = page.getByTestId("studio-annotations-list");
+  await expect(list).toContainText("the cut lands too early");
+  await expect(list).toContainText("42.5s");
+
+  await page.getByTestId("studio-annotations-reason").fill("out of scope for this cut");
+  await page.getByRole("button", { name: "Dismiss" }).first().click();
+  await expect(page.getByTestId("studio-annotations-list")).toHaveCount(0);
+  await expect(page.getByTestId("studio-annotations-empty")).toBeVisible();
 });
 
 // @verify=music-library-7

@@ -1,0 +1,56 @@
+# documents.compose — CONVEYOR-1921-SRE-GRANT-PROBE-project-dossier
+
+at: 2026-12-09T18:23:06.110815+00:00
+
+## input
+
+```json
+{
+ "body": "# Project dossier \u2014 CONVEYOR-1921-SRE-GRANT-PROBE\n\nconveyor#1921 sre grant probe. Status: active; track: unstated; tranche: unstated; programme: `None`.\n\n## Why\n\n- No decision record is recorded for CONVEYOR-1921-SRE-GRANT-PROBE; this dossier reports the absence rather than inventing one (the `project_decision_record` rule reads the same row).\n\n## What was delivered\n\n- No architecture contract is recorded for this project.\n- No published output document is recorded for this project.\n- No work package is recorded for this project.\n- No architecture artefact is recorded for this project.\n\n## Outcome\n\n- No closure-review document is published for this project.\n- The project is active: no closure outcome is recorded yet; the dossier reads the record as it stands.\n\n## Links\n\n- Project row: `01a2589f-7c3f-7f58-b423-7f4a31436cdf`\n",
+ "category": "project-dossier",
+ "project_id": "01a2589f-7c3f-7f58-b423-7f4a31436cdf",
+ "publishable": true,
+ "title": "Project dossier \u2014 CONVEYOR-1921-SRE-GRANT-PROBE (conveyor#1921 sre grant probe) (retrospective, issue #1485)",
+ "unit": "CONVEYOR-1921-SRE-GRANT-PROBE"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project dossier \u2014 CONVEYOR-1921-SRE-GRANT-PROBE\n\nconveyor#1921 sre grant probe. Status: active; track: unstated; tranche: unstated; programme: `None`.\n\n## Why\n\n- No decision record is recorded for CONVEYOR-1921-SRE-GRANT-PROBE; this dossier reports the absence rather than inventing one (the `project_decision_record` rule reads the same row).\n\n## What was delivered\n\n- No architecture contract is recorded for this project.\n- No published output document is recorded for this project.\n- No work package is recorded for this project.\n- No architecture artefact is recorded for this project.\n\n## Outcome\n\n- No closure-review document is published for this project.\n- The project is active: no closure outcome is recorded yet; the dossier reads the record as it stands.\n\n## Links\n\n- Project row: `01a2589f-7c3f-7f58-b423-7f4a31436cdf`\n",
+ "card_id": null,
+ "category": "project-dossier",
+ "content_hash": "6660ede86b339caeb711c770a0ff07cb92c3f4ba0ce703172c04f32bcbd21ed1",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-09T18:23:05.509735Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a25c0b-797e-7481-be15-26094b2daf21",
+ "kind": "document",
+ "meta": {
+  "category": "project-dossier",
+  "content_type": "text/markdown",
+  "sha256": "6660ede86b339caeb711c770a0ff07cb92c3f4ba0ce703172c04f32bcbd21ed1",
+  "size_bytes": 837,
+  "unit": "CONVEYOR-1921-SRE-GRANT-PROBE"
+ },
+ "parent_document_id": null,
+ "project_id": "01a2589f-7c3f-7f58-b423-7f4a31436cdf",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-09T18:23:05.509735Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 837,
+ "status": "active",
+ "title": "Project dossier \u2014 CONVEYOR-1921-SRE-GRANT-PROBE (conveyor#1921 sre grant probe) (retrospective, issue #1485)",
+ "unit": "CONVEYOR-1921-SRE-GRANT-PROBE",
+ "updated_at": "2026-12-09T18:23:05.509735Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```
