@@ -56,6 +56,9 @@ pub const TESTBED: &str = "/testbed";
 pub const READ_CAP_BYTES: usize = 64 * 1024;
 /// `run_tests` returns the last this many bytes of the command's output.
 pub const RUN_TESTS_TAIL_BYTES: usize = 16 * 1024;
+/// `edit_file`'s serialised request travels as one argv element, so it is capped here: 64 KiB
+/// leaves headroom under Linux `MAX_ARG_STRLEN` (128 KiB), which the helper script also spends.
+pub const EDIT_PAYLOAD_CAP_BYTES: usize = 64 * 1024;
 /// The read/edit deadline (the action's declared budget is the same number).
 pub const FILE_TIMEOUT_MS: u32 = 30_000;
 /// The test deadline; the session's own lifetime is 2400 s, so a run cannot outlive its sandbox.
@@ -215,6 +218,9 @@ pub struct ReadFileOut {
 }
 
 /// `benchmark_sandbox.edit_file` input.
+///
+/// The serialised request is one argv element capped at 64 KiB (`EDIT_PAYLOAD_CAP_BYTES`); an
+/// edit over the cap is refused with `benchmark_edit_too_large`, so split it into smaller writes.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EditFileIn {
@@ -592,6 +598,21 @@ async fn sandbox_edit_file<S: SessionExec + ?Sized>(
     // The request travels as an argv, never stdin: the exec stream has no safe end-of-stdin
     // marker on the v5 WebSocket protocol (#1803), and a helper must not wait for EOF.
     let request = serde_json::to_string(&body).map_err(ActionError::serialize)?;
+    // The request is one argv element, and the runtime refuses an argument over ~128 KiB
+    // opaquely (a 502). Refuse it here — after the path check, before the write exec — with an
+    // error that names the actual size and the cap.
+    if request.len() > EDIT_PAYLOAD_CAP_BYTES {
+        return Err(ActionError::new(
+            422,
+            "benchmark_edit_too_large",
+            format!(
+                "edit_file: the serialised edit request is {} bytes, over the {} byte cap; \
+                 split the edit into smaller writes",
+                request.len(),
+                EDIT_PAYLOAD_CAP_BYTES
+            ),
+        ));
+    }
     let argv = python_argv(WRITE_SCRIPT, &[request]);
     let out = session
         .exec(
