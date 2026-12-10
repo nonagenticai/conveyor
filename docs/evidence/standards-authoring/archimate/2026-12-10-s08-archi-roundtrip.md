@@ -66,5 +66,5 @@ the schema's set. Commit `b4294bb9` on branch `issue/2113-package-a-truths`.
 - Codec round trip: `cargo-guard.py test -p conveyor-render --test xmi_roundtrip` — 17 passed,
   including `the_archi_5_12_round_trip_preserves_the_s08_models`; both directions report
   `unsupported: []`.
-- Source-of-record verifier: `CONVEYOR_SSH_KEY=~/.ssh/strato-vps CONVEYOR_HOST=admin@100.81.177.99
+- Source-of-record verifier: `CONVEYOR_SSH_KEY=<operator key> CONVEYOR_HOST=<control-plane host>
   python3 scripts/model-artefacts.py --verify --project S08` → exit 0, `verify S08: ok`.
