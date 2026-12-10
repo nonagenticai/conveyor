@@ -268,6 +268,8 @@ DATA=(
   # #1781: the safe-portfolio outputs derive from the live record — the proxy sources are gone
   # and every declared pointer resolves in the materialised pack.
   "REQUIRE_PACK=1 bash scripts/ci/tests/safe_portfolio_sources.sh"
+  # #2043: the delivery assessment producer — fixtures, NOT MEASURED, determinism.
+  "bash scripts/ci/tests/design_pack_assessment.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"

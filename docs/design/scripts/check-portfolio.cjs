@@ -259,12 +259,19 @@ eq(open[4].state, "missing", "P4.1 an open issue has no merge step");
 const v2 = fs.readFileSync(path.join(DESIGN, "v2.js"), "utf8");
 const studio = fs.readFileSync(path.join(DESIGN, "studio.html"), "utf8");
 const portfolioAt = studio.indexOf("portfolio.js");
+const deliveryAt = studio.indexOf("delivery.js");
 const v2At = studio.indexOf("v2.js");
 if (portfolioAt >= 0 && v2At >= 0 && portfolioAt < v2At) {
   ok("the pack loads portfolio.js before v2.js");
 } else {
   bad("studio.html must load portfolio.js before v2.js");
 }
+if (deliveryAt >= 0 && v2At >= 0 && deliveryAt < v2At) {
+  ok("the pack loads delivery.js before v2.js");
+} else {
+  bad("studio.html must load delivery.js before v2.js");
+}
+// @verify=DELIVTRUTH.3 the public sidebar and page map expose Delivery at three levels.
 for (const [needle, label] of [
   ["CONVEYOR_PORTFOLIO", "v2.js reads the pure portfolio module"],
   ["portfolioTree(project)", "the signed-in project view renders the tree"],
@@ -272,6 +279,11 @@ for (const [needle, label] of [
   ["queuePanel(", "the console renders the queue"],
   ["queuePanel()", "the signed-out portfolio renders the queue"],
   ["unitPathPanel(", "the delivery page renders the unit path"],
+  ['N("delivery", "Delivery", "chart")', "the public sidebar links Delivery"],
+  ["publicDeliveryPage(", "the Delivery destination composes the three levels"],
+  ["assessmentPanel(", "the Delivery page renders the published assessment"],
+  ["data/assessment.json", "the page reads the published assessment"],
+  ["projectTimeline(selected, snapshotClock())", "the project level uses the snapshot clock"],
   ["model.delivery.state", "the project tree renders the delivery state"],
   ["Delivery", "the Portfolio table has a Delivery column"],
   ["Product procedures (T16)", "the procedure catalogue is labelled as product content"],

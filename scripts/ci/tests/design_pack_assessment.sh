@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# design_pack_assessment.sh — the assessment producer's contract.
+#
+# @verify=DELIVTRUTH.1 tiers and flags come from the sources; a closed unit with no
+#                        linked merged PR is merge-unproven, never inferred.
+# @verify=DELIVTRUTH.2 an absent source is NOT MEASURED with its reason; the output is
+#                        deterministic and carries no email.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
+fixtures="$root/scripts/ci/tests/fixtures/design_pack_assessment"
+tool="$root/scripts/ci/design-pack-assessment.py"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+python3 -I "$tool" --fixtures "$fixtures" --out "$tmp/a.json"
+python3 -I "$tool" --fixtures "$fixtures" --out "$tmp/b.json"
+
+if ! cmp -s "$tmp/a.json" "$tmp/b.json"; then
+  echo "FAIL: two runs over the same fixtures are not byte-identical" >&2
+  exit 1
+fi
+echo "ok   two fixture runs are byte-identical"
+
+python3 -I - "$tmp/a.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+failures = []
+
+
+def check(condition, label):
+    if condition:
+        print(f"ok   {label}")
+    else:
+        failures.append(label)
+        print(f"FAIL {label}")
+
+
+check(data["schema"] == "design-pack-assessment/v1", "the schema is design-pack-assessment/v1")
+check(data["generated_at"] == "2026-12-10T06:08:15Z", "the clock is the control snapshot clock")
+check(data["tiers"]["merged"]["count"] == 1, "one closed unit links a merged PR")
+check(data["tiers"]["merged"]["unproven"] == 1, "one closed unit is merge-unproven")
+check(data["tiers"]["merged"]["sampled"] == 2, "the closed-unit sample is named")
+check(data["tiers"]["merged"]["total"] == 10, "the closed-unit total is the API total")
+check(data["tiers"]["active"]["count"] == 1, "one open unit is active")
+check(data["tiers"]["claimed_only"]["count"] == 1, "one open unit is claimed-only")
+check(data["tiers"]["blocked"]["count"] == 1, "one open unit is blocked")
+check(
+    data["tiers"]["verified"]["state"] == "not_measured"
+    and "delivery.units" in (data["tiers"]["verified"]["reason"] or ""),
+    "an empty delivery.units corpus is NOT MEASURED, never 0",
+)
+check(data["tiers"]["documented_only"]["count"] == 1, "one project has no observed evidence")
+check(data["plan"]["baseline"] is False, "no schedule baseline is claimed")
+check(data["plan"]["planned_rows"] == 0, "zero planned rows")
+check(data["plan"]["schedule_baseline_rows"] == 1, "the schedule-baseline row count is named")
+check(data["plan"]["dated_baselines"] == 0, "a baseline without dates is not a plan")
+flag_ids = {flag["id"] for flag in data["flags"]}
+for wanted in ("no_baseline", "closure_blind", "unit_disagreement"):
+    check(wanted in flag_ids, f"the {wanted} flag is computed")
+merged = next(unit for unit in data["units"] if unit["number"] == 4)
+unproven = next(unit for unit in data["units"] if unit["number"] == 5)
+check(merged["tier"] == "merged" and merged["prs"][0]["number"] == 40, "the merged unit cites its PR")
+check(unproven["tier"] == "closed_unproven", "the unlinked closed unit is not called merged")
+check(len(data["units"]) == 5, "every sampled open and closed unit is a row")
+if failures:
+    print(f"\ndesign_pack_assessment: FAILED ({len(failures)})")
+    raise SystemExit(1)
+print("ok   the fixture assessment carries every measured field")
+PY
+
+mkdir -p "$tmp/empty"
+python3 -I "$tool" --pack "$tmp/empty" --no-github --out "$tmp/skeleton.json"
+python3 -I - "$tmp/skeleton.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+failures = []
+
+
+def check(condition, label):
+    if condition:
+        print(f"ok   {label}")
+    else:
+        failures.append(label)
+        print(f"FAIL {label}")
+
+
+check(data["schema"] == "design-pack-assessment/v1", "the skeleton carries the schema")
+check(data["tiers"]["merged"]["state"] == "not_measured", "an absent GitHub read is NOT MEASURED")
+check(data["tiers"]["verified"]["state"] == "not_measured", "an absent pack is NOT MEASURED")
+check(
+    data["tiers"]["merged"]["count"] is None,
+    "a not-measured tier carries no invented 0",
+)
+check(any(flag["id"] == "no_baseline" for flag in data["flags"]), "the skeleton names the plan gap")
+check(data["units"] == [], "the skeleton invents no unit rows")
+if failures:
+    print(f"\ndesign_pack_assessment: FAILED ({len(failures)})")
+    raise SystemExit(1)
+print("ok   the skeleton is honest about every absent source")
+PY
+
+python3 -I "$tool" --self-test
+
+if grep -Eq '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "$tmp/a.json"; then
+  echo "FAIL: the assessment carries an email address" >&2
+  exit 1
+fi
+echo "ok   the assessment carries no email address"
+
+echo "design_pack_assessment: OK"
