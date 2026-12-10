@@ -512,6 +512,7 @@ echo "check 5: check-docs"; node docs/design/scripts/check-docs.cjs || failed=1
 # an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
 if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js)$'; then
   echo "check 5: claims ledger"; python3 -I scripts/verify-claims.py --check || failed=1
+  echo "check 5: claims ledger tests"; python3 -I scripts/ci/tests/test_verify_claims.py || failed=1
 else
   echo "check 5: claims ledger (no claim source in the diff)"
 fi
