@@ -276,6 +276,15 @@ jobs:
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
 
+      # The repo's own controls are source, so CI runs them (#2032): the skill/agent contract and
+      # its set-level rules, and the guard fixtures that drive every PreToolUse hook. Both are
+      # offline and seconds; before this they ran only inside a local gate a session can skip.
+      - name: skill and agent contract
+        run: python3 -I scripts/check-skills.py --check
+
+      - name: repository guard fixtures
+        run: python3 -I .claude/hooks/tests/test-guards.py
+
       - name: web reach-record fixtures and command-line contract
         run: bash scripts/ci/tests/web_coverage.sh
 

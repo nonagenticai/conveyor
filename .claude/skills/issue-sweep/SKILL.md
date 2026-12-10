@@ -102,6 +102,9 @@ owned, dated register row is a finding for its owning session; the sweep writes 
   that it can be run at any time by any session without mutating shared state.
 - For each drift row, name the action and its owner: e.g. *"#26 is stale-claimed: its branch merged
   in #9 — the #26 session must adopt it with a new branch or flip it `status:ready`."*
+- Name the reap, do not run it: `python3 scripts/ci/reap-worktrees.py --repo .` lists the
+  worktrees a merge has already retired. **Exit 1 means a reap is pending, not that the
+  inspection failed**; `--apply` is the delivering session's write, not the sweep's.
 - If a session asks you to clean the queue, that is a **new unit** with its own issue (the queue
   sweep is `conveyor#26`), not this skill.
 
