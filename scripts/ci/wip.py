@@ -4,9 +4,9 @@
 WHY THIS EXISTS
 ---------------
 The owner asked for a WIP cap on 2026-12-07 (four lanes), raised it to eight on 2026-12-08, and
-raised it again on 2026-12-10 to twenty: eighteen active lanes were measured while this change was
-written, plus a claim for the next programme unit and one slot of headroom, so the cap reports the
-live queue instead of refusing every claim. The four-lane limit had been withdrawn on 2026-11-29
+raised it again on 2026-12-10 to twenty-four: the queue measured 15 lanes when the direction was
+given and 22 an hour later, so the number carries headroom over the live queue and the next
+programme unit; the cap reports the queue instead of refusing every claim. The four-lane limit had been withdrawn on 2026-11-29
 because the owner had not asked for it (#993), and the Build Control page recorded "No cap is
 applied here (owner decision 2026-12-04)". The 2026-12-07 direction reverses that, deliberately and
 on the record, and each later decision fixes the number: at most `LANE_CAP` active lanes exist at
@@ -31,12 +31,12 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
-# Owner decision, 2026-12-10: twenty lanes, raised from the eight of 2026-12-08 (itself the
-# four of 2026-12-07, the withdrawn 2026-11-29 policy's number). Eighteen lanes were live when
-# this was written; twenty admits the next programme unit and one more claim, and still refuses
-# a claim at twenty. The number is the owner's, not a session's; do not change it without a
-# dated direction.
-LANE_CAP = 20
+# Owner decision, 2026-12-10: twenty-four lanes, raised from the eight of 2026-12-08 (itself the
+# four of 2026-12-07, the withdrawn 2026-11-29 policy's number). The queue measured 15 lanes when
+# the direction was given and 22 an hour later; twenty-four admits the next programme unit with
+# headroom, and still refuses a claim at twenty-four. The number is the owner's, not a session's;
+# do not change it without a dated direction.
+LANE_CAP = 24
 
 # #2029: a live claim with no open pull request and no commit in this many days is stale. Seven
 # days is one weekly PMO cycle and survives a weekend. The number is the gate's, not a session's.

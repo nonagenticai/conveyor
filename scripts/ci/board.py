@@ -408,7 +408,7 @@ def lane_report(numbers) -> dict:
 
     `numbers` is `active_lanes`' output; it is sorted and de-duplicated again so the report
     is deterministic whatever order the evidence arrived in. The cap is the owner's direction
-    (2026-12-07, raised to eight on 2026-12-08 and to twenty on 2026-12-10); `wip.cap_state`
+    (2026-12-07, raised to eight on 2026-12-08 and to twenty-four on 2026-12-10); `wip.cap_state`
     is the single source the
     report and the claim gate both read.
     """
@@ -1453,7 +1453,7 @@ def self_test() -> int:
         print(f"FAIL: dependency blockers {dependency_blockers(dependency_body)!r} != [151]")
 
     # The queue report: the count, every active lane, and the WIP cap's cap/count/over state.
-    # The number is the owner's (2026-12-10: twenty; eight on 2026-12-08; four on 2026-12-07),
+    # The number is the owner's (2026-12-10: twenty-four; eight on 2026-12-08; four on 2026-12-07),
     # and the
     # fixture is written against `wip.LANE_CAP` so the boundary can never drift from the gate
     # it mirrors. A lane is a live `issue/<n>-*` branch or an open PR on one, counted once per

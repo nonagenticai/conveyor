@@ -466,14 +466,14 @@ gh pr create --base main --head issue/N-<slug> \
   the whole suite back.
 - **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
   one is the work in flight; a claimed issue with neither is a reservation.
-  **At most twenty active lanes at claim time (owner decision 2026-12-10; eight on 2026-12-08).**
+  **At most twenty-four active lanes at claim time (owner decision 2026-12-10; eight on 2026-12-08).**
   The owner withdrew the four-lane limit on 2026-11-29 because he had not asked for it; on
   2026-12-07 he asked for a WIP cap, on 2026-12-08 he set it at eight, and on 2026-12-10 he raised
-  it to twenty (the measured live queue plus the next units), so it returns deliberately and is
+  it to twenty-four (the measured live queue plus headroom for the next units), so it returns deliberately and is
   checked by an instrument, not by prose. Before a claim,
   run `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`: exit 0 admits
-  the claim, exit 1 refuses it while twenty or more lanes are active. Existing claims are honoured —
-  the cap closes nothing — and a new claim waits until the count is below twenty. An over-cap claim
+  the claim, exit 1 refuses it while twenty-four or more lanes are active. Existing claims are honoured —
+  the cap closes nothing — and a new claim waits until the count is below twenty-four. An over-cap claim
   proceeds only with an audited reason, `--override-reason "<why this lane is admitted>"`, which
   the claim comment records verbatim.
   **Idle ladder, as a report:** a lane with no push and no comment for 12 h is named by the board
@@ -518,10 +518,10 @@ gh issue list --state open --label unit --json number,title,labels \
 # claimed (label, because the App token cannot assign)
 gh issue list --state open --label status:claimed
 
-# open unit PRs and the active-lane count against the cap of twenty
+# open unit PRs and the active-lane count against the cap of twenty-four
 gh pr list --state open --json number,headRefName,title
 
-# the WIP gate: twenty active lanes at claim time, audited override
+# the WIP gate: twenty-four active lanes at claim time, audited override
 python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>
 ```
 
