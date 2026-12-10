@@ -758,6 +758,8 @@
     "strategic_themes.get",
     "strategic_themes.list",
     "strategic_themes.update",
+    "studio.caption_transcribe",
+    "studio.caption_update",
     "studio.media_generate",
     "studio.media_import",
     "studio.media_list",

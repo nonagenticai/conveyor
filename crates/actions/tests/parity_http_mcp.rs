@@ -4850,6 +4850,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("strategic_themes.get", json!({}), None),
         plain("strategic_themes.list", json!({}), None),
         plain("strategic_themes.update", json!({}), None),
+        plain("studio.caption_transcribe", json!({}), None),
+        plain("studio.caption_update", json!({}), None),
         plain("studio.media_generate", json!({}), None),
         plain("studio.media_import", json!({}), None),
         plain("studio.media_list", json!({}), None),

@@ -185,8 +185,9 @@ use serde_json::{Value, json};
 /// `service_endpoint.test`, `storyboards.branches|diff|fork|merge` and
 /// `youtube.consent_url|token_import` — 867 → **878**, internal 830 → **841**, external 37.
 /// **#1749's export half adds two internal** `studio.render_start|render_finalize`:
-/// 878 → **880**, internal 841 → **843**.
-const EXPECTED: [&str; 880] = [
+/// 878 → **880**, internal 841 → **843**. **#1749's caption half adds two internal**
+/// `studio.caption_transcribe|caption_update`: 880 → **882**, internal 843 → **845**.
+const EXPECTED: [&str; 882] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -945,6 +946,8 @@ const EXPECTED: [&str; 880] = [
     "strategic_themes.get",
     "strategic_themes.list",
     "strategic_themes.update",
+    "studio.caption_transcribe",
+    "studio.caption_update",
     "studio.media_generate",
     "studio.media_import",
     "studio.media_list",
@@ -1218,8 +1221,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // two presence reads and W7 two proposal actions: 821 -> 830 internal, 37 external;
     // 858 -> 867 total. At the 2026-12-10 main merge, main's eleven internal additions join:
     // 830 -> 841 internal, 37 external; 867 -> 878 total. The export half's two internal
-    // actions take it to 843 internal / 880 total.
-    assert_eq!((internal, external), (843, 37));
+    // actions take it to 843 internal / 880 total; the caption half's two make 845
+    // internal / 882 total.
+    assert_eq!((internal, external), (845, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

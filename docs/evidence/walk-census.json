@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 67,
-    "actions": 880,
-    "attrs": 835,
+    "actions": 882,
+    "attrs": 837,
     "manual": 45
   },
   "provenance": {
     "app_sha256": "ef8afac400b18c0ca045df32d562d7e73b19f85b3b8375d72291ba641d40fc72",
-    "actions_sha256": "a44694646ce9b5737b225bdd47926fbb8656e5dccca94fc00eee0265109c4068",
-    "actions_json_sha256": "851895c1c185a2f7012807f7371e590fd21810890cfd253697bd938f93483e94",
+    "actions_sha256": "08e303f8ace21b11a8311d4e7249b8f69a9030b81ea130a99363701e1e99c43b",
+    "actions_json_sha256": "fe4d8ff9b5bafb68d85a82eb81430704144a9568fcc5b14c525217f800ea03ff",
     "scope_map_entries": 83
   },
   "routes": [
@@ -11952,6 +11952,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.caption_transcribe",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 600000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.caption_update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:write"
       ],
       "metadata_complete": true,
       "status": "absent"

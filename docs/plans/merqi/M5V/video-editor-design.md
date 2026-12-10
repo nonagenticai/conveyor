@@ -405,6 +405,10 @@ the action; all live under `crates/actions/src/studio/`.
 a `media.render_timeline` job succeeds; a tenant admin may invoke it for recovery. It is the only
 studio action that creates `export`/`attachment` documents from job outputs.
 
+`studio.render_start` (row 13) supplies `cached-<key>.mp4` inputs from the project's stored
+segment documents — the newest active `segment`-role document per plan cache key — so an unchanged
+segment is reused rather than re-rendered (§6.2).
+
 ### 5.3 Reused actions
 
 | Surface | Actions reused | Why not re-declared |
@@ -495,7 +499,7 @@ from M5T to this project is realised here, not duplicated as a second action.
 
 | Kind | Params (closed) | Inputs | Declared outputs | Purpose |
 |---|---|---|---|---|
-| `media.render_timeline` | `{plan:{document_id,sha256}, range?, settings, quality:"final"|"preview"}` | plan JSON + every source document + every cached segment document | `{name}.mp4` | Plan, segment orchestration, concat and audio master |
+| `media.render_timeline` | `{plan:{document_id,sha256}, range?, settings, quality:"final"\|"preview"}` | plan JSON + every source document + every cached segment document, each input name resolved under the job work directory's `inputs/` | `{name}.mp4` plus one `segment-<index>.mp4` per plan segment, declared by `enqueue_job` from the plan document because the closed params carry only the plan ref | Plan, segment orchestration, concat and audio master |
 | `media.render_segment` | `{segment:{index,start_ticks,end_ticks,edl,key}, settings, quality}` | source documents for that segment | `segment-<index>.mp4` | One segment; also serves a one-frame preview window |
 | `media.proxy` | `{source, height:360|540|720, codec:"h264", bitrate, gop_ticks}` | one media document | `proxy.mp4` | Per-source editing proxy |
 | `media.waveform` | `{source, samples_per_second, channels}` | one audio/video document | `waveform.json` | Peak data for scrubbing |
