@@ -53,10 +53,11 @@ fs.mkdirSync(OUT, { recursive: true });
 const password = fs.readFileSync(PASSWORD_FILE, "utf8").trim();
 
 async function signIn(page) {
-  // `commit` rather than `domcontentloaded`: the pack's deferred scripts can hold DOMContentLoaded
-  // past the timeout while the document itself is already usable (measured 2026-12-10).
-  await page.goto(`${BASE}/design/studio.html`, { waitUntil: "commit", timeout: 45000 });
-  await page.getByRole("button", { name: /sign in/i }).first().click({ timeout: 30000 });
+  // `load`, then the console's own chip: the chip is inserted by console.js after it fetches
+  // /config.json, so it is the one stable sign-in control (measured 2026-12-10).
+  await page.goto(`${BASE}/design/studio.html`, { waitUntil: "load", timeout: 60000 });
+  await page.waitForSelector("#console-chip", { timeout: 30000 });
+  await page.click("#console-chip");
   await page.waitForURL(/auth\.nonagentic\.ai/, { timeout: 20000 });
   await page.fill("#username", USERNAME);
   await page.fill("#password", password);
@@ -64,7 +65,7 @@ async function signIn(page) {
     page.waitForURL(/conveyor\.nonagentic\.ai\/design\//, { timeout: 30000 }),
     page.click("#kc-login"),
   ]);
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(3000);
 }
 
 (async () => {
