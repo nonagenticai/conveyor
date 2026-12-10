@@ -41,7 +41,7 @@ const DESIGN_CATALOGUE: [(&str, Option<&str>); 12] = [
 
 /// Whether the registry exports `verb`, or — when it does not — exports its recorded home.
 fn exported_or_homed(names: &[&'static str], verb: &str, home: Option<&str>) -> bool {
-    let exported = |name: &str| names.iter().any(|candidate| *candidate == name);
+    let exported = |name: &str| names.contains(&name);
     exported(verb) || home.is_some_and(exported)
 }
 
