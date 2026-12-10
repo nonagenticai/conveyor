@@ -4792,6 +4792,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("pi_risks.get", json!({}), None),
         plain("pi_risks.list", json!({}), None),
         plain("pi_risks.update", json!({}), None),
+        plain("produce.blueprints", json!({}), None),
+        plain("produce.run", json!({}), None),
         plain("produce.walkthrough", json!({}), None),
         plain("research.artifact_lookup", json!({}), None),
         plain("research.book_query", json!({}), None),

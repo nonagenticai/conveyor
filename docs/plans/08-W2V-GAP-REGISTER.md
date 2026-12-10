@@ -46,13 +46,13 @@ Ordered product-critical first, as measured. A gap with no owner becomes one of 
 |---|---|---|
 | 1 | Multi-track timeline editor (trim/split/ripple/undo) | **owned by #1749** — design `docs/plans/merqi/M5V/video-editor-design.md` |
 | 2 | Captions/subtitles (timing, burn-in/overlay, SRT/VTT) | **delivered by #1823** — the `/studio/captions` pane over #1819's `media.captions` pipeline (U1) |
-| 3 | Authenticated browser recording | **owned by #1802** — `apps/media` record executor |
+| 3 | Authenticated browser recording | **delivered by #1802** — `produce.walkthrough` and the `apps/media` record executor (merged 2026-12-10, PR #1938) |
 | 4 | Music library, audio bed/mix, ducking | **delivered by #1820** — the `music.*` library, the run's bed and the ducked compile; the `/studio/music` pane (U2) |
 | 5 | Review inbox (needs-review queue, dismiss, 24 h reminder) | **delivered by #1821** — the needs-review queue, dismiss and the 24 h reminder (U3) |
 | 6 | Timecoded annotations on run stages (CRUD, open→applied/dismissed) | **delivered by #1822/#1823** — `annotations.*`, `0159_run_annotation.sql`, the studio video pane's live panel (U4) |
-| 7 | Storyboard branches and three-way merge (root/sibling) | **unowned unit U5** — extends #1804 |
-| 8 | App-review flow (mobile capture → assess → report) | **unowned unit U6** |
-| 9 | Course assembly executor | **owned by #1725** — blueprint data + `produce.*` executor |
+| 7 | Storyboard branches and three-way merge (root/sibling) | **delivered by #1953** — `storyboards.fork/branches/diff/merge`; the client screen by **#2064 P7** (the storyboard review screen's branches panel, both clients) |
+| 8 | App-review flow (mobile capture → assess → report) | **owned by #1992** — the capture/assessment/report chain, PR #2025 in the queue |
+| 9 | Course assembly executor | **data delivered by #1725** (the sixteen blueprints, `unresolved.json` `= []`); the catalogue by #2064 (`produce.blueprints`) and the **executor by #2064** (`produce.run`; owner decision 2026-12-10 builds the primitive over the S13 workflow engine). The parameterised M5A–M5C flows remain gated by M2 (D8/D10) |
 | 10 | Generated-video live leg | **deployment config** — video_gen endpoint; M5T S10; no code unit |
 | — | Studio content-family surfaces: the captions pane, the annotations panel and the completeness sweep | **delivered by #1823** — `apps/web/e2e/studio-families.json` assigns every §1/§2 family to a pane, an owning unit or a deployment disposition; `apps/web/e2e/studio.spec.ts` sweeps it |
 
