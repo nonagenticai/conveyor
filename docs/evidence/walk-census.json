@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-10",
-    "git_sha": "e3c62e77d59648ea10e5b714df717107bef1c105",
+    "git_sha": "4d273a7a1e83b9ecda9f3bc8bcd9b1e38fad316e",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,14 +10,14 @@
     }
   },
   "counts": {
-    "routes": 66,
+    "routes": 67,
     "actions": 858,
     "attrs": 815,
     "manual": 43
   },
   "provenance": {
-    "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "bdf7880ab81d3e103bf01fa57b95a11774e2bfb572ee5293f9eaa0029bc5e932",
+    "app_sha256": "ef8afac400b18c0ca045df32d562d7e73b19f85b3b8375d72291ba641d40fc72",
+    "actions_sha256": "caa6447dcaed9beec1808388c01c06cb38e839035f83249f2aec91dbc91659c8",
     "actions_json_sha256": "21519d808ab5f781030a4642dd13b1ae7b34fe5637d46fc7be3d2067a6e4e385",
     "scope_map_entries": 83
   },
@@ -595,6 +595,15 @@
       "view": "StudioScreen",
       "room": "procedures",
       "owner": "T15",
+      "spec": "e2e/studio.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/studio/edit/:card_id",
+      "walk": "/studio/edit/:card_id",
+      "view": "StudioEditorScreen",
+      "room": "procedures",
+      "owner": "M5V",
       "spec": "e2e/studio.spec.ts",
       "status": "absent"
     },

@@ -14,8 +14,8 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 69,
-    "extend": 10
+    "exists": 68,
+    "extend": 11
   },
   "rows": [
     {
@@ -692,9 +692,10 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "analysis",
-      "verdict": "exists",
+      "verdict": "extend",
       "evidence": [
-        "actions: analyse.* found (analyse.site, analyse.app, analyse.video…)"
+        "actions: analyse.* found (analyse.site, analyse.app, analyse.video…)",
+        "actions: analyse.* missing (analyse.inspect)"
       ]
     },
     {
