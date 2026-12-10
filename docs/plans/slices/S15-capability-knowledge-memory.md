@@ -176,8 +176,8 @@ cargo test -p conveyor-api --test capability_readiness
 cargo clippy --workspace --all-targets -- -D warnings
 # the removed vocabulary has one home
 test -z "$(grep -rn "kind = 'capability'" crates/ migrations/ | grep -v capability.rs)"
-# no embedding code in the conveyor
-test -z "$(grep -rn "pgvector\|hnsw\|embedding" crates/ migrations/ | grep -v '^Binary')"
+# no embedding code in the conveyor — DDL signatures only, prose ignored
+bash scripts/ci/tests/no_second_vector_store.sh
 ```
 
 ⚠️ **Gate correction and named gaps (v1-s15-1, 2026-11-21).** The gate named two `conveyor-api`
@@ -213,7 +213,7 @@ not exist — the shipped ignored live proof is `crates/actions/tests/strata_liv
 | f | dedupe | two cards with identical note bodies produce two documents, each with its own `source_id` |
 | g | idempotence | replaying `memory.consolidate` writes no second document for the same rows |
 | h | binding | a card's run resolves `capability_id` and its agent's `allowed_actions`; an action outside them is refused |
-| i | no second vector store | the grep in the gate is empty |
+| i | no second vector store | `scripts/ci/tests/no_second_vector_store.sh` is green: no vector extension, column or index in `migrations/` or `crates/`, with prose ignored |
 | j | readiness blocks before the run | a capability whose `required` pack pins a missing version returns `ready:false` with that pack in `blocking[]`, and `procedure_runs.start` is `409 capability_not_ready` with **zero** `run_step` rows; an unregistered `allowed_actions` entry (e.g. `agent.run` before S13) is in `blocking[]`, not a write error; a capability with a missing pack at **run time** is `knowledge_degraded` |
 | k | caps and the prompt are validated at write | `capability_agents.create` with `max_iterations=21` or `timeout_secs=301` is `422`; a malformed `prompt_ref` (not `<name>@<version>`) is `422`; a **well-formed but unresolvable** `prompt_ref` is a readiness blocker (`prompt_unresolved`), not a write error — amended 2026-11-09 against CONTRACT §17 and §12's build record (the catalogue is S13's `0030`) |
 | l | the executor config is the only source | the `agent.run` step input carries `{capability_agent_id, prompt_ref, model_ref}` resolved from the row; no handler reads a model or prompt from anywhere else (grep + test) |
