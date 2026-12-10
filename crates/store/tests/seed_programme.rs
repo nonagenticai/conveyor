@@ -316,7 +316,8 @@ async fn the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it() {
             .fetch_one(&db.super_pool)
             .await
             .expect("the M2 project row");
-    assert_eq!(status, "active");
+    // Owner direction 2026-12-10: merqi is deferred, so M2 is seeded paused.
+    assert_eq!(status, "paused");
     assert_eq!(meta["adm_phase"], serde_json::json!("A"));
     assert_eq!(meta["tranche"], serde_json::json!(14));
     assert_eq!(
