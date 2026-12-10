@@ -64,14 +64,20 @@ impl Plugin for DestinationsPlugin {
                     route_sync,
                     meetings::sync,
                     screen::sync,
-                    screen::track_scroll,
-                    screen::restore_scroll,
                     submit,
                     stream_frames,
                     escape,
                     screen::paint_outcomes,
                 )
                     .chain(),
+            )
+            .add_systems(
+                Update,
+                // The scroll pair follows the rebuild: the tracker keeps the wheel-tracked
+                // offset, the restore re-writes it onto the panel once the reads settle.
+                (screen::track_scroll, screen::restore_scroll)
+                    .chain()
+                    .after(screen::sync),
             );
     }
 }

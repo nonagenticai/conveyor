@@ -228,25 +228,36 @@ pub(in crate::destinations) struct ScrollSeen {
     /// tracker would read that zero back as the player's place (measured: 173 -> 0 on the
     /// refresh click frame).
     pending_restore: bool,
+    /// Consecutive settled frames at zero — one is a clamp or a focus jump, two are a
+    /// deliberate scroll to the top.
+    zero_streak: u8,
 }
 
 pub(in crate::destinations) fn track_scroll(
     mut seen: ResMut<ScrollSeen>,
-    mut wheel: EventReader<bevy::picking::events::PointerScroll>,
     roots: Query<&ScrollPosition, With<ScreenRoot>>,
 ) {
-    // The offset follows the wheel and nothing else. The rebuild clamps the component against
-    // an un-laid-out content box, a loading window empties the table, and a focus change
-    // scrolls the focused control into view — any of them can pin the component to zero, and
-    // a tracker that reads the component on every settled frame takes that zero back as the
-    // player's place (measured: 173 -> 0 on the refresh click frame). A wheel event is the
-    // only input that moves the panel on purpose, so it is the only thing this records; the
-    // restore re-writes the kept offset onto the panel once the reads settle.
-    if wheel.read().next().is_none() || !state::reads_settled() {
+    // The offset follows the panel, with one guard: a single frame at zero is not the
+    // player's place. The rebuild clamps the component against an un-laid-out content box, a
+    // loading window empties the table, and a focus change scrolls the focused control into
+    // view — any of them can pin it to zero for a frame or a window (measured: 173 -> 0 on the
+    // refresh click frame), and a tracker that reads every settled frame takes that zero back
+    // as the place the player left. Two consecutive settled frames at zero are a wheel scroll
+    // to the top, which is the player's; one frame is not.
+    if !state::reads_settled() {
         return;
     }
     if let Some(position) = roots.iter().next() {
-        seen.offset = position.0.y;
+        let now = position.0.y;
+        if now == 0.0 && seen.offset > 0.0 {
+            seen.zero_streak += 1;
+            if seen.zero_streak < 2 {
+                return;
+            }
+        } else {
+            seen.zero_streak = 0;
+        }
+        seen.offset = now;
     }
 }
 
