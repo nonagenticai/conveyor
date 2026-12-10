@@ -149,7 +149,7 @@ fn event_view(row: &store::actions::EventRowOut) -> EventView {
     }
 }
 
-fn cursor_error(detail: &str) -> ActionError {
+pub(crate) fn cursor_error(detail: &str) -> ActionError {
     ActionError::invalid_input(vec![FieldError {
         field: "cursor".into(),
         code: "invalid_cursor".into(),

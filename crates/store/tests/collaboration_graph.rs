@@ -251,6 +251,8 @@ async fn a_request_round_trips_and_records_one_verdict() {
         None,
         Some("card"),
         Some(fx.card),
+        50,
+        None,
     )
     .await
     .expect("list the addressee's requests");
@@ -394,7 +396,7 @@ async fn a_note_to_a_vacant_seat_is_refused_at_the_store() {
         .await
         .expect("read the note back");
     assert_eq!(read.id, note.id);
-    let inbox = messages_list_tx(&mut tx, fx.tenant, Some(addressee.id), None, None)
+    let inbox = messages_list_tx(&mut tx, fx.tenant, Some(addressee.id), None, None, 50, None)
         .await
         .expect("list the addressee's notes");
     assert_eq!(inbox.len(), 1);
@@ -457,6 +459,8 @@ async fn a_thread_resolves_into_a_card_and_never_a_decision() {
         Some("card"),
         Some(fx.card),
         None,
+        None,
+        50,
         None,
     )
     .await
@@ -558,6 +562,8 @@ async fn a_thread_resolves_into_a_card_and_never_a_decision() {
         None,
         Some("approval"),
         Some(fx.approval),
+        50,
+        None,
     )
     .await
     .expect("filter the threads by their resolution");
@@ -702,7 +708,7 @@ async fn a_thread_log_lists_its_notes_in_posting_order() {
     let mut tx = begin_scoped(&fx.db.runtime, fx.tenant)
         .await
         .expect("scope the log read");
-    let log = messages_list_tx(&mut tx, fx.tenant, None, None, Some(thread.id))
+    let log = messages_list_tx(&mut tx, fx.tenant, None, None, Some(thread.id), 50, None)
         .await
         .expect("list the thread's notes");
     let ids: Vec<Uuid> = log.iter().map(|note| note.id).collect();
@@ -1132,9 +1138,17 @@ async fn the_two_new_tables_are_force_rls_and_read_only_their_tenant() {
         ),
         "B's message is not visible in A"
     );
-    let foreign_log = messages_list_tx(&mut tx, tenant_a, None, None, Some(open_thread_ids[1]))
-        .await
-        .expect("list B's thread as A");
+    let foreign_log = messages_list_tx(
+        &mut tx,
+        tenant_a,
+        None,
+        None,
+        Some(open_thread_ids[1]),
+        50,
+        None,
+    )
+    .await
+    .expect("list B's thread as A");
     assert!(foreign_log.is_empty(), "B's thread log is invisible in A");
 
     // A note cannot be linked into B's thread: the store resolves the thread in the tenant
