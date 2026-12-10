@@ -211,6 +211,29 @@ window.installV2 = function (api, enterprise) {
     // programme's metrics. `error` is kept so the page can say the live read was refused rather
     // than render an empty tenant.
     delivery: { units: [], metrics: null, loaded: false, loading: false, error: null },
+    // #2165 slice 3: the control and metering destinations read the tenant's own live rows when
+    // signed in — the runtime's leases, the boards' cards, the seats' working sets, and the
+    // usage/inference roll-ups. `error` is kept so the page says a read was refused rather than
+    // drawing a fixture; the typed "unconfigured" refusal is kept apart from a real failure.
+    control: {
+      leases: null,
+      seats: [],
+      seatsError: null,
+      cards: [],
+      working: [],
+      ci: null,
+      loaded: false,
+      loading: false,
+      error: null,
+    },
+    metering: {
+      usage: null,
+      inference: null,
+      billing: null,
+      loaded: false,
+      loading: false,
+      error: null,
+    },
   };
   const consoleIssueUrl = (number) =>
     `https://github.com/nonagenticai/conveyor/issues/${encodeURIComponent(number)}`;
@@ -220,6 +243,25 @@ window.installV2 = function (api, enterprise) {
     (error && (error.detail || error.message)) || "The request failed.";
   const consoleRank = (key) =>
     /^S/.test(String(key)) ? 0 : /^T/.test(String(key)) ? 1 : 2;
+  // #2165 slice 3: one read's outcome — its output as `{ out }` or its refusal as `{ error }`.
+  // The page renders the first as rows and the second as an honest line; a refused read never
+  // becomes an empty table or a zero. Takes the `C.action(...)` promise so the coverage
+  // instrument still sees the literal action each page reads.
+  const consoleRead = (call) =>
+    call.then((out) => ({ out })).catch((error) => ({ error }));
+  // A typed "this service is not configured for this origin" refusal — ADR 0021 decision 3: a
+  // capability the server does not expose is an honest gate, not a page error and never a fixture.
+  const consoleUnconfigured = (error) => {
+    const problem = error && error.problem;
+    const code = problem && (problem.code || problem.type);
+    return code === "action-service-unconfigured" || code === "internal_action";
+  };
+  // The rows a read answered with: the ledgers' `rows`, a page's `items`, or a bare array.
+  const consoleRows = (value) => {
+    if (Array.isArray(value.rows)) return value.rows;
+    if (Array.isArray(value.items)) return value.items;
+    return Array.isArray(value) ? value : [];
+  };
 
   function consoleReset() {
     cs.loaded = false;
@@ -245,6 +287,25 @@ window.installV2 = function (api, enterprise) {
     cs.adm = consoleAdmState();
     cs.proc = null;
     cs.delivery = { units: [], metrics: null, loaded: false, loading: false, error: null };
+    cs.control = {
+      leases: null,
+      seats: [],
+      seatsError: null,
+      cards: [],
+      working: [],
+      ci: null,
+      loaded: false,
+      loading: false,
+      error: null,
+    };
+    cs.metering = {
+      usage: null,
+      inference: null,
+      billing: null,
+      loaded: false,
+      loading: false,
+      error: null,
+    };
   }
 
   async function consoleLoad() {
@@ -425,6 +486,99 @@ window.installV2 = function (api, enterprise) {
       cs.delivery.error = error;
     } finally {
       cs.delivery.loading = false;
+      render();
+    }
+  }
+
+  // #2165 slice 3: signed in, the control destination reads the tenant's live in-flight work —
+  // the runtime's leases (`workers.leases`), each board's cards (`cards.list`) and each seat's
+  // working set (`queues.working_set`). `cards.list` and `queues.working_set` take an id, so the
+  // page sources boards from the console's own project load and seats from `positions.list`,
+  // exactly as the delivery loader sources its programme. `ops.ci_status` is probed once; its
+  // typed "unconfigured" refusal is shown as an honest line, never an error or a fixture. A
+  // refused read is kept on the state and named on the page.
+  async function consoleLoadControl() {
+    if (!consoleOn() || cs.control.loading || cs.control.loaded) return;
+    cs.control.loading = true;
+    cs.control.error = null;
+    try {
+      if (!cs.loaded && !cs.loading && !cs.error) await consoleLoad();
+      const [leases, seats] = await Promise.all([
+        consoleRead(C.action("workers.leases", { limit: 50 })),
+        consoleRead(C.action("positions.list", {})),
+      ]);
+      cs.control.leases = leases;
+      if (seats.error) cs.control.seatsError = seats.error;
+      else cs.control.seats = list(seats.out);
+      // A board id is the only input `cards.list` takes; the console's project load caches each
+      // project's board. Load the boards once, then read each board's cards through the action.
+      await consoleLoadAllBoards();
+      const boards = [];
+      for (const project of consoleProjects()) {
+        const board = (cs.byProject[project.id] || {}).board;
+        if (board && board.id) boards.push(board);
+      }
+      cs.control.cards = await Promise.all(
+        boards.map((board) =>
+          consoleRead(
+            C.action("cards.list", { board_id: board.id, page: { limit: 50 } }),
+          ).then((result) => ({ board, ...result })),
+        ),
+      );
+      cs.control.working = await Promise.all(
+        list(cs.control.seats)
+          .slice(0, 25)
+          .map((seat) =>
+            consoleRead(C.action("queues.working_set", { position_id: seat.id })).then(
+              (result) => ({ seat, ...result }),
+            ),
+          ),
+      );
+      cs.control.ci = await consoleRead(C.action("ops.ci_status", {}));
+      cs.control.loaded = true;
+    } catch (error) {
+      cs.control.error = error;
+    } finally {
+      cs.control.loading = false;
+      render();
+    }
+  }
+
+  // #2165 slice 3: signed in, metering reads the tenant's usage roll-up (`metrics.usage`), the
+  // inference report (`inference_usage.report`) and the billing roll-up (`billing.rollup`).
+  // Metrics and inference are the store's own rows; the billing shim is a separate service, and
+  // its typed "unconfigured" refusal is a named line, not a failure of this page.
+  async function consoleLoadMetering() {
+    if (!consoleOn() || cs.metering.loading || cs.metering.loaded) return;
+    cs.metering.loading = true;
+    cs.metering.error = null;
+    try {
+      const until = new Date();
+      const since = new Date(until.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const [usage, inference, billing] = await Promise.all([
+        consoleRead(C.action("metrics.usage", { level: "tenant" })),
+        consoleRead(
+          C.action("inference_usage.report", {
+            since: since.toISOString(),
+            until: until.toISOString(),
+            group_by: "model",
+          }),
+        ),
+        consoleRead(
+          C.action("billing.rollup", {
+            since: since.toISOString().slice(0, 10),
+            until: until.toISOString().slice(0, 10),
+          }),
+        ),
+      ]);
+      cs.metering.usage = usage;
+      cs.metering.inference = inference;
+      cs.metering.billing = billing;
+      cs.metering.loaded = true;
+    } catch (error) {
+      cs.metering.error = error;
+    } finally {
+      cs.metering.loading = false;
       render();
     }
   }
@@ -6253,6 +6407,210 @@ window.installV2 = function (api, enterprise) {
     )}${deliveryLevels(level)}${panel("What is proven", `${assessmentBody}${reading}`)}${picker}${body}</div>`;
   }
 
+  // #2165 slice 3: signed out, Build control keeps the published `docs/control.json` snapshot the
+  // design-pack publish writes, and says so. Signed in, it reads the tenant's live in-flight work
+  // — `workers.leases`, each board's `cards.list`, each seat's `queues.working_set` — and probes
+  // `ops.ci_status`, whose typed "unconfigured" refusal is an honest line, never an error and
+  // never a fixture. A refused read is named; no fixture stands in for a live row.
+  function controlPage() {
+    if (!consoleOn()) {
+      return `${snapshotStatement(
+        "Build control is the published docs/control.json snapshot, written by the design-pack publish from the GitHub API.",
+      )}${window.ControlPack.page(api)}`;
+    }
+    if (!cs.control.loaded && !cs.control.loading && !cs.control.error) consoleLoadControl();
+    const head = `${heading(
+      "Build control",
+      "The build's live in-flight work, read from the tenant's own store: the runtime's leases, the boards' cards and the seats' working sets. A read this page cannot make is named, never drawn as zero or a fixture; a capability the origin is not configured for is an honest gap.",
+      "",
+      "PROGRAMME / BUILD CONTROL",
+    )}${consoleRibbon(
+      "workers.leases, cards.list and queues.working_set are the store's own rows; ops.ci_status is probed for the build's CI.",
+      true,
+    )}`;
+    if (cs.control.error) {
+      return `<div class="page enterprise">${head}${note(
+        `<strong>Live read refused</strong> · ${E(
+          consoleError(cs.control.error),
+        )}. No fixture stands in for the live rows.`,
+        "bad",
+      )}</div>`;
+    }
+    if (!cs.control.loaded && cs.control.loading) {
+      return `<div class="page enterprise">${head}${note(
+        "Reading the tenant's leases, boards and seats…",
+      )}</div>`;
+    }
+    // Runtime — the jobs a worker holds right now, and the build of the process answering.
+    const leases = cs.control.leases;
+    const build = leases && leases.out && leases.out.build ? leases.out.build : {};
+    const leaseRows =
+      leases && leases.out
+        ? consoleRows(leases.out).map(
+            (row) =>
+              `<tr><td><small class="mono">${E(short(row.id || "", 12))}</small></td><td>${E(
+                row.kind || "—",
+              )}</td><td>${E(row.status || "—")}</td><td>${E(
+                `${row.attempts == null ? "?" : row.attempts}/${
+                  row.max_attempts == null ? "?" : row.max_attempts
+                }`,
+              )}</td><td><small>${E(row.lease_until || "—")}</small></td><td><small>${E(
+                row.runner
+                  ? `${row.runner.image || "—"} · ${row.runner.job_name || "—"} · ${
+                      row.runner.status || "—"
+                    }`
+                  : "—",
+              )}</small></td></tr>`,
+          )
+        : [];
+    const runtimePanel = panel(
+      "Application runtime",
+      `${
+        leases && leases.error && consoleUnconfigured(leases.error)
+          ? note(
+              `<strong>workers.leases · not configured</strong> · this origin serves no runtime read. An honest gap, not a zero.`,
+            )
+          : leases && leases.error
+            ? note(
+                `<strong>workers.leases read refused</strong> · ${E(
+                  consoleError(leases.error),
+                )}. No fixture stands in for the live leases.`,
+                "bad",
+              )
+            : leaseRows.length
+              ? table(
+                  ["Job", "Kind", "Status", "Attempts", "Lease until", "Runner"],
+                  leaseRows,
+                )
+              : `<p class="muted">No live lease. This is the empty state, not an error.</p>`
+      }<p class="muted">Build <span class="mono">${E(
+        build.git_sha || "not stamped",
+      )}</span> · ${E(build.build_time || "—")}. Read from workers.leases: the jobs holding a live lease and the identity of the process answering.</p>`,
+    );
+    // Seats — each working set is the tenant's cards for one seat.
+    const workingRows = (cs.control.working || []).flatMap((entry) => {
+      if (entry.error) return [];
+      return consoleRows(entry.out).map(
+        (row) =>
+          `<tr><td>${E((entry.seat && (entry.seat.title || short(entry.seat.id || "", 8))) || "—")}</td><td><strong>${E(
+            row.card_name || "—",
+          )}</strong></td><td>${E(row.list_kind || "—")}</td><td>${
+            row.leased ? B("leased", "green") : "—"
+          }</td><td>${E(row.run_status || "—")}</td></tr>`,
+      );
+    });
+    const seatFailures = (cs.control.working || []).filter((entry) => entry.error);
+    const workingPanel = panel(
+      "Seat working sets",
+      `${consoleRows(cs.control.seats).length
+        ? workingRows.length
+          ? table(["Seat", "Card", "Lane", "Lease", "Run"], workingRows)
+          : `<p class="muted">No leased or live-run card on any seat. This is the empty state, not an error.</p>`
+        : cs.control.seatsError
+          ? note(
+              `<strong>positions.list read refused</strong> · ${E(
+                consoleError(cs.control.seatsError),
+              )}; the seat working sets cannot be read without a seat id. No fixture is used.`,
+              "bad",
+            )
+          : `<p class="muted">No seat is registered in this tenant, so no working set is read.</p>`
+      }${
+        seatFailures.length
+          ? note(
+              `<strong>queues.working_set refused</strong> · ${E(
+                consoleError(seatFailures[0].error),
+              )} (${seatFailures.length} seat${seatFailures.length === 1 ? "" : "s"}). No fixture is used.`,
+              "bad",
+            )
+          : ""
+      }${note(
+        "Read from queues.working_set per seat: the queue, leased or live-run only. A seat with no leased card is an honest empty row.",
+      )}`,
+    );
+    // Boards — each board's active cards.
+    const boardBlocks = (cs.control.cards || []).map((entry) => {
+      const name = entry.board && entry.board.name ? entry.board.name : "Board";
+      if (entry.error && consoleUnconfigured(entry.error)) {
+        return panel(
+          `${E(name)}`,
+          note(
+            `<strong>cards.list · not configured</strong> · this origin serves no board read. An honest gap, not a zero.`,
+          ),
+        );
+      }
+      if (entry.error) {
+        return panel(
+          `${E(name)}`,
+          note(
+            `<strong>cards.list read refused</strong> · ${E(
+              consoleError(entry.error),
+            )}. No fixture stands in for the live cards.`,
+            "bad",
+          ),
+        );
+      }
+      const rows = consoleRows(entry.out).map(
+        (card) =>
+          `<tr><td><strong>${E(card.name || "—")}</strong></td><td>${E(
+            card.card_type_code || "—",
+          )}</td><td>${card.assignee_id ? B("assigned", "amber") : "—"}</td><td>${E(
+            card.due_at || "—",
+          )}</td></tr>`,
+      );
+      return panel(
+        `${E(name)} <span class="mono muted" style="margin-left:8px">${rows.length}</span>`,
+        rows.length
+          ? table(["Card", "Type", "Assignment", "Due"], rows)
+          : `<p class="muted">No active card on this board. This is the empty state, not an error.</p>`,
+      );
+    });
+    const boardsPanel = panel(
+      "In-flight cards",
+      `${
+        boardBlocks.length
+          ? boardBlocks.join("")
+          : `<p class="muted">No board is loaded in this session, so no board's cards are read. This is not an error.</p>`
+      }${note(
+        "Read from cards.list per board: one page of a board's active cards. A board with no card is an honest empty row.",
+      )}`,
+    );
+    // CI — the build's own check status; unconfigured is an honest line, not an error.
+    const ci = cs.control.ci;
+    const ciPanel = panel(
+      "Build CI",
+      `${
+        ci && ci.error && consoleUnconfigured(ci.error)
+          ? note(
+              "<strong>ops.ci_status · not configured</strong> · this origin serves no cluster CI credential, so there is no run to show. This is an honest gap, never an error or a fixture.",
+            )
+          : ci && ci.error
+            ? note(
+                `<strong>ops.ci_status read refused</strong> · ${E(
+                  consoleError(ci.error),
+                )}. No fixture stands in for the live runs.`,
+                "bad",
+              )
+            : (() => {
+                const runs = ci && ci.out ? consoleRows(ci.out) : [];
+                return runs.length
+                  ? table(
+                      ["Run", "Branch", "State"],
+                      runs.map(
+                        (run) =>
+                          `<tr><td>${E(run.name || run.id || "—")}</td><td>${E(
+                            run.head_branch || run.branch || "—",
+                          )}</td><td>${E(run.state || run.conclusion || run.status || "—")}</td></tr>`,
+                      ),
+                    )
+                  : `<p class="muted">No run in this read. This is the empty state, not an error.</p>`;
+              })()
+      }${note(
+        "Read from ops.ci_status: the build's own check runs, dispatched under the worker's identity. The ops reads carry the cluster credential; its absence is the one honest gate this page shows.",
+      )}`,
+    );
+    return `<div class="page enterprise">${head}${runtimePanel}${workingPanel}${boardsPanel}${ciPanel}</div>`;
+  }
+
   /* ------------------------------------------------ Programme definition (MSP) */
   // SPEC_V2 §8.3 / D62. One source, fail closed: signed in the store's actions; signed out the
   // published snapshot read-only; `?design=1` the study fixtures; otherwise the rows are not
@@ -8964,6 +9322,9 @@ window.installV2 = function (api, enterprise) {
   // snapshot is loaded, and a snapshot without the section says so rather than borrowing a
   // fixture number (#458).
   function metering() {
+    // #2165 slice 3: signed in, the tenant's own usage and inference rows; signed out the
+    // published snapshot (the design study's fixture rows stand only where no snapshot is loaded).
+    if (consoleOn()) return meteringConsole();
     if (live) return meteringLive();
     const tab = v.tab.metering || "Roll-ups";
     const levels = ["tenant", "department", "programme", "project", "job", "run", "step", "call"];
@@ -9065,6 +9426,137 @@ window.installV2 = function (api, enterprise) {
           )
         : `<p class="muted">The snapshot carries no model rows.</p>`,
     )}${ruled}</div>`;
+  }
+
+  // #2165 slice 3: the signed-in Metering destination reads the tenant's own rows. `metrics.usage`
+  // gives the tenant roll-up, `inference_usage.report` the per-model calls and derived cost, and
+  // `billing.rollup` the charging system's figure. Each read reports its own refusal; a read the
+  // service is not configured for says so in one honest line, never an error and never a fixture.
+  function meteringConsole() {
+    if (!cs.metering.loaded && !cs.metering.loading && !cs.metering.error) consoleLoadMetering();
+    const num = (value) =>
+      value == null || value === "" ? "—" : Number(value).toLocaleString("en-US");
+    const usd = (value) => {
+      const n = Number(value);
+      return value == null || !Number.isFinite(n) ? "—" : "$" + n.toFixed(n > 0 && n < 0.01 ? 4 : 2);
+    };
+    const readNote = (label, read) => {
+      if (!read) return note(`Reading <span class="mono">${label}</span>…`);
+      if (read.error && consoleUnconfigured(read.error)) {
+        return note(
+          `<strong>${E(label)} · not configured</strong> · this origin serves no service for it, so there is no figure to read. This is an honest gap, not a zero.`,
+        );
+      }
+      if (read.error) {
+        return note(
+          `<strong>${E(label)} read refused</strong> · ${E(
+            consoleError(read.error),
+          )}. No fixture stands in for the live rows.`,
+          "bad",
+        );
+      }
+      return "";
+    };
+    const usage = cs.metering.usage;
+    const usageRows = usage && usage.out
+      ? consoleRows(usage.out).map(
+          (row) =>
+            `<tr><td>${E(row.key || "—")}</td><td>${E(num(row.calls))}</td><td>${E(
+              num(row.tool_calls),
+            )}</td><td>${E(num(row.tokens))}</td><td>${E(usd(row.cost_usd))}</td><td>${E(
+              num(row.runs),
+            )}</td><td>${E(num(row.participant_hours))}</td></tr>`,
+        )
+      : [];
+    const usagePanel = panel(
+      "Usage by tenant",
+      `${readNote("metrics.usage", usage)}${
+        usageRows.length
+          ? table(
+              [
+                "Key",
+                "Calls",
+                "Tool calls",
+                "Tokens",
+                "Cost",
+                "Runs",
+                "Participant hours",
+              ],
+              usageRows,
+            )
+          : usage && usage.out
+            ? `<p class="muted">No usage row in this tenant. This is the empty state, not an error.</p>`
+            : ""
+      }${note(
+        "Read from metrics.usage at level=tenant: the store's own derived roll-up over inference_call and tool_call. Cost is derived at read time (D52); an absent figure is —, never a claimed zero.",
+      )}`,
+    );
+    const inference = cs.metering.inference;
+    const inferenceRows = inference && inference.out
+      ? consoleRows(inference.out).map(
+          (row) =>
+            `<tr><td>${E(row.bucket || row.model || "unknown")}</td><td>${E(
+              num(row.calls),
+            )}</td><td>${E(num(row.prompt_tokens))}</td><td>${E(
+              num(row.completion_tokens),
+            )}</td><td>${E(usd(row.cost_usd))}</td><td>${E(num(row.priced_calls))}</td><td>${E(
+              num(row.unpriced_calls),
+            )}</td><td>${E(num(row.hit_ratio))}</td></tr>`,
+        )
+      : [];
+    const inferencePanel = panel(
+      "Inference by model",
+      `${readNote("inference_usage.report", inference)}${
+        inferenceRows.length
+          ? table(
+              [
+                "Model",
+                "Calls",
+                "Prompt tokens",
+                "Completion tokens",
+                "Cost",
+                "Priced calls",
+                "Unpriced calls",
+                "Hit ratio",
+              ],
+              inferenceRows,
+            )
+          : inference && inference.out
+            ? `<p class="muted">No inference call in this 30-day window. This is the empty state, not an error.</p>`
+            : ""
+      }${note(
+        "Read from inference_usage.report over the last 30 days, grouped by model: the ledger's own calls and tokens with the derived cost. An unpriced call is counted, never rendered as free.",
+      )}`,
+    );
+    const billing = cs.metering.billing;
+    const billingPanel = panel(
+      "Billing roll-up",
+      `${readNote("billing.rollup", billing)}${
+        billing && billing.out
+          ? `<p class="muted">The billing shim answered its roll-up for the same 30-day window; reconcile it with the ledger above.</p>`
+          : ""
+      }${note(
+        "billing_service remains the charging system (SPEC §12 T11). The conveyor's metering reconciles to it; a divergence opens an incident, never a silent difference.",
+      )}`,
+    );
+    return `<div class="page enterprise">${heading(
+      "Metering",
+      "The tenant's own usage roll-up, inference report and billing roll-up — read from the store. A read this page cannot make is named, never drawn as a zero or a fixture.",
+      `${route("Portfolio", "portfolio", "", "layers")}${route("Usage", "usage", "", "chart")}`,
+      "MEASURE & IMPROVE",
+    )}${consoleRibbon(
+      "The usage roll-up and the inference report are the store's own rows; the billing roll-up is a separate service.",
+      true,
+    )}${
+      cs.metering.error
+        ? note(
+            `<strong>Live read refused</strong> · ${E(
+              consoleError(cs.metering.error),
+            )}. No fixture stands in for the live rows.`,
+            "bad",
+          )
+        : `${usagePanel}${inferencePanel}${billingPanel}`
+    }</div>`;
   }
 
   /* ------------------------------------------------------------------ Contribute */
@@ -9630,7 +10122,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       ) + window.DocsPack.page(api),
     // #1568: the build's live queue, WIP, claims, holds and terminal check states, measured by
     // the design-pack publish into docs/control.json. Public: the owner reads it signed out.
-    control: () => window.ControlPack.page(api),
+    control: controlPage,
     // V1 surfaces retained, with a banner that points at the V2 destination.
     overview: wrapLegacy(
       legacy.overview,
