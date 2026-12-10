@@ -1738,6 +1738,15 @@ jobs:
     # that is the image the Dockerfile bakes docs/design and the seed into.
     if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.classify.outputs.generated_only != 'true' && needs.classify.outputs.service_matrix != '{"include":[]}' && needs.classify.outputs.service_matrix != '' }}
     runs-on: ubuntu-latest
+    # #2086: a publish must not be replaced by the next push. The workflow-level group is one per
+    # ref, and `cancel-in-progress: false` only protects a RUNNING run — a PENDING one in the same
+    # group is replaced by design. Measured 2026-12-10: run 48525579205 (merge 6ac6f492) cancelled
+    # at 10:29:49Z and the dispatched republish 48532771944 at ~11:12Z, so the service images for
+    # those commits were never built. A per-sha group gives every push its own, so no push can end
+    # another's publish.
+    concurrency:
+      group: publish-${{ github.ref }}-${{ github.sha }}
+      cancel-in-progress: false
     # One cold Rust build per matrix entry; the server `image` job above allows 60.
     timeout-minutes: 45
     permissions:

@@ -236,6 +236,65 @@ grep -q 'check 2b: no Rust package is affected' "$SB/out.log" \
   && ok "no package test target runs on a docs-only diff" \
   || bad "a docs-only diff must run no package test target"
 
+# 3b. a published migration edited in place is refused; only a restore of its first-published
+# bytes, or a new migration, passes (#2070). The live ledger holds every applied migration's
+# checksum, so a tree that changes one cannot start.
+# @verify=bug0157.4
+git -C "$REPO" checkout -q main
+mkdir -p "$REPO/migrations"
+printf 'CREATE TABLE a(x int);\n' > "$REPO/migrations/0157_platform.sql"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "the published migration"
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse main)"
+git -C "$REPO" checkout -q -b migration-edit
+printf 'CREATE TABLE a(x int, y int);\n' > "$REPO/migrations/0157_platform.sql"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "the edit #2047 made"
+if run_gate ""; then bad "an edited applied migration must red the gate"; else
+  ok "an edited applied migration reds the gate"; fi
+grep -q 'REFUSED check 3b' "$SB/out.log" \
+  && ok "check 3b names the refusal" || bad "check 3b must refuse an edited migration"
+grep -q 'migrations/0157_platform.sql' "$SB/out.log" \
+  && ok "check 3b names the edited file" || bad "check 3b must name the edited file"
+
+# @verify=bug0157.5
+git -C "$REPO" checkout -q main -- migrations/0157_platform.sql
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "restore the published bytes (#2070)"
+if run_gate ""; then ok "a restore of the first-published bytes passes the gate"; else
+  bad "a restore of the first-published bytes must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q 'no applied migration edited or deleted' "$SB/out.log" \
+  && ok "an edit and its restore net to no change" \
+  || bad "an edit and its restore must net to no change"
+# The real incident's shape: main carries the bad bytes, the lane restores them. The net diff is
+# a change, and the one accepted change is a revert to the first-published blob.
+git -C "$REPO" checkout -q main
+printf 'CREATE TABLE a(x int, y int);\n' > "$REPO/migrations/0157_platform.sql"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "main carries the edit"
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse main)"
+git -C "$REPO" checkout -q -b migration-restore
+git -C "$REPO" checkout -q main~1 -- migrations/0157_platform.sql
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "the lane restores the published bytes"
+if run_gate ""; then ok "a lane restoring main's edited migration passes the gate"; else
+  bad "a lane restoring main's edited migration must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q 'restored to its first-published bytes' "$SB/out.log" \
+  && ok "check 3b names the restore as the sanctioned repair" \
+  || bad "check 3b must name the restore"
+# After the fix merges, main carries the published bytes again; a lane then only adds a file.
+git -C "$REPO" checkout -q migration-restore
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse migration-restore)"
+git -C "$REPO" checkout -q -b migration-add
+printf 'CREATE TABLE b(x int);\n' > "$REPO/migrations/0158_next.sql"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "a new migration"
+if run_gate ""; then ok "a new migration file passes the gate"; else
+  bad "a new migration file must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q 'no applied migration edited or deleted' "$SB/out.log" \
+  && ok "check 3b reports no edit when only a file is added" \
+  || bad "check 3b must report no edit for an addition"
+
 # 4. the edited script's own self-test stays green (#1744).
 # @verify=GATEAFFECTED.3
 rm -f "$SB/affected.txt"

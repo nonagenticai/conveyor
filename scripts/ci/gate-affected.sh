@@ -16,6 +16,8 @@
 #   2/2b each pass `--test-threads=1`: the affected tests run serially, so this shard does not
 #      diverge from CI's per-test-process isolation (nextest) (#1744; test-side #1706);
 #   3. a migration version added on BOTH this branch and origin/main (a collision);
+#   3b. a published migration file edited or deleted by this diff (#2070) — its checksum is in the
+#      live ledger and sqlx refuses a changed one, so the built image could never start;
 #   4. a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
 #      → clean -p, retry once;
 #   5. fmt, cargo metadata --locked, the migration-ledger check, git diff --check, check-docs,
@@ -82,6 +84,25 @@ select_const_tests() {
 # and check 2b then runs no test target (#1678).
 affected_test_packages() {
   bash scripts/ci/affected.sh --base "$1" --head "$2" 2>/dev/null || true
+}
+
+# Published migration files this diff changed or deleted, from `git diff --name-status` lines
+# (`<status>\t<path>`, or `<status>\t<old>\t<new>` for a rename/copy). Only an addition (`A`) is
+# allowed under `migrations/`: sqlx records every applied migration's checksum and refuses a
+# changed one, so a build whose tree disagrees with the live ledger cannot start (#2070).
+edited_migrations() {
+  awk -F'\t' '
+    $1 ~ /^[MDR]/ && $2 ~ /^migrations\/[0-9][0-9][0-9][0-9]_.*\.sql$/ { print $2 }
+  ' | sort -u
+}
+
+# The blob a migration file carried in the commit that first published it, on `<ref>`'s history.
+# #2070's one sanctioned repair — restoring a file to the bytes the ledger already holds — has
+# this blob; a novel edit does not, and sqlx would refuse the image that carries it.
+original_migration_blob() {
+  local path="$1" ref="${2:-HEAD}" first
+  first="$(git log --diff-filter=A --reverse --format=%H "$ref" -- "$path" 2>/dev/null | head -1)"
+  [ -n "$first" ] && git rev-parse "$first:$path" 2>/dev/null
 }
 
 # The version numbers present in BOTH newline-separated lists.
@@ -175,6 +196,34 @@ if [ "$MODE" = "self-test" ]; then
   rm -rf "$sel"
   check "migration collision" "$(migration_collisions '0113' '0113')" "0113"
   check "migration no collision" "$(migration_collisions '0114' '0113')" ""
+  # #2070: an applied migration's file is never edited or deleted; a new file is the only change.
+  check "an edited migration is refused" \
+    "$(printf 'M\tmigrations/0157_tenant_service_endpoint.sql\n' | edited_migrations)" \
+    "migrations/0157_tenant_service_endpoint.sql"
+  check "a deleted migration is refused" \
+    "$(printf 'D\tmigrations/0157_tenant_service_endpoint.sql\n' | edited_migrations)" \
+    "migrations/0157_tenant_service_endpoint.sql"
+  check "a migration renamed away is refused" \
+    "$(printf 'R100\tmigrations/0157_tenant_service_endpoint.sql\tmigrations/old/0157.sql\n' | edited_migrations)" \
+    "migrations/0157_tenant_service_endpoint.sql"
+  check "an added migration passes" \
+    "$(printf 'A\tmigrations/0163_tenant_service_endpoint_http_carry.sql\n' | edited_migrations)" ""
+  check "a copy that leaves the original intact passes" \
+    "$(printf 'C100\tmigrations/0157_tenant_service_endpoint.sql\tmigrations/0163_copy.sql\n' | edited_migrations)" ""
+  check "a non-migration edit is not a migration edit" \
+    "$(printf 'M\tcrates/store/src/migrate.rs\n' | edited_migrations)" ""
+  # #2070: the blob lookup the refusal rests on — an untouched migration resolves to its HEAD
+  # blob, so only a real edit or a restore can differ from it. Exercised in its own throwaway
+  # repository: the caller's tree may be a fixture with no migrations at all (gate_affected_scope).
+  blobdir="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-blob.XXXXXX")"
+  ( cd "$blobdir" && git init -q . && mkdir -p migrations \
+    && printf 'CREATE TABLE a(x int);\n' > migrations/0157_a.sql \
+    && git add -A && git -c user.name=gate -c user.email=gate@example.invalid commit -qm one ) >/dev/null 2>&1
+  check "an untouched migration resolves to its first-published blob" \
+    "$( cd "$blobdir" && [ "$(git rev-parse HEAD:migrations/0157_a.sql)" = \
+         "$(original_migration_blob migrations/0157_a.sql HEAD)" ] && echo same || echo differs )" \
+    "same"
+  rm -rf "$blobdir"
   # #1678: a diff with no Rust package selects no test target.
   check "no affected package runs no package test" "$(affected_test_packages HEAD HEAD)" ""
   check "stale parts" \
@@ -469,6 +518,39 @@ else
   echo "check 3: no migration collision (branch: ${BRANCH_MIGS:-none}; main: ${MAIN_MIGS:-none})"
 fi
 
+# ── 3b. a published migration is never edited or deleted ────────────────────────────────────
+EDITED_MIGRATIONS="$(git diff --name-status "$MB".."$HEAD" -- migrations | edited_migrations)"
+if [ -n "$EDITED_MIGRATIONS" ]; then
+  NOVEL=""
+  while IFS= read -r path; do
+    [ -z "$path" ] && continue
+    head_blob="$(git rev-parse "$HEAD:$path" 2>/dev/null || true)"
+    if [ -z "$head_blob" ]; then
+      NOVEL="$NOVEL
+  $path (deleted)"
+      continue
+    fi
+    if [ "$head_blob" = "$(original_migration_blob "$path" "$BASE")" ]; then
+      echo "check 3b: $path is restored to its first-published bytes — the one sanctioned repair"
+    else
+      NOVEL="$NOVEL
+  $path"
+    fi
+  done <<< "$EDITED_MIGRATIONS"
+  if [ -n "$NOVEL" ]; then
+    echo "REFUSED check 3b: this diff changes or deletes an applied migration under migrations/:"
+    printf '%s\n' "$NOVEL"
+    echo "  sqlx records each applied migration's checksum and refuses a changed one, so the built"
+    echo "  image cannot start against the live ledger (#2070). Add a new migration instead, or"
+    echo "  restore the file to its first-published bytes."
+    failed=1
+  else
+    echo "check 3b: only first-published bytes restored; no novel migration edit"
+  fi
+else
+  echo "check 3b: no applied migration edited or deleted"
+fi
+
 # ── 5. the cheap invariants ──────────────────────────────────────────────────────────────────
 echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
 echo "check 5: cargo metadata --locked"; cargo metadata --locked --format-version 1 >/dev/null || failed=1
@@ -508,6 +590,14 @@ echo "check 5: signoff"; bash scripts/ci/check-signoff.sh "$BASE" "$HEAD" || fai
 echo "check 5: signoff (fixtures)"; bash scripts/ci/tests/signoff.sh || failed=1
 echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1
 echo "check 5: check-docs"; node docs/design/scripts/check-docs.cjs || failed=1
+# The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
+# an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
+if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js)$'; then
+  echo "check 5: claims ledger"; python3 -I scripts/verify-claims.py --check || failed=1
+  echo "check 5: claims ledger tests"; python3 -I scripts/ci/tests/test_verify_claims.py || failed=1
+else
+  echo "check 5: claims ledger (no claim source in the diff)"
+fi
 echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1
 echo "check 5: release-fetch retry"; python3 scripts/ci/check-release-fetch.py --self-test || failed=1
 echo "check 5: release-fetch retry (618)"; bash scripts/ci/tests/release_fetch_retry.sh || failed=1
