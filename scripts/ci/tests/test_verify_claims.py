@@ -180,11 +180,16 @@ class ProjectAcceptance(unittest.TestCase):
         self.assertTrue(row["plan"].endswith("docs/plans/T19F-meeting-bindings.md"), row["plan"])
         self.assertIn("cargo test -p conveyor-api --test meetings_authoring", row["probe"])
         self.assertIn("docs/plans/T19F-meeting-bindings.md", row["probe"])
+        # A slice plan declares its acceptance as a `## 7. Gate` bash block, not a `Verify:`
+        # line; the probe must name that command and the plan path.
+        slice_row = rows["S02"]
+        self.assertIn("cargo test --workspace", slice_row["probe"])
+        self.assertIn("docs/plans/slices/S02-skeleton.md", slice_row["probe"])
 
     # @verify=PROJ.2
     def test_a_document_only_project_is_honest(self) -> None:
         rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "project"}
-        for key in ("S00", "S01"):
+        for key in ("S00", "SPEC-V2"):
             row = rows[key]
             self.assertEqual(row["verdict"], "HONEST-EMPTY", key)
             self.assertIn("output:", row["reason"], key)
@@ -193,6 +198,15 @@ class ProjectAcceptance(unittest.TestCase):
             self.assertNotIn(
                 "SPEC_V2 section-12", row["probe"], f"{row['id']} keeps a manufactured probe"
             )
+
+    # @verify=PROJ.3
+    def test_a_behavioural_project_carries_a_receipt(self) -> None:
+        rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "project"}
+        receipt = rows["S03"]["receipt"]
+        self.assertEqual(receipt["state"], "NOT-RUN", receipt)
+        self.assertIsNone(receipt["exit"], receipt)
+        self.assertIn("cargo test -p conveyor-domain", " ".join(receipt["command"]))
+        self.assertNotIn("receipt", rows["S00"], "a document-only project manufactures a receipt")
 
 
 if __name__ == "__main__":

@@ -216,6 +216,72 @@ def verify_targets(text: str) -> list[str]:
     return targets
 
 
+GATE_HEADING = re.compile(r"^##\s*7\.\s*Gate\s*$", re.M)
+BASH_FENCE = re.compile(r"```bash\n(.*?)```", re.S)
+GATE_RUNNER = re.compile(
+    r"^(?:!\s*)?(?:[A-Z][A-Z0-9_]*=\S+\s+)*"
+    r"(?:cargo|python3|python|node|npx|npm|pnpm|pytest|psql|curl|k6|docker|make|bash|sh|"
+    r"test|\[)(?=\s|$)"
+    r"|^(?:!\s*)?(?:[A-Z][A-Z0-9_]*=\S+\s+)*(?:scripts/|docs/design/scripts/|\./)"
+)
+
+
+def gate_targets(text: str) -> list[str]:
+    """The executable acceptance a plan's `## 7. Gate` bash block declares, in plan order.
+
+    The slice plans declare their acceptance as a runnable gate script rather than a `Verify:`
+    line; a closure must rest on those commands, so they are read here and named in the probe.
+    """
+    heading = GATE_HEADING.search(text)
+    if not heading:
+        return []
+    block = BASH_FENCE.search(text, heading.end())
+    if not block:
+        return []
+    lines: list[str] = []
+    pending = ""
+    for line in block.group(1).splitlines():
+        pending = f"{pending} {line.strip()}" if pending else line.strip()
+        if pending.endswith("\\"):
+            pending = pending[:-1].rstrip()
+            continue
+        lines.append(pending)
+        pending = ""
+    if pending:
+        lines.append(pending)
+    targets: list[str] = []
+    for command in lines:
+        if not command or command.startswith("#"):
+            continue
+        if GATE_RUNNER.match(command) and command not in targets:
+            targets.append(command)
+    return targets
+
+
+def project_receipt(
+    targets: list[str],
+    *,
+    exit_code: int | None = None,
+    run: str | None = None,
+    revision: str | None = None,
+    reason: str | None = None,
+) -> dict:
+    """A project receipt: the plan's own acceptance, run at a revision.
+
+    Deliberately not the action evidence shape: an action records a probe id and a status class,
+    while a project's closure rests on its plan command, so the receipt names the command(s), the
+    exit, the run and the revision. `state` is `RUN` only when an exit was captured.
+    """
+    return {
+        "state": "RUN" if exit_code is not None else "NOT-RUN",
+        "command": targets,
+        "exit": exit_code,
+        "run": run,
+        "revision": revision,
+        "reason": reason,
+    }
+
+
 def gate_of(text: str, key: str) -> str:
     """The gate the plan, or its table row for this project, declares."""
     row = re.search(rf"^\|\s*\*\*{re.escape(key)}\*\*\s*\|(.+?)\|\s*$", text, re.M)
@@ -238,6 +304,8 @@ def plan_acceptance(text: str, plan: str, key: str, output: str) -> dict:
             "gate: none readable",
         }
     targets = verify_targets(scoped)
+    if not targets:
+        targets = gate_targets(scoped)
     if targets:
         return {"targets": targets, "reason": None}
     gate = gate_of(scoped, key)
@@ -279,6 +347,11 @@ def project_claims(root: pathlib.Path) -> list[dict]:
             acceptance = plan_acceptance(read(root / plan.partition("#")[0]), plan, key, title)
             if acceptance["targets"]:
                 row["probe"] = f"{'; '.join(acceptance['targets'])} (declared in {plan})"
+                row["receipt"] = project_receipt(
+                    acceptance["targets"],
+                    reason="the declared acceptance was not executed when the ledger was built; "
+                    "run it in the plan's environment and record the exit, run and revision",
+                )
             else:
                 row["probe"] = f"no executable acceptance in {plan}"
                 row["honest_empty"] = acceptance["reason"]
@@ -463,6 +536,16 @@ def build(root: pathlib.Path, index: dict | None, coverage: pathlib.Path | None)
         if honest and kept["verdict"] in ("UNPROVEN", "MISSING") and not kept["evidence"]:
             kept["verdict"] = "HONEST-EMPTY"
             kept["reason"] = honest
+        # A plan that now declares executable acceptance is no longer honestly empty: the claim
+        # names the command and the receipt sits at NOT-RUN until it is executed and recorded.
+        if (
+            not honest
+            and claim.get("receipt")
+            and kept["verdict"] == "HONEST-EMPTY"
+            and not kept["evidence"]
+        ):
+            kept["verdict"] = "UNPROVEN"
+            kept["reason"] = claim["receipt"].get("reason") or "declared acceptance not yet executed"
         rows.append(
             {
                 **claim,
@@ -1028,6 +1111,20 @@ def self_test() -> None:
         "## 1. Objective\n**Gate (SPEC §8 S2):** login works.\n", "plan.md", "S02", "Skeleton"
     )
     assert absent["targets"] == [] and "login works" in absent["reason"] and "Skeleton" in absent["reason"]
+
+    gate = (
+        "## 7. Gate\n\n```bash\nset -euo pipefail\nsource ~/.cargo/env\n"
+        "cargo fmt --check\ncargo test --workspace \\\n  --locked\n```\n## 8. Traps\n"
+    )
+    assert gate_targets(gate) == ["cargo fmt --check", "cargo test --workspace --locked"]
+    assert gate_targets("## 7. Gate\n\nno block\n") == []
+    assert gate_targets("## 6. Build order\n```bash\ncargo test\n```\n") == []
+    acceptance = plan_acceptance(gate, "plan.md", "S02", "Skeleton")
+    assert acceptance["targets"] == ["cargo fmt --check", "cargo test --workspace --locked"]
+    receipt = project_receipt(acceptance["targets"])
+    assert receipt["state"] == "NOT-RUN" and receipt["exit"] is None, receipt
+    run = project_receipt(["cargo test --workspace"], exit_code=0, run="123", revision="abc")
+    assert run["state"] == "RUN" and run["exit"] == 0 and run["run"] == "123", run
 
     assert classify(422, b"") == ("UNPROVEN", "schema gate only (422)")
     assert classify(403, b"") == ("UNPROVEN", "grant gap (403)")

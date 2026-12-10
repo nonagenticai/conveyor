@@ -445,7 +445,13 @@ def zero_measured_disposition(
         return (
             "unproven",
             f'document-only; output: "{match.group(1)}"; gate: {gate}; '
-            "no tables, actions or modules measured",
+            "gate pending (#2083); no tables, actions or modules measured",
+        )
+    if claim.get("probe"):
+        return (
+            "unproven",
+            f'behavioural; plan declares acceptance in "{claim.get("plan", "the plan")}"; '
+            "no execution receipt; no tables, actions or modules measured",
         )
     return (
         "unproven",
@@ -954,7 +960,11 @@ def self_test() -> None:
     claim = {"verdict": "HONEST-EMPTY", "reason": 'empty; output: "The output"; gate: signed off'}
     status, gap = zero_measured_disposition(claim, [])
     assert status == "unproven" and gap.startswith("document-only"), gap
-    assert '"The output"' in gap and "signed off" in gap, gap
+    assert '"The output"' in gap and "signed off" in gap and "gate pending (#2083)" in gap, gap
+    status, gap = zero_measured_disposition(
+        {"verdict": "UNPROVEN", "probe": "cargo test -p conveyor-domain", "plan": "S03.md"}, []
+    )
+    assert status == "unproven" and gap.startswith("behavioural") and "S03.md" in gap, gap
     status, gap = zero_measured_disposition(claim, [1725])
     assert status == "planned" and "behavioural" in gap and "#1725" in gap, gap
     status, gap = zero_measured_disposition({"verdict": "UNPROVEN"}, [])
