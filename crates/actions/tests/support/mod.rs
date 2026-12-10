@@ -598,6 +598,48 @@ async fn publish_approver(pg: &Pg) -> Uuid {
     .expect("the publish gate's approver principal")
 }
 
+/// Approve one document's publication through the real approval actions (#2083).
+///
+/// The request names `document/<id>` and the distinct [`REVIEWER`] decides it, exactly as a
+/// person does; the publish transition then reads that decision. A fixture that holds only the
+/// running server — no pool and no tenant id — uses this; one that holds the pool may write the
+/// row directly with [`publish_gate`]. The login must be a `dev-a` tenant principal: [`seed`]
+/// provisions [`REVIEWER`]'s membership only there.
+pub async fn approve_publish(running: &Running, login: &str, document: &str) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            login,
+            json!({
+                "gate": "documents.publish",
+                "kind": "gate",
+                "description": "Publish this output under the authoring standard",
+                "target": format!("document/{document}"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "request the publish gate: {body}");
+    let id = body["output"]["id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .expect("the publish gate id");
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            REVIEWER,
+            json!({"approval_id": id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "decide the publish gate: {body}");
+    id
+}
+
 /// The same input with `dry_run: true` — the body a dry run records.
 fn with_dry_run(mut input: Value) -> Value {
     if let Some(map) = input.as_object_mut() {
@@ -768,7 +810,6 @@ pub async fn tranche_review_document(running: &Running, login: &str, programme: 
                 "project_id": project,
                 "body": body,
                 "category": "tranche-review",
-                "publishable": true,
             }),
             None,
             None,
@@ -783,6 +824,8 @@ pub async fn tranche_review_document(running: &Running, login: &str, programme: 
     let version = composed["output"]["version"]
         .as_i64()
         .expect("the review document version");
+    // #2083: creation is never publication; the review publishes under its approving decision.
+    approve_publish(running, login, &id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -832,7 +875,6 @@ pub async fn delegation_ref(running: &Running, login: &str) -> String {
                 "project_id": p0,
                 "body": decision_body,
                 "category": "decision",
-                "publishable": true,
             }),
             None,
             None,
@@ -847,6 +889,8 @@ pub async fn delegation_ref(running: &Running, login: &str) -> String {
     let version = body["output"]["version"]
         .as_i64()
         .expect("the delegation document version");
+    // #2083: creation is never publication; the delegation publishes under its own decision.
+    approve_publish(running, login, &id).await;
     let (status, body) = running
         .invoke(
             "documents.publish",

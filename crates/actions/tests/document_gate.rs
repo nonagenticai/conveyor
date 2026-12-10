@@ -210,3 +210,219 @@ async fn an_unapproved_publish_is_refused() {
             .expect("read the pending gate");
     assert_eq!(still_pending, "pending");
 }
+
+/// #2083 repair (i) — creation is never publication: a compose that asks for public is refused
+/// by name and writes no row, and a caller-supplied `meta.gate` is not provenance.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_compose_straight_to_public_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, refused) = running
+        .invoke(
+            "documents.compose",
+            TOKEN,
+            json!({
+                "title": "Straight to public",
+                "body": "# Note\n\nA governed note.\n",
+                "publishable": true,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "publish_requires_gate", "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("draft") && detail.contains("publish"),
+        "the refusal names the governed path: {refused}"
+    );
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document WHERE tenant_id = $1 AND title = 'Straight to public'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the refused documents");
+    assert_eq!(rows, 0, "a refused compose creates no row, public or draft");
+
+    // The gate is server-owned: a compose that supplies one records none.
+    let (status, created) = running
+        .invoke(
+            "documents.compose",
+            TOKEN,
+            json!({
+                "title": "A forged gate",
+                "body": "# Note\n\nA governed note.\n",
+                "meta": {"gate": "forged"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    assert_eq!(
+        output(&created)["meta"]["gate"],
+        Value::Null,
+        "the caller's gate is dropped: {created}"
+    );
+}
+
+/// #2083 repair (ii) — an update that moves a draft into public is the same decision as
+/// `documents.publish`: refused without an approving gate, and with one the approval id is
+/// recorded as `meta.gate` (a caller-supplied gate is dropped, never trusted).
+#[tokio::test(flavor = "multi_thread")]
+async fn an_update_that_publishes_a_draft_requires_the_gate() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (id, version) = draft(&running, "A note published by an update").await;
+    let target = format!("document/{id}");
+
+    // No decision yet: the transition is refused and the row does not move.
+    let (status, refused) = running
+        .invoke(
+            "documents.update",
+            TOKEN,
+            json!({"id": id, "publishable": true, "meta": {"gate": "forged"}}),
+            Some(&version),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "approval_required", "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains(&id) && detail.contains(&target),
+        "the refusal names the document and the missing approval: {refused}"
+    );
+
+    let (published_at, publishable, version_after, gate): (
+        Option<chrono::DateTime<chrono::Utc>>,
+        bool,
+        i64,
+        Option<String>,
+    ) = sqlx::query_as(
+        "SELECT published_at, publishable, version, meta->>'gate'
+           FROM document WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&id).expect("the document id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the unchanged row");
+    assert!(
+        published_at.is_none(),
+        "a refused update never makes the row public"
+    );
+    assert!(!publishable, "a refused update leaves the public bit clear");
+    assert_eq!(
+        format!("\"{version_after}\""),
+        version,
+        "a refused update does not move the row's version"
+    );
+    assert_eq!(gate, None, "a refused update records no gate");
+
+    // The approval is the decision; the same update now enters the public window and records
+    // the approval, not the caller's forged value.
+    let approved = publish_gate(&pg, seeded.tenant, &target, "approved").await;
+    approve(&pg, seeded.tenant, approved).await;
+
+    let (status, updated) = running
+        .invoke(
+            "documents.update",
+            TOKEN,
+            json!({"id": id, "publishable": true, "meta": {"gate": "forged"}}),
+            Some(&version),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{updated}");
+    let updated = output(&updated);
+    let expected = approved.to_string();
+    assert_eq!(
+        updated["meta"]["gate"].as_str(),
+        Some(expected.as_str()),
+        "the update records the deciding approval, not the caller's: {updated}"
+    );
+    assert!(
+        updated["published_at"].is_string(),
+        "the row entered the public window: {updated}"
+    );
+    let recorded: Option<String> =
+        sqlx::query_scalar("SELECT meta->>'gate' FROM document WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&id).expect("the document id"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the recorded gate");
+    assert_eq!(recorded.as_deref(), Some(expected.as_str()));
+}
+
+/// #2083 repair (iii) — a decision for an older version does not authorise the current one: an
+/// edit after the approval stales it, and a fresh approval (opened after the edit) publishes.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_edit_after_the_approval_makes_the_decision_stale() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (id, version) = draft(&running, "A note edited after its decision").await;
+    let target = format!("document/{id}");
+
+    let stale = publish_gate(&pg, seeded.tenant, &target, "approved").await;
+    approve(&pg, seeded.tenant, stale).await;
+
+    // An edit bumps the row's `updated_at`; the earlier decision judged a different version.
+    let (status, edited) = running
+        .invoke(
+            "documents.update",
+            TOKEN,
+            json!({"id": id, "body": "# Note\n\nA governed note, revised.\n"}),
+            Some(&version),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{edited}");
+    let version = etag(output(&edited));
+
+    let (status, refused) = running
+        .invoke(
+            "documents.publish",
+            TOKEN,
+            json!({"id": id, "publish": true}),
+            Some(&version),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "approval_required", "{refused}");
+
+    // A decision opened after the edit authorises the version it judged.
+    let fresh = publish_gate(&pg, seeded.tenant, &target, "approved").await;
+    approve(&pg, seeded.tenant, fresh).await;
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            TOKEN,
+            json!({"id": id, "publish": true}),
+            Some(&version),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    let expected = fresh.to_string();
+    assert_eq!(
+        output(&published)["meta"]["gate"].as_str(),
+        Some(expected.as_str()),
+        "the fresh decision is the one recorded: {published}"
+    );
+}

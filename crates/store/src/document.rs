@@ -797,8 +797,8 @@ pub async fn card_project_tx(
 ///
 /// `gate` is the approving approval the publish was decided by (`documents.publish`); `Some`
 /// merges its id into `meta.gate` in the same UPDATE as the public bit, so the row can never be
-/// public without naming the decision that put it there. `None` (an unpublish, or the compose
-/// path that carries no approval) leaves `meta` untouched.
+/// public without naming the decision that put it there. `None` (an unpublish) leaves `meta`
+/// untouched. Compose never calls this (#2083): a composed row is always a draft.
 pub async fn set_publishable_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

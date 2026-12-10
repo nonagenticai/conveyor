@@ -79,9 +79,11 @@ async fn documents_publish(
     let category = current.category.clone();
     let body = current.body.clone();
     // Captured before `current` moves into the precondition value below: the transition gate reads
-    // the stored bytes' identity as well as the body.
+    // the stored bytes' identity as well as the body, and the approval must be no older than the
+    // row's current version.
     let object_key = current.object_key.clone();
     let content_hash = current.content_hash.clone();
+    let updated_at = current.updated_at;
     let expected = crate::control::require_precondition_with(
         &ctx,
         action,
@@ -97,10 +99,10 @@ async fn documents_publish(
     // recorded content hash. A row with neither is refused — it would be published and invisible.
     //
     // A publish is also a decision, not a click: the row may enter the public window only on an
-    // approval that was opened for THIS document (`document/<id>`) and resolved approved with an
-    // approving decision. The gate is read before any row changes, so an unapproved publish
-    // leaves the document exactly as it was. An unpublish and an already-public row need no new
-    // decision — re-checking would strand the outputs published before this gate existed.
+    // approval that was opened for THIS document (`document/<id>`), after its current version was
+    // written. The gate is read before any row changes, so an unapproved publish leaves the
+    // document exactly as it was. An unpublish and an already-public row need no new decision —
+    // re-checking would strand the outputs published before this gate existed.
     let mut gate = None;
     if input.publish && !was_published {
         super::require_public_content(
@@ -116,6 +118,7 @@ async fn documents_publish(
                 ctx.tenant,
                 "documents.publish",
                 &target,
+                updated_at,
             )
             .await
             .map_err(|error| crate::control::store_error(error, action))?

@@ -102,7 +102,8 @@ async fn a_member_drafts_and_requests_an_admin_publishes_and_history_restores() 
     let id = document["id"].as_str().expect("id").to_owned();
     let v1 = format!("\"{}\"", document["version"].as_i64().expect("version"));
 
-    // A member cannot publish, and cannot compose straight to public.
+    // A member cannot publish, and creation is never publication: a compose that asks for
+    // public is refused by name, whoever asks (#2083).
     let (status, refused) = running
         .invoke(
             "documents.compose",
@@ -113,7 +114,11 @@ async fn a_member_drafts_and_requests_an_admin_publishes_and_history_restores() 
             None,
         )
         .await;
-    assert_eq!(status, 403, "{refused}");
+    assert_eq!(status, 409, "{refused}");
+    assert!(
+        refused.to_string().contains("publish_requires_gate"),
+        "{refused}"
+    );
     let (status, refused) = running
         .invoke(
             "documents.publish",
@@ -538,6 +543,10 @@ async fn update_publish_and_unpublish_move_published_at() {
     assert_eq!(document["published_at"], Value::Null);
     let id = document["id"].as_str().expect("id").to_owned();
     let v1 = etag(document);
+
+    // #2083: an update that asks for public is a decision, so it reads the approved gate for
+    // this document before the public bit moves.
+    support::publish_gate(&pg, seeded.tenant, &id).await;
 
     // An update that asks for public is a transition to public, stamped in the same write.
     let (status, published) = running
