@@ -971,6 +971,10 @@ async fn metrics_predictability(
 
 /// `metrics.job` — the job's metering and, with a run id, its step/call drill-down.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("anyOf" = [
+    {"required": ["job_binding_id"]},
+    {"required": ["run_id"]}
+]))]
 pub struct JobIn {
     pub job_binding_id: Option<Uuid>,
     pub run_id: Option<Uuid>,

@@ -1895,6 +1895,296 @@ fn job_authorities_get_meta_role_is_the_closed_vocabulary() {
 }
 
 #[test]
+fn analyse_content_schema_requires_at_least_one_page() {
+    let schema = input_schema_of("analyse.content");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "an analyse.content with no document_ids must be refused by the schema"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"document_ids": []})).is_empty(),
+        "an empty page list must be refused by the schema, not only by the handler"
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"document_ids": ["00000000-0000-0000-0000-000000000001"]})
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn benefits_measurement_list_schema_requires_a_scope() {
+    let schema = input_schema_of("benefits.measurement_list");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "a measurement_list with neither benefit_id nor programme_id must be refused by the schema"
+    );
+    let benefit = "00000000-0000-0000-0000-000000000001";
+    let programme = "00000000-0000-0000-0000-000000000002";
+    assert!(validate_input(&schema, &json!({"benefit_id": benefit})).is_empty());
+    assert!(validate_input(&schema, &json!({"programme_id": programme})).is_empty());
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"benefit_id": benefit, "programme_id": programme})
+        )
+        .is_empty(),
+        "the handler accepts a programme read narrowed to one benefit"
+    );
+}
+
+#[test]
+fn blog_dossier_validate_schema_requires_document_or_toml() {
+    let schema = input_schema_of("blog.dossier_validate");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "a dossier_validate with no dossier must be refused by the schema"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"dossier": {}})).is_empty(),
+        "a DossierRef with neither document_id nor toml must be refused by the schema"
+    );
+    assert!(validate_input(&schema, &json!({"dossier": {"toml": "title = \"x\""}})).is_empty());
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"dossier": {"document_id": "00000000-0000-0000-0000-000000000001"}})
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn blog_metrics_schema_requires_a_blog_scope() {
+    let schema = input_schema_of("blog.metrics");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "a tenant-wide blog.metrics must be refused by the schema, not only by the handler"
+    );
+    for field in ["project_id", "programme_id", "tranche_id"] {
+        assert!(
+            validate_input(
+                &schema,
+                &json!({field: "00000000-0000-0000-0000-000000000001"})
+            )
+            .is_empty(),
+            "{field} is a scope the handler accepts, so the schema must accept it"
+        );
+    }
+}
+
+#[test]
+fn capabilities_get_schema_names_exactly_one_selector() {
+    let schema = input_schema_of("capabilities.get");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "capabilities.get with neither capability_id nor code must be refused by the schema"
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"capability_id": "00000000-0000-0000-0000-000000000001"})
+        )
+        .is_empty()
+    );
+    assert!(validate_input(&schema, &json!({"code": "CAP-1"})).is_empty());
+    assert!(
+        !validate_input(
+            &schema,
+            &json!({
+                "capability_id": "00000000-0000-0000-0000-000000000001",
+                "code": "CAP-1"
+            })
+        )
+        .is_empty(),
+        "the handler refuses both selectors, so the schema must too"
+    );
+}
+
+#[test]
+fn metrics_job_schema_requires_job_or_run() {
+    let schema = input_schema_of("metrics.job");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "metrics.job with neither job_binding_id nor run_id must be refused by the schema"
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"job_binding_id": "00000000-0000-0000-0000-000000000001"})
+        )
+        .is_empty()
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"run_id": "00000000-0000-0000-0000-000000000002"})
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn procedures_get_schema_names_exactly_one_selector() {
+    let schema = input_schema_of("procedures.get");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "procedures.get with neither procedure_id nor key must be refused by the schema"
+    );
+    let id = "00000000-0000-0000-0000-000000000001";
+    assert!(validate_input(&schema, &json!({"procedure_id": id})).is_empty());
+    assert!(validate_input(&schema, &json!({"key": "delivery"})).is_empty());
+    assert!(validate_input(&schema, &json!({"key": "delivery", "version": 2})).is_empty());
+    assert!(
+        !validate_input(&schema, &json!({"procedure_id": id, "version": 2})).is_empty(),
+        "the handler refuses an exact version with an id, so the schema must too"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"procedure_id": id, "key": "delivery"})).is_empty(),
+        "the handler refuses both selectors, so the schema must too"
+    );
+}
+
+#[test]
+fn process_maps_get_schema_names_id_or_key_with_project_type() {
+    let schema = input_schema_of("process_maps.get");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "process_maps.get with neither map_id nor key must be refused by the schema"
+    );
+    let map = "00000000-0000-0000-0000-000000000001";
+    let project_type = "00000000-0000-0000-0000-000000000002";
+    assert!(validate_input(&schema, &json!({"map_id": map})).is_empty());
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"key": "delivery", "project_type_id": project_type})
+        )
+        .is_empty()
+    );
+    assert!(
+        !validate_input(&schema, &json!({"key": "delivery"})).is_empty(),
+        "the handler requires project_type_id with a key, so the schema must too"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"map_id": map, "version": 2})).is_empty(),
+        "the handler refuses an exact version with an id, so the schema must too"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"map_id": map, "key": "delivery"})).is_empty(),
+        "the handler refuses both selectors, so the schema must too"
+    );
+}
+
+#[test]
+fn processes_get_schema_names_exactly_one_selector() {
+    let schema = input_schema_of("processes.get");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "processes.get with neither process_id nor key must be refused by the schema"
+    );
+    let id = "00000000-0000-0000-0000-000000000001";
+    assert!(validate_input(&schema, &json!({"process_id": id})).is_empty());
+    assert!(validate_input(&schema, &json!({"key": "delivery"})).is_empty());
+    assert!(validate_input(&schema, &json!({"key": "delivery", "version": 2})).is_empty());
+    assert!(
+        !validate_input(&schema, &json!({"process_id": id, "version": 2})).is_empty(),
+        "the handler refuses an exact version with an id, so the schema must too"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"process_id": id, "key": "delivery"})).is_empty(),
+        "the handler refuses both selectors, so the schema must too"
+    );
+}
+
+#[test]
+fn registers_list_schema_names_exactly_one_scope() {
+    let schema = input_schema_of("registers.list");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "a register list with neither project_id nor programme_id must be refused by the schema"
+    );
+    let project = "00000000-0000-0000-0000-000000000001";
+    let programme = "00000000-0000-0000-0000-000000000002";
+    assert!(validate_input(&schema, &json!({"project_id": project})).is_empty());
+    assert!(validate_input(&schema, &json!({"programme_id": programme})).is_empty());
+    assert!(
+        !validate_input(
+            &schema,
+            &json!({"project_id": project, "programme_id": programme})
+        )
+        .is_empty(),
+        "the handler refuses a project and a programme scope together, so the schema must too"
+    );
+}
+
+#[test]
+fn trace_links_view_schema_names_exactly_one_root() {
+    let schema = input_schema_of("trace_links.view");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "trace_links.view with neither requirement_id nor run_id must be refused by the schema"
+    );
+    let requirement = "00000000-0000-0000-0000-000000000001";
+    let run = "00000000-0000-0000-0000-000000000002";
+    assert!(validate_input(&schema, &json!({"requirement_id": requirement})).is_empty());
+    assert!(validate_input(&schema, &json!({"run_id": run})).is_empty());
+    assert!(
+        !validate_input(
+            &schema,
+            &json!({"requirement_id": requirement, "run_id": run})
+        )
+        .is_empty(),
+        "the handler refuses both roots, so the schema must too"
+    );
+}
+
+#[test]
+fn inference_usage_report_group_by_is_the_closed_vocabulary() {
+    let schema = input_schema_of("inference_usage.report");
+    for group in [
+        "day",
+        "model",
+        "caller_kind",
+        "cache_status",
+        "prompt_sha",
+        "project",
+        "department",
+        "programme",
+        "job",
+        "run",
+        "step",
+    ] {
+        assert!(
+            validate_input(
+                &schema,
+                &json!({
+                    "since": "2026-01-01T00:00:00Z",
+                    "until": "2026-02-01T00:00:00Z",
+                    "group_by": group
+                })
+            )
+            .is_empty(),
+            "{group} is a usage dimension the handler parses, so the schema must accept it"
+        );
+    }
+    assert!(
+        !validate_input(
+            &schema,
+            &json!({
+                "since": "2026-01-01T00:00:00Z",
+                "until": "2026-02-01T00:00:00Z",
+                "group_by": "verify-claims"
+            })
+        )
+        .is_empty(),
+        "an unknown dimension must be refused by the schema, not only by the handler"
+    );
+}
+
+#[test]
 fn positions_chart_scope_kind_is_the_closed_vocabulary() {
     let schema = input_schema_of("positions.chart");
     for kind in [
