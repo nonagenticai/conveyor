@@ -46,8 +46,9 @@ fn image_deck() -> Deck {
 
 const PNG: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 
+// @verify=DECKMOTION.5
 #[test]
-fn the_page_is_self_contained_and_defines_a_pure_render() {
+fn the_page_is_self_contained_and_render_is_a_pure_function_of_t() {
     let deck = sample_deck();
     let plan = plan_deck(&deck, conveyor_motion::Style::Editorial, 7, &[12_000])
         .expect("one default duration");
@@ -163,7 +164,7 @@ fn every_layer_carries_the_render_data_attributes() {
 }
 
 #[test]
-fn text_is_html_escaped_everywhere() {
+fn text_is_escaped_and_the_image_is_a_data_uri() {
     let deck = Deck {
         title: "A & B <C>".to_string(),
         slides: vec![Slide::Bullets {
@@ -184,6 +185,25 @@ fn text_is_html_escaped_everywhere() {
     assert!(html.contains("Alice &amp; Bob"));
     assert!(html.contains("&lt;img src=x onerror=alert(1)&gt;"));
     assert!(!html.contains("<img src=x"));
+
+    // An image slide's picture is inline: a data URI, never a relative or network URL.
+    let deck = image_deck();
+    let plan = plan_deck(&deck, conveyor_motion::Style::Calm, 1, &[5_000]).expect("valid");
+    let page = slide_page(
+        &deck,
+        0,
+        Some(PageImage {
+            media_type: "image/png",
+            bytes: &PNG,
+        }),
+        &plan,
+        &PageOptions::default(),
+    )
+    .expect("an image page");
+    let encoded = base64::engine::general_purpose::STANDARD.encode(PNG);
+    assert!(page.contains(&format!("src=\"data:image/png;base64,{encoded}\"")));
+    assert!(!page.contains("chart.png"));
+    assert!(!page.contains("http://") && !page.contains("https://"));
 }
 
 #[test]

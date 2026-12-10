@@ -174,7 +174,7 @@ use serde_json::{Value, json};
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
 /// family joins at the 2026-12-09 merge. The merged head:
 /// **841 actions, 804 internal + 37 external**.
-const EXPECTED: [&str; 842] = [
+const EXPECTED: [&str; 848] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -192,6 +192,11 @@ const EXPECTED: [&str; 842] = [
     "andon.history",
     "andon.release",
     "andon.state",
+    "annotations.apply",
+    "annotations.create",
+    "annotations.dismiss",
+    "annotations.list",
+    "annotations.update",
     "approval_policies.get",
     "approval_policies.list",
     "approval_policies.set",
@@ -300,6 +305,7 @@ const EXPECTED: [&str; 842] = [
     "blog.og_render",
     "blog.pr_status",
     "blog.publish",
+    "blog.render",
     "blog.review_certify",
     "blog.review_fix",
     "blog.review_recheck",
@@ -1020,6 +1026,7 @@ const EXPECTED: [&str; 842] = [
 ];
 
 // @verify=endpoint-registry-mirror
+// @verify=DECKMOTION.8
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -1163,7 +1170,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
     // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
-    assert_eq!((internal, external), (805, 37));
+    assert_eq!((internal, external), (811, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

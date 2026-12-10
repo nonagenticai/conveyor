@@ -96,6 +96,7 @@ fn part<'a>(archive: &'a BTreeMap<String, support::Entry>, name: &str) -> &'a st
     std::str::from_utf8(&archive[name].data).unwrap_or_else(|_| panic!("{name} is not UTF-8"))
 }
 
+// @verify=DECKMOTION.1
 #[test]
 fn an_animated_deck_round_trips_and_a_plain_deck_is_unchanged() {
     // A deck written before the member existed deserializes, and serializes without it.
@@ -651,6 +652,7 @@ fn transition_deck() -> Deck {
     deck
 }
 
+// @verify=DECKMOTION.2
 #[test]
 fn the_pptx_carries_the_transition_and_the_timing_tree() {
     let package = to_pptx(&animated_deck()).expect("write the animated deck");
@@ -793,6 +795,8 @@ fn the_pptx_carries_the_transition_and_the_timing_tree() {
     assert!(slide.contains(r#"<p:bldP spid="3""#), "{slide}");
 }
 
+// DECKMOTION.3's tag binds in `crates/motion/tests/motion.rs` (one file per id); this test is
+// the PPTX half of the same scenario and must stay green with it.
 #[test]
 fn the_same_deck_writes_identical_animated_packages() {
     let deck = animated_deck();

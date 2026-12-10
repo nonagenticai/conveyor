@@ -108,7 +108,7 @@ pub fn SourcesScreen() -> impl IntoView {
                                             Some(Ok(rows)) => rows.into_iter().map(|row| {
                                                 let id = text(&row, "id");
                                                 view! {
-                                                    <option value=id>{format!("{} · {}", text(&row, "key"), text(&row, "name"))}</option>
+                                                    <option value=id>{format!("{} · {}", text(&row, "code"), text(&row, "label"))}</option>
                                                 }
                                             }).collect_view().into_any(),
                                             _ => view! { <option value="">"Reading capabilities…"</option> }.into_any(),

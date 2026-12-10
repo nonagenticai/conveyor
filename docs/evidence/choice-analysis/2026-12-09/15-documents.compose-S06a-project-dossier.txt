@@ -1,0 +1,56 @@
+# documents.compose — S06a-project-dossier
+
+at: 2026-12-09T18:24:04.005744+00:00
+
+## input
+
+```json
+{
+ "body": "# Project dossier \u2014 S06a\n\nmcp_server signed channel \u2014 both directions. Status: archived; track: v1; tranche: 6; programme: `01a1d039-0d24-7d16-ae52-4841e96ccfac`.\n\n## Why\n\n- Decision: S06a (mcp_server signed channel \u2014 both directions) is archived. The record carries no live delivery; contracts on the record: none; reviews: none.\n- Alternative considered: viability verdict \u2014 fold\n- Source: composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output\n\n## What was delivered\n\n- No architecture contract is recorded for this project.\n- Document `01a22860-deec-759b-9314-a2897f538b12` (decision): S06a retirement \u2014 superseded by S06b (2026-11-27) published 2026-11-29T17:36:06.88372+00:00\n- Document `01a24191-dae8-7051-a352-d05814d1e4bc` (project-brief): Project Brief \u2014 S06a (mcp_server signed channel \u2014 both directions) (retrospective, issue #1468) published 2026-12-04T15:00:07.524114+00:00\n- No work package is recorded for this project.\n- No architecture artefact is recorded for this project.\n\n## Outcome\n\n- No closure-review document is published for this project.\n- The project is archived; its outcome is the archive, not a realisation.\n\n## Links\n\n- Project row: `01a1d039-0d2a-779c-8d89-3bc79003b513`\n- Documents: `01a22860-deec-759b-9314-a2897f538b12`, `01a24191-dae8-7051-a352-d05814d1e4bc`\n",
+ "category": "project-dossier",
+ "project_id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
+ "publishable": true,
+ "title": "Project dossier \u2014 S06a (mcp_server signed channel \u2014 both directions) (retrospective, issue #1485)",
+ "unit": "S06a"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project dossier \u2014 S06a\n\nmcp_server signed channel \u2014 both directions. Status: archived; track: v1; tranche: 6; programme: `01a1d039-0d24-7d16-ae52-4841e96ccfac`.\n\n## Why\n\n- Decision: S06a (mcp_server signed channel \u2014 both directions) is archived. The record carries no live delivery; contracts on the record: none; reviews: none.\n- Alternative considered: viability verdict \u2014 fold\n- Source: composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output\n\n## What was delivered\n\n- No architecture contract is recorded for this project.\n- Document `01a22860-deec-759b-9314-a2897f538b12` (decision): S06a retirement \u2014 superseded by S06b (2026-11-27) published 2026-11-29T17:36:06.88372+00:00\n- Document `01a24191-dae8-7051-a352-d05814d1e4bc` (project-brief): Project Brief \u2014 S06a (mcp_server signed channel \u2014 both directions) (retrospective, issue #1468) published 2026-12-04T15:00:07.524114+00:00\n- No work package is recorded for this project.\n- No architecture artefact is recorded for this project.\n\n## Outcome\n\n- No closure-review document is published for this project.\n- The project is archived; its outcome is the archive, not a realisation.\n\n## Links\n\n- Project row: `01a1d039-0d2a-779c-8d89-3bc79003b513`\n- Documents: `01a22860-deec-759b-9314-a2897f538b12`, `01a24191-dae8-7051-a352-d05814d1e4bc`\n",
+ "card_id": null,
+ "category": "project-dossier",
+ "content_hash": "d04c70883b823409172c5297c8018e757afc79165c94dd11b3d6973dd83628f6",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-09T18:24:03.405674Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a25c0c-5bab-7190-8ca5-38d5333cc3cc",
+ "kind": "document",
+ "meta": {
+  "category": "project-dossier",
+  "content_type": "text/markdown",
+  "sha256": "d04c70883b823409172c5297c8018e757afc79165c94dd11b3d6973dd83628f6",
+  "size_bytes": 1447,
+  "unit": "S06a"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-09T18:24:03.405674Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1447,
+ "status": "active",
+ "title": "Project dossier \u2014 S06a (mcp_server signed channel \u2014 both directions) (retrospective, issue #1485)",
+ "unit": "S06a",
+ "updated_at": "2026-12-09T18:24:03.405674Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

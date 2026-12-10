@@ -182,6 +182,7 @@ async fn composed_jobs(pool: &PgPool, tenant_id: Uuid) -> Vec<(String, String, V
     .expect("the composed jobs")
 }
 
+// @verify=DECKMOTION.6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn one_invocation_renders_stores_and_assembles_every_slide() {
     let _serial = SERIAL.lock().await;
@@ -462,6 +463,7 @@ async fn a_failed_clip_degrades_to_a_still_and_is_named() {
     );
 }
 
+// @verify=DECKMOTION.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_refusal_is_typed_and_enqueues_nothing() {
     let _serial = SERIAL.lock().await;

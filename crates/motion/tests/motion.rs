@@ -6,8 +6,9 @@
 
 use conveyor_deck::{AnimationMetadata, Deck, Slide};
 use conveyor_motion::{
-    Easing, Entrance, Exit, MotionError, MotionSignature, SlidePlan, Style, motion_signature,
-    plan_card_timing, plan_deck, plan_hash, round_ties_even, stable_seed,
+    Easing, Entrance, Exit, MotionError, MotionSignature, PageOptions, SlidePlan, Style,
+    motion_signature, plan_card_timing, plan_deck, plan_hash, round_ties_even, slide_page,
+    stable_seed,
 };
 
 fn sample_deck() -> Deck {
@@ -48,8 +49,9 @@ fn stable_seed_is_the_big_endian_sha256_head() {
     assert_ne!(stable_seed("project-alpha"), stable_seed("project-beta"));
 }
 
+// @verify=DECKMOTION.4
 #[test]
-fn each_style_stays_inside_its_band() {
+fn each_style_resolves_to_its_band_and_the_timeline_sums_exactly() {
     let cases = [
         (
             Style::Calm,
@@ -141,6 +143,22 @@ fn each_style_stays_inside_its_band() {
                 (glow_base..=glow_base + glow_span).contains(&signature.glow_permille),
                 "{style:?} seed {seed}: glow {} outside its band",
                 signature.glow_permille
+            );
+
+            // The timeline fills the real clip: entrance + hold + exit equals the duration
+            // exactly, and the per-element marks are the stagger steps.
+            let timeline = plan_card_timing(12_000, 4, &signature);
+            assert_eq!(
+                timeline.entrance_ms + timeline.hold_ms + timeline.exit_ms,
+                12_000,
+                "{style:?} seed {seed}: the timeline must sum exactly"
+            );
+            assert_eq!(
+                timeline.marks,
+                (0..4)
+                    .map(|index| index as u32 * timeline.stagger_ms)
+                    .collect::<Vec<u32>>(),
+                "{style:?} seed {seed}: marks are the stagger steps"
             );
         }
     }
@@ -328,8 +346,9 @@ fn the_planner_refuses_bad_durations() {
     assert!(plan_deck(&deck, Style::Calm, 0, &[100, 100, 100, 120_000]).is_ok());
 }
 
+// @verify=DECKMOTION.3
 #[test]
-fn plan_hash_is_stable_and_plan_sensitive() {
+fn the_same_seed_and_deck_produce_identical_html_and_plan_hash() {
     let deck = sample_deck();
     let plan = plan_deck(&deck, Style::Calm, 12_345, &[12_000]).expect("valid durations");
     let same = plan_deck(&deck, Style::Calm, 12_345, &[12_000]).expect("valid durations");
@@ -337,6 +356,11 @@ fn plan_hash_is_stable_and_plan_sensitive() {
     let hash = plan_hash(&plan);
     assert_eq!(hash, plan_hash(&same));
     assert_eq!(hash.len(), 16);
+
+    // The page is a pure function of the same deck, seed and plan: two builds are identical.
+    let first = slide_page(&deck, 1, None, &plan, &PageOptions::default()).expect("a page");
+    let second = slide_page(&deck, 1, None, &same, &PageOptions::default()).expect("a page");
+    assert_eq!(first, second, "the same inputs must produce identical HTML");
     assert!(
         hash.chars()
             .all(|character| character.is_ascii_hexdigit() && !character.is_ascii_uppercase())

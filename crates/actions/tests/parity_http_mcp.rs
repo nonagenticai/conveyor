@@ -4683,6 +4683,11 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
     let alice = serde_json::to_value(ctx.alice_user).expect("uuid");
     let mut out = vec![
         // BEGIN registry-gen: generated samples — replace with a curated sample
+        plain("annotations.apply", json!({}), None),
+        plain("annotations.create", json!({}), None),
+        plain("annotations.dismiss", json!({}), None),
+        plain("annotations.list", json!({}), None),
+        plain("annotations.update", json!({}), None),
         plain("blog.check", json!({}), None),
         plain("blog.check_merge_plan", json!({}), None),
         plain("blog.check_shape", json!({}), None),
@@ -4700,6 +4705,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("blog.og_render", json!({}), None),
         plain("blog.pr_status", json!({}), None),
         plain("blog.publish", json!({}), None),
+        plain("blog.render", json!({}), None),
         plain("blog.review_certify", json!({}), None),
         plain("blog.review_fix", json!({}), None),
         plain("blog.review_recheck", json!({}), None),
@@ -4713,7 +4719,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("business_capabilities.list", json!({}), None),
         plain("business_capabilities.update", json!({}), None),
         plain("cards.remove_feature", json!({}), None),
-        plain("decks.animate", json!({}), None),
+        // #1976: `decks.animate` is a detached composer; a direct HTTP or MCP caller is refused
+        // with the same typed `403 internal_action` on both transports, before any handler.
+        expecting(plain("decks.animate", json!({}), None), 403),
         plain("discovery.citations", json!({}), None),
         plain("discovery.paper", json!({}), None),
         plain("discovery.references", json!({}), None),
