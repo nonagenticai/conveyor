@@ -406,6 +406,12 @@ def check_rows(ledger: dict, *, staleness: bool, now: dt.datetime | None = None)
                 )
             if row.get("kind") == "action":
                 failures.extend(receipt_failures(row_id, evidence))
+                # A read is proven by an observed conformance, not by a receipt alone: a row
+                # whose detail does not record the output-schema check is not a proof.
+                if (evidence.get("detail") or {}).get("conforms") is not True:
+                    failures.append(
+                        f"{row_id}: PROVEN action without an output-schema conformance record"
+                    )
         if verdict == "FALSE" and not row.get("remediation_issue"):
             failures.append(f"{row_id}: FALSE without a remediation issue")
         if verdict in ("UNPROVEN", "HONEST-EMPTY") and not row.get("reason"):
@@ -485,6 +491,13 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
     if status in (400, 422):
         return "UNPROVEN", f"schema gate only ({status})"
     if status == 404:
+        # A handler that cannot find the synthesised resource answers an RFC 9457 problem; a
+        # missing route answers no body. The first is a fixture gap, the second a false claim.
+        if problem_type(payload):
+            return "UNPROVEN", (
+                "input fixture absent (resource not found): the action answered 404 to the "
+                f"synthesised input ({problem_reason(payload)})"
+            )
         return "FALSE", "served in the manifest but the route is 404"
     if status >= 500:
         # A typed unconfigured refusal is an honest absence of a deployment credential, not a
@@ -1309,34 +1322,13 @@ def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | No
         raise ClaimError(f"{subject}: unknown verdict {verdict!r}")
     if evidence is not None and not evidence.exists():
         raise ClaimError(f"{subject}: evidence file {evidence} does not exist")
-    receipt = None
     if verdict == "PROVEN" and row.get("kind") == "action":
-        missing = [
-            flag
-            for flag, value in (
-                ("--command", command),
-                ("--revision", revision),
-                ("--verified-by", verified_by),
-                ("--evidence", evidence),
-            )
-            if not value
-        ]
-        if exit_code is None:
-            missing.insert(0, "--exit")
-        if missing:
-            raise ClaimError(
-                f"{subject}: a PROVEN action needs a receipt; missing {', '.join(missing)}"
-            )
-        if not (200 <= int(exit_code) < 300):
-            raise ClaimError(f"{subject}: receipt exit {exit_code} is not 2xx")
-        digest = sha256_file(evidence)
-        receipt = {
-            "command": command,
-            "exit": int(exit_code),
-            "output_sha256": digest,
-            "revision": revision,
-            "verified_by": verified_by,
-        }
+        # A read action is proven only by the sweep, which observes the 2xx, checks the output
+        # schema and writes the receipt. A hand-recorded PROVEN would be the instrument
+        # certifying itself; it is refused outright (measured 2026-12-10 by a fresh audit).
+        raise ClaimError(
+            f"{subject}: a read action is proven only by --actions --live; --record cannot prove one"
+        )
     row["verdict"] = verdict
     row["reason"] = reason
     row["verified_by"] = verified_by
@@ -1347,8 +1339,6 @@ def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | No
         "recorded_at": iso_now(),
         "file": str(evidence) if evidence is not None else None,
     }
-    if receipt is not None:
-        row["evidence"]["receipt"] = receipt
     return row
 
 
@@ -1399,6 +1389,20 @@ def self_test() -> None:
     assert classify(503, b'{"type":"action-service-unconfigured"}')[0] == "HONEST-EMPTY"
     assert classify(503, b"")[0] == "FALSE"
     assert classify(403, b'{"type":"internal_action"}')[0] == "UNPROVEN"
+    assert classify(404, b'{"type":"resource_not_found"}')[0] == "UNPROVEN"
+    assert classify(404, b"")[0] == "FALSE"
+    # A hand-recorded PROVEN read is refused outright: the sweep is the only proof.
+    hand_row = {
+        "id": "action:y", "kind": "action", "verdict": "UNPROVEN",
+        "reason": "no probe recorded", "evidence": None, "verified_by": None,
+        "remediation_issue": None,
+    }
+    try:
+        record({"rows": [hand_row]}, "action:y", "PROVEN", None, "hand", "", None)
+    except ClaimError:
+        pass
+    else:
+        raise AssertionError("record() accepted a hand-written PROVEN read")
     literal, missing = synth_field(
         {"type": "string"}, {"type": "string"}, "actions.describe", "name", {},
         lambda action, field, values: (None, f"no fixture ({field})"),
@@ -1418,6 +1422,7 @@ def self_test() -> None:
         "evidence": {
             "sha256": "0" * 64,
             "recorded_at": "2026-12-09T10:00:00+00:00",
+            "detail": {"conforms": True, "effect": "read", "status": 200},
             "receipt": {
                 "command": "POST /api/actions/x/invocations",
                 "exit": 200,
@@ -1429,6 +1434,12 @@ def self_test() -> None:
         "reason": "",
     }
     assert check_rows({"schema": SCHEMA, "rows": [proven_action]}, staleness=False, now=now) == []
+    no_conforms = json.loads(json.dumps(proven_action))
+    no_conforms["evidence"]["detail"].pop("conforms")
+    assert any(
+        "conformance" in failure
+        for failure in check_rows({"schema": SCHEMA, "rows": [no_conforms]}, staleness=False, now=now)
+    ), "a PROVEN action without the schema check was accepted"
     no_receipt = json.loads(json.dumps(proven_action))
     del no_receipt["evidence"]["receipt"]
     assert any(
