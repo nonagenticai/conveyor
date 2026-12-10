@@ -172,6 +172,7 @@ const shot = (name) =>
       "conveyor Service :8930",
       "Postgres 19",
     ])
+      // @verify=MDREC.4 the page names the database the estate runs
       check(high.includes(phrase), "high-level view names " + phrase);
 
     // 3b. Model record: one row per family, an absent family named, and the two study figures.
@@ -199,10 +200,11 @@ const shot = (name) =>
       "the UML and BPMN study figures render",
     );
 
-    // 3c. The families resolve from the published snapshot (@verify=MDREC.1/MDREC.2/MDREC.3).
-    // A family the snapshot can fill lists its rows and never carries its absence sentence; every
-    // link resolves to a committed render. The name/count checks above pass with three empty rows
-    // (#2056), so they are not the gate — this is.
+    // 3c. The families resolve from the published snapshot. A family the snapshot can fill lists
+    // its rows and never carries its absence sentence; every link resolves to a committed render.
+    // The name/count checks above pass with three empty rows (#2056), so they are not the gate.
+    // @verify=MDREC.1 the BDD, project and risk rows list the documents the snapshot carries
+    // @verify=MDREC.3 the check refuses a family the snapshot can fill and the page leaves empty
     const recordRows = page.locator(".arch-record tbody tr");
     const rowFor = async (family) => {
       const n = await recordRows.count();
@@ -243,6 +245,7 @@ const shot = (name) =>
           ["business_use_case", "application_use_case"].includes(keys[a.artifact_type_id]),
       );
     });
+    // @verify=MDREC.2 a family the snapshot cannot fill is named, never rendered blank
     check(
       umlInPack
         ? (await familyCount("UML")) >= 1 && !(await familyAbsent("UML"))
@@ -250,8 +253,7 @@ const shot = (name) =>
       umlInPack
         ? "the UML row lists the use case the snapshot carries"
         : "the UML row names the absence the snapshot justifies",
-    );
-    const hrefs = await page.$$eval('.arch-record a[href^="docs/output-"]', (as) =>
+    );    const hrefs = await page.$$eval('.arch-record a[href^="docs/output-"]', (as) =>
       as.map((a) => a.getAttribute("href")),
     );
     check(hrefs.length > 0, "the record links at least one published page");
