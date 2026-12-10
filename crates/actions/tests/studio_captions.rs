@@ -352,7 +352,8 @@ fn cue(id: &str, start: u64, end: u64) -> Value {
     })
 }
 
-/// `@verify=M5V.8` (the tenant-service half): the transcription dials the tenant's registered
+/// The tenant-service half of the M5V.8 scenario (the id binds `studio_generate.rs`): the
+/// transcription dials the tenant's registered
 /// `asr` destination with the sealed `asr.token`, stores the cues as a caption document, and
 /// leaves the credential in no response, event or recorded response.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
