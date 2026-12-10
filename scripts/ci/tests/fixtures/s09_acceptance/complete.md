@@ -18,7 +18,7 @@ Revision: 4a429c6c51d0e9b7a3f2c8d1e0b6a5f4c3d2e1b0
 
 ## MinIO
 
-Endpoint: minio.internal:8389 (deployed)
+Endpoint: minio.example.com:9000 (deployed)
 Credentials: bucket user and secret provisioned from SOPS secret `conveyor-minio`; no plaintext recorded
 Bucket policy: private read/write for the conveyor service account only; anonymous access denied
 
