@@ -1526,6 +1526,20 @@ jobs:
             --out-dir web/pkg --out-name walk_game \
             target/wasm32-unknown-unknown/release/walk_game.wasm
           python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
+          # The same binaryen, the same level and the same flags as bevy.yml's `wasm` job, so the
+          # artifact the transfer gate measures IS the artifact the image serves. They diverged on
+          # #1904, when only the gate ran an optimizer: a gate on a build nobody ships proves
+          # nothing. -O1 is the measured level (it is 359 572 B gzip better than no opt on the
+          # main artifact; -Oz and -O2/-O3 are all worse) — see bevy.yml for the table.
+          curl --retry 5 --retry-all-errors -fsSL \
+            -o "$RUNNER_TEMP/binaryen.tgz" \
+            "https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz"
+          echo "e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe  $RUNNER_TEMP/binaryen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/binaryen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/binaryen-version_123/bin/wasm-opt" "$tools/wasm-opt"
+          "$tools/wasm-opt" --version
+          "$tools/wasm-opt" -O1 --strip-debug --strip-producers \
+            web/pkg/walk_game_bg.wasm -o web/pkg/walk_game_bg.wasm
 
       # ⛔ A CACHE MOUNT IS NOT A CACHE ACROSS RUNS. The Dockerfile's
       # `--mount=type=cache,target=/src/target` lives on the BUILDER, and a GitHub-hosted runner

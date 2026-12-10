@@ -167,11 +167,14 @@ jobs:
           set -euo pipefail
           python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
 
-      - name: optimise the wasm (wasm-opt -Oz)
-        # Owner decision 2026-12-10: #1904's write controls took the transfer 2,578 bytes over
-        # CR-WALK-005's ceiling, and the chosen remedy was to recover headroom in the artifact
-        # itself rather than raise the budget. Pinned by version and sha256 (the wasm-bindgen
-        # pattern); -Oz also drops producers metadata, so it runs after the strip step.
+      - name: optimise the wasm (wasm-opt -O1)
+        # #1904's write controls took the transfer 2,578 bytes over CR-WALK-005's ceiling, and the
+        # remedy stays inside the artifact. The level is MEASURED, not assumed: on the main-artifact
+        # (run 48470418146) gzip -9 transfer was 12 679 718 with no opt, 12 779 682 at -Oz,
+        # 13 107 422 at -O2, 13 077 741 at -O3 and 12 320 146 at -O1 — aggressive optimization
+        # makes this wasm compress worse, and -O1 is 359 572 B better than no opt. Pinned by
+        # version and sha256 (the wasm-bindgen pattern). ci-public.yml runs the identical step on
+        # the image's artifact, so the bytes this gate measures are the bytes the browser gets.
         run: |
           set -euo pipefail
           tools="$RUNNER_TEMP/tools"
@@ -183,7 +186,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/binaryen.tgz" -C "$RUNNER_TEMP"
           install -m 0755 "$RUNNER_TEMP/binaryen-version_123/bin/wasm-opt" "$tools/wasm-opt"
           "$tools/wasm-opt" --version
-          "$tools/wasm-opt" -Oz --strip-debug --strip-producers \
+          "$tools/wasm-opt" -O1 --strip-debug --strip-producers \
             web/pkg/walk_game_bg.wasm -o web/pkg/walk_game_bg.wasm
 
       - name: record the artifact bytes
