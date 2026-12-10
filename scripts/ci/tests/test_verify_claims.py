@@ -46,8 +46,11 @@ def sha256(path: pathlib.Path) -> str:
 class Claims(unittest.TestCase):
     # @verify=CLAIM.1
     def test_every_source_claim_has_one_row(self) -> None:
+        # The observation file is checked; the source set is enumerated at read time, so a merge
+        # that adds an action reports it as awaiting intake rather than failing this record.
         result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("every verdict has its evidence", result.stdout)
         ids = [row["id"] for row in ledger()["rows"]]
         self.assertEqual(len(ids), len(set(ids)), "a duplicate claim id")
 

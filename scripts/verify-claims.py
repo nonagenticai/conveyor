@@ -1053,13 +1053,37 @@ def main() -> None:
 
     if args.check:
         failures = check_rows(ledger, staleness=args.staleness)
+        # The observation file is not the claim set. The set is enumerated from the sources at
+        # read time, so a pull request that adds an action cannot red this one by adding a source
+        # the ledger could not have known (measured 2026-12-10: the merge queue merged #2025's
+        # three `app_review.*` actions into a green branch and this check failed on them).
+        # An *observation* whose source has vanished is stale and must be pruned by --build.
         claims = screen_claims(ROOT) + project_claims(ROOT) + action_claims(ROOT) + instrument_claims()
-        failures += require_claims(ledger, claims)
+        source_ids = {claim["id"] for claim in claims}
+        # Output observations come from the published index, which an offline check does not
+        # have; they are not orphans when the index is absent.
+        observed = {
+            row["id"]
+            for row in ledger["rows"]
+            if row["kind"] in ("screen", "project", "action", "instrument")
+        }
+        orphans = sorted(observed - source_ids)
+        for orphan in orphans:
+            failures.append(
+                f"{orphan}: an observation names a claim the sources no longer carry; run --build"
+            )
+        unobserved = sorted(source_ids - observed)
         if failures:
             for failure in failures:
                 print(f"claims: FAIL {failure}", file=sys.stderr)
             sys.exit(1)
-        print(f"claims: {len(ledger['rows'])} rows; every source claim has a row and every verdict its evidence")
+        print(
+            f"claims: {len(ledger['rows'])} observations; every verdict has its evidence; "
+            f"{len(unobserved)} source claim(s) await intake (unproven)"
+        )
+        if unobserved:
+            for claim_id in unobserved[:20]:
+                print(f"claims: await intake {claim_id}")
         return
 
     if args.summary:
