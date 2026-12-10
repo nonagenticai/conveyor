@@ -1,4 +1,4 @@
--- 0163_capability_max_iterations_32.sql — conveyor#2042 P1: the estate turn ceiling is 32.
+-- 0164_capability_max_iterations_32.sql — conveyor#2042 P1: the estate turn ceiling is 32.
 --
 -- Owner ruling 2026-12-10 raised the capability loop's ceiling from 20 to 32 at every
 -- enforcement site. 0020's inline CHECK is the database's copy of that ceiling; this migration
