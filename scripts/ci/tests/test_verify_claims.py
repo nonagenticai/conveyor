@@ -168,9 +168,9 @@ class Claims(unittest.TestCase):
 
 
 class ProjectAcceptance(unittest.TestCase):
-    """#2167 P1 — a project's claim names its own plan's acceptance, or is honest.
+    """#2167 — a project's claim names its own plan's acceptance, executes it and is receipted.
 
-    @verify=PROJ.1 and @verify=PROJ.2
+    @verify=PROJ.1, @verify=PROJ.2, @verify=PROJ.3 and @verify=PROJ.4
     """
 
     # @verify=PROJ.1
@@ -202,11 +202,60 @@ class ProjectAcceptance(unittest.TestCase):
     # @verify=PROJ.3
     def test_a_behavioural_project_carries_a_receipt(self) -> None:
         rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "project"}
-        receipt = rows["S03"]["receipt"]
-        self.assertEqual(receipt["state"], "NOT-RUN", receipt)
-        self.assertIsNone(receipt["exit"], receipt)
-        self.assertIn("cargo test -p conveyor-domain", " ".join(receipt["command"]))
-        self.assertNotIn("receipt", rows["S00"], "a document-only project manufactures a receipt")
+        receipt = rows["S08"]["receipt"]
+        self.assertEqual(receipt["state"], "RUN", receipt)
+        self.assertIs(receipt["executed"], True, receipt)
+        self.assertEqual(receipt["basis"], "the ci run's workspace test/clippy steps", receipt)
+        self.assertEqual(receipt["exit"], 0, receipt)
+        self.assertEqual(receipt["run_id"], "48587426050", receipt)
+        self.assertEqual(receipt["revision"], "4dfed152b053d44f000551686e435ca8434d7806", receipt)
+        self.assertEqual(receipt["conclusion"], "success", receipt)
+        self.assertTrue(receipt["recorded_at"], receipt)
+        self.assertIn("cargo test -p conveyor-api --test portfolio_roundtrip", receipt["command"])
+        # Every exit claim is an executed command with the run's basis; no blanket receipts.
+        receipted = [row for row in rows.values() if "receipt" in row]
+        self.assertTrue(receipted, "the executed receipt set is empty")
+        for row in receipted:
+            detail = row["receipt"]
+            self.assertIs(detail["executed"], True, row["id"])
+            self.assertTrue(detail["basis"], row["id"])
+            self.assertRegex(detail["run_id"], r"^\d+$", row["id"])
+            self.assertRegex(detail["revision"], r"^[0-9a-f]{40}$", row["id"])
+            self.assertEqual(detail["exit"], 0, row["id"])
+        for key in ("S00", "SPEC-V2"):
+            self.assertNotIn("receipt", rows[key], f"{key} manufactures a receipt")
+            self.assertNotIn("execution", rows[key], f"{key} manufactures an execution record")
+
+    # @verify=PROJ.4
+    def test_a_not_executed_command_never_claims_an_exit(self) -> None:
+        rows = [row for row in ledger()["rows"] if row["kind"] == "project"]
+        by_key = {row["subject"]: row for row in rows}
+        not_executed = [row for row in rows if "execution" in row]
+        self.assertTrue(not_executed, "no not-executed row was recorded")
+        # The measured failures: a psql RLS check, a dev stack, and release evidence/playwright
+        # steps were never executed by the named CI run.
+        for key in ("S04", "S14", "S17"):
+            self.assertIn("execution", by_key[key], key)
+            self.assertNotIn("receipt", by_key[key], key)
+        for row in rows:
+            if "receipt" in row:
+                self.assertIs(row["receipt"]["executed"], True, f"{row['id']} claims an exit")
+                self.assertEqual(row["receipt"]["exit"], 0, f"{row['id']} records a failing exit")
+                self.assertEqual(row["receipt"]["conclusion"], "success", row["id"])
+                self.assertNotIn("execution", row, f"{row['id']} carries both record kinds")
+            if "execution" in row:
+                execution = row["execution"]
+                self.assertIs(execution["executed"], False, row["id"])
+                self.assertTrue(execution["reason"], row["id"])
+                self.assertTrue(execution["run_id"], row["id"])
+                self.assertTrue(execution["revision"], row["id"])
+                self.assertNotIn("exit", execution, f"{row['id']} claims an exit it did not observe")
+                self.assertNotIn("receipt", row, f"{row['id']} carries both record kinds")
+                self.assertEqual(row["verdict"], "UNPROVEN", f"{row['id']} is not left UNPROVEN")
+            if "receipt" in row or "execution" in row:
+                self.assertNotEqual(
+                    row["verdict"], "HONEST-EMPTY", f"{row['id']} is honest-empty with provenance"
+                )
 
 
 if __name__ == "__main__":

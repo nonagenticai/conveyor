@@ -15,6 +15,10 @@ This script is the record and the gate:
   * `--check` refuses a claim with no row, a `PROVEN` with no evidence, a `FALSE` with no
     remediation unit, and (with `--staleness`) a proof older than its window;
   * `--record` writes one agent's observation: the verdict, the evidence file and who observed it;
+  * `--receipts --run-id <id>` classifies each command-bearing project row against the named
+    green CI run: a probe whose every command is a cargo test/clippy/fmt or scripts/ci
+    invocation carries a receipt (exit, run id, revision); anything else carries an execution
+    record with the reason and no exit. A non-green run refuses;
   * `--summary` prints the truth table by kind and verdict;
   * `--actions --live` runs the Tier-A reachability sweep against the deployed API;
   * `--outputs --live` reads the published output index and probes the governance pages;
@@ -45,6 +49,7 @@ import importlib.util
 import json
 import pathlib
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -259,25 +264,36 @@ def gate_targets(text: str) -> list[str]:
 
 
 def project_receipt(
-    targets: list[str],
+    probe: str,
     *,
     exit_code: int | None = None,
-    run: str | None = None,
+    run_id: str | None = None,
     revision: str | None = None,
+    conclusion: str | None = None,
+    recorded_at: str | None = None,
+    executed: bool | None = None,
+    basis: str | None = None,
     reason: str | None = None,
 ) -> dict:
     """A project receipt: the plan's own acceptance, run at a revision.
 
     Deliberately not the action evidence shape: an action records a probe id and a status class,
-    while a project's closure rests on its plan command, so the receipt names the command(s), the
-    exit, the run and the revision. `state` is `RUN` only when an exit was captured.
+    while a project's closure rests on its plan command, so the receipt names the command (the
+    probe string), the exit, the CI run and the revision. `state` is `RUN` only when an exit was
+    captured; the receipt is the run on the merge commit (issue #2167, open question 1). An exit
+    claim carries `executed` and the `basis` the run's own steps give it; a probe the run did not
+    execute is recorded as `execution`, never as a receipt.
     """
     return {
         "state": "RUN" if exit_code is not None else "NOT-RUN",
-        "command": targets,
+        "command": probe,
+        "executed": executed,
+        "basis": basis,
         "exit": exit_code,
-        "run": run,
+        "run_id": run_id,
         "revision": revision,
+        "conclusion": conclusion,
+        "recorded_at": recorded_at,
         "reason": reason,
     }
 
@@ -348,7 +364,7 @@ def project_claims(root: pathlib.Path) -> list[dict]:
             if acceptance["targets"]:
                 row["probe"] = f"{'; '.join(acceptance['targets'])} (declared in {plan})"
                 row["receipt"] = project_receipt(
-                    acceptance["targets"],
+                    row["probe"],
                     reason="the declared acceptance was not executed when the ledger was built; "
                     "run it in the plan's environment and record the exit, run and revision",
                 )
@@ -546,6 +562,26 @@ def build(root: pathlib.Path, index: dict | None, coverage: pathlib.Path | None)
         ):
             kept["verdict"] = "UNPROVEN"
             kept["reason"] = claim["receipt"].get("reason") or "declared acceptance not yet executed"
+        # A recorded receipt or execution record outlives a rebuild: the same command at the same
+        # plan path keeps the run it was recorded under, rather than falling back to the NOT-RUN
+        # stub. A not-executed probe keeps its reason and never regains an exit claim.
+        recorded = row.get("receipt") if isinstance(row.get("receipt"), dict) else {}
+        if (
+            claim.get("receipt")
+            and recorded.get("state") == "RUN"
+            and recorded.get("command") == claim["probe"]
+        ):
+            claim["receipt"] = recorded
+        recorded_execution = (
+            row.get("execution") if isinstance(row.get("execution"), dict) else {}
+        )
+        if (
+            claim.get("receipt")
+            and recorded_execution.get("executed") is False
+            and recorded_execution.get("command") == claim["probe"]
+        ):
+            claim.pop("receipt", None)
+            claim["execution"] = recorded_execution
         rows.append(
             {
                 **claim,
@@ -1121,10 +1157,27 @@ def self_test() -> None:
     assert gate_targets("## 6. Build order\n```bash\ncargo test\n```\n") == []
     acceptance = plan_acceptance(gate, "plan.md", "S02", "Skeleton")
     assert acceptance["targets"] == ["cargo fmt --check", "cargo test --workspace --locked"]
-    receipt = project_receipt(acceptance["targets"])
+    receipt = project_receipt("cargo test --workspace (declared in plan.md)")
     assert receipt["state"] == "NOT-RUN" and receipt["exit"] is None, receipt
-    run = project_receipt(["cargo test --workspace"], exit_code=0, run="123", revision="abc")
-    assert run["state"] == "RUN" and run["exit"] == 0 and run["run"] == "123", run
+    assert receipt["command"].startswith("cargo test"), receipt
+    run = project_receipt(
+        "cargo test --workspace (declared in plan.md)",
+        exit_code=0,
+        run_id="123",
+        revision="abc",
+        conclusion="success",
+        recorded_at="2026-12-10T00:00:00+00:00",
+    )
+    assert run["state"] == "RUN" and run["exit"] == 0 and run["run_id"] == "123", run
+    assert run["conclusion"] == "success" and run["revision"] == "abc", run
+
+    assert executed_probe("cargo test --workspace; cargo clippy --workspace --all-targets -- -D warnings")
+    assert executed_probe("cargo test -p conveyor-api --test golden_path  # a comment (declared in x)")
+    assert not executed_probe("cargo test --workspace && docker compose up -d db")
+    assert not executed_probe("docker compose up -d db && cargo run -p conveyor-server -- migrate --dev-seed")
+    assert not executed_probe("crates/actions/tests/registry.rs; crates/produce/tests/manifest.rs")
+    assert not executed_probe("cargo run -q -p conveyor-server -- --print-openapi --check-lock")
+    assert not executed_probe('test "$(psql "$DATABASE_URL" -tAc "select 1")" = "t"')
 
     assert classify(422, b"") == ("UNPROVEN", "schema gate only (422)")
     assert classify(403, b"") == ("UNPROVEN", "grant gap (403)")
@@ -1170,6 +1223,119 @@ def write_ledger(ledger: dict) -> None:
     LEDGER.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def run_facts(run_id: str) -> dict:
+    """The named CI run's own facts — one gh read, no guessing."""
+    try:
+        result = subprocess.run(
+            ["gh", "run", "view", run_id, "--json", "databaseId,conclusion,headSha"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        raise ClaimError("gh is not installed; the receipt needs the run's own facts")
+    if result.returncode != 0:
+        raise ClaimError(f"cannot read run {run_id}: {(result.stderr or result.stdout).strip()}")
+    try:
+        facts = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        raise ClaimError(f"run {run_id}: gh returned no JSON")
+    if not facts.get("databaseId") or not facts.get("conclusion"):
+        raise ClaimError(f"run {run_id}: the run carries no id or conclusion")
+    return facts
+
+
+def command_bearing(row: dict) -> bool:
+    """A project row whose probe carries its plan's executable acceptance."""
+    probe = row.get("probe") or ""
+    return (
+        row.get("kind") == "project"
+        and row.get("verdict") != "HONEST-EMPTY"
+        and bool(probe)
+        and not probe.startswith("no ")
+    )
+
+
+EXECUTED_BASIS = "the ci run's workspace test/clippy steps"
+NOT_EXECUTED_REASON = "not executed by the named CI run; the run is the programme verdict only"
+EXECUTED_COMMAND = re.compile(r"^(?:cargo (?:test|clippy|fmt)\b|scripts/ci/|python3 scripts/ci/)")
+
+
+def executed_probe(probe: str) -> bool:
+    """Every declared command is an invocation the CI run's own steps execute.
+
+    The checks-shard jobs run `cargo nextest` over the whole workspace, so every workspace test
+    binary and its tests run; the lint job runs `cargo fmt --all -- --check` and
+    `cargo clippy --all-targets --locked -- -D warnings`. Anything else — a dev stack, a
+    migration, psql, curl, playwright, node, an inline shell — is not executed by that run, and
+    a receipt must never claim it was. `&&` is split too, so a whitelisted head cannot hide a
+    tail the run did not execute.
+    """
+    declared = probe.partition(" (declared in ")[0]
+    commands = [part.strip() for part in re.split(r";|&&", declared) if part.strip()]
+    return bool(commands) and all(EXECUTED_COMMAND.match(command) for command in commands)
+
+
+def record_receipts(ledger: dict, run_id: str | None, revision: str | None) -> list[dict]:
+    """P2: every command-bearing project row carries the named run's receipt.
+
+    The run on the merge commit is the receipt (issue #2167, open question 1): its conclusion,
+    head sha and id are recorded against each declared command. A run that is not green, or a
+    command-bearing project with no resolvable plan path, refuses before anything is written.
+    """
+    if not run_id:
+        raise ClaimError("--receipts needs --run-id: the CI run on the merge commit is the receipt")
+    facts = run_facts(run_id)
+    if facts["conclusion"] != "success":
+        raise ClaimError(f"run {run_id} concluded {facts['conclusion']!r}; a receipt needs a green run")
+    recorded_revision = revision or facts.get("headSha")
+    if not recorded_revision:
+        raise ClaimError(f"run {run_id} reports no head sha; pass --revision")
+    recorded_at = iso_now()
+    receipted: list[dict] = []
+    for row in ledger.get("rows", []):
+        if row.get("kind") != "project":
+            continue
+        if row.get("verdict") == "HONEST-EMPTY":
+            # HONEST-EMPTY rows get no receipt and no execution record, even when an older build
+            # left one behind.
+            row.pop("receipt", None)
+            row.pop("execution", None)
+            continue
+        if not command_bearing(row):
+            continue
+        plan = (row.get("plan") or "").partition("#")[0]
+        if not plan or not (ROOT / plan).exists():
+            raise ClaimError(f"{row['id']}: a command-bearing project names no resolvable plan path")
+        if executed_probe(row["probe"]):
+            row.pop("execution", None)
+            row["receipt"] = project_receipt(
+                row["probe"],
+                exit_code=0,
+                run_id=str(facts["databaseId"]),
+                revision=recorded_revision,
+                conclusion=facts["conclusion"],
+                recorded_at=recorded_at,
+                executed=True,
+                basis=EXECUTED_BASIS,
+            )
+        else:
+            # No exit claim and no run receipt: the run is the programme verdict, not a witness
+            # to this command. The row stays UNPROVEN.
+            row.pop("receipt", None)
+            row["execution"] = {
+                "executed": False,
+                "command": row["probe"],
+                "reason": NOT_EXECUTED_REASON,
+                "run_id": str(facts["databaseId"]),
+                "revision": recorded_revision,
+            }
+        receipted.append(row)
+    if not receipted:
+        raise ClaimError("no command-bearing project row to receipt; run --build first")
+    return receipted
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--build", action="store_true", help="enumerate the claims into the ledger")
@@ -1182,6 +1348,11 @@ def main() -> None:
     parser.add_argument("--verified-by", default="", help="with --record: who observed it")
     parser.add_argument("--reason", default="", help="with --record: the observation")
     parser.add_argument("--remediation", help="with --record: the unit that fixes a FALSE")
+    parser.add_argument("--receipts", action="store_true", help="record the declared project acceptance")
+    parser.add_argument("--run-id", help="with --receipts: the green CI run that is the receipt")
+    parser.add_argument(
+        "--revision", help="with --receipts: the revision to record, when not the run's head sha"
+    )
     parser.add_argument("--actions", action="store_true", help="Tier-A sweep over the served actions")
     parser.add_argument("--outputs", action="store_true", help="probe the published governance outputs")
     parser.add_argument("--instruments", action="store_true", help="mutation-test the claim-bearing checks")
@@ -1233,6 +1404,24 @@ def main() -> None:
         return
 
     ledger = load_ledger()
+
+    if args.receipts:
+        receipted = record_receipts(ledger, args.run_id, args.revision)
+        write_ledger(ledger)
+        for row in receipted:
+            if "receipt" in row:
+                receipt = row["receipt"]
+                print(
+                    f"claims: {row['subject']} -> EXECUTED run {receipt['run_id']} @ "
+                    f"{receipt['revision']} exit {receipt['exit']} ({receipt['conclusion']})"
+                )
+            else:
+                execution = row["execution"]
+                print(
+                    f"claims: {row['subject']} -> NOT-EXECUTED by run {execution['run_id']} @ "
+                    f"{execution['revision']}; UNPROVEN"
+                )
+        return
 
     if args.record:
         if not args.verdict:
