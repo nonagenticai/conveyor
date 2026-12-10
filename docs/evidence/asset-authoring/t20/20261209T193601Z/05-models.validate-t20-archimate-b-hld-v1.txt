@@ -1,0 +1,3 @@
+# Validate T20 — Command structure capability map (B / HLD)
+
+Action `models.validate` for model 01a25c45-2af5-7aab-ab94-770e0016b1b8.
