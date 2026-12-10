@@ -1,0 +1,3 @@
+# Render M2 — Solution concept
+
+Action `models.render` of view 01a26185-f7f5-74ba-ad69-6310de938cfc at graph 1e954435d648.
