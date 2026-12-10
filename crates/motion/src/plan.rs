@@ -31,7 +31,11 @@ const EXIT_FRACTION: f64 = 0.14;
 
 /// A director style. The style fixes the easing family and the band every seeded choice
 /// must stay inside, so a calm deck always reads calm while two calm decks still differ.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// `JsonSchema` is derived because the action layer's input embeds this vocabulary directly
+/// (#1976 DS4): the style list in the OpenAPI operation and the MCP tool is this enum, never a
+/// second copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Style {
     /// Slow quintic ease, long stagger, gentle depth.

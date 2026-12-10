@@ -52,6 +52,9 @@ pub mod collaboration;
 pub mod control;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
+// #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a
+// video, one media.produce_video job per slide.
+pub mod deck_animate;
 // #366: the spreadsheet toolkit — produce a .xlsx from a workbook, read one back.
 pub mod documents;
 pub mod eval;

@@ -2699,6 +2699,7 @@ dependencies = [
  "conveyor-deck",
  "conveyor-domain",
  "conveyor-host",
+ "conveyor-motion",
  "conveyor-ops",
  "conveyor-produce",
  "conveyor-render",
@@ -3000,6 +3001,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "conveyor-deck",
+ "schemars",
  "serde",
  "serde_json",
  "sha2 0.11.1",

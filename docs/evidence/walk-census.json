@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-09",
-    "git_sha": "ce1b01e1e44eb303e07b87fa3e3bb85a31b8dc7f",
+    "date": "2026-12-10",
+    "git_sha": "1f6a173f3ca5b4b20e4a9c05cf9c2282c8ab2bfe",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 841,
+    "actions": 842,
     "attrs": 798,
-    "manual": 43
+    "manual": 44
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "6d9fd74139e23d2aaea6fc3e2bc0a91f2b8036f452df155028f5544e6682d84d",
-    "actions_json_sha256": "56c731331202d7af426b6e5d4d1d3559786354813072444d4a9be2d75376dc26",
+    "actions_sha256": "0b0820e1203c1925e36b4b6f189376e4276fcf42c6f2789059cc75fd83e53fd6",
+    "actions_json_sha256": "d6441c6fca4f11bf72e08e71340995a35a01cc09be6272ecedd1666385536e7d",
     "scope_map_entries": 80
   },
   "routes": [
@@ -3898,6 +3898,19 @@
         "governance:write"
       ],
       "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "decks.animate",
+      "source": "manual",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "absent"
     },
     {

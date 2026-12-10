@@ -219,6 +219,7 @@
     "decisions.list",
     "decisions.transition",
     "decisions.update",
+    "decks.animate",
     "decks.render",
     "departments.create",
     "departments.list",
