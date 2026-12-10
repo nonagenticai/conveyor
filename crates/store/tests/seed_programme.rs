@@ -296,6 +296,9 @@ async fn seed_programme_tx_is_idempotent_and_rolls_back_whole() {
 /// #782 P5: the bootstrap seed and the live rows agree, a live unit row never rewrites the
 /// seed, and a re-seed leaves the unit alone. The snapshot's `delivery` section is the row
 /// path; `seed/programme.json` stays the frozen bootstrap.
+///
+/// @verify=M2.8 — the M2 project is a live row with its definition fields (phase A, tranche 14,
+/// the brief plan, this unit as its open issue) and no `development_projects` charter.
 #[tokio::test]
 async fn the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it() {
     let db = support::TestDb::fresh().await;
@@ -304,6 +307,34 @@ async fn the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it() {
         .await
         .expect("seed the programme");
     assert_eq!(first[0].1.created, 57);
+
+    // #2104 M2 (playbook §4/§5): the M2 row is live with its definition fields, and a docs-only
+    // project takes no development_projects charter.
+    let (status, meta): (String, serde_json::Value) =
+        sqlx::query_as("SELECT status, meta FROM project WHERE tenant_id = $1 AND key = 'M2'")
+            .bind(seeded.tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the M2 project row");
+    assert_eq!(status, "active");
+    assert_eq!(meta["adm_phase"], serde_json::json!("A"));
+    assert_eq!(meta["tranche"], serde_json::json!(14));
+    assert_eq!(
+        meta["plan"],
+        serde_json::json!("docs/plans/merqi/M0/briefs/M2-target-architecture.md")
+    );
+    assert_eq!(meta["issues"], serde_json::json!([2104]));
+    assert_eq!(meta["track"], serde_json::json!("merqi"));
+    let charters: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM development_project
+          WHERE tenant_id = $1
+            AND project_id = (SELECT id FROM project WHERE tenant_id = $1 AND key = 'M2')",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count M2 charters");
+    assert_eq!(charters, 0, "a docs-only project takes no charter");
 
     let frozen: serde_json::Value =
         serde_json::from_str(include_str!("../../../seed/programme.json"))
