@@ -319,6 +319,13 @@ jobs:
       - name: BPMN process census fixtures
         run: bash scripts/ci/tests/bpmn_census.sh
 
+      # conveyor#2115: S15 property (i) was a plan-text grep that matched prose. The gate scans
+      # migrations and crates with comments stripped and matches vector-store DDL only, with its
+      # own failure-path fixtures; it runs on the fast path so the property is standing, not
+      # asserted in a plan.
+      - name: S15 no-second-vector-store gate
+        run: bash scripts/ci/tests/no_second_vector_store.sh
+
       # conveyor#1577: the official OMG BPMN 2.0 schema is vendored under vendor/bpmn20/xsd/,
       # so this check runs offline. The semantic rules name what the engine cannot execute
       # (an unnamed gateway outcome, an unresolved flow, an unbounded loop, an unreachable
