@@ -12,8 +12,14 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
+# The pure workflow document model and its publish rules. `conveyor-workflow` depends only on
+# `conveyor-domain`, so the dependency stays transport- and store-free.
+conveyor-workflow = { path = "../workflow" }
 
 [dev-dependencies]
 # The manifest takes the registered action names as an argument so the library never links the
 # store or the HTTP client. The tests pass the live registry from here.
 conveyor-actions = { path = "../actions" }
+# `ActionFacts` is the domain type `validate_publish` reads; the define test passes the live
+# registry's facts through it, exactly as the action does.
+conveyor-domain = { path = "../domain" }
