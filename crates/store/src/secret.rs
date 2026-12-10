@@ -381,6 +381,37 @@ pub async fn open_tx(
     sealer()?.open(tenant, &ciphertext, &key_id)
 }
 
+/// Open and **consume** one job secret by name: the value is returned once and the row is gone.
+///
+/// This is the one-shot transfer path for a write-only action payload (a browser session). The
+/// read and the delete are one transaction on one `FOR UPDATE` row, so two callers cannot both
+/// open the value: the loser sees [`SecretError::NotFound`]. The delete commits with the caller's
+/// transaction — if the transaction rolls back, the row survives (still sealed); if the open
+/// fails, the rollback leaves it sealed rather than silently destroying it.
+///
+/// Never reachable from an action that returns its result: only the pod byte route calls this,
+/// and it writes the bytes into the job's own work directory.
+pub async fn take_named_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    name: &str,
+) -> Result<Vec<u8>, SecretError> {
+    let row: Option<(Uuid, Vec<u8>, String)> = sqlx::query_as(
+        "SELECT id, ciphertext, key_id FROM secret WHERE tenant_id = $1 AND name = $2 FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(name)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (id, ciphertext, key_id) = row.ok_or(SecretError::NotFound)?;
+    sqlx::query("DELETE FROM secret WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .execute(&mut *conn)
+        .await?;
+    sealer()?.open(tenant, &ciphertext, &key_id)
+}
+
 /// Whether this tenant has a secret with this name — a configuration check that does not
 /// decrypt anything (S06d's `channels.bind` verifies the names a connector config declares).
 pub async fn exists_named_tx(

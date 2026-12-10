@@ -1224,6 +1224,7 @@ fn service_ctx(tenant: TenantId, app_key: &str, action: &'static str) -> Handler
         policy: Default::default(),
         channel: None,
         request_id: None,
+        depth: 0,
         version: None,
         if_match: None,
         action,

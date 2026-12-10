@@ -15,9 +15,10 @@ review_date: 2027-01-15
 
 The remaining w2v services whose capability is live in conveyor are retired with measured parity
 evidence. The old sales, marketing, growth and Twenty applications are **left untouched** (D4): no
-data migration, no traffic switch, no decommission, no operational change. Video/render services are
-**not** retired by this project while `produce.render` is out of v1 (D7); their retirement is a
-separate decision after a render capability exists.
+data migration, no traffic switch, no decommission, no operational change. Video/render is in v1
+(D10): `produce.render` is deferred to the M5V project (#1749) under CR-M5T-004, so a video/render
+service is retired by this project only when the M5V render path measures parity; until then its
+retirement is a separate decision.
 
 ## Boundary
 

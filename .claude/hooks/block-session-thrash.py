@@ -151,8 +151,9 @@ def decide(
             "Use one of:\n"
             "  * `Monitor` with an until-condition: `until <check>; do sleep 15; done`\n"
             "  * `run_in_background: true` for a command you started\n"
-            "  * one bounded check (`gh pr checks <n>`), then leave -- the merge queue waits, "
-            "not you (CLAUDE.md).\n\n"
+            "  * one bounded check and leave: `python3 scripts/ci/pr_state.py <pr> --wait 600` "
+            "answers clean/blocked/deadline in ONE call -- the merge queue waits, not you "
+            "(CLAUDE.md).\n\n"
             "Protocol: CLAUDE.md § Refusals; full catalog: `conveyor-refusals`."
         )
 
@@ -161,7 +162,8 @@ def decide(
             "Refused: this waits on nothing -- a `sleep` with only a filler after it cannot "
             "become true. 36 of 72 sessions spent 274 calls on this shape.\n\n"
             "Name the condition and wait on it: `Monitor` with `until <check>; do sleep 5; done`; "
-            "or start the work with `run_in_background: true` and read its result."
+            "or start the work with `run_in_background: true` and read its result.\n\n"
+            "Full catalog: `conveyor-refusals`."
         )
 
     directory = state_dir or os.environ.get("THRASH_STATE_DIR") or os.path.join(
@@ -177,7 +179,8 @@ def decide(
             "ran the same grep 3,763 times.\n\n"
             "Read the file once, change what the command looks at, or wait on a condition with "
             "`Monitor`. If the repetition is genuinely required, say why in the command: "
-            'THRASH_OVERRIDE="why this repeats".'
+            'THRASH_OVERRIDE="why this repeats".\n\n'
+            "Full catalog: `conveyor-refusals`."
         )
     recent.append(key)
     try:

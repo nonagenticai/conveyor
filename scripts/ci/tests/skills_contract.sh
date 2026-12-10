@@ -116,7 +116,7 @@ done
 if [ -z "$reap_missing" ]; then ok "@verify=reap.1 the reaper is named with its exit-1 contract"; else bad "@verify=reap.1 missing$reap_missing"; fi
 
 # SK5 / SK6 — the agents declare the contract the checker enforces, and their verdict vocabulary.
-for a in conveyor-scout conveyor-gate conveyor-handoff; do
+for a in conveyor-scout conveyor-gate; do
   f=".claude/agents/$a.md"
   if [ -f "$f" ] && grep -q '^## Verdicts' "$f" && grep -q 'NEEDS-SPLIT' "$f" \
      && grep -q "^name: $a$" "$f" && grep -q '^tools:' "$f"; then
@@ -134,6 +134,80 @@ case "$(cat .claude/agents/conveyor-gate.md)" in
   *) bad "@verify=SK6 gate return shape";;
 esac
 grep -q 'pipefail' .claude/agents/conveyor-gate.md && ok "@verify=SK6 the gate keeps the exit code (pipefail)" || bad "@verify=SK6 pipefail"
+
+# SK9 — an installed agent is reachable only from a `dispatch <name>` step (#2048). An index row
+# is a promise; the route is the text a session is holding when the work arrives.
+AGENT_MD='---
+name: worker
+description: one line
+tools: Bash
+---
+
+## Verdicts
+
+`DONE`, `BLOCKED`, `NEEDS-SPLIT`.
+'
+skill_tree "$tmp/sk9a" 'Do the work.' '| work | `alpha` |'
+printf '%s' "$AGENT_MD" >"$tmp/sk9a/.claude/agents/worker.md"
+out="$(run_check "$tmp/sk9a" 2>&1 || true)"
+case "$out" in
+  *"dispatch worker"*) ok "@verify=agentroute.1 an unreachable agent fails the contract";;
+  *) bad "@verify=agentroute.1 (got: $out)";;
+esac
+skill_tree "$tmp/sk9b" 'Dispatch `worker`. Do the work.' '| work | `alpha` |'
+printf '\n## Agents — dispatch one\n\n| Question | Agent |\n|---|---|\n| q | `worker` |\n' \
+  >>"$tmp/sk9b/CLAUDE.md"
+printf '%s' "$AGENT_MD" >"$tmp/sk9b/.claude/agents/worker.md"
+if run_check "$tmp/sk9b" >/dev/null 2>&1; then
+  ok "@verify=agentroute.2 a dispatched agent passes the contract"
+else
+  bad "@verify=agentroute.2 a routed agent still failed"
+fi
+
+# SK10 — the active-lane cap is the code's, never a number restated in prose (#2048).
+skill_tree "$tmp/sk10a" 'At four active lanes a new claim is refused.' '| work | `alpha` |'
+mkdir -p "$tmp/sk10a/scripts/ci" && printf 'LANE_CAP = 8\n' >"$tmp/sk10a/scripts/ci/wip.py"
+out="$(run_check "$tmp/sk10a" 2>&1 || true)"
+case "$out" in
+  *"LANE_CAP = 8"*) ok "@verify=wipcap.1 a stale cap in prose fails the contract";;
+  *) bad "@verify=wipcap.1 (got: $out)";;
+esac
+skill_tree "$tmp/sk10b" 'At most eight active lanes may be claimed.' '| work | `alpha` |'
+mkdir -p "$tmp/sk10b/scripts/ci" && printf 'LANE_CAP = 8\n' >"$tmp/sk10b/scripts/ci/wip.py"
+if run_check "$tmp/sk10b" >/dev/null 2>&1; then
+  ok "@verify=wipcap.1 the code's own cap passes"
+else
+  bad "@verify=wipcap.1 the code's own cap was refused"
+fi
+
+# SK11 — every repo guard's deny message names the catalog, and the catalog carries the no-op
+# edit (#2048). Asserted on the shipped tree, not a fixture: the invariant is about the hooks this
+# repository actually installs, and the no-op edit is the shape the catalog had missed.
+missing=""
+for h in .claude/hooks/block-*.py; do
+  grep -q 'conveyor-refusals' "$h" || missing="$missing $h"
+done
+if [ -z "$missing" ] \
+   && grep -qF 'No changes to make: old_string and new_string are exactly the same' \
+        .claude/skills/conveyor-refusals/SKILL.md; then
+  ok "@verify=refusalcatalog.1 every guard names the catalog and the catalogue carries the no-op row"
+else
+  bad "@verify=refusalcatalog.1 hooks missing the catalog:$missing or catalog missing the no-op row"
+fi
+
+# SK12 — the local bdd-delivery skill keeps only what conveyor adds and is shorter than the
+# 135-line body it replaced (#2048): the old §5–§6 survive as §2 (the gates) and §3 (where the
+# standard runs). The pins' survival is proven by the checker this file runs end to end.
+bdd=.claude/skills/bdd-delivery/SKILL.md
+bdd_lines=$(wc -l < "$bdd")
+if [ "$bdd_lines" -lt 135 ] \
+   && grep -q '## 2. The gates in this repository' "$bdd" \
+   && grep -q '## 3. Where the standard runs' "$bdd" \
+   && grep -q 'work_package_spec' "$bdd"; then
+  ok "@verify=bdddedupe.1 the local skill keeps its conveyor sections and is shorter ($bdd_lines < 135 lines)"
+else
+  bad "@verify=bdddedupe.1 (lines=$bdd_lines, sections missing)"
+fi
 
 # SK7 — the split keeps every pinned literal, on the half that owns it.
 python3 - <<'PY' || fail=1

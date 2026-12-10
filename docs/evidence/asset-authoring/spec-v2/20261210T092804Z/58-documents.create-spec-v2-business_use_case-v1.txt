@@ -1,0 +1,3 @@
+# SPEC-V2 — Business use cases — the render
+
+Action `documents.create` (image/svg+xml, 7346 bytes) of the published graph a9ebd7df8ba9.

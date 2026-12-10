@@ -1,0 +1,251 @@
+#![forbid(unsafe_code)]
+//! `media.mux_video` — the narration mux (#1802 P4).
+//!
+//! The walkthrough composer records a page, compiles the recording into a stored video, speaks
+//! its narration through `produce.speech`, and hands both documents here. This action validates
+//! the pair, declares them as the job's `runner/v1` inputs and enqueues exactly one
+//! `media.mux_video` job; `apps/media/src/ffmpeg/mux.rs` stream-copies the picture and encodes the
+//! narration to AAC, ending the deliverable with `-shortest`.
+//!
+//! ## Why this is its own file rather than another arm of `media.rs`
+//!
+//! `media.rs` owns the media group's one-action-per-kind catalogue, and the task that added this
+//! kind (#1802) was delivered alongside a second agent editing that file for the authenticated
+//! recording. The enqueue shape is deliberately the same as `media.rs`'s private `enqueue_job` —
+//! documents resolved to hashed inputs, a closed output set, and a dedupe key over the exact
+//! payload the dispatcher will read — because two different payloads for one kind would be the
+//! drift `JobEnvelope` exists to prevent. A later cleanup may fold this module into `media.rs`
+//! once the concurrent edit has landed; nothing here re-implements the executor.
+//!
+//! ## The input
+//!
+//! `{video_document, audio_document, output_name?}` — two stored, active documents and the one
+//! bare file name the executor will write. The documents ride the job's declared `inputs` map
+//! under fixed work-directory names; the action's parameters reference them as `inputs/<name>`,
+//! never as a path or a URL.
+
+use std::collections::BTreeMap;
+
+use conveyor_domain::runner::{Input, JobEnvelope, Output};
+use conveyor_store as store;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use crate::invoke::{ActionError, HandlerCtx};
+use crate::media::MediaJobOut;
+use crate::spec::{FieldError, sha256_hex};
+
+/// The action's name, and the job kind the executor dispatches.
+pub const MUX_VIDEO: &str = "media.mux_video";
+
+/// The work-directory name of the video input (the runner downloads it to `inputs/<name>`).
+const VIDEO_INPUT: &str = "video.mp4";
+/// The work-directory name of the narration input.
+const AUDIO_INPUT: &str = "narration.wav";
+/// The output name when the caller names none.
+const DEFAULT_OUTPUT: &str = "muxed.mp4";
+
+/// One dispatch plus the single infrastructure retry the runner ledger allows (media.rs).
+const MAX_ATTEMPTS: i32 = 2;
+
+/// The largest body this kind accepts (media.rs's `MAX_ARTEFACT_BYTES`).
+const MAX_ARTEFACT_BYTES: i64 = 256 * 1024 * 1024;
+
+/// `media.mux_video` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MuxVideoIn {
+    /// The stored `video/mp4` the picture comes from; the job stream-copies it, never re-encodes.
+    pub video_document: Uuid,
+    /// The stored narration audio the mux encodes as the deliverable's AAC track.
+    pub audio_document: Uuid,
+    /// The output file name; a bare name, at most 128 characters. Defaults to `muxed.mp4`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_name: Option<String>,
+}
+
+impl MuxVideoIn {
+    /// A bare file name: what the executor may place directly in its output directory.
+    fn output_name(&self) -> Result<String, ActionError> {
+        let name = self.output_name.as_deref().unwrap_or(DEFAULT_OUTPUT);
+        if name.is_empty()
+            || name.len() > 128
+            || name == "."
+            || name == ".."
+            || !name.chars().all(|character| {
+                character.is_ascii_alphanumeric() || matches!(character, '_' | '.' | '-')
+            })
+        {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "output_name".to_owned(),
+                code: "invalid_value".to_owned(),
+                detail: "must match ^[A-Za-z0-9_.-]+$ and be at most 128 characters".to_owned(),
+            }]));
+        }
+        Ok(name.to_owned())
+    }
+}
+
+/// Mux a stored video with its narration.
+#[crate::action(
+    name = "media.mux_video",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_mux_video(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MuxVideoIn,
+) -> Result<MediaJobOut, ActionError> {
+    let name = input.output_name()?;
+    let documents = BTreeMap::from([
+        (VIDEO_INPUT.to_owned(), input.video_document),
+        (AUDIO_INPUT.to_owned(), input.audio_document),
+    ]);
+    enqueue_job(tx, &ctx, &name, documents).await
+}
+
+/// Enqueue one `media.mux_video` job and return its id, or the live job this call joined.
+///
+/// The dedupe key is the SHA-256 of the exact payload the dispatcher will read, so two identical
+/// calls made while the first is live coalesce and two calls differing in one parameter do not.
+async fn enqueue_job(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    output_name: &str,
+    documents: BTreeMap<String, Uuid>,
+) -> Result<MediaJobOut, ActionError> {
+    let inputs = declared_inputs(tx, ctx, documents).await?;
+    let params = json!({
+        // The executor resolves these inside its work directory; the runner downloads the
+        // declared documents to `inputs/<name>` before dispatch.
+        "video_url": format!("inputs/{VIDEO_INPUT}"),
+        "audio_url": format!("inputs/{AUDIO_INPUT}"),
+        "name": output_name,
+    });
+    let outputs = vec![Output {
+        name: output_name.to_owned(),
+        content_type: "video/mp4".to_owned(),
+        max_bytes: MAX_ARTEFACT_BYTES,
+    }];
+    let payload = serde_json::to_value(JobEnvelope {
+        params: Some(params),
+        inputs,
+        outputs,
+        limits: None,
+        correlation_id: None,
+    })
+    .map_err(|error| {
+        tracing::error!(%error, "media.mux_video: the job payload does not serialise");
+        ActionError::internal()
+    })?;
+    let encoded = serde_json::to_vec(&payload).map_err(|error| {
+        tracing::error!(%error, "media.mux_video: the job payload does not serialise");
+        ActionError::internal()
+    })?;
+    let dedupe = sha256_hex(&encoded);
+    let enqueued = store::jobs::enqueue_tx(
+        &mut *tx,
+        ctx.tenant,
+        MUX_VIDEO,
+        &dedupe,
+        payload,
+        None,
+        MAX_ATTEMPTS,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "media.mux_video: enqueue");
+        ActionError::internal()
+    })?;
+    let job_id = match enqueued {
+        Some(job_id) => job_id,
+        // A live job already holds this key; the store's partial unique index is what makes this
+        // a read rather than a race.
+        None => store::jobs::by_dedupe(&mut *tx, ctx.tenant, MUX_VIDEO, &dedupe)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "media.mux_video: read the live job");
+                ActionError::internal()
+            })?
+            .into_iter()
+            .next()
+            .map(|job| job.id)
+            .ok_or_else(ActionError::internal)?,
+    };
+    Ok(MediaJobOut {
+        job_id,
+        kind: MUX_VIDEO.to_owned(),
+    })
+}
+
+/// Resolve the caller's documents into `runner/v1` inputs.
+///
+/// A document must be `active` and carry bytes — the same conditions `media.rs` enforces — so a
+/// job never starts only to fail its first download. The hash is the document's own, so the
+/// executor can refuse a download that does not match before it renders anything.
+async fn declared_inputs(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    documents: BTreeMap<String, Uuid>,
+) -> Result<Vec<Input>, ActionError> {
+    let mut inputs = Vec::with_capacity(documents.len());
+    for (name, document_id) in documents {
+        let record = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %document_id, "media.mux_video: read the input document");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                ActionError::invalid_input(vec![FieldError {
+                    field: "documents".to_owned(),
+                    code: "invalid_value".to_owned(),
+                    detail: "names a document this tenant does not have".to_owned(),
+                }])
+            })?;
+        let (hash, content_type) = match (record.status.as_str(), record.object_key.as_deref()) {
+            ("active", Some(_)) => (
+                record
+                    .content_hash
+                    .clone()
+                    .ok_or_else(ActionError::internal)?,
+                record
+                    .meta
+                    .get("content_type")
+                    .and_then(Value::as_str)
+                    .unwrap_or("application/octet-stream")
+                    .to_owned(),
+            ),
+            _ => {
+                return Err(ActionError::invalid_input(vec![FieldError {
+                    field: "documents".to_owned(),
+                    code: "invalid_value".to_owned(),
+                    detail: "names a document that is not active or has no stored bytes".to_owned(),
+                }]));
+            }
+        };
+        let bytes = record
+            .meta
+            .get("size_bytes")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        inputs.push(Input {
+            name,
+            document_id,
+            sha256: hash,
+            content_type,
+            bytes,
+        });
+    }
+    Ok(inputs)
+}

@@ -1,6 +1,7 @@
 # merqi — programme pack index
 
-Status: draft (M0 registration, issue #1513) · Measured against `main@251640e2`, 2026-12-04.
+Status: draft (M0 registration, issue #1513) · Measured against `main@e3c62e77d5`, 2026-12-10:
+55 projects (`check-coverage.cjs`), D1–D10 on main, D11 in flight on #1749.
 
 This pack registers and defines the **merqi consolidation increment** of the `conveyor-buildout`
 programme: the marketing and sales capability, including the w2v production toolset it depends on,
@@ -20,8 +21,9 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 4. `M0/governance.md` — roles, decision ladder, the session doctrine and the evidence rule.
 5. `M0/session-playbook.md` — **start here to work**: the start gate, the first-unit recipe, one
    card per project and the registration procedure.
-6. `M0/decisions/DECISION-REGISTER.md` — D1–D10, with D1/D3 amended in part and D2 amended in part
-   by D8; then the ten decision records, `M0/owner-vision-coverage.md` and
+6. `M0/decisions/DECISION-REGISTER.md` — D1–D10 on main, with D1/D3 amended in part, D2 amended in
+   part by D8 and D7 amended in part by D10; D11 is in flight on the #1749 lane and lands with its
+   PR. Then the ten decision records, `M0/owner-vision-coverage.md` and
    `M0/autonomy-governance-coverage.md`.
 7. `M0/reuse-and-dependency-map.md` and `M0/as-is-evidence-register.md` — what exists and how it is
    known.
@@ -39,14 +41,14 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 | `M0/projects-dossier.md` | projects-dossier | Project list, outputs, dependencies, registration staging |
 | `M0/governance.md` | governance | Roles, decision ladder, separation of duties, session doctrine |
 | `M0/session-playbook.md` | governance | Start gate, first-unit recipe, project cards M1–M4, M5A–M5C, M6–M7, registration and closure |
-| `M0/decisions/DECISION-REGISTER.md` | decision | D1–D9, with D1/D3 amended in part and D2 amended in part by D8; authority and change control |
+| `M0/decisions/DECISION-REGISTER.md` | decision | D1–D10 on main, with D1/D3 amended in part, D2 amended in part by D8 and D7 amended in part by D10; D11 in flight on #1749; authority and change control |
 | `M0/decisions/D1-gemba-marketing-sales-placement.md` | decision | Campaigns are MSP programmes; the room placement is amended in part by D5 |
 | `M0/decisions/D2-w2v-scope.md` | decision | w2v tools available; orchestrator procedures converted to database-resident conveyor procedures/knowledge; amended in part by D8 |
 | `M0/decisions/D3-twenty-and-growth.md` | decision | What Twenty and growth offer; amended by D4 — default no |
 | `M0/decisions/D4-fresh-build-posture.md` | decision | The four repositories are inputs, not platforms; no runtime dependency; old apps untouched |
 | `M0/decisions/D5-marketing-sales-operating-model.md` | decision | Work plus role presets; typed lead card with linked contact/company cards; existing Portfolio & plan destinations only |
 | `M0/decisions/D6-design-first-delivery.md` | decision | M1 first; one full capability design; fresh-agent validation; owner implementation decision |
-| `M0/decisions/D7-content-capability-scope.md` | decision | V1 creation (text/documents, stills, audio, website) and analysis (QC, performance, research); documents only; no video/render |
+| `M0/decisions/D7-content-capability-scope.md` | decision | V1 creation (text/documents, stills, audio, website) and analysis (QC, performance, research); documents only; amended in part by D10 — video/render is in v1 (tenant-registered external provider; `produce.render` in M5V, #1749) |
 | `M0/decisions/D8-three-content-projects.md` | decision | M5 becomes M5A content creation, M5B content analysis and M5C website review/redesign |
 | `M0/decisions/D9-autonomous-content-and-budget.md` | decision | Autonomous content with audit; per-programme spend budget; crossing it needs a person |
 | `M0/decisions/D10-m5t-content-tool-estate.md` | decision | M5T is a delivery project now: content tool estate, registry, platform exposure and licences; D6 superseded in part for M5T only |
@@ -74,7 +76,7 @@ track `merqi`:
   yet see. This is the owner's staging: registration and documentation first, then the analysis and
   architecture units, then work packages and delivery issues.
 - **Tranches:** 14 (`M0`, `M1`, `M2` — define and design), 15 (`M3`, `M4`, `M5A`–`M5C`, `M5T`,
-  `M6` — deliver), 16 (`M7` — w2v retirement).
+  `M5V`, `M6` — deliver; M5V's registration is in flight on #1749), 16 (`M7` — w2v retirement).
 
 ## The standards, in one line each
 
@@ -119,9 +121,11 @@ The register is `M0/decisions/DECISION-REGISTER.md`; the records carry the reaso
   rooms.
 - **D6 — Design-first delivery: decided 2026-12-04.** M1 evidence first; one full capability design;
   fresh-agent validation; the owner decides implementation afterwards.
-- **D7 — Content capability scope: decided 2026-12-04.** V1 creation covers text/documents, still
-  images, audio/voice and website review/redesign; video/render is out. V1 analysis covers
-  production QC, campaign performance and audience/market research. Outputs are documents only.
+- **D7 — Content capability scope: decided 2026-12-04, amended in part by D10.** V1 creation covers
+  text/documents, still images, audio/voice and website review/redesign; video/render was out when
+  D7 was decided and is in v1 under D10 (tenant-registered external provider; `produce.render` is
+  deferred to M5V, #1749, under CR-M5T-004). V1 analysis covers production QC, campaign performance
+  and audience/market research. Outputs are documents only.
 - **D8 — Three content projects: decided 2026-12-04.** M5 is delivered as M5A content creation,
   M5B content analysis and M5C website review/redesign; D2's tool/procedure decisions stand.
 - **D9 — Autonomous content and the per-programme budget: decided 2026-12-04.** Content generation
@@ -130,3 +134,5 @@ The register is `M0/decisions/DECISION-REGISTER.md`; the records carry the reaso
   tool estate, the per-tenant service endpoint registry and the platform exposure and licences are
   built now as a full SAFe project; D6 is superseded in part for M5T only; M5A–M5C remain gated by
   M2 and the owner's implementation decision.
+- **D11 — M5V video editing studio: decided 2026-12-07 — in flight on the #1749 lane.** The record,
+  the M5V brief and the M5V registration land with that lane's PR; main does not yet carry them.

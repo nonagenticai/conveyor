@@ -39,6 +39,8 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
+  "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
   # #1987: the corpus finish line — every approved diagram row is backed or authored+evidenced,
   # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
   # self-test above proves the refusal's negative arm.
@@ -115,6 +117,9 @@ DATA=(
   # entries, the P0 determination, the published source document, the live apply's receipts and
   # the study evidence, in one fixture the PR contract binds the unit's scenarios to.
   "bash scripts/ci/tests/msp_plan_artefacts.sh"
+  # #2033: the four categorised plan documents — the live compose/publish receipts, the record
+  # rows and the in-scope flags, in one fixture the PR contract binds the unit's scenarios to.
+  "bash scripts/ci/tests/msp_plan_documents.sh"
   # #1468: the record packages — the 52 determinations, the 68 published outputs and the 2
   # GEMBA-WALK archives, witnessed from the committed receipts.
   "bash scripts/ci/tests/rework_record_packages.sh"

@@ -1,0 +1,55 @@
+classDiagram
+  class Project {
+    +uuid id
+    +string key
+    +string status
+    +string phase_code
+    +string programme_stage
+  }
+  class Card {
+    +uuid id
+    +string title
+    +string lane
+    +string status
+  }
+  class Run {
+    +uuid id
+    +string state
+    +string binding_hash
+  }
+  class ArtifactType {
+    +string key
+    +string artifact_kind
+    +string phase_code
+    +string plateau
+  }
+  class ArchitectureArtifact {
+    +uuid id
+    +uuid artifact_type_id
+    +uuid document_id
+    +json meta
+  }
+  class BenefitProfile {
+    +string reference
+    +string baseline
+    +string target
+    +string measurement_method
+  }
+  class RegisterItem {
+    +string kind
+    +string title
+    +string severity
+    +string status
+  }
+  class Position {
+    +uuid id
+    +uuid parent_id
+    +uuid holder_user_id
+  }
+  Project "1" --> "*" Card : holds
+  Card "1" --> "*" Run : executes
+  Project "1" --> "*" ArchitectureArtifact : records
+  ArtifactType "1" --> "*" ArchitectureArtifact : types
+  Project "1" --> "*" BenefitProfile : owns
+  Project "1" --> "*" RegisterItem : registers
+  Project "1" --> "*" Position : seats

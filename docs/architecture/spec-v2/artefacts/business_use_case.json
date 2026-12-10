@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "artifact_type_key": "business_use_case",
+  "authoring_key": "spec-v2-business_use_case-v1",
+  "model": "models/b_hld.uml.json",
+  "view": "view-spec-v2-use-cases",
+  "title": "SPEC-V2 — Business use cases",
+  "purpose": "The actor-goal set of the organisational operating model: who charters, contracts, gates, delivers, measures and reviews, and the includes a use case always performs.",
+  "scope": "docs/SPEC_V2.md §4.1–§4.7 (the organisational model), §5.1–§5.5 (the work model) and §5.8 (the delivery-item standard); docs/plans/03-DELIVERY.md § The unit, § Claim, § The PR, § Handoff.",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "the architecture board",
+    "the delivery architect",
+    "the tenant admin"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Use case",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    { "to": "solution_concept", "kind": "derivation" }
+  ]
+}

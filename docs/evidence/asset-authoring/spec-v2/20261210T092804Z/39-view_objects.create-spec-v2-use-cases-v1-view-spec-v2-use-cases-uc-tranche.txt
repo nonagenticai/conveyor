@@ -1,0 +1,3 @@
+# uc-tranche on SPEC-V2 — Business use cases
+
+Action `view_objects.create`.
