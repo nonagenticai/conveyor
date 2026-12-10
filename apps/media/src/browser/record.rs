@@ -99,6 +99,12 @@ pub mod code {
     pub const SESSION_ORIGINS: &str = "session_origins_not_supported";
     /// The browser accepted the session document but the cookies could not be applied.
     pub const SESSION_UNAPPLIED: &str = "session_unapplied";
+    /// The `login` file is not in the work directory or cannot be read.
+    pub const LOGIN_UNREADABLE: &str = "login_unreadable";
+    /// The `login` file is not a valid login document.
+    pub const LOGIN_MALFORMED: &str = "login_malformed";
+    /// The browser could not complete the login flow (form, submit or success check).
+    pub const LOGIN_FAILED: &str = "login_failed";
     pub const WEBHOOK: &str = "webhook_not_supported";
     pub const SCROLL: &str = "scroll_not_supported";
     pub const OUTPUT_FORMAT: &str = "output_format_not_supported";
@@ -178,14 +184,16 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         CapabilityError::Failed(format!("cannot create {frames_dir:?}: {error}"))
     })?;
     let profile = config.work_dir.join(format!("{}.profile", plan.stem));
-    // An applied session leaves its cookies in this profile. The guard deletes the profile when
-    // `record` returns — success or failure — so the credentials do not outlive the recording.
-    let _session_profile = plan
-        .session
-        .as_ref()
-        .map(|_| SessionProfile(profile.clone()));
+    // An applied session or login leaves its cookies (and, for a login, its localStorage) in this
+    // profile. The guard deletes the profile when `record` returns — success or failure — so the
+    // credentials do not outlive the recording.
+    let _profile_guard =
+        (plan.session.is_some() || plan.login.is_some()).then(|| SessionProfile(profile.clone()));
     if let Some(session) = &plan.session {
         session.apply(&chrome, &profile).await?;
+    }
+    if let Some(login) = &plan.login {
+        login.apply(&chrome, &profile).await?;
     }
     for index in 0..plan.frames {
         let frame = frames_dir.join(format!("frame-{index:05}.png"));
@@ -281,6 +289,10 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         // The counts, never a name or a value: the result is stored and served.
         result["session"] = json!({"applied": true, "cookies": session.cookies.len()});
     }
+    if plan.login.is_some() {
+        // Never the username: the result is stored and served.
+        result["login"] = json!({"applied": true});
+    }
     Ok(result)
 }
 
@@ -289,6 +301,8 @@ struct Plan {
     page: Page,
     /// The validated session whose cookies are applied before the first frame, if one was given.
     session: Option<Session>,
+    /// The validated interactive login driven before the first frame, if one was given.
+    login: Option<Login>,
     /// The bare output file name (`<base>.mp4`).
     file_name: String,
     /// The output base name without the extension; also names the frame and profile directories.
@@ -323,7 +337,7 @@ impl Plan {
             match key.as_str() {
                 "html" | "html_content" | "input" | "url" | "part_id" | "name" | "duration_ms"
                 | "duration_seconds" | "fps" | "width" | "height" | "allow_network"
-                | "recording_config" | "session" | "session_secret" => {}
+                | "recording_config" | "session" | "session_secret" | "login" | "login_secret" => {}
                 "scroll_config" => scroll_refusal(value)?,
                 "output_format" => match value {
                     Value::Null => {}
@@ -346,14 +360,16 @@ impl Plan {
                 "quality_preset" => refuse_when_present(value, code::QUALITY, "quality_preset")?,
                 "webhook_url" => refuse_when_present(value, code::WEBHOOK, "webhook_url")?,
                 "auth_info" | "auth_config" => {
-                    // Inline auth stays refused: a cookie payload is a secret, and the supported
-                    // spelling is the `session` file the pod materialises, reads and deletes.
+                    // Inline auth stays refused: a credential payload is a secret, and the
+                    // supported spellings are the sealed files the pod materialises, reads and
+                    // deletes — `session` for a storageState, `login` for an interactive login.
                     if !(value.is_null() || is_empty_object(value)) {
                         return Err(refuse(
                             code::AUTH,
                             format!(
                                 "{key} is not implemented; pass the cookies as a Playwright \
-                                 storageState payload in the action's `session` input"
+                                 storageState payload in the action's `session` input, or the \
+                                 credentials in its `login` input"
                             ),
                         ));
                     }
@@ -421,14 +437,16 @@ impl Plan {
             .round()
             .max(1.0) as u64;
         let (file_name, stem) = output_name(map)?;
-        // Last, and deliberately before any frame runs: the document is read, deleted and
-        // validated here, so a session that cannot be applied never becomes an unauthenticated
-        // recording.
+        // Last, and deliberately before any frame runs: the documents are read, deleted and
+        // validated here, so a session or login that cannot be applied never becomes an
+        // unauthenticated recording.
         let session = session_document(map, work_dir)?;
+        let login = login_document(map, work_dir)?;
 
         Ok(Self {
             page,
             session,
+            login,
             file_name,
             stem,
             width,
@@ -454,6 +472,23 @@ fn session_document(
         )
     })?;
     Session::load(&path).map(Some)
+}
+
+/// Resolve the optional `login` file inside the work directory and validate it.
+fn login_document(
+    map: &Map<String, Value>,
+    work_dir: &Path,
+) -> Result<Option<Login>, CapabilityError> {
+    let Some(name) = string_field(map, "login")? else {
+        return Ok(None);
+    };
+    let path = process::resolve_input(work_dir, name).map_err(|error| {
+        refuse(
+            code::LOGIN_UNREADABLE,
+            format!("the login document is not in the job's work directory: {error}"),
+        )
+    })?;
+    Login::load(&path).map(Some)
 }
 
 /// Resolve the one page source the request names, refusing an un-granted remote URL by name.
@@ -691,27 +726,13 @@ impl Session {
             .map_err(session_unapplied)?;
         // `Browser.close` is a browser-domain method; the flattened page session still routes it
         // (measured against this image's Chromium, 2026-12-07).
-        browser
-            .call("Browser.close", json!({}))
-            .await
-            .map_err(session_unapplied)?;
-        match tokio::time::timeout(SESSION_SHUTDOWN, child.wait()).await {
-            Ok(Ok(_)) => Ok(()),
-            Ok(Err(error)) => Err(refuse(
-                code::SESSION_UNAPPLIED,
-                format!("the session browser could not be waited on: {error}"),
-            )),
-            Err(_) => {
-                let _ = child.start_kill();
-                Err(refuse(
-                    code::SESSION_UNAPPLIED,
-                    format!(
-                        "the session browser did not exit within {} s of closing",
-                        SESSION_SHUTDOWN.as_secs()
-                    ),
-                ))
-            }
-        }
+        close_and_wait(
+            &mut child,
+            &mut browser,
+            code::SESSION_UNAPPLIED,
+            "the session browser",
+        )
+        .await
     }
 }
 
@@ -809,6 +830,256 @@ impl SessionCookie {
 
 fn malformed(message: impl Into<String>) -> CapabilityError {
     refuse(code::SESSION_MALFORMED, message)
+}
+
+// ── the login document ────────────────────────────────────────────────────────────────
+
+/// The default bound on the login's own waits (the form appearing, the post-submit success).
+const LOGIN_DEFAULT_TIMEOUT_MS: u64 = 30_000;
+/// The cap on a caller-supplied login timeout: one login must fit inside the job's wall clock
+/// (900 s by default) together with the recording and the encode.
+const LOGIN_MAX_TIMEOUT_MS: u64 = 120_000;
+
+/// A validated interactive login: the site, the credentials and the selectors the flow drives.
+///
+/// The credentials are a secret with one reader. This type implements no `Debug`, and every
+/// refusal names a field or a selector, never a value: no `{:?}`, log line, error or result may
+/// print the username or the password.
+struct Login {
+    url: String,
+    username: String,
+    password: String,
+    username_selector: String,
+    password_selector: String,
+    submit_selector: String,
+    /// What proves the login landed; absent means "the page navigated off the login URL".
+    success_selector: Option<String>,
+    timeout: Duration,
+}
+
+impl Login {
+    /// Read, validate and **delete** the login document.
+    ///
+    /// The same one-reader rule as [`Session::load`]: the file is removed whatever the verdict,
+    /// so a retry gets a fresh download and no later step can re-read it.
+    fn load(path: &Path) -> Result<Self, CapabilityError> {
+        let bytes = std::fs::read(path).map_err(|error| {
+            refuse(
+                code::LOGIN_UNREADABLE,
+                format!("the login document could not be read: {error}"),
+            )
+        })?;
+        let _ = std::fs::remove_file(path);
+        let value: Value = serde_json::from_slice(&bytes).map_err(|error| {
+            refuse(
+                code::LOGIN_MALFORMED,
+                format!("the login document is not JSON: {error}"),
+            )
+        })?;
+        Self::parse(&value)
+    }
+
+    /// Validate the login shape strictly: unknown fields are refused rather than dropped, so a
+    /// typo cannot turn an authenticated recording into an unauthenticated one that looks the
+    /// same.
+    fn parse(value: &Value) -> Result<Self, CapabilityError> {
+        let map = value
+            .as_object()
+            .ok_or_else(|| login_malformed("the login document must be a JSON object"))?;
+        for key in map.keys() {
+            if !matches!(
+                key.as_str(),
+                "url"
+                    | "username"
+                    | "password"
+                    | "username_selector"
+                    | "password_selector"
+                    | "submit_selector"
+                    | "success_selector"
+                    | "timeout_ms"
+            ) {
+                return Err(login_malformed(format!(
+                    "unknown login document field {key:?}"
+                )));
+            }
+        }
+        let required = |key: &str| -> Result<String, CapabilityError> {
+            match map.get(key) {
+                Some(Value::String(text)) if !text.is_empty() => Ok(text.clone()),
+                Some(Value::String(_)) => Err(login_malformed(format!("{key} must not be empty"))),
+                None | Some(Value::Null) => Err(login_malformed(format!("{key} is required"))),
+                Some(_) => Err(login_malformed(format!("{key} must be a string"))),
+            }
+        };
+        let url = required("url")?;
+        if !url.starts_with("http://") && !url.starts_with("https://") {
+            return Err(login_malformed(
+                "url must start with 'http://' or 'https://'",
+            ));
+        }
+        let username = required("username")?;
+        let password = required("password")?;
+        let username_selector = required("username_selector")?;
+        let password_selector = required("password_selector")?;
+        let submit_selector = required("submit_selector")?;
+        let success_selector = match map.get("success_selector") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(text)) if !text.is_empty() => Some(text.clone()),
+            Some(_) => {
+                return Err(login_malformed(
+                    "success_selector must be a non-empty string when present",
+                ));
+            }
+        };
+        let timeout_ms = match map.get("timeout_ms").filter(|value| !value.is_null()) {
+            None => LOGIN_DEFAULT_TIMEOUT_MS,
+            Some(value) => value
+                .as_u64()
+                .filter(|ms| (1..=LOGIN_MAX_TIMEOUT_MS).contains(ms))
+                .ok_or_else(|| {
+                    login_malformed(format!(
+                        "timeout_ms must be an integer in [1, {LOGIN_MAX_TIMEOUT_MS}]"
+                    ))
+                })?,
+        };
+        Ok(Self {
+            url,
+            username,
+            password,
+            username_selector,
+            password_selector,
+            submit_selector,
+            success_selector,
+            timeout: Duration::from_millis(timeout_ms),
+        })
+    }
+
+    /// Drive the login in one CDP session on the recording profile, then close it cleanly.
+    ///
+    /// The shutdown is what flushes the authenticated cookies and localStorage to the profile the
+    /// frame launches share, exactly as [`Session::apply`] does for a storage state. A browser
+    /// that does not close is a typed failure: the alternative is a recording that silently lost
+    /// its login.
+    async fn apply(&self, chrome: &str, profile: &Path) -> Result<(), CapabilityError> {
+        let (mut child, mut browser) = cdp::Session::launch(chrome, profile, &[])
+            .await
+            .map_err(login_failed)?;
+        let driven = self.drive(&mut browser).await;
+        // Close whatever the flow's verdict: the shutdown is the profile's flush.
+        let closed = close_and_wait(
+            &mut child,
+            &mut browser,
+            code::LOGIN_FAILED,
+            "the login browser",
+        )
+        .await;
+        driven?;
+        closed
+    }
+
+    /// The flow itself: load the form, fill it, submit, wait for the success condition.
+    async fn drive(&self, browser: &mut cdp::Session) -> Result<(), CapabilityError> {
+        browser.navigate(&self.url).await.map_err(login_failed)?;
+        browser
+            .wait_for(&self.username_selector, self.timeout)
+            .await
+            .map_err(login_failed)?;
+        browser
+            .type_text(&self.username_selector, &self.username)
+            .await
+            .map_err(login_failed)?;
+        browser
+            .type_text(&self.password_selector, &self.password)
+            .await
+            .map_err(login_failed)?;
+        // The click's own `settle` can race the navigation the submit starts (the execution
+        // context is destroyed, so the rAF evaluate fails). The success condition is the verdict,
+        // so its wait decides; the click's error is carried only when the wait also fails.
+        let clicked = browser.click(&self.submit_selector).await;
+        let landed = self.wait_landed(browser).await;
+        match landed {
+            Ok(()) => Ok(()),
+            Err(error) => Err(login_failed(match clicked {
+                Err(click) => CapabilityError::Failed(format!(
+                    "the submit click reported {click}; the success check then failed: {error}"
+                )),
+                Ok(()) => error,
+            })),
+        }
+    }
+
+    /// Wait for the success condition: the named selector, or (when none is named) a page that
+    /// navigated off the login URL. An evaluate during a navigation is the "not committed yet"
+    /// answer, never a verdict, so the loop below treats it as "keep waiting".
+    async fn wait_landed(&self, browser: &mut cdp::Session) -> Result<(), CapabilityError> {
+        match &self.success_selector {
+            Some(selector) => browser.wait_for(selector, self.timeout).await,
+            None => {
+                let started = std::time::Instant::now();
+                loop {
+                    if let Ok(url) = browser.current_url().await
+                        && !url.is_empty()
+                        && url != self.url
+                    {
+                        return Ok(());
+                    }
+                    if started.elapsed() >= self.timeout {
+                        return Err(refuse(
+                            code::LOGIN_FAILED,
+                            "the login page did not navigate after the submit; supply \
+                             success_selector for a page that stays on the same URL",
+                        ));
+                    }
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+            }
+        }
+    }
+}
+
+fn login_malformed(message: impl Into<String>) -> CapabilityError {
+    refuse(code::LOGIN_MALFORMED, message)
+}
+
+/// The inner failure named as the login flow's own refusal: it names the step, never a credential.
+fn login_failed(error: CapabilityError) -> CapabilityError {
+    refuse(
+        code::LOGIN_FAILED,
+        format!("the login flow failed: {error}"),
+    )
+}
+
+/// Close a browser and wait for its process, bounded by [`SESSION_SHUTDOWN`].
+///
+/// The clean close is what flushes the profile's cookie and localStorage store; a browser that
+/// does not exit is a typed failure rather than a recording that silently lost its credentials.
+async fn close_and_wait(
+    child: &mut tokio::process::Child,
+    browser: &mut cdp::Session,
+    failure_code: &'static str,
+    what: &'static str,
+) -> Result<(), CapabilityError> {
+    browser
+        .call("Browser.close", json!({}))
+        .await
+        .map_err(|error| refuse(failure_code, format!("{what} could not be closed: {error}")))?;
+    match tokio::time::timeout(SESSION_SHUTDOWN, child.wait()).await {
+        Ok(Ok(_)) => Ok(()),
+        Ok(Err(error)) => Err(refuse(
+            failure_code,
+            format!("{what} could not be waited on: {error}"),
+        )),
+        Err(_) => {
+            let _ = child.start_kill();
+            Err(refuse(
+                failure_code,
+                format!(
+                    "{what} did not exit within {} s of closing",
+                    SESSION_SHUTDOWN.as_secs()
+                ),
+            ))
+        }
+    }
 }
 
 /// The inner CDP failure, named as the session application's own refusal.
@@ -1602,6 +1873,98 @@ mod tests {
         assert!(!message.contains("SECRET-1802"), "{message}");
     }
 
+    /// The parameters one login test parses: a page source plus the declared `login` file.
+    fn login_plan() -> Value {
+        json!({
+            "html": "<p>login</p>",
+            "part_id": "login001",
+            "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
+            "login": "inputs/login.json",
+        })
+    }
+
+    fn write_login(config: &Config, body: &str) -> PathBuf {
+        let inputs = config.work_dir.join("inputs");
+        std::fs::create_dir_all(&inputs).expect("create the inputs directory");
+        let path = inputs.join("login.json");
+        std::fs::write(&path, body).expect("write the login document");
+        path
+    }
+
+    #[test]
+    fn the_login_document_is_validated_and_deleted() {
+        let config = scratch("login-parse");
+        let path = write_login(
+            &config,
+            r##"{"url":"https://app.example.test/login","username":"alice","password":"SECRET-LOGIN-PASSWORD","username_selector":"#email","password_selector":"#password","submit_selector":"#submit","success_selector":"#home","timeout_ms":5000}"##,
+        );
+        let plan = Plan::parse(&login_plan(), &config.work_dir)
+            .expect("a complete login is a valid login");
+        let login = plan.login.expect("the login is present");
+        assert_eq!(login.url, "https://app.example.test/login");
+        assert_eq!(login.username, "alice");
+        assert_eq!(login.username_selector, "#email");
+        assert_eq!(login.success_selector.as_deref(), Some("#home"));
+        assert_eq!(login.timeout, Duration::from_millis(5000));
+        assert!(
+            !path.exists(),
+            "the login document is a secret with one reader and is deleted after the read"
+        );
+    }
+
+    #[test]
+    fn a_malformed_login_document_is_refused_by_name() {
+        let config = scratch("login-bad");
+        let path = write_login(&config, "{}");
+        for (body, expected) in [
+            // Not JSON.
+            ("{not json", "login_malformed"),
+            // A login with no password is not a login.
+            (
+                r##"{"url":"https://app.example.test/login","username":"alice","username_selector":"#email","password_selector":"#password","submit_selector":"#submit"}"##,
+                "login_malformed",
+            ),
+            // An unknown field is refused, never silently dropped.
+            (
+                r##"{"url":"https://app.example.test/login","username":"alice","password":"SECRET-LOGIN-PASSWORD","username_selector":"#email","password_selector":"#password","submit_selector":"#submit","otp":true}"##,
+                "login_malformed",
+            ),
+            // Only a network URL can be a login page.
+            (
+                r##"{"url":"file:///etc/passwd","username":"alice","password":"SECRET-LOGIN-PASSWORD","username_selector":"#email","password_selector":"#password","submit_selector":"#submit"}"##,
+                "login_malformed",
+            ),
+            // A timeout outside the cap is refused rather than run forever.
+            (
+                r##"{"url":"https://app.example.test/login","username":"alice","password":"SECRET-LOGIN-PASSWORD","username_selector":"#email","password_selector":"#password","submit_selector":"#submit","timeout_ms":999999}"##,
+                "login_malformed",
+            ),
+        ] {
+            std::fs::write(&path, body).expect("rewrite the login document");
+            let error = Plan::parse(&login_plan(), &config.work_dir)
+                .err()
+                .expect("a malformed login must never record unauthenticated");
+            let message = error.to_string();
+            assert!(message.contains(expected), "{body}: {message}");
+            assert!(
+                !message.contains("SECRET-LOGIN-PASSWORD"),
+                "no refusal may repeat a password: {message}"
+            );
+            assert!(
+                !path.exists(),
+                "{body}: the document is deleted whatever the verdict"
+            );
+        }
+
+        // A named login that is not in the work directory is a typed refusal too.
+        let error = Plan::parse(&login_plan(), &config.work_dir)
+            .err()
+            .expect("a missing login document must be refused");
+        assert!(error.to_string().contains("login_unreadable"), "{error}");
+    }
+
     /// A page whose background is green only when the `session=ok` cookie is present.
     const COOKIE_GATED_PAGE: &str = r#"<!doctype html>
 <html><head><style>html, body { margin: 0; height: 100%; background: #ff0000; }</style></head>
@@ -1679,6 +2042,92 @@ mod tests {
             assert!(
                 colour[1] > 200 && colour[0] < 50,
                 "frame {index} is {colour:?}, not the cookie-gated green page"
+            );
+        }
+    }
+
+    /// A page with a login form that sets `session=ok` and reloads; the authenticated view is
+    /// green and carries `#authenticated`, the unauthenticated view is red.
+    const LOGIN_GATED_PAGE: &str = r#"<!doctype html>
+<html><head><style>html, body { margin: 0; height: 100%; background: #ff0000; }</style></head>
+<body>
+<form id="form" onsubmit="event.preventDefault(); document.cookie='session=ok; path=/'; location.reload();">
+  <input id="email" type="text">
+  <input id="password" type="password">
+  <button id="submit" type="submit">Sign in</button>
+</form>
+<script>
+  if (document.cookie.indexOf('session=ok') >= 0) {
+    document.getElementById('form').remove();
+    document.body.style.background = '#00ff00';
+    const marker = document.createElement('div');
+    marker.id = 'authenticated';
+    document.body.appendChild(marker);
+  }
+</script>
+</body></html>
+"#;
+
+    #[tokio::test]
+    async fn a_page_is_recorded_after_the_login_flow() {
+        if chrome_binary().is_none() {
+            return;
+        }
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            return;
+        }
+        let port = spawn_page_server(LOGIN_GATED_PAGE);
+        let config = scratch("login-applied");
+        let url = format!("http://127.0.0.1:{port}/");
+        let path = write_login(
+            &config,
+            &json!({
+                "url": url.clone(),
+                "username": "alice",
+                "password": "SECRET-LOGIN-PASSWORD",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "#submit",
+                "success_selector": "#authenticated",
+                "timeout_ms": 15000,
+            })
+            .to_string(),
+        );
+        let params = json!({
+            "url": url,
+            "allow_network": true,
+            "part_id": "login001",
+            "duration_ms": 500,
+            "fps": 4,
+            "width": 320,
+            "height": 240,
+            "login": "inputs/login.json",
+        });
+        let result = record(&params, &config)
+            .await
+            .expect("the login recording completes");
+        assert_eq!(result["login"], json!({"applied": true}));
+        assert!(
+            !result.to_string().contains("SECRET-LOGIN-PASSWORD")
+                && !result.to_string().contains("alice"),
+            "the result repeats no credential: {result}"
+        );
+        assert!(
+            !path.exists(),
+            "the login document is deleted after the read"
+        );
+        assert!(
+            !config.work_dir.join("login001.profile").exists(),
+            "the profile holding the authenticated cookies is deleted with the recording"
+        );
+
+        // Both frames must show the green page the login unlocked.
+        let colours = frame_colours(&config.out_dir.join("login001.mp4"), 2).await;
+        for (index, colour) in colours.iter().enumerate() {
+            assert!(
+                colour[1] > 200 && colour[0] < 50,
+                "frame {index} is {colour:?}, not the login-gated green page"
             );
         }
     }

@@ -207,10 +207,11 @@ pub async fn execute_with(
         }
     }
 
-    // The write-only session input (`media.record_browser`): declared in params rather than in
-    // `inputs`, because conveyor holds it as a sealed job secret, not a document. The byte route
-    // opens and deletes the secret as it serves it; this write is the only copy the pod keeps.
-    if let Some(file) = session_input(&instruction.params) {
+    // The write-only job inputs (`media.record_browser`): declared in params rather than in
+    // `inputs`, because conveyor holds each one as a sealed job secret, not a document. The byte
+    // route opens and deletes the secret as it serves it; this write is the only copy the pod
+    // keeps. The order is fixed (session, then login) so materialisation is deterministic.
+    for file in secret_inputs(&instruction.params) {
         let Some(path) = safe_file(&inputs_dir, file) else {
             return session
                 .fail(
@@ -754,18 +755,32 @@ fn safe_file(root: &Path, name: &str) -> Option<PathBuf> {
         .map(|file| root.join(file))
 }
 
-/// The work-directory file a request declares as its write-only session input.
+/// The work-directory files a request declares as its write-only job inputs.
 ///
 /// The pair is the declaration: `media.record_browser` writes `session` (the `inputs/<name>` path
 /// the executor's capability reads) and `session_secret` (the sealed secret behind it) together,
-/// only when it sealed a payload. A params object carrying neither is an ordinary request.
-fn session_input(params: &Value) -> Option<&str> {
-    let file = params.get("session")?.as_str()?.strip_prefix("inputs/")?;
-    let secret = params.get("session_secret")?.as_str()?;
-    if file.is_empty() || secret.is_empty() {
-        return None;
+/// or `login` / `login_secret`, only when it sealed a payload. A params object carrying neither
+/// pair is an ordinary request. The order is fixed so the materialisation is deterministic.
+fn secret_inputs(params: &Value) -> Vec<&str> {
+    const SECRET_PAIRS: [(&str, &str); 2] =
+        [("session", "session_secret"), ("login", "login_secret")];
+    let mut files = Vec::new();
+    for (file_key, secret_key) in SECRET_PAIRS {
+        let Some(file) = params
+            .get(file_key)
+            .and_then(Value::as_str)
+            .and_then(|value| value.strip_prefix("inputs/"))
+        else {
+            continue;
+        };
+        let Some(secret) = params.get(secret_key).and_then(Value::as_str) else {
+            continue;
+        };
+        if !file.is_empty() && !secret.is_empty() {
+            files.push(file);
+        }
     }
-    Some(file)
+    files
 }
 
 fn elapsed_ms(started: DateTime<Utc>) -> i64 {
@@ -808,6 +823,8 @@ mod tests {
         input: Vec<u8>,
         /// The body served for the write-only session input.
         session: Vec<u8>,
+        /// The body served for the write-only login input.
+        login: Vec<u8>,
         hits: AtomicUsize,
         outputs: Mutex<Vec<(String, Vec<u8>)>>,
         results: Mutex<Vec<JsonValue>>,
@@ -846,6 +863,8 @@ mod tests {
         }
         let body = if name.ends_with("session.storage-state.json") {
             stub.session.clone()
+        } else if name.ends_with("login.json") {
+            stub.login.clone()
         } else {
             stub.input.clone()
         };
@@ -1101,6 +1120,47 @@ mod tests {
                 .expect("the session file is materialised"),
             secret_body,
             "the executor writes the secret's bytes into the work directory"
+        );
+        server.abort();
+    }
+
+    /// The login is the same transfer as the session: `params.login` names the work-directory
+    /// file and `params.login_secret` declares the sealed row behind it, and both pairs are
+    /// materialised when one request declares both.
+    #[tokio::test]
+    async fn a_declared_login_secret_is_materialised_into_the_work_dir() {
+        let login_body =
+            br#"{"url":"https://app.example.test/login","username":"u","password":"p"}"#.to_vec();
+        let mut stub = Stub::new(b"hello");
+        stub.session = br#"{"cookies":[],"origins":[]}"#.to_vec();
+        stub.login = login_body.clone();
+        let stub = Arc::new(stub);
+        let (base, server) = start_stub(stub.clone()).await;
+        let config = config();
+        let mut instruction = instruction(&base, future_deadline(), hex(&Sha256::digest(b"hello")));
+        instruction.params = json!({
+            "html": "<p>hi</p>",
+            "session": "inputs/session.storage-state.json",
+            "session_secret": "media.session.test",
+            "login": "inputs/login.json",
+            "login_secret": "media.login.test",
+        });
+
+        let result = execute_with(
+            &instruction,
+            &config,
+            table(renders),
+            "test-token",
+            Utc::now(),
+        )
+        .await;
+
+        assert_eq!(result.status, Status::Succeeded, "{:?}", result.error);
+        assert_eq!(
+            std::fs::read(config.work_dir.join("inputs/login.json"))
+                .expect("the login file is materialised"),
+            login_body,
+            "the executor writes the login secret's bytes into the work directory"
         );
         server.abort();
     }

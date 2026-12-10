@@ -79,6 +79,21 @@ pub const SESSION_DOCUMENT: &str = "session.storage-state.json";
 /// dispatches leaves a **sealed** row behind: the store has no expiry, no route reveals a value,
 /// and an operator can find (`scope = "job"`) and delete it by name with `secrets.delete`.
 pub const SESSION_SECRET_PREFIX: &str = "media.session.";
+/// The one work-directory name a `media.record_browser` login is resolved to.
+///
+/// The login (username, password and the selectors the executor drives) is a write-only payload
+/// sealed exactly like the session: the job carries only the secret's NAME (`login_secret`), and
+/// the byte route opens and deletes the row as the pod materialises `inputs/<name>`. The
+/// credentials never enter the job params, the action's schema, the document store or a log line
+/// (owner requirement 2026-12-10: real sites with real authentication).
+pub const LOGIN_DOCUMENT: &str = "login.json";
+/// The reserved prefix of the generated secret a login payload is sealed under.
+///
+/// Every request gets its own name (`media.login.<uuid>`); the row exists only for the
+/// enqueue→materialise transfer and is deleted by the byte route, so the credentials live for one
+/// job. Like a session row, a login that never dispatches is left **sealed** (`scope = "job"`) and
+/// an operator can delete it by name.
+pub const LOGIN_SECRET_PREFIX: &str = "media.login.";
 /// The secret scope of a job-transfer secret, distinct from tenant credentials.
 const SESSION_SECRET_SCOPE: &str = "job";
 /// A native Gherkin feature executed against one page.
@@ -1124,6 +1139,16 @@ pub struct RecordBrowserIn {
     #[serde(default, skip_serializing)]
     #[schemars(extend("x-secret" = true))]
     pub session: Option<Value>,
+    /// The tenant's login: a JSON object `{url, username, password, username_selector,
+    /// password_selector, submit_selector, success_selector?, timeout_ms?}` the executor drives
+    /// over CDP before the first frame. Write-only and never a tenant document — the action seals
+    /// it in the tenant secret store under a generated [`LOGIN_SECRET_PREFIX`] name, and only that
+    /// NAME (plus the work-directory path `login: "inputs/login.json"`) reaches the job. The pod
+    /// materialises the file from the byte route, which deletes the secret as it serves it, and
+    /// the executor deletes the work-directory copy as it reads it.
+    #[serde(default, skip_serializing)]
+    #[schemars(extend("x-secret" = true))]
+    pub login: Option<Value>,
     /// The page, as inline HTML. Pass exactly one page source.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub html: Option<String>,
@@ -1156,6 +1181,7 @@ impl std::fmt::Debug for RecordBrowserIn {
         f.debug_struct("RecordBrowserIn")
             .field("documents", &self.documents)
             .field("session", &self.session.as_ref().map(|_| "[redacted]"))
+            .field("login", &self.login.as_ref().map(|_| "[redacted]"))
             .field("html", &self.html)
             .field("input", &self.input)
             .field("url", &self.url)
@@ -1205,12 +1231,24 @@ impl RecordBrowserIn {
                 "must be the Playwright storageState JSON object",
             ));
         }
-        // The executor receives the session as a work-directory file the pod materialises from
-        // the sealed job secret — never the payload, never the secret's bytes.
+        if let Some(login) = &self.login
+            && !login.is_object()
+        {
+            return Err(invalid(
+                "login",
+                "must be the login object the executor drives",
+            ));
+        }
+        // The executor receives the session and the login as work-directory files the pod
+        // materialises from the sealed job secrets — never the payloads, never the secrets' bytes.
         let session = self.session.is_some();
+        let login = self.login.is_some();
         let mut params = serde_json::to_value(self).map_err(|_| ActionError::internal())?;
         if session {
             params["session"] = Value::String(format!("inputs/{SESSION_DOCUMENT}"));
+        }
+        if login {
+            params["login"] = Value::String(format!("inputs/{LOGIN_DOCUMENT}"));
         }
         Ok(params)
     }
@@ -1630,20 +1668,23 @@ async fn media_record_browser(
     ctx: HandlerCtx,
     input: RecordBrowserIn,
 ) -> Result<MediaJobOut, ActionError> {
-    // The work-directory name the executor reads is reserved for the sealed session. A document
-    // routed to it would be a second, tenant-readable way to pass a session — exactly what this
-    // action removed.
-    if input
-        .documents
-        .as_ref()
-        .is_some_and(|documents| documents.contains_key(SESSION_DOCUMENT))
-    {
-        return Err(invalid(
-            "documents",
-            format!("{SESSION_DOCUMENT:?} is reserved for the session input"),
-        ));
+    // The work-directory names the executor reads are reserved for the sealed session and login.
+    // A document routed to one would be a second, tenant-readable way to pass a credential —
+    // exactly what this action removed.
+    for reserved in [SESSION_DOCUMENT, LOGIN_DOCUMENT] {
+        if input
+            .documents
+            .as_ref()
+            .is_some_and(|documents| documents.contains_key(reserved))
+        {
+            return Err(invalid(
+                "documents",
+                format!("{reserved:?} is reserved for a sealed input"),
+            ));
+        }
     }
     let session = input.session.clone();
+    let login = input.login.clone();
     let documents = input.documents.clone();
     let mut params = input.params()?;
     if let Some(session) = session {
@@ -1656,6 +1697,16 @@ async fn media_record_browser(
             .await
             .map_err(|error| crate::documents::secret_error(error, RECORD_BROWSER))?;
         params["session_secret"] = Value::String(name);
+    }
+    if let Some(login) = login {
+        // The same transfer for the login: a per-request sealed secret, the name in the job, the
+        // byte route opens and deletes it as the pod materialises `inputs/login.json`.
+        let name = format!("{LOGIN_SECRET_PREFIX}{}", Uuid::now_v7());
+        let bytes = serde_json::to_vec(&login).map_err(|_| ActionError::internal())?;
+        store::secret::create_secret_tx(&mut *tx, ctx.tenant, &name, &bytes, SESSION_SECRET_SCOPE)
+            .await
+            .map_err(|error| crate::documents::secret_error(error, RECORD_BROWSER))?;
+        params["login_secret"] = Value::String(name);
     }
     enqueue_job(tx, &ctx, RECORD_BROWSER, params, documents).await
 }
@@ -1705,6 +1756,59 @@ mod tests {
             "a Debug line printed the session: {printed}"
         );
         assert!(printed.contains("[redacted]"), "{printed}");
+    }
+
+    #[test]
+    fn the_input_debug_never_prints_the_login() {
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "login": {
+                "url": "https://app.example.test/login",
+                "username": "user@example.test",
+                "password": "password-secret-value",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "button[type=submit]",
+            },
+        }))
+        .expect("a valid record_browser input");
+        let printed = format!("{input:?}");
+        assert!(
+            !printed.contains("password-secret-value") && !printed.contains("user@example.test"),
+            "a Debug line printed the login: {printed}"
+        );
+        assert!(printed.contains("[redacted]"), "{printed}");
+    }
+
+    #[test]
+    fn the_params_carry_the_login_path_never_the_credentials() {
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "login": {
+                "url": "https://app.example.test/login",
+                "username": "user@example.test",
+                "password": "password-secret-value",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "button[type=submit]",
+            },
+        }))
+        .expect("a valid record_browser input");
+        let params = input.params().expect("the input serialises");
+        assert_eq!(params["login"], json!("inputs/login.json"), "{params}");
+        let serialised = params.to_string();
+        assert!(
+            !serialised.contains("password-secret-value")
+                && !serialised.contains("user@example.test")
+                && !serialised.contains("\"password\""),
+            "the credentials reached the params: {serialised}"
+        );
     }
 
     fn spec(name: &str) -> &'static crate::spec::ActionSpec {
