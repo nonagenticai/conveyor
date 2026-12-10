@@ -833,8 +833,11 @@ jobs:
           shared-key: checks
           cache-all-crates: "false"
           cache-on-failure: "false"
-          # A PR's merge ref cannot share an entry with main; saving one there only evicts main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Measured 2026-12-10: the merge queue's only job is `checks-merge`, cold at 49–51 min
+          # against 9–12 min warm. A merge_group ref never matched `refs/heads/main`, so the queue
+          # could never save the cache it depends on, and a cancelled push-to-main run saves
+          # nothing — the queue could only ever starve its own cache. Let it save.
+          save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}
           env-vars: CARGO_PROFILE_DEV_DEBUG
 
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
@@ -1006,15 +1009,19 @@ jobs:
           docker image prune -af || true
           df -h /
 
-      # The same pin and keys as `checks-shard`: the queue's gate restores the same dependency
-      # cache and never saves an entry a PR's merge ref would then evict.
+      # The same pin and keys as `checks-shard`: the queue's gate restores and now writes the
+      # same dependency cache.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
           shared-key: checks
           cache-all-crates: "false"
           cache-on-failure: "false"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Measured 2026-12-10: this is the ONLY job the merge queue runs, cold at 49–51 min
+          # against 9–12 min warm. Its merge_group ref never matched `refs/heads/main`, so it
+          # never saved a cache entry, and today's cancelled main runs saved nothing — the queue
+          # could only ever starve its own cache. Let a merge_group run save too.
+          save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}
           env-vars: CARGO_PROFILE_DEV_DEBUG
 
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
