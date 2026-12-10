@@ -6,6 +6,7 @@ No network, no GitHub token: every guardrail is a pure function over a PR snapsh
 name. Run: python3 scripts/ci/tests/queue-heal.py
 """
 
+import sys
 import contextlib
 import importlib.util
 import io
@@ -19,6 +20,10 @@ ROOT = HERE.parents[2]
 def load(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
+    # ⛔ Register BEFORE exec: python 3.14's dataclasses reads sys.modules[cls.__module__]
+    # while creating the class, and an unregistered dynamic module makes that None on the
+    # runner (AttributeError: 'NoneType' object has no attribute '__dict__', job 149303...).
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 
