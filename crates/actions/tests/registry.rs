@@ -1815,6 +1815,7 @@ fn input_schema_of(action: &str) -> Value {
         .input_schema()
 }
 
+// @verify=IC.1.1 conveyor#2192: the annotations.list schema names its one-of selector.
 #[test]
 fn annotations_list_schema_names_its_one_root() {
     let schema = input_schema_of("annotations.list");
@@ -1838,6 +1839,7 @@ fn annotations_list_schema_names_its_one_root() {
     );
 }
 
+// @verify=IC.1.2 conveyor#2192: the meetings.type_get schema names id or key.
 #[test]
 fn meetings_type_get_schema_names_id_or_key() {
     let schema = input_schema_of("meetings.type_get");
@@ -1855,6 +1857,7 @@ fn meetings_type_get_schema_names_id_or_key() {
     assert!(validate_input(&schema, &json!({"key": "delivery"})).is_empty());
 }
 
+// @verify=IC.2.1 conveyor#2192: the metrics.usage schema carries the metering vocabulary.
 #[test]
 fn metrics_usage_level_is_the_closed_metering_vocabulary() {
     let schema = input_schema_of("metrics.usage");
@@ -1879,6 +1882,7 @@ fn metrics_usage_level_is_the_closed_metering_vocabulary() {
     );
 }
 
+// @verify=IC.2.2 conveyor#2192: the job_authorities.get schema carries the §6.7 role vocabulary.
 #[test]
 fn job_authorities_get_meta_role_is_the_closed_vocabulary() {
     let schema = input_schema_of("job_authorities.get");
@@ -1894,6 +1898,7 @@ fn job_authorities_get_meta_role_is_the_closed_vocabulary() {
     );
 }
 
+// @verify=IC.2.3 conveyor#2192: the positions.chart schema carries the scope-kind vocabulary.
 #[test]
 fn analyse_content_schema_requires_at_least_one_page() {
     let schema = input_schema_of("analyse.content");
