@@ -83,6 +83,41 @@ class HealClass:
     matches: Callable[[str], bool]
     fix: list[str]
     gate: list[str]
+    # A class may delegate the whole fix+push to a script that keeps its own guardrails. The lock
+    # class does: `served-spec-lock.py` regenerates, byte-compares, and publishes through the REST
+    # API only, so no local git hook in a PR's checkout can hijack the push (#2101).
+    handler: Callable[["argparse.Namespace", dict, str], int] | None = None
+
+
+def _lock_handler(args, state: dict, sha: str) -> int:
+    """Delegate `served-spec-lock` to the lock script: one commit, REST only, its own refusals.
+
+    The script answers every refusal from local facts (a protected branch, a fork remote, a
+    missing token, a non-`issue/<n>-*` head, a tip that is already the heal commit) and then
+    publishes through the API, so no git hook planted in the PR's checkout can hijack the push.
+    It regenerates inside the checkout, so it runs in the same prepared root the generic path
+    would use — and it gets no `--root` of its own, because it resolves the tree itself.
+    """
+    script = ROOT / "scripts/ci/served-spec-lock.py"
+    if not script.is_file():
+        return refuse(args, state, f"{script.name} is missing from the checkout",
+                      "served-spec lock (a stale lock must not merge)")
+    try:
+        root, base, cleanup = prepare_root(args, sha) if sha else (args.root or ".", None, None)
+    except RuntimeError as exc:
+        print(f"queue_heal: cannot prepare a checkout at {sha}: {exc}", file=sys.stderr)
+        return 2
+    try:
+        cp = sh([sys.executable, "-I", str(script), "--apply",
+                 "--repo", args.repo,
+                 "--head-ref", state.get("headRefName") or "",
+                 "--pr", str(args.pr)], cwd=root, timeout=1800)
+        sys.stdout.write(cp.stdout)
+        sys.stderr.write(cp.stderr)
+        return cp.returncode
+    finally:
+        if cleanup and base:
+            sh(["git", "-C", base, "worktree", "remove", "--force", cleanup])
 
 
 CLASSES: list[HealClass] = [
@@ -91,6 +126,7 @@ CLASSES: list[HealClass] = [
         lambda step: step.strip().lower() == "served-spec lock (a stale lock must not merge)",
         ["cargo", "run", "-p", "conveyor-server", "--", "--print-openapi", "--write-lock"],
         _served_spec_gate(),
+        handler=_lock_handler,
     ),
     HealClass(
         "fmt",
@@ -367,6 +403,12 @@ def main(argv: list[str]) -> int:
     if args.dry_run:
         print(plan(entry))
         return 0
+
+    # A class with its own handler runs it instead of the generic fix/gate/commit path. The lock
+    # class is the one: its script builds, compares, and pushes through the API with its own
+    # refusals, so running the generic `git commit` path as well would push twice.
+    if entry.handler is not None:
+        return entry.handler(args, state, sha)
 
     try:
         root, base, cleanup = prepare_root(args, sha) if sha else (args.root or ".", None, None)
