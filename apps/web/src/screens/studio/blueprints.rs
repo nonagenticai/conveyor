@@ -97,7 +97,7 @@ pub fn BlueprintsPane() -> impl IntoView {
             client
                 .invoke("produce.blueprints", json!({}), InvokeOptions::default())
                 .await
-                .map(|invocation| catalogue_from(invocation.output))
+                .and_then(|invocation| catalogue_from(invocation.output))
         }
     });
 
