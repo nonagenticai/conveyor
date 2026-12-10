@@ -758,6 +758,7 @@ async fn link_into_bin_tx(
             publishable: None,
             category: Some(MEDIA_CATEGORY.to_owned()),
             unit: None,
+            status: None,
             updated_by: Some(ctx.actor_id),
         },
     )
