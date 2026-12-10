@@ -158,6 +158,8 @@ pub fn spawn_table(
         commands.entity(table).add_child(entity);
         rows.push(entity);
     }
+    // The row is addressable, not just its cells: a row that opens a record is clicked as a whole.
+    super::list::key_rows(commands, &rows, spec.key);
     super::list::select_row(commands, table, &rows, spec.active);
     commands.entity(parent).add_child(table);
     (table, rows)

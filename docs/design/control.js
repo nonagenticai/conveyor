@@ -184,6 +184,16 @@ window.ControlPack = (function () {
     )}</small>`;
   }
 
+  // #2029: a claim with no open PR and no commit in seven days. An undateable claim is
+  // badged "age unknown", never shown fresh.
+  function staleBadge(row) {
+    if (!row) return "";
+    const age = Number(row.age_days);
+    return row.age_days == null
+      ? ` ${badge("age unknown", "amber")}`
+      : ` ${badge(`stale ${Number.isFinite(age) ? age : "?"} d`, "red")}`;
+  }
+
   function pullRow(pr) {
     const flags = [
       pr.draft ? badge("draft", "amber") : "",
@@ -289,6 +299,12 @@ window.ControlPack = (function () {
       return `<div class="v2-gate bad"><strong>UNREADABLE SNAPSHOT</strong> The file does not carry the <span class="mono">conveyor-control/v1</span> schema. The page states no queue rather than inventing one.</div>`;
     const fresh = freshness(snapshot, nowMs);
     const wip = snapshot.wip || {};
+    // #2029: proven-stale claims only; an unreadable stale reading is unknown, never zero.
+    const staleSummary = wip.stale_claims;
+    const staleCount =
+      staleSummary && typeof staleSummary === "object" && staleSummary.count != null
+        ? String(Number(staleSummary.count))
+        : unknown;
     const wipRows = [
       ["Open pull requests", count(wip.open_pull_requests)],
       ["Real failing pull requests", count(wip.failing_pull_requests)],
@@ -296,6 +312,7 @@ window.ControlPack = (function () {
       ["Holds (janitor veto)", count(wip.holds)],
       ["Open units", count(wip.open_units)],
       ["Claim branches", count(wip.claim_branches)],
+      ["Stale claims (7 d, no PR)", staleCount],
       ["Merge-queue entries", count(wip.queue_entries)],
       ["Measured", `${esc(snapshot.measured_at || "unknown")} · ${esc(fresh.text)}`],
     ];
@@ -373,6 +390,9 @@ window.ControlPack = (function () {
       : panel("Open units", `<div class="v2-gate bad">${unknown} — the unit list could not be read.</div>`);
 
     const claims = snapshot.claims;
+    const staleByRef = new Map(
+      (claims && Array.isArray(claims.stale) ? claims.stale : []).map((row) => [row.ref, row]),
+    );
     const claimsPanel = claims
       ? panel(
           `Claim branches<span class="mono muted" style="margin-left:8px">${claims.branch_count}</span>`,
@@ -380,7 +400,7 @@ window.ControlPack = (function () {
             ["Branch", "Issue", "Head"],
             (claims.branches || []).map(
               (branch) =>
-                `<tr><td>${mono(branch.ref)}</td><td>#${esc(branch.issue)}</td><td>${mono(
+                `<tr><td>${mono(branch.ref)}${staleBadge(staleByRef.get(branch.ref))}</td><td>#${esc(branch.issue)}</td><td>${mono(
                   String(branch.head_sha || "").slice(0, 9),
                 )}</td></tr>`,
             ),

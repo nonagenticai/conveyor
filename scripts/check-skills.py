@@ -163,6 +163,19 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
     # at the write/judge seam (#2017): the proof lives in `issue-verify`, the mutations in
     # `issue-deliver`.
     "issue-verify": ("gate-affected.sh", "exact failing test", "10 min"),
+    # The failure catalog (#2032): one row per measured shape -- the thrash guard's three
+    # refusals, the busy gate, and the CLI failures that are not refusals. A row without its
+    # route is a complaint; the pin is the route.
+    "conveyor-refusals": (
+        "block-session-thrash",
+        "GATE BUSY",
+        "replace_all is false",
+        "isInMergeQueue",
+        "Working directory",
+        "invalid command code",
+        "exceeds maximum allowed size",
+        "modified since read",
+    ),
 }
 
 
@@ -256,6 +269,44 @@ def check_roles(skills_dir: Path, claude_md: Path) -> list[str]:
     return failures
 
 
+def agents_section(claude_md: Path) -> set[str]:
+    """The agent names in `CLAUDE.md` § Agents table rows.
+
+    Only the last cell of a row is read, so prose in the question column cannot be mistaken for
+    an agent name.
+    """
+    tokens: set[str] = set()
+    inside = False
+    for line in claude_md.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            inside = line.lower().startswith("## agents")
+            continue
+        if inside and line.startswith("|"):
+            cells = [cell for cell in line.split("|")[1:-1] if cell.strip()]
+            if cells:
+                tokens.update(ROLE_TOKEN.findall(cells[-1]))
+    return tokens
+
+
+def check_agent_table(agents_dir: Path, claude_md: Path) -> list[str]:
+    """The Agents table and the installed agents must agree in both directions (#2032).
+
+    An agent with no row is installed and invisible -- a session that reads only `CLAUDE.md`
+    never learns it exists, which is the defect the Roles rule fixed for skills.
+    """
+    installed = {path.stem for path in agents_dir.glob("*.md")}
+    indexed = agents_section(claude_md)
+    failures = [
+        f"CLAUDE.md § Agents has no row for the installed agent `{name}`"
+        for name in sorted(installed - indexed)
+    ]
+    failures += [
+        f"CLAUDE.md § Agents names `{name}`, which is not an installed agent"
+        for name in sorted(indexed - installed)
+    ]
+    return failures
+
+
 def check_agents(agents_dir: Path) -> list[str]:
     """Each agent declares the contract it needs to be dispatched as a bounded card."""
     failures: list[str] = []
@@ -299,6 +350,7 @@ def check_set(
         failures += check_links(f"agent {path.stem}", path, text, root)
     failures += check_roles(skills_dir, claude_md)
     failures += check_agents(agents_dir)
+    failures += check_agent_table(agents_dir, claude_md)
     return failures, warnings
 
 
@@ -352,8 +404,8 @@ def check_skills(
 
 def self_test() -> int:
     """Fixtures for the gap, the allowed gap, the unknown action and the other-role act, plus the
-    set-level rules: a missing script path, a host path, the Roles index, an agent's verdicts and
-    an unresolvable link."""
+    set-level rules: a missing script path, a host path, the Roles index, the Agents index in both
+    directions, an agent's verdicts and an unresolvable link."""
     registry = {"architecture.artifacts_create", "registers.create", "architecture.board_decide"}
     passed = 0
 
@@ -374,7 +426,7 @@ def self_test() -> int:
         return root
 
     def tree(skills: dict[str, str], *, agents: dict[str, str] | None = None,
-             roles: str | None = None) -> Path:
+             roles: str | None = None, agents_index: str | None = None) -> Path:
         """A repository skeleton: `.claude/skills/<name>/SKILL.md`, `.claude/agents/<name>.md`,
         `CLAUDE.md` § Roles and one real `scripts/` file."""
         root = Path(tempfile.mkdtemp(dir=tmp))
@@ -390,7 +442,14 @@ def self_test() -> int:
         (root / "scripts").mkdir(parents=True, exist_ok=True)
         (root / "scripts" / "real.sh").write_text("#!/bin/sh\n", encoding="utf-8")
         index = roles if roles is not None else "".join(f"| work | `{name}` |\n" for name in skills)
-        (root / "CLAUDE.md").write_text(f"## Roles — load the skill\n\n{index}", encoding="utf-8")
+        agent_index = agents_index if agents_index is not None else "".join(
+            f"| question | `{name}` |\n" for name in (agents or {})
+        )
+        (root / "CLAUDE.md").write_text(
+            f"## Roles — load the skill\n\n{index}\n\n"
+            f"## Agents — dispatch one\n\n| Question | Agent |\n|---|---|\n{agent_index}",
+            encoding="utf-8",
+        )
         return root
 
     def run(root: Path) -> list[str]:
@@ -476,6 +535,27 @@ def self_test() -> int:
             agents={"worker": good_agent.replace("## Verdicts", "## Results")},
         )
         assert any("## Verdicts" in finding for finding in run(root)), run(root)
+        passed += 1
+
+        # The Agents table is the agent index, in both directions (#2032).
+        root = tree({"alpha": "Do the work."}, agents={"worker": good_agent}, agents_index="")
+        found = run(root)
+        assert any("no row for the installed agent `worker`" in f for f in found), found
+        passed += 1
+        root = tree(
+            {"alpha": "Do the work."},
+            agents={"worker": good_agent},
+            agents_index="| question | `ghost` |\n",
+        )
+        found = run(root)
+        assert any("names `ghost`, which is not an installed agent" in f for f in found), found
+        passed += 1
+        root = tree(
+            {"alpha": "Do the work."},
+            agents={"worker": good_agent},
+            agents_index="| question | `worker` |\n",
+        )
+        assert not run(root), run(root)
         passed += 1
 
         # A relative link that does not resolve fails.

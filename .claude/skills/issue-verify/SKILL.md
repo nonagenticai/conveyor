@@ -28,6 +28,9 @@ bash scripts/ci/gate-affected.sh
 - Docs/skills: `git diff --check`, every relative Markdown link resolves, and
   `python3 scripts/check-skills.py --check` when a skill or agent changed.
 - Paste command, result and SHA. **The PR does not open until this exits 0.**
+- Exit **75** with `GATE BUSY: both build slots held; waited Ns` is not a failing gate: the
+  shared build queue was saturated for the bound (`CARGO_GUARD_TIMEOUT`, default 600 s). Do not
+  retry in a loop — hand off, or wait on a condition, and report the bound you waited.
 
 ## 2. After a red run
 

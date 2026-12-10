@@ -649,6 +649,14 @@ window.installV2 = function (api, enterprise) {
   };
   const deliveryPack = () => window.CONVEYOR_DELIVERY || null;
   const diagramPack = () => window.CONVEYOR_DIAGRAM || null;
+  // #2043: the snapshot clock. An in-flight bar ends at the data it was measured from, never at
+  // the reader's wall clock. Absent a snapshot (the console, the fixture checks) the renderer
+  // keeps its own default.
+  const snapshotClock = () => {
+    const data = deliveryData();
+    const at = Date.parse((data && data.generated_at) || "");
+    return Number.isFinite(at) ? at : undefined;
+  };
 
   // Signed in, the console assembles the same shape from its own reads. It has no snapshot, so
   // each project's activity window is computed from the cards and runs it has actually loaded —
@@ -861,7 +869,7 @@ window.installV2 = function (api, enterprise) {
     );
   }
 
-  function deliveryTimeline() {
+  function deliveryTimeline(options = {}) {
     const D = deliveryPack();
     if (consoleOn()) consoleLoadAdm();
     const data = deliveryData();
@@ -881,7 +889,10 @@ window.installV2 = function (api, enterprise) {
       data.measure,
       Number.isFinite(clock) ? clock : Date.now(),
     );
-    const selected = routeUuid(1);
+    // #2043: the Delivery destination names its level explicitly; the Portfolio page and the
+    // console keep the route-driven behaviour (no options).
+    const selected =
+      options.level === "portfolio" ? null : options.programmeId || routeUuid(1);
     const candidate = selected ? D.programmeRows(data.programme, index, selected, data.msp) : null;
     // An id that names no programme falls back to the portfolio rather than an empty drill.
     const view = candidate && candidate.programme ? candidate : null;
@@ -1060,7 +1071,7 @@ window.installV2 = function (api, enterprise) {
 
   // The project's own Gantt (#1112): one bar per root work package, fed by the snapshot's derived
   // `work.progress`. It sits above the project's Kanban; the Kanban stays the lane board.
-  function projectTimeline(project) {
+  function projectTimeline(project, clock) {
     const D = deliveryPack();
     const data = deliveryData();
     if (!D || !data) {
@@ -1072,7 +1083,7 @@ window.installV2 = function (api, enterprise) {
         ),
       );
     }
-    const rows = D.projectRows(data.work, project);
+    const rows = D.projectRows(data.work, project, clock);
     if (consoleOn() && !cs.byProject[project.id]) {
       return panel("Work package Gantt", note("Loading this project's board…"));
     }
@@ -2806,7 +2817,7 @@ window.installV2 = function (api, enterprise) {
           }</td></tr>`,
       )
       .join("");
-    return `${projectTimeline(current)}${deliveryBoard(current)}${portfolioTree(current)}${publicExpectedOutputPanel(current)}${panel(
+    return `${projectTimeline(current, snapshotClock())}${deliveryBoard(current)}${portfolioTree(current)}${publicExpectedOutputPanel(current)}${panel(
       "All projects",
       `${table(["Project", "Status", "Track", "Plan"], [body])}${note(
         "This is the published snapshot, read-only. Sign in at the app origin to edit a project, compose outputs or publish.",
@@ -3154,7 +3165,7 @@ window.installV2 = function (api, enterprise) {
     const failure = cs.lastError
       ? note(`<strong>Last refusal</strong> · ${E(consoleError(cs.lastError))}`, "bad")
       : "";
-    return `${failure}${projectTimeline(project)}${deliveryBoard(project)}${portfolioTree(project)}${coveragePanel(project)}${board}${cardPanel}${issuePanel}${expectedOutputPanel(project)}${projectOutputs(project)}${projectFeedback(project)}`;
+    return `${failure}${projectTimeline(project, snapshotClock())}${deliveryBoard(project)}${portfolioTree(project)}${coveragePanel(project)}${board}${cardPanel}${issuePanel}${expectedOutputPanel(project)}${projectOutputs(project)}${projectFeedback(project)}`;
   }
 
   function projectOutputs(project) {
@@ -5283,7 +5294,7 @@ window.installV2 = function (api, enterprise) {
   function publicSidebar() {
     const projectCount = live ? snapshotProjects().length : 0;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
   }
 
   function sidebar() {
@@ -5295,7 +5306,7 @@ window.installV2 = function (api, enterprise) {
           ? snapshotProjects().length
           : db.projects.length;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Non-Agentic AI<small>Organisation workspace</small></span><span>⌄</span></div><nav>
-      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", pending())}${N("runs", "Run history", "clock")}</div>
+      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", pending())}${N("runs", "Run history", "clock")}</div>
       <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("agents", "Agents", "agent")}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
       <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("documents", "Documents", "file")}</div>
@@ -5714,6 +5725,97 @@ window.installV2 = function (api, enterprise) {
           : [`<tr><td colspan="2">No dependency edges are published.</td></tr>`],
       )}`,
     )}${portfolioBacklogPanel()}${portfolioCadencePanel()}${portfolioCapacityPanel()}${portfolioMeteringPanel()}</div>`;
+  }
+
+  /* ------------------------------------------------------------ Delivery (#2043) */
+  // The public delivery destination: the assessment (what is proven) above one of three
+  // timelines — portfolio, programme, project — each fed by the snapshot's own rows and by
+  // `data/assessment.json`. The level is in the hash, so a view is linkable and survives a
+  // reload; an unknown level falls back to the portfolio.
+  function deliveryLevels(level) {
+    const link = (key, label) =>
+      `<a class="${level === key ? "on" : ""}" href="#delivery${
+        key === "portfolio" ? "" : `/${key}`
+      }">${label}</a>`;
+    return `<div class="delivery-levels" role="tablist">${link(
+      "portfolio",
+      "Portfolio",
+    )}${link("programme", "Programme")}${link("project", "Project")}</div>`;
+  }
+
+  function deliveryProgrammePicker(programmes, selected) {
+    if (!programmes.length) return "";
+    return `<div class="delivery-picker">${programmes
+      .map(
+        (programme) =>
+          `<a class="${programme.id === selected ? "on" : ""}" href="#delivery/programme/${E(
+            programme.id,
+          )}">${E(programme.name || programme.key || programme.id)}</a>`,
+      )
+      .join("")}</div>`;
+  }
+
+  function deliveryProjectPicker(projects, selected) {
+    if (!projects.length) return "";
+    return `<div class="delivery-picker">${projects
+      .map(
+        (project) =>
+          `<a class="${project.id === selected ? "on" : ""}" href="#delivery/project/${E(
+            project.id,
+          )}">${E(project.key || project.name || project.id)}</a>`,
+      )
+      .join("")}</div>`;
+  }
+
+  function publicDeliveryPage(level, id) {
+    const D = deliveryPack();
+    const data = deliveryData();
+    const assessment = assessmentRecord();
+    if (!assessment) refreshAssessment();
+    const assessmentBody = D
+      ? D.assessmentPanel(assessment)
+      : note("The delivery module is not loaded; no assessment can be rendered.", "bad");
+    const reading = !assessment
+      ? note(
+          assessmentLoading
+            ? 'Reading <span class="mono">data/assessment.json</span>…'
+            : assessmentError ||
+                "No published assessment is loaded. The page states no tier rather than zero.",
+          assessmentError ? "bad" : "",
+        )
+      : "";
+    let picker = "";
+    let body;
+    if (level === "project") {
+      const projects = data ? snapshotProjects() : [];
+      const sorted = [...projects].sort((a, b) =>
+        String(a.key || "").localeCompare(String(b.key || "")),
+      );
+      const selected =
+        sorted.find((project) => project.id === id) ||
+        sorted.find((project) => project.status === "active") ||
+        sorted[0] ||
+        null;
+      picker = deliveryProjectPicker(sorted, selected ? selected.id : null);
+      body = selected
+        ? projectTimeline(selected, snapshotClock())
+        : panel("Project timeline", note("No project is published in the snapshot.", "bad"));
+    } else if (level === "programme") {
+      const programmes = data ? list((data.programme || {}).programme) : [];
+      const selected = programmes.find((programme) => programme.id === id) || programmes[0] || null;
+      picker = deliveryProgrammePicker(programmes, selected ? selected.id : null);
+      body = selected
+        ? deliveryTimeline({ level: "programme", programmeId: selected.id })
+        : panel("Programme timeline", note("No programme is published in the snapshot.", "bad"));
+    } else {
+      body = deliveryTimeline({ level: "portfolio" });
+    }
+    return `<div class="page enterprise">${heading(
+      "Delivery",
+      "What is verified, merged, active or only documented — and where no plan exists. Measured from the published pack, the control snapshot and GitHub; a fact the page cannot read is NOT MEASURED, never zero.",
+      "",
+      "PROGRAMME / DELIVERY",
+    )}${deliveryLevels(level)}${panel("What is proven", `${assessmentBody}${reading}`)}${picker}${body}</div>`;
   }
 
   /* ------------------------------------------------ Programme definition (MSP) */
@@ -8809,6 +8911,51 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       .catch(() => {});
   }
 
+  /* ------------------------------------------------------------------ assessment
+     #2043: the honest delivery assessment is its own published file. It is fetched at most once
+     per interval and re-rendered only when it names a newer measurement; a failed fetch — file://,
+     offline, an unpublished pack — renders NOT MEASURED with the reason, never zero. */
+  const ASSESSMENT_REFRESH_MS = 5 * 60 * 1000;
+  let assessmentRefreshedAt = 0;
+  let assessmentError = null;
+  let assessmentLoading = false;
+
+  function assessmentRecord() {
+    const record = window.CONVEYOR_ASSESSMENT;
+    return record && record.schema === "design-pack-assessment/v1" ? record : null;
+  }
+
+  function refreshAssessment() {
+    if (qaNoSnapshot) return;
+    if (typeof fetch !== "function") return;
+    const now = Date.now();
+    if (now - assessmentRefreshedAt < ASSESSMENT_REFRESH_MS) return;
+    assessmentRefreshedAt = now;
+    assessmentLoading = true;
+    fetch("data/assessment.json", { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`the assessment request returned ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((record) => {
+        if (!record || record.schema !== "design-pack-assessment/v1") {
+          throw new Error("the published assessment has an unknown schema");
+        }
+        assessmentError = null;
+        assessmentLoading = false;
+        window.CONVEYOR_ASSESSMENT = record;
+        render();
+      })
+      .catch((error) => {
+        assessmentLoading = false;
+        assessmentError =
+          error && error.message ? error.message : "the assessment could not be read";
+        render();
+      });
+  }
+
   function standardsPage() {
     const D = deliveryPack();
     const record = standardsRecord();
@@ -9008,6 +9155,13 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     // #782 P2: one delivery unit's real evidence, read from the snapshot's `delivery` section.
     // The route id is user input, matched against the rows by `unitDetail`, never a selector.
     delivery: () => {
+      const segments = routeSegments();
+      const level = segments[1] || "portfolio";
+      // #2043: the Delivery destination is first-class at three levels; #delivery/<id> keeps the
+      // single unit's real evidence.
+      if (level === "portfolio" || level === "programme" || level === "project") {
+        return publicDeliveryPage(level, segments[2] || "");
+      }
       const D = deliveryPack();
       const data = deliveryData();
       if (!D || !data) {
@@ -9080,7 +9234,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
   };
   const titles = {
     portfolio: "Portfolio",
-    delivery: "Delivery unit",
+    delivery: "Delivery",
     programme: "Programme definition",
     adm: "Architecture capability",
     plan: "Plan & WBS",
