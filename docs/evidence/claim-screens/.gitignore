@@ -1,0 +1,3 @@
+# The signed-in screen probe's screenshots are inspection material, not record.
+# `screens.json` is committed: the ledger hashes it as the evidence for each screen row.
+*.png
