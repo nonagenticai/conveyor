@@ -39,6 +39,10 @@ printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/check-migration-ledger.py"
 printf 'process.exit(0);\n' > "$REPO/docs/design/scripts/check-docs.cjs"
 printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/proof/collect_units.py"
 printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/ci/check-release-fetch.py"
+# check 5's DCO check (#2017): its own fixtures are `scripts/ci/tests/signoff.sh`, and the commits
+# below are synthetic. Stub both — this fixture proves the SELECTION, not the signature.
+printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/check-signoff.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/signoff.sh"
 chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
 
 # The fixture decides the closure the gate sees.

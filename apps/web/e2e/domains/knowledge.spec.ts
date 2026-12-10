@@ -39,9 +39,8 @@ test("@verify=D1.knowledge.1 a bound pack is listed and answers a retrieval", as
   // The sources screen is the retrieval surface: pick the capability, ask, read the answer.
   await page.goto("/knowledge/sources");
   await expect(page.locator('[data-testid="sources-retrieval"]')).toBeVisible();
-  // Select by id: the served capability labels are a separate defect (every option reads
-  // "— · —"; `capabilities.list` returns code/label, the screen reads key/name), filed on its own
-  // unit. The retrieval path under test is the id the screen sends, not the label it prints.
+  // conveyor#1967: options print `code · label` now (the screen read key/name until then); the
+  // id is still what the screen sends, and the retrieval path under test is that id.
   await page.locator('label.field:has-text("Capability") select').selectOption(capability!.id);
   await page
     .locator('label.field:has-text("Question") input')

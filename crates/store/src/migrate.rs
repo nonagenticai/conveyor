@@ -682,11 +682,15 @@ mod tests {
                 // millisecond timecode and the open -> applied | dismissed lifecycle
                 // (0159_run_annotation.sql; renumbered above main's 0157/0158 at the 2026-12-09 merge).
                 (159, "run annotation".to_owned()),
+                // conveyor#1942 P3: the producer's note persisted on the measured case
+                // (0160_benchmark_case_note.sql; renumbered from 0159 above main's
+                // 0159_run_annotation.sql at the 2026-12-10 merge).
+                (160, "benchmark case note".to_owned()),
                 // #1979 R09: the typed evidence ledger — blog_claim, blog_artefact,
                 // blog_open_question, blog_article_evidence and blog_review, each tenant-RLS'd
-                // with a dossier identity in its unique key (0160_blog_evidence.sql, renumbered
-                // above main's 0159_run_annotation at the 2026-12-09 merge).
-                (160, "blog evidence".to_owned()),
+                // with a dossier identity in its unique key (0161_blog_evidence.sql, renumbered
+                // above main's 0160_benchmark_case_note at the 2026-12-10 merge).
+                (161, "blog evidence".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

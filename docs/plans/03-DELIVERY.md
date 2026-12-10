@@ -261,12 +261,16 @@ Claiming (unclaimed case):
 ```bash
 git fetch origin
 git worktree add -b issue/N-<slug> .worktrees/issue-N origin/main
-git commit --allow-empty -m "claim: conveyor#N <slug> (nonce $(uuidgen))"
+git commit --allow-empty --signoff -m "claim: conveyor#N <slug> (nonce $(uuidgen))"
 git push -u origin issue/N-<slug>
 git ls-remote --heads origin refs/heads/issue/N-<slug>   # MUST equal git rev-parse HEAD
 gh issue edit N --add-label status:claimed --remove-label status:ready
 gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 ```
+
+`--signoff` is required, not stylistic: the `dco` job in `ci-public.yml` checks every non-merge
+commit in the PR for a `Signed-off-by:` trailer, and it is a required context. An unsigned claim
+marker reds the whole PR (measured on conveyor#2022).
 
 Write the `## Claim` block in the same operation — it is the machine-readable half of the claim:
 
@@ -460,12 +464,13 @@ gh pr create --base main --head issue/N-<slug> \
   the whole suite back.
 - **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
   one is the work in flight; a claimed issue with neither is a reservation.
-  **At most four active lanes at claim time (owner direction 2026-12-07).** The owner withdrew the
+  **At most eight active lanes at claim time (owner decision 2026-12-08).** The owner withdrew the
   four-lane limit on 2026-11-29 because he had not asked for it; on 2026-12-07 he asked for a WIP
-  cap, so it returns deliberately and is checked by an instrument, not by prose. Before a claim,
+  cap, and on 2026-12-08 he set it at eight, so it returns deliberately and is checked by an
+  instrument, not by prose. Before a claim,
   run `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`: exit 0 admits
-  the claim, exit 1 refuses it while four or more lanes are active. Existing claims are honoured —
-  the cap closes nothing — and a new claim waits until the count is below four. An over-cap claim
+  the claim, exit 1 refuses it while eight or more lanes are active. Existing claims are honoured —
+  the cap closes nothing — and a new claim waits until the count is below eight. An over-cap claim
   proceeds only with an audited reason, `--override-reason "<why this lane is admitted>"`, which
   the claim comment records verbatim.
   **Idle ladder, as a report:** a lane with no push and no comment for 12 h is named by the board
@@ -510,10 +515,10 @@ gh issue list --state open --label unit --json number,title,labels \
 # claimed (label, because the App token cannot assign)
 gh issue list --state open --label status:claimed
 
-# open unit PRs and the active-lane count against the cap of four
+# open unit PRs and the active-lane count against the cap of eight
 gh pr list --state open --json number,headRefName,title
 
-# the WIP gate: four active lanes at claim time, audited override
+# the WIP gate: eight active lanes at claim time, audited override
 python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>
 ```
 
