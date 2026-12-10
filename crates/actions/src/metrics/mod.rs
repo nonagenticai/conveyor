@@ -624,6 +624,16 @@ fn reconciliation_verdict(
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct UsageIn {
     /// `tenant | department | programme | project | job | run | step | call`.
+    #[schemars(extend("enum" = [
+        "tenant",
+        "department",
+        "programme",
+        "project",
+        "job",
+        "run",
+        "step",
+        "call"
+    ]))]
     pub level: String,
     /// The row to scope to, where the level supports one.
     pub id: Option<Uuid>,

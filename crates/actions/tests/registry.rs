@@ -1800,3 +1800,122 @@ fn journal_inputs_match_their_action_schemas() {
         refused.join("\n")
     );
 }
+
+// ── schema/handler agreement: the input-contracts unit ─────────────────────────────────────
+//
+// Measured 2026-12-10 by the read-proof sweep (`docs/evidence/claims.json`): the sweep
+// synthesises an input from each action's own served schema, and these handlers refused it
+// 422 because the schema did not state a rule the handler enforces. The schema is the
+// published contract; each test asserts it now carries the same rule as the handler.
+
+fn input_schema_of(action: &str) -> Value {
+    registry()
+        .get(action)
+        .unwrap_or_else(|| panic!("{action} is registered"))
+        .input_schema()
+}
+
+#[test]
+fn annotations_list_schema_names_its_one_root() {
+    let schema = input_schema_of("annotations.list");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "an unscoped annotations.list must be refused by the schema, not only the handler"
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"run_step_id": "00000000-0000-0000-0000-000000000001"})
+        )
+        .is_empty()
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"run_id": "00000000-0000-0000-0000-000000000002"})
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn meetings_type_get_schema_names_id_or_key() {
+    let schema = input_schema_of("meetings.type_get");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "meetings.type_get with neither id nor key must be refused by the schema"
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"id": "00000000-0000-0000-0000-000000000001"})
+        )
+        .is_empty()
+    );
+    assert!(validate_input(&schema, &json!({"key": "delivery"})).is_empty());
+}
+
+#[test]
+fn metrics_usage_level_is_the_closed_metering_vocabulary() {
+    let schema = input_schema_of("metrics.usage");
+    for level in [
+        "tenant",
+        "department",
+        "programme",
+        "project",
+        "job",
+        "run",
+        "step",
+        "call",
+    ] {
+        assert!(
+            validate_input(&schema, &json!({"level": level})).is_empty(),
+            "{level} is a metering level the handler parses, so the schema must accept it"
+        );
+    }
+    assert!(
+        !validate_input(&schema, &json!({"level": "verify-claims"})).is_empty(),
+        "an unknown level must be refused by the schema, not only by the handler"
+    );
+}
+
+#[test]
+fn job_authorities_get_meta_role_is_the_closed_vocabulary() {
+    let schema = input_schema_of("job_authorities.get");
+    for role in ["pm", "coach", "kata", "delivery", "ops"] {
+        assert!(
+            validate_input(&schema, &json!({"meta_role": role})).is_empty(),
+            "{role} is a §6.7 meta-role, so the schema must accept it"
+        );
+    }
+    assert!(
+        !validate_input(&schema, &json!({"meta_role": "verify-claims"})).is_empty(),
+        "an unknown meta-role must be refused by the schema, not only by the handler"
+    );
+}
+
+#[test]
+fn positions_chart_scope_kind_is_the_closed_vocabulary() {
+    let schema = input_schema_of("positions.chart");
+    for kind in [
+        "tenant",
+        "department",
+        "portfolio",
+        "value_stream",
+        "programme",
+        "tranche",
+        "project",
+        "team",
+        "work_package",
+        "capability",
+    ] {
+        assert!(
+            validate_input(&schema, &json!({"scope_kind": kind})).is_empty(),
+            "{kind} is a scope the handler parses, so the schema must accept it"
+        );
+    }
+    assert!(
+        !validate_input(&schema, &json!({"scope_kind": "verify-claims"})).is_empty(),
+        "an unknown scope kind must be refused by the schema, not only by the handler"
+    );
+}
