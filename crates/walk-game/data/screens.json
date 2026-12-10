@@ -2954,22 +2954,10 @@
           },
           "title": "Storyboards",
           "columns": [
-            {
-              "label": "Key",
-              "key": "key"
-            },
-            {
-              "label": "Title",
-              "key": "title"
-            },
-            {
-              "label": "Draft",
-              "key": "draft"
-            },
-            {
-              "label": "Approved",
-              "key": "approved"
-            }
+            { "label": "Key", "key": "key" },
+            { "label": "Title", "key": "title" },
+            { "label": "Draft", "key": "draft" },
+            { "label": "Approved", "key": "approved" }
           ]
         }
       ]
@@ -2987,18 +2975,9 @@
           },
           "title": "Board",
           "columns": [
-            {
-              "label": "Status",
-              "key": "status"
-            },
-            {
-              "label": "Version",
-              "key": "version"
-            },
-            {
-              "label": "Lock",
-              "key": "lock_version"
-            }
+            { "label": "Status", "key": "status" },
+            { "label": "Version", "key": "version" },
+            { "label": "Lock", "key": "lock_version" }
           ]
         }
       ]
