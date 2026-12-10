@@ -12,6 +12,12 @@ const WORKSTATION = "world.workstation";
 const PORTFOLIOS = "portfolios.list";
 const PROGRAMMES = "programmes.list";
 const CREATE = "programmes.create";
+// The seat and the zone filter (#2147 G1970.P2.1/P2.2): the spec drives these keyed controls and
+// reads their keyed facts through `window.__walkGame.ui()`, and never a pixel.
+const SEAT_TAKE = "world.seat.take";
+const SEAT_STAND = "world.seat.stand";
+const SEAT_ROLE = "world.seat.role";
+const ZONES = ["ops", "change", "kata", "strategy", "arch", "runtime"] as const;
 
 type Rect = [number, number, number, number];
 type Tenant = { id: string; slug: string };
@@ -576,4 +582,105 @@ test("@verify=WALK-STATIONS.2 an O1 workstation opens its own destination on O1"
   await expect.poll(async () => (await inspect(page, "destinations")).open).toBe("/design/models");
   await page.goBack();
   await expectRoomSheet(page, "op8");
+});
+
+async function zoneStates(page: Page) {
+  const { texts } = await inspect(page, "ui");
+  return Object.fromEntries(
+    ZONES.map((zone) => [zone, texts?.[`floor.zone.${zone}.state`] ?? null]),
+  );
+}
+
+function allZones(value: string) {
+  return Object.fromEntries(ZONES.map((zone) => [zone, value]));
+}
+
+function zonesExcept(active: string) {
+  return Object.fromEntries(
+    ZONES.map((zone) => [zone, zone === active ? "on" : "off"]),
+  );
+}
+
+test("@verify=G1970.P2.1 a player sits at a station and takes its role", async ({ page }) => {
+  test.setTimeout(t(100_000));
+  await signIn(page);
+  await walkNearColleague(page);
+
+  // The seat control is offered by the floor: within reach of a station that carries a role.
+  await expect
+    .poll(async () => (await inspect(page, "ui")).nodes?.[SEAT_TAKE], {
+      timeout: t(20_000),
+    })
+    .toBeDefined();
+  await clickNode(page, SEAT_TAKE);
+
+  // Sitting walks the player to the chair; only an occupying player is offered the stand
+  // control, and only then does the keyed line name the role the seat carries.
+  await expect
+    .poll(async () => (await inspect(page, "ui")).nodes?.[SEAT_STAND], {
+      timeout: t(20_000),
+    })
+    .toBeDefined();
+  await expect
+    .poll(async () => (await inspect(page, "ui")).texts?.[SEAT_ROLE] ?? "", {
+      timeout: t(20_000),
+    })
+    .toMatch(/^You are seated as .+$/);
+
+  // The keys are held for the whole of the sit: the seat the player ends in is the seat the
+  // model says it is, never a position they steered to by accident.
+  const before = (await inspect(page, "state")).avatar;
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(700);
+  await page.keyboard.up("KeyW");
+  const after = (await inspect(page, "state")).avatar;
+  expect(Math.abs(after[0] - before[0])).toBeLessThan(0.05);
+  expect(Math.abs(after[1] - before[1])).toBeLessThan(0.05);
+
+  // Giving the seat back clears the role line and offers the seat again: the machine runs both
+  // ways, and the stand control is never offered to a player who is not occupying the chair.
+  await clickNode(page, SEAT_STAND);
+  await expect
+    .poll(async () => (await inspect(page, "ui")).nodes?.[SEAT_ROLE], {
+      timeout: t(20_000),
+    })
+    .toBeUndefined();
+});
+
+test("@verify=G1970.P2.2 a zone chip filters the floor view", async ({ page }) => {
+  test.setTimeout(t(100_000));
+  await signIn(page);
+
+  // One chip per zone in the palette's order, each keyed by the zone's own id, and each carrying
+  // the keyed state line the filter publishes.
+  await expect
+    .poll(
+      async () => {
+        const { nodes } = await inspect(page, "ui");
+        return ZONES.every((zone) => nodes?.[`floor.zone.${zone}`] !== undefined);
+      },
+      { timeout: t(30_000) },
+    )
+    .toBe(true);
+  await expect.poll(() => zoneStates(page), { timeout: t(10_000) }).toEqual(
+    allZones("off"),
+  );
+
+  // Toggling a chip narrows the floor to that zone and leaves every other zone unfiltered.
+  await clickNode(page, "floor.zone.ops");
+  await expect.poll(() => zoneStates(page), { timeout: t(10_000) }).toEqual(
+    zonesExcept("ops"),
+  );
+
+  // Toggling it again restores the full floor.
+  await clickNode(page, "floor.zone.ops");
+  await expect.poll(() => zoneStates(page), { timeout: t(10_000) }).toEqual(
+    allZones("off"),
+  );
+
+  // Moving to another zone moves the filter; two zones are never narrowed to at once.
+  await clickNode(page, "floor.zone.kata");
+  await expect.poll(() => zoneStates(page), { timeout: t(10_000) }).toEqual(
+    zonesExcept("kata"),
+  );
 });

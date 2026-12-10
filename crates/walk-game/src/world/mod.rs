@@ -206,6 +206,12 @@ impl Plugin for WorldPlugin {
             .init_resource::<WorldPrompt>()
             .init_resource::<character::CharacterWalk>()
             .init_resource::<character::CharacterStatus>()
+            // The player's seat and the floor view's zone filter (#2147 G1970.P2.1/P2.2): the two
+            // machines the models carry, registered here so a system and the UI read one state.
+            .init_resource::<crate::model::seating::PlayerSeat>()
+            .init_resource::<crate::model::building::ZoneFilter>()
+            .init_resource::<scene::PlayerSeatDrop>()
+            .init_resource::<scene::SeatOffer>()
             // Start the GLB loads and build the materials before furnishing the first floor.
             // The model scenes attach when their GLBs are ready.
             .add_systems(
@@ -231,11 +237,17 @@ impl Plugin for WorldPlugin {
                     character::attach_players,
                     character::configure_picking,
                     // Seating runs before the animation drive so a colleague that sits this
-                    // frame is frozen in the same frame.
+                    // frame is frozen in the same frame. The player's seat runs next to it: the
+                    // colleague machine is clock-driven, this one is keyed, and they never share
+                    // a chair (#2147 G1970.P2.1).
                     crate::building::scene::update_seating,
+                    crate::building::scene::update_player_seat,
                     character::drive_avatar,
                     input::interact,
                     scene::apply_floor_change,
+                    crate::building::scene::apply_zone_filter,
+                    input::sync_seat_controls,
+                    input::sync_zone_chips,
                     crate::building::scene::animate_lift,
                     camera::follow_camera,
                     sheet::sync_sheet,
