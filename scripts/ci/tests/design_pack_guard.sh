@@ -59,6 +59,22 @@ cp "$repo/docs/design/scripts/repin-manifest.py" "$tmp/docs/design/scripts/"
 for f in outputs.js documents.json documents.js; do
   [ -f "$repo/docs/design/docs/$f" ] && cp "$repo/docs/design/docs/$f" "$tmp/docs/design/docs/"
 done
+# The manifest lists every rendered page the carry rehashes; carry exactly those docs files, or
+# repin-manifest refuses a page "listed but absent" (measured on main 2026-12-10).
+python3 - "$repo" "$tmp" <<'PYPAGE'
+import json, pathlib, shutil, sys
+repo, tmp = map(pathlib.Path, sys.argv[1:3])
+manifest = json.loads((repo / "docs/design/data/manifest.json").read_text(encoding="utf-8"))
+for entry in manifest.get("files", []):
+    rel = entry.get("path") if isinstance(entry, dict) else entry
+    if not isinstance(rel, str) or not rel.startswith("../docs/"):
+        continue
+    source = repo / "docs/design/docs" / rel[len("../docs/"):]
+    if source.is_file():
+        target = tmp / "docs/design/docs" / rel[len("../docs/"):]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+PYPAGE
 cp "$repo/docs/evidence/v1-conformance-findings.json" "$tmp/docs/evidence/"
 for d in 3 4 5; do
   cp "$repo/docs/evidence/record-w$d/deep-review-findings.json" "$tmp/docs/evidence/record-w$d/"
