@@ -5,6 +5,7 @@ import {
   createBoardCard,
   FIXTURE_EVIDENCE_WAIVER,
   invoke,
+  isDevAuth,
 } from "./helpers";
 
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
