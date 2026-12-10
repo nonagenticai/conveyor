@@ -6,6 +6,7 @@
 # @verify=signoff.3 an unresolvable base is a skip, never a verdict
 # @verify=signoff.4 a merge commit without a trailer does not fail the check
 # @verify=signoff.5 the pre-PR gate runs the check
+# @verify=SK8 the DCO contract of #2017 P6: an unsigned commit is refused, a signed range passes
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
