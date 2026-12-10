@@ -548,5 +548,12 @@ async fn messages_list_pages_in_both_modes() {
     .await
     .expect_err("a malformed cursor is refused");
     assert_eq!(refused.status, 422, "{}", refused.detail);
-    assert_eq!(refused.code, "invalid_cursor");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|row| row.code == "invalid_cursor"),
+        "a malformed cursor names the field: {:?}",
+        refused.errors
+    );
 }
