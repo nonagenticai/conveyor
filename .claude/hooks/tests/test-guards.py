@@ -61,6 +61,7 @@ commit_guard = load("block_shared_root_commit", "block-shared-root-commit.py")
 pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
 unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
+thrash_guard = load("block_session_thrash", "block-session-thrash.py")
 
 def linked_worktree() -> tuple[str, bool]:
     """(path, created_by_us). Prefer an existing linked worktree; create one only if absent."""
@@ -372,6 +373,69 @@ def main() -> int:
     if not unknown_ok:
         failures += 1
 
+    # ---- session-thrash guard ---------------------------------------------------------------
+    # Measured over 72 conveyor transcripts: 52/72 sessions ran a `for … $(seq) … gh … sleep`
+    # loop (1,572 occurrences), 36 used a filler sleep (274), and 22 ran one command >=8 times.
+    # @verify=thrash.1 a shell CI-poll loop is refused and names Monitor + run_in_background
+    # @verify=thrash.2 a filler sleep is refused; a condition wait and a real chain are allowed
+    # @verify=thrash.3 the seventh identical call runs, the eighth is refused, a reason admits it
+    thrash_state = tempfile.mkdtemp(prefix="thrash-state-")
+    try:
+        def thrash_decide(command, key="fixture"):
+            return thrash_guard.decide(command, key, state_dir=thrash_state)
+
+        loop = "for i in $(seq 1 50); do gh pr view 1 --json state; sleep 30; done"
+        ok, reason = thrash_decide(loop)
+        loop_ok = not ok and "Monitor" in reason and "run_in_background" in reason
+        print(f"{'PASS' if loop_ok else 'FAIL':4} {'thrash-loop-deny':34} "
+              f"allowed={ok} names-routes={loop_ok}")
+        if not loop_ok:
+            failures += 1
+
+        filler_deny, _ = thrash_decide("sleep 45; echo waited")
+        until_allow, _ = thrash_decide(
+            "until gh pr view 1 --json state >/dev/null; do sleep 5; done"
+        )
+        chain_allow, _ = thrash_decide(
+            "sleep 2 && curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/health"
+        )
+        heredoc_allow, _ = thrash_decide(
+            "cat > /tmp/doc.md <<'EOF'\nfor i in $(seq 1 3); do gh pr view 1; sleep 1; done\nEOF"
+        )
+        filler_ok = (not filler_deny) and until_allow and chain_allow and heredoc_allow
+        print(f"{'PASS' if filler_ok else 'FAIL':4} {'thrash-filler-until-heredoc':34} "
+              f"filler={filler_deny} until={until_allow} chain={chain_allow} heredoc={heredoc_allow}")
+        if not filler_ok:
+            failures += 1
+
+        same = "grep -n open_params src/destinations/state.rs"
+        admitted = [thrash_decide(same)[0] for _ in range(7)]
+        eighth, eighth_reason = thrash_decide(same)
+        repeat_ok = all(admitted) and not eighth and "its 8 time" in eighth_reason
+        print(f"{'PASS' if repeat_ok else 'FAIL':4} {'thrash-repeat-8-deny':34} "
+              f"first7={all(admitted)} eighth={eighth}")
+        if not repeat_ok:
+            failures += 1
+
+        thrash_guard.AUDIT_LOG = os.path.join(thrash_state, "audit.log")
+        override_ok, _ = thrash_decide(
+            'THRASH_OVERRIDE="the fixture proves the audited path" ls'
+        )
+        try:
+            with open(thrash_guard.AUDIT_LOG, encoding="utf-8") as fh:
+                audited = [json.loads(line) for line in fh if line.strip()]
+        except (OSError, json.JSONDecodeError):
+            audited = []
+        override_ok = override_ok and len(audited) == 1 and "audited path" in audited[0].get("reason", "")
+        print(f"{'PASS' if override_ok else 'FAIL':4} {'thrash-override-allow':34} "
+              f"allowed={override_ok} log_lines={len(audited)}")
+        if not override_ok:
+            failures += 1
+    finally:
+        import shutil
+
+        shutil.rmtree(thrash_state, ignore_errors=True)
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
@@ -381,16 +445,19 @@ def main() -> int:
     sob_hook = any("block-unsigned-commit.py" in (hook.get("command") or "") for hook in hooks)
     pr_hook = any("block-unissued-pr.py" in (hook.get("command") or "") for hook in hooks)
     root_hook = any("block-shared-root-commit.py" in (hook.get("command") or "") for hook in hooks)
+    thrash_hook = any("block-session-thrash.py" in (hook.get("command") or "") for hook in hooks)
     # Membership, not a count: a new guard must be registered, and the retired lane-cap must not
     # be, without the next hook having to edit a magic number here.
-    registered = root_hook and pr_hook and wip_hook and sob_hook and not lane_cap_hook
+    registered = (
+        root_hook and pr_hook and wip_hook and sob_hook and thrash_hook and not lane_cap_hook
+    )
     print(f"{'PASS' if registered else 'FAIL':4} {'settings-registration':34} "
           f"root={root_hook} pr={pr_hook} wip-lane={wip_hook} signoff={sob_hook} "
-          f"lane-cap={lane_cap_hook}")
+          f"thrash={thrash_hook} lane-cap={lane_cap_hook}")
     if not registered:
         failures += 1
 
-    total = len(cases) + len(lane_cases) + 5  # deny, override, unknown, cap-surface, settings
+    total = len(cases) + len(lane_cases) + 9  # deny, override, unknown, cap-surface, settings, +4 thrash
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 

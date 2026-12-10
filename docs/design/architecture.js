@@ -621,6 +621,7 @@ erDiagram
   const UI_ROWS = [
     ["Programme control", "overview", "Portfolio read model · programme cadence", "§5.1, §8.2", "R"],
     ["Portfolio", "portfolio", "Computed portfolio · programme shared config · dependencies · WSJF · metering", "§5.1, §5.5, §8.2, D49", "P"],
+    ["Delivery", "delivery", "delivery unit · step · gate · closure · project_baseline · card/run evidence · programme_health · observed gantt", "§5.1–§5.8, §10.5.9, §12, D69", "R + P"],
     ["Programme definition", "programme", "Mandate · brief · business case · benefit_profile · benefit_link · programme_tranche · benefit_transition", "§8.3, D62", "P"],
     ["Architecture capability", "adm", "architecture_artifact (catalog | matrix | diagram) · artifact_type · adm_profile · architecture_contract · compliance review · waiver · governance_body · maturity · skills", "§8.1, D63", "P"],
     ["Projects", "projects", "Project · WBS node · work package (card)", "§5.1–§5.5", "R"],

@@ -686,9 +686,13 @@ mod tests {
                 // (0160_benchmark_case_note.sql; renumbered from 0159 above main's
                 // 0159_run_annotation.sql at the 2026-12-10 merge).
                 (160, "benchmark case note".to_owned()),
+                // conveyor#1953 U5: storyboard branches — the hidden child project columns, the
+                // branch link (root, base, head) and the recorded three-way merge
+                // (0161_storyboard_branch.sql; renumbered above main's 0160_benchmark_case_note.sql
+                // at the 2026-12-10 merge).
+                (161, "storyboard branch".to_owned()),
                 // conveyor#2042 P1: the turn ceiling is the estate's 32
-                // (0162_capability_max_iterations_32.sql; 0162 because four open PRs own 0161 at
-                // claim time, and sqlx refuses a duplicate version).
+                // (0162_capability_max_iterations_32.sql; 0161 is the storyboard branch on main).
                 (162, "capability max iterations 32".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \

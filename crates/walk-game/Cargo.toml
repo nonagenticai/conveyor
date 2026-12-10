@@ -12,6 +12,10 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[build-dependencies]
+serde_json = { workspace = true }
+walk-stairs = { path = "../walk-world/traversal" }
+
 [dev-dependencies]
 # The look-asset test hashes the committed bake against its manifest; `sha2` is already a
 # workspace dependency (the action registry uses it), so this adds no resolution.
@@ -20,6 +24,7 @@ bevy_app = { version = "=0.20.1", default-features = false, features = ["std"] }
 bevy_time = { version = "=0.20.1", default-features = false, features = ["std"] }
 
 [dependencies]
+walk-stairs = { path = "../walk-world/traversal" }
 # The building data and the status snapshot: serde derives and JSON are the model's own
 # dependency, not the renderer's — the native tests parse `data/building.json` with them.
 serde = { workspace = true }

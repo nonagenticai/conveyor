@@ -262,6 +262,160 @@ if (missingTable.length === 0) {
   bad(`TR.2 the table view is missing: ${missingTable.join(", ")}`);
 }
 
+// #2043: the assessment panel is a pure reader. It names NOT MEASURED rather than zero,
+// carries the flags and the baseline gap, and renders the sampled unit evidence.
+// @verify=DELIVTRUTH.4 no planned bar is drawn without plan dates; the baseline gap is stated.
+// @verify=DELIVTRUTH.5 an open row is observed activity to the snapshot clock, distinct from
+//                        a completed span, at all three levels.
+const assessmentFixture = {
+  schema: "design-pack-assessment/v1",
+  generated_at: "2026-12-10T07:18:55Z",
+  sources: { github: "measured" },
+  clocks: {
+    snapshot: { generated_at: "2026-12-09T19:29:22Z", git_sha: "87e1531e" },
+    control: { measured_at: "2026-12-10T07:18:55Z", stale_after_seconds: 21600 },
+  },
+  tiers: {
+    verified: { count: 0, state: "not_measured", reason: "delivery.units is empty" },
+    merged: { count: 113, unproven: 7, sampled: 120, total: 892, state: "measured" },
+    active: { count: 17, state: "measured" },
+    claimed_only: { count: 10, state: "measured" },
+    documented_only: { count: 0, state: "measured" },
+    blocked: { count: 2, state: "measured" },
+  },
+  flags: [
+    {
+      id: "over_cap",
+      label: "WIP over cap",
+      value: "24 lanes vs cap 8",
+      tone: "bad",
+      source: "control.wip",
+    },
+    {
+      id: "no_baseline",
+      label: "Schedule baseline",
+      value: "0 planned rows; 44 schedule baselines carry 0 dated",
+      tone: "bad",
+      source: "snapshot.programme",
+    },
+  ],
+  plan: {
+    baseline: false,
+    planned_rows: 0,
+    schedule_baseline_rows: 44,
+    dated_baselines: 0,
+    note: "No project or tranche planned start/end exists in the pack",
+  },
+  units: [
+    {
+      number: 2028,
+      title: "ci: the design-pack publish triggers on every input it reads",
+      state: "closed",
+      closed_at: "2026-12-10T07:14:01Z",
+      tier: "merged",
+      prs: [
+        {
+          number: 2035,
+          merged_at: "2026-12-10T07:13:59Z",
+          url: "https://github.com/nonagenticai/conveyor/pull/2035",
+        },
+      ],
+      evidence: ["https://github.com/nonagenticai/conveyor/issues/2028"],
+    },
+  ],
+};
+const assessmentNow = Date.parse("2026-12-10T08:00:00Z");
+const assessmentHtml = D.assessmentPanel(assessmentFixture, assessmentNow);
+const assessmentWanted = [
+  "Merged (linked PR)",
+  "113",
+  "7 closed units have no linked PR",
+  "892 closed units total",
+  "120 sampled",
+  "NOT MEASURED",
+  "delivery.units is empty",
+  "No schedule baseline",
+  "0 planned row(s)",
+  "44 schedule baseline(s)",
+  "WIP over cap",
+  "pull/2035",
+  "https://github.com/nonagenticai/conveyor/issues/2028",
+];
+const assessmentMissing = assessmentWanted.filter((needle) => !assessmentHtml.includes(needle));
+if (!assessmentMissing.length) {
+  ok("the assessment panel names the tiers, the flags, the plan gap and the sampled evidence");
+} else {
+  bad(`the assessment panel is missing: ${assessmentMissing.join(", ")}`);
+}
+if (!assessmentHtml.includes("STALE")) {
+  ok("a fresh control snapshot is not labelled stale");
+} else {
+  bad("a fresh control snapshot is labelled stale");
+}
+const staleHtml = D.assessmentPanel(
+  assessmentFixture,
+  Date.parse("2026-12-10T14:00:00Z"),
+);
+if (staleHtml.includes("STALE")) {
+  ok("an assessment older than stale_after is labelled stale");
+} else {
+  bad("a stale assessment is not labelled");
+}
+if (D.assessmentPanel(null).includes("NOT MEASURED")) {
+  ok("an absent assessment is NOT MEASURED, never zero");
+} else {
+  bad("an absent assessment must be NOT MEASURED");
+}
+
+// A Gantt with no plan dates draws no planned bar; an open row is visibly observed activity.
+const ganttRows = [
+  {
+    id: "open",
+    name: "open work package",
+    sub: "",
+    status: "active",
+    state: "in_progress",
+    start: Date.parse("2026-12-01T00:00:00Z"),
+    end: Date.parse("2026-12-10T06:00:00Z"),
+    done: 0,
+    total: 1,
+  },
+  {
+    id: "done",
+    name: "done work package",
+    sub: "",
+    status: "closed",
+    state: "completed",
+    start: Date.parse("2026-11-01T00:00:00Z"),
+    end: Date.parse("2026-11-10T00:00:00Z"),
+    done: 1,
+    total: 1,
+  },
+];
+const ganttHtml = D.gantt(ganttRows, {});
+if (!ganttHtml.includes("gantt-plan")) {
+  ok("no plan bar is drawn when no plan dates exist");
+} else {
+  bad("a plan bar was drawn without plan dates");
+}
+if ((ganttHtml.match(/gantt-open/g) || []).length === 1) {
+  ok("the open row carries the observed-activity class and the completed row does not");
+} else {
+  bad(
+    `gantt-open appears ${(ganttHtml.match(/gantt-open/g) || []).length} times, expected 1`,
+  );
+}
+if (ganttHtml.includes("activity observed to the snapshot clock")) {
+  ok("the open row's title says it is observed activity, not a plan");
+} else {
+  bad("the open row's title does not say observed activity");
+}
+if (D.ganttTable(ganttRows).includes("activity observed")) {
+  ok("the table view also says activity observed");
+} else {
+  bad("the table view still calls an open row in progress");
+}
+
 if (failures.length) {
   console.log(`\ncheck-delivery: FAILED (${failures.length})`);
   process.exit(1);

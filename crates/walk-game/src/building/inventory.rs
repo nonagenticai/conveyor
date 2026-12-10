@@ -15,7 +15,7 @@ use crate::model::collision::COLLEAGUE_RADIUS;
 use crate::world::{ActiveFloor, BuildingData, FloorRoot};
 
 use super::StationKind;
-use super::scene::{FigureMarker, FixtureMarker, StationMarker};
+use super::scene::{FigureMarker, FixtureMarker, StationMarker, WorkstationDevice};
 
 thread_local! {
     static INVENTORY: RefCell<String> = const { RefCell::new(String::new()) };
@@ -29,6 +29,8 @@ struct Row<'a> {
     label: &'a str,
     zone: &'a str,
     colour: &'a str,
+    destination: Option<&'static str>,
+    device: bool,
     /// World x of the station's body (the collision spec walks to it).
     x: f32,
     /// World z of the station's body.
@@ -38,6 +40,7 @@ struct Row<'a> {
 #[derive(Serialize)]
 struct Person<'a> {
     name: &'a str,
+    role: &'a str,
     room: &'a str,
     x: f32,
     z: f32,
@@ -81,6 +84,7 @@ pub(crate) fn publish(
     stations: Query<(&StationMarker, &ChildOf)>,
     fixtures: Query<(&FixtureMarker, &ChildOf)>,
     figures: Query<(&FigureMarker, &Transform)>,
+    devices: Query<(&WorkstationDevice, &ChildOf)>,
 ) {
     if roots.is_empty() {
         return;
@@ -88,19 +92,27 @@ pub(crate) fn publish(
     let Some(floor) = building.0.level(active.level) else {
         return;
     };
+    let on_active_floor = |parent: &ChildOf| {
+        roots
+            .get(parent.parent())
+            .is_ok_and(|root| root.level == active.level)
+    };
+    let devices: std::collections::BTreeSet<_> = devices
+        .iter()
+        .filter(|(_, parent)| on_active_floor(parent))
+        .map(|(device, _)| device.room.as_str())
+        .collect();
     let rows: Vec<Row> = stations
         .iter()
-        .filter(|(_, parent)| {
-            roots
-                .get(parent.parent())
-                .is_ok_and(|root| root.level == active.level)
-        })
+        .filter(|(_, parent)| on_active_floor(parent))
         .map(|(station, _)| Row {
             room: &station.room,
             kind: station.kind,
             label: &station.label,
             zone: &station.zone,
             colour: &station.colour,
+            destination: station.destination,
+            device: devices.contains(station.room.as_str()),
             x: station.x,
             z: station.z,
         })
@@ -119,9 +131,7 @@ pub(crate) fn publish(
             .into_iter()
             .collect();
     for (fixture, parent) in &fixtures {
-        if roots
-            .get(parent.parent())
-            .is_ok_and(|root| root.level == active.level)
+        if on_active_floor(parent)
             && let Some(on) = present.get_mut(fixture.kind)
         {
             *on = true;
@@ -131,7 +141,8 @@ pub(crate) fn publish(
         .iter()
         .filter(|(figure, _)| figure.level == active.level)
         .map(|(figure, transform)| Person {
-            name: figure.name,
+            name: &figure.name,
+            role: &figure.role,
             room: &figure.room,
             x: transform.translation.x,
             z: transform.translation.z,

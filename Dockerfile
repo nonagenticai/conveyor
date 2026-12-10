@@ -45,9 +45,9 @@ WORKDIR /src
 # Keep `/src/target` OUT of a cache mount here: a mount is excluded from the layer, so the
 # compiled dependencies would be discarded at the end of the step.
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
-COPY --parents crates/*/Cargo.toml apps/*/Cargo.toml ./
+COPY --parents crates/*/Cargo.toml crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml ./
 RUN set -eu; \
-    for manifest in crates/*/Cargo.toml apps/*/Cargo.toml; do \
+    for manifest in crates/*/Cargo.toml crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml; do \
         dir="$(dirname "$manifest")"; \
         mkdir -p "$dir/src"; \
         printf '// dependency-layer placeholder\n' > "$dir/src/lib.rs"; \
