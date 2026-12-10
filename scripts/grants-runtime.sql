@@ -97,6 +97,22 @@ REVOKE UPDATE, DELETE ON proof FROM conveyor_runtime;
 -- check-migration-ledger gate) so a new table cannot quietly arrive ungranted. UPDATE stays
 -- because `blog_open_question.status` is a transition ('open' -> 'resolved' | 'waived'); the
 -- other rows are written once and re-inserted with ON CONFLICT DO NOTHING.
-GRANT SELECT, INSERT, UPDATE, DELETE ON
-    blog_claim, blog_artefact, blog_open_question, blog_article_evidence, blog_review
-    TO conveyor_runtime;
+-- The runtime grants are re-applied after EVERY migration, including a partial migration in a
+-- test that stops before 0160; the five tables may not exist yet at that point. Grant them only
+-- when present, so a partial migration never fails on a missing relation (conveyor#1979).
+DO $$
+DECLARE
+    evidence_table text;
+BEGIN
+    FOREACH evidence_table IN ARRAY ARRAY[
+        'blog_claim', 'blog_artefact', 'blog_open_question',
+        'blog_article_evidence', 'blog_review'
+    ] LOOP
+        IF to_regclass(format('public.%I', evidence_table)) IS NOT NULL THEN
+            EXECUTE format(
+                'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO conveyor_runtime',
+                evidence_table
+            );
+        END IF;
+    END LOOP;
+END $$;
