@@ -10,8 +10,10 @@ import sys
 import contextlib
 import importlib.util
 import io
+import os
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -128,6 +130,44 @@ class OncePerHeadTest(unittest.TestCase):
         self.assertTrue(heal.stale_head(state, "old1234"))
         self.assertFalse(heal.stale_head(state, "new5678"))
         self.assertFalse(heal.stale_head(state, ""))
+
+
+class LockDelegateTest(unittest.TestCase):
+    """@verify=RIVER.7 — the lock heal's own invocation can actually run at all.
+
+    It could not: the delegation passed `--apply` and nothing else, and `served-spec-lock.py`'s
+    argparse refuses anything without `--event` (exit 2) before any apply runs, so the one heal
+    that regenerates the lock never regenerated it.
+    """
+
+    class Args:
+        pr = 2025
+        repo = "nonagenticai/conveyor"
+
+    def argv(self):
+        return heal._lock_argv(self.Args(), {"headRefName": "issue/2025-lock"},
+                               Path("scripts/ci/served-spec-lock.py"))
+
+    def test_the_argv_carries_the_event_the_script_requires(self):
+        argv = self.argv()
+        self.assertIn("--apply", argv)
+        self.assertIn("--event", argv)
+        self.assertEqual(argv[argv.index("--event") + 1], "pull_request")
+
+    def test_the_argv_names_the_head_and_the_pr(self):
+        argv = self.argv()
+        self.assertEqual(argv[argv.index("--head-ref") + 1], "issue/2025-lock")
+        self.assertEqual(argv[argv.index("--pr") + 1], "2025")
+        self.assertEqual(argv[argv.index("--repo") + 1], "nonagenticai/conveyor")
+
+    def test_the_app_token_wins_over_the_repo_token(self):
+        with mock.patch.dict(os.environ, {"HEAL_TOKEN": "app-token",
+                                          "GH_TOKEN": "repo-token"}):
+            self.assertEqual(heal._lock_env()["GH_TOKEN"], "app-token")
+
+    def test_without_a_heal_token_the_ambient_token_is_kept(self):
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "repo-token"}, clear=True):
+            self.assertEqual(heal._lock_env()["GH_TOKEN"], "repo-token")
 
 
 class MarkerFailureTest(unittest.TestCase):

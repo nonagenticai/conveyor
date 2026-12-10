@@ -89,6 +89,37 @@ class HealClass:
     handler: Callable[["argparse.Namespace", dict, str], int] | None = None
 
 
+def _lock_argv(args, state: dict, script) -> list[str]:
+    """The lock script's own invocation; `--apply` is valid only for `pull_request`.
+
+    ⛔ `--event` IS REQUIRED AND WAS MISSING. The script's argparse refuses anything without
+    `--event` or `--regenerate-out` (`parser.error("choose --event or --regenerate-out")`, exit
+    2) BEFORE any apply can run, so every invocation of this heal aborted and no lock was ever
+    regenerated — the mechanism read as live and did nothing. The heal only ever writes a PR
+    HEAD ref, never a queue ref, so the event it claims is `pull_request` even when the run that
+    redded was a `merge_group` one.
+    """
+    return [sys.executable, "-I", str(script), "--apply", "--event", "pull_request",
+            "--repo", args.repo,
+            "--head-ref", state.get("headRefName") or "",
+            "--pr", str(args.pr)]
+
+
+def _lock_env() -> dict:
+    """The App token, not the repo token: the lock script publishes a REST commit.
+
+    A commit created with `secrets.GITHUB_TOKEN` starts no workflow run, so a head healed that
+    way carries no checks at its new sha — the same trap the git path avoids by pushing as the
+    App. The script touches only the REST API (it never runs `git push`), so an App token minted
+    `contents: write` is exactly what it needs.
+    """
+    env = dict(os.environ)
+    heal = env.get("HEAL_TOKEN")
+    if heal:
+        env["GH_TOKEN"] = heal
+    return env
+
+
 def _lock_handler(args, state: dict, sha: str) -> int:
     """Delegate `served-spec-lock` to the lock script: one commit, REST only, its own refusals.
 
@@ -108,10 +139,8 @@ def _lock_handler(args, state: dict, sha: str) -> int:
         print(f"queue_heal: cannot prepare a checkout at {sha}: {exc}", file=sys.stderr)
         return 2
     try:
-        cp = sh([sys.executable, "-I", str(script), "--apply",
-                 "--repo", args.repo,
-                 "--head-ref", state.get("headRefName") or "",
-                 "--pr", str(args.pr)], cwd=root, timeout=1800)
+        cp = sh(_lock_argv(args, state, script), cwd=root, timeout=1800,
+                env=_lock_env())
         sys.stdout.write(cp.stdout)
         sys.stderr.write(cp.stderr)
         return cp.returncode
@@ -190,9 +219,9 @@ def plan(entry: HealClass) -> str:
 
 
 def sh(cmd: list[str], cwd: str | None = None, stdin: str | None = None,
-       timeout: int = 300) -> subprocess.CompletedProcess:
+       timeout: int = 300, env: dict | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, input=stdin, capture_output=True, text=True,
-                          cwd=cwd, timeout=timeout)
+                          cwd=cwd, timeout=timeout, env=env)
 
 
 def gh_json(args: list[str]) -> object:
