@@ -92,8 +92,9 @@ REVOKE UPDATE, DELETE ON development_step, development_closure FROM conveyor_run
 -- because either would make a stored certificate describable as something the prover never said.
 REVOKE UPDATE, DELETE ON proof FROM conveyor_runtime;
 
--- W2V gap U6 (#1992, 0161): `app_capture` and `app_review` are ordinary mutable evidence rows —
--- a review completes by a status CAS on `app_review`, so UPDATE is required. The schema-wide
--- GRANT above already covers both; this line states the intent explicitly so a later revoke here
--- is a visible decision rather than a silent omission when the table list changes.
-GRANT SELECT, INSERT, UPDATE, DELETE ON app_capture, app_review TO conveyor_runtime;
+-- ⚠️ Never name a table here that a migration later than the oldest `TestDb::fresh_at(N)` caller
+-- creates, unless it is a REVOKE of an existing table's grant. This file is re-applied by the
+-- partial-migration harness against a prior release's schema, so `GRANT … ON <new table>` fails
+-- 42P01 (`relation "<table>" does not exist`) in every backfill test below that migration
+-- (#1992/#2025: `app_capture` broke the 0124 and 0141 backfills this way). New tables are covered
+-- by the schema-wide GRANT at the top; a table that must stay mutable needs no line here.
