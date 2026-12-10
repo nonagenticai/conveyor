@@ -850,6 +850,7 @@ fn review_body(
     refresh: Callback<()>,
 ) -> AnyView {
     let board_id = board.id.clone();
+    let branches_board = board.id.clone();
     let finalize_id = board.id.clone();
     let title = board.title.clone();
     let key = board.key.clone();
@@ -904,6 +905,7 @@ fn review_body(
                 }.into_any()
             }}
         </section>
+        <BranchesPanel board_id=branches_board/>
         <div data-testid="board-panels">{scenes.into_iter().map(|scene| {
             let count = scene.panels.len();
             let scene_board = board.clone();
@@ -1594,4 +1596,286 @@ fn FeedbackPanel(notice: RwSignal<Option<String>>) -> impl IntoView {
             })}
         </section>
     }
+}
+
+// ── branches (#2064 P7) ──────────────────────────────────────────────────────────────────────
+
+/// The branches panel over `storyboards.fork|branches|diff|merge` (#1953's actions).
+///
+/// The board on screen is the root; a branch is forked from **this version**, listed with its
+/// live draft, diffed against its base/root/sibling and merged back into this board (or a
+/// sibling). A conflicted merge is answered `409` with the same body shape, so the merge call uses
+/// `invoke_refusal`: the server's conflicting-panel detail is rendered verbatim instead of being
+/// flattened to "conflict". No new backend call is invented here.
+#[component]
+fn BranchesPanel(board_id: String) -> AnyView {
+    let ctx = expect_context::<AppCtx>();
+    if !ctx.has_action("storyboards.branches") {
+        return view! {
+            <Planned
+                title="Storyboard branches are not in this role's manifest".to_owned()
+                detail="storyboards.branches, storyboards.fork, storyboards.diff and storyboards.merge are not in this role's manifest; the panel appears when one of them is.".to_owned()
+            />
+        }
+        .into_any();
+    }
+
+    let refresh = RwSignal::new(0_u32);
+    let name = RwSignal::new(String::new());
+    let selected = RwSignal::new(String::new());
+    let against = RwSignal::new("base".to_owned());
+    let sibling = RwSignal::new(String::new());
+    let target = RwSignal::new(board_id.clone());
+    let notice = RwSignal::new(Option::<String>::None);
+    let diff = RwSignal::new(Option::<Value>::None);
+    let merged = RwSignal::new(Option::<Value>::None);
+    let busy = RwSignal::new(false);
+
+    let root = board_id.clone();
+    let branches = LocalResource::new(move || {
+        let root = root.clone();
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        async move {
+            client
+                .invoke(
+                    "storyboards.branches",
+                    json!({ "storyboard_id": root }),
+                    InvokeOptions::default(),
+                )
+                .await
+                .map(|invocation| rows(&invocation.output))
+        }
+    });
+
+    let fork = Callback::new(move |_: web_sys::MouseEvent| {
+        let name_value = name.get_untracked().trim().to_owned();
+        if name_value.is_empty() {
+            notice.set(Some("a branch name is required".to_owned()));
+            return;
+        }
+        let root = board_id.clone();
+        busy.set(true);
+        leptos::task::spawn_local(async move {
+            let result = ctx
+                .invoke(
+                    "storyboards.fork",
+                    json!({ "storyboard_id": root, "name": name_value }),
+                    InvokeOptions::default(),
+                )
+                .await;
+            busy.set(false);
+            match result {
+                Ok(_) => {
+                    name.set(String::new());
+                    notice.set(Some("Branch forked.".to_owned()));
+                    refresh.update(|n| *n += 1);
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+        });
+    });
+
+    let run_diff = Callback::new(move |_: web_sys::MouseEvent| {
+        let branch = selected.get_untracked();
+        if branch.is_empty() {
+            notice.set(Some("choose a branch first".to_owned()));
+            return;
+        }
+        let mut input = json!({ "branch_id": branch, "against": against.get_untracked() });
+        let sibling_value = sibling.get_untracked().trim().to_owned();
+        if !sibling_value.is_empty() {
+            input["sibling_branch_id"] = json!(sibling_value);
+        }
+        diff.set(None);
+        leptos::task::spawn_local(async move {
+            let result = ctx
+                .invoke("storyboards.diff", input, InvokeOptions::default())
+                .await;
+            match result {
+                Ok(invocation) => {
+                    notice.set(None);
+                    diff.set(Some(invocation.output));
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+        });
+    });
+
+    let run_merge = Callback::new(move |_: web_sys::MouseEvent| {
+        let branch = selected.get_untracked();
+        let target_value = target.get_untracked().trim().to_owned();
+        if branch.is_empty() || target_value.is_empty() {
+            notice.set(Some("a branch and a target board are required".to_owned()));
+            return;
+        }
+        merged.set(None);
+        leptos::task::spawn_local(async move {
+            // `invoke_with_status` keeps a 409's envelope: a conflicted merge answers `409` with
+            // the merge record (status `conflicted` and the conflicting panels), so the panel
+            // names what conflicted instead of flattening it to "HTTP 409".
+            let result = ctx
+                .client()
+                .invoke_with_status(
+                    "storyboards.merge",
+                    json!({ "branch_id": branch, "target_storyboard_id": target_value }),
+                )
+                .await;
+            match result {
+                Ok((status, envelope)) => {
+                    let output = envelope.get("output").cloned().unwrap_or(Value::Null);
+                    if (200..300).contains(&status) {
+                        merged.set(Some(output));
+                        notice.set(Some("Merged.".to_owned()));
+                        refresh.update(|n| *n += 1);
+                        return;
+                    }
+                    if status == 409 {
+                        let panels = output
+                            .get("merge")
+                            .and_then(|merge| merge.get("conflicting_panels"))
+                            .map(|panels| panels.to_string())
+                            .unwrap_or_else(|| "the merge was refused".to_owned());
+                        notice.set(Some(format!("conflict: {panels}")));
+                    } else {
+                        notice.set(Some(format!("the merge was refused: HTTP {status}")));
+                    }
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+        });
+    });
+
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="storyboard-branches">
+            <div class="ph">
+                <span>"Branches"</span>
+                <span class="muted mono">"storyboards.fork | branches | diff | merge"</span>
+            </div>
+            {move || notice.get().map(|message| view! {
+                <p class="notice" role="alert" data-testid="storyboard-branches-notice">{message}</p>
+            })}
+            {ctx.has_action("storyboards.fork").then(move || view! {
+                <div class="toolbar">
+                    <label class="field">
+                        <span>"New branch name"</span>
+                        <input
+                            type="text"
+                            aria-label="Branch name"
+                            data-testid="storyboard-branch-name"
+                            prop:value=move || name.get()
+                            on:input=move |event| name.set(event_target_value(&event))
+                        />
+                    </label>
+                    <button class="btn" data-testid="storyboard-branch-fork" disabled=move || busy.get() on:click=move |event| fork.run(event)>
+                        "Fork this version"
+                    </button>
+                </div>
+            })}
+            <div class="ph"><span>"Branches of this board"</span></div>
+            {move || match branches.get() {
+                None => view! { <p class="muted">"Reading branches…"</p> }.into_any(),
+                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=Callback::new(move |_| refresh.update(|n| *n += 1))/> }.into_any(),
+                Some(Ok(items)) if items.is_empty() => view! {
+                    <Empty message="No branch has been forked from this version.".to_owned()/>
+                }.into_any(),
+                Some(Ok(items)) => view! {
+                    <table class="table" data-testid="storyboard-branch-list">
+                        <thead><tr><th>"Name"</th><th>"Id"</th><th>"Head"</th><th>"Merged into"</th></tr></thead>
+                        <tbody>{items.into_iter().map(|row| view! {
+                            <tr data-testid="storyboard-branch-row">
+                                <td>{text(&row, "name")}</td>
+                                <td class="mono">{text(&row, "id")}</td>
+                                <td class="mono">{text(&row, "head_storyboard_id")}</td>
+                                <td>{text(&row, "merged_into_storyboard_id")}</td>
+                            </tr>
+                        }).collect_view()}</tbody>
+                    </table>
+                }.into_any(),
+            }}
+            <div class="toolbar">
+                <label class="field">
+                    <span>"Branch id"</span>
+                    <input
+                        type="text"
+                        class="mono"
+                        aria-label="Branch id"
+                        data-testid="storyboard-branch-id"
+                        prop:value=move || selected.get()
+                        on:input=move |event| selected.set(event_target_value(&event))
+                    />
+                </label>
+                <label class="field">
+                    <span>"Compare with"</span>
+                    <select
+                        aria-label="Diff against"
+                        data-testid="storyboard-branch-against"
+                        on:change=move |event| against.set(event_target_value(&event))
+                    >
+                        <option value="base">"base"</option>
+                        <option value="root">"root"</option>
+                        <option value="sibling">"sibling"</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>"Sibling branch (for a sibling diff)"</span>
+                    <input
+                        type="text"
+                        class="mono"
+                        aria-label="Sibling branch id"
+                        data-testid="storyboard-branch-sibling"
+                        prop:value=move || sibling.get()
+                        on:input=move |event| sibling.set(event_target_value(&event))
+                    />
+                </label>
+                <button class="btn" data-testid="storyboard-branch-diff" disabled=move || !ctx.has_action("storyboards.diff") on:click=move |event| run_diff.run(event)>
+                    "Diff"
+                </button>
+            </div>
+            {move || diff.get().map(|value| view! {
+                <div data-testid="storyboard-branch-diff-result">
+                    <p class="muted">{format!(
+                        "against {} · clean {} · added {} · changed {} · removed {}",
+                        text(&value, "against"),
+                        value.get("clean").and_then(Value::as_bool).unwrap_or(false),
+                        rows(value.get("added").unwrap_or(&Value::Null)).len(),
+                        rows(value.get("changed").unwrap_or(&Value::Null)).len(),
+                        rows(value.get("removed").unwrap_or(&Value::Null)).len(),
+                    )}</p>
+                    <ul>{["added", "changed", "removed"].into_iter().flat_map(|kind| {
+                        rows(value.get(kind).unwrap_or(&Value::Null)).into_iter().map(move |entry| {
+                            view! { <li class="mono">{format!("{kind}: shot {}", text(&entry, "shot_number"))}</li> }
+                        }).collect::<Vec<_>>()
+                    }).collect_view()}</ul>
+                </div>
+            })}
+            <div class="toolbar">
+                <label class="field">
+                    <span>"Merge into board id"</span>
+                    <input
+                        type="text"
+                        class="mono"
+                        aria-label="Merge target"
+                        data-testid="storyboard-branch-target"
+                        prop:value=move || target.get()
+                        on:input=move |event| target.set(event_target_value(&event))
+                    />
+                </label>
+                <button class="btn" data-testid="storyboard-branch-merge" disabled=move || !ctx.has_action("storyboards.merge") on:click=move |event| run_merge.run(event)>
+                    "Merge branch"
+                </button>
+            </div>
+            {move || merged.get().map(|value| view! {
+                <p class="notice" role="status" data-testid="storyboard-branch-merge-result">
+                    {format!(
+                        "{} · result {}",
+                        value.get("merge").map(|merge| text(merge, "status")).unwrap_or_else(|| "merged".to_owned()),
+                        text(&value, "target_storyboard_id"),
+                    )}
+                </p>
+            })}
+        </section>
+    }
+    .into_any()
 }
