@@ -43,7 +43,9 @@ Unmeasured. M1 inventories the surfaces and M2 estimates the delivery; the progr
 re-baselined at the tranche-14 review with those measurements. The known cost classes are: the
 v1 content gap (`produce.still`, `produce.qc`, the unresolved text/asset/audio phases), the
 marketing and sales domain actions, the native typed-card model, and any confirmed
-autonomy-governance gap. Video/render is out of v1 (D7). There is no growth refactor, no CRM fork,
+autonomy-governance gap. Video/render is in v1 through the tenant's external provider (D10, which
+supersedes D7's exclusion in part); `produce.render` is deferred to M5V (#1749) under CR-M5T-004.
+There is no growth refactor, no CRM fork,
 no data migration and no decommission of the old applications.
 
 ## 4. Risks

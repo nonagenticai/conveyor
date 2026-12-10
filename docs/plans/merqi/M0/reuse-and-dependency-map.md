@@ -56,7 +56,9 @@ conveyor procedures, knowledge and artefacts — nothing hardcoded. The orchestr
 Studio SPA are not targets. M1 inventories the procedure set as the migration source.
 
 **Scoped and split 2026-12-04 (D7, D8).** V1 covers text/documents, still images, audio/voice and
-website review/redesign, with QC, campaign performance and market research; video/render is out.
+website review/redesign, with QC, campaign performance and market research; D10 (2026-12-06)
+supersedes D7's video exclusion in part — video/render is in v1 through a tenant-registered
+external provider, with `produce.render` deferred to M5V (#1749) under CR-M5T-004.
 The delivery is M5A (creation), M5B (analysis) and M5C (website). D9 makes paid generation
 autonomous with audit and a per-programme budget.
 
