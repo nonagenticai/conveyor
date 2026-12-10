@@ -219,14 +219,13 @@ async fn a_planned_item_records_its_cadence() {
         1,
         "the later PI drafts only the unplanned row"
     );
-    let planned_again: Option<Uuid> = sqlx::query_scalar(
-        "SELECT card_id FROM wbs_node WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(f.tenant.as_uuid())
-    .bind(planned)
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("read the planned item after the later PI");
+    let planned_again: Option<Uuid> =
+        sqlx::query_scalar("SELECT card_id FROM wbs_node WHERE tenant_id = $1 AND id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(planned)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the planned item after the later PI");
     assert_eq!(
         planned_again, None,
         "a planned item is not re-selected by a later PI period"

@@ -89,10 +89,9 @@ async fn a_job_storage_round_trip_survives_a_new_process() {
 #[test]
 #[ignore = "the child half of a_job_storage_round_trip_survives_a_new_process"]
 fn the_child_process_reads_the_job_object() {
-    let tenant = Uuid::parse_str(
-        &std::env::var("TOOL3_TENANT").expect("the parent passes the tenant"),
-    )
-    .expect("the tenant is a uuid");
+    let tenant =
+        Uuid::parse_str(&std::env::var("TOOL3_TENANT").expect("the parent passes the tenant"))
+            .expect("the tenant is a uuid");
     let name = std::env::var("TOOL3_NAME").expect("the parent passes the key name");
     let expected = std::env::var("TOOL3_EXPECTED_B64").expect("the parent passes the bytes");
 

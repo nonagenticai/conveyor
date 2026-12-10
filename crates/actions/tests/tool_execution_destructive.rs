@@ -65,7 +65,10 @@ async fn a_destructive_tool_executes_under_its_gate() {
             Some("\"1\""),
         )
         .await;
-    assert_eq!(status, 200, "the gated destructive call executes: {rotated}");
+    assert_eq!(
+        status, 200,
+        "the gated destructive call executes: {rotated}"
+    );
     assert_eq!(
         rotated["output"]["version"], 2,
         "the handler ran and the version moved: {rotated}"

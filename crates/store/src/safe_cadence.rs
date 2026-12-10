@@ -772,13 +772,12 @@ pub async fn read_pi_backlog_tx(
     cadence_id: Uuid,
     project_id: Uuid,
 ) -> Result<Vec<PiBacklogRow>, SafeCadenceStoreError> {
-    let kind: Option<String> = sqlx::query_scalar(
-        "SELECT kind FROM programme_cadence WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(cadence_id)
-    .fetch_optional(&mut *conn)
-    .await?;
+    let kind: Option<String> =
+        sqlx::query_scalar("SELECT kind FROM programme_cadence WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(cadence_id)
+            .fetch_optional(&mut *conn)
+            .await?;
     let Some(kind) = kind else {
         return Err(SafeCadenceStoreError::NotFound("PI cadence"));
     };

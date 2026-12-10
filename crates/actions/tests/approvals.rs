@@ -92,11 +92,13 @@ async fn a_decision_cites_the_gate_that_posed_it() {
         .await;
     assert_eq!(status, 422, "{refused}");
     assert_eq!(
-        output(&refused)["errors"][0]["field"], "approval_id",
+        output(&refused)["errors"][0]["field"],
+        "approval_id",
         "{refused}"
     );
     assert_eq!(
-        output(&refused)["errors"][0]["code"], "approval_missing",
+        output(&refused)["errors"][0]["code"],
+        "approval_missing",
         "{refused}"
     );
 
@@ -113,7 +115,8 @@ async fn a_decision_cites_the_gate_that_posed_it() {
         .await;
     assert_eq!(status, 201, "{recorded}");
     assert_eq!(
-        output(&recorded)["approval_id"], asked.to_string(),
+        output(&recorded)["approval_id"],
+        asked.to_string(),
         "{recorded}"
     );
 
@@ -130,12 +133,10 @@ async fn a_decision_cites_the_gate_that_posed_it() {
         )
         .await;
     assert_eq!(status, 422, "{refused}");
+    assert_eq!(output(&refused)["errors"][0]["field"], "gate", "{refused}");
     assert_eq!(
-        output(&refused)["errors"][0]["field"], "gate",
-        "{refused}"
-    );
-    assert_eq!(
-        output(&refused)["errors"][0]["code"], "gate_missing",
+        output(&refused)["errors"][0]["code"],
+        "gate_missing",
         "{refused}"
     );
 

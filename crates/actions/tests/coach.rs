@@ -622,6 +622,80 @@ async fn interruption_row(
     .expect("the interruption")
 }
 
+/// @verify=COACH.3
+/// Scenario: two concurrent identical signatures yield one open interruption
+///
+/// Two evaluations of the same signature race `uq_coach_interruption_open`. Exactly one
+/// admission creates; the loser is a typed non-created escalation, never an internal error.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn coach_concurrent_signature() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "race the signature").await;
+    let card_id = Uuid::parse_str(&card.to_string()).expect("the card id");
+
+    let input = json!({
+        "card_id": card,
+        "trigger_kind": "wip_breach",
+        "signature": "wip_breach|active|limit:1",
+    });
+    let (first, second) = tokio::join!(
+        running.invoke("coach.interrupt", TOKEN, input.clone(), None, None, None),
+        running.invoke("coach.interrupt", TOKEN, input.clone(), None, None, None),
+    );
+    let (first_status, first_body) = first;
+    let (second_status, second_body) = second;
+
+    assert!(
+        first_status < 500,
+        "the first must be typed: {first_status} {first_body}"
+    );
+    assert!(
+        second_status < 500,
+        "the loser must be typed: {second_status} {second_body}"
+    );
+
+    let created = [&first_body, &second_body]
+        .into_iter()
+        .filter(|body| output(body)["created"] == json!(true))
+        .count();
+    assert_eq!(
+        created, 1,
+        "exactly one admission creates: {first_body} / {second_body}"
+    );
+
+    let loser = if output(&first_body)["created"] == json!(true) {
+        &second_body
+    } else {
+        &first_body
+    };
+    assert_eq!(
+        output(loser)["created"],
+        json!(false),
+        "the loser is a typed duplicate, not an error: {loser}"
+    );
+    assert_eq!(
+        output(loser)["escalated"],
+        json!(true),
+        "the loser escalates the winner's signature: {loser}"
+    );
+
+    let open: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM coach_interruption
+          WHERE tenant_id = $1 AND interrupted_card_id = $2 AND closed_at IS NULL",
+    )
+    .bind(seeded.tenant_id)
+    .bind(card_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the open-interruption count");
+    assert_eq!(
+        open, 1,
+        "exactly one open interruption exists after the race"
+    );
+}
+
 async fn remedy_count(pg: &support::Pg, seeded: &support::Seeded, interruption: Uuid) -> i64 {
     sqlx::query_scalar(
         "SELECT count(*) FROM coach_remedy WHERE tenant_id = $1 AND interruption_id = $2",
@@ -1401,6 +1475,148 @@ async fn a_transient_class_opens_no_kata() {
     .await
     .expect("the kata runs");
     assert_eq!(kata_runs, 0);
+}
+
+/// @verify=COACH.4 — a systemic finding does not stop at the process-run id (T4, v1-p6-2): the
+/// coach opens one measured kata candidate at `kata.open`, carrying its record, instrument,
+/// threshold, held-out measurement pin and adoption gate, and the T5 handoff begins there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn systemic_finding_produces_a_kata_candidate() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    // The card names its binding and the policy names a real locked instrument, the held-out
+    // split and the pre-registered prediction — the three things §6.3 says a kata measures.
+    let spine = support::kata::spine(&pg, &seeded).await;
+    let instrument = support::kata::instrument(&pg, &seeded, &[0.5], &[0.0], &[0.5], &[0.0]).await;
+    let pin = json!({
+        "systemic_classes": ["conveyor_defect"],
+        "kata": {
+            "instrument_kind": "eval",
+            "instrument_id": instrument.version_id,
+            "instrument_version": "eval@1",
+            "split": "test",
+            "split_sha256": "a".repeat(64),
+            "prediction": {
+                "statement": "the coach removes the systemic class",
+                "threshold": 0.05,
+            },
+            "base_ref": {"kind": "fixture", "version": 1},
+        },
+    });
+    sqlx::query(
+        "INSERT INTO decision_policy (tenant_id, kind, threshold, fail_policy, action, meta)
+         VALUES ($1, 'coach.window', 0.5, 'open', 'block', $2)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&pin)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the coach policy");
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_bound_card(
+        &running,
+        &board,
+        &active,
+        "feature",
+        "systemic",
+        spine.binding_id,
+    )
+    .await;
+    let run = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    err_card(&pg, &seeded, &run).await;
+    let (interruption, _, signature, _, _) = interruption_row(&pg, &seeded, &card).await;
+    let (status, body) = triage(&running, interruption, "conveyor_defect", 0.9).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = remedy(&running, interruption, None).await;
+    assert_eq!(status, 201, "{body}");
+    let kata_id = output(&body)["kata_id"]
+        .as_str()
+        .expect("the systemic finding opened a kata candidate")
+        .to_owned();
+
+    // The record: the kata row carries the signature, the instrument, the threshold and the
+    // held-out measurement pin.
+    let (sig, instrument_version, threshold, split, prediction): (
+        String,
+        Option<String>,
+        Option<f64>,
+        Option<String>,
+        Option<String>,
+    ) = sqlx::query_as(
+        "SELECT signature, instrument_version, threshold, split,
+                prediction_payload->>'statement'
+           FROM kata WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&kata_id).expect("kata id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the kata record");
+    assert_eq!(sig, signature, "the kata records the repeat signature");
+    assert_eq!(
+        instrument_version.as_deref(),
+        Some("eval@1"),
+        "the instrument is recorded"
+    );
+    assert_eq!(threshold, Some(0.05), "the threshold is recorded");
+    assert_eq!(
+        split.as_deref(),
+        Some("test"),
+        "the measurement reads the held-out split"
+    );
+    assert!(
+        prediction.is_some(),
+        "the pre-registered prediction is recorded"
+    );
+
+    // The adoption gate: the candidate opens at `proposed`, titled by the signature.
+    let (candidate_title, candidate_rationale, candidate_status): (String, String, String) =
+        sqlx::query_as(
+            "SELECT title, rationale, status
+               FROM kata_candidate WHERE tenant_id = $1 AND kata_id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&kata_id).expect("kata id"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the kata candidate");
+    assert_eq!(
+        candidate_title, signature,
+        "the candidate is titled by the repeat signature"
+    );
+    assert_eq!(
+        candidate_rationale, "Coach escalation",
+        "the candidate records the coach escalation"
+    );
+    assert_eq!(
+        candidate_status, "proposed",
+        "the candidate opens at the adoption gate"
+    );
+
+    // The handoff starts at `kata.open`: the measured kata is opened directly, not by a
+    // documentation run of the kata process.
+    let kata_runs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run r
+           JOIN process p ON p.tenant_id = r.tenant_id AND p.id = r.process_id
+          WHERE r.tenant_id = $1 AND r.card_id = $2 AND p.key = $3",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&card).expect("card"))
+    .bind(KATA_KEY)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the kata runs");
+    assert_eq!(
+        kata_runs, 0,
+        "the handoff opens the measured kata at kata.open; no documentation run is spawned"
+    );
+
+    let detail = remedy_detail(&pg, &seeded, interruption).await;
+    assert_eq!(
+        detail["effect"]["kata_id"].as_str(),
+        Some(kata_id.as_str()),
+        "the effect records the kata: {detail}"
+    );
 }
 
 // ── P6 — the remedy is applied, not only recorded ─────────────────────────────────────────
@@ -2489,4 +2705,213 @@ async fn a_public_move_cannot_hide_itself_from_the_coach() {
     assert_eq!(rows[0].0, "board_event");
     assert_eq!(rows[0].1, format!("board_event|card.moved|to:{waiting}"));
     assert_eq!(count_cards_of_type(&pg, &seeded, &board, "coach").await, 1);
+}
+
+// ── P4.1 — the copilot proposal gate honours the tenant quorum (COACH.13) ────────────────
+
+/// @verify=COACH.13
+///
+/// v1-u5-copilot-gate-quorum: the proposal a copilot tool call opens is an `approval` row, and
+/// the invoke boundary re-reads the tenant policy's decision count rather than trusting the
+/// row's own `required_decisions`. A proposal opened at two decisions under a three-decision
+/// policy authorises nothing, whichever door opened it, and the refusal names the floor.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn copilot_proposal_gate_honours_tenant_quorum() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    // The tenant's policy row is the only quorum floor (owner ruling 2026-12-04).
+    sqlx::query(
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions,
+              required_decisions, updated_by)
+         VALUES ($1, 'ops.scale', 'required', 'forbidden', 'human', '{}'::jsonb, 3, $2)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the tenant's policy raises the floor to three");
+
+    // The proposal (the approval row a copilot tool call opens), at the old quorum of two.
+    let target = "conveyor/deployment/conveyor/scale/3".to_owned();
+    let proposal_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'ops.scale', 'gate', 'approved', 2, $2)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(json!({ "target": target }))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("open the proposal below the floor");
+
+    // The call names the proposal. The gate re-reads the floor and refuses it, before any
+    // client is built, naming the three decisions the tenant requires.
+    let request = conveyor_actions::InvokeRequest {
+        credential_alias: None,
+        action: "ops.scale".to_owned(),
+        input: json!({
+            "namespace": "conveyor",
+            "deployment": "conveyor",
+            "replicas": 3,
+            "dry_run": true,
+        }),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: Some(proposal_id),
+        actor_id: seeded.user_id,
+        actor_kind: "user".to_owned(),
+        role: conveyor_auth::Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Internal,
+        request_id: Some("rid-copilot-quorum".to_owned()),
+        trace_id: Some("trace-copilot-quorum".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    };
+    let error = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request,
+    )
+    .await
+    .expect_err("a proposal below the policy floor authorises nothing");
+    assert_eq!(error.status, 403, "{}", error.detail);
+    assert!(
+        error.detail.contains('3') && error.detail.contains("decision"),
+        "the refusal names the tenant floor: {}",
+        error.detail
+    );
+}
+
+// ── P4.2 — the AG-UI adapter names its live consumer (COACH.14) ──────────────────────────
+
+/// @verify=COACH.14
+///
+/// S10-R4 asked which live consumer the AG-UI adapter serves. The module header records the
+/// measured answer — a live consumer, not retirement — so no open question is left. The
+/// adapter lives in `crates/api`, and the decision lives in its header; a change must keep the
+/// answer explicit and name a concrete endpoint.
+#[test]
+fn ag_ui_adapter_has_named_live_consumer_or_is_retired() {
+    let source = include_str!("../../api/src/copilot/agui.rs");
+    assert!(
+        source.contains("live consumer"),
+        "the AG-UI adapter header must name its live consumer or record retirement"
+    );
+    assert!(
+        source.contains("/api/agui/threads"),
+        "the named live consumer must be a concrete endpoint"
+    );
+    assert!(
+        !source.to_ascii_lowercase().contains("open question"),
+        "S10-R4 must be resolved, not left as an open question"
+    );
+}
+
+// ── P4.6 — incident-reference lessons are a typed 422 (COACH.18) ─────────────────────────
+
+/// @verify=COACH.18
+///
+/// T7's incident table does not exist yet. A lesson whose evidence names an incident is a
+/// reference this build cannot verify, so `lessons.propose` refuses it as a typed 422 naming
+/// the unverifiable kind — never a 500 from a query against a missing table.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn incident_reference_lessons_typed_422() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let request = conveyor_actions::InvokeRequest {
+        credential_alias: None,
+        action: "lessons.propose".to_owned(),
+        input: json!({
+            "statement": "an incident is a lesson's evidence",
+            "evidence": [{ "kind": "incident", "id": Uuid::now_v7() }],
+        }),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: seeded.user_id,
+        actor_kind: "user".to_owned(),
+        role: conveyor_auth::Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Internal,
+        request_id: Some("rid-incident-lesson".to_owned()),
+        trace_id: Some("trace-incident-lesson".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    };
+    let error = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request,
+    )
+    .await
+    .expect_err("an incident reference is unverifiable until T7 lands");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(
+        error.code, "lesson_evidence_kind_unsupported",
+        "{}",
+        error.detail
+    );
+    assert!(
+        error.detail.contains("incident"),
+        "the refusal names the unverifiable kind: {}",
+        error.detail
+    );
+}
+
+// ── COACH.16 — a business refusal is never retryable ─────────────────────────────────────
+
+/// @verify=COACH.16
+///
+/// A platform's business refusal (a 4xx: the bot is blocked, the chat is gone, the payload is
+/// rejected) is answered the same way however many times it is replayed. The connector outcome
+/// classifies it as a typed `BusinessRefusal`, which is non-retryable, and its delivery budget
+/// collapses to one attempt — at the store's terminal threshold (`attempts >= max_attempts`
+/// lands `failed`), so no replay is scheduled. A transient failure keeps the ordinary budget.
+#[test]
+fn business_refusal_is_not_retryable() {
+    use conveyor_actions::channel::connectors::{SendClass, SendOutcome};
+    use conveyor_store::delivery::DELIVERY_MAX_ATTEMPTS;
+
+    // Given an external command whose business refusal is mapped to a retryable status
+    let refusal = SendOutcome::business_refusal(422, "the gateway refused the command");
+
+    // When the connector outcome is classified
+    let class = refusal.classify();
+
+    // Then it is non-retryable and typed, and no replay is scheduled.
+    assert_eq!(class, SendClass::BusinessRefusal { status: 422 });
+    assert!(!refusal.is_retryable());
+    assert_eq!(
+        refusal.attempt_budget(DELIVERY_MAX_ATTEMPTS),
+        1,
+        "a business refusal is terminal on the first attempt: no replay is scheduled"
+    );
+
+    // The rule reads the platform's decision, not the status class alone: a transient failure —
+    // a 5xx, a timeout with no answer, or the explicitly transient 408/425/429 — stays retryable
+    // and keeps the caller's budget.
+    let unavailable = SendOutcome::failed(Some(503), "the gateway is unavailable");
+    assert_eq!(unavailable.classify(), SendClass::Retryable);
+    assert_eq!(
+        unavailable.attempt_budget(DELIVERY_MAX_ATTEMPTS),
+        DELIVERY_MAX_ATTEMPTS
+    );
+
+    let silence = SendOutcome::failed(None, "the request timed out");
+    assert!(silence.is_retryable());
+
+    for status in [408, 425, 429] {
+        assert!(
+            SendOutcome::failed(Some(status), "transient").is_retryable(),
+            "{status} is a transient 4xx"
+        );
+    }
 }

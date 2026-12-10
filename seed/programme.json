@@ -1430,6 +1430,8 @@
           "definition-of-done"
         ],
         "closure_outputs": [
+          "project-brief",
+          "evidence",
           "closure-review"
         ],
         "adm_phase": "G"

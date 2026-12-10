@@ -1509,3 +1509,187 @@ async fn the_crm_vocabulary_creates_cards_and_moves_a_lead() {
 
     running.shutdown().await;
 }
+
+/// The card's current version, read through `cards.get` (the `If-Match` a destructive write
+/// needs after earlier edits bumped it).
+async fn walk_card_version(running: &support::Running, card_id: &str) -> i64 {
+    let (status, body) = running
+        .invoke(
+            "cards.get",
+            "dev:alice",
+            json!({"id": card_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    output(&body)["card"]["version"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("card version in {body}"))
+}
+
+/// @verify=COACH.9 — the seven write verbs issue #912 added to the walk board screen
+/// (`cards.unarchive`, `cards.add_label`, `cards.remove_label`, `lists.update`, `lists.move`,
+/// `custom_fields.set_value`, `custom_fields.clear_value`) each reach their action and return a
+/// typed result; none is inert (T4, #912 closed on the screen, not the round trip).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn walk_board_screen_write_verbs_are_live() {
+    let (pg, running, seeded) = fixture().await;
+    let board = make_board(&running, "Walk verbs").await;
+    let active = board.lane("active").to_owned();
+    let card_id = create_card(&running, &board.board_id, &active, "Walk card", "feature").await;
+
+    // 1 · lists.update — rename the lane.
+    let (status, renamed) = running
+        .invoke(
+            "lists.update",
+            "dev:alice",
+            json!({"id": active, "name": "In progress"}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "lists.update: {renamed}");
+    assert_eq!(output(&renamed)["name"], "In progress");
+
+    // 2 · lists.move — move the lane to the end of the board.
+    let (status, moved) = running
+        .invoke(
+            "lists.move",
+            "dev:alice",
+            json!({"id": active}),
+            Some("\"2\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "lists.move: {moved}");
+
+    // 3 · cards.add_label — a label reaches the card.
+    let (status, label) = running
+        .invoke(
+            "labels.create",
+            "dev:alice",
+            json!({"board_id": board.board_id, "name": "walk", "color": "#00ff00"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{label}");
+    let label_id = id_of(output(&label), "id");
+    let (status, tagged) = running
+        .invoke(
+            "cards.add_label",
+            "dev:alice",
+            json!({"card_id": card_id, "label_id": label_id}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "cards.add_label: {tagged}");
+    assert_eq!(output(&tagged)["version"], 2);
+
+    // 4 · cards.remove_label — and off again.
+    let (status, untagged) = running
+        .invoke(
+            "cards.remove_label",
+            "dev:alice",
+            json!({"card_id": card_id, "label_id": label_id}),
+            Some("\"2\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "cards.remove_label: {untagged}");
+    assert_eq!(output(&untagged)["version"], 3);
+
+    // 5 · custom_fields.set_value — a value reaches the card.
+    let (status, field) = running
+        .invoke(
+            "custom_fields.create",
+            "dev:alice",
+            json!({"board_id": board.board_id, "name": "Walk field", "kind": "text"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{field}");
+    let field_id = id_of(output(&field), "id");
+    let (status, set) = running
+        .invoke(
+            "custom_fields.set_value",
+            "dev:alice",
+            json!({"card_id": card_id, "custom_field_id": field_id, "content": "walked"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "custom_fields.set_value: {set}");
+
+    // 6 · custom_fields.clear_value — destructive, so the gate names the target.
+    let clear_gate = support::approved_gate(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "custom_fields.clear_value",
+        &json!({"card_id": card_id, "custom_field_id": field_id}),
+    )
+    .await;
+    let (status, _headers, cleared) = running
+        .invoke_approved_full(
+            "custom_fields.clear_value",
+            "dev:alice",
+            json!({"card_id": card_id, "custom_field_id": field_id}),
+            None,
+            clear_gate,
+        )
+        .await;
+    assert_eq!(status, 204, "custom_fields.clear_value: {cleared}");
+
+    // 7 · cards.archive then cards.unarchive (unarchive is the seventh verb).
+    let current = walk_card_version(&running, &card_id).await;
+    let archive_gate = support::approved_gate(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "cards.archive",
+        &json!({"id": card_id}),
+    )
+    .await;
+    let if_match = format!("\"{current}\"");
+    let (status, _headers, archived) = running
+        .invoke_approved_full(
+            "cards.archive",
+            "dev:alice",
+            json!({"id": card_id}),
+            Some(if_match.as_str()),
+            archive_gate,
+        )
+        .await;
+    assert_eq!(status, 204, "cards.archive: {archived}");
+
+    let archived_version = walk_card_version(&running, &card_id).await;
+    let if_match = format!("\"{archived_version}\"");
+    let (status, unarchived) = running
+        .invoke(
+            "cards.unarchive",
+            "dev:alice",
+            json!({"id": card_id}),
+            Some(if_match.as_str()),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "cards.unarchive: {unarchived}");
+    assert!(output(&unarchived)["archived_at"].is_null());
+
+    running.shutdown().await;
+}

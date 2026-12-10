@@ -585,17 +585,21 @@ async fn a_pi_backlog_reads_one_projects_wbs() {
     // leak into the planned project's read.
     backlog(&db, &f, "own-high", 0, (8, 1, 1, 1)).await;
     backlog(&db, &f, "own-low", 1, (1, 1, 1, 3)).await;
-    backlog_on(&db, f.tenant.as_uuid(), sibling, "sibling-top", 0, (9, 1, 1, 1)).await;
+    backlog_on(
+        &db,
+        f.tenant.as_uuid(),
+        sibling,
+        "sibling-top",
+        0,
+        (9, 1, 1, 1),
+    )
+    .await;
 
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let rows = conveyor_store::safe_cadence::read_pi_backlog_tx(
-        &mut tx,
-        f.tenant,
-        f.cadence,
-        f.project,
-    )
-    .await
-    .expect("read the planned project's backlog");
+    let rows =
+        conveyor_store::safe_cadence::read_pi_backlog_tx(&mut tx, f.tenant, f.cadence, f.project)
+            .await
+            .expect("read the planned project's backlog");
     tx.commit().await.expect("commit");
 
     let titles: Vec<&str> = rows.iter().map(|row| row.title.as_str()).collect();

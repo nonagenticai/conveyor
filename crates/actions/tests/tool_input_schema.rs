@@ -8,8 +8,8 @@
 //! These tests prove the closed-schema half directly on that same function, so a schema change
 //! that silently widens the input is caught here rather than at a destination.
 
-use serde_json::json;
 use conveyor_actions::spec::validate_input;
+use serde_json::json;
 
 /// A published tool's closed input schema: one declared field and no others.
 fn closed_tool_schema() -> serde_json::Value {
