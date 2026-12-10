@@ -517,13 +517,29 @@ async fn programme_meta_places_a_project() {
     assert_eq!(status, 422, "{body}");
     assert_eq!(error_code(&body), "required", "{body}");
 
-    // A programme outside the tenant is not a placement target.
+    // A programme outside the tenant is not a placement target. The precondition is checked
+    // before the programme lookup, so the call carries the project's current version.
+    let (status, body) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let placed_version = output(&body)["project"]["version"]
+        .as_i64()
+        .expect("version");
+    let placed_etag = format!("\"{placed_version}\"");
     let (status, body) = running
         .invoke(
             "projects.programme_meta",
             TOKEN,
             json!({"id": project, "programme_id": Uuid::new_v4()}),
-            None,
+            Some(&placed_etag),
             None,
             None,
         )
@@ -547,7 +563,7 @@ async fn programme_meta_stale_if_match() {
         )
         .await;
     assert_eq!(status, 412, "{body}");
-    assert_eq!(error_code(&body), "precondition_failed", "{body}");
+    assert_eq!(error_code(&body), "precondition-failed", "{body}");
     let (status, body) = running
         .invoke(
             "projects.get",
