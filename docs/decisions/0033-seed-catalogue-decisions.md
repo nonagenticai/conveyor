@@ -1,7 +1,7 @@
 # 0033 — Seed catalogue decisions (#2115 package C, absorbed unit #2098)
 
-- **Date:** 2026-12-10
-- **Status:** accepted for the #2115 delivery; the live halves remain gated and are never claimed
+**Status:** Accepted · Date: 2026-12-10
+- **Delivery:** the #2115 delivery; the live halves remain gated and are never claimed
 - **Scope:** the open questions and named gaps of absorbed unit #2098 (S11, S13, S16, S17)
 - **Checks:** `scripts/ci/check_seed_workflows.py` and `scripts/ci/tests/seed_workflows.sh`;
   `tools/seed-benchmark/reproduce.py`
