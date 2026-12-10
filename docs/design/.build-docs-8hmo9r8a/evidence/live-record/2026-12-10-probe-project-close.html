@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#2018 — the recorded probe project is closed on the live record · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/live-record/2026-12-10-probe-project-close.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="2018--the-recorded-probe-project-is-closed-on-the-live-record">#2018 — the recorded probe project is closed on the live record</h1>
+<p>Measured 2026-12-10 against the live primary (the estate's Postgres primary, tenant <code>nonagentic</code> = <code>01a1cf6d-23af-7e0e-8b07-89c8f06bafb4</code>), through the sanctioned transport (<code>conveyor admin action invoke</code> in the deployed pod).</p>
+<h2 id="the-subject">The subject</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>project</td>
+<td><code>CONVEYOR-1921-SRE-GRANT-PROBE</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td>id</td>
+<td><code>01a2589f-7c3f-7f58-b423-7f4a31436cdf</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td>status</td>
+<td><code>active</code></td>
+<td><code>closed</code></td>
+</tr>
+<tr>
+<td>version</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>meta.close_reason</code></td>
+<td>—</td>
+<td>carries the receipt below</td>
+</tr>
+<tr>
+<td><code>programme_id</code></td>
+<td>null (standalone)</td>
+<td>null</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-receipt-the-units-own-live-proof">The receipt (the unit's own live proof)</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Id</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run</td>
+<td><code>01a258a6-7ebb-7e77-844d-5858d4c876ed</code></td>
+<td>succeeded 2026-12-09 03:34:06–03:35:17 +01</td>
+</tr>
+<tr>
+<td>tool call</td>
+<td><code>01a258a6-e3d8-78c7-bd72-72f1b97a9b7b</code></td>
+<td><code>ops.pods</code>, HTTP 200</td>
+</tr>
+<tr>
+<td>tool call</td>
+<td><code>01a258a6-fb64-75f8-9f66-da25c1f3cdca</code></td>
+<td><code>ops.deployments</code>, HTTP 200</td>
+</tr>
+<tr>
+<td>tool call</td>
+<td><code>01a258a7-08c5-7bc1-855d-3b5713442a8f</code></td>
+<td><code>ops.events</code>, HTTP 200</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-gate">The gate</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gate</td>
+<td><code>projects.close</code> · kind <code>destructive</code></td>
+</tr>
+<tr>
+<td>approval</td>
+<td><code>01a25fe7-2a7a-7627-be33-523ee3f6b5d1</code></td>
+</tr>
+<tr>
+<td>target</td>
+<td><code>project/01a2589f-7c3f-7f58-b423-7f4a31436cdf/close</code> (computed from <code>action</code> + <code>input</code>)</td>
+</tr>
+<tr>
+<td>evidence</td>
+<td>not a <code>governed_asset</code>/<code>baseline</code>/<code>lean_proof</code>; opened with <code>evidence_waiver_reason</code> naming the receipt</td>
+</tr>
+<tr>
+<td>decision</td>
+<td><code>approve</code> by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (<code>conveyor-approver</code>), <code>decided_by_kind = human</code>, <code>via = web</code></td>
+</tr>
+<tr>
+<td>requester</td>
+<td>the pod's service actor <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> (distinct from the approver)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-read-backs">The read-backs</h2>
+<p>Closed row:</p>
+<pre><code>key=CONVEYOR-1921-SRE-GRANT-PROBE status=closed version=2
+meta.close_reason=#1921 P3 live proof complete; receipt: run 01a258a6-7ebb-7e77-844d-5858d4c876ed
+                  with ops.pods, ops.deployments and ops.events (all 200). Closed per #2018.</code></pre>
+<p>A second close is refused before anything is written:</p>
+<pre><code>projects.close refused (409): project 01a2589f-7c3f-7f58-b423-7f4a31436cdf is closed; only an
+open project can be closed</code></pre>
+<h2 id="why-it-was-owed">Why it was owed</h2>
+<p><code>scripts/generate-standards.py:2422-2427</code> instances an epic for a project whose <code>status</code> is <code>active</code>; a closed project is history and is not instanced. The keys that red-ed the 2026-12-09 publish were this probe's, and the register had no repair that could survive a republish while the row stayed active.</p>
+<h2 id="observed-and-left-alone-not-this-issues-scope">Observed and left alone (not this issue's scope)</h2>
+<ul>
+<li>Run <code>01a258a1-0810-7dee-a72c-607c87acaa68</code> on the probe's board is still <code>waiting_approval</code>, and the probe board's coach interruptions carry pending <code>coach.ask</code> / <code>coach.kata</code> gates. They are residue of the same run, not of the project row; a cancelled-run/expired-gate repair is a separate unit.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/live-record/2026-12-10-probe-project-close.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

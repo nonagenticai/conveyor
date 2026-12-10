@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Business capability map · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/gov/artifact-business_capability_map.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--business-capability-map">T20 — Business capability map</h1>
+<p>Action <code>architecture.artifacts_create</code> for project T20, type <code>business_capability_map</code> (b/hld, diagram). Entries from docs/plans/T20/architecture-design.md; the act is delegated by the published standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3.</p>
+<pre><code>== write: architecture.artifacts_create ==
+{
+  &quot;artifact_kind&quot;: &quot;diagram&quot;,
+  &quot;artifact_type_id&quot;: &quot;01a1f2c1-1456-7505-bb5b-5b8656aa8a1b&quot;,
+  &quot;artifact_version&quot;: 1,
+  &quot;author_id&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;change_initiative&quot;: &quot;&quot;,
+  &quot;contract_id&quot;: null,
+  &quot;document_id&quot;: null,
+  &quot;entries&quot;: [
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;axis_a&quot;: &quot;Command structure&quot;,
+      &quot;axis_b&quot;: &quot;positions&quot;,
+      &quot;id&quot;: &quot;01a25034-d417-7da5-b088-a0ada6d09bd6&quot;,
+      &quot;position&quot;: 0,
+      &quot;value&quot;: {
+        &quot;realisation&quot;: &quot;A seat with a parent, an authority set and a holder; the four charts are projections of the one graph (D70, D71).&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;axis_a&quot;: &quot;Authority resolution&quot;,
+      &quot;axis_b&quot;: &quot;authority&quot;,
+      &quot;id&quot;: &quot;01a25034-d43b-75fb-aab1-0b77aa660af2&quot;,
+      &quot;position&quot;: 1,
+      &quot;value&quot;: {
+        &quot;realisation&quot;: &quot;The precheck resolver and positions.escalate_for; a grant withholds, never adds (D73, D76).&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;axis_a&quot;: &quot;Accountable assignment&quot;,
+      &quot;axis_b&quot;: &quot;raci&quot;,
+      &quot;id&quot;: &quot;01a25034-d459-7efa-ac8c-d0a9b114a740&quot;,
+      &quot;position&quot;: 2,
+      &quot;value&quot;: {
+        &quot;realisation&quot;: &quot;raci.matrix over the five subject kinds; exactly one A per subject; the sole-holder exception is visible (D72).&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;axis_a&quot;: &quot;Structured collaboration&quot;,
+      &quot;axis_b&quot;: &quot;collaboration&quot;,
+      &quot;id&quot;: &quot;01a25034-d479-7804-93e3-84c2a07fb59b&quot;,
+      &quot;position&quot;: 3,
+      &quot;value&quot;: {
+        &quot;realisation&quot;: &quot;consultation, review, handoff and co-assignment requests; a handoff is still a card.&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;axis_a&quot;: &quot;Recorded messaging&quot;,
+      &quot;axis_b&quot;: &quot;messages&quot;,
+      &quot;id&quot;: &quot;01a25034-d4a0-795e-b037-8aceea84cae4&quot;,
+      &quot;position&quot;: 4,
+      &quot;value&quot;: {
+        &quot;realisation&quot;: &quot;message_thread and message; a thread resolves into a card or an approval, never a decision (D75).&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;axis_a&quot;: &quot;Computed work surface&quot;,
+      &quot;axis_b&quot;: &quot;queues&quot;,
+      &quot;id&quot;: &quot;01a25034-d4bf-7412-842e-b12a51e0aedf&quot;,
+      &quot;position&quot;: 5,
+      &quot;value&quot;: {
+        &quot;realisation&quot;: &quot;position_queue, working_set and team_queue over card, run and lease; no stored surface.&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;axis_a&quot;: &quot;Accountable benefit ownership&quot;,
+      &quot;axis_b&quot;: &quot;benefits&quot;,
+      &quot;id&quot;: &quot;01a25034-d4df-7679-a58e-b7fad5b545ec&quot;,
+      &quot;position&quot;: 6,
+      &quot;value&quot;: {
+        &quot;realisation&quot;: &quot;benefits.accountable_seat resolves the A over the project (else programme), else the change chain&#39;s approve seat.&quot;
+      },
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+  &quot;meta&quot;: {},
+  &quot;phase_code&quot;: &quot;b&quot;,
+  &quot;plateau&quot;: &quot;hld&quot;,
+  &quot;project_id&quot;: &quot;01a249bc-6380-7de8-bf09-8367397aa880&quot;,
+  &quot;purpose&quot;: &quot;The capabilities the command structure provides, their action families and rules.&quot;,
+  &quot;reviewed_at&quot;: null,
+  &quot;reviewer_id&quot;: null,
+  &quot;scope&quot;: &quot;\u00a7B1 of the T20 architecture design; the context boundary.&quot;,
+  &quot;stakeholders&quot;: [],
+  &quot;status&quot;: &quot;draft&quot;,
+  &quot;superseded_by_id&quot;: null,
+  &quot;supersedes_id&quot;: null,
+  &quot;title&quot;: &quot;T20 \u2014 Business capability map&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.artifacts_get ==
+{
+  &quot;artifact_kind&quot;: &quot;diagram&quot;,
+  &quot;artifact_type_id&quot;: &quot;01a1f2c1-1456-7505-bb5b-5b8656aa8a1b&quot;,
+  &quot;artifact_version&quot;: 1,
+  &quot;author_id&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;change_initiative&quot;: &quot;&quot;,
+  &quot;contract_id&quot;: null,
+  &quot;document_id&quot;: null,
+  &quot;id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+  &quot;meta&quot;: {},
+  &quot;phase_code&quot;: &quot;b&quot;,
+  &quot;plateau&quot;: &quot;hld&quot;,
+  &quot;project_id&quot;: &quot;01a249bc-6380-7de8-bf09-8367397aa880&quot;,
+  &quot;purpose&quot;: &quot;The capabilities the command structure provides, their action families and rules.&quot;,
+  &quot;reviewed_at&quot;: null,
+  &quot;reviewer_id&quot;: null,
+  &quot;scope&quot;: &quot;\u00a7B1 of the T20 architecture design; the context boundary.&quot;,
+  &quot;stakeholders&quot;: [],
+  &quot;status&quot;: &quot;draft&quot;,
+  &quot;superseded_by_id&quot;: null,
+  &quot;supersedes_id&quot;: null,
+  &quot;title&quot;: &quot;T20 \u2014 Business capability map&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/gov/artifact-business_capability_map.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

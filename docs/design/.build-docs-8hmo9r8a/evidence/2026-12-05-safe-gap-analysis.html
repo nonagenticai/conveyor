@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>SAFe gap analysis of the conveyor implementation · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-12-05-safe-gap-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="safe-gap-analysis-of-the-conveyor-implementation">SAFe gap analysis of the conveyor implementation</h1>
+<p><strong>Date:</strong> 2026-12-05 · <strong>Baseline:</strong> <code>main@5286f0283</code> · <strong>Decision it informed:</strong> D79 (SPEC_V2 §15.1)</p>
+<p>This report measures where the conveyor's SAFe vocabulary stops being load-bearing. It is an audit, not a delivery unit; the delivery it produced is issue #1595 (<code>docs/plans/SAFe-6.0-conformance.md</code>).</p>
+<h2 id="verdict">Verdict</h2>
+<p>Conveyor does not claim to implement SAFe, and it is right not to: <code>docs/SPEC_V2.md</code> §8.6 explicitly disclaims any compliance badge, and §8.2 is a seven-row concept-to-table mapping, not an implementation of the framework. The honest finding is therefore not "conveyor's SAFe is buggy" but <strong>"SAFe is borrowed vocabulary here, and this is exactly where the borrowing stops being load-bearing, plus the places where it actively misleads."</strong> Thirteen gaps were verified (W1–W13); three claims in an earlier draft were overstated and are corrected below.</p>
+<h2 id="method">Method</h2>
+<ul>
+<li>Every claim below was re-verified against <code>origin/main@5286f0283</code> with <code>grep</code>, <code>sed</code> and <code>git show</code>; the negative claims are proven by a negative search, not asserted.</li>
+<li>The SAFe side was read from <code>framework.scaledagile.com</code> (big picture, 6.0 configurations, LPM, Product Development Flow → Organizing Teams and ARTs). Several deep competency pages are login-gated; those links are marked <em>(account required)</em> rather than implied to be free.</li>
+<li>The verification block at the end is reproducible; each command's exit status is read directly (no <code>| head</code>, which would report the pipe's status, not the search's).</li>
+</ul>
+<h2 id="what-conveyor-actually-models">What conveyor actually models</h2>
+<p>The real chain is four levels:</p>
+<pre><code>portfolio (migrations/0123_portfolio_hierarchy.sql:14)
+  └ programme (migrations/0002_domain.sql:18)
+      └ project (migrations/0002_domain.sql:33)
+          └ card (migrations/0002_domain.sql:114)</code></pre>
+<p><code>programme_tranche</code> (<code>migrations/0044_plan_spine.sql:232</code>) and <code>programme_cadence</code> (<code>migrations/0044_plan_spine.sql:176</code>) are programme-level <em>objects</em>, not hierarchy nodes. <code>value_stream</code>, <code>team</code>, <code>epic</code>, <code>feature</code>, <code>enabler</code>, <code>pi_objective</code> and <code>art</code> have no table; the only <code>value_stream</code> hit in the repository is an ArchiMate profile concept (<code>crates/domain/src/profile/archimate.rs:93</code>).</p>
+<h2 id="the-weaknesses">The weaknesses</h2>
+<h3 id="structural--safe-levels-that-do-not-exist">Structural — SAFe levels that do not exist</h3>
+<p><strong>W1. The hierarchy is four levels; SAFe's is at least five.</strong> Verified chain above. Negative search over <code>migrations/</code> finds no <code>value_stream</code>, <code>art</code>, <code>solution</code>, <code>solution_train</code>, <code>team</code>, <code>epic</code>, <code>feature</code>, <code>enabler</code>, <code>initiative</code> or <code>pi_objective</code> table. → <a href="https://framework.scaledagile.com/#big-picture">https://framework.scaledagile.com/#big-picture</a> , <a href="https://framework.scaledagile.com/safe-6-0-configurations">https://framework.scaledagile.com/safe-6-0-configurations</a></p>
+<p><strong>W2. No SAFe work-item taxonomy — corrected.</strong> The earlier draft said the card-type catalogue has zero SAFe names. It is not empty: <code>seed/catalogue.json</code> (81 types) carries <code>architecture_epic</code>, <code>development_feature_new</code>, <code>development_feature_update</code> and <code>research_spike</code>. The real gap is that card types are tenant <strong>templates</strong>, not a hierarchy: there is no epic→feature→enabler link, no portfolio or ART binding, and no typed row behind the template. Without an epic row the build-measure-learn loop cannot be expressed. → <a href="https://framework.scaledagile.com/lean-portfolio-management-discipline/">https://framework.scaledagile.com/lean-portfolio-management-discipline/</a> , <a href="https://framework.scaledagile.com/product-development-flow-discipline/scaling-agile-requirements-competency">https://framework.scaledagile.com/product-development-flow-discipline/scaling-agile-requirements-competency</a></p>
+<p><strong>W3. <code>capability</code> is a false friend — this actively misleads.</strong> <code>migrations/0020_capability.sql:16,34</code> defines <code>capability</code> as an <strong>AI-agent capability</strong> (<code>capability_agent.model_ref</code>, <code>prompt_ref</code>), not a SAFe Capability. Anyone auditing conveyor against SAFe's portfolio backlog reads that table and gets the wrong thing. This is the most dangerous item in the report: a name collision that produces a false pass.</p>
+<h3 id="cadence--the-time-axis-is-msp-not-safe">Cadence — the time axis is MSP, not SAFe</h3>
+<p><strong>W4. Two unlinked time axes, and the governing one is not the SAFe one.</strong> <code>programme_tranche</code> is an ordinal <code>number int</code> with <code>entry_criteria</code>/<code>exit_criteria</code> JSON and a state machine including <code>authorised</code> — an <strong>MSP tranche</strong>. <code>programme_cadence(kind='pi')</code> is the SAFe PI. They are not joined: <code>programme_tranche</code> has no cadence link, and only <code>lesson_cadence</code> and <code>programme_demo_credit</code> (<code>migrations/0056_cadence_tranche.sql</code>) hang off a cadence. A SAFe PI is a fixed 8–12 week timebox; <code>programme_tranche</code> has no start, end or duration — only <code>review_at</code>. <strong>Nuance:</strong> §8.3 deliberately says "a tranche is not a PI"; the two identities should stay distinct. The defect is the missing timebox and the missing containment link, not the distinctness. → <a href="https://framework.scaledagile.com/product-development-flow-discipline/organizing-teams-and-arts-competency">https://framework.scaledagile.com/product-development-flow-discipline/organizing-teams-and-arts-competency</a> <em>(account required)</em></p>
+<p><strong>W5. PI planning is a job, not the ceremony.</strong> <code>docs/SPEC_V2.md</code> §8.2 describes PI planning as a <code>programme_cadence(kind='pi')</code> job that materialises draft cards from the backlog, ordered by WSJF, subject to WIP limits, with a person approving the plan. The real event is a two-day planning session producing a committed plan, PI objectives, a ROAM of risks and a confidence vote. Negative search: no <code>pi_objective</code>, <code>roam</code> or <code>confidence_vote</code> anywhere in <code>migrations/</code> or <code>crates/</code>. The scheduling half is built; the commitment half is not.</p>
+<h3 id="portfolio-governance--absent-entirely">Portfolio governance — absent entirely</h3>
+<p><strong>W6. No portfolio instruments.</strong> <code>portfolio</code> is a container with key/name/status/owner/meta. Missing: portfolio kanban, strategic themes, lean/value-stream budgets, investment horizons, epic owner, EPG, portfolio-level OKRs/KPIs. SAFe LPM exists precisely to <strong>fund value streams instead of projects</strong>; conveyor funds projects. → <a href="https://framework.scaledagile.com/lean-portfolio-management-discipline/">https://framework.scaledagile.com/lean-portfolio-management-discipline/</a> , <a href="https://framework.scaledagile.com/lean-portfolio-management-discipline/transitioning-to-value-stream-funding-competency">https://framework.scaledagile.com/lean-portfolio-management-discipline/transitioning-to-value-stream-funding-competency</a></p>
+<h3 id="roles--msp-roles-not-safe-roles">Roles — MSP roles, not SAFe roles</h3>
+<p><strong>W7. No SAFe role is first-class data.</strong> Roles are <code>job_key</code> rows seeded from JSON (<code>seed/programme-definition.json</code> = sro, bcm, sponsoring_group, board — all MSP; <code>seed/organisation.json</code> has generic product_owner, release_manager and architect). Absent: Release Train Engineer, system architect, product management, business owner, epic owner, solution management, LACE, SCM coach, scrum master, team coach.</p>
+<h3 id="measurement--governance-shaped-not-flow-shaped">Measurement — governance-shaped, not flow-shaped</h3>
+<p><strong>W8. Flow measurement is partial — corrected.</strong> The earlier draft said nothing measures delivery flow. Flow <strong>does</strong> exist: <code>crates/actions/src/metrics/mod.rs:754</code> computes WIP, throughput, lead time, cycle time and flow efficiency, and §7.5 names the family. The real gaps are velocity, predictability / PI-objective attainment and team/ART rollups, which depend on W2/W5. (The <code>Velocity</code> in <code>crates/walk-world/src/component.rs:73</code> is Bevy physics, not a metric.) → <a href="https://framework.scaledagile.com/measure-and-grow/">https://framework.scaledagile.com/measure-and-grow/</a> <em>(account required)</em></p>
+<h3 id="missing-disciplines">Missing disciplines</h3>
+<p><strong>W9. No continuous delivery pipeline / release on demand.</strong> Absent from the hierarchy, the cadence kinds and the §8.2 mapping. SAFe's team level rests on a CD pipeline and built-in quality. → <a href="https://framework.scaledagile.com/team-and-technical-agility-discipline/">https://framework.scaledagile.com/team-and-technical-agility-discipline/</a> <em>(account required)</em></p>
+<p><strong>W10. No architectural runway, and the TOGAF half is not joined to the SAFe half.</strong> Conveyor has a genuinely strong ADM capability (§8.1) but no architectural runway, no non-functional requirement as a first-class row, and no enabler backlog for runway work. The two frameworks never meet in the schema. → <a href="https://framework.scaledagile.com/team-and-technical-agility-discipline/implementing-the-architectural-runway-competency">https://framework.scaledagile.com/team-and-technical-agility-discipline/implementing-the-architectural-runway-competency</a> <em>(account required)</em></p>
+<p><strong>W11. Large Solution level entirely absent — and the repository never says so.</strong> No solution train, solution context, solution intent, supplier coordination or lean systems engineering. For a single-value-stream software programme this is <strong>correct scoping</strong>; the weakness is that it is unstated, so a reader cannot tell a deliberate exclusion from an oversight. → <a href="https://framework.scaledagile.com/large-solution-integration-and-delivery-discipline/">https://framework.scaledagile.com/large-solution-integration-and-delivery-discipline/</a> <em>(account required)</em></p>
+<h3 id="meta-weaknesses--the-ones-that-let-the-rest-persist">Meta-weaknesses — the ones that let the rest persist</h3>
+<p><strong>W12. No version pin and no conformance target.</strong> At the baseline, zero hits for "SAFe 6", "SAFe 6.0", "Scaled Agile" or <code>framework.scaledagile.com</code>; no statement of which SAFe the §8.2 mapping targets. This is why the drift above is invisible: no standard the code is measured against. → <a href="https://framework.scaledagile.com/safe-6-0-configurations">https://framework.scaledagile.com/safe-6-0-configurations</a></p>
+<p><strong>W13. Gates are convention, not schema — with a nuance.</strong> <code>approval(gate, kind, required_decisions)</code> takes <code>gate</code> as <strong>free text</strong>, and <code>approval_policy</code> maps action → required|waived with self-approval forbidden|allowed. §8.2 asserts "lean governance — gates at value boundaries, not per card", but no SAFe value-boundary gate is enumerated in the schema, so a tenant can configure a gate away. Nuance: making a gate waivable is a deliberate tenant control; the defect is that gate keys are unenumerated free text, not that policy exists.</p>
+<h2 id="where-conveyor-is-stricter-than-safe">Where conveyor is stricter than SAFe</h2>
+<p>A one-sided audit is not credible; this half is real.</p>
+<ul>
+<li><strong>WSJF is arithmetic.</strong> <code>WsjfInputs{business_value, time_criticality, risk_reduction, job_size}</code> (<code>crates/domain/src/spine.rs:57-68</code>) are four typed integers; the score is computed on read and <strong>never stored</strong>, with an explicit rule that a model may draft the narrative but never the numbers. Most SAFe tooling does not do this.</li>
+<li><strong>"No demo, no credit" is enforced</strong>, not aspirational — <code>programme_demo_credit</code> carries <code>UNIQUE (tenant_id, cadence_id, deliverable_id)</code> (<code>migrations/0056_cadence_tranche.sql:46</code>).</li>
+<li><strong>Traceability beats the standard.</strong> <code>trace_link</code> is required at creation time for architecture-governed work; SAFe does not require this.</li>
+<li><strong>The §8.6 disclaimer is good practice</strong> — claiming less than you built is more honest than the reverse.</li>
+</ul>
+<h2 id="recommendation">Recommendation</h2>
+<p>Two coherent options:</p>
+<ul>
+<li><strong>(A) Pin SAFe 6.0 and close the structural gaps.</strong> The load-bearing minimum is W1 (value stream and ART levels), W2/W3 (work-item taxonomy and the AI <code>capability</code> disambiguation), W4 (link the tranche to its PIs and give the PI a timebox) and W12 (pin a version).</li>
+<li><strong>(B) Drop the SAFe framing.</strong> Delete the §8.2 mapping and the "SAFe cadence" language, and say plainly that the delivery model is MSP + TOGAF with a timebox borrowed from scrum.</li>
+</ul>
+<p>The owner chose <strong>(A)</strong> on 2026-12-05, with the Large Solution level stated as a deliberate exclusion. D79 records the pin; issue #1595 delivers it as typed rows and a machine-checked claim.</p>
+<h2 id="verification-reproducible">Verification (reproducible)</h2>
+<pre class="bash"><code># Every level table the report says is absent: expect 0
+grep -rciE &quot;create table (if not exists )?(value_stream|art|solution|solution_train|team|epic|feature|enabler|initiative|pi_objective)\b&quot; migrations/*.sql | grep -v &#39;:0$&#39; ; test $? -eq 1
+
+# The commitment half: expect 0 hits
+grep -rniE &quot;pi_objective|roam|confidence_vote&quot; migrations/ crates/ | wc -l | grep -qx 0
+
+# The tranche has no cadence link and no duration
+sed -n &#39;232,252p&#39; migrations/0044_plan_spine.sql
+
+# The disclaimer is present
+sed -n &#39;1321,1327p&#39; docs/SPEC_V2.md</code></pre>
+<p>At the baseline all four commands pass. After issue #1595 lands, the first two are expected to find the new rows; the report is the before-measurement, not a live assertion.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/2026-12-05-safe-gap-analysis.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

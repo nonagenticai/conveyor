@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T12 live — the P7 half, the rollback and B-LOOP (measured 2026-12-04, completed 2026-12-06) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t12-live-953ee444.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t12-live--the-p7-half-the-rollback-and-b-loop-measured-2026-12-04-completed-2026-12-06">T12 live — the P7 half, the rollback and B-LOOP (measured 2026-12-04, completed 2026-12-06)</h1>
+<p>Receipt for conveyor#1471. Every fact below was read live at the timestamp shown; nothing here is inferred from the harness.</p>
+<h2 id="the-revision-measured">The revision measured</h2>
+<table>
+<thead>
+<tr>
+<th>Point</th>
+<th>Identity</th>
+<th>Health</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>drill start (18:33Z)</td>
+<td><code>ghcr.io/nonagenticai/conveyor:latest@sha256:953ee444…</code> (Deployment revision 609), 2/2 ready</td>
+<td><code>{"status":"ok"}</code></td>
+</tr>
+<tr>
+<td>rollback target</td>
+<td><code>…@sha256:39527fcb…</code> (revision 608)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>after the drill</td>
+<td><code>…@sha256:2d64e2bb…</code> (the reconciler advanced to a concurrent merge's build), 2/2 ready</td>
+<td><code>{"status":"ok"}</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>curl -fsS https://conveyor.nonagentic.ai/health</code> returned <code>{"status":"ok"}</code> at every measurement. The Deployment is <code>RollingUpdate</code>, <code>maxUnavailable: 0</code>, so a stalled revision never removed a serving pod.</p>
+<h2 id="verifyt12p11--deploy-failure-incident-lesson">@verify=T12.P1.1 — deploy failure, incident, lesson</h2>
+<ul>
+<li><strong>The failed deploy.</strong> At 18:33:00Z the serve Deployment's image was set to <code>ghcr.io/nonagenticai/conveyor:t12-live-drill-nonexistent</code>. ReplicaSet <code>conveyor-688b75b8cd</code> created one pod, <code>ErrImagePull</code>; the previous ReplicaSet <code>conveyor-6d768748c9</code> stayed 2/2 and <code>/health</code> stayed 200. The GitOps reconciler reverted the spec at ~18:35Z.</li>
+<li><strong>The incident.</strong> <code>ops.incident</code> → card <code>01a24255-5f16-77b0-babe-502652edd438</code>, service <code>conveyor</code>, severity <code>sev2</code>, <code>detected_at</code> 18:33:40Z; <code>ops.triage</code> with the published runbook <code>01a1f7f4-73c9-7048-b522-a456390a7434</code>, <code>triaged_at</code> 18:33:46Z. The card carries the failure evidence (bad revision, ReplicaSet, pod, waiting reason, serving digest) and a comment recording the state below.</li>
+<li><strong>The lesson.</strong> <code>lessons.propose</code> with two independent refs (the incident card and the failed-rollout card <code>01a24258-42f5-70b2-8a01-6033490ad992</code>) → lesson <code>01a24258-585e-7c3b-b932-a191e31117df</code>, <code>independent_count</code> 2; <code>lessons.review</code> by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, a principal other than the service proposer) at 18:37:08Z → <code>state: promoted</code>, source asset <code>01a24258-8af1-7843-b1c6-1a8fdb09e81f</code>.</li>
+</ul>
+<p><strong>The gap, stated.</strong> The engine's gated mitigation (<code>ops.mitigate</code> → <code>ops.rollback</code>) is refused by SPEC_V2 §6.5 dual control: it needs an approval opened with at least two decisions and decided by <strong>two distinct humans</strong>, plus a recorded dry run of the inner verb. The drill holds one approved decision (approval <code>01a24255-e47a-7dd5-8fbe-3881c0d3453c</code>, decided by <code>conveyor-approver</code>) and <code>ops.mitigate</code> answered <code>403 dual_control_required</code>. No agent path satisfies that floor, and this session did not forge a second human.</p>
+<p><strong>Owner ruling 2026-12-04:</strong> the two-human rule was never approved and is removed — conveyor#1565 (PR #1566, merge <code>9a49a996a</code>) makes the tenant's <code>approval_policy</code> the only floor; the dry-run predecessor rule stays.</p>
+<h2 id="2026-12-06--the-mitigation-the-resolution-and-the-close">2026-12-06 — the mitigation, the resolution and the close</h2>
+<p>The deployed engine at <code>sha256:2e576b8a…</code> carries #1565: the rollback dry run passed the approval gate (no <code>dual_control_required</code>), so the corrected gate is live.</p>
+<ul>
+<li>Approvals (both one decision, decided by <code>conveyor-approver</code>): dry run <code>01a249bc-0e23-7575-846f-fc2c5426dcbd</code> (target <code>conveyor/deployment/conveyor/rollback/previous</code>); mitigation <code>01a249bc-1705-7e78-813f-ba0c893f6d9d</code> (target <code>incident/01a24255-5f16-77b0-babe-502652edd438/…/rollback/previous</code>).</li>
+<li><strong>Dry run executed</strong> (<code>ops.rollback</code>, <code>dry_run:true</code>): it returned the planned <code>PATCH /apis/apps/v1/namespaces/conveyor/deployments/conveyor</code> with <code>dryRun=All</code> and wrote nothing.</li>
+<li><strong>Real mitigation</strong> (<code>ops.mitigate</code> → <code>ops.rollback</code>) at <code>2026-12-06T05:03:49Z</code>: the serve Deployment rolled from <code>sha256:2e576b8a…</code> to the predecessor <code>sha256:42c1ee91…</code>; rollout success, 2/2 ready, <code>/health</code> 200 at <code>05:04:15Z</code>; the incident card was read back at that identity. The Deployment was then rolled forward to <code>sha256:2e576b8a…</code> (the manifest's image), 2/2, health 200 at <code>05:05:22Z</code>.</li>
+<li><strong>Postmortem</strong> asset <code>01a249bd-34a6-7f6f-aaa6-3ea2aab6ec46</code> (systemic: an unapproved gate blocked remediation), <strong>kata candidate</strong> <code>01a249bd-3a08-7079-a092-6fa6197b15c8</code>; the incident <strong>resolved</strong> at <code>2026-12-06T05:04:30Z</code>, state <code>resolved</code>.</li>
+</ul>
+<h2 id="verifyt12p21--the-one-digest-rollback">@verify=T12.P2.1 — the one-digest rollback</h2>
+<ul>
+<li>Before: revision 609 served <code>sha256:953ee444…</code>, 2/2, health 200 (18:37:23Z).</li>
+<li>The Deployment was rolled to the predecessor digest <code>sha256:39527fcb…</code> at 18:37:23Z; <code>kubectl rollout status</code> reported success; the pods ran <code>sha256:39527fcb…</code>; health 200 at 18:37:44Z. At that identity the loop's rows were read back: the incident card (<code>triaged</code>), the lesson (<code>promoted</code>) and the B-LOOP row (<code>01a24254-95b3-7965-a84b-7db46e35d455</code>).</li>
+<li>The GitOps reconciler then advanced the spec to <code>sha256:2d64e2bb…</code> (a concurrent merge's build) and settled 2/2, health 200. No manual roll-forward was needed; both digests are named above and the predecessor was the deployed identity at 18:37:35–44Z.</li>
+<li><strong>Second exercise, engine-gated (2026-12-06):</strong> the incident's mitigation ran the same rollback through <code>ops.mitigate</code>/<code>ops.rollback</code> under the dry-run predecessor rule: served <code>2e576b8a…</code> → <code>42c1ee91…</code> (the predecessor), 2/2, health 200 at <code>05:04:15Z</code>, the loop's rows readable at that identity; rolled forward to <code>2e576b8a…</code>, 2/2, health 200 at <code>05:05:22Z</code>.</li>
+</ul>
+<h2 id="verifyt12p31--b-loop--partial">@verify=T12.P3.1 — B-LOOP — PARTIAL</h2>
+<ul>
+<li>Profile created: <code>01a24254-95b3-7965-a84b-7db46e35d455</code>, reference <code>B-LOOP</code>, KPI "the loop's cycle time (detected_at to resolved_at)", unit hours, target 15.0 h, operational area <code>operations</code>.</li>
+<li>Baseline recorded before the run: 10.0 h at 2026-12-04T18:00:00Z, method "the T12 plan's pre-transition reading" (source <code>docs/plans/T12/evidence.md</code>) — measurement <code>01a24254-aa61-79ae-83fe-5e9671069ca9</code>.</li>
+<li><strong>Post reading taken 2026-12-06:</strong> 34.51 h (detected <code>2026-12-04T18:33:40Z</code> → resolved <code>2026-12-06T05:04:30Z</code>) — measurement <code>01a249be-43e0-7fd6-b9b7-e87836dadb71</code>, transition <code>01a249be-4bfd-74b8-8bc5-4aaa434d58d6</code>. The 15 h target is <strong>missed</strong>: the delay was the unapproved two-human gate (conveyor#1565), not the loop's own cycle, and the benefit is therefore <strong>not realised</strong> — the post is greater than the target, recorded as measured.</li>
+<li><strong>The seat did not resolve on the first read.</strong> <code>benefits.accountable_seat</code> on B-LOOP answered <code>409 no_authority_in_chain</code> (no change-chain seat held <code>approve</code>). After the owner's direction 2026-12-04 that the agent is accountable for conveyor development, the seat <code>01a24266-9cad-7336-ab8f-e3d0cd70febc</code> ("Programme accountable — conveyor buildout", chain <code>change</code>, scope <code>programme</code>, holder the designated agent-actor account <code>conveyor-approver</code>) was created, activated and granted the <code>approve</code> class; <code>benefits.accountable_seat</code> now resolves <code>via: chain</code>, depth 0, that seat.</li>
+</ul>
+<h2 id="verifyt12p32--the-spend-gate--passes-observed-2026-12-06">@verify=T12.P3.2 — the spend gate — PASSES (observed 2026-12-06)</h2>
+<ul>
+<li>The binding recorded by the programme is <strong>tenant</strong> (T12's evidence Gap: "default tenant with per-binding defaults"); no per-programme or per-job override exists in the live rows.</li>
+<li><strong>The refusal is now observed, conveyor-side.</strong> A live run with <strong>no</strong> declared spend budget — run <code>01a249cc-06f0-7cad-902d-d23ace90d522</code> on card <code>01a249cb-e5d0-75b0-a70e-d8d5357942d9</code>, the published process <code>bug_analysis.READY</code> — and the published spend-class tool <code>speech.synthesize</code> bound to it (<code>tool_bindings.create</code>, binding <code>01a249cc-1e1a-7a23-a066-ff10a2c2e6fe</code>, effect ceiling <code>spend</code>): <code>tools.call</code> → <code>429 tool_budget_exceeded</code> — "run 01a249cc-… has no spend budget: declare <code>limits.cost_budget_usd</code> … before a spend-class tool may be called". The refusal happened <strong>before any destination call</strong>: <code>tools.usage</code> shows <code>speech.synthesize</code> v2 still at 0 calls after the attempt, so no ledger row and no charge exist. This is the conveyor-side gate, not the inference router's <code>429 budget_exceeded</code>.</li>
+</ul>
+<h2 id="what-the-unit-still-needs-exact-not-paraphrase">What the unit still needs (exact, not paraphrase)</h2>
+<ol type="1">
+<li><del>The two-human floor removed (#1565).</del> <strong>Done</strong> — merged <code>9a49a996a</code>; the deployed engine admits the one-decision path, proven by the dry run passing the gate and the real mitigation executing.</li>
+<li><del>A change-chain seat holding <code>approve</code>.</del> <strong>Done</strong> — seat <code>01a24266-9cad-7336-ab8f-e3d0cd70febc</code>, granted on <code>benefits.transition_upsert</code>; the seat read-back resolves <code>via: chain</code>.</li>
+<li><del>The incident mitigated and resolved.</del> <strong>Done</strong> — mitigation <code>05:03:49Z</code>, resolution <code>05:04:30Z</code>, postmortem and kata candidate recorded.</li>
+<li><del>The spend-gate refusal observed.</del> <strong>Done</strong> — run <code>01a249cc-06f0-7cad-902d-d23ace90d522</code> with no budget refused <code>429 tool_budget_exceeded</code> on <code>speech.synthesize</code> before any destination call; <code>tools.usage</code> confirms no charge.</li>
+<li>#1471's own <code>development_project</code> row deploy + live check, which follows its merge.</li>
+</ol>
+<p>Every T12.P1.1 transition (deploy failure, live verify, incident, triage, gated mitigation, postmortem, resolution, lesson) is recorded on live rows; T12.P2.1 is exercised twice; T12.P3.1's post is measured and missed its target honestly; T12.P3.2's refusal is observed. The unit's own merge is the last step.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t12-live-953ee444.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

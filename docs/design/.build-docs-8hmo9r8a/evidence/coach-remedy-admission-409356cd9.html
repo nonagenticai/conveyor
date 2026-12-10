@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#1645 — a remedy the interruption cannot carry routes to ask · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/coach-remedy-admission-409356cd9.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="1645--a-remedy-the-interruption-cannot-carry-routes-to-ask">#1645 — a remedy the interruption cannot carry routes to ask</h1>
+<h2 id="what-changed-409356cd9">What changed (409356cd9)</h2>
+<ul>
+<li><code>crates/actions/src/coach.rs</code> — <code>coach.remedy</code> applies the remedy's effect on a savepoint. The applicability refusals — <code>coach.no_run</code> (a flow interruption has no failed run to retry), <code>coach.no_process</code> (the failed run has no published process), <code>coach.no_active_lane</code>, <code>coach.no_waiting_lane</code>, and <code>card-move-not-allowed</code> (the card's board refuses the move) — are detected before the remedy row is written. For the class-implied remedy the run falls back to the human <code>ask</code>, which every interruption can carry; the remedy row records the refused class and its reason under <code>fallback_from</code>. A remedy the caller named explicitly keeps its refusal (the same reason, with no partial effect). Any other failure propagates unchanged.</li>
+<li><code>crates/actions/tests/coach.rs</code> — REMEDY.1 (a transient triage on a flow interruption) and REMEDY.2 (a conveyor_defect triage on an intake card).</li>
+</ul>
+<h2 id="engine-proof-at-409356cd9">Engine proof (at 409356cd9)</h2>
+<p>Run against real Postgres in a fresh container matching the repository's CI image (<code>ci-public.yml</code>: <code>PG_IMAGE: postgres:19</code>, <code>postgres:19 -c fsync=off -c max_connections=300 --shm-size=1g</code>), via <code>cargo test -p conveyor-actions --test coach</code>; the coach actions, the transaction, the board rules and the gates are the production code.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=REMEDY.1</code></td>
+<td><code>cargo test -p conveyor-actions --test coach a_flow_interruption_routes_to_a_remedy_it_can_apply</code></td>
+<td>passed (in the binary's 35/35)</td>
+</tr>
+<tr>
+<td><code>@verify=REMEDY.2</code></td>
+<td><code>cargo test -p conveyor-actions --test coach a_defect_triage_on_an_intake_card_routes_to_ask</code></td>
+<td>passed (in the binary's 35/35)</td>
+</tr>
+<tr>
+<td>the whole coach suite</td>
+<td><code>cargo test -p conveyor-actions --test coach</code></td>
+<td>ok. 35 passed; 0 failed</td>
+</tr>
+</tbody>
+</table>
+<p>Observed on the failing path before the fix: <code>coach.remedy</code> returned <code>409 coach.no_run</code> (flow interruption, transient) and <code>409 card-move-not-allowed: the matrix has no entry for intake</code> (intake card, conveyor_defect), and the coach run died at its computed remedy step. After the fix the same triages apply <code>ask</code> and record <code>fallback_from</code> with the refused class and reason.</p>
+<h2 id="live-clause">Live clause</h2>
+<p>The DoD's live clause — the coach v2 remedy step re-proven in a live run after the image rolls — is recorded on the issue after the merge. The fallback is observable, not loud: the refused class and its reason are recorded in the remedy's <code>fallback_from</code> detail, and a caller-named remedy still returns the refusal. The issue itself notes the reject is expected to be rare.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/coach-remedy-admission-409356cd9.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -382,6 +382,7 @@ jobs:
           python3 scripts/ci/check-release-fetch.py --self-test
           python3 scripts/ci/check-release-fetch.py
           bash scripts/ci/tests/release_fetch_retry.sh
+          bash scripts/ci/tests/pandoc_pin.sh
 
       # #1201: the publish-service-images classifier. Its empty rendering is the exact string
       # the main-push job guard matches, so a format change must fail here, not on main.
@@ -655,7 +656,7 @@ jobs:
             # the build and push and no `:latest` image was published for hours). Pin the release
             # ubuntu-24.04 shipped, so the renderer is deterministic across runners.
             PANDOC_VERSION=3.7.0.2
-            curl -fsSL "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
+            curl -fsSL --retry 5 --retry-all-errors "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
               | sudo tar -xz --strip-components=2 -C /usr/local/bin "pandoc-${PANDOC_VERSION}/bin/pandoc"
           fi
       # ⛔ The commands live in scripts/ci/design-pack.sh, not here. That file is also what
@@ -1108,7 +1109,7 @@ jobs:
             # the build and push and no `:latest` image was published for hours). Pin the release
             # ubuntu-24.04 shipped, so the renderer is deterministic across runners.
             PANDOC_VERSION=3.7.0.2
-            curl -fsSL "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
+            curl -fsSL --retry 5 --retry-all-errors "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
               | sudo tar -xz --strip-components=2 -C /usr/local/bin "pandoc-${PANDOC_VERSION}/bin/pandoc"
           fi
 
@@ -1525,7 +1526,7 @@ jobs:
             # the build and push and no `:latest` image was published for hours). Pin the release
             # ubuntu-24.04 shipped, so the renderer is deterministic across runners.
             PANDOC_VERSION=3.7.0.2
-            curl -fsSL "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
+            curl -fsSL --retry 5 --retry-all-errors "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
               | sudo tar -xz --strip-components=2 -C /usr/local/bin "pandoc-${PANDOC_VERSION}/bin/pandoc"
           fi
           bash scripts/ci/build-design-pack.sh

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ArchiMate determination — w2v content capabilities in the conveyor UIs (§10.5) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/w2v-ui/archimate-determination.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="archimate-determination--w2v-content-capabilities-in-the-conveyor-uis-105">ArchiMate determination — w2v content capabilities in the conveyor UIs (§10.5)</h1>
+<p><strong>Unit:</strong> the w2v content-capabilities UI unit (the <code>apps/web</code> <code>/studio</code> panes and the <code>crates/walk-game</code> destinations over the six existing w2v action families). UI only: no new action, no server change. <strong>ADM field in the unit:</strong> <code>—</code> (UI addition, §10.5). <strong>Determination: not required.</strong> No ArchiMate 3.2 model, view or artefact row is authored for this unit.</p>
+<h2 id="rule">Rule</h2>
+<ul>
+<li><code>archimate-modeller</code> Procedure 1: a model exists only where the tenant's adopted standard (<code>architecture.profile_get</code> / <code>adm_profile.artifact_requirements</code>) names a diagram key at the project's <strong>phase and plateau</strong>; a key absent from the standard is refused. This unit advances no ADM phase and publishes no artefact.</li>
+<li>SPEC_V2 §8.1: a diagram names its building block/metamodel and viewpoint and is mandatory per the ADM phase/plateau table. The attached UML draft is a <strong>design record</strong> of software structure and behaviour (a component surface and two sequences), not an ADM deliverable; it is authored as a draft register unit and is not a published artefact.</li>
+<li>SPEC_V2 §10.5.2: a destination is a contract, not a page — it names its reads, its write path, its states and its spec. The action families are §10.4's; the UI adds none.</li>
+<li>SPEC_V2 §10.5.10: the app adds no table and no action of its own. The two job-artefact reads (<code>GET /api/jobs/{job_id}/artefacts[/{name}]</code>) are literal <code>GET</code>s, not actions and not architectural elements; they are to create by #1814.</li>
+<li>SPEC_V2 §10.5.11: the Walk client adds no table, action, event or port; it renders the same honest states and the same <strong>not yet live</strong> gate.</li>
+</ul>
+<h2 id="what-already-covers-the-estate">What already covers the estate</h2>
+<p>The M5T lane (<code>origin/issue/1725-m5t-definition</code>, not this tree) carries <code>docs/architecture/m5t/models/m5t-component-estate.uml.json</code> — a UML 2.5.1 component view of the conveyor estate: the web app, the API, the action engine, the content actions, <code>apps/media</code> and the model hosts. The six action families this unit exposes are already registered handlers in <code>crates/actions</code> (<code>media.rs</code>, <code>deck.rs</code>, <code>integrations/audio.rs</code>).</p>
+<p>This unit is a <strong>UI realisation of existing components</strong>: both clients invoke an existing action through <code>POST /api/actions/{name}/invocations</code> and read an existing job's artefacts. It introduces no new application component, service, interface or data object, so no element, relationship, view or artefact entry would change. No model is invented here; the M5T lane owns the estate's model.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/w2v-ui/archimate-determination.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
