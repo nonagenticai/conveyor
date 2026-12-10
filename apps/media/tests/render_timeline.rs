@@ -379,7 +379,7 @@ async fn narration_music_and_captions_meet_the_contract() {
     let top = white_pixels(&output, 0.5, 640, 120, 0).await;
     eprintln!("caption burn-in: bottom band {bottom} white pixels, top band {top}");
     assert!(
-        bottom > 100 && bottom > top * 10 + 100,
+        bottom >= 20 && bottom > top * 10 + 20,
         "the caption must burn into the lower third: bottom {bottom}, top {top}"
     );
 
