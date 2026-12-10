@@ -712,6 +712,11 @@ if (
   bad("DELIVVIEW.5 the gantt line or legend does not use the snapshot clock");
 }
 
+// @verify=DELIVVIEW.6 the served page is deployment-gated: this offline suite cannot reach the
+// network. The post-merge probe is
+//   curl -s -o /dev/null -w '%{http_code}' https://conveyor.nonagentic.ai/design/studio.html
+// and the three levels are re-checked in the browser once the serving deploy carries the merge.
+
 if (failures.length) {
   console.log(`\ncheck-delivery: FAILED (${failures.length})`);
   process.exit(1);
