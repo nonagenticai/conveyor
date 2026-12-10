@@ -87,6 +87,8 @@ class Claims(unittest.TestCase):
             self.assertTrue(row["reason"], f"{row['id']} has no class")
             self.assertTrue(row["evidence"], f"{row['id']} has no evidence")
 
+    # @verify=OPS.CI.TYPED — the typed unconfigured refusal is recorded as an honest absence
+    # @verify=OPS.CLUSTER.INTERNAL — a 403 internal_action is named, never a grant gap
     # @verify=CLAIM.6
     def test_a_server_error_is_a_false_claim(self) -> None:
         # An untyped 5xx is still a FALSE and must name its remediation. A typed
