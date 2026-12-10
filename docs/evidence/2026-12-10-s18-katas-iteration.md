@@ -41,16 +41,21 @@ human-only gate and was not used to fake one.
 
 ## The instrument
 
-- Kata: `01a261bd-0e70-72fe-921f-3b5235c88464` — benchmark instrument on suite
+- Kata: `01a26203-12e3-7c9e-b183-8f215ecde02b` — benchmark instrument on suite
   `01a232e3-e27a-7aee-9095-4c59d28cf448` (`verified50-v1`, 50 instances, seed `27421012…`),
-  threshold 0.05, pre-registered prediction "raising the agent turn ceiling from 20 to 32 reduces
-  `no_attempt` and raises the resolved rate on the same 50 instances".
+  threshold 0.05, pre-registered prediction: a convergence instruction that asks for the best
+  patch after at most six tool calls reduces `no_attempt` and raises the resolved rate at the
+  served 20-turn cap.
 - Agent: `01a26142-3a0d-760f-93a4-faf3bad8f2d6` (`s18-kata-baseline`); version 3 = 20 turns
-  (baseline), version 4 = 32 turns (candidate).
-- Two lower-turn attempts are recorded rather than hidden: a 12-turn baseline in the #2042 lane
-  (`01a260f2…`) finished `succeeded` with **all 50 cases withheld**, and this unit's 12-turn attempt
-  (`01a261bc…`) was cancelled after the same pattern; a sub-20-turn baseline grades nothing and
-  cannot be a McNemar control. The valid pair is 20 → 32.
+  (baseline), version 4 = the same 20 turns plus the convergence role text (candidate).
+- The turn-budget lever at 32 is separately blocked: #2042 is merged (`dbd4344f`), but
+  `:latest` cannot publish because main's design-pack check is red (`M2: no recorded UML/BPMN
+  determination`), owned by #2190 / PR #2198. The pipeline fix itself is #2193 / PR #2196, also
+  queued behind that red. The served cap is 20; the acceptance iteration runs within it, and the
+  32 measurement is recorded as blocked by a named estate red, not deferred by S18.
+- Two lower-turn attempts stay recorded: the #2042 lane's 12-turn run (`01a260f2…`) finished
+  `succeeded` with all 50 withheld, and a 12-turn attempt here was cancelled on the same pattern.
+  A sub-20-turn baseline grades nothing and cannot be a McNemar control.
 
 ### Runs
 
@@ -66,6 +71,7 @@ pipeline publishes (pending).
 | candidate (32 turns) | RUN_PENDING | 4 | RUN_PENDING | RUN_PENDING |
 | 12-turn attempts (invalid control) | `01a260f2-7227-76ff-8826-bbda7fb182d9` (succeeded, 50 withheld), `01a261bc-1354-7481-b506-cd3f383da7f5` (cancelled) | 2 | — | 0 graded |
 | 20-turn attempt at the pre-fix revision | `01a261be-45a8-7afe-90cd-198c3dab1fab` (cancelled) | 3 | — | — |
+| 20→32 kata (blocked by the main red) | closed inconclusive `01a261bd…` | — | — | — |
 
 ### The deploy path
 
