@@ -1,3 +1,4 @@
+// @verify=UI.13 — the T18 UI shell is integrated.
 import { execFileSync } from "node:child_process";
 
 import { expect, test } from "./fixture";

@@ -1,3 +1,4 @@
+// @verify=UI.2 — the procedures spec asserts all four states.
 import { expect, test, type Page } from "./fixture";
 
 import { createBoardCard, invoke } from "./helpers";

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# web_no_fixture.sh — UI.6: no production screen renders a static fixture (#2115).
+# @verify=UI.6 — no production screen renders a static fixture (#2115).
 #
 # CONVENTION (one definition, used here and in the screens): a fixture is a static body a
 # screen could render instead of the API's answer. It is refused wherever it is declared

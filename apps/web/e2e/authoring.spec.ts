@@ -1,3 +1,4 @@
+// @verify=UI.3 — the authoring spec asserts all four states.
 import { expect, test, type Page } from "./fixture";
 
 import { decideAsReviewer, invoke, isDevAuth } from "./helpers";

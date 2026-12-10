@@ -9,6 +9,8 @@
 #   --laya             LIVE: pin the laya request/response shape (needs CONVEYOR_SESSION)
 #   --router-rehearsal LIVE: one router rehearsal and its receipt
 #                      (needs CONVEYOR_ROUTER_URL, CONVEYOR_ROUTER_TOKEN, CONVEYOR_ROUTER_MODEL)
+#   --decisions        the recorded seed decisions hold (SEED.2/5/9/11/12/13)
+#   --reproduce        the seed reproduction's byte comparison (SEED.7)
 #   --self-test        prove each failure fixture is refused
 #
 # A live mode exits 2 with the missing prerequisite named; it is never 0 without a
@@ -22,9 +24,10 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]
 ROOT="${SEED_WORKFLOWS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}"
 
 usage() {
-  sed -n '2,16p' "$SELF"
+  sed -n '2,18p' "$SELF"
 }
 
+# @verify=SEED.1 — the workflow catalogue ships from the tree.
 check_default() {
   local cat="$ROOT/seed/processes/workflows/catalogue.yaml" keys titles defs
   if [[ ! -f "$cat" ]]; then
@@ -45,6 +48,7 @@ check_default() {
   echo "seed/processes/workflows/catalogue.yaml ships with $keys workflows"
 }
 
+# @verify=SEED.4 — the care-bus proof lives beside the build.
 check_bus_proof() {
   local test="$ROOT/crates/actions/tests/bus_delivery.rs"
   local note="$ROOT/docs/evidence/seed-workflows/bus-proof.md" n
@@ -68,6 +72,7 @@ check_bus_proof() {
   echo "bus proof beside the build: crates/actions/tests/bus_delivery.rs ($n committed tests); receipt docs/evidence/seed-workflows/bus-proof.md"
 }
 
+# @verify=SEED.8 — the benchmark RLS probe is a committed CI test.
 check_rls() {
   local test="$ROOT/crates/api/tests/benchmark_rls.rs"
   if [[ ! -f "$test" ]]; then
@@ -81,6 +86,7 @@ check_rls() {
   echo "RLS CI test: crates/api/tests/benchmark_rls.rs::the_benchmark_tables_are_isolated_and_the_seed_is_immutable (executed by ci-public.yml's nextest shards)"
 }
 
+# @verify=SEED.10 — both ninety-day prune schedule rows exist.
 check_retention() {
   local file="$ROOT/seed/tenant-install.json"
   if [[ ! -f "$file" ]]; then
@@ -108,6 +114,7 @@ for kind in need:
 PY
 }
 
+# @verify=SEED.3 — the live laya call pins the request shape (deployment-gated).
 check_laya() {
   local session="${CONVEYOR_SESSION:-}"
   if [[ -z "$session" ]]; then
@@ -149,6 +156,7 @@ print(f"laya request shape pinned: {out.relative_to(pathlib.Path(root))}")
 PY
 }
 
+# @verify=SEED.6 — the live-router rehearsal completes (needs the router credentials).
 check_router_rehearsal() {
   local missing="" var
   for var in CONVEYOR_ROUTER_URL CONVEYOR_ROUTER_TOKEN CONVEYOR_ROUTER_MODEL; do
@@ -262,6 +270,39 @@ check_self_test() {
   echo "self-test ok: --router-rehearsal exits 2 naming the router credentials"
 }
 
+# The recorded seed decisions (SEED.2, SEED.5, SEED.9, SEED.11, SEED.12, SEED.13),
+# run as one test: each mode of check_seed_workflows.py exits 0 or this fails.
+check_decisions() {
+  local script="$ROOT/scripts/ci/check_seed_workflows.py" failed=0
+  if [[ ! -f "$script" ]]; then
+    echo "GAP: scripts/ci/check_seed_workflows.py is absent" >&2
+    return 1
+  fi
+  # @verify=SEED.2 — an unbacked built claim is refused (the v1-s13-1 ledger row)
+  python3 "$script" --ledger v1-s13-1 || failed=1
+  # @verify=SEED.5 — the S13 map questions carry dated decisions
+  python3 "$script" --map-decisions || failed=1
+  # @verify=SEED.9 — the absent sandbox proof is carried, not claimed
+  python3 "$script" --sandbox || failed=1
+  # @verify=SEED.11 — the S11 zero seed and the gate receipt are recorded
+  python3 "$script" --procedure-defaults || failed=1
+  # @verify=SEED.12 — the S11 refusal codes and migration references match the tree
+  python3 "$script" --plan-drift || failed=1
+  # @verify=SEED.13 — the S15 arm and the Tranche 6 authorisation are recorded
+  python3 "$script" --decisions || failed=1
+  return "$failed"
+}
+
+# @verify=SEED.7 — the seed reproduction validates the committed JSON locks.
+check_reproduce() {
+  local tool="$ROOT/tools/seed-benchmark/reproduce.py"
+  if [[ ! -f "$tool" ]]; then
+    echo "GAP: tools/seed-benchmark/reproduce.py is absent" >&2
+    return 1
+  fi
+  python3 "$tool" --byte-compare
+}
+
 case "${1:-}" in
   "")
     check_default
@@ -281,6 +322,12 @@ case "${1:-}" in
   --router-rehearsal)
     check_router_rehearsal
     ;;
+  --decisions)
+    check_decisions
+    ;;
+  --reproduce)
+    check_reproduce
+    ;;
   --self-test)
     check_self_test
     ;;
@@ -288,7 +335,7 @@ case "${1:-}" in
     usage
     ;;
   *)
-    echo "usage: bash scripts/ci/tests/seed_workflows.sh [--bus-proof|--rls|--retention|--laya|--router-rehearsal|--self-test]" >&2
+    echo "usage: bash scripts/ci/tests/seed_workflows.sh [--bus-proof|--rls|--retention|--laya|--router-rehearsal|--decisions|--reproduce|--self-test]" >&2
     exit 64
     ;;
 esac

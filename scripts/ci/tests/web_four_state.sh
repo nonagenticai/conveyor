@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# web_four_state.sh — UI.5: every T18 destination spec names its four states (#2115).
+# @verify=UI.5 — every T18 destination spec names its four states (#2115).
 #
 # CONVENTION (one definition, used here and in the specs): each Playwright test title carries
 # exactly one state marker inside its double-quoted title string; the specs place it first:

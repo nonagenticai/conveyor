@@ -1,3 +1,4 @@
+// @verify=UI.1 — the organisation spec asserts all four states.
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
 import {

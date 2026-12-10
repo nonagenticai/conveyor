@@ -123,7 +123,7 @@ async fn query_leaf(client: &Strata, tenant: TenantId, leaf: Uuid, text: &str) -
 /// S15 property (b): a version move does not change pinned hits.
 #[tokio::test]
 #[ignore = "needs a reachable strata_rag (CONVEYOR_STRATA_RAG_URL)"]
-// @verify STRATA.1
+// @verify=STRATA.1
 async fn pinned_version_does_not_change_pinned_hits() {
     // SAFETY: set before the first `Strata::from_env` call in this binary.
     let url = std::env::var("CONVEYOR_STRATA_RAG_URL").unwrap_or_else(|_| URL.to_owned());
@@ -198,7 +198,7 @@ async fn pinned_version_does_not_change_pinned_hits() {
 /// pins through distinct per-card bodies. Identical-body dedupe is recorded as a finding.
 #[tokio::test]
 #[ignore = "needs a reachable strata_rag (CONVEYOR_STRATA_RAG_URL)"]
-// @verify STRATA.2
+// @verify=STRATA.2
 async fn two_cards_yield_two_documents() {
     // SAFETY: set before the first `Strata::from_env` call in this binary.
     let url = std::env::var("CONVEYOR_STRATA_RAG_URL").unwrap_or_else(|_| URL.to_owned());

@@ -1,3 +1,6 @@
+// @verify=UI.7 — the WSJF-backlog tab is live.
+// @verify=UI.8 — the cadence tab is live.
+// @verify=UI.9 — the capacity tab is live.
 import { expect, test, type Page } from "./fixture";
 
 import { authFor, createBoardCard, invoke, isDevAuth } from "./helpers";

@@ -1,3 +1,4 @@
+// @verify=UI.4 — the improve spec asserts all four states.
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
 import { authFor, isDevAuth } from "./helpers";

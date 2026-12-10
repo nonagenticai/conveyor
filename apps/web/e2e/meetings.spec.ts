@@ -1,3 +1,4 @@
+// @verify=UI.12 — the /meetings console is integrated.
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
 import { createBoardCard, getJson, invoke } from "./helpers";

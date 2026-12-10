@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# REL.4 — S21's slice verdict has one reproducing command, and the v1-p66-1 lane-refusal clause's
+# @verify=REL.4 — S21's slice verdict has one reproducing command, and the v1-p66-1 lane-refusal clause's
 # delivery-card marker is evidenced: the marker is the `cards.assign` / card.job_binding_id
 # binding (docs/evidence/v1-conformance-findings.json, migrations/0040_organisation.sql:203).
 #

@@ -1,3 +1,4 @@
+// @verify=UI.10 — the programme manifest result is asserted.
 import { expect, test, type Page } from "./fixture";
 
 import { authFor, invoke, isDevAuth } from "./helpers";

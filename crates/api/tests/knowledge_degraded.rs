@@ -21,7 +21,7 @@ fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
 }
 
-// @verify STRATA.3
+// @verify=STRATA.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn unreachable_pack_after_start_reports_degraded() {
     let pg = support::Pg::fresh().await;
