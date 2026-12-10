@@ -1,7 +1,7 @@
 ---
 slice: S20
 title: Eval hillclimb
-status: planned
+status: built
 depends_on: [S19]
 spec_sections: ["§3 D26", "§5.7", "§6", "§8 S20"]
 adds_tables: [eval_climb]

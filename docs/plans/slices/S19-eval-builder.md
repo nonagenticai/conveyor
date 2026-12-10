@@ -1,7 +1,7 @@
 ---
 slice: S19
 title: Eval builder
-status: planned
+status: built
 depends_on: [S02, S03, S04, S06, S09, S10, S11, S16]
 spec_sections: ["§3 D25", "§5.2", "§5.7", "§6", "§8 S19", "§9"]
 adds_tables:
@@ -234,11 +234,13 @@ audit reproduces.
 
 ## 7. Gate
 
-⚠️ **Rust tests, not `psql` probes, and `rbuild`, not `cargo`.** Since 2026-11-09 the tests run on the build host
-against a throwaway Postgres it creates and migrates itself (CONTRACT §16), so a local `psql` against compose
-`:5439` observes a different database and proves nothing; "ten tables RLS-forced" and "0026 in the ledger" are
-therefore ordinary `#[test]`s. `cargo` refuses on this machine — every line is `rbuild -- <args>`, and the last is
-`rbuild --gate` (`fmt --check && clippy && test --locked`).
+⚠️ **Rust tests, not `psql` probes; the compile/lint verdict is `preflight.yml`, not a local gate.**
+Since 2026-11-09 the tests run on the build host against a throwaway Postgres it creates and migrates itself
+(CONTRACT §16), so a local `psql` against compose `:5439` observes a different database and proves nothing; "ten
+tables RLS-forced" and "0026 in the ledger" are therefore ordinary `#[test]`s. The `rbuild` commands below record
+the 2026-11-09 build order and are historical — CONTRACT §16 retired `rbuild` on 2026-11-20. The current route is
+the GitHub-hosted `preflight.yml` for the compile/lint/test verdict and `~/.claude/scripts/cargo-guard.py` on m4
+for interactive feedback; a local gate is never the verdict.
 
 ```bash
 set -euo pipefail
@@ -285,17 +287,17 @@ one_test no_eval_signoff_or_answer_key_action_is_machine_reachable -p conveyor-a
 rbuild -- test -p conveyor-actions --test registry -- --exact no_eval_signoff_or_answer_key_action_is_machine_reachable
 
 # 11. the served surface and the lock agree (the repo's own checker, not a hand-rolled count)
-rbuild -- run -q -p conveyor-server -- --print-openapi --check-lock
+~/.claude/scripts/cargo-guard.py run -q -p conveyor-server -- --print-openapi --check-lock
 
-# 12. fmt --check + clippy -D warnings + the whole suite, once, on the host
-rbuild --gate
+# 12. fmt --check + clippy -D warnings + the whole suite are the preflight verdict (preflight.yml);
+# cargo-guard gives interactive feedback only and is never the gate.
 
 printf '\nGATE_GREEN\n'
 ```
 
-⛔ `rbuild --gate` signals by exit code, not by `GATE_GREEN`; the `printf` is last only so a truncated log is
-distinguishable from a finished gate. It takes the host's repo lock — a second run exits **75** and names the
-owner, so a red gate and a busy host are not confused.
+⛔ The verdict is the `preflight.yml` conclusion, read once; `GATE_GREEN` is only a log marker. An interactive
+`cargo-guard.py` run takes the host's repo lock — a second run exits **75** and names the owner, so a red run and
+a busy host are not confused.
 
 ## 8. Traps
 
