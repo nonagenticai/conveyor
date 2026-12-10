@@ -1358,8 +1358,14 @@ window.CONVEYOR_DELIVERY = (function () {
             .join(" · "),
         )}</span>`
       : "";
+    // #2043: an in-flight bar is observed activity to the snapshot clock, not a plan and not
+    // "in progress" against a baseline that does not exist. The class and the title say both.
+    const open = row.state !== "completed";
+    const actualTitle = open
+      ? `activity observed to the snapshot clock — not a plan · ${day(row.start)} → ${day(row.end)}`
+      : `completed · ${day(row.start)} → ${day(row.end)}`;
     const track = Number.isFinite(row.start)
-      ? `${Number.isFinite(row.planStart) && Number.isFinite(row.planEnd) ? `<span class="gantt-plan" style="${bar({ start: row.planStart, end: row.planEnd }, domain)}" title="planned ${esc(day(row.planStart))} → ${esc(day(row.planEnd))}"></span>` : ""}<span class="gantt-actual ${row.state}" style="${bar(row, domain)}" title="${esc(row.state === "completed" ? "completed" : "in progress")} · ${esc(day(row.start))} → ${esc(day(row.end))}"><i></i></span>`
+      ? `${Number.isFinite(row.planStart) && Number.isFinite(row.planEnd) ? `<span class="gantt-plan" style="${bar({ start: row.planStart, end: row.planEnd }, domain)}" title="planned ${esc(day(row.planStart))} → ${esc(day(row.planEnd))}"></span>` : ""}<span class="gantt-actual ${row.state}${open ? " gantt-open" : ""}" style="${bar(row, domain)}" title="${esc(actualTitle)}"><i></i></span>`
       : `<span class="gantt-nodate muted">no dated activity</span>`;
     return `<div class="gantt-row" data-state="${esc(row.state)}">
       <div class="gantt-label">${label}<small>${esc(row.sub || "")}${
@@ -1393,9 +1399,15 @@ window.CONVEYOR_DELIVERY = (function () {
         ? `<span class="gantt-now" style="left:${(((Date.now() - domain.from) / (domain.to - domain.from)) * 100).toFixed(3)}%" title="today"></span>`
         : "";
     const body = visible.map((row) => rowHtml(row, domain || { from: 0, to: 1 })).join("");
+    // #2043: the legend distinguishes the three things a bar can be. A planned segment is
+    // never drawn without a baseline; the key says so rather than implying one exists.
+    const legend =
+      options.legend === false
+        ? ""
+        : `<div class="gantt-legend"><span class="lg lg-done">completed span</span><span class="lg lg-open">activity observed to the snapshot clock — not a plan</span><span class="lg lg-plan">planned — only when a baseline exists</span><span class="lg lg-now">today</span></div>`;
     return `<div class="gantt${options.section ? ` gantt-${esc(options.section)}` : ""}"${
       options.section === "history" ? ' style="margin-top:12px"' : ""
-    }><div class="gantt-scroll">
+    }>${legend}<div class="gantt-scroll">
       <div class="gantt-head"><div class="gantt-head-label">${esc(options.label || "Work")}</div><div class="gantt-axis">${axis}${today}</div></div>
       <div class="gantt-body">${body}</div>
     </div><details class="gantt-data"><summary>Table view</summary>${ganttTable(visible)}</details></div>`;
@@ -1431,7 +1443,7 @@ window.CONVEYOR_DELIVERY = (function () {
         row.group
           ? `<tr class="gantt-table-group"><td colspan="6"><strong>${esc(row.label)}</strong><small>${esc(row.sub || "")}</small></td></tr>`
           : `<tr><td><strong>${esc(row.name)}</strong><small>${esc(row.sub || "")}</small></td>
-          <td>${esc(row.state === "completed" ? "completed" : "in progress")}</td>
+          <td>${esc(row.state === "completed" ? "completed" : "activity observed")}</td>
           <td>${esc(day(row.start))}</td><td>${esc(day(row.end))}</td>
           <td>${esc(Number.isFinite(row.tokens) ? tokens(row.tokens) : "—")}</td>
           <td>${esc(
@@ -1451,7 +1463,7 @@ window.CONVEYOR_DELIVERY = (function () {
   // not a root, so a parent and its children are never drawn as two separate units. A snapshot
   // published before `work.progress` fell back to the project's root cards: the bar is still drawn
   // from observed events, and no count is claimed for it.
-  function projectRows(work, project) {
+  function projectRows(work, project, clock) {
     const boards = new Set(
       list((work || {}).boards)
         .filter((board) => board.project_id === project.id)
@@ -1473,7 +1485,8 @@ window.CONVEYOR_DELIVERY = (function () {
       rows.push(run);
       runsByCard.set(run.card_id, rows);
     });
-    const now = Date.now();
+    // #2043: an open row ends at the snapshot clock, never at the reader's wall clock.
+    const now = Number.isFinite(clock) ? clock : Date.now();
     const projectProgress = (((work || {}).progress || {}).project || {})[project.id] || null;
     // #1231: the project's own measure sits above its work-package rows, exactly as the tranche
     // group carries its members' measure. A project with no scenario states nothing.
@@ -2886,8 +2899,119 @@ window.CONVEYOR_DELIVERY = (function () {
       <h3>Closure</h3>${unitClosure(unit.closure, unitRepo(unit))}</div>`;
   }
 
+  // #2043: the honest assessment. Every tile names its source; a source that is absent is
+  // NOT MEASURED with the reason, never 0. `now` is injectable so the fixture check can pin
+  // the staleness arithmetic.
+  function assessmentPanel(data, now) {
+    const at = Number.isFinite(now) ? now : Date.now();
+    if (!data || data.schema !== "design-pack-assessment/v1") {
+      return `<div class="assessment assessment-empty"><strong>NOT MEASURED</strong><p>The published assessment is not loaded. The page will not substitute zero for a fact it cannot read.</p></div>`;
+    }
+    const tiers = data.tiers || {};
+    const clocks = data.clocks || {};
+    const plan = data.plan || {};
+    const count = (tier) => {
+      if (!tier || tier.state === "not_measured") return "NOT MEASURED";
+      return tier.count == null ? "NOT MEASURED" : String(tier.count);
+    };
+    const note = (tier) =>
+      tier && tier.state === "not_measured" ? tier.reason || "the source is absent" : "";
+    const merged = tiers.merged || {};
+    const verified = tiers.verified || {};
+    const active = tiers.active || {};
+    const claimed = tiers.claimed_only || {};
+    const blocked = tiers.blocked || {};
+    const documented = tiers.documented_only || {};
+    const openTotal =
+      active.state !== "not_measured" &&
+      claimed.state !== "not_measured" &&
+      blocked.state !== "not_measured"
+        ? Number(active.count || 0) + Number(claimed.count || 0) + Number(blocked.count || 0)
+        : null;
+    const tiles = [
+      ["verified", "Verified / live", count(verified), note(verified), verified.state === "not_measured"],
+      [
+        "merged",
+        "Merged (linked PR)",
+        count(merged),
+        merged.state === "not_measured"
+          ? merged.reason
+          : `${merged.unproven == null ? "?" : merged.unproven} closed units have no linked PR; ${merged.total == null ? "?" : merged.total} closed units total; ${merged.sampled == null ? "?" : merged.sampled} sampled`,
+        merged.state === "not_measured",
+      ],
+      [
+        "active",
+        "Active",
+        count(active),
+        openTotal == null ? "" : `open units with a PR or no claim; ${openTotal} open units in all`,
+        active.state === "not_measured",
+      ],
+      ["claimed", "Claimed only", count(claimed), "a claim branch, no open PR", claimed.state === "not_measured"],
+      ["blocked", "Blocked", count(blocked), "an open unit labelled blocked", blocked.state === "not_measured"],
+      [
+        "documented",
+        "Documented only",
+        count(documented),
+        "chartered projects with no observed card/run and no linked unit",
+        documented.state === "not_measured",
+      ],
+    ];
+    const tilesHtml = tiles
+      .map(
+        ([id, label, value, why, bad]) =>
+          `<div class="assess-tile${bad ? " not-measured" : ""}" data-tier="${esc(id)}"><span class="assess-label">${esc(label)}</span><strong class="assess-value">${esc(value)}</strong>${why ? `<small>${esc(why)}</small>` : ""}</div>`,
+      )
+      .join("");
+    const flags = list(data.flags)
+      .map(
+        (flag) =>
+          `<li class="assess-flag ${esc(flag.tone || "info")}"><strong>${esc(flag.label || flag.id)}</strong><span>${esc(flag.value || "")}</span><small>${esc(flag.source || "")}</small></li>`,
+      )
+      .join("");
+    const controlAt = parse(clocks.control && clocks.control.measured_at);
+    const snapshotAt = parse(clocks.snapshot && clocks.snapshot.generated_at);
+    const controlAge = controlAt == null ? null : Math.max(0, Math.round((at - controlAt) / 1000));
+    const snapshotAge = snapshotAt == null ? null : Math.max(0, Math.round((at - snapshotAt) / 1000));
+    const staleAfter = Number((clocks.control || {}).stale_after_seconds);
+    const controlStale = controlAge != null && Number.isFinite(staleAfter) && controlAge > staleAfter;
+    const snapshotStale = snapshotAge != null && snapshotAge > 86400;
+    const ageText = (seconds) =>
+      seconds == null
+        ? "not recorded"
+        : seconds >= 86400
+          ? `${Math.floor(seconds / 86400)} d`
+          : seconds >= 3600
+            ? `${Math.floor(seconds / 3600)} h`
+            : `${Math.floor(seconds / 60)} m`;
+    const provenance = `<div class="assess-provenance${controlStale ? " bad" : snapshotStale ? " warn" : ""}"><span><strong>Assessment</strong> ${esc(data.generated_at || "not recorded")}</span><span><strong>Pack</strong> ${esc((clocks.snapshot || {}).generated_at || "not recorded")} · ${esc(ageText(snapshotAge))}${snapshotStale ? " · STALE" : ""}</span><span><strong>Control</strong> ${esc((clocks.control || {}).measured_at || "not recorded")} · ${esc(ageText(controlAge))}${controlStale ? " · STALE" : ""}</span><span><strong>GitHub</strong> ${esc((data.sources || {}).github || "not measured")}</span></div>`;
+    const planHtml = `<div class="assess-plan ${plan.baseline ? "ok" : "bad"}"><strong>${plan.baseline ? "Schedule baseline present" : "No schedule baseline"}</strong><span>${esc(plan.note || "")} · ${esc(String(plan.planned_rows == null ? "?" : plan.planned_rows))} planned row(s); ${esc(String(plan.schedule_baseline_rows == null ? "?" : plan.schedule_baseline_rows))} schedule baseline(s), ${esc(String(plan.dated_baselines == null ? "?" : plan.dated_baselines))} dated.</span></div>`;
+    const units = list(data.units);
+    const unitRows = units
+      .map((unit) => {
+        const link = list(unit.evidence)[0];
+        const name = unit.number == null ? unit.title : `#${unit.number}`;
+        const label = link
+          ? `<a href="${esc(link)}">${esc(name)}</a>`
+          : `<span>${esc(name)}</span>`;
+        const prs = list(unit.prs)
+          .map((pr) =>
+            pr.url
+              ? `<a class="mono" href="${esc(pr.url)}">#${esc(String(pr.number))}</a>`
+              : `#${esc(String(pr.number))}`,
+          )
+          .join(" ");
+        return `<tr><td>${label}<small>${esc(unit.title || "")}</small></td><td><span class="assess-tier ${esc(unit.tier || "")}">${esc(unit.tier || "unknown")}</span></td><td>${esc(unit.state || "")}</td><td>${esc(day(parse(unit.closed_at)))}</td><td>${prs || "—"}</td></tr>`;
+      })
+      .join("");
+    const unitsHtml = units.length
+      ? `<details class="assess-units"><summary>Unit evidence · ${units.length} sampled rows</summary><div class="e-table-scroll"><table class="e-table"><thead><tr><th>Unit</th><th>Tier</th><th>State</th><th>Closed</th><th>Linked PR</th></tr></thead><tbody>${unitRows}</tbody></table></div></details>`
+      : "";
+    return `<div class="assessment"><div class="assess-tiles">${tilesHtml}</div>${flags ? `<ul class="assess-flags">${flags}</ul>` : ""}${planHtml}${provenance}${unitsHtml}</div>`;
+  }
+
   return {
     activityIndex,
+    assessmentPanel,
     projectRows,
     portfolioRows,
     programmeRows,
