@@ -30,7 +30,7 @@ verdict, and no session writes that decision.
 | V7 | orchestration maps onto existing primitives with no second scheduler | read `orchestration-design.md` §2; every w2v lifecycle operation is a primitive or a named gap unit | PASS — 10/10 lifecycle operations mapped; the named primitives (`runs.cancel|nudge`, `process_runs.start`, `knowledge.query`) exist; the gaps are named |
 | V8 | the BYO model is the owner's decision | read `orchestration-design.md` §5 and `procedure-conversion-design.md`; every GPU service always registered, owner URLs, vlm/ocr, video dialect, live video NOT-RUN | PASS — the 2026-12-10 owner decision is cited; every GPU service BYO; vlm/ocr gap owned by #2106; video dialect recorded; live video NOT-RUN |
 | V9 | no private reference, credential or invented count enters the pack | `scripts/ci/no-private-refs.sh`-equivalent read of the pack; every count traced to a command | PASS — `no-private-refs.sh` exit 0 (18,902 files, 45 allowlisted); counts trace to the script, M1, the action dump and the blueprints |
-| V10 | the programme registration is correct | `cargo-guard.py nextest run -p conveyor-store --test seed_programme --test seed_runnability`; `node docs/design/scripts/check-coverage.cjs`; `build-docs.py --check` | PASS (seed half) — the seed run is recorded green (57 created / 56 projects); the M2 row is A/definition, tranche 14, issue #2104; the prior head's preflight is green. Design-pack `check-coverage.cjs`/`build-docs --check` are NOT-RUN locally (`architecture.json` absent); the PR's design-pack CI is CANNOT ASSESS until the PR opens |
+| V10 | the programme registration is correct | `cargo-guard.py nextest run -p conveyor-store --test seed_programme --test seed_runnability`; `node docs/design/scripts/check-coverage.cjs`; `build-docs.py --check` | PASS — the seed run is green (57 created / 56 projects); the M2 row is A/definition, tranche 14, issue #2104. The design-pack half was subsequently measured with a fully fetched pack (`build-design-pack.sh` EXIT=0, `design-pack-live` 0ea8539979) and the refreshed registry (`issues.json` 1053 issues): `check-coverage.cjs` exit 0 (56 projects, 49 invoked actions resolve), `build-docs.py --check` exit 0 (1252 sources, 0 failures), `check-output-standard.py` exit 0, `check-m2-coverage.py` exit 0. The PR's design-pack CI remains the final gate |
 
 ## 3. The verdict
 
@@ -40,7 +40,9 @@ contract and DoR, the live contract and its distinct approver, the three typed a
 their published renders and realization links, the client-surface map, the input-only posture,
 the lifecycle mapping, the BYO model and the privacy scan. **CANNOT ASSESS**: V10's design-pack CI
 half (no PR yet) and the published revision's raw `content_hash` row (inferred from the
-validation hash and the publish ordering).
+validation hash and the publish ordering). The design-pack half of V10 was subsequently measured
+green with the fetched pack and the refreshed registry (see the V10 row); the PR's design-pack CI
+remains the final gate.
 
 The owner's D6 implementation decision follows this verdict and remains the owner's; no session
 writes it.
