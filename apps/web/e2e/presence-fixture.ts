@@ -146,11 +146,38 @@ export async function createLiveRun(
     release_hash: binding.release_hash,
     inputs: { limits: { cost_budget_usd: 5 } },
   });
-  const started = await invoke<{ id: string; status: string }>(request, "runs.start", {
+  // A worker can claim the run between create and start, so start only a queued run: a run
+  // that is already running is the state this fixture asks for, not a failure.
+  const current = await invoke<{ run: { status: string } }>(request, "runs.get", {
     id: run.id,
   });
-  if (started.status !== "running") {
-    throw new Error(`runs.start answered ${started.status}, not running`);
+  if (current.run.status === "queued") {
+    try {
+      const started = await invoke<{ id: string; status: string }>(request, "runs.start", {
+        id: run.id,
+      });
+      if (started.status !== "running") {
+        throw new Error(`runs.start answered ${started.status}, not running`);
+      }
+    } catch (error) {
+      // Only the "already running" 409 is this fixture's success; any other refusal, 409 or
+      // otherwise, is the server's and still fails the fixture.
+      const text = error instanceof Error ? error.message : String(error);
+      const refusal = text.match(/^runs\.start: 409 ([\s\S]*)$/);
+      let detail = "";
+      if (refusal) {
+        try {
+          detail = (JSON.parse(refusal[1]) as { detail?: string }).detail ?? "";
+        } catch {
+          detail = "";
+        }
+      }
+      if (!detail.includes("is running")) throw error;
+    }
+  } else if (current.run.status !== "running") {
+    throw new Error(
+      `runs.create left the run ${current.run.status}; the fixture needs queued or running`,
+    );
   }
   claimRunLease(run.id);
   return {
