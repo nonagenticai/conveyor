@@ -43,6 +43,12 @@ test("the run detail shows the paired matrix and calls a control comparison what
 
   await expect(page.locator(".tile", { hasText: "This run" }).locator(".tv")).toHaveText("8 / 8");
 
+  // The suite seeds five runs, so the detail's default neighbour (newest first) is a judged
+  // candidate, not the `empty` control. Pin the pair this assertion is about: the seeded
+  // `empty` run. Every option label starts with the same short id, so select by its value.
+  await page.getByLabel("Compare with").selectOption("0195f4c0-0000-7000-8000-000000000002");
+  await expect(page.locator(".tile", { hasText: "Compared run" }).locator(".tv")).toHaveText("0 / 8");
+
   // The pair is gold vs empty: a valid comparison of two controls, and the screen says so
   // before anyone reads the delta as a subject improvement.
   await expect(page.getByText("Both runs are controls: this is a suite check, not a subject comparison.")).toBeVisible();
