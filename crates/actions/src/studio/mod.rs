@@ -11,8 +11,10 @@
 //! Nothing here duplicates a store: the card is `store::card`, the timeline is
 //! `store::document` and its revision writer. W2 adds the operation patches, history,
 //! undo/redo and named versions; media is W3 (the bin and its tenant-service transports);
-//! the editor UI is W4.
+//! the editor UI is W4; W8 adds presence, the comments reuse of the card thread and the
+//! collaboration enforcement.
 pub mod media;
+pub mod presence;
 pub mod project;
 pub mod providers;
 pub mod render;

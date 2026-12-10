@@ -4782,6 +4782,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("studio.media_generate", json!({}), None),
         plain("studio.media_import", json!({}), None),
         plain("studio.media_list", json!({}), None),
+        plain("studio.presence_list", json!({}), None),
+        plain("studio.presence_report", json!({}), None),
         plain("studio.preview_render", json!({}), None),
         plain("studio.project_create", json!({}), None),
         plain("studio.project_get", json!({}), None),

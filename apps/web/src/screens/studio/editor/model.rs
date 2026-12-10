@@ -84,6 +84,58 @@ pub struct Selection {
     pub clip: usize,
 }
 
+/// One present member from `studio.presence_list` (§9.3): the interval's heartbeat, not a
+/// stored presence row.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct PresenceMember {
+    #[serde(default)]
+    pub user_id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub last_seen: String,
+}
+
+/// One message thread from `messages.list`, anchored to the project card (§9.4).
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct ThreadRow {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub position_id: String,
+}
+
+/// One note in the project card's thread. A studio comment carries
+/// `meta.studio = {"document_id","timecode_ticks","clip_id","track_id"}`; every other note is
+/// still shown, just without a timecode.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct CommentRow {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub body: String,
+    #[serde(default)]
+    pub meta: Value,
+    #[serde(default)]
+    pub created_at: String,
+}
+
+impl CommentRow {
+    /// The timeline tick the comment points at, when it is a studio comment.
+    pub fn timecode_ticks(&self) -> Option<u64> {
+        self.meta
+            .pointer("/studio/timecode_ticks")
+            .and_then(Value::as_u64)
+    }
+
+    /// The timeline document the comment names, when it is a studio comment.
+    pub fn document_id(&self) -> Option<&str> {
+        self.meta
+            .pointer("/studio/document_id")
+            .and_then(Value::as_str)
+    }
+}
+
 /// The `studio.conflict/1` per-path diff a stale save carries (§4.7).
 #[derive(Clone, Debug, Default)]
 pub struct Conflict {
