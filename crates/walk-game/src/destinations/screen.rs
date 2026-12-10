@@ -222,36 +222,45 @@ pub(in crate::destinations) struct ScrollSeen {
     /// The offset the player left, read every settled frame.
     offset: f32,
     /// Set by a rebuild, held until the offset is re-written onto the panel once the reads
-    /// settle. Between the two, the tracker must not read the component: a rebuild clamps it
-    /// against an un-laid-out content box, a loading window empties the table, and a focus
-    /// change scrolls the focused control into view — any of them can pin it to zero and the
-    /// tracker would read that zero back as the player's place (measured: 173 -> 0 on the
-    /// refresh click frame).
+    /// settle. Between the two, the tracker must not read the component: the rebuild's own
+    /// frames carry an un-laid-out content box, and the tracker would read a zero from that
+    /// window back as the player's place (measured: 173 -> 0 across a rebuild).
     pending_restore: bool,
-    /// Consecutive settled frames at zero — one is a clamp or a focus jump, two are a
-    /// deliberate scroll to the top.
+    /// Consecutive settled frames at zero on a box that overflows — a deliberate scroll to
+    /// the top. A zero on a box that does not overflow is an un-laid-out frame, never the
+    /// player's place.
     zero_streak: u8,
+    /// Frames the restore has re-written the offset onto the panel, capped so a panel that
+    /// can never hold it does not loop forever.
+    restore_frames: u8,
 }
 
 pub(in crate::destinations) fn track_scroll(
     mut seen: ResMut<ScrollSeen>,
-    roots: Query<&ScrollPosition, With<ScreenRoot>>,
+    roots: Query<(&ScrollPosition, &ComputedNode), With<ScreenRoot>>,
 ) {
-    // The offset follows the panel, with one guard: a single frame at zero is not the
-    // player's place. The rebuild clamps the component against an un-laid-out content box, a
-    // loading window empties the table, and a focus change scrolls the focused control into
-    // view — any of them can pin it to zero for a frame or a window (measured: 173 -> 0 on the
-    // refresh click frame), and a tracker that reads every settled frame takes that zero back
-    // as the place the player left. Two consecutive settled frames at zero are a wheel scroll
-    // to the top, which is the player's; one frame is not.
+    // The offset follows the panel, with one guard: a zero at zero counts only when the
+    // content genuinely overflows the viewport. The rebuild's own frames — and the frames
+    // before a fresh layout measures the re-spawned body — carry an empty or stale content
+    // box, and a tracker that reads every settled frame takes a zero from one of those
+    // windows back as the place the player left (measured: the offset fell to 0 across a
+    // rebuild, and the restore then re-wrote the zero forever). Bevy 0.20 has no other
+    // writer of this component on a focus change or a refetch: the wheel and the scrollbar
+    // are the only inputs, so a zero on a box that does not overflow is never the player's.
     if !state::reads_settled() {
         return;
     }
-    if let Some(position) = roots.iter().next() {
+    if let Some((position, computed)) = roots.iter().next() {
         let now = position.0.y;
+        let overflowing =
+            computed.content_size().y * computed.inverse_scale_factor > computed.size().y;
         if now == 0.0 && seen.offset > 0.0 {
-            seen.zero_streak += 1;
-            if seen.zero_streak < 2 {
+            if overflowing {
+                seen.zero_streak += 1;
+                if seen.zero_streak < 2 {
+                    return;
+                }
+            } else {
                 return;
             }
         } else {
@@ -271,10 +280,20 @@ pub(in crate::destinations) fn restore_scroll(
     if !seen.pending_restore || !state::reads_settled() {
         return;
     }
+    // Re-write until the panel actually holds the offset: one write can land before the
+    // layout pass measures the re-spawned body and be clamped away again. The frame cap
+    // keeps a panel that can never hold it (content that fits) from looping forever.
     if let Ok(mut position) = roots.single_mut() {
-        position.y = seen.offset;
+        if position.y == seen.offset {
+            seen.pending_restore = false;
+        } else {
+            position.y = seen.offset;
+            seen.restore_frames += 1;
+            if seen.restore_frames > 10 {
+                seen.pending_restore = false;
+            }
+        }
     }
-    seen.pending_restore = false;
 }
 
 /// The typed values on screen, by form key then field name. Only the controls a form widget
@@ -377,14 +396,6 @@ fn spawn(
     commands
         .entity(refresh)
         .observe(|_: On<Activate>| state::refetch());
-    // The refresh button is not a tab stop: clicking it would take input focus, and bevy_ui
-    // scrolls a newly focused control into view — from the bottom of a scrolled panel that
-    // means jumping to the top, and the player's place is gone before the refetch even lands
-    // (measured: the offset fell 173 -> 0 on the click frame). The button stays clickable;
-    // it simply does not ask for the focus it would then scroll to.
-    commands
-        .entity(refresh)
-        .remove::<bevy::input_focus::tab_navigation::TabIndex>();
 
     // The identity line: the census room, the owner and the route the player is on.
     let identity = destination_line(spec, preserved.open.as_deref());
