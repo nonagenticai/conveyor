@@ -766,7 +766,7 @@ impl CompileVideoIn {
         }
         for (field, value) in [("width", self.width), ("height", self.height)] {
             if let Some(value) = value
-                && (value == 0 || value % 2 != 0)
+                && (value == 0 || !value.is_multiple_of(2))
             {
                 return Err(invalid(field, "must be a positive even integer"));
             }
@@ -1306,8 +1306,9 @@ pub enum TimelineQuality {
     Preview,
 }
 
-/// The project and encoder settings a timeline render runs with. Omitted fields take the
-/// executor's defaults; when the plan document carries settings they must agree with these.
+/// The project and encoder settings a timeline render request names. The plan document's own
+/// settings govern the pixels and the cache keys; this object contributes the output `name`
+/// (without it the executor writes `render.mp4`), and its other fields are validated when sent.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TimelineSettingsIn {
@@ -1335,7 +1336,7 @@ impl TimelineSettingsIn {
             ("settings.height", self.height),
         ] {
             if let Some(value) = value
-                && (value == 0 || value % 2 != 0)
+                && (value == 0 || !value.is_multiple_of(2))
             {
                 return Err(invalid(field, "must be a positive even integer"));
             }

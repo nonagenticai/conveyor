@@ -86,10 +86,10 @@ impl Default for Settings {
 impl Settings {
     /// Validate the project and encoder settings.
     pub fn validate(&self) -> Result<(), CapabilityError> {
-        if self.width == 0 || self.width % 2 != 0 {
+        if self.width == 0 || !self.width.is_multiple_of(2) {
             return Err(invalid("settings.width must be a positive even integer"));
         }
-        if self.height == 0 || self.height % 2 != 0 {
+        if self.height == 0 || !self.height.is_multiple_of(2) {
             return Err(invalid("settings.height must be a positive even integer"));
         }
         if self.fps == 0 || self.fps > 240 {
@@ -173,9 +173,9 @@ impl Plan {
         if self.segments.is_empty() {
             return Err(invalid("the render plan carries no segments"));
         }
-        let mut expected_index: u32 = 0;
         let mut previous_end = 0_u64;
-        for segment in &self.segments {
+        for (position, segment) in self.segments.iter().enumerate() {
+            let expected_index = position as u32;
             if segment.index != expected_index {
                 return Err(invalid(format!(
                     "the render plan's segment indices must be 0..{} in order; found {} at position {expected_index}",
@@ -197,7 +197,6 @@ impl Plan {
             }
             previous_end = segment.end_ticks;
             segment.validate(&self.sources)?;
-            expected_index += 1;
         }
         Ok(())
     }

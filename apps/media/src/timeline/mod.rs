@@ -68,6 +68,25 @@ pub struct PlanRef {
     pub sha256: String,
 }
 
+/// The settings a timeline render REQUEST names. Each field is optional so "absent" means "no
+/// opinion": the plan document's settings govern the pixels and the cache keys, and a field the
+/// request does send but which disagrees with the plan is refused rather than silently ignored.
+/// `name` alone selects the output file (`render.mp4` when absent).
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RequestedSettings {
+    #[serde(default)]
+    pub width: Option<u32>,
+    #[serde(default)]
+    pub height: Option<u32>,
+    #[serde(default)]
+    pub fps: Option<u32>,
+    #[serde(default)]
+    pub sample_rate: Option<u32>,
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
 /// `media.render_timeline` params.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -76,7 +95,7 @@ pub struct RenderTimelineParams {
     #[serde(default)]
     pub range: Option<Range>,
     #[serde(default)]
-    pub settings: Option<Settings>,
+    pub settings: Option<RequestedSettings>,
     #[serde(default)]
     pub quality: Quality,
 }
@@ -125,6 +144,10 @@ struct SegmentReport {
 }
 
 /// The result document both render kinds return.
+///
+/// One call site per kind; every parameter is one field of the result document itself, so a
+/// wrapper struct would only move the list.
+#[allow(clippy::too_many_arguments)]
 fn render_result(
     output: &Path,
     width: u32,
@@ -223,11 +246,27 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
     }
     let plan = Plan::parse(&bytes)?;
     // The plan is the authority for pixels and encoder settings — the action layer derived it,
-    // and its settings are what the cache keys were computed with. The OUTPUT NAME comes from the
-    // request's settings, so the action's `declared_outputs` and the executor agree byte for byte;
-    // `render.mp4` is the default.
+    // and its settings are what the cache keys were computed with. A request may name the output
+    // (`render.mp4` by default) and may repeat a plan setting, but a repeated setting that
+    // DISAGREES is refused, never silently ignored.
     let settings = plan.settings.clone();
     settings.validate()?;
+    if let Some(requested) = &request.settings {
+        for (field, requested_value, planned) in [
+            ("width", requested.width, settings.width),
+            ("height", requested.height, settings.height),
+            ("fps", requested.fps, settings.fps),
+            ("sample_rate", requested.sample_rate, settings.sample_rate),
+        ] {
+            if let Some(value) = requested_value
+                && value != planned
+            {
+                return Err(invalid(format!(
+                    "settings.{field} is {value}, but the plan's cache keys were computed with {planned}; the plan governs the render"
+                )));
+            }
+        }
+    }
 
     std::fs::create_dir_all(&config.out_dir)
         .map_err(|error| failed(format!("cannot create {:?}: {error}", config.out_dir)))?;
