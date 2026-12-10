@@ -30,6 +30,28 @@ test("the shell shows the seven nav groups and the permitted destinations", asyn
   await expect(page.getByRole("link", { name: "Platform" })).toHaveCount(0);
 });
 
+// #2095 UI.13 — every T18 destination is reachable from the shell's own nav, not only by URL.
+// The link's href is the assertion: a destination that exists as a route but is missing from the
+// sidebar is unreachable for a signed-in member.
+test("@verify=UI.13 every T18 destination is reachable from the shell", async ({ page }) => {
+  await page.goto("/");
+  const destinations = [
+    "/organisation",
+    "/procedures",
+    "/authoring",
+    "/improve",
+    "/portfolio",
+    "/programme",
+    "/meetings",
+  ];
+  for (const href of destinations) {
+    await expect(
+      page.locator(`.sidebar a[href="${href}"]`),
+      `${href} is in the shell nav`,
+    ).toHaveCount(1);
+  }
+});
+
 test("the shell carries the design pack's frame", async ({ page }) => {
   await page.goto("/");
 

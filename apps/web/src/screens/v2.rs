@@ -43,6 +43,21 @@ struct PortfolioData {
     /// The server's in-flight set; `None` when `portfolio.in_flight` is absent from the
     /// manifest — the screen then names the absent read instead of deriving a count.
     in_flight: Option<InFlightView>,
+    /// The WSJF-ranked backlog: open, un-carded WBS deliverables read live from `wbs.list`.
+    /// The score is the server's computed value, never a client-side guess. conveyor#2095 UI.7.
+    backlog: Vec<BacklogRow>,
+}
+
+/// One materialisable WBS row, ranked by the score the server computes on read.
+#[derive(Clone, Debug, Default)]
+struct BacklogRow {
+    id: String,
+    project_id: String,
+    title: String,
+    status: String,
+    #[allow(dead_code)]
+    job_size: i64,
+    wsjf: f64,
 }
 
 /// `portfolio.in_flight`'s rows, as the screen renders them.
@@ -184,12 +199,56 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
         }
     }
 
+    // The WSJF backlog (#2095 UI.7): every WBS node is read live from the tenant's own projects,
+    // and the score is the server's computed `wsjf` field (computed on read, never stored). Only
+    // the materialisable rows — an open deliverable with no card yet — enter the ranked backlog,
+    // the same predicate `cadences.materialise` applies. No score and no row is invented here.
+    let mut backlog = Vec::new();
+    if ctx.has_action("wbs.list") {
+        for project in &projects {
+            // One project's node read failing must not blank the destination; that project's rows
+            // are omitted, never invented, and the tab's honest empty note covers the gap.
+            let rows = read_rows(&client, "wbs.list", json!({ "project_id": project.id }))
+                .await
+                .unwrap_or_default();
+            for row in rows {
+                let carded = row
+                    .get("card_id")
+                    .map(|value| !value.is_null())
+                    .unwrap_or(false);
+                let job_size = int(&row, "job_size");
+                if text(&row, "kind") != "deliverable"
+                    || text(&row, "status") != "open"
+                    || carded
+                    || job_size <= 0
+                {
+                    continue;
+                }
+                backlog.push(BacklogRow {
+                    id: text(&row, "id"),
+                    project_id: project.id.clone(),
+                    title: text(&row, "title"),
+                    status: text(&row, "status"),
+                    job_size,
+                    wsjf: row.get("wsjf").and_then(Value::as_f64).unwrap_or(0.0),
+                });
+            }
+        }
+        backlog.sort_by(|left, right| {
+            right
+                .wsjf
+                .partial_cmp(&left.wsjf)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+    }
+
     Ok(PortfolioData {
         projects,
         programmes,
         portfolios,
         spend,
         in_flight,
+        backlog,
     })
 }
 
@@ -362,6 +421,18 @@ fn PortfolioBody(
     let portfolios = data.portfolios;
     let spend = data.spend;
     let in_flight = data.in_flight;
+    let backlog = data.backlog;
+    // The in-flight lookup is taken before `in_flight` is consumed by the panel below; the
+    // capacity table reads the same server set without a second call.
+    let in_flight_status: HashMap<String, String> = in_flight
+        .as_ref()
+        .map(|set| {
+            set.items
+                .iter()
+                .map(|item| (item.key.clone(), item.status.clone()))
+                .collect()
+        })
+        .unwrap_or_default();
     let ctx = expect_context::<AppCtx>();
     let cadence_programmes: Vec<(String, String)> = programmes
         .iter()
@@ -436,6 +507,13 @@ fn PortfolioBody(
             .iter()
             .filter(|project| project.programme_id.as_deref() == Some(id))
             .count()
+    };
+    let project_key = |id: &str| -> String {
+        projects
+            .iter()
+            .find(|project| project.id == id)
+            .map(|project| project.key.clone())
+            .unwrap_or_else(|| "—".to_owned())
     };
     let project_rows = projects.clone();
     let programme_rows = programmes.clone();
@@ -611,14 +689,78 @@ fn PortfolioBody(
                 <DeliveryLevels detail=detail/>
             }.into_any(),
         }}
+        // #2095 UI.7 — the WSJF-backlog tab: live ranked WBS rows, never a fixture. The read is
+        // `wbs.list`; the score is the server's computed `wsjf` (never stored, never re-derived).
+        <section class="panel" id="wsjf-backlog">
+            <div class="panel-head">
+                <h2>"WSJF backlog"</h2>
+            </div>
+            {if backlog.is_empty() {
+                view! {
+                    <p class="muted" data-testid="portfolio-wsjf-empty">
+                        "No open deliverable carries the four WSJF inputs yet, so there is no ranked backlog to show. WSJF is computed on read from each node's business value, time criticality, risk reduction and job size; no score is invented here."
+                    </p>
+                }.into_any()
+            } else {
+                view! {
+                    <table class="table" data-testid="portfolio-wsjf-backlog">
+                        <thead>
+                            <tr><th>"#"</th><th>"Item"</th><th>"Project"</th><th>"WSJF"</th><th>"Status"</th></tr>
+                        </thead>
+                        <tbody>
+                            {backlog.iter().enumerate().map(|(index, row)| view! {
+                                <tr data-wsjf-node=row.id.clone()>
+                                    <td>{(index + 1).to_string()}</td>
+                                    <td>{row.title.clone()}</td>
+                                    <td class="mono">{project_key(&row.project_id)}</td>
+                                    <td><strong>{format!("{:.2}", row.wsjf)}</strong></td>
+                                    <td><StatusPill status=row.status.clone()/></td>
+                                </tr>
+                            }).collect_view()}
+                        </tbody>
+                    </table>
+                }.into_any()
+            }}
+        </section>
+        // #2095 UI.9 — the capacity tab reads live values: each project's open backlog (the same
+        // WSJF read), its in-flight status (the server's `portfolio.in_flight`) and its priced
+        // 30-day spend (the inference report). No percentage and no count is invented.
+        <section class="panel" id="capacity">
+            <div class="panel-head">
+                <h2>"Capacity"</h2>
+            </div>
+            <p class="muted" data-testid="capacity-note">
+                "There is no separate capacity action: the PI plan approval (cadences.approve_plan) is the capacity-commitment gate. Per-project spend (30 days) is the inference report in L1 above."
+            </p>
+            <table class="table" data-testid="portfolio-capacity">
+                <thead>
+                    <tr><th>"Project"</th><th>"Open backlog"</th><th>"In flight"</th><th>"Spend (30d)"</th></tr>
+                </thead>
+                <tbody>
+                    {projects.iter().map(|project| {
+                        let open = backlog.iter().filter(|row| row.project_id == project.id).count();
+                        let status = in_flight_status
+                            .get(&project.key)
+                            .cloned()
+                            .unwrap_or_else(|| "not in flight".to_owned());
+                        let (amount, note) = spend_label(spend.get(&project.id));
+                        view! {
+                            <tr data-project-id=project.id.clone()>
+                                <td class="mono">{project.key.clone()}</td>
+                                <td>{open.to_string()}</td>
+                                <td>{status}</td>
+                                <td><span class="mono">{amount}</span> <span class="muted">{note}</span></td>
+                            </tr>
+                        }
+                    }).collect_view()}
+                </tbody>
+            </table>
+        </section>
         {move || (!cadence_programmes.is_empty()).then(|| view! {
-            <section class="panel" id="cadence">
+            <section class="panel" id="cadence" data-testid="portfolio-cadence">
                 <div class="panel-head">
-                    <h2>"Cadence and capacity"</h2>
+                    <h2>"Cadence"</h2>
                 </div>
-                <p class="muted" data-testid="capacity-note">
-                    "There is no separate capacity action: the PI plan approval (cadences.approve_plan) is the capacity-commitment gate. Per-project spend (30 days) is the inference report in L1 above."
-                </p>
                 <label class="field">
                     <span>"Cadence programme"</span>
                     <select on:change=move |event| {
