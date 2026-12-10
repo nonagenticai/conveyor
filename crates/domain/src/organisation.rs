@@ -515,9 +515,10 @@ impl ReleaseAnatomy {
 
     /// The turn cap: the release and the row are both ceilings; the lower wins.
     pub fn effective_max_iterations(&self, row: i32) -> u8 {
-        let row = u32::try_from(row).unwrap_or(1).clamp(1, 20);
-        let release = self.limits.max_iterations.unwrap_or(20).clamp(1, 20);
-        u8::try_from(release.min(row)).unwrap_or(20)
+        let max = u32::try_from(crate::capability::MAX_ITERATIONS).unwrap_or(32);
+        let row = u32::try_from(row).unwrap_or(1).clamp(1, max);
+        let release = self.limits.max_iterations.unwrap_or(max).clamp(1, max);
+        u8::try_from(release.min(row)).unwrap_or(32)
     }
 
     /// The wall-clock cap in milliseconds: the lower of the release, the row and the platform max.
@@ -684,7 +685,7 @@ mod tests {
     #[test]
     fn an_unknown_or_out_of_range_limit_is_refused() {
         let error = parse_release_anatomy(&anatomy(json!({
-            "limits": {"turns": 12, "max_iterations": 21}
+            "limits": {"turns": 12, "max_iterations": 33}
         })))
         .expect_err("unknown key and out-of-range cap");
         let AnatomyError::Fields(fields) = error else {
