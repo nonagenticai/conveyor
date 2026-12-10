@@ -156,7 +156,6 @@ pub(in crate::destinations) fn sync(
     {
         return;
     }
-    seen.rebuilt = true;
     *last = (revision, manifest, open);
     // The player's place, read before the panel is torn down. A rebuild onto a different
     // instance is a different screen and keeps nothing; onto the same one it keeps the scroll
@@ -183,17 +182,34 @@ pub(in crate::destinations) fn sync(
         // A different screen starts at the top, tracker included.
         seen.offset = 0.0;
     }
-    if next.scroll > 0.0 {
-        seen.restore = 3;
-    }
+    // Same path: the panel root survives and only its body is rebuilt. Despawning the root
+    // would take the ScrollArea with it, and a fresh spawn's clamp against an un-laid-out
+    // content box pins the player's scroll to zero before the real content height exists —
+    // the place the scenario promises to keep is lost on the rebuild, not on the refetch.
+    let same_path = !existing.is_empty() && preserved.keeps(path.as_deref());
     *preserved = next;
-    for entity in &existing {
-        commands.entity(entity).despawn();
+    seen.pending_restore = true;
+    let kept_root = existing.iter().next();
+    if same_path {
+        if let Some(root) = kept_root {
+            commands.entity(root).despawn_children();
+        }
+    } else {
+        for entity in &existing {
+            commands.entity(entity).despawn();
+        }
     }
     let Some(spec) = state::open_spec() else {
         return;
     };
-    spawn(&mut commands, &theme.tokens, &spec, &mut forms, &preserved);
+    spawn(
+        &mut commands,
+        &theme.tokens,
+        &spec,
+        &mut forms,
+        &preserved,
+        kept_root.filter(|_| same_path),
+    );
 }
 
 /// The player's scroll offset, tracked every frame while the panel's content is laid out: the
@@ -205,27 +221,28 @@ pub(in crate::destinations) fn sync(
 pub(in crate::destinations) struct ScrollSeen {
     /// The offset the player left, read every settled frame.
     offset: f32,
-    /// Set by a rebuild: this frame's query would read the panel being replaced (the old
-    /// root, clamped by the loading window), so the tracker skips it and keeps the offset.
-    rebuilt: bool,
-    /// Frames left to re-write the offset onto the fresh panel: the layout pass right after
-    /// a spawn still measures an un-laid-out content box, and the clamp against it pins the
-    /// position to zero before the real content height exists.
-    restore: u8,
+    /// Set by a rebuild, held until the offset is re-written onto the panel once the reads
+    /// settle. Between the two, the tracker must not read the component: a rebuild clamps it
+    /// against an un-laid-out content box, a loading window empties the table, and a focus
+    /// change scrolls the focused control into view — any of them can pin it to zero and the
+    /// tracker would read that zero back as the player's place (measured: 173 -> 0 on the
+    /// refresh click frame).
+    pending_restore: bool,
 }
 
 pub(in crate::destinations) fn track_scroll(
     mut seen: ResMut<ScrollSeen>,
+    mut wheel: EventReader<bevy::picking::events::PointerScroll>,
     roots: Query<&ScrollPosition, With<ScreenRoot>>,
 ) {
-    if seen.rebuilt {
-        seen.rebuilt = false;
-        return;
-    }
-    if seen.restore > 0 {
-        return;
-    }
-    if !state::reads_settled() {
+    // The offset follows the wheel and nothing else. The rebuild clamps the component against
+    // an un-laid-out content box, a loading window empties the table, and a focus change
+    // scrolls the focused control into view — any of them can pin the component to zero, and
+    // a tracker that reads the component on every settled frame takes that zero back as the
+    // player's place (measured: 173 -> 0 on the refresh click frame). A wheel event is the
+    // only input that moves the panel on purpose, so it is the only thing this records; the
+    // restore re-writes the kept offset onto the panel once the reads settle.
+    if wheel.read().next().is_none() || !state::reads_settled() {
         return;
     }
     if let Some(position) = roots.iter().next() {
@@ -233,19 +250,20 @@ pub(in crate::destinations) fn track_scroll(
     }
 }
 
-/// Re-writes the player's offset onto the fresh panel for the frames around a rebuild, until
-/// the layout pass measures the real content and the clamp stops fighting it.
+/// Re-writes the player's offset onto the panel once the reads settle: the rebuild, the loading
+/// window and the focus change can each have pinned the component to zero in the meantime, and
+/// the offset the player left is the one this keeps.
 pub(in crate::destinations) fn restore_scroll(
     mut seen: ResMut<ScrollSeen>,
     mut roots: Query<&mut ScrollPosition, With<ScreenRoot>>,
 ) {
-    if seen.restore == 0 {
+    if !seen.pending_restore || !state::reads_settled() {
         return;
     }
-    seen.restore -= 1;
     if let Ok(mut position) = roots.single_mut() {
         position.y = seen.offset;
     }
+    seen.pending_restore = false;
 }
 
 /// The typed values on screen, by form key then field name. Only the controls a form widget
@@ -284,33 +302,36 @@ fn spawn(
     spec: &ScreenSpec,
     forms: &mut Forms,
     preserved: &Preserved,
+    kept_root: Option<Entity>,
 ) {
-    let root = commands
-        .spawn((
-            ScreenRoot,
-            bevy::ui_widgets::ScrollArea,
-            ScrollPosition(Vec2::new(0.0, preserved.scroll)),
-            bevy::input_focus::tab_navigation::TabIndex(0),
-            UiKey::new("dest.screen"),
-            GlobalZIndex(40),
-            Node {
-                position_type: PositionType::Absolute,
-                left: Val::Px(24.0),
-                right: Val::Px(24.0),
-                top: Val::Px(64.0),
-                bottom: Val::Px(20.0),
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(tokens.space[2]),
-                padding: UiRect::all(Val::Px(tokens.space[3])),
-                border: UiRect::all(Val::Px(1.0)),
-                border_radius: BorderRadius::all(Val::Px(tokens.radius)),
-                overflow: Overflow::scroll_y(),
-                ..default()
-            },
-            BackgroundColor(style::color(tokens.panel)),
-            BorderColor::all(style::color(tokens.panel_border)),
-        ))
-        .id();
+    let root = kept_root.unwrap_or_else(|| {
+        commands
+            .spawn((
+                ScreenRoot,
+                bevy::ui_widgets::ScrollArea,
+                ScrollPosition(Vec2::new(0.0, preserved.scroll)),
+                bevy::input_focus::tab_navigation::TabIndex(0),
+                UiKey::new("dest.screen"),
+                GlobalZIndex(40),
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Px(24.0),
+                    right: Val::Px(24.0),
+                    top: Val::Px(64.0),
+                    bottom: Val::Px(20.0),
+                    flex_direction: FlexDirection::Column,
+                    row_gap: Val::Px(tokens.space[2]),
+                    padding: UiRect::all(Val::Px(tokens.space[3])),
+                    border: UiRect::all(Val::Px(1.0)),
+                    border_radius: BorderRadius::all(Val::Px(tokens.radius)),
+                    overflow: Overflow::scroll_y(),
+                    ..default()
+                },
+                BackgroundColor(style::color(tokens.panel)),
+                BorderColor::all(style::color(tokens.panel_border)),
+            ))
+            .id()
+    });
 
     let header = commands.spawn(style::row_node(tokens)).id();
     commands.entity(root).add_child(header);
@@ -345,6 +366,14 @@ fn spawn(
     commands
         .entity(refresh)
         .observe(|_: On<Activate>| state::refetch());
+    // The refresh button is not a tab stop: clicking it would take input focus, and bevy_ui
+    // scrolls a newly focused control into view — from the bottom of a scrolled panel that
+    // means jumping to the top, and the player's place is gone before the refetch even lands
+    // (measured: the offset fell 173 -> 0 on the click frame). The button stays clickable;
+    // it simply does not ask for the focus it would then scroll to.
+    commands
+        .entity(refresh)
+        .remove::<bevy::input_focus::tab_navigation::TabIndex>();
 
     // The identity line: the census room, the owner and the route the player is on.
     let identity = destination_line(spec, preserved.open.as_deref());
