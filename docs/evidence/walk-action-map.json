@@ -873,6 +873,7 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "decks.animate",
         "decks.render"
       ]
     },

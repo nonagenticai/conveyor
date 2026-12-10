@@ -8,7 +8,7 @@
 
 use std::path::Path;
 
-use conveyor_deck::{Deck, Slide, to_pdf, to_pngs};
+use conveyor_deck::{AnimationMetadata, Deck, Slide, to_pdf, to_pngs};
 
 fn deck() -> Deck {
     Deck {
@@ -23,6 +23,7 @@ fn deck() -> Deck {
                 bullets: vec!["one".to_string(), "two".to_string()],
             },
         ],
+        animation: AnimationMetadata::default(),
     }
 }
 
@@ -67,6 +68,7 @@ fn a_missing_image_names_its_slide_and_field() {
             image: "missing.png".to_string(),
             caption: None,
         }],
+        animation: AnimationMetadata::default(),
     };
     let error = to_pdf(&deck, Path::new(".")).expect_err("a missing image is refused");
     let text = error.to_string();

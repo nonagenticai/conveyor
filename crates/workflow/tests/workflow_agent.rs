@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 
 use conveyor_workflow::agent::{
-    Agent, AgentConfig, AgentError, MAX_TIMEOUT_MS, Message, ModelReply, Plan, Reply, ToolCall,
-    ToolReply,
+    Agent, AgentConfig, AgentError, MAX_TIMEOUT_MS, MAX_TURNS, Message, ModelReply, Plan, Reply,
+    ToolCall, ToolReply,
 };
 use serde_json::json;
 use uuid::Uuid;
@@ -172,7 +172,7 @@ fn a_config_outside_the_ceiling_is_refused_never_clamped() {
     let cases: [(AgentConfig, &str); 4] = [
         (
             AgentConfig {
-                max_turns: Some(21),
+                max_turns: Some(33),
                 ..config()
             },
             "max_turns",
@@ -289,7 +289,7 @@ fn a_reply_for_another_call_is_ignored() {
 fn the_error_codes_are_the_contracts() {
     let cases = [
         (
-            AgentError::TurnLimit { turns: 20, cap: 20 },
+            AgentError::TurnLimit { turns: 32, cap: 32 },
             "agent.turn_limit",
         ),
         (
@@ -309,8 +309,8 @@ fn the_error_codes_are_the_contracts() {
         (
             AgentError::CapInvalid {
                 field: "max_turns",
-                value: 21,
-                cap: 20,
+                value: 33,
+                cap: 32,
             },
             "agent.cap_invalid",
         ),
@@ -319,6 +319,16 @@ fn the_error_codes_are_the_contracts() {
     for (error, code) in cases {
         assert_eq!(error.code(), code);
     }
+}
+
+/// @verify=TURNCEIL.2 — the loop's MAX_TURNS and the domain's MAX_ITERATIONS cannot disagree.
+#[test]
+fn the_loop_and_the_domain_agree_on_the_ceiling() {
+    assert_eq!(
+        MAX_TURNS,
+        u8::try_from(conveyor_domain::capability::MAX_ITERATIONS).unwrap(),
+        "MAX_TURNS must be the domain's MAX_ITERATIONS"
+    );
 }
 
 #[test]
