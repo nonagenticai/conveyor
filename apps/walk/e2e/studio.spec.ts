@@ -88,7 +88,9 @@ test("the overview lists every pane the console offers and marks the ungranted o
 test("a granted captions pane opens", async ({ page }) => {
   await grant(page, ["media.captions"]);
   await page.goto("/studio/captions");
-  await expect(page.getByRole("heading", { name: "Captions" })).toBeVisible();
+  // The pane's own h1 names it; the generic panel below repeats the label as an h2, so the
+  // assertion names the level rather than matching both headings under strict mode.
+  await expect(page.getByRole("heading", { name: "Captions", level: 1 })).toBeVisible();
   await expect(page.getByText(/media.captions/)).toBeVisible();
 });
 
