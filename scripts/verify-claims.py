@@ -954,16 +954,13 @@ def self_test() -> None:
     assert index["outputs"][0]["id"] == "1", index
     assert parse_outputs("// placeholder\n") is None
 
-    # @verify=GATE.5 — a gate that resolves to a recorded approval earns PROVEN.
     assert classify_output_gate("ap-1", True, "georgiedekker") == (
         "PROVEN",
         "the gate names a recorded approval",
     )
-    # @verify=GATE.6 — a gate that names no approval is FALSE and names the contradiction.
     gate_verdict, gate_reason = classify_output_gate("ap-x", False, "georgiedekker")
     assert gate_verdict == "FALSE", gate_verdict
     assert "ap-x" in gate_reason and "names no approval" in gate_reason, gate_reason
-    # @verify=GATE.7 — a test identity authoring a governance output is FALSE.
     author_verdict, author_reason = classify_output_gate("ap-1", True, "conveyor-e2e")
     assert author_verdict == "FALSE" and "test identity" in author_reason, author_reason
     assert classify_output_gate(None, None, "georgiedekker") == (None, None)
