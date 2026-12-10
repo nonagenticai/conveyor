@@ -425,14 +425,35 @@ const WRITE_BOOK = {
       position: 0,
       title: "Scene 1",
       panels: [
-        writePanel(WRITE.p0.id, WRITE.p0.lock_version, "Ada lifts the lantern", LONG_VO, [
-          { text: LONG_VO, seconds: 9.5, voice_pack: "af_heart", speed: 1.0 },
+        // A short saved line: the editor seeds from it, and `clearAndType`'s select-all is
+        // `Shift+Home`, which spans one VISUAL line — a wrapped value would only lose its tail
+        // (measured: run 48524844196 left the 241-character line's last visual line unreplaced).
+        writePanel(WRITE.p0.id, WRITE.p0.lock_version, "Ada lifts the lantern", "Ada lifts the lantern", [
+          { text: "Ada lifts the lantern", seconds: 9.5, voice_pack: "af_heart", speed: 1.0 },
         ]),
         writePanel(WRITE.p1.id, WRITE.p1.lock_version, "Ada crosses the roof"),
         writePanel(WRITE.p2.id, WRITE.p2.lock_version, "The lantern goes out"),
       ],
     },
   ],
+};
+
+/** The same board with panel 0 carrying a line longer than the audition's 240-character bound. */
+const WRITE_BOOK_LONG = {
+  ...WRITE_BOOK,
+  scenes: WRITE_BOOK.scenes.map((scene, index) =>
+    index === 0
+      ? {
+          ...scene,
+          panels: [
+            writePanel(WRITE.p0.id, WRITE.p0.lock_version, "Ada lifts the lantern", LONG_VO, [
+              { text: LONG_VO, seconds: 9.5, voice_pack: "af_heart", speed: 1.0 },
+            ]),
+            ...scene.panels.slice(1),
+          ],
+        }
+      : scene,
+  ),
 };
 
 /** The drawn text of the write outcome line (`storyboard-write-error`; `.0` if keyed as a child). */
@@ -627,7 +648,7 @@ test("SB.5 the audition is bounded to 240 characters and persists nothing", asyn
   const setCalls: any[] = [];
 
   await page.route("**/api/actions/storyboards.get/invocations", (route: any) =>
-    output(route, WRITE_BOOK),
+    output(route, WRITE_BOOK_LONG),
   );
   await page.route("**/api/actions/produce.speech/invocations", async (route: any) => {
     speechCalls.push(route.request().postDataJSON()?.input);
