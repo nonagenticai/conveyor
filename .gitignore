@@ -21,6 +21,10 @@ playwright-report/
 !.claude/settings.json
 !.claude/hooks/
 !.claude/hooks/**
+# The repo's bounded workers are source (2026-12-10): a subagent a conveyor session dispatches
+# must travel with the clone, exactly like the skills it loads.
+!.claude/agents/
+!.claude/agents/**
 
 # Local environment and secrets — never committed.
 .env

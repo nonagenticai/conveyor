@@ -474,6 +474,10 @@ impl FakeSession {
     fn fail_ready(&self, reason: &str) {
         *self.ready.lock().expect("ready") = Err(reason.to_owned());
     }
+
+    fn make_ready(&self) {
+        *self.ready.lock().expect("ready") = Ok(());
+    }
 }
 
 impl SessionOps for FakeSession {
@@ -819,15 +823,49 @@ async fn an_empty_workspace_is_no_attempt_not_a_model_failure() {
     assert_eq!(attempts, 1);
 }
 
+/// `@verify=SESSRETRY.1` (conveyor#1942 P2): a session that is not ready within the timeout is a
+/// retryable job failure — attempt 1 writes no case outcome and deletes its session; a re-delivery
+/// that finds the session ready produces and records the patch.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn an_unready_session_is_no_attempt_and_the_session_is_deleted() {
+async fn session_not_ready_is_retryable() {
     let _serial = SERIAL.lock().await;
     let _stub = stub();
     let db = common::TestDb::fresh().await;
-    let fixture = fixture(&db, "The session never becomes ready.").await;
+    let fixture = fixture(&db, "The session is not ready yet.").await;
     let ops = FakeSession::new(WORKSPACE_DIFF);
     ops.fail_ready("CONVEYOR_SESSION_TEST_PATCH_FAIL");
 
+    // Attempt 1: the session never becomes ready — a retryable failure, never a withheld case.
+    let failure = produce_with(
+        &db.runtime,
+        fixture.tenant,
+        "conveyor",
+        &payload(&fixture),
+        &ops,
+    )
+    .await
+    .expect_err("an unready session must retry the job");
+    assert!(
+        !failure.permanent,
+        "an unready session is retryable, never a dead-letter"
+    );
+
+    let (status, patch, _, attempts) = case_row(&db, &fixture).await;
+    assert_eq!(status, "pending", "an unready session writes no outcome");
+    assert!(patch.is_none());
+    assert_eq!(
+        attempts, 1,
+        "the attempt was spent before the session started"
+    );
+    assert!(
+        ops.events()
+            .iter()
+            .any(|event| event.starts_with("delete:")),
+        "the session is deleted on the error path"
+    );
+
+    // The worker's re-delivery: the session starts ready this time and needs no new code path.
+    ops.make_ready();
     produce_with(
         &db.runtime,
         fixture.tenant,
@@ -836,17 +874,15 @@ async fn an_unready_session_is_no_attempt_and_the_session_is_deleted() {
         &ops,
     )
     .await
-    .expect("a session failure is a typed refusal, not a retried job");
+    .expect("a ready re-delivery produces the patch");
 
     let (status, patch, _, attempts) = case_row(&db, &fixture).await;
-    assert_eq!(status, "no_attempt");
-    assert!(patch.is_none());
-    assert_eq!(attempts, 1);
-    let events = ops.events();
-    assert!(
-        events.iter().any(|event| event.starts_with("delete:")),
-        "a failed session is still deleted: {events:?}"
-    );
+    assert_eq!(status, "ok");
+    assert_eq!(patch.as_deref(), Some(WORKSPACE_DIFF));
+    assert_eq!(attempts, 2, "the retry spends its own attempt");
+    let names = ops.ensure_names();
+    assert_eq!(names.len(), 2, "each attempt ensures its own session");
+    assert_ne!(names[0], names[1], "the session name is attempt-scoped");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
