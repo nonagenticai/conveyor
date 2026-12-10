@@ -702,10 +702,9 @@ mod tests {
                 // 2026-12-10 merge).
                 (163, "tenant service endpoint http carry".to_owned()),
                 // #1992 W2V gap U6: a mobile-app screen capture bound to one store document and
-                // the running -> complete review that scores it (0165_app_review.sql; renumbered
-                // from 0163 above main's 0163_tenant_service_endpoint_http_carry.sql at the
-                // 2026-12-10 merge; 0164 is held by the concurrent #2007 lane).
-                (165, "app review".to_owned()),
+                // the running -> complete review that scores it (0164_app_review.sql; renumbered
+                // from 0165 after the concurrent #2007 lane did not land its 0164).
+                (164, "app review".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
