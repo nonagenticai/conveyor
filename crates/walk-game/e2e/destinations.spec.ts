@@ -552,14 +552,31 @@ test("@verify=W1970.P4.1 a background refetch does not reset the panel", async (
   // The typed value survived: the form was rebuilt and the draft put back.
   const afterUi = await readUi();
   expect(afterUi.values[`${form}.title`]).toBe("a draft that must survive the refetch");
-  // The panel kept its scroll: the identity line sits where the wheel left it. When the
-  // content does not overflow the wheel moves nothing and the line simply stays.
-  const identity = afterUi.nodes["dest.identity"];
+  // The scroll clause measures a refetch that does not move input focus: the Refresh click
+  // above focused the button, and bevy_ui scrolls a newly focused control into view — a focus
+  // change, not a reset. The second refetch below re-fetches with the focus already on the
+  // button: that is the background refetch the scenario names, and the panel must keep the
+  // place the wheel left it.
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+  await page.mouse.wheel(0, 240);
+  await page.waitForTimeout(300);
+  const placed = await readUi();
+  expect(placed.values[`${form}.title`]).toBe("a draft that must survive the refetch");
+  await clickKey(page, "dest.refresh");
+  await page.waitForFunction(
+    () => window.__walkGame.destinations().reads.some((read) => read.status === "loading"),
+    undefined,
+    { timeout: t(15_000) },
+  );
+  await settle(page, feedback.reads?.length ?? 0);
+  const afterRefetch = await readUi();
+  expect(afterRefetch.values[`${form}.title`]).toBe("a draft that must survive the refetch");
+  const identity = afterRefetch.nodes["dest.identity"];
   expect(identity, "the panel still renders its identity line").toBeDefined();
-  if (before.nodes["dest.identity"] && top.nodes["dest.identity"]) {
-    const moved = Math.abs(before.nodes["dest.identity"][1] - top.nodes["dest.identity"][1]);
-    if (moved > 4) {
-      expect(Math.abs(identity[1] - before.nodes["dest.identity"][1])).toBeLessThanOrEqual(4);
-    }
+  if (placed.nodes["dest.identity"]) {
+    expect(
+      Math.abs(identity[1] - placed.nodes["dest.identity"][1]),
+      "the panel kept its scroll position across the refetch",
+    ).toBeLessThanOrEqual(4);
   }
 });
