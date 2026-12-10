@@ -26,7 +26,7 @@ a session can see what is in, what is honestly gated, and what is out.
 - The w2v production layer is partly absorbed: `analyse.*`, `media.*`, `produce.script`,
   `produce.speech`, `decks.render`, `youtube.*` and the blueprint manifest with sixteen blueprints
   are measured on main; `produce.still` and `produce.qc` are absent, and `produce.render` is absent
-  and out of v1 (D7). D10 (2026-12-06) authorises M5T to build this tool estate now; the state
+  and deferred to M5V (#1749) under CR-M5T-004 (D10). D10 (2026-12-06) authorises M5T to build this tool estate now; the state
   above is the pre-M5T baseline.
 - The old sales, marketing and growth applications and the Twenty fork live outside conveyor; every
   claim about their behaviour starts `unverified` (`M0/as-is-evidence-register.md`).

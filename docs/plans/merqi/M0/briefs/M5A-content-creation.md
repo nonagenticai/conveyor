@@ -30,7 +30,7 @@ M5V project (#1749, CR-M5T-004), which produces this project's video deliverable
 converted production procedures and knowledge rows; the per-programme budget enforcement; the
 documents that hold the artefacts.
 
-**Out:** `produce.render` and video production (D7); the content analysis tools (M5B); website
+**Out:** `produce.render` (deferred to M5V, #1749, under CR-M5T-004) and video production (M5V); the content analysis tools (M5B); website
 review/redesign (M5C); the marketing/sales domain actions (M3/M4); resurrecting the orchestrator
 service or the Studio SPA; external publishing (D7); a second run store, scheduler or document
 store.

@@ -56,7 +56,7 @@ no data migration and no decommission of the old applications.
 | The old applications stay in service and drift | conveyor cannot claim their retirement as a benefit | input-only posture (D4); conveyor takes no dependency; the flow is measured on its own |
 | Autonomy-governance coverage is assumed | the growth surface is not actually covered | `M0/autonomy-governance-coverage.md` records covered/partial/absent; M2 designs only a confirmed gap |
 | Content toolset gap | marketing/sales flows cannot produce or QC their assets | M5A delivers `produce.still` and the text/audio path; M5B delivers `produce.qc` and the analysis procedures |
-| Video/render is assumed in scope | delivery waits on a capability D7 excludes | the gate is explicit; video is a new owner decision and a revisit trigger |
+| Video/render is assumed in scope | delivery waits on a capability that does not exist yet | D10 puts video in v1 through tenant-registered external providers and defers `produce.render` to M5V (#1749, CR-M5T-004); the live leg stays blocked until a provider is designated |
 | Autonomous spend runs away | paid generation has no ceiling | D9 gives each programme a budget; the server refuses or routes to a person |
 | Licensing and metering drift | paid renders without a gate | M2 designs the gates; M3/M4 accept only metered paths |
 | Scope spread across four old applications | delivery stalls | the dossier's tranches and the tranche reviews decide continue/pause/stop |

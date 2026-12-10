@@ -45,7 +45,7 @@ about the old applications is `unverified` until M1.
 | Orchestrator (projects, deliverables, runs, SSE, admin) | **out** | `05` §dispositions; conveyor's runs/procedures replace it |
 | Studio frontend (wizard, run viewer, admin, licence upgrade, invite) | **out** | the operator app and the walk carry the flows |
 | `produce.still`, `produce.qc` | **absent** | the v1 creation and QC gap; M5A and M5B |
-| `produce.render` | **absent** | out of v1 (D7); the video blueprints' render phases are an honest gate and a revisit trigger |
+| `produce.render` | **absent** | deferred to M5V (#1749) under CR-M5T-004 (D10); the video blueprints' render phases are an honest gate until then |
 | Six predecessor microservices, image/video fan-out, video-publish, app-inspection, website-redesign service | out/retired | `05` §dispositions; the website-review/redesign **blueprints** (`website_review`, `web_design`, `web_design_v2`, `cro_audit`, `seo_audit`) are present and M5C converts them |
 | Per-tenant licensing and partner keys | measured in the old stack | must be re-expressed as conveyor licences and metering |
 
