@@ -8,6 +8,11 @@
 # and nothing compares that output to the committed pack.
 #
 # Run: bash scripts/ci/tests/standards_pack.sh
+#
+#      bash scripts/ci/tests/standards_pack.sh --live   # also probe the served pack (network)
+#
+#   @verify=E5 the write guard passes on the rebuilt pack (#1950)
+#   @verify=E6 the rebuilt record carries the full epic population (#1950)
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -16,6 +21,16 @@ trap 'rm -rf "$tmp"' EXIT
 export TZ=UTC
 export PYTHONHASHSEED=0
 cd "$repo"
+
+live=0
+case "${1:-}" in
+  "") ;;
+  --live) live=1 ;;
+  *)
+    echo "standards_pack: unknown argument: $1 (run with no argument, or --live)" >&2
+    exit 2
+    ;;
+esac
 
 record="docs/design/data/standards.json"
 register="docs/design/data/rework.json"
@@ -117,6 +132,50 @@ for artefact in artefacts:
     path = str((artefact.get("document") or {}).get("path") or "")
     assert path.startswith("docs/standards/") and path.endswith(".html"), (
         f"{artefact.get('id')}: no published document path")
+# @verify=STD5B.P4.1 — the rebuilt record carries the evidence and epic populations, and each such row
+# has a published page. The page-hash check above covers every row; this asserts the two
+# categories the unit delivers are no longer zero (the exemptions they replace are gone).
+counts = {}
+for artefact in artefacts:
+    category = artefact["category"]
+    counts[category] = counts.get(category, 0) + 1
+assert counts.get("evidence", 0) > 0, "the record carries no evidence artefact"
+# The epic population follows the trigger's rule (#1950) — every in-flight project owes an epic,
+# evidenced where a published document exists and absent otherwise — so it is derived from the
+# pack, never pinned: a project closing or opening moves the check with the record.
+with open("docs/design/data/programme.json", encoding="utf-8") as handle:
+    programme = json.load(handle)
+in_flight = {
+    str(project.get("key"))
+    for project in programme.get("projects") or []
+    if str(project.get("status")) == "active"
+    and str((project.get("meta") or {}).get("measured_status") or "") != "archived"
+}
+epic_rows = [artefact for artefact in artefacts if artefact["category"] == "epic"]
+epic_keys = {str(artefact["subject"]["key"]) for artefact in epic_rows}
+assert epic_keys == in_flight, (
+    f"epic rows {sorted(epic_keys)} != the in-flight projects {sorted(in_flight)}")
+for artefact in artefacts:
+    if artefact["category"] not in {"evidence", "epic"}:
+        continue
+    path = str((artefact.get("document") or {}).get("path") or "")
+    assert path.startswith("docs/standards/") and path.endswith(".html"), (
+        f"{artefact['id']}: no published page")
+print(
+    f"evidence/epic population: {counts.get('evidence', 0)} evidence, "
+    f"{counts.get('epic', 0)} epic rows, every page present"
+)
+# @verify=E6 — the record carries an epic for every in-flight project, and every absent epic row
+# names the package it owes. The population equality is asserted above with the trigger's rule;
+# this is the package half, and the count is stated here for the scenario.
+assert len(epic_rows) == len(in_flight), (
+    f"epic rows {len(epic_rows)} != in-flight projects {len(in_flight)}")
+for row in epic_rows:
+    if row.get("status") != "absent":
+        continue
+    assert str(row.get("package_key") or "").strip(), f"{row['id']}: absent without a package"
+print(f"epic population: {len(epic_rows)} rows for {len(in_flight)} in-flight projects")
+
 print(
     "docs library source: "
     f"{len(artefacts)} artefact rows with title, category and document.path "
@@ -132,27 +191,67 @@ print(
 )
 PY
 
+# @verify=SPACK.1  the two compared passes read identical, private inputs and agree run-to-run.
 # Determinism self-test: the generators must be deterministic over the same inputs. This is the
 # only derivation in this test; its output is compared run-to-run, never to the committed pack.
+#
+# The pack is a build output, and in a shared checkout another session may rebuild it while this
+# test runs (`build-design-pack.sh` rewrites docs/design/{data,docs}). A pass that reads the live
+# pack is therefore not a fixed input: run 2 can see bytes run 1 never saw and fail the self-test
+# for a reason this branch did not cause. Take ONE immutable copy of the two input trees first,
+# and let every pass read its own copy of it. The copy itself can lose a file the writer replaces
+# mid-copy, so it retries a bounded number of times and fails loudly rather than measuring a torn
+# tree.
+inputs="$tmp/inputs"
+mkdir -p "$inputs"
+snapshot_inputs() {
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    rm -rf "$inputs/data" "$inputs/docs"
+    if cp -a docs/design/data "$inputs/data" 2>/dev/null \
+      && cp -a docs/design/docs "$inputs/docs" 2>/dev/null; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo "standards_pack: the pack changed under every snapshot attempt; rerun when the rebuild ends" >&2
+  return 1
+}
+snapshot_inputs
+
 build() {
   local run="$1"
-  mkdir -p "$run/audit" "$run/data" "$run/docs/standards"
+  mkdir -p "$run/audit" "$run/snapshot" "$run/outputs" \
+    "$run/pass1/data" "$run/pass1/docs" "$run/data" "$run/docs/standards"
+  # A private snapshot and outputs dir for this run: both passes read identical bytes that no
+  # other process can change underneath them.
+  cp -a "$inputs/data/." "$run/snapshot/"
+  cp -a "$inputs/docs/." "$run/outputs/"
+  # --outputs names the registry explicitly: the audit otherwise guesses it from the snapshot's
+  # sibling `docs` dir, which this run's private layout does not mirror.
   python3 scripts/audit-programme-conformance.py \
-    --snapshot docs/design/data --out "$run/audit" --report >/dev/null
-  python3 scripts/generate-standards.py \
-    --snapshot docs/design/data --outputs-dir docs/design/docs \
-    --gaps "$run/audit/conformance-gap-register.json" \
+    --snapshot "$run/snapshot" --outputs "$run/outputs/outputs.js" \
+    --out "$run/audit" --report >/dev/null
+  # IDENTICAL flags to both passes, including the PUBLISHED register (the live publish's object,
+  # never a second register derived from the snapshot). A pass without the register is not
+  # like-for-like: the gap-analysis section reads the register, so the two findings sets may
+  # legitimately differ. Only the output destinations differ, so `cmp` compares two derivations
+  # of the same inputs.
+  local args=(
+    --snapshot "$run/snapshot" --outputs-dir "$run/outputs"
+    --gaps "$run/audit/conformance-gap-register.json"
+    --register "$run/snapshot/rework.json"
+  )
+  python3 scripts/generate-standards.py "${args[@]}" \
+    --data-out "$run/pass1/data" --html-out "$run/pass1/docs" \
     --findings-out "$run/standards-pass1.json" >/dev/null
-  # The record is derived with the PUBLISHED register (the live publish's object), never a
-  # second register derived from the snapshot.
-  python3 scripts/generate-standards.py \
-    --snapshot docs/design/data --outputs-dir docs/design/docs \
-    --gaps "$run/audit/conformance-gap-register.json" \
-    --register "$register" \
+  python3 scripts/generate-standards.py "${args[@]}" \
     --data-out "$run/data" --html-out "$run/docs/standards" \
     --findings-out "$run/standards-findings.json" >/dev/null
-  # The pass-2 record must carry the same findings pass 1 produced.
+  # Two passes over identical inputs must carry identical findings, record and pages.
   cmp "$run/standards-pass1.json" "$run/standards-findings.json"
+  diff -r "$run/pass1/data" "$run/data"
+  diff -r "$run/pass1/docs" "$run/docs/standards"
 }
 
 build "$tmp/run1"
@@ -161,6 +260,26 @@ build "$tmp/run2"
 cmp "$tmp/run1/standards-findings.json" "$tmp/run2/standards-findings.json"
 diff -r "$tmp/run1/data" "$tmp/run2/data"
 diff -r "$tmp/run1/docs" "$tmp/run2/docs"
+
+# @verify=DEC.4.1  the derived record's decision category is populated by the recorded approvals,
+# and every decision artefact names a page the derived pack actually carries.
+python3 -I - "$tmp/run1/data/standards.json" "$tmp/run1" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+record = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+root = Path(sys.argv[2])
+decisions = [row for row in record.get("artefacts") or [] if row.get("category") == "decision"]
+assert decisions, "the derived record carries no decision artefact"
+assert all(row.get("status") == "evidenced" for row in decisions), (
+    sorted({str(row.get("status")) for row in decisions}))
+for row in decisions:
+    path = str((row.get("document") or {}).get("path") or "")
+    assert path.startswith("docs/standards/") and (root / path).is_file(), (
+        f"{row.get('id')}: decision page {path!r} is absent from the derived pack")
+print(f"standards_pack: DEC.4.1 {len(decisions)} decision artefacts, each with its page")
+PY
 
 # #1232: the work-package-spec computed source is the card's published spec. A card with no spec
 # yields no rows (the artefact is absent with the 422 refusal); a non-work-package card is not a
@@ -191,6 +310,21 @@ assert len(gen.work_package_spec_rows(full, {"part": "dod"})) == 1
 assert gen.work_package_spec_rows(full, {"part": "scenarios"})[0]["title"].startswith("@verify=S.1")
 assert gen.work_package_spec_rows(full, {"part": "dor"})[0]["title"].startswith("independent · met")
 assert gen.work_package_spec_rows(full, {"part": "dod"})[0]["title"].startswith("one · open")
+
+# @verify=record-tasks-section — the Tasks part renders the card's checklists in position order with their done
+# state; a card with no checklists yields no rows (the optional section stays empty, never a
+# fabricated task).
+full["task_lists"] = [
+    {"id": "l1", "name": "Checklist", "hide_completed": False, "show_on_front": True, "tasks": [
+        {"id": "t1", "name": "First", "done": True, "position": 1},
+        {"id": "t2", "name": "Second", "done": False, "position": 2},
+    ]},
+]
+tasks = gen.work_package_spec_rows(full, {"part": "tasks"})
+assert [row["name"] for row in tasks] == ["First", "Second"], tasks
+assert [row["done"] for row in tasks] == [True, False], tasks
+assert tasks[0]["title"].endswith("done") and tasks[1]["title"].endswith("open"), tasks
+assert gen.work_package_spec_rows({"task_lists": []}, {"part": "tasks"}) == []
 
 snapshot = {
     "programme": {
@@ -233,11 +367,17 @@ absent = next(
     if row["category"] == "work-package-spec" and row["subject"]["id"] == card_id
 )
 assert absent["status"] == "absent", absent["status"]
-assert all(
-    any("422 work_package_dor_unmet" in str(item) for item in (section.get("missing") or []))
-    for section in absent["sections"]
-), absent["sections"]
-print("work_package_spec source: 4/4 parts; non-work-package cards excluded; a spec-less WP is absent with the 422")
+# Every REQUIRED section names the 422 refusal. The optional Tasks section (#1927) is empty when
+# the card has no checklists and owes no refusal — it is an honest empty absence.
+for section in absent["sections"]:
+    if section.get("required", True):
+        assert any(
+            "422 work_package_dor_unmet" in str(item)
+            for item in (section.get("missing") or [])
+        ), section
+    else:
+        assert section.get("heading") == "Tasks", section
+print("work_package_spec source: 5/5 parts (four spec + tasks); non-work-package cards excluded; a spec-less WP is absent with the 422")
 PY
 
 # #1479 ST.1-ST.3: an evidenced section needs its cited page in the pack AND a body under the
@@ -388,3 +528,22 @@ print("standards_pack: ST.4 the reconciliation names every dead citation and is 
 PY
 
 echo "standards_pack: OK — the committed pack is a valid published record and register"
+
+# @verify=DEC.4.2  the served record carries the decision artefacts after the design-pack
+# publish. Deployment-gated: the default run is offline and the CI job never passes --live.
+if [ "$live" = 1 ]; then
+  base="${CONVEYOR_LIVE_BASE:-https://conveyor.nonagentic.ai}"
+  curl -fsS --max-time 90 "$base/design/data/standards.json" >"$tmp/standards-live.json"
+  python3 -I - "$tmp/standards-live.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+record = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+decisions = [row for row in record.get("artefacts") or [] if row.get("category") == "decision"]
+assert decisions, "the served record carries no decision artefact"
+print(f"standards_pack: DEC.4.2 live record carries {len(decisions)} decision artefacts")
+PY
+else
+  echo "standards_pack: DEC.4.2 live probe skipped (offline run; pass --live to probe)"
+fi

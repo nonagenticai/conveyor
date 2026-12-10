@@ -11,7 +11,9 @@ cohort from the published register pack and maintains ONE open card naming it, s
 on the calendar instead of after the red.
 
 It never mutates the record: the card is its only GitHub write, and it issues no action and opens
-no database.
+no database. The card names the review's renewal act (`scripts/complete-risk-register.py --renew`,
+conveyor#1980) so the due cohort is renewed from the calendar (#1986) — naming it, never running
+it.
 
 Exit codes: 0 rendered/updated, 2 the pack is missing or malformed, 3 a gh call failed.
 """
@@ -114,6 +116,13 @@ def render(
         "`registers.update` (`If-Match` and a `response` naming the evidence) and read it back with "
         "`registers.get`; close only on a recorded resolution. One bounded check per blocker; no "
         "watch loops. Never edit this card to change a date — the register is the record.",
+        "",
+        "**Renewal act** (`pmo-lead` Procedure 5): this card is the trigger — when its risk rows "
+        "fall due, renew the cohort with `python3 scripts/complete-risk-register.py --renew "
+        "--apply` (default look-ahead 14 day(s), `--lookahead-days` to widen; rows re-dated 180 "
+        "day(s) out) and link the run's evidence "
+        "`docs/evidence/register/<date>/risk-renewal.jsonl` in the review comment. This card never "
+        "runs it: it is read-or-create only.",
         "",
         "| Kind | Due | Overdue | Open rows in the pack |",
         "|---|---|---|---|",

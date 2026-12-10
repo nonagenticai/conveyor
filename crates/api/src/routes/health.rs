@@ -24,6 +24,13 @@ use crate::state::AppState;
 /// off the request path, so its cost can never pull the service from the load balancer.
 pub const READINESS_TTL: Duration = Duration::from_secs(30);
 
+/// How long a spawned action-surface sweep may run before it is recorded as a failure.
+///
+/// The sweep runs off the request path, so a hung query would otherwise hold the refresh slot
+/// for the life of the process; the timeout turns that into a visible `503` and lets the next
+/// probe try again (#1971).
+pub const SWEEP_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// The action-surface sweep's result, cached per process and keyed by the registry fingerprint.
 ///
 /// A cache entry is the answer only while the approved action registry is unchanged: a row
@@ -131,22 +138,59 @@ pub(crate) async fn action_registry_fingerprint(pool: &sqlx::PgPool) -> Result<S
     let tenants = conveyor_store::tenants::active_ids(pool)
         .await
         .map_err(|error| error.to_string())?;
-    let mut parts = Vec::with_capacity(tenants.len());
-    for tenant in tenants {
-        let mut tx = conveyor_store::begin_scoped(pool, tenant)
-            .await
-            .map_err(|error| error.to_string())?;
-        let row: Result<(String,), sqlx::Error> = sqlx::query_as(
-            "SELECT count(*)::text || ':' || coalesce(max(approved_at)::text, '') \
-               FROM action_registry WHERE approved_at IS NOT NULL",
-        )
-        .fetch_one(&mut *tx)
-        .await;
-        let _ = tx.rollback().await;
-        let (fingerprint,) = row.map_err(|error| error.to_string())?;
-        parts.push(format!("{}={}", tenant.as_uuid(), fingerprint));
+    // The tenants fan out. Serially this cost four round trips each on EVERY probe — the
+    // database sits in another site than the pods, measured 2026-12-09 at 0.78 s per probe for
+    // five tenants while the aggregate itself is 1.7 ms (#1971). The pool holds ten connections,
+    // so five in flight cost one round-trip set instead of five in series.
+    let mut set = tokio::task::JoinSet::new();
+    for (index, tenant) in tenants.into_iter().enumerate() {
+        let pool = pool.clone();
+        set.spawn(async move { (index, tenant_fingerprint(&pool, tenant).await) });
     }
-    Ok(parts.join(";"))
+    let mut parts = Vec::with_capacity(set.len());
+    while let Some(joined) = set.join_next().await {
+        match joined {
+            Ok(part) => parts.push(part),
+            Err(error) => return Err(format!("the fingerprint task failed: {error}")),
+        }
+    }
+    assemble_fingerprint(parts)
+}
+
+/// One tenant's part of the fingerprint: its approved-row count and newest approval.
+async fn tenant_fingerprint(
+    pool: &sqlx::PgPool,
+    tenant: conveyor_store::TenantId,
+) -> Result<String, String> {
+    let mut tx = conveyor_store::begin_scoped(pool, tenant)
+        .await
+        .map_err(|error| error.to_string())?;
+    let row: Result<(String,), sqlx::Error> = sqlx::query_as(
+        "SELECT count(*)::text || ':' || coalesce(max(approved_at)::text, '') \
+           FROM action_registry WHERE approved_at IS NOT NULL",
+    )
+    .fetch_one(&mut *tx)
+    .await;
+    let _ = tx.rollback().await;
+    let (fingerprint,) = row.map_err(|error| error.to_string())?;
+    Ok(format!("{}={}", tenant.as_uuid(), fingerprint))
+}
+
+/// The fingerprint from per-tenant parts, in active-tenant order.
+///
+/// The fan-out completes out of order, so each part carries its index and the fingerprint is
+/// reassembled in tenant order: the value must not depend on which task finished first, because
+/// the cache compares it byte for byte. The first failure **in tenant order** is the one
+/// reported, so an unhealthy tenant still names itself the way the serial loop did.
+#[doc(hidden)]
+pub fn assemble_fingerprint(parts: Vec<(usize, Result<String, String>)>) -> Result<String, String> {
+    let mut ordered = parts;
+    ordered.sort_by_key(|(index, _)| *index);
+    Ok(ordered
+        .into_iter()
+        .map(|(_, part)| part)
+        .collect::<Result<Vec<_>, _>>()?
+        .join(";"))
 }
 
 /// The health document.
@@ -213,18 +257,27 @@ pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiErr
     if let Some(result) = state.readiness.fresh(&fingerprint) {
         return answer(result);
     }
+    // The registry is unchanged and only the TTL lapsed: refresh off the request path and
+    // answer with the last result, so the probe's budget never waits on the sweep. The
+    // spawned sweep runs to completion even when the probe times out, and exactly one
+    // caller claims the refresh slot.
     if state.readiness.matches(&fingerprint) {
-        // The registry is unchanged and only the TTL lapsed: refresh off the request path and
-        // answer with the last result, so the probe's budget never waits on the sweep. The
-        // spawned sweep runs to completion even when the probe times out, and exactly one
-        // caller claims the refresh slot.
         if state.readiness.begin_refresh() {
             let pool = state.pool.clone();
             let readiness = std::sync::Arc::clone(&state.readiness);
             tokio::spawn(async move {
-                let result = action_surface(&pool).await;
+                // The slot is released however the sweep ends — completion, panic,
+                // cancellation or the timeout below (#1971).
+                let _slot = RefreshSlot(std::sync::Arc::clone(&readiness));
+                let sweep = tokio::time::timeout(SWEEP_TIMEOUT, action_surface(&pool)).await;
+                let result = match sweep {
+                    Ok(result) => result,
+                    Err(_) => Err(format!(
+                        "the action-surface sweep did not finish within {} s",
+                        SWEEP_TIMEOUT.as_secs()
+                    )),
+                };
                 readiness.store(fingerprint, result);
-                readiness.end_refresh();
             });
         }
         return match state.readiness.last() {
@@ -234,11 +287,26 @@ pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiErr
             )),
         };
     }
-    // The registry changed (a row approved, imported or retired): re-sweep now, so a surface
-    // that can no longer resolve is NotReady at this probe rather than one TTL later.
+    // No sweep yet, or the registry changed (a row approved, imported or retired): sweep now,
+    // so the first probe after boot answers from a real sweep and a surface that can no longer
+    // resolve is NotReady at this probe rather than one TTL later (#1465).
     let result = action_surface(&state.pool).await;
     state.readiness.store(fingerprint, result.clone());
     answer(result)
+}
+
+/// Releases the cache's refresh slot however the spawned sweep ends.
+///
+/// A guard, not a call at the end of the task: a panic, a cancellation or the sweep's timeout
+/// must all leave the slot claimable, or the probe answers a stale result for the life of the
+/// process.
+#[doc(hidden)]
+pub struct RefreshSlot(pub std::sync::Arc<ReadinessCache>);
+
+impl Drop for RefreshSlot {
+    fn drop(&mut self) {
+        self.0.end_refresh();
+    }
 }
 
 /// The probe's answer for a sweep result: 200 when the surface resolved, 503 with the detail.

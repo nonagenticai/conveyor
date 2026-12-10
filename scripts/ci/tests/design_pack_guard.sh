@@ -54,6 +54,8 @@ with open(seed_path, "w", encoding="utf-8") as handle:
     json.dump(seed, handle, indent=2, sort_keys=True)
 PY
 cp "$repo/docs/design/scripts/publish-standards.sh" "$tmp/docs/design/scripts/"
+# The carry case (#2000) reaches the manifest rehash, which the refusal case never did.
+cp "$repo/docs/design/scripts/repin-manifest.py" "$tmp/docs/design/scripts/"
 for f in outputs.js documents.json documents.js; do
   [ -f "$repo/docs/design/docs/$f" ] && cp "$repo/docs/design/docs/$f" "$tmp/docs/design/docs/"
 done
@@ -111,4 +113,27 @@ fi
   echo "FAIL: the refused publish rewrote the register" >&2
   exit 1
 }
-echo "design_pack_guard: the outrun register is refused by name and nothing is written"
+
+# @verify=pubreg.1 — #2000: the pack builder carries the register its own audit derived. The same
+# outrun fixture, run with the builder's flag, installs the derived register instead of refusing.
+printf '{"schema":"conveyor-rework/v1","packages":[]}\n' > "$tmp/docs/design/data/rework.json"
+rm -f "$tmp/docs/design/data/standards.json" "$tmp/docs/design/data/standards.js"
+rm -rf "$tmp/docs/design/docs/standards"
+if ! PACK_CARRY_REGISTER=1 bash docs/design/scripts/publish-standards.sh > "$tmp/carry.log" 2>&1; then
+  echo "FAIL: the builder refused the register its own audit derived" >&2
+  cat "$tmp/carry.log" >&2
+  exit 1
+fi
+# @verify=pubreg.2 — and the pack is self-consistent: the register and its evidence ledger are the
+# same document, and it carries every derived package (not a truncated first ten).
+python3 - "$tmp/docs/design/data/rework.json" "$tmp/docs/evidence/rework-register.json" <<'PY'
+import json
+import sys
+
+register = json.load(open(sys.argv[1], encoding="utf-8"))
+ledger = json.load(open(sys.argv[2], encoding="utf-8"))
+assert register == ledger, "the carry left two different registers"
+keys = [p.get("key") for p in register.get("packages") or []]
+assert len(keys) > 10, f"the carry published only {len(keys)} package(s)"
+PY
+echo "design_pack_guard: the outrun register is refused by name; the builder carries its own"
