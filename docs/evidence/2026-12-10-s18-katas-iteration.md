@@ -71,7 +71,17 @@ pipeline publishes (pending).
 | candidate (32 turns) | RUN_PENDING | 4 | RUN_PENDING | RUN_PENDING |
 | 12-turn attempts (invalid control) | `01a260f2-7227-76ff-8826-bbda7fb182d9` (succeeded, 50 withheld), `01a261bc-1354-7481-b506-cd3f383da7f5` (cancelled) | 2 | — | 0 graded |
 | 20-turn attempt at the pre-fix revision | `01a261be-45a8-7afe-90cd-198c3dab1fab` (cancelled) | 3 | — | — |
+| 20-turn attempt (driver stalled, 0 graded) | `01a261fe-6a04-7f7e-9772-14cf1331cb1a` | 3 | failed `driver_stalled` | 36 withheld, 14 pending, 0 graded |
 | 20→32 kata (blocked by the main red) | closed inconclusive `01a261bd…` | — | — | — |
+
+### The instrument fault (measured 2026-12-11T00:5xZ)
+
+The first 20-turn baseline failed `driver_stalled` with **0 graded** and 36 withheld. Root cause
+measured on the model host, not in the benchmark: the `local-llm` vllm on pgx listened but did not
+answer (`/v1/models` timed out; the liveness probe's 1-token chat passed within its 60 s bound, so
+the watchdog never self-healed). The managed `vllm.service` was restarted; the pair re-runs when it
+serves. This is the same reason the #2042 lane's 12-turn run graded 0/50 — the instrument, not the
+turn ceiling, was failing.
 
 ### The deploy path
 
