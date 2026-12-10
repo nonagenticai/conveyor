@@ -509,6 +509,7 @@ fn handler_ctx(tenant: TenantId, app_key: &str) -> HandlerCtx {
         policy: Default::default(),
         channel: None,
         request_id: None,
+        depth: 0,
         version: None,
         if_match: None,
         action: ACTION,
