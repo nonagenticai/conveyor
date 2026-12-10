@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive the three repo guards through their `decide()` functions with the harness's real shapes.
+"""Drive the four repo guards through their `decide()` functions with the harness's real shapes.
 
 Run: python3 .claude/hooks/tests/test-guards.py   (exit 0 = every case behaved)
 
@@ -60,6 +60,7 @@ def load(name: str, filename: str):
 commit_guard = load("block_shared_root_commit", "block-shared-root-commit.py")
 pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
+unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
 
 def linked_worktree() -> tuple[str, bool]:
     """(path, created_by_us). Prefer an existing linked worktree; create one only if absent."""
@@ -120,6 +121,30 @@ def main() -> int:
     add("commit-abs-git-deny", commit_guard, "/usr/bin/git commit -m x", SHARED_ROOT, False)
     add("commit-unparseable-allow", commit_guard, "git commit 'unterminated", SHARED_ROOT,True)
     add("commit-after-cd-allow", commit_guard, f"cd {wt} && git commit -m x", SHARED_ROOT,True)
+
+    # ---- unsigned-commit guard (DCO) ----------------------------------------------------
+    # @verify=signoff.1 the guard refuses an unsigned commit and admits every signing route
+    add("sob-bare-deny", unsigned_guard, "git commit -m x", wt, False)
+    add("sob-short-allow", unsigned_guard, "git commit -s -m x", wt, True)
+    add("sob-long-allow", unsigned_guard, "git commit --signoff -m x", wt, True)
+    add("sob-cluster-allow", unsigned_guard, 'git commit -sm "x"', wt, True)
+    add("sob-in-message-allow", unsigned_guard, 'git commit -m "x\n\nSigned-off-by: a <a@b.c>"', wt, True)
+    add("sob-amend-no-message-allow", unsigned_guard, "git commit --amend --no-edit", wt, True)
+    add("sob-amend-new-message-deny", unsigned_guard, "git commit --amend -m y", wt, False)
+    add("sob-gpg-sign-deny", unsigned_guard, "git commit -S -m x", wt, False)
+    add("sob-writer-allow", unsigned_guard, "~/.claude/scripts/commit-with-retry.sh msg", wt, True)
+    add("sob-via-C-deny", unsigned_guard, f"git -C {SHARED_ROOT} commit -m x", wt, False)
+    add("sob-other-repo-allow", unsigned_guard, "git commit -m x", "/tmp", True)
+    add("sob-mention-allow", unsigned_guard, "echo git commit -m x", wt, True)
+    add(
+        "sob-heredoc-mention-allow",
+        unsigned_guard,
+        "cat > /tmp/doc.md <<'EOF'\ngit commit -m x\nEOF",
+        wt,
+        True,
+    )
+    add("sob-bash-c-deny", unsigned_guard, 'bash -c "git commit -m x"', wt, False)
+    add("sob-merge-allow", unsigned_guard, "git merge origin/main", wt, True)
 
     # ---- unissued-PR guard --------------------------------------------------------------
     add("pr-nonissue-deny", pr_guard, "gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT,False)
@@ -353,9 +378,15 @@ def main() -> int:
     hooks = settings["hooks"]["PreToolUse"][0]["hooks"]
     lane_cap_hook = any("block-lane-cap.py" in (hook.get("command") or "") for hook in hooks)
     wip_hook = any("block-over-cap-lane.py" in (hook.get("command") or "") for hook in hooks)
-    registered = len(hooks) == 3 and wip_hook and not lane_cap_hook
+    sob_hook = any("block-unsigned-commit.py" in (hook.get("command") or "") for hook in hooks)
+    pr_hook = any("block-unissued-pr.py" in (hook.get("command") or "") for hook in hooks)
+    root_hook = any("block-shared-root-commit.py" in (hook.get("command") or "") for hook in hooks)
+    # Membership, not a count: a new guard must be registered, and the retired lane-cap must not
+    # be, without the next hook having to edit a magic number here.
+    registered = root_hook and pr_hook and wip_hook and sob_hook and not lane_cap_hook
     print(f"{'PASS' if registered else 'FAIL':4} {'settings-registration':34} "
-          f"PreToolUse Bash hooks = {len(hooks)} wip-lane={wip_hook} lane-cap={lane_cap_hook}")
+          f"root={root_hook} pr={pr_hook} wip-lane={wip_hook} signoff={sob_hook} "
+          f"lane-cap={lane_cap_hook}")
     if not registered:
         failures += 1
 

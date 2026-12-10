@@ -216,6 +216,19 @@ def apply_waivers(corpus: dict, waivers: dict[str, dict]) -> dict:
     return corpus
 
 
+def certificate_scope(corpus: dict) -> str:
+    """The digest every certificate key binds: the corpus, plus the waivers when there are any.
+
+    `corpus_sha256` is computed in `build_units`, before `apply_waivers` adds the waiver map, so
+    on its own it cannot tell two runs apart that differ only in which units are waived. A
+    waivered corpus therefore certifies under `sha256(corpus_sha256:waiver_sha256)`; a corpus
+    with no waivers keeps the plain `corpus_sha256`, so its existing keys are unchanged.
+    """
+    if not corpus.get("waivers"):
+        return corpus["corpus_sha256"]
+    return sha256_text(f"{corpus['corpus_sha256']}:{corpus['waiver_sha256']}")
+
+
 def _no_duplicate_keys(pairs: list[tuple[str, object]]) -> dict:
     """`json.loads` keeps the last of a repeated key; the supersede map fails closed instead."""
     seen: dict = {}
@@ -705,6 +718,24 @@ def unit_meta(pulls: list[dict]) -> dict:
     }
 
 
+def count_ci_runs(runs: dict[str, list], sha: str | None) -> int | None:
+    """The `ciRuns` fact: `ci` pull_request-event runs on the PR's head sha, else unknown.
+
+    `docs/plans/03-DELIVERY.md` § CI budget allows two full pipeline runs per issue — the
+    PR run and the merge run — plus at most one fix run after a red. The merge run carries
+    the synthetic merge-group sha, not the PR head, so it is never attributed to the PR:
+    this count is the initial PR run plus at most one fix run, and the model's `<= 2` is
+    the faithful PR-side encoding of that budget, not a loosened bound.
+    """
+    if not sha or sha not in runs:
+        return None
+    return sum(
+        1
+        for run in runs[sha]
+        if run.get("name") == "ci" and run.get("event") == "pull_request"
+    )
+
+
 def unit_facts(
     issue: dict | None,
     pulls: list[dict],
@@ -739,13 +770,7 @@ def unit_facts(
 
     ci_runs = None
     if chosen is not None:
-        sha = (chosen.get("head") or {}).get("sha")
-        if sha and sha in runs:
-            ci_runs = sum(
-                1
-                for run in runs[sha]
-                if run.get("name") == "ci" and run.get("event") == "pull_request"
-            )
+        ci_runs = count_ci_runs(runs, (chosen.get("head") or {}).get("sha"))
 
     closes_keyword = None
     if issue_number is not None and pulls:
@@ -1426,6 +1451,7 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
     documents = sorted((run_dir / "facts").glob("chunk-*.json"))
     if not documents:
         raise SystemExit(f"no facts chunks under {run_dir / 'facts'}")
+    scope = certificate_scope(corpus)
 
     results = []
     for path in documents:
@@ -1435,7 +1461,7 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
         chunk = next(
             row for row in corpus["chunks"] if row["name"] == name
         )
-        base = f"unit-ledger:{corpus['corpus_sha256']}:{chunk['index']}"
+        base = f"unit-ledger:{scope}:{chunk['index']}"
 
         rendered = engine.call(
             "proofs.render",
@@ -1456,7 +1482,7 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
                 "subject_id": str(
                     uuid.uuid5(
                         uuid.NAMESPACE_OID,
-                        f"conveyor-ledger:{corpus['corpus_sha256']}:{chunk['index']}",
+                        f"conveyor-ledger:{scope}:{chunk['index']}",
                     )
                 ),
                 "spec_name": SPEC_PATH,
@@ -1494,25 +1520,25 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
     rendered = engine.call(
         "proofs.render",
         {"facts_canonical": programme_text, "theorem": "unit_programme_ok"},
-        f"unit-ledger:{corpus['corpus_sha256']}:programme:render",
+        f"unit-ledger:{scope}:programme:render",
     )["output"]
     check_input = {"source": rendered["lean_source"], "timeout": 120}
     checked = engine.call(
         "lean4.check",
         check_input,
-        f"unit-ledger:{corpus['corpus_sha256']}:programme:check",
+        f"unit-ledger:{scope}:programme:check",
     )["output"]
     recorded = engine.call(
         "proofs.record",
         {
             "action": "lean4.check",
-            "idempotency_key": f"unit-ledger:{corpus['corpus_sha256']}:programme:check",
+            "idempotency_key": f"unit-ledger:{scope}:programme:check",
             "invocation_input": check_input,
             "subject_type": "programme",
             "subject_id": str(
                 uuid.uuid5(
                     uuid.NAMESPACE_OID,
-                    f"conveyor-ledger-programme:{corpus['corpus_sha256']}",
+                    f"conveyor-ledger-programme:{scope}",
                 )
             ),
             "spec_name": SPEC_PATH,
@@ -1521,7 +1547,7 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
             "theorem": "unit_programme_ok",
             "trust": "kernel",
         },
-        f"unit-ledger:{corpus['corpus_sha256']}:programme:record",
+        f"unit-ledger:{scope}:programme:record",
     )["output"]
 
     certificates = {

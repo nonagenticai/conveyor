@@ -137,10 +137,11 @@ REGISTER_MAX_SUBJECTS = 20
 # suppression has a single place to be declared.
 REGISTER_SUPPRESSED = ()
 
-# SPEC_V2 §8.3: the MSP programme-definition set is eight narrative kinds plus the seven
-# strategy/plan kinds, each an approved `governed_asset` on the programme-definition project.
-# The platform's kind CHECK (migrations 0044/0089/0101) carries exactly these; the audit reads
-# the live projection, so a document with the same title is not the artefact.
+# SPEC_V2 §8.3: the MSP programme-definition set is eight narrative kinds, the seven strategy
+# kinds and the five paired plan kinds, each an approved `governed_asset` on the
+# programme-definition project. The platform's kind CHECK (migrations 0044/0089/0101) carries
+# exactly these; the audit reads the live projection, so a document with the same title is not
+# the artefact.
 MSP_NARRATIVE_KINDS = (
     "mandate",
     "programme_brief",
@@ -160,7 +161,18 @@ MSP_STRATEGY_KINDS = (
     "quality_strategy",
     "resource_strategy",
 )
-MSP_REQUIRED_KINDS = MSP_NARRATIVE_KINDS + MSP_STRATEGY_KINDS
+# The plan half of the guide's strategy/plan pair set (slides 42, 46, 47, 48). The six plan
+# kinds exist since 0136 (#1591); #1977 makes the five paired plans required. `preparation_plan`
+# stays a legal kind: it is the identification-phase preparation plan approved with the brief
+# (slides 28-30), not a definition-set output.
+MSP_PLAN_KINDS = (
+    "information_plan",
+    "communications_plan",
+    "quality_plan",
+    "resource_plan",
+    "programme_plan",
+)
+MSP_REQUIRED_KINDS = MSP_NARRATIVE_KINDS + MSP_STRATEGY_KINDS + MSP_PLAN_KINDS
 # The ADR register's two key grammars (check-registers.py enforces the same two): a
 # file-backed ADR is `adr-NNNN`, a SPEC_V2 D## decision is `spec-dNN`.
 ADR_ROW_KEY = re.compile(r"^adr-\d{4}$")
@@ -3357,6 +3369,15 @@ def self_test() -> None:
 
     expect(drop_msp_kind, "msp_assets_typed", "P2")
 
+    def drop_plan_kind(data: Dataset) -> None:
+        data.governed_assets[:] = [
+            row
+            for row in data.governed_assets
+            if not (row.get("kind") == "information_plan" and row.get("project_id") == "p0")
+        ]
+
+    expect(drop_plan_kind, "msp_assets_typed", "P2")
+
     def drop_adr_row(data: Dataset) -> None:
         data.governed_assets[:] = [
             row for row in data.governed_assets if row.get("key") != "adr-0001"
@@ -4320,8 +4341,9 @@ def self_test() -> None:
 
     # WP11: every standard rule is covered by exactly one category, source and verifier. The
     # coverage instrument owns that property; this self-test proves that instrument's offline
-    # mechanism. The repository-wide `--check` runs in the repository gate — never here, because
-    # a self-test that reads the generated pack turns a stale pack into an instrument failure.
+    # mechanism. The repository-wide `--check` is advisory — it has no CI invoker; the gated
+    # population check is `scripts/ci/standards_coverage.py` — and it never runs here, because a
+    # self-test that reads the generated pack turns a stale pack into an instrument failure.
     coverage = ROOT / "scripts" / "check-standards-coverage.py"
     if not coverage.is_file():
         raise SystemExit(

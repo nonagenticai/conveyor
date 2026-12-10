@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Does this diff touch the skill/agent set? (#2017)
+#
+# `gate-affected.sh` runs `scripts/check-skills.py --check` only when the diff touches a skill or
+# an agent: the check scans the whole tree, so on a crate-only diff it would be a constant-cost
+# guess rather than a statement about the change. Kept as its own file so the predicate is a
+# fixture (`scripts/ci/tests/skills_contract.sh`) rather than an untested `grep` inline in the gate.
+#
+# Usage: scripts/ci/skill_diff.sh [BASE HEAD]     # default: origin/main HEAD
+# Exit 0 when the diff touches `.claude/skills/**` or `.claude/agents/**`, 1 otherwise.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+BASE="${1:-origin/main}"
+HEAD="${2:-HEAD}"
+git diff --name-only "$BASE...$HEAD" | grep -qE '^\.claude/(skills|agents)/'
