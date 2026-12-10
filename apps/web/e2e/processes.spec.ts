@@ -30,7 +30,7 @@ type ProcessView = {
   steps: StepView[];
 };
 
-test("@verify=D1.process.1 a process is authored, refuses a bad publish, is fixed, published and run", async ({
+test("(happy) @verify=D1.process.1 a process is authored, refuses a bad publish, is fixed, published and run", async ({
   page,
   request,
 }) => {
@@ -175,7 +175,7 @@ test("a seeded process shows its steps' kinds and the SOP each is judged against
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
-test("an empty tenant says so and offers the create form", async ({ page }) => {
+test("(empty) an empty tenant says so and offers the create form", async ({ page }) => {
   // fr-test is a member of `execution` and `kata`: real tenants with the catalogue but no
   // process catalogue. The shell defaults to the first membership, so the register is empty.
   await as(page, "fr-test");
@@ -186,7 +186,23 @@ test("an empty tenant says so and offers the create form", async ({ page }) => {
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
-test("a process id from nowhere is a 404 panel, not a blank page", async ({ page }) => {
+// #2115 UI.2 — the error state beside the empty, happy and refusal cases.
+test("(error) a failed procedures read is the error panel, with a retry", async ({ page }) => {
+  await page.route(/\/api\/actions\/processes\.list\/invocations/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ detail: "forced by the spec" }),
+    }),
+  );
+  await page.goto("/build/processes");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("(refusal) a process id from nowhere is a 404 panel, not a blank page", async ({ page }) => {
   await page.goto("/build/processes/00000000-0000-0000-0000-000000000000");
   await expect(page.getByRole("heading", { name: "That did not load" })).toBeVisible();
   await expect(page.locator(".problem")).toContainText("not found");

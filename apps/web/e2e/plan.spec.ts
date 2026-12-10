@@ -21,7 +21,7 @@ function unique(prefix: string): string {
   return `${prefix} ${Date.now()}-${sequence}`;
 }
 
-test("a change needs a rationale", async ({ page, request }) => {
+test("(happy) (refusal) a change needs a rationale", async ({ page, request }) => {
   // The project name must be the FILTER, not just the fixture's name: this spec creates one
   // project per run, the table sorts by key, and a prefix filter's `.first()` would open an
   // older run's project and assert its empty WBS. (Measured on a database with two runs.)
@@ -80,7 +80,7 @@ test("a change needs a rationale", async ({ page, request }) => {
 // #848 — the empty project list before the populated path, and the read's error panel.
 // `fr-test`'s kata/execution tenants hold no project and stay that way for the whole suite —
 // not dev-b, which processes.spec.ts:138 fills with a board card.
-test("an empty tenant gets the empty project list", async ({ page }) => {
+test("(empty) an empty tenant gets the empty project list", async ({ page }) => {
   test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
   await as(page, "fr-test");
   await page.goto("/plan");
@@ -89,7 +89,7 @@ test("an empty tenant gets the empty project list", async ({ page }) => {
   await expect(page.locator('[data-testid="plan-projects"]')).toHaveCount(0);
 });
 
-test("a failed project read is the error panel, with a retry", async ({ page }) => {
+test("(error) a failed project read is the error panel, with a retry", async ({ page }) => {
   await page.route(/\/api\/projects\?limit=200/, (route) =>
     route.fulfill({
       status: 500,

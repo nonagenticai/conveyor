@@ -1,4 +1,4 @@
-import { expect, test } from "./fixture";
+import { expect, test, type Page } from "./fixture";
 
 import { isDevAuth, invoke } from "./helpers";
 
@@ -12,7 +12,17 @@ function unique(prefix: string): string {
   return `${prefix} ${Date.now()}-${sequence}`;
 }
 
-test("the map renders the model, its generated diagram and the traceability matrix", async ({
+const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
+
+/** Swap the dev cookie. The file's storageState is alice; bob is the empty tenant. */
+async function as(page: Page, login: string) {
+  const host = new URL(baseURL).hostname;
+  await page.context().addCookies([
+    { name: "conveyor_dev", value: login, domain: host, path: "/" },
+  ]);
+}
+
+test("(happy) the map renders the model, its generated diagram and the traceability matrix", async ({
   page,
   request,
 }) => {
@@ -52,7 +62,7 @@ test("the map renders the model, its generated diagram and the traceability matr
   await expect(page.locator('[data-testid="system-ui-map"]')).toContainText("/design/adm");
 });
 
-test("a tenant without the read gets the honest gate, not a fixture", async ({
+test("(refusal) a tenant without the read gets the honest gate, not a fixture", async ({
   page,
   context,
   baseURL,
@@ -68,4 +78,29 @@ test("a tenant without the read gets the honest gate, not a fixture", async ({
   await expect(
     page.locator(".planned-panel").or(page.locator('[data-testid="system-models"]')),
   ).toBeVisible();
+});
+
+// #2115 UI.5 — the empty and error states beside the happy and refusal cases.
+test("(empty) an empty tenant says so, never a fixture", async ({ page }) => {
+  test.skip(!isDevAuth(), "the deployed suite has one principal; bob is a dev seed");
+  await as(page, "bob");
+  await page.goto("/architecture");
+  await expect(
+    page.getByText("No architecture model exists in this tenant. Create one on the trace screen; the map renders it here."),
+  ).toBeVisible();
+});
+
+test("(error) a failed architecture read is the error panel, with a retry", async ({ page }) => {
+  await page.route(/\/api\/actions\/models\.list\/invocations/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ detail: "forced by the spec" }),
+    }),
+  );
+  await page.goto("/architecture");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
 });

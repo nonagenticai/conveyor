@@ -92,7 +92,7 @@ function notice(page: Page) {
   return page.getByTestId("tools-notice");
 }
 
-test("a widened grant is refused", async ({ page, request }) => {
+test("(refusal) a widened grant is refused", async ({ page, request }) => {
   const jobBindingId = await binding(request);
   const published = await toolkit(request);
 
@@ -165,7 +165,7 @@ test("the tools screen has no horizontal page scroll at 1280 and 390", async ({ 
 // whole suite, so the catalogue's own Empty is asserted without depending on spec order.
 // @verify=t14-tools-page-states — an empty read and a failed read are honest states, never a
 // fixture rendered as if it were data.
-test("an empty tenant gets the empty catalogue", async ({ page }) => {
+test("(empty) an empty tenant gets the empty catalogue", async ({ page }) => {
   test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
   await as(page, "fr-test");
   await page.goto("/tools");
@@ -173,7 +173,7 @@ test("an empty tenant gets the empty catalogue", async ({ page }) => {
   await expect(page.getByText("No published tool in this tenant")).toBeVisible();
 });
 
-test("a failed tools read is the error panel, with a retry", async ({ page }) => {
+test("(error) a failed tools read is the error panel, with a retry", async ({ page }) => {
   await page.route(/\/api\/actions\/tools\.list\/invocations/, (route) =>
     route.fulfill({
       status: 500,
@@ -190,7 +190,7 @@ test("a failed tools read is the error panel, with a retry", async ({ page }) =>
 
 // #1730 — the catalogue from the live publish.
 // @verify=t14-tools-page-lists-registry — the rows come from the live `tools.list`, not a fixture.
-test("the catalogue renders a live published tool", async ({ page, request }) => {
+test("(happy) the catalogue renders a live published tool", async ({ page, request }) => {
   const published = await toolkit(request);
   const cataloguePage = await invoke<{ items: { toolkit: string; tool: string }[] }>(
     request,

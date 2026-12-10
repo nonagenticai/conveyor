@@ -1,4 +1,4 @@
-import { expect, test } from "./fixture";
+import { expect, test, type Page } from "./fixture";
 
 import { decideAsReviewer, invoke, isDevAuth } from "./helpers";
 
@@ -17,7 +17,17 @@ function unique(prefix: string): string {
   return `${prefix}-${Date.now()}-${sequence}`;
 }
 
-test("the authoring destination shows the live catalogue", async ({ page, request }) => {
+const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
+
+/** Swap the dev cookie. The file's storageState is alice; bob is the empty tenant. */
+async function as(page: Page, login: string) {
+  const host = new URL(baseURL).hostname;
+  await page.context().addCookies([
+    { name: "conveyor_dev", value: login, domain: host, path: "/" },
+  ]);
+}
+
+test("(happy) the authoring destination shows the live catalogue", async ({ page, request }) => {
   const key = unique("live-dept");
   const intake = await invoke<{ id: string }>(request, "authoring.intake", {
     brief: "The live-catalogue spec's intake",
@@ -101,7 +111,7 @@ test("the intake queue reads the tenant's rows", async ({ page, request }) => {
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
-test("an unpublished dependency refuses the draft", async ({ page, request }) => {
+test("(refusal) an unpublished dependency refuses the draft", async ({ page, request }) => {
   const stamp = Date.now();
   const intake = await invoke<{ id: string }>(request, "authoring.intake", {
     brief: `E2E dependency brief ${stamp}`,
@@ -197,4 +207,27 @@ test("the authoring screen has no horizontal page scroll at 1280 and 390", async
     );
     expect(overflow, `width ${width}`).toBeLessThanOrEqual(0);
   }
+});
+
+// #2115 UI.3 — the four states: the empty tenant, the failed read, the happy path and a refusal.
+test("(empty) an empty tenant says so, never a fixture", async ({ page }) => {
+  test.skip(!isDevAuth(), "the deployed suite has one principal; bob is a dev seed");
+  await as(page, "bob");
+  await page.goto("/authoring");
+  await expect(page.getByText(/No intake has been recorded in this tenant yet/)).toBeVisible();
+});
+
+test("(error) a failed authoring read is the error panel, with a retry", async ({ page }) => {
+  await page.route(/\/api\/actions\/authoring\.assets\/invocations/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ detail: "forced by the spec" }),
+    }),
+  );
+  await page.goto("/authoring");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
 });

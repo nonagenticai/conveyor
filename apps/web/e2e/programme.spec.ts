@@ -14,7 +14,7 @@ async function as(page: Page, login: string) {
 
 // T18-1 P2: the Programme destination reads the tenant's programmes, never a fixture.
 
-test("a created programme renders from the live read", async ({ page, request }) => {
+test("(happy) a created programme renders from the live read", async ({ page, request }) => {
   const name = `E2E programme ${Date.now()}`;
   await invoke(request, "programmes.create", { name });
 
@@ -28,7 +28,7 @@ test("a created programme renders from the live read", async ({ page, request })
 // #848 — the T18 §10 remainder: empty, error and one server refusal beside the happy path.
 // The empty state is `fr-test`'s kata/execution tenant, which holds no programme and stays
 // empty for the whole suite — dev-b is written to by processes.spec.ts:138.
-test("an empty tenant says so, never a fixture", async ({ page }) => {
+test("(empty) an empty tenant says so, never a fixture", async ({ page }) => {
   test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
   await as(page, "fr-test");
   await page.goto("/programme");
@@ -37,7 +37,7 @@ test("an empty tenant says so, never a fixture", async ({ page }) => {
   await expect(page.locator("table.table")).toHaveCount(0);
 });
 
-test("a failed programme read is the error panel, with a retry", async ({ page }) => {
+test("(error) a failed programme read is the error panel, with a retry", async ({ page }) => {
   await page.route(/\/api\/actions\/programmes\.list\/invocations/, (route) =>
     route.fulfill({
       status: 500,
@@ -54,7 +54,7 @@ test("a failed programme read is the error panel, with a retry", async ({ page }
 
 // The engine refuses a second programme with the same name: a 409 from the store, not a
 // client-side dedupe. The spec drives the same action the screen's create path uses.
-test("a duplicate programme is refused by the server", async ({ request }) => {
+test("(refusal) a duplicate programme is refused by the server", async ({ request }) => {
   const name = `E2E duplicate ${Date.now()}`;
   await invoke(request, "programmes.create", { name });
   const response = await request.post("/api/actions/programmes.create/invocations", {

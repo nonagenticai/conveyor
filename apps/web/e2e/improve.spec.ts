@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
-import { authFor } from "./helpers";
+import { authFor, isDevAuth } from "./helpers";
 
 // T18-4 (#565) P3.2 — Improve. A kata opens only with a named instrument and a success
 // threshold; without them the server refuses `422 kata_not_measurable` and the queue says why.
@@ -15,6 +15,16 @@ let sequence = 0;
 function unique(prefix: string): string {
   sequence += 1;
   return `${prefix} ${Date.now()}-${sequence}`;
+}
+
+const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
+
+/** Swap the dev cookie. The file's storageState is alice; bob is the empty tenant. */
+async function as(page: Page, login: string) {
+  const host = new URL(baseURL).hostname;
+  await page.context().addCookies([
+    { name: "conveyor_dev", value: login, domain: host, path: "/" },
+  ]);
 }
 
 /** The caller's memberships as the dev API states them: the tenants the test may name. */
@@ -37,7 +47,7 @@ async function asFrTest(page: Page): Promise<void> {
   ]);
 }
 
-test("an unmeasurable kata is not opened", async ({ page, request }) => {
+test("(refusal) an unmeasurable kata is not opened", async ({ page, request }) => {
   const members = await memberships(request);
   const kata = members.find((membership) => membership.slug === "kata");
   const coached = members.find((membership) => membership.slug === "execution");
@@ -108,7 +118,7 @@ async function kataScreen(
   return { coached: coached!.tenant_id };
 }
 
-test("the kind selects its own fields", async ({ page, request }) => {
+test("(happy) the kind selects its own fields", async ({ page, request }) => {
   await kataScreen(page, request);
 
   // eval is the default and keeps its two fields.
@@ -272,4 +282,32 @@ test("without coach.list the queue panel names the read", async ({ page }) => {
   await page.goto("/improve");
   await page.getByRole("tab", { name: "Coach" }).click();
   await expect(page.getByText(/coach\.list is not in this role's manifest/)).toBeVisible();
+});
+
+// #2115 UI.4 — the four states: the empty tenant, the failed read, the happy path and a refusal.
+test("(empty) an empty tenant says so, never a fixture", async ({ page }) => {
+  test.skip(!isDevAuth(), "the deployed suite has one principal; bob is a dev seed");
+  await as(page, "bob");
+  await page.goto("/improve");
+  await page.getByRole("tab", { name: "Coach" }).click();
+  await expect(
+    page.getByText("The coach queue is empty: no flow interruption is recorded."),
+  ).toBeVisible();
+});
+
+test("(error) a failed coach read is the error notice, not a silent empty queue", async ({
+  page,
+}) => {
+  await page.route(/\/api\/actions\/coach\.list\/invocations/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ detail: "forced by the spec" }),
+    }),
+  );
+  await page.goto("/improve");
+  await page.getByRole("tab", { name: "Coach" }).click();
+  const notice = page.locator("p.notice[role=alert]");
+  await expect(notice).toContainText("coach.list refused");
+  await expect(notice).toContainText("forced by the spec");
 });

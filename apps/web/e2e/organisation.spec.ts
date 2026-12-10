@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "./fixture";
+import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
 import {
   answerWaiverPrompt,
@@ -6,6 +6,7 @@ import {
   createBoardCard,
   FIXTURE_EVIDENCE_WAIVER,
   invoke,
+  isDevAuth,
 } from "./helpers";
 
 // #563 T18-2 — Organisation and Jobs: the tenant's positions, the catalogue and release, the
@@ -16,6 +17,16 @@ let sequence = 0;
 function unique(prefix: string): string {
   sequence += 1;
   return `${prefix} ${Date.now()}-${sequence}`;
+}
+
+const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
+
+/** Swap the dev cookie. The file's storageState is alice; bob is the empty tenant. */
+async function as(page: Page, login: string) {
+  const host = new URL(baseURL).hostname;
+  await page.context().addCookies([
+    { name: "conveyor_dev", value: login, domain: host, path: "/" },
+  ]);
 }
 
 async function industry(
@@ -57,7 +68,7 @@ async function position(
   return row.id;
 }
 
-test("the organisation renders the tenant's positions", async ({ page, request }) => {
+test("(happy) the organisation renders the tenant's positions", async ({ page, request }) => {
   const industryName = unique("e2e industry");
   const industryId = await industry(request, `e2e_industry_${Date.now()}`, industryName);
   const departmentName = unique("e2e department");
@@ -118,7 +129,7 @@ test("the organisation group's other destinations render", async ({ page }) => {
   }
 });
 
-test("a self-approval is refused", async ({ page, request }) => {
+test("(refusal) a self-approval is refused", async ({ page, request }) => {
   await invoke(request, "approval_policies.set", {
     action: "cards.archive",
     approval: "required",
@@ -280,4 +291,28 @@ test("the request list follows next_cursor", async ({ page, request }) => {
   const output = (await pageTwo.json()).output as { items: unknown[] };
   expect(output.items.length).toBeGreaterThan(0);
   await expect.poll(async () => rows.count()).toBe(50 + output.items.length);
+});
+
+// #2115 UI.1 — the four states: the empty tenant, the failed read, the happy path and a refusal.
+test("(empty) an empty tenant says so, never a fixture", async ({ page }) => {
+  test.skip(!isDevAuth(), "the deployed suite has one principal; bob is a dev seed");
+  await as(page, "bob");
+  await page.goto("/organisation");
+  await expect(page.getByText("No catalogue positions in this tenant yet.")).toBeVisible();
+  await expect(page.locator('[data-testid="organisation-jobs"]')).toHaveCount(0);
+});
+
+test("(error) a failed organisation read is the error panel, with a retry", async ({ page }) => {
+  await page.route(/\/api\/actions\/industries\.list\/invocations/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ detail: "forced by the spec" }),
+    }),
+  );
+  await page.goto("/organisation");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
 });

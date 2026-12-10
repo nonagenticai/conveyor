@@ -9,6 +9,14 @@ import {
 
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
 
+/** Swap the dev cookie. The file's storageState is alice; bob is the empty tenant. */
+async function as(page: Page, login: string) {
+  const host = new URL(baseURL).hostname;
+  await page.context().addCookies([
+    { name: "conveyor_dev", value: login, domain: host, path: "/" },
+  ]);
+}
+
 // T18-4 (#565) P3.1 — Operations. A destructive write without an approved gate must change
 // nothing: the console asks the tenant's policy, requests a gate naming the exact target, and
 // stops. The test sets the policy it is asserting (required / self-approval forbidden), drives
@@ -172,7 +180,7 @@ test("the Andon tab reads the scoped cord's state and history", async ({ page, r
 // 403 `internal_action` before any handler, and that server sentence is shown unchanged in the
 // panel's problem state — that is Operations' error path, and the error is the server's, not a
 // client guess.
-test("a refused cluster read shows the server's own problem panel", async ({ page }) => {
+test("(refusal) a refused cluster read shows the server's own problem panel", async ({ page }) => {
   await page.goto("/operations");
   await page.getByRole("tab", { name: "Cluster & host" }).click();
   const cluster = page.getByTestId("operations-cluster");
@@ -190,7 +198,7 @@ test("a refused cluster read shows the server's own problem panel", async ({ pag
 // #1388 (U9) P3.1/P3.3 — the incident desk: the tenant queue lists across boards, the
 // published runbook set reads, the filters run inside the action, and a tenant whose role has
 // no `ops:read`/`processes:read` names the missing read instead of inventing a queue.
-test("the incident queue and the runbook set render", async ({ page, request }) => {
+test("(happy) the incident queue and the runbook set render", async ({ page, request }) => {
   // The dev seed carries only the light card types; import the shipped catalogue once so the
   // `incident` type exists (idempotent, and only when it is actually missing). Card types are
   // their own table, read by `card_types.list` — not a `catalogues.*` kind.
@@ -238,7 +246,7 @@ test("the incident queue and the runbook set render", async ({ page, request }) 
 
 // The queue's own failure is a panel, not a blank screen, and it never takes its siblings with
 // it: the server's problem is rendered beside the healthy reads.
-test("a failed queue read shows its own panel", async ({ page }) => {
+test("(error) a failed queue read shows its own panel", async ({ page }) => {
   await page.route("**/api/actions/incidents.list/invocations", (route) =>
     route.fulfill({
       status: 500,
@@ -406,4 +414,16 @@ test("without the three ops reads the sections name the missing action", async (
     page.getByText(/ops\.dependency_health is not in this role's manifest/),
   ).toBeVisible();
   await expect(page.getByText(/ops\.stack is not in this role's manifest/)).toBeVisible();
+});
+
+// #2115 UI.5 — the empty state beside the happy, error and refusal cases.
+test("(empty) an empty tenant says the incident queue is empty, never a fixture", async ({
+  page,
+}) => {
+  test.skip(!isDevAuth(), "the deployed suite has one principal; bob is a dev seed");
+  await as(page, "bob");
+  await page.goto("/operations");
+  await expect(
+    page.getByText("No incident matches this filter: the tenant's boards carry none."),
+  ).toBeVisible();
 });
