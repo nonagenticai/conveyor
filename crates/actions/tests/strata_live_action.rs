@@ -7,7 +7,8 @@
 //! `knowledge.query` returns the upstream hit unchanged — `pack` naming the published pack and
 //! `layer` naming the platform layer.
 //!
-//! `#[ignore]` by default: it needs a reachable `strata_rag`.
+//! `#[ignore]` by default: it needs a reachable `strata_rag`. It is the product-path live
+//! receipt #2093 records beside the deployed `documents.ingest` listing.
 //!
 //! ```sh
 //! CONVEYOR_STRATA_RAG_URL=http://127.0.0.1:8092 ~/.claude/scripts/cargo-guard.py test \
@@ -63,6 +64,7 @@ async fn owner_call(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "needs a reachable strata_rag (CONVEYOR_STRATA_RAG_URL)"]
+// @verify=STRATA.5
 async fn a_bound_pack_returns_a_platform_hit_from_the_real_strata() {
     // SAFETY: set before the first `Strata::from_env` call in this binary (the action's).
     let url = std::env::var("CONVEYOR_STRATA_RAG_URL").unwrap_or_else(|_| URL.to_owned());

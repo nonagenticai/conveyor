@@ -310,6 +310,11 @@ jobs:
       - name: BDD-gap census fixtures
         run: bash scripts/ci/tests/classify_bdd_gaps.sh
 
+      # S15 property (i): the conveyor's own Postgres carries no vector extension, column or
+      # index. The plan's gate was a bare grep that matched prose; this is the standing test.
+      - name: no second vector store
+        run: bash scripts/ci/tests/no_second_vector_store.sh
+
       - name: merge verdict fixtures
         run: bash scripts/ci/tests/merge_verdict.sh
 

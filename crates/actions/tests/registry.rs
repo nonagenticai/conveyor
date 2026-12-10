@@ -1796,3 +1796,18 @@ fn journal_inputs_match_their_action_schemas() {
         refused.join("\n")
     );
 }
+
+/// S15 (#2093): the one action the S09 closure review recorded as unregistered is in the
+/// serving registry. The live listing behind this test is recorded on the PR; this is its
+/// compiled half — name, kind, scope and effect, not merely membership.
+// @verify=STRATA.6
+#[test]
+fn documents_ingest_is_registered_with_its_declared_shape() {
+    let registry = assert_registry_consistent().expect("the compiled registry is consistent");
+    let spec = registry
+        .get("documents.ingest")
+        .expect("documents.ingest is registered");
+    assert_eq!(spec.kind, ActionKind::Internal);
+    assert_eq!(spec.scope_names(), vec!["documents:write"]);
+    assert_eq!(spec.effect, conveyor_actions::Effect::Write);
+}
