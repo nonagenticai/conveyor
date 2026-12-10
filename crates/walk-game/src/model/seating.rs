@@ -316,6 +316,36 @@ pub fn seat_plan(stations: &[SeatCandidate]) -> Vec<Option<SeatAssignment>> {
         .collect()
 }
 
+/// The station the seat control offers, as `(chair, room, role)`: the nearest one within
+/// `range` whose room still carries a role. Pure, so the native tests drive the reach without
+/// a renderer, and so the seat the player takes is named by the floor — a room with no role
+/// offers no seat rather than inventing one. The reach belongs to the caller: the floor passes
+/// its own workstation reach, the model decides only which station that reach offers. Moved
+/// here from the wasm-gated scene (#2147), where it never ran in the native suite.
+pub fn seat_offer(
+    position: Vec2,
+    stations: &[(Vec2, String, String)],
+    range: f32,
+) -> Option<(Vec2, String, String)> {
+    stations
+        .iter()
+        .filter(|(_, _, role)| !role.is_empty())
+        .filter(|(chair, _, _)| (chair - position).length() <= range)
+        .min_by(|left, right| {
+            let a = (left.0 - position).length();
+            let b = (right.0 - position).length();
+            a.partial_cmp(&b).unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .map(|(chair, room, role)| (chair.clone(), room.clone(), role.clone()))
+}
+
+/// Whether the seat control's stand control is offered: only an occupying player stands,
+/// exactly as [`PlayerSeat::release`] refuses anyone else. Pure, so the gate is tested without
+/// a world — and now natively, in the suite that actually runs (#2147).
+pub fn stand_offered(phase: PlayerSeatPhase) -> bool {
+    phase == PlayerSeatPhase::Seated
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -634,5 +664,47 @@ mod tests {
         assert_eq!(flips, vec![(first, Pace::Idle), (second, Pace::Working)]);
         assert_eq!(first, 1200);
         assert_eq!(second, 1500);
+    }
+
+    /// The seat the control offers is the nearest station in reach that carries a role: a room
+    /// with no role offers no seat rather than inventing one, and a station out of reach is not
+    /// offered at all. The reach is the caller's — the floor passes its own workstation reach.
+    /// Moved here from the wasm-gated scene (#2147), where it never ran in the native suite.
+    #[test]
+    fn the_seat_offer_is_the_nearest_station_in_reach_that_carries_a_role() {
+        let range = 3.0;
+        let near = Vec2::new(1.0, 0.0);
+        let far = Vec2::new(40.0, 0.0);
+        let stations = vec![
+            (far, "op1".to_owned(), "Operator".to_owned()),
+            (near, "op9".to_owned(), String::new()),
+            (
+                Vec2::new(2.0, 0.0),
+                "op8".to_owned(),
+                "Solution design agent".to_owned(),
+            ),
+        ];
+        let position = Vec2::ZERO;
+        assert_eq!(
+            seat_offer(position, &stations, range),
+            Some((
+                Vec2::new(2.0, 0.0),
+                "op8".to_owned(),
+                "Solution design agent".to_owned()
+            ))
+        );
+        assert_eq!(seat_offer(position, &[], range), None);
+        let out_of_reach = vec![(far, "op1".to_owned(), "Operator".to_owned())];
+        assert_eq!(seat_offer(position, &out_of_reach, range), None);
+    }
+
+    /// Only an occupying player stands, exactly as `PlayerSeat::release` refuses anyone else:
+    /// the stand control and the model's own gate are the one decision.
+    #[test]
+    fn only_an_occupying_player_is_offered_the_stand_control() {
+        assert!(stand_offered(PlayerSeatPhase::Seated));
+        assert!(!stand_offered(PlayerSeatPhase::Free));
+        assert!(!stand_offered(PlayerSeatPhase::Sitting));
+        assert!(!stand_offered(PlayerSeatPhase::Standing));
     }
 }

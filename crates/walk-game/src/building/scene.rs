@@ -17,15 +17,13 @@ use bevy::prelude::*;
 
 use crate::destinations::plugin::PendingStationDestination;
 use crate::model::building::ZoneFilter;
-use crate::model::building::{Building, hex_to_srgb};
+use crate::model::building::{Building, carpet_colour, hex_to_srgb};
 use crate::model::collision::{
     Aabb2, COLLEAGUE_RADIUS, CharacterBody, CollisionMap, WALL_THICKNESS,
 };
 use crate::model::layout::map_floor;
 use crate::model::picking::{HoverTarget, Spot, highlighted_spot, tooltip_text};
-use crate::model::seating::{
-    PlayerSeat, PlayerSeatPhase, SEATED_DROP, SeatAssignment, SeatCandidate, seat_plan,
-};
+use crate::model::seating::{PlayerSeat, SEATED_DROP, SeatAssignment, SeatCandidate, seat_plan};
 use crate::model::simulation::{Press, Presses, WallClock, WorkCycle};
 use crate::model::traversal::{
     LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT,
@@ -1533,23 +1531,6 @@ pub struct ZoneCarpet {
     pub colour: [f32; 4],
 }
 
-/// How far a dimmed band is pulled down from its own colour. The floor is never dark everywhere
-/// and never half-lit: [`ZoneFilter::dims`] is the exact complement of its highlights.
-pub(crate) const CARPET_DIM: f32 = 0.34;
-
-/// The carpet colour the filter asks for: the band's own colour when its zone is highlighted,
-/// and that colour pulled down by [`CARPET_DIM`] when it is dimmed. Pure, so the native tests
-/// drive the decision without a renderer.
-pub(crate) fn carpet_colour(colour: [f32; 4], dims: bool) -> [f32; 4] {
-    let factor = if dims { CARPET_DIM } else { 1.0 };
-    [
-        colour[0] * factor,
-        colour[1] * factor,
-        colour[2] * factor,
-        colour[3],
-    ]
-}
-
 /// Paints the zone filter onto the floor's carpets: a dimmed zone is the floor narrowed away
 /// from, and the highlighted zone keeps the colour the art gave it.
 pub(crate) fn apply_zone_filter(
@@ -1590,24 +1571,15 @@ pub struct SeatOffer {
 /// click already uses, so "in reach" means one thing in this world.
 pub(crate) const SEAT_RANGE: f32 = DEVICE_RANGE;
 
-/// The station the seat control offers, as `(chair, room, role)`: the nearest one within
-/// [`SEAT_RANGE`] whose room still carries a role. Pure, so the native tests drive the reach
-/// without a renderer, and so the seat the player takes is named by the floor — a room with no
-/// role offers no seat rather than inventing one.
+/// The station the seat control offers at the floor's own reach: the decision is the model's
+/// (`model::seating::seat_offer`, natively tested), and this adapter only names how near "in
+/// reach" is — [`SEAT_RANGE`], the same reach the workstation click uses, so "in reach" means
+/// one thing in this world.
 pub(crate) fn seat_offer(
     position: Vec2,
     stations: &[(Vec2, String, String)],
 ) -> Option<(Vec2, String, String)> {
-    stations
-        .iter()
-        .filter(|(_, _, role)| !role.is_empty())
-        .filter(|(chair, _, _)| (chair - position).length() <= SEAT_RANGE)
-        .min_by(|left, right| {
-            let a = (left.0 - position).length();
-            let b = (right.0 - position).length();
-            a.partial_cmp(&b).unwrap_or(std::cmp::Ordering::Equal)
-        })
-        .map(|(chair, room, role)| (chair.clone(), room.clone(), role.clone()))
+    crate::model::seating::seat_offer(position, stations, SEAT_RANGE)
 }
 
 /// The player's own seat machine, the keyed counterpart to the colleague machine above
@@ -1637,12 +1609,6 @@ pub(crate) fn update_player_seat(
     let target = if seat.seated() { SEATED_DROP } else { 0.0 };
     drop.0 += (target - drop.0) * blend;
     avatar.translation.y = -drop.0;
-}
-
-/// Whether the seat control's stand control is offered: only an occupying player stands, exactly
-/// as [`PlayerSeat::release`] refuses anyone else. Pure, so the gate is tested without a world.
-pub(crate) fn stand_offered(phase: PlayerSeatPhase) -> bool {
-    phase == PlayerSeatPhase::Seated
 }
 
 /// A click on a station opens that room's work sheet.
@@ -2006,74 +1972,4 @@ fn place_tooltip(node: &mut Node, position: Vec2, shown: bool) {
     node.left = Val::Px(position.x + TOOLTIP_LIFT.x);
     node.top = Val::Px(position.y + TOOLTIP_LIFT.y);
     node.display = if shown { Display::Flex } else { Display::None };
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The filter's decision on a carpet is a function of the band's own colour and whether the
-    /// zone is dimmed: a highlighted band keeps the colour the art gave it, a dimmed band is
-    /// pulled down by `CARPET_DIM` and keeps its alpha, so the floor is never transparent.
-    #[test]
-    fn a_highlighted_band_keeps_its_colour_and_a_dimmed_band_is_pulled_down() {
-        let own = [0.25, 0.5, 0.75, 1.0];
-        assert_eq!(carpet_colour(own, false), own);
-        let dimmed = carpet_colour(own, true);
-        assert!((dimmed[0] - 0.25 * CARPET_DIM).abs() < 1e-6);
-        assert!((dimmed[1] - 0.5 * CARPET_DIM).abs() < 1e-6);
-        assert!((dimmed[2] - 0.75 * CARPET_DIM).abs() < 1e-6);
-        assert_eq!(dimmed[3], 1.0);
-    }
-
-    /// A dimmed band is darker than the band the art painted: the filter narrows the floor, it
-    /// does not repaint it in another colour.
-    #[test]
-    fn dimming_never_lifts_a_band_above_its_own_colour() {
-        let own = [0.8, 0.1, 0.3, 1.0];
-        let dimmed = carpet_colour(own, true);
-        for index in 0..3 {
-            assert!(dimmed[index] < own[index]);
-        }
-    }
-
-    /// The seat the control offers is the nearest station in reach that carries a role: a room
-    /// with no role offers no seat rather than inventing one, and a station out of reach is not
-    /// offered at all.
-    #[test]
-    fn the_seat_offer_is_the_nearest_station_in_reach_that_carries_a_role() {
-        let near = Vec2::new(1.0, 0.0);
-        let far = Vec2::new(40.0, 0.0);
-        let stations = vec![
-            (far, "op1".to_owned(), "Operator".to_owned()),
-            (near, "op9".to_owned(), String::new()),
-            (
-                Vec2::new(2.0, 0.0),
-                "op8".to_owned(),
-                "Solution design agent".to_owned(),
-            ),
-        ];
-        let position = Vec2::ZERO;
-        assert_eq!(
-            seat_offer(position, &stations),
-            Some((
-                Vec2::new(2.0, 0.0),
-                "op8".to_owned(),
-                "Solution design agent".to_owned()
-            ))
-        );
-        assert_eq!(seat_offer(position, &[]), None);
-        let out_of_reach = vec![(far, "op1".to_owned(), "Operator".to_owned())];
-        assert_eq!(seat_offer(position, &out_of_reach), None);
-    }
-
-    /// Only an occupying player stands, exactly as `PlayerSeat::release` refuses anyone else: the
-    /// stand control and the model's own gate are the one decision.
-    #[test]
-    fn only_an_occupying_player_is_offered_the_stand_control() {
-        assert!(stand_offered(PlayerSeatPhase::Seated));
-        assert!(!stand_offered(PlayerSeatPhase::Free));
-        assert!(!stand_offered(PlayerSeatPhase::Sitting));
-        assert!(!stand_offered(PlayerSeatPhase::Standing));
-    }
 }

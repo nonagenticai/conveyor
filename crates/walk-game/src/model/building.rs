@@ -254,6 +254,24 @@ pub fn hex_to_srgb(hex: &str) -> Option<[f32; 3]> {
     Some([channel(0)?, channel(2)?, channel(4)?])
 }
 
+/// How far a dimmed zone carpet band is pulled down from its own colour. The floor is never
+/// dark everywhere and never half-lit: [`ZoneFilter::dims`] is the exact complement of its
+/// highlights.
+pub const CARPET_DIM: f32 = 0.34;
+
+/// The carpet colour the filter asks for: the band's own colour when its zone is highlighted,
+/// and that colour pulled down by [`CARPET_DIM`] when it is dimmed. Pure model data — no
+/// renderer — so the native tests below drive the decision (#2147).
+pub fn carpet_colour(colour: [f32; 4], dims: bool) -> [f32; 4] {
+    let factor = if dims { CARPET_DIM } else { 1.0 };
+    [
+        colour[0] * factor,
+        colour[1] * factor,
+        colour[2] * factor,
+        colour[3],
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -372,5 +390,32 @@ mod tests {
         );
         assert_eq!(hex_to_srgb("#xyz"), None);
         assert_eq!(hex_to_srgb("a5dabb"), None);
+    }
+
+    /// The filter's decision on a carpet is a function of the band's own colour and whether the
+    /// zone is dimmed: a highlighted band keeps the colour the art gave it, a dimmed band is
+    /// pulled down by `CARPET_DIM` and keeps its alpha, so the floor is never transparent.
+    /// Moved here from the wasm-gated scene (#2147): the module compiles natively, so this
+    /// test runs in the native suite instead of dying with the render module.
+    #[test]
+    fn a_highlighted_band_keeps_its_colour_and_a_dimmed_band_is_pulled_down() {
+        let own = [0.25, 0.5, 0.75, 1.0];
+        assert_eq!(carpet_colour(own, false), own);
+        let dimmed = carpet_colour(own, true);
+        assert!((dimmed[0] - 0.25 * CARPET_DIM).abs() < 1e-6);
+        assert!((dimmed[1] - 0.5 * CARPET_DIM).abs() < 1e-6);
+        assert!((dimmed[2] - 0.75 * CARPET_DIM).abs() < 1e-6);
+        assert_eq!(dimmed[3], 1.0);
+    }
+
+    /// A dimmed band is darker than the band the art painted: the filter narrows the floor, it
+    /// does not repaint it in another colour.
+    #[test]
+    fn dimming_never_lifts_a_band_above_its_own_colour() {
+        let own = [0.8, 0.1, 0.3, 1.0];
+        let dimmed = carpet_colour(own, true);
+        for index in 0..3 {
+            assert!(dimmed[index] < own[index]);
+        }
     }
 }
