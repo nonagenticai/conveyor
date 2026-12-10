@@ -512,6 +512,23 @@ echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-tes
 echo "check 5: release-fetch retry"; python3 scripts/ci/check-release-fetch.py --self-test || failed=1
 echo "check 5: release-fetch retry (618)"; bash scripts/ci/tests/release_fetch_retry.sh || failed=1
 
+# The queue's own mechanisms (#2101): the pinned toolchain, the retrying distribution install, the
+# failure classifier, the healer's closed table and the served-spec lock. Each is offline and
+# sub-second, and each fails on the code path it guards, so a regression in the queue's repair
+# machinery is caught by the same gate that guards everything else rather than by a live merge.
+if [ -f scripts/ci/tests/install-tool.sh ]; then
+  echo "check 5: pinned toolchain"; bash scripts/ci/tests/install-tool.sh >/dev/null 2>&1 || failed=1
+fi
+if [ -f scripts/ci/tests/apt-install.sh ]; then
+  echo "check 5: retrying apt install"; bash scripts/ci/tests/apt-install.sh >/dev/null 2>&1 || failed=1
+fi
+for t in queue-alarm queue-heal served-spec-lock; do
+  if [ -f "scripts/ci/tests/$t.py" ]; then
+    echo "check 5: $t"
+    python3 -I "scripts/ci/tests/$t.py" >/dev/null 2>&1 || failed=1
+  fi
+done
+
 if [ "$failed" -ne 0 ]; then
   echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
   exit 1
