@@ -1,0 +1,3 @@
+# T20 — Command structure solution concept — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a25c44-ae0a-752d-8658-443915cba357, graph 0a37348724fd.
