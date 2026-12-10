@@ -1,0 +1,3 @@
+# as-strata on S15 — Solution concept
+
+Action `view_objects.create`.

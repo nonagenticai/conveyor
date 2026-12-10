@@ -1,0 +1,3 @@
+# An outside contribution changes a published output
+
+Action `model_elements.create` (outcome) in model 01a2377c-51c5-7fcd-a5d6-b7a2906b1a90. Source docs/architecture/design-publish/models/e_hld.archimate.json.

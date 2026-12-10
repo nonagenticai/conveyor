@@ -1,0 +1,3 @@
+# cap-firstpaint on S01 — UI stack spike capability map
+
+Action `view_objects.create`.

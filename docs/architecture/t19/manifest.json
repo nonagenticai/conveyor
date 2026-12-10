@@ -1,0 +1,48 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T19",
+  "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+  "order": 44,
+  "sources": [
+    "docs/plans/T19/architecture-design.md § Context and boundary — the meeting aggregate over the four existing units, no fifth unit",
+    "docs/plans/T19/architecture-design.md § A5 — Solution concept (diagram) — the twelve nodes: policy, meeting, item, approval, attendance, position, close_item, arithmetic, minutes, disposition, surfaces, metering",
+    "docs/plans/T19/architecture-design.md § B1 — Business interaction matrix and § B2 — Actor / role matrix — the eight forums and the five seats",
+    "docs/plans/T19/architecture-design.md § C1 — Data entity catalog and § C2 — Application / function matrix — the seven entities and the meetings.* action family",
+    "docs/plans/T19/architecture-design.md § D1 — Technology view — PostgreSQL 18 with RLS; no Redis, port, hosted model, calendar or AV service",
+    "docs/plans/T19/architecture-design.md § Decisions AD1–AD7 and § 5 — Artefact links — one decision store, the stricter policy, minutes behind the chair's gate",
+    "docs/plans/T19/inception-analysis.md § Build vs reuse and § The one core-table decision — the approval lifecycle is reused; the participant columns are additive",
+    "the record's approved solution_concept row 01a22407-c0dc-7c34-8e13-de9a5035ab4f (12 entries) and business_capability_map row 01a22407-dcac-798d-9c0c-523c22db9b57 (11 entries)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design carries no actor-goal use-case set of its own: B2 is an actor/role matrix of seat permissions, A3 is a stakeholder map of concerns and influence, and C2 is an application/function matrix. The seats' goals against the forum subject are already published as a typed business_use_case by the T19F follow-on for this same design; T19's approved diagram keys are the two ArchiMate diagrams, and a second use-case model would split the record rather than add evidence.",
+      "sources": [
+        "docs/plans/T19/architecture-design.md § B2 — Actor / role matrix — seat permissions, not use cases",
+        "docs/plans/T19/architecture-design.md § A3 — Stakeholder map — stakeholders and concerns, not actor-goal pairs",
+        "docs/plans/T19/inception-analysis.md § Build vs reuse — the meeting is a composition over existing primitives",
+        "docs/architecture/t19f/manifest.json § notation.uml — the same design's use-case subject is authored by T19F as artefacts/business_use_case.json"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design does name a decision-forum process — agenda, positions, quorum, decision and minutes — and that process is already authored as a typed process_flow by the T19F follow-on (docs/architecture/t19f/processes/decision_forum.json). T19's approved rows are the two ArchiMate diagrams; re-authoring the same process here would duplicate the record, so no process_flow is owed in this source. The flow is cited, not claimed absent.",
+      "sources": [
+        "docs/plans/T19/architecture-design.md § A5 — Solution concept — agenda, positions, quorum, decision and minutes as one flow",
+        "docs/plans/T19/architecture-design.md § C2 — Application / function matrix — the meetings.* action sequence",
+        "docs/architecture/t19f/manifest.json § notation.bpmn and processes/decision_forum.json — the decision-forum process is already authored and published under T19F"
+      ]
+    }
+  }
+}

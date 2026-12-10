@@ -1,0 +1,3 @@
+# Sized decomposition
+
+Action `model_elements.create` (capability) in model 01a23baa-e298-7edf-a045-6a9d48f9d9a4. Source docs/architecture/t3/models/b_hld.archimate.json.

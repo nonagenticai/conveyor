@@ -201,7 +201,7 @@ fn run_write(
         match result {
             Ok(_) => done(true),
             Err(error) => {
-                if matches!(&error, ApiError::Precondition(_)) {
+                if matches!(&error, ApiError::Precondition { .. }) {
                     done(false);
                 }
                 ctx.report(&error);
@@ -691,7 +691,7 @@ fn BoardBody(data: BoardData, shared: BoardShared) -> impl IntoView {
                     resource.refetch();
                 }
                 Err(error) => {
-                    if matches!(&error, ApiError::Precondition(_)) {
+                    if matches!(&error, ApiError::Precondition { .. }) {
                         resource.refetch();
                     }
                     ctx.report(&error);
@@ -1015,6 +1015,8 @@ fn CardTile(
     let changed = card.list_changed_at;
     let advanced = format!("{} · v{}", card.id, card.version);
     let version = card.version;
+    // #1927: the card front shows its checklists, as the board's card page projects them.
+    let task_lists = card.task_lists.clone();
 
     let open = {
         let id = id.clone();
@@ -1082,6 +1084,23 @@ fn CardTile(
                 <span class="muted">{card_type}</span>
                 <span class="age">{age(changed)}</span>
             </div>
+            {(!task_lists.is_empty()).then(|| view! {
+                <div class="card-tasks" data-testid="card-tasks">
+                    {task_lists.iter().map(|list| view! {
+                        <div class="card-task-list">
+                            {list.tasks.iter().map(|task| view! {
+                                <span
+                                    class=if task.done { "card-task done" } else { "card-task" }
+                                    data-testid="card-task"
+                                    data-done=if task.done { "true" } else { "false" }
+                                >
+                                    {task.name.clone()}
+                                </span>
+                            }).collect_view()}
+                        </div>
+                    }).collect_view()}
+                </div>
+            })}
             <span class="adv mono">{advanced}</span>
             <span class="adv mono">{lane_kind}</span>
 

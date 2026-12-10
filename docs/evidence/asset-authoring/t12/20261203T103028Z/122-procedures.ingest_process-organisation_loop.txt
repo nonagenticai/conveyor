@@ -1,0 +1,3 @@
+# T12 — The one organisation loop
+
+Action `procedures.ingest_process` from processes/organisation_loop.bpmn (2b3fc910d449). The source lands as a governed sop_source asset.

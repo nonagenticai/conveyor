@@ -1,0 +1,33 @@
+{
+  "key": "cap.kanban_coach.handle_error.v2",
+  "version": 4,
+  "status": "published",
+  "process_id": "01a249d2-ce63-78eb-9076-e2b25b3ef080",
+  "content_hash": "269136278f77a0f45edc0ad399d56e097993813f975148ee4a77b754f3facf52",
+  "revision_id": "01a249d3-2154-7f02-8233-4e544665a6d1",
+  "steps": [
+    {
+      "position": 1,
+      "kind": "agent",
+      "action": "agent.run",
+      "sop_key": "cap.kanban_coach.handle_error.v2.triage.sop",
+      "process_agent_id": "01a1f2a6-48a3-737e-a232-bb5dd7f32c64",
+      "input_fields": [
+        "function",
+        "interruption_id",
+        "interrupted_card_id",
+        "interrupted_card_name",
+        "messages"
+      ]
+    },
+    {
+      "position": 2,
+      "kind": "computed",
+      "action": "coach.remedy",
+      "sop_key": "cap.kanban_coach.handle_error.v2.remedy.sop",
+      "input_fields": [
+        "interruption_id"
+      ]
+    }
+  ]
+}

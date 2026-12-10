@@ -1,0 +1,3 @@
+# Publish the pm_job_lifecycle procedure
+
+Action `procedures.publish` with approval 01a23bac-d800-7283-90d8-23ebef91328b.

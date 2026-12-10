@@ -42,9 +42,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S01",
@@ -83,9 +83,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S02",
@@ -100,7 +100,10 @@
           2
         ],
         "depends_on": [
-          "S00"
+          {
+            "to": "S00",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -128,9 +131,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S03",
@@ -143,7 +146,10 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S02"
+          {
+            "to": "S02",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -171,9 +177,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S04",
@@ -189,8 +195,14 @@
           812
         ],
         "depends_on": [
-          "S02",
-          "S03"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S03",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -218,9 +230,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S05",
@@ -233,8 +245,14 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S03",
-          "S04"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -262,15 +280,15 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S06",
       "name": "Control plane — claims, runs, approvals, andon, comms and notifications",
       "description": "Plan: docs/plans/slices/S06-control-plane.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S06-control-plane.md",
@@ -280,9 +298,18 @@
           604
         ],
         "depends_on": [
-          "S03",
-          "S04",
-          "S05"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -310,9 +337,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S06a",
@@ -325,9 +352,18 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S04",
-          "S05",
-          "S06"
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          }
         ],
         "plan_status": "superseded",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -337,9 +373,9 @@
           "project-brief"
         ],
         "closure_outputs": [],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S06b",
@@ -352,9 +388,18 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S04",
-          "S05",
-          "S06"
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -382,9 +427,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S06c",
@@ -397,10 +442,22 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S04",
-          "S05",
-          "S06",
-          "S06b"
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S06b",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built 2026-11-09",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -428,9 +485,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S06d",
@@ -443,12 +500,30 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S02",
-          "S04",
-          "S05",
-          "S06",
-          "S06b",
-          "S06c"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S06b",
+            "kind": "needs"
+          },
+          {
+            "to": "S06c",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -476,9 +551,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S07",
@@ -491,8 +566,14 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S03",
-          "S04"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -520,9 +601,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S08",
@@ -535,9 +616,18 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S03",
-          "S04",
-          "S07"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S07",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -565,9 +655,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S09",
@@ -590,8 +680,14 @@
           579
         ],
         "depends_on": [
-          "S03",
-          "S04"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -619,9 +715,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S10",
@@ -634,10 +730,22 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S02",
-          "S03",
-          "S04",
-          "S06"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -665,9 +773,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S11",
@@ -682,10 +790,22 @@
           5
         ],
         "depends_on": [
-          "S03",
-          "S04",
-          "S06",
-          "S07"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S07",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built 2026-11-09 (steps 1–12); amended 2026-11-09 (process/step/SOP split — migration 0033)",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -713,9 +833,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S12",
@@ -744,18 +864,54 @@
           471
         ],
         "depends_on": [
-          "S01",
-          "S02",
-          "S04",
-          "S05",
-          "S06",
-          "S07",
-          "S08",
-          "S09",
-          "S10",
-          "S11",
-          "S17",
-          "S18"
+          {
+            "to": "S01",
+            "kind": "needs"
+          },
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S07",
+            "kind": "needs"
+          },
+          {
+            "to": "S08",
+            "kind": "needs"
+          },
+          {
+            "to": "S09",
+            "kind": "needs"
+          },
+          {
+            "to": "S10",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          },
+          {
+            "to": "S17",
+            "kind": "needs"
+          },
+          {
+            "to": "S18",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -783,9 +939,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S13",
@@ -805,10 +961,22 @@
           626
         ],
         "depends_on": [
-          "S03",
-          "S04",
-          "S11",
-          "S15"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          },
+          {
+            "to": "S15",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built (2026-11-10; session 2 closed W4/W5/D29, the catalogue E2E and the BYO token path; session 3 closed the step contract, gate/call seed content, the run lifecycle, the judge record, map authoring, the bus replay proof and the install path; the DAG plan is superseded; the engine is retained — owner ruling 2026-11-09)",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -836,15 +1004,15 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S14",
       "name": "Cutover — deploy, seed, rehearse, decommission fr / RM / Planka",
       "description": "Plan: docs/plans/slices/S14-cutover.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S14-cutover.md",
@@ -854,10 +1022,22 @@
           29
         ],
         "depends_on": [
-          "S00",
-          "S06b",
-          "S12",
-          "S13"
+          {
+            "to": "S00",
+            "kind": "needs"
+          },
+          {
+            "to": "S06b",
+            "kind": "needs"
+          },
+          {
+            "to": "S12",
+            "kind": "needs"
+          },
+          {
+            "to": "S13",
+            "kind": "needs"
+          }
         ],
         "plan_status": "executed (2026-11-18; gitops-production",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -885,15 +1065,15 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S15",
       "name": "Capability, knowledge and memory",
       "description": "Plan: docs/plans/slices/S15-capability-knowledge-memory.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S15-capability-knowledge-memory.md",
@@ -902,10 +1082,22 @@
           9
         ],
         "depends_on": [
-          "S03",
-          "S04",
-          "S06",
-          "S11"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -933,9 +1125,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S16",
@@ -950,11 +1142,26 @@
           10
         ],
         "depends_on": [
-          "S02",
-          "S03",
-          "S04",
-          "S10",
-          "S11"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S10",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built 2026-11-09",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -982,9 +1189,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S17",
@@ -1000,10 +1207,22 @@
           635
         ],
         "depends_on": [
-          "S02",
-          "S03",
-          "S04",
-          "S09"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S09",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built 2026-11-09",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1031,15 +1250,15 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S18",
       "name": "Kata continuous improvement",
       "description": "Plan: docs/plans/slices/S18-kata-improvement.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S18-kata-improvement.md",
@@ -1049,9 +1268,18 @@
           30
         ],
         "depends_on": [
-          "S13",
-          "S15",
-          "S17"
+          {
+            "to": "S13",
+            "kind": "needs"
+          },
+          {
+            "to": "S15",
+            "kind": "needs"
+          },
+          {
+            "to": "S17",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1079,15 +1307,15 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S19",
       "name": "Eval builder",
       "description": "Plan: docs/plans/slices/S19-eval-builder.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S19-eval-builder.md",
@@ -1097,14 +1325,38 @@
           31
         ],
         "depends_on": [
-          "S02",
-          "S03",
-          "S04",
-          "S06",
-          "S09",
-          "S10",
-          "S11",
-          "S16"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S09",
+            "kind": "needs"
+          },
+          {
+            "to": "S10",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          },
+          {
+            "to": "S16",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1132,9 +1384,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S20",
@@ -1149,7 +1401,10 @@
           14
         ],
         "depends_on": [
-          "S19"
+          {
+            "to": "S19",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1177,9 +1432,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "S21",
@@ -1203,13 +1458,34 @@
           734
         ],
         "depends_on": [
-          "S09",
-          "S11",
-          "S13",
-          "S15",
-          "S16",
-          "T2",
-          "T13"
+          {
+            "to": "S09",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          },
+          {
+            "to": "S13",
+            "kind": "needs"
+          },
+          {
+            "to": "S15",
+            "kind": "needs"
+          },
+          {
+            "to": "S16",
+            "kind": "needs"
+          },
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T13",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1237,9 +1513,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "G",
-        "plateau": "delivery"
-      }
+        "adm_phase": "G"
+      },
+      "programme_stage": "delivery"
     },
     {
       "key": "T0",
@@ -1281,9 +1557,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T1",
@@ -1301,8 +1577,14 @@
           762
         ],
         "depends_on": [
-          "T0",
-          "P0"
+          {
+            "to": "T0",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1331,9 +1613,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T2",
@@ -1348,8 +1630,14 @@
           73
         ],
         "depends_on": [
-          "T1",
-          "P0"
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1378,9 +1666,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T3",
@@ -1396,8 +1684,14 @@
           797
         ],
         "depends_on": [
-          "T2",
-          "P0"
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1426,9 +1720,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T4",
@@ -1443,8 +1737,14 @@
           75
         ],
         "depends_on": [
-          "T3",
-          "P0"
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1473,9 +1773,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T5",
@@ -1491,13 +1791,34 @@
           653
         ],
         "depends_on": [
-          "T2",
-          "S16",
-          "S17",
-          "S18",
-          "S19",
-          "S20",
-          "P0"
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "S16",
+            "kind": "needs"
+          },
+          {
+            "to": "S17",
+            "kind": "needs"
+          },
+          {
+            "to": "S18",
+            "kind": "needs"
+          },
+          {
+            "to": "S19",
+            "kind": "needs"
+          },
+          {
+            "to": "S20",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1526,9 +1847,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "a procedure change is measured on a held-out instrument; a regression is reverted; self-approval refused; an unmeasurable kata is not opened"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T6",
@@ -1543,9 +1864,18 @@
           80
         ],
         "depends_on": [
-          "T5",
-          "T13",
-          "P0"
+          {
+            "to": "T5",
+            "kind": "needs"
+          },
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1574,9 +1904,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "a real feature lands: lane → PR → CI → review → merge → deploy → live verify; the project cannot change its own gates; rollback tested"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T7",
@@ -1594,10 +1924,22 @@
           172
         ],
         "depends_on": [
-          "T2",
-          "T4",
-          "T13",
-          "P0"
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T4",
+            "kind": "needs"
+          },
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1626,9 +1968,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T8",
@@ -1643,8 +1985,14 @@
           79
         ],
         "depends_on": [
-          "T5",
-          "P0"
+          {
+            "to": "T5",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1673,9 +2021,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T9",
@@ -1691,9 +2039,18 @@
           503
         ],
         "depends_on": [
-          "T1",
-          "T3",
-          "P0"
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1728,9 +2085,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "an architecture project passes Preliminary and A–F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T10",
@@ -1746,9 +2103,18 @@
           502
         ],
         "depends_on": [
-          "T1",
-          "T3",
-          "P0"
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1777,9 +2143,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T11",
@@ -1795,7 +2161,10 @@
           458
         ],
         "depends_on": [
-          "P0"
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1824,9 +2193,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0–C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T12",
@@ -1841,24 +2210,78 @@
           88
         ],
         "depends_on": [
-          "T0",
-          "T1",
-          "T2",
-          "T3",
-          "T4",
-          "T5",
-          "T6",
-          "T7",
-          "T8",
-          "T9",
-          "T10",
-          "T11",
-          "T13",
-          "T14",
-          "T15",
-          "T16",
-          "T17",
-          "P0"
+          {
+            "to": "T0",
+            "kind": "needs"
+          },
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "T4",
+            "kind": "needs"
+          },
+          {
+            "to": "T5",
+            "kind": "needs"
+          },
+          {
+            "to": "T6",
+            "kind": "needs"
+          },
+          {
+            "to": "T7",
+            "kind": "needs"
+          },
+          {
+            "to": "T8",
+            "kind": "needs"
+          },
+          {
+            "to": "T9",
+            "kind": "needs"
+          },
+          {
+            "to": "T10",
+            "kind": "needs"
+          },
+          {
+            "to": "T11",
+            "kind": "needs"
+          },
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "T14",
+            "kind": "needs"
+          },
+          {
+            "to": "T15",
+            "kind": "needs"
+          },
+          {
+            "to": "T16",
+            "kind": "needs"
+          },
+          {
+            "to": "T17",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1887,9 +2310,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "one tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T13",
@@ -1908,8 +2331,14 @@
           778
         ],
         "depends_on": [
-          "T2",
-          "P0"
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1938,9 +2367,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T14",
@@ -1960,8 +2389,14 @@
           776
         ],
         "depends_on": [
-          "T13",
-          "P0"
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1990,9 +2425,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T15",
@@ -2007,9 +2442,18 @@
           86
         ],
         "depends_on": [
-          "T13",
-          "T6",
-          "P0"
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "T6",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2038,9 +2482,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T16",
@@ -2056,9 +2500,18 @@
           448
         ],
         "depends_on": [
-          "T2",
-          "T13",
-          "P0"
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2087,9 +2540,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T17",
@@ -2106,9 +2559,18 @@
           655
         ],
         "depends_on": [
-          "T16",
-          "T3",
-          "P0"
+          {
+            "to": "T16",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2137,15 +2599,15 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "a tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T18",
       "name": "The real V2 UI",
       "description": "SPEC_V2 slice T18 (docs/SPEC_V2.md §12)",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/SPEC_V2.md#12",
@@ -2160,11 +2622,26 @@
           848
         ],
         "depends_on": [
-          "T0",
-          "T1",
-          "T2",
-          "T3",
-          "P0"
+          {
+            "to": "T0",
+            "kind": "needs"
+          },
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2193,9 +2670,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "a signed-in tenant drives portfolio → programme → project → work package, organisation → release → binding, procedures intake → publish, tools call → ledger, improve → kata → adoption, operations incident → postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports `exists` only from a real route + spec; no production screen renders a fixture"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T19",
@@ -2212,10 +2689,22 @@
           650
         ],
         "depends_on": [
-          "T1",
-          "T2",
-          "T3",
-          "P0"
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2244,15 +2733,15 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "gate": "a three-department board meeting decides its agenda items by recorded majority with a recorded dissent; an item missing a required department is deferred `inquorate` and cannot be decided; a meeting cannot lower a linked approval's dual control or waive its evidence; the owner decides one item in the web meeting room and another asynchronously from the agent front end over MCP, both recorded `via='meeting'`; minutes publish behind the chair's gate and every action becomes a card; a forum with no decision over a cycle is flagged"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T19F",
       "name": "Decision-forum governance (follow-on)",
       "description": "Follow-on: docs/plans/T19F-meeting-bindings.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/T19F-meeting-bindings.md",
@@ -2264,11 +2753,26 @@
           722
         ],
         "depends_on": [
-          "T19",
-          "T17",
-          "T9",
-          "T10",
-          "P0"
+          {
+            "to": "T19",
+            "kind": "needs"
+          },
+          {
+            "to": "T17",
+            "kind": "needs"
+          },
+          {
+            "to": "T9",
+            "kind": "needs"
+          },
+          {
+            "to": "T10",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2297,10 +2801,10 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
         "closure_deferred_to_tranche": 6,
         "gate": "a reviewed policy asset publishes a new immutable meeting_type version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a sitting whose qualifying seats each write one approval_decision with via='meeting'; a cadence row materialises exactly one meeting; the direct board path is unchanged"
-      }
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "T20",
@@ -2315,13 +2819,34 @@
           1070
         ],
         "depends_on": [
-          "T0",
-          "T1",
-          "T2",
-          "T9",
-          "T10",
-          "T19",
-          "P0"
+          {
+            "to": "T0",
+            "kind": "needs"
+          },
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T9",
+            "kind": "needs"
+          },
+          {
+            "to": "T10",
+            "kind": "needs"
+          },
+          {
+            "to": "T19",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "active",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2349,9 +2874,9 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "plateau": "capability",
-        "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists` and one holder as both `R` and `A` is `422 dual_control_same_holder`; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card"
-      }
+        "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card"
+      },
+      "programme_stage": "capability"
     },
     {
       "key": "DESIGN-PUBLISH",
@@ -2399,15 +2924,15 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "Preliminary",
-        "plateau": "definition"
-      }
+        "adm_phase": "Preliminary"
+      },
+      "programme_stage": "definition"
     },
     {
       "key": "GEMBA-WALK",
       "name": "The Gemba Walk — a separate game-style client",
       "description": "Programme-level unit (plan: docs/plans/GEMBA-WALK.md)",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/GEMBA-WALK.md",
@@ -2448,9 +2973,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "Preliminary",
-        "plateau": "definition"
-      }
+        "adm_phase": "Preliminary"
+      },
+      "programme_stage": "definition"
     },
     {
       "key": "P0",
@@ -2513,15 +3038,15 @@
           "evidence",
           "closure-review"
         ],
-        "adm_phase": "Preliminary",
-        "plateau": "definition"
-      }
+        "adm_phase": "Preliminary"
+      },
+      "programme_stage": "definition"
     },
     {
       "key": "PLATFORM",
       "name": "CI, runners and platform",
       "description": "Programme-level unit (plan: docs/plans/development-process-speed.md)",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/development-process-speed.md",
@@ -2582,9 +3107,9 @@
         "closure_outputs": [
           "closure-review"
         ],
-        "adm_phase": "Preliminary",
-        "plateau": "definition"
-      }
+        "adm_phase": "Preliminary"
+      },
+      "programme_stage": "definition"
     },
     {
       "key": "SPEC-V2",
@@ -2626,9 +3151,97 @@
           "evidence",
           "closure-review"
         ],
+        "adm_phase": "Preliminary"
+      },
+      "programme_stage": "definition"
+    },
+    {
+      "key": "M0",
+      "name": "Programme registration — merqi consolidation increment",
+      "description": "Programme-level unit (plan: docs/plans/merqi/M0-programme-registration.md)",
+      "status": "active",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "meta": {
+        "plan": "docs/plans/merqi/M0-programme-registration.md",
+        "track": "merqi",
+        "issues": [
+          1513
+        ],
+        "depends_on": [],
+        "plan_status": "active",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "measured_status": "proposed",
+        "tranche": 14,
+        "expected_outputs": [
+          "blueprint",
+          "projects-dossier",
+          "programme-plan",
+          "tranche-plan",
+          "tranche-review",
+          "governance",
+          "reuse-map",
+          "brief-template",
+          "stakeholder-profiles",
+          "benefits-strategy",
+          "realization-plan",
+          "benefit-profile",
+          "benefits-map",
+          "project-brief",
+          "inception-analysis"
+        ],
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
         "adm_phase": "Preliminary",
-        "plateau": "definition"
-      }
+        "gate": "the definition set is published and adopted at the tranche-14 review; no M1–M7 unit is claimed before it"
+      },
+      "programme_stage": "definition"
+    },
+    {
+      "key": "M5T",
+      "name": "Content tool estate — content analysis and creation",
+      "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md)",
+      "status": "active",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "meta": {
+        "plan": "docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md",
+        "track": "merqi",
+        "issues": [
+          1725
+        ],
+        "depends_on": [
+          "M0"
+        ],
+        "plan_status": "active",
+        "measured_status": "proposed",
+        "tranche": 15,
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "adm_phase": "G",
+        "gate": "the M5T brief/spec adopted; the registry and tools green before closure"
+      },
+      "programme_stage": "delivery"
     }
   ]
 }

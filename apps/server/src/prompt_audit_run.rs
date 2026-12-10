@@ -82,9 +82,10 @@ pub async fn run(
         .map_err(|error| JobFailure::permanent(format!("audit scope: {error}")))?;
     // W8: the copilot executes the TENANT's `copilot_system@1`, so the audit inventories that
     // recipe's compiled text — not the built-in constant, which a tenant may have edited. The
-    // audit has no conversation, so it compiles with no run facts; the seeded recipe is one
-    // literal section, which is what makes the two texts identical.
-    let copilot_text = if scope.surfaces.contains(&Surface::Copilot) {
+    // audit has no conversation, so a recipe whose text renders conversation facts is refused
+    // (typed) by `compile_for_audit`; a literal recipe compiles to the executed text. The
+    // compiled identity rides the surface item, so a finding names the text that ran.
+    let copilot = if scope.surfaces.contains(&Surface::Copilot) {
         match conveyor_actions::prompt::compile_for_audit(
             pool,
             tenant,
@@ -92,7 +93,13 @@ pub async fn run(
         )
         .await
         {
-            Ok(compiled) => Some(compiled.text),
+            Ok(compiled) => Some((
+                compiled.text,
+                format!(
+                    "{}@{} sha256:{}",
+                    compiled.key, compiled.version, compiled.sha256
+                ),
+            )),
             Err(error) if matches!(error, conveyor_actions::prompt::PromptError::Store(_)) => {
                 return Err(JobFailure::retryable(format!("prompt catalogue: {error}")));
             }
@@ -104,7 +111,30 @@ pub async fn run(
     } else {
         None
     };
-    let items = match inventory(pool, tenant, &scope, copilot_text.as_deref()).await {
+    // S16 CCR-7: `ActionSpec` carries no authored description, so the declared `actions`
+    // surface has no text to audit. Record that as a typed not-applicable reason instead of
+    // finishing a zero-finding audit that reads like a clean surface.
+    let mut recorded_scope = audit.scope.clone();
+    if scope.surfaces.contains(&Surface::Actions)
+        && let Some(object) = recorded_scope.as_object_mut()
+    {
+        object.insert(
+            "not_applicable".to_owned(),
+            json!({
+                "actions": "ActionSpec carries no authored description (S16 CCR-7); the surface is declared but has no text to audit",
+            }),
+        );
+    }
+    let items = match inventory(
+        pool,
+        tenant,
+        &scope,
+        copilot
+            .as_ref()
+            .map(|(text, identity)| (text.as_str(), identity.as_str())),
+    )
+    .await
+    {
         Ok(items) => items,
         Err(error) => {
             fail_audit(pool, tenant, audit_id, &error).await;
@@ -112,7 +142,7 @@ pub async fn run(
         }
     };
     if items.is_empty() {
-        finish_succeeded(pool, tenant, audit_id, &[]).await?;
+        finish_succeeded(pool, tenant, audit_id, &[], Some(&recorded_scope)).await?;
         return Ok(());
     }
 
@@ -147,6 +177,7 @@ pub async fn run(
         prompt_version: Some(instruction.version.clone()),
         prompt_sha256: Some(instruction.sha256.clone()),
         correlation_id: Some(format!("prompt_audit:{audit_id}")),
+        benchmark_case_id: None,
     });
     let request = InvokeRequest {
         credential_alias: None,
@@ -196,7 +227,7 @@ pub async fn run(
             return Err(JobFailure::permanent(error));
         }
     };
-    finish_succeeded(pool, tenant, audit_id, &findings).await?;
+    finish_succeeded(pool, tenant, audit_id, &findings, Some(&recorded_scope)).await?;
     Ok(())
 }
 
@@ -206,7 +237,7 @@ async fn inventory(
     pool: &PgPool,
     tenant: TenantId,
     scope: &AuditScope,
-    copilot_text: Option<&str>,
+    copilot: Option<(&str, &str)>,
 ) -> Result<Vec<scan::SurfaceItem>, String> {
     let mut items = Vec::new();
     if scope.surfaces.contains(&Surface::Processes) {
@@ -246,9 +277,9 @@ async fn inventory(
             .map_err(|error| format!("database: {error}"))?;
     }
     if scope.surfaces.contains(&Surface::Copilot)
-        && let Some(text) = copilot_text
+        && let Some((text, identity)) = copilot
     {
-        items.extend(scan::copilot_items(text));
+        items.extend(scan::copilot_items(text, identity));
     }
     Ok(items)
 }
@@ -264,7 +295,11 @@ fn render_inventory(items: &[scan::SurfaceItem]) -> (Value, bool) {
             break;
         }
         chars += item.text.len();
-        kept.push(json!({"location": item.location, "text": item.text}));
+        let mut value = json!({"location": item.location, "text": item.text});
+        if let Some(identity) = &item.identity {
+            value["identity"] = json!(identity);
+        }
+        kept.push(value);
     }
     (Value::Array(kept), truncated)
 }
@@ -366,10 +401,16 @@ async fn finish_succeeded(
     tenant: TenantId,
     audit_id: Uuid,
     findings: &[FindingDraft],
+    scope: Option<&Value>,
 ) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant)
         .await
         .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+    if let Some(scope) = scope {
+        store::prompt_audit::set_audit_scope_tx(&mut tx, tenant, audit_id, scope)
+            .await
+            .map_err(|error| JobFailure::retryable(format!("record the audit scope: {error}")))?;
+    }
     for finding in findings {
         insert_finding_tx(&mut tx, tenant, audit_id, finding)
             .await
@@ -446,4 +487,30 @@ async fn emit_event(
     store::outbox::append(conn, tenant, &event)
         .await
         .map(|_| ())
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{render_inventory, scan};
+
+    /// The report names the resolved recipe identity, not only the surface label: a finding can
+    /// then be traced to the text that ran.
+    #[test]
+    fn the_inventory_carries_the_recipe_identity() {
+        let items = vec![scan::SurfaceItem {
+            location: "copilot:SYSTEM_PROMPT".to_owned(),
+            text: "You are terse.".to_owned(),
+            identity: Some("copilot_system@1 sha256:abc123".to_owned()),
+        }];
+        let (inventory, truncated) = render_inventory(&items);
+        assert!(!truncated);
+        assert_eq!(
+            inventory[0]["identity"],
+            json!("copilot_system@1 sha256:abc123"),
+            "the emitted item carries the resolved identity: {inventory}"
+        );
+        assert_eq!(inventory[0]["location"], json!("copilot:SYSTEM_PROMPT"));
+    }
 }

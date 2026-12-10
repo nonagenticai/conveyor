@@ -286,6 +286,40 @@ async fn an_invalid_document_is_422_with_every_violation() {
 }
 
 #[tokio::test]
+async fn a_malformed_body_is_json_invalid_on_both_admin_routes() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let state = state(config("store", None), Some(db.pool.clone()));
+    let headers = admin_headers(&["super_admin"], None);
+    let path = policy_path(TENANT_A);
+    let activate = format!("{path}/activate");
+
+    for (method, uri) in [
+        (Method::PUT, path.as_str()),
+        (Method::POST, activate.as_str()),
+    ] {
+        let mut builder = Request::builder().method(method).uri(uri);
+        for (name, value) in &headers {
+            builder = builder.header(*name, value.as_str());
+        }
+        let response = conveyor_inference_router::router::router(state.clone())
+            .oneshot(builder.body(Body::from("{not json")).expect("request"))
+            .await
+            .expect("router answers");
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        let body: Value = serde_json::from_slice(&bytes).expect("JSON body");
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+        assert_eq!(body["detail"][0]["type"], "json_invalid", "{body}");
+        assert_eq!(body["detail"][0]["msg"], "JSON decode error", "{body}");
+    }
+}
+
+#[tokio::test]
 async fn activation_rolls_back_by_version_and_an_unknown_version_is_404() {
     let db = common::fresh().await;
     conveyor_inference_router::db::migrate(&db.pool)

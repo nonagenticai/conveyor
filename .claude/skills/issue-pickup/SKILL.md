@@ -92,15 +92,20 @@ python3 scripts/ci/board.py --repo <owner/name> --dor N  # Programme + INVEST/Do
 ### Claim
 
 ```bash
+python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check N  # exit 0 admits; exit 1 refuses at the cap
 git fetch origin
 git worktree add -b issue/N-<slug> .worktrees/issue-N origin/main
-git commit --allow-empty -m "claim: conveyor#N <slug> (nonce $(uuidgen))"
+git commit --allow-empty --signoff -m "claim: conveyor#N <slug> (nonce $(uuidgen))"
 git push -u origin issue/N-<slug>
 git ls-remote --heads origin refs/heads/issue/N-<slug>   # MUST equal git rev-parse HEAD
 gh issue edit N --add-label status:claimed --remove-label status:ready
 gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 ```
 
+- `--signoff` is not optional: `ci-public.yml` runs DCO 1.1 over every non-merge commit in the PR
+  (`git rev-list --no-merges`), and `dco` is a required context. An unsigned marker fails the whole
+  PR before a reviewer sees it — measured on conveyor#2022, whose claim commit was the only one
+  missing the trailer.
 - The nonce is load-bearing: identical marker commits can share a SHA and make the loser's push
   look successful.
 - Write the `## Claim` block into the body in the same operation — branch, HEAD, session, updated,
@@ -108,11 +113,17 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
   read without cloning.
 - If the remote SHA is not yours, you lost: fetch the branch and join. Never force-push.
 - Refuse to create a branch in the shared root checkout. Work only in `.worktrees/issue-N`.
-- **The queue is visible, not fenced.** A live `issue/<n>-*` branch or an open PR from one is the
-  work in flight; a claimed issue with neither is a reservation. There is no lane cap — the owner
-  withdrew it on 2026-11-29; read the queue page and choose. No push and no comment for 12 h → the
-  board names the issue for `status:blocked` + a handoff; 24 h → a reaper candidate; 48 h →
-  adoptable (see Adoption). The push is what claims the work.
+- **The WIP cap is checked at claim time.** A live `issue/<n>-*` branch or an open PR from one is
+  the work in flight; a claimed issue with neither is a reservation. At the cap — the number
+  `scripts/ci/wip.py` (`LANE_CAP`) and `block-over-cap-lane.py` enforce, never a literal number
+  here — a new claim is refused. Run
+  `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>` before creating the
+  branch — exit 0 admits, exit 1 names the cap, the count and the lanes. Existing claims are
+  honoured and a new claim waits until the count is below the cap. An over-cap claim proceeds only
+  with an audited reason, `--override-reason "<why this lane is admitted>"`, recorded verbatim as
+  `override: <reason>` in the claim comment. No push and no comment for 12 h → the board names the
+  issue for `status:blocked` + a handoff; 24 h → a reaper candidate; 48 h → adoptable (see
+  Adoption). The push is what claims the work.
 
 ### Resume a previous session's work
 

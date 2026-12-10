@@ -1,0 +1,81 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S12",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s12-archimate-a-psa-v1",
+  "title": "S12 — UI build-out solution concept (A / PSA)",
+  "description": "The UI build-out at a glance: the declared surface of twenty-two screens over the served action registry, realised by the web app's shell, one action client, the screen modules and the SSE subscription, and proved by the Playwright suite and the parity coverage check over the conveyor binary, a seeded Postgres 18 and Keycloak. Source: docs/plans/slices/S12-ui-buildout.md § 1, § 3, § 5, § 6; the record's solution_concept and stakeholder_map entries.",
+  "elements": [
+    {"key": "ba-user", "kind": "business_actor", "name": "The tenant user", "documentation": "Drives every screen and needs its empty, error and happy state (the record's stakeholder row; plan § 7)."},
+    {"key": "ba-slice", "kind": "business_actor", "name": "The declaring slice owner (S01–S20)", "documentation": "Owns the read model and the action a screen renders; a screen may not call an action its declaring slice does not name (the record's stakeholder row; plan § 4)."},
+    {"key": "ba-approver", "kind": "business_actor", "name": "The approver and eval pilot", "documentation": "Decides in the cockpit and signs off on the eval screens; a sign-off is an approval row, so the same ask is answerable from Telegram and /mcp (the record's stakeholder row; plan § 5)."},
+    {"key": "ba-a11y", "kind": "business_actor", "name": "The accessibility reviewer", "documentation": "The one accessibility pass after the last screen, not per screen (the record's stakeholder row; plan § 10)."},
+    {"key": "ba-cutover", "kind": "business_actor", "name": "The S14 cutover owner", "documentation": "Switches the host to the new app on the same specs: with BASE_URL exported the suite targets the deployed app and real OIDC replaces the dev cookie (the record's stakeholder row; plan § 6 step 0)."},
+    {"key": "ba-programme", "kind": "business_actor", "name": "The programme owner", "documentation": "Owns the tranche decision and the closure gate (the record's stakeholder row)."},
+    {"key": "bs-ui", "kind": "business_service", "name": "The declared UI surface", "documentation": "The twenty-two screens of plan § 5, each proved by a Playwright click-through against a real API and a real database; S12 designs nothing and invents nothing (plan § 1, § 3; the record's solution entries)."},
+    {"key": "ac-web", "kind": "application_component", "name": "The web app (apps/web)", "documentation": "The twenty-two screens plus their specs on S01's stack: the shell and sign-in, one action client, the screen modules, the SSE subscription, the Playwright suite and the parity coverage check (plan § 1, § 3; the record's solution entries 1–6)."},
+    {"key": "ac-shell", "kind": "application_component", "name": "The shell and sign-in module", "documentation": "The session, the tenant and the navigation every screen sits in; me.get and tenants.get over /api/me (the record's solution entry 1; plan § 5 row 1)."},
+    {"key": "ac-client", "kind": "application_component", "name": "The action client", "documentation": "One client resolves /api/actions before the first click and posts invocations to POST /api/actions/{name}/invocations; no screen calls the database (the record's solution entry 2; plan § 7, § 8 trap 2)."},
+    {"key": "ac-screen", "kind": "application_component", "name": "The screen modules (twenty-two routes)", "documentation": "Each screen renders one read model and calls one action family its declaring slice names; a screen no slice declared is not built (the record's solution entry 3; plan § 5, § 8 trap 5)."},
+    {"key": "ac-sse", "kind": "application_component", "name": "The SSE subscription", "documentation": "Board, card, run, approval, model and eval channels update the view; the view re-reads its projection on an event (the record's solution entry 4; plan § 5)."},
+    {"key": "ac-suite", "kind": "application_component", "name": "The Playwright suite", "documentation": "The real binary, a seeded database, the dev cookie only in dev mode or the OIDC helper against the deployed app; every spec asserts empty, error and happy (the record's solution entry 5; plan § 6 step 0, § 7)."},
+    {"key": "ac-parity", "kind": "application_component", "name": "The parity coverage check", "documentation": "Every used fr UI row maps to a screen or is API-only with its reason; the coverage table has no orphan (the record's solution entry 6; plan § 5 coverage rule, § 7)."},
+    {"key": "node-conveyor", "kind": "node", "name": "The conveyor binary", "documentation": "Serves the compiled app and the /api/actions registry the client resolves; the suite starts it through the Playwright webServer (the record's technology-standards row; plan § 6 step 0, § 7)."},
+    {"key": "node-postgres", "kind": "node", "name": "Postgres 18 (seeded ephemeral database)", "documentation": "The real database the suite seeds and asserts against; never a mocked API (the record's technology-standards row; plan § 7 gate, § 8 trap 3)."},
+    {"key": "node-keycloak", "kind": "node", "name": "Keycloak (OIDC helper)", "documentation": "The deployed path's real login for the same suite; the dev cookie is never attached on the OIDC path (the record's technology-standards row; plan § 6 step 0)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-ui", "target": "ba-user"},
+    {"key": "r-02", "kind": "serving", "source": "bs-ui", "target": "ba-slice"},
+    {"key": "r-03", "kind": "serving", "source": "bs-ui", "target": "ba-approver"},
+    {"key": "r-04", "kind": "serving", "source": "bs-ui", "target": "ba-a11y"},
+    {"key": "r-05", "kind": "serving", "source": "bs-ui", "target": "ba-cutover"},
+    {"key": "r-06", "kind": "serving", "source": "bs-ui", "target": "ba-programme"},
+    {"key": "r-07", "kind": "realization", "source": "ac-web", "target": "bs-ui"},
+    {"key": "r-08", "kind": "composition", "source": "ac-web", "target": "ac-shell"},
+    {"key": "r-09", "kind": "composition", "source": "ac-web", "target": "ac-client"},
+    {"key": "r-10", "kind": "composition", "source": "ac-web", "target": "ac-screen"},
+    {"key": "r-11", "kind": "composition", "source": "ac-web", "target": "ac-sse"},
+    {"key": "r-12", "kind": "composition", "source": "ac-web", "target": "ac-suite"},
+    {"key": "r-13", "kind": "composition", "source": "ac-web", "target": "ac-parity"},
+    {"key": "r-14", "kind": "access", "source": "ac-client", "target": "node-conveyor"},
+    {"key": "r-15", "kind": "access", "source": "ac-suite", "target": "node-conveyor"},
+    {"key": "r-16", "kind": "access", "source": "ac-suite", "target": "node-postgres"},
+    {"key": "r-17", "kind": "access", "source": "ac-suite", "target": "node-keycloak"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S12 — UI build-out solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-user", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-slice", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-approver", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ba-a11y", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "ba-cutover", "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80}, "position": 4},
+        {"element": "ba-programme", "bounds": {"x": 1340, "y": 40, "w": 220, "h": 80}, "position": 5},
+        {"element": "bs-ui", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-web", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-shell", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-client", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 9},
+        {"element": "ac-screen", "bounds": {"x": 1080, "y": 160, "w": 220, "h": 80}, "position": 10},
+        {"element": "ac-sse", "bounds": {"x": 1340, "y": 160, "w": 220, "h": 80}, "position": 11},
+        {"element": "ac-suite", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 12},
+        {"element": "ac-parity", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 13},
+        {"element": "node-conveyor", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 14},
+        {"element": "node-postgres", "bounds": {"x": 820, "y": 280, "w": 220, "h": 80}, "position": 15},
+        {"element": "node-keycloak", "bounds": {"x": 1080, "y": 280, "w": 220, "h": 80}, "position": 16}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08", "r-09",
+        "r-10", "r-11", "r-12", "r-13", "r-14", "r-15", "r-16", "r-17"
+      ]
+    }
+  ]
+}

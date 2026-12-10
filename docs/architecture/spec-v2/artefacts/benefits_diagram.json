@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "artifact_type_key": "benefits_diagram",
+  "authoring_key": "spec-v2-organisational-operating-model-benefits_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-benefits",
+  "title": "SPEC-V2 — Benefits diagram",
+  "purpose": "The driver, goals, outcomes and gate-health assessment the operating model serves: G1 configured positions, G2 executable rigour and O3 auditable decisions.",
+  "scope": "SPEC-V2 — the organisational operating model (docs/SPEC_V2.md §1.1, §1.3, §4.4, §5.4, §8; the record's benefits row).",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "the tenants",
+    "the delivery projects"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Benefits",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

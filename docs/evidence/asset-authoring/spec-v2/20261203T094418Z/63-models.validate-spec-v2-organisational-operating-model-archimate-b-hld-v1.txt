@@ -1,0 +1,3 @@
+# Validate SPEC-V2 — Business capability map (B / HLD)
+
+Action `models.validate` for model 01a23b4b-bd77-77b2-a51e-79aaca146927.

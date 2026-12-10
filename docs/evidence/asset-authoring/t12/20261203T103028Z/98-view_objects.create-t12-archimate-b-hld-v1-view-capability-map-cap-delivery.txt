@@ -1,0 +1,3 @@
+# cap-delivery on T12 — One organisation loop capability map
+
+Action `view_objects.create`.

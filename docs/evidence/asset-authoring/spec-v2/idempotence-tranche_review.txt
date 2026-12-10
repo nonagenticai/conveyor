@@ -1,0 +1,3 @@
+SKIP   process tranche_review: artefact is current and approved
+SKIP   approve process_flow: already approved
+apply SPEC-V2: writes=0 reads=5 evidence=docs/evidence/asset-authoring/spec-v2/20261207T201552Z

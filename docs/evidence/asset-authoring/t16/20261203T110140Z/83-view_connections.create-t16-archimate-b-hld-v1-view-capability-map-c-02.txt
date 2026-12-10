@@ -1,0 +1,3 @@
+# c-02 on T16 — Procedure ingestion capability map
+
+Action `view_connections.create`.

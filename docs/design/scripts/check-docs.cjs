@@ -58,7 +58,13 @@ const sha256 = (file) =>
   crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
 // Every in-scope Markdown source, discovered exactly as build-docs.py does.
-const tracked = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" })
+// maxBuffer: the tree carries ~9.6k tracked files (measured 2026-12-03, #1327); Node's 1 MiB
+// default made `git ls-files` die with ENOBUFS as the evidence set grew.
+const tracked = execFileSync("git", ["ls-files"], {
+  cwd: root,
+  encoding: "utf8",
+  maxBuffer: 64 * 1024 * 1024,
+})
   .split("\n")
   .filter(Boolean);
 const skip = [
@@ -71,13 +77,20 @@ const skip = [
   "scripts/",
   "parity/",
 ];
-const sources = tracked.filter(
+const trackedSources = tracked.filter(
   (file) =>
     file.endsWith(".md") &&
     file !== "CLAUDE.md" &&
     (file === "README.md" || file.startsWith("docs/")) &&
     !skip.some((prefix) => file.startsWith(prefix)),
 );
+// #1451: the asset-authoring register is generated at pack-build time and never tracked; when the
+// build has produced it, it is an in-scope source and its page must be indexed, exactly as
+// build-docs.py includes it.
+const generatedSources = ["docs/plans/asset-authoring.md"].filter((file) =>
+  fs.existsSync(path.join(root, file)),
+);
+const sources = [...trackedSources, ...generatedSources].sort();
 
 let index;
 try {

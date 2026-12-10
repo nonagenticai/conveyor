@@ -25,11 +25,11 @@ use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use conveyor_api::Config;
 use conveyor_auth::job_token;
 use conveyor_domain::runner::{
-    CONTRACT, ErrorClass, Input, Instruction, Limits, Output, RunResult, Status,
+    CONTRACT, ErrorClass, Instruction, JobEnvelope, Limits, RunResult, Status,
 };
 use conveyor_runner::{Cluster, Dispatch};
 use conveyor_store as store;
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::worker::JobFailure;
 
@@ -66,37 +66,43 @@ pub fn handles(config: &Config, kind: &str) -> bool {
     config.runner_image(kind).is_some()
 }
 
+/// True when the worker must route `kind` to the runner dispatch even before it consults the
+/// deployment's image map.
+///
+/// The image map decides whether a kind *is* runner-backed in this deployment; this answers
+/// whether the build *knows* the kind. A known runner kind with no configured image must reach
+/// [`step_with`], so the deployment's gap is refused permanently and by name — routing it to the
+/// ordinary handler would hide the configuration error behind an unknown-kind failure
+/// (conveyor#1693).
+pub fn routes_to_runner(config: &Config, kind: &str) -> bool {
+    handles(config, kind) || known_runner_kind(kind)
+}
+
+/// The runner kinds this build ships, whatever the deployment maps. This is transport, not
+/// evidence: the scenario-executor registry decides whose attempt proves a scenario; this list
+/// only says which kinds are dispatched to a pod.
+fn known_runner_kind(kind: &str) -> bool {
+    conveyor_actions::media::KINDS.contains(&kind)
+        || kind == conveyor_actions::verify::VERIFY_COMMAND
+}
+
 /// Build the instruction a dispatch sends. The payload owns the capability's vocabulary; this
 /// function only adds the identity and the deadline.
+///
+/// The payload is read through [`JobEnvelope`], the SAME type the media actions serialize. That is
+/// the whole boundary: a producer cannot emit a key this function does not read, and a payload
+/// that does not deserialize is refused `Permanent` before a Kubernetes object exists. The previous
+/// three independent `payload.get` arms could only ever notice an absent key, not a malformed one.
 fn instruction_for(
     job: &store::jobs::Job,
     base_url: &str,
     now: DateTime<Utc>,
 ) -> Result<Instruction, JobFailure> {
-    let payload = &job.payload;
-    let limits: Limits = match payload.get("limits") {
-        Some(value) => serde_json::from_value(value.clone()).map_err(|error| {
-            JobFailure::permanent(format!("the job's limits are unusable: {error}"))
-        })?,
-        None => default_limits(),
-    };
-    let inputs: Vec<Input> = match payload.get("inputs") {
-        Some(value) => serde_json::from_value(value.clone()).map_err(|error| {
-            JobFailure::permanent(format!("the job's inputs are unusable: {error}"))
-        })?,
-        None => Vec::new(),
-    };
-    let outputs: Vec<Output> = match payload.get("outputs") {
-        Some(value) => serde_json::from_value(value.clone()).map_err(|error| {
-            JobFailure::permanent(format!("the job's outputs are unusable: {error}"))
-        })?,
-        None => Vec::new(),
-    };
-    let correlation_id = payload
-        .get("correlation_id")
-        .and_then(Value::as_str)
-        .and_then(|raw| raw.parse().ok())
-        .unwrap_or(job.id);
+    let envelope: JobEnvelope = serde_json::from_value(job.payload.clone()).map_err(|error| {
+        JobFailure::permanent(format!("the job envelope is not runner/v1: {error}"))
+    })?;
+    let limits = envelope.limits.unwrap_or_else(default_limits);
+    let correlation_id = envelope.correlation_id.unwrap_or(job.id);
     let instruction = Instruction {
         schema: CONTRACT.to_owned(),
         job_id: job.id,
@@ -105,9 +111,9 @@ fn instruction_for(
         attempt: job.attempts,
         correlation_id,
         deadline_unix_ms: (now + ChronoDuration::seconds(limits.wall_secs)).timestamp_millis(),
-        params: payload.get("params").cloned().unwrap_or_else(|| json!({})),
-        inputs,
-        outputs,
+        params: envelope.params.unwrap_or_else(|| json!({})),
+        inputs: envelope.inputs,
+        outputs: envelope.outputs,
         limits,
         conveyor_base_url: base_url.trim_end_matches('/').to_owned(),
         trace_id: job.id.to_string(),

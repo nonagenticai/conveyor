@@ -1,0 +1,64 @@
+# governed_assets.compose — programme_plan_programme_definition
+
+at: 2026-12-09T19:13:13.495016+00:00
+
+## input
+
+```json
+{
+ "body": "# Programme plan \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)** (`01a25c33-715a-72ea-87f7-f5330bbae5bc`).\n\n## Programme plan\n\nThe definitive project list and its sequencing are the live programme rows \u2014 56 projects grouped into 17 tranches \u2014 with each tranche's entry criterion the previous review's `continue` and its exit the recorded review decision. The gates are the design-pack and merge-queue required contexts plus the tranche review. The first three months are the closed seed tranches and their closed units. This section states the plan's standing shape and defers the per-project detail to the live programme-plan document.\n",
+ "kind": "programme_plan",
+ "meta": {
+  "derived_from": [
+   {
+    "category": "programme-plan",
+    "id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+    "kind": "document",
+    "title": "Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "title": "Programme plan \u2014 programme definition"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Programme plan \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)** (`01a25c33-715a-72ea-87f7-f5330bbae5bc`).\n\n## Programme plan\n\nThe definitive project list and its sequencing are the live programme rows \u2014 56 projects grouped into 17 tranches \u2014 with each tranche's entry criterion the previous review's `continue` and its exit the recorded review decision. The gates are the design-pack and merge-queue required contexts plus the tranche review. The first three months are the closed seed tranches and their closed units. This section states the plan's standing shape and defers the per-project detail to the live programme-plan document.\n",
+ "created_at": "2026-12-09T19:13:12.772052Z",
+ "id": "01a25c39-5d46-72da-9103-5c8d129c85f5",
+ "key": "programme_plan_programme_definition",
+ "kind": "programme_plan",
+ "lens": {},
+ "links": {},
+ "meta": {
+  "derived_from": [
+   {
+    "category": "programme-plan",
+    "id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+    "kind": "document",
+    "title": "Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Programme plan \u2014 programme definition",
+ "updated_at": "2026-12-09T19:13:12.772052Z",
+ "version": 1
+}
+```

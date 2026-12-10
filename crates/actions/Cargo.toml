@@ -10,8 +10,12 @@ publish.workspace = true
 [dependencies]
 conveyor-actions-derive = { path = "../actions-derive" }
 conveyor-auth = { path = "../auth" }
+# #1721 (B09): the blog content contract's one parser, vocabulary and contract check.
+conveyor-blog = { path = "../blog" }
 # #161 P3: `decks.render` renders the deck model; the action layer holds no OOXML writer.
 conveyor-deck = { path = "../deck" }
+# #1976 DS4: `decks.animate` composes the deterministic motion pages and the media jobs.
+conveyor-motion = { path = "../motion" }
 # #366: `sheets.export` and `sheets.import` — the workbook model, its writer and its reader.
 conveyor-sheets = { path = "../sheets" }
 conveyor-domain = { path = "../domain" }
@@ -31,6 +35,10 @@ conveyor-analysis = { path = "../analysis" }
 # The three exchange actions (S08 B2) call the pure renderer; CONTRACT §1 records the edge.
 conveyor-render = { path = "../render" }
 conveyor-store = { path = "../store" }
+# #1735 P2/P3: the per-case benchmark session's exec transport (Session/ExecOut). The sandbox
+# tools dispatch on the pool through this client; the crate is transport-only and imports no
+# action, so the edge is one-way.
+conveyor-runner = { path = "../runner" }
 base64 = { workspace = true }
 chrono = { workspace = true }
 http = { workspace = true }
@@ -69,7 +77,8 @@ flate2 = "1.1.11"
 [dev-dependencies]
 tar = "0.4.46"
 # #781: the skill allowlist test parses each role playbook's YAML frontmatter.
-serde_yaml = { workspace = true }
+# #1769: parsed as a dynamic value into `serde_json::Value`; the parser is `serde-saphyr`.
+serde-saphyr = { workspace = true }
 # #172's host tests run the client against a stand-in `ssh`, so the harness needs a tempdir for
 # the key, the pinned `known_hosts` and the script itself.
 tempfile = "3.27.0"

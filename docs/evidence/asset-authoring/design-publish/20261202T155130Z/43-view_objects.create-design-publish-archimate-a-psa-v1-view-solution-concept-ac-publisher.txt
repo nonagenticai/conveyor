@@ -1,0 +1,3 @@
+# ac-publisher on DESIGN-PUBLISH — Solution concept
+
+Action `view_objects.create`.

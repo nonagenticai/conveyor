@@ -1,0 +1,132 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S19",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s19-eval-builder-archimate-b-hld-v1",
+  "title": "S19 — Business capability map (B / HLD)",
+  "description": "The five capabilities one eval instrument needs: define and version it, sign off its inputs and grading, run and grade its cases, report and export the result, and audit whether the number can be believed. Source: docs/plans/slices/S19-eval-builder.md § 1, § 3 and the record's capability map entries.",
+  "elements": [
+    {
+      "key": "cap-eval-builder",
+      "kind": "capability",
+      "name": "Eval builder",
+      "documentation": "Turn one flow's measurement into rows: build and sign the instrument, run it, grade it, report it and audit it, so a prompt, model or procedure change is answered by a number with a confidence interval."
+    },
+    {
+      "key": "cap-define",
+      "kind": "capability",
+      "name": "Define and version the instrument",
+      "documentation": "evals, eval_versions, eval_cases, eval_metrics and the locked split: the case set, the metrics and the graders frozen under one digest (R-1, R-9)."
+    },
+    {
+      "key": "cap-signoff",
+      "kind": "capability",
+      "name": "Sign off inputs and grading",
+      "documentation": "eval_signoffs.request and decide over approval rows carrying eval_id and one of the four gates: eval_inputs, eval_grading, eval_cost, eval_harness (R-2, R-3). Building is not signing."
+    },
+    {
+      "key": "cap-run-grade",
+      "kind": "capability",
+      "name": "Run, capture and grade cases",
+      "documentation": "eval_runs.start and eval.case.run over the durable job runner, with the four graders and a stored transcript and grade dict behind every score (R-6, R-8). A failed attempt is a classified error, never a zero."
+    },
+    {
+      "key": "cap-report",
+      "kind": "capability",
+      "name": "Report and export",
+      "documentation": "eval_runs.report with mean and confidence interval, noise floor, headroom, per-tag breakdown and derived cost, plus eval_runs.export and eval_cases.import as the interop bundle (R-7, R-11)."
+    },
+    {
+      "key": "cap-audit",
+      "kind": "capability",
+      "name": "Audit the instrument",
+      "documentation": "eval_audits.start runs the mechanical checks, the oracle and null probes and the judge's known negatives; eval_findings.decide records the observation (R-8)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "k-c1",
+      "kind": "composition",
+      "source": "cap-eval-builder",
+      "target": "cap-define"
+    },
+    {
+      "key": "k-c2",
+      "kind": "composition",
+      "source": "cap-eval-builder",
+      "target": "cap-signoff"
+    },
+    {
+      "key": "k-c3",
+      "kind": "composition",
+      "source": "cap-eval-builder",
+      "target": "cap-run-grade"
+    },
+    {
+      "key": "k-c4",
+      "kind": "composition",
+      "source": "cap-eval-builder",
+      "target": "cap-report"
+    },
+    {
+      "key": "k-c5",
+      "kind": "composition",
+      "source": "cap-eval-builder",
+      "target": "cap-audit"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S19 — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-eval-builder",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-define",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-signoff",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "cap-run-grade",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "cap-report",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "cap-audit",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        }
+      ],
+      "connections": [
+        "k-c1",
+        "k-c2",
+        "k-c3",
+        "k-c4",
+        "k-c5"
+      ]
+    }
+  ]
+}

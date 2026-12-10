@@ -355,7 +355,9 @@ async fn andon_scenario() {
         .invoke("andon.engage", "dev:alice", json!({"reason": "again"}))
         .await;
     assert_eq!(status, 409, "{body}");
-    assert_eq!(body["type"], "conflict", "{body}");
+    // P2 (#1258) made the repeat-engage refusal the same `andon-engaged` the cord's actions
+    // use; the body still carries the current state.
+    assert_eq!(body["type"], "andon-engaged", "{body}");
     assert_eq!(body["current"]["engaged"], true, "{body}");
 
     // `runs.create` is refused while the cord is pulled.

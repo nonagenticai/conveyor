@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "DESIGN-PUBLISH",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "design-publish-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "DESIGN-PUBLISH — Business capability map",
+  "purpose": "The three capabilities the publication exercises — design publication, evidence generation and closure governance — with the recorded maturity and the evidence the record names.",
+  "scope": "DESIGN-PUBLISH — Publish the SPEC_V2 studio design pack, live (the record's business-capability-map row).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the programme office",
+    "later-tranche delivery teams"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

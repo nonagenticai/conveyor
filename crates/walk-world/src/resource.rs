@@ -4,9 +4,10 @@
 use bevy_ecs::prelude::Resource;
 use serde::{Deserialize, Serialize};
 
+use crate::building::BuildingGraph;
 use crate::command::{ActionCall, Problem};
 use crate::component::{CameraMode, Vec2, Vec3};
-use crate::entity::{CallId, InteractableId, RoomKey, RouteId, SeatId};
+use crate::entity::{CallId, InteractableId, LevelId, RoleKey, RoomKey, RouteId, SeatId};
 use crate::view::FrameView;
 use bevy_ecs::entity::Entity;
 use std::collections::BTreeMap;
@@ -67,13 +68,36 @@ pub struct CameraRig {
     pub focus: Vec3,
     pub position: Vec3,
     pub distance: f32,
+    /// The camera preferences the shell drives; the boom never derives an angle.
+    #[serde(default)]
+    pub yaw: f32,
+    #[serde(default)]
+    pub pitch: f32,
 }
 
 #[derive(Resource, Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SessionState {
     pub seat: SeatId,
+    #[serde(default)]
+    pub role: Option<RoleKey>,
+    #[serde(default)]
+    pub floor: LevelId,
     pub sheet: Option<InteractableId>,
     pub selection: Option<InteractableId>,
+}
+
+/// The two canonical levels joined by the flight the avatar is walking.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct StairFlight {
+    pub lower: LevelId,
+    pub upper: LevelId,
+}
+
+/// The horizontal origin of the current movement step and the active flight, if any.
+#[derive(Resource, Default)]
+pub struct StairTransit {
+    pub(crate) step_origin: Vec2,
+    pub(crate) flight: Option<StairFlight>,
 }
 
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
@@ -143,7 +167,79 @@ pub struct SceneIndex {
     pub rooms: BTreeMap<RoomKey, Entity>,
 }
 
-/// The construction inputs: the census rooms and walls; the crate computes the layout.
+/// The active floor's scene entities; one floor at a time (ECS §5).
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+pub struct FloorSceneCache {
+    pub floor: Option<LevelId>,
+    pub entities: Vec<Entity>,
+}
+
+/// The mirrored tenant andon state, fed by `push_andon` (ECS §5).
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+pub struct AndonMirror {
+    pub engaged: bool,
+    pub reason: String,
+}
+
+/// A role the tenant configures; assuming one selects a preset, never a permission.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoleSpec {
+    pub key: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub floor: Option<LevelId>,
+}
+
+/// The tenant's roles, for role assumption (ECS §5).
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoleCatalog {
+    #[serde(default)]
+    pub roles: Vec<RoleSpec>,
+}
+
+impl RoleCatalog {
+    pub fn get(&self, key: &str) -> Option<&RoleSpec> {
+        self.roles.iter().find(|role| role.key == key)
+    }
+}
+
+/// One agent figure's construction input, placed by department/role (ECS §3).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AgentConfig {
+    pub id: String,
+    #[serde(default)]
+    pub role: String,
+    #[serde(default)]
+    pub floor: LevelId,
+    #[serde(default)]
+    pub x: f32,
+    #[serde(default)]
+    pub z: f32,
+}
+
+/// Another player as the presence stream reports them (gated, ECS §5).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PresencePlayer {
+    pub id: String,
+    #[serde(default)]
+    pub floor: LevelId,
+    #[serde(default)]
+    pub x: f32,
+    #[serde(default)]
+    pub z: f32,
+    #[serde(default)]
+    pub role: String,
+}
+
+/// The presence stream's last frame; the gated resource (ECS §5).
+#[derive(Resource, Clone, Debug, Default, PartialEq)]
+pub struct PresenceState {
+    pub players: Vec<PresencePlayer>,
+}
+
+/// The construction inputs: the census rooms, walls, the building graph, the roles and the
+/// agent figures. Every field is additive so a shell that predates it still parses.
 #[derive(Resource, Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct WorldConfig {
     pub seed: u64,
@@ -151,6 +247,12 @@ pub struct WorldConfig {
     pub rooms: Vec<RoomConfig>,
     #[serde(default)]
     pub walls: Vec<WallConfig>,
+    #[serde(default)]
+    pub building: BuildingGraph,
+    #[serde(default)]
+    pub roles: Vec<RoleSpec>,
+    #[serde(default)]
+    pub agents: Vec<AgentConfig>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -195,6 +297,9 @@ impl WorldConfig {
             seed: 1,
             rooms,
             walls: Vec::new(),
+            building: BuildingGraph::default(),
+            roles: Vec::new(),
+            agents: Vec::new(),
         }
     }
 }

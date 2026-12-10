@@ -28,10 +28,12 @@ import json
 import re
 import subprocess
 import sys
+import time
 import tomllib
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Callable
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parent.parent / "acceptance" / "native.toml"
 
@@ -63,6 +65,36 @@ def gh_json(path: str) -> dict | list:
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or f"gh api {path} failed")
     return json.loads(result.stdout)
+
+
+def paginate_check_runs(fetch) -> list[dict]:
+    """Every check run a paged fetch yields, not just the first page.
+
+    The endpoint pages at 100, and a busy commit carries more: the queue's board/alarm/contract
+    contexts land on the merge commit too. Measured 2026-12-08 on the deployed revision
+    `a58a3489`: 127 check runs, with `web-gate`/`walk-gate` beyond page 1 — a single-page read
+    reported both missing and refused a release whose gates were all green.
+    """
+    runs: list[dict] = []
+    page = 1
+    while True:
+        batch = fetch(page)
+        items = batch.get("check_runs") or []
+        runs.extend(items)
+        total = batch.get("total_count")
+        if len(items) < 100:
+            break
+        if isinstance(total, int) and len(runs) >= total:
+            break
+        page += 1
+        if page > 20:
+            raise RuntimeError("check-runs pagination did not terminate")
+    return runs
+
+
+def commit_check_runs(repo: str, sha: str) -> list[dict]:
+    return paginate_check_runs(
+        lambda page: gh_json(f"repos/{repo}/commits/{sha}/check-runs?per_page=100&page={page}"))
 
 
 def required_contexts(repo: str, branch: str) -> set[str]:
@@ -121,13 +153,13 @@ def check_contexts(manifest: dict, repo: str, sha: str) -> bool:
     """Every manifest context is success on the sha; the authority names nothing omitted."""
     passed = True
     try:
-        runs = gh_json(f"repos/{repo}/commits/{sha}/check-runs?per_page=100")
+        checks = commit_check_runs(repo, sha)
         authority = required_contexts(repo, manifest["meta"].get("main_branch", "main"))
     except (RuntimeError, json.JSONDecodeError) as error:
         fail(f"contexts: {error}")
         return False
     by_name: dict[str, list[dict]] = {}
-    for check in runs.get("check_runs") or []:
+    for check in checks:
         by_name.setdefault(check.get("name") or "", []).append(check)
     declared = {row["name"] for row in manifest["contexts"]}
     for row in manifest["contexts"]:
@@ -167,13 +199,39 @@ def fetch_status(url: str, timeout: int = 30) -> tuple[int, str]:
         return 0, str(error.reason)
 
 
-def check_probes(manifest: dict, base_url: str) -> bool:
+PROBE_ATTEMPTS = 3
+PROBE_BACKOFF_SECONDS = 2
+
+
+def check_probes(
+    manifest: dict,
+    base_url: str,
+    fetch: Callable[[str], tuple[int, str]] = fetch_status,
+    attempts: int = PROBE_ATTEMPTS,
+    pause: Callable[[float], None] = time.sleep,
+) -> bool:
+    """Every probe answers an allowed status; a transient no-response/5xx is retried.
+
+    A rolling deploy answers 503 from every surface for a minute or two; retrying briefly keeps
+    that from reddening the release acceptance (measured 2026-12-08, run 47955155671). A
+    persistent failure still fails with the last status, and a non-retryable status (e.g. 404)
+    fails at once.
+    """
     passed = True
     for row in manifest["probes"]:
         path = row["path"]
         expected = int(row["status"])
         allowed = {int(value) for value in row.get("allow", [])} | {expected}
-        status, body = fetch_status(base_url.rstrip("/") + path)
+        url = base_url.rstrip("/") + path
+        status, body = 0, ""
+        for attempt in range(1, attempts + 1):
+            status, body = fetch(url)
+            if status in allowed:
+                break
+            transient = status == 0 or status >= 500
+            if not transient or attempt == attempts:
+                break
+            pause(PROBE_BACKOFF_SECONDS * attempt)
         if status in allowed:
             ok(f"probes: {path} -> {status}")
             continue
@@ -185,6 +243,61 @@ def check_probes(manifest: dict, base_url: str) -> bool:
     return passed
 
 
+def playwright_report(output: str) -> dict | None:
+    """The Playwright JSON reporter's report, or None when the output carries none."""
+    start = output.rfind('\n{')
+    candidate = output[start + 1 :] if start >= 0 else output
+    try:
+        report = json.loads(candidate)
+    except json.JSONDecodeError:
+        return None
+    return report if isinstance(report, dict) else None
+
+
+def playwright_specs(output: str) -> list[dict] | None:
+    """Every spec in a Playwright report, with whether a passing test proves it.
+
+    Walks nested suites the way `scripts/build-walk-coverage.py`'s `load_report` does. A spec is
+    proven only by a test whose outcome is `expected`/`flaky` and which carries a result with
+    status `passed`: a skipped spec is present and unproven, and a count is not a pass (#2073).
+    """
+    report = playwright_report(output)
+    if report is None:
+        return None
+    specs: list[dict] = []
+
+    def walk(suite: dict) -> None:
+        for spec in suite.get("specs", []) or []:
+            proven = any(
+                test.get("status") in {"expected", "flaky"}
+                and any((result or {}).get("status") == "passed" for result in test.get("results", []) or [])
+                for test in spec.get("tests", []) or []
+            )
+            specs.append({"title": str(spec.get("title") or ""), "ok": bool(spec.get("ok")), "proven": proven})
+        for child in suite.get("suites", []) or []:
+            walk(child)
+
+    for suite in report.get("suites", []) or []:
+        walk(suite)
+    return specs
+
+
+def missing_required_tests(output: str, required: list[str]) -> list[str] | None:
+    """The declared scenario ids no passing spec proves, or None when the report is unreadable."""
+    specs = playwright_specs(output)
+    if specs is None:
+        return None
+    missing: list[str] = []
+    for needle in required:
+        # The id must not be a prefix of a longer one: `@verify=D1.agent.1` is not proved by
+        # `@verify=D1.agent.10` (measured by a validator on #2073, 2026-12-10).
+        pattern = re.compile(re.escape(needle) + r"(?!\d)")
+        matched = [spec for spec in specs if pattern.search(spec["title"])]
+        if not any(spec["ok"] and spec["proven"] for spec in matched):
+            missing.append(needle)
+    return missing
+
+
 def selected_tests(rule: str, output: str) -> int | None:
     """How many tests the runner actually selected, or None when the output is unparseable."""
     if rule == "nextest":
@@ -194,12 +307,10 @@ def selected_tests(rule: str, output: str) -> int | None:
         counts = [int(value) for value in re.findall(r"running ([0-9]+) tests?", output)]
         return sum(counts) if counts else 0
     if rule == "playwright":
-        start = output.rfind('\n{')
-        candidate = output[start + 1 :] if start >= 0 else output
-        try:
-            stats = json.loads(candidate).get("stats") or {}
-        except json.JSONDecodeError:
+        report = playwright_report(output)
+        if report is None:
             return None
+        stats = report.get("stats") or {}
         return int(stats.get("expected") or 0) + int(stats.get("unexpected") or 0)
     return None
 
@@ -230,6 +341,25 @@ def check_commands(manifest: dict) -> bool:
             passed = False
         else:
             ok(f"commands: {name!r} selected {selected} tests (>= {minimum})")
+        required = [str(needle) for needle in row.get("require_tests", []) or []]
+        if not required:
+            continue
+        if rule != "playwright":
+            fail(f"commands: {name!r} declares require_tests but its runner is {rule!r}; only playwright binds a scenario id")
+            passed = False
+            continue
+        missing = missing_required_tests(output, required)
+        if missing is None:
+            fail(f"commands: {name!r} declares {len(required)} required scenario(s) but its Playwright report is unreadable")
+            passed = False
+        elif missing:
+            fail(
+                f"commands: {name!r} did not prove {len(missing)} required scenario(s): "
+                + ", ".join(missing)
+            )
+            passed = False
+        else:
+            ok(f"commands: {name!r} proved all {len(required)} required scenarios")
     return passed
 
 
@@ -261,6 +391,49 @@ def self_test() -> int:
     )
     expect(selected_tests("libtest", "no summary at all") == 0, "unparseable libtest is zero, never a pass")
     expect(selected_tests("playwright", "not json") is None, "unparseable playwright is unknown")
+
+    def report(*specs: dict) -> str:
+        """A Playwright report whose first suite nests the given `specs` a level deeper."""
+        return "\n" + json.dumps({"stats": {"expected": 1, "unexpected": 0},
+                                  "suites": [{"suites": [{"specs": list(specs)}]}]})
+
+    def spec(title: str, *, ok: bool = True, status: str = "expected",
+             results: list[dict] | None = None) -> dict:
+        return {"title": title, "ok": ok,
+                "tests": [{"status": status, "results": results if results is not None
+                           else [{"status": "passed"}]}]}
+
+    expect(
+        missing_required_tests(report(spec("@verify=D1.memory.1 a remembered fact is recalled")),
+                               ["@verify=D1.memory.1"]) == [],
+        "a nested suite's passing spec proves its declared scenario id",
+    )
+    expect(
+        missing_required_tests(report(spec("@verify=D1.memory.1 a remembered fact is recalled")),
+                               ["@verify=D1.procedure.1"]) == ["@verify=D1.procedure.1"],
+        "a declared id with no spec is refused, never silently counted",
+    )
+    expect(
+        missing_required_tests(report(spec("@verify=D1.agent.10 ten agents are listed")),
+                               ["@verify=D1.agent.1"]) == ["@verify=D1.agent.1"],
+        "a longer id does not prove the shorter id it starts with",
+    )
+    expect(
+        missing_required_tests(report(spec("@verify=D1.process.1 a process is authored", ok=False,
+                                           status="unexpected", results=[{"status": "failed"}])),
+                               ["@verify=D1.process.1"]) == ["@verify=D1.process.1"],
+        "a failed spec does not prove its id",
+    )
+    expect(
+        missing_required_tests(report(spec("@verify=D1.department.1 the organisation writes",
+                                           status="skipped", results=[])),
+                               ["@verify=D1.department.1"]) == ["@verify=D1.department.1"],
+        "a skipped spec does not prove its id",
+    )
+    expect(
+        missing_required_tests("not json", ["@verify=D1.memory.1"]) is None,
+        "an unreadable report proves no id",
+    )
     expect(context_conclusions({"name": "checks"}) == {"success"}, "a context defaults to success")
     expect(
         context_conclusions({"name": "dco", "conclusions": ["success", "skipped"]}) == {"success", "skipped"},
@@ -270,6 +443,57 @@ def self_test() -> int:
         "failure" not in context_conclusions({"name": "dco", "conclusions": ["success", "skipped"]}),
         "a declared conclusion set still refuses a failure",
     )
+
+    def paged(pages: dict) -> object:
+        def fetch(page: int) -> dict:
+            if page in pages:
+                return pages[page]
+            return {"total_count": None, "check_runs": []}
+        return fetch
+
+    first_page = {"total_count": 101, "check_runs": [{"name": f"noise-{i}"} for i in range(100)]}
+    second_page = {"total_count": 101, "check_runs": [{"name": "web-gate"}]}
+    runs = paginate_check_runs(paged({1: first_page, 2: second_page}))
+    expect(
+        len(runs) == 101 and any(check.get("name") == "web-gate" for check in runs),
+        "a check run beyond the first page is read, never reported missing",
+    )
+    expect(
+        len(paginate_check_runs(paged({1: {"total_count": 3,
+                                           "check_runs": [{"name": "a"}, {"name": "b"},
+                                                          {"name": "c"}]}}))) == 3,
+        "a short page ends the read",
+    )
+
+    probe_manifest = {"probes": [{"path": "/health", "status": 200}]}
+
+    def probe_fetcher(responses: list[tuple[int, str]]):
+        remaining = list(responses)
+        calls: list[str] = []
+
+        def fetch(url: str) -> tuple[int, str]:
+            calls.append(url)
+            return remaining.pop(0) if remaining else (0, "")
+
+        return fetch, calls
+
+    fetch_recovering, _calls = probe_fetcher([(503, "no healthy upstream"), (200, "ok")])
+    expect(
+        check_probes(probe_manifest, "https://example.test", fetch=fetch_recovering,
+                     pause=lambda _seconds: None),
+        "a transient 503 that recovers is reachable",
+    )
+    fetch_persistent, persistent_calls = probe_fetcher([(503, "no healthy upstream")] * 3)
+    expect(
+        not check_probes(probe_manifest, "https://example.test", fetch=fetch_persistent,
+                         pause=lambda _seconds: None)
+        and len(persistent_calls) == 3,
+        "a persistent 503 is still refused",
+    )
+    fetch_gone, gone_calls = probe_fetcher([(404, "gone")])
+    refused_once = not check_probes(probe_manifest, "https://example.test", fetch=fetch_gone,
+                                    pause=lambda _seconds: None)
+    expect(refused_once and len(gone_calls) == 1, "a 404 is refused without a retry")
     print(f"acceptance self-test: {total - failures}/{total} refusals and readings")
     return 0 if failures == 0 else 1
 

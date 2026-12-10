@@ -11,6 +11,8 @@
 pub mod analyze;
 pub mod compile;
 pub mod concat;
+pub mod music;
+pub mod mux;
 pub mod ocr;
 pub mod probe;
 pub mod thumbnail;
@@ -28,6 +30,7 @@ pub const SERVICE: &str = "conveyor-media-ffmpeg";
 pub const KINDS: &[&str] = &[
     compile::KIND,
     concat::KIND,
+    mux::KIND,
     probe::KIND,
     thumbnail::KIND,
     analyze::KIND_AUDIO,
@@ -59,6 +62,7 @@ pub fn dispatch(
         match kind.as_str() {
             compile::KIND => compile::compile(&params, &config).await,
             concat::KIND => concat::concat_audio(&params, &config).await,
+            mux::KIND => mux::mux(&params, &config).await,
             probe::KIND => probe::probe(&params, &config).await,
             thumbnail::KIND => thumbnail::thumbnail(&params, &config).await,
             analyze::KIND_AUDIO => analyze::analyze_audio(&params, &config).await,

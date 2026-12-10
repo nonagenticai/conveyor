@@ -1,0 +1,3 @@
+# Retire BLOG-PROGRAMME — Editorial review
+
+Action `architecture.artifacts_retire` at If-Match 3, replaced by the approved row 01a24dc1-ed7a-7c6b-afd1-3ab3596c0ef7.

@@ -18,7 +18,8 @@ use conveyor_domain::{RunStatus, TenantId};
 use conveyor_store as store;
 use conveyor_store::workflow::run::{
     NewWorkflowStep, RunStepRow, enqueue_workflow_node_tx, finish_step_tx, list_run_steps_tx,
-    next_position_tx, record_running_output_tx, start_step_tx, workflow_run_context_tx,
+    next_position_tx, record_running_output_tx, set_step_provenance_tx, start_step_tx,
+    workflow_run_context_tx,
 };
 use conveyor_workflow::trace::hash_value;
 use conveyor_workflow::{
@@ -74,6 +75,20 @@ impl NodeFailure {
 
 fn retryable(error: impl std::fmt::Display) -> NodeFailure {
     NodeFailure::retryable(format!("database: {error}"))
+}
+
+/// A step write that retrying cannot fix is permanent: an out-of-plan scenario key is a property
+/// of the definition and the run's recorded plan, and a CHECK violation (`Invalid`) is a property
+/// of the row itself — the same insert fails identically on every retry. A doctored or stale plan
+/// must fail the run rather than retry forever; every other store failure stays retryable.
+fn step_write_failure(error: store::workflow::WorkflowStoreError) -> NodeFailure {
+    match error {
+        store::workflow::WorkflowStoreError::ScenarioKeyOutsidePlan { .. }
+        | store::workflow::WorkflowStoreError::Invalid { .. } => {
+            NodeFailure::permanent(format!("run_step: {error}"))
+        }
+        other => NodeFailure::retryable(format!("run_step: {other}")),
+    }
 }
 
 /// Drive one attempt of `run_id`. Called by the `workflow.node` worker arm.
@@ -143,6 +158,9 @@ pub async fn execute_node(
         process: json!({"key": workflow.key, "version": workflow.version}),
         // A workflow node is not card-scoped, so it has no board lanes to resolve.
         board: json!({}),
+        // A body node inside a loop resolves `loops.<id>.item`/`.outputs`; outside one the
+        // namespace is empty, so a stray reference resolves to nothing, never a wrong iteration.
+        loops: json!({}),
         position: usize::try_from(next).unwrap_or(usize::MAX),
     };
     let depth = context
@@ -188,7 +206,7 @@ pub async fn execute_node(
                 &definition,
                 run_id,
                 &row,
-                engine.status().is_terminal(),
+                engine.status(),
             )
             .await
         }
@@ -207,7 +225,7 @@ pub async fn execute_node(
                 &definition,
                 run_id,
                 &row,
-                engine.status().is_terminal(),
+                engine.status(),
             )
             .await
         }
@@ -226,7 +244,7 @@ pub async fn execute_node(
                 &definition,
                 run_id,
                 &row,
-                engine.status().is_terminal(),
+                engine.status(),
             )
             .await
         }
@@ -245,7 +263,7 @@ pub async fn execute_node(
                         &definition,
                         run_id,
                         &row,
-                        engine.status().is_terminal(),
+                        engine.status(),
                     )
                     .await
                 }
@@ -314,15 +332,15 @@ async fn rearm(pool: &PgPool, tenant: TenantId, run_id: Uuid) -> Result<(), Node
     tx.commit().await.map_err(retryable)
 }
 
-/// Persist one attempt's row and either finish the run or re-enqueue the tick.
+/// Persist one attempt's row and either settle the run or re-enqueue the tick.
 async fn persist_tick(
     pool: &PgPool,
     tenant: TenantId,
-    _ctx: &HandlerCtx,
+    ctx: &HandlerCtx,
     definition: &Definition,
     run_id: Uuid,
     row: &RecordedStep,
-    terminal: bool,
+    status: conveyor_workflow::RunStatus,
 ) -> Result<(), NodeFailure> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
     let position = i32::try_from(row.position)
@@ -333,6 +351,19 @@ async fn persist_tick(
         .node(&row.node_id)
         .map(node_action)
         .unwrap_or_else(|| ACTION.to_owned());
+    // §5.8 (conveyor#1589): the node's own declaration reaches the attempt's row. The store
+    // refuses a key outside the run's plan before the INSERT, so an undeclared or unknown key
+    // writes no row rather than writing one the close gate cannot trust.
+    //
+    // A gate row is the one exception: `Plan::Gate` records the decision through this function,
+    // and a gate records a decision, not an acceptance. Suppressing here — at the row writer —
+    // is what makes P1.3 true; the `start_row` guard never sees a gate (`Plan::Gate` calls
+    // `gate`, not `execute`).
+    let scenario_keys = definition
+        .node(&row.node_id)
+        .filter(|node| node.kind != conveyor_workflow::NodeKindTag::Gate)
+        .map(|node| node.scenario_keys.clone())
+        .unwrap_or_default();
     start_step_tx(
         &mut tx,
         tenant,
@@ -344,13 +375,11 @@ async fn persist_tick(
             action,
             input: row.input.clone(),
             input_hash: Some(hash_value(&row.input)),
-            // The node declares no scenario keys yet (§5.8's per-step declaration is a later
-            // unit); the run's plan is recorded and the store guard is in place for it.
-            scenario_keys: Vec::new(),
+            scenario_keys,
         },
     )
     .await
-    .map_err(|error| NodeFailure::retryable(format!("run_step: {error}")))?;
+    .map_err(step_write_failure)?;
     finish_step_tx(
         &mut tx,
         tenant,
@@ -365,12 +394,42 @@ async fn persist_tick(
     )
     .await
     .map_err(|error| NodeFailure::retryable(format!("run_step: {error}")))?;
+    // §B08.7: an `agent.run` step pins the compiled prompt and the model that produced its
+    // output. Both ride `AgentRunOut` in the recorded output; any other node kind's output
+    // carries neither key, so its row keeps both columns null.
+    let prompt_sha256 = row.output.get("prompt_sha256").and_then(Value::as_str);
+    let model_ref = row.output.get("model_ref").and_then(Value::as_str);
+    if prompt_sha256.is_some() || model_ref.is_some() {
+        set_step_provenance_tx(
+            &mut tx,
+            tenant,
+            run_id,
+            position,
+            attempt,
+            prompt_sha256,
+            model_ref,
+        )
+        .await
+        .map_err(|error| NodeFailure::retryable(format!("run_step provenance: {error}")))?;
+    }
+    let terminal = status.is_terminal();
     if !terminal {
         enqueue_workflow_node_tx(&mut tx, tenant, run_id, 0)
             .await
             .map_err(retryable)?;
     }
-    tx.commit().await.map_err(retryable)
+    tx.commit().await.map_err(retryable)?;
+    if terminal {
+        // The attempt was the run's last: settle it here. A terminal row that only skipped the
+        // enqueue would leave the run `running` with no job left to finish it — a refusal (or
+        // any `on_error = fail`) would strand the run instead of failing it.
+        let settled = match status {
+            conveyor_workflow::RunStatus::Succeeded => RunStatus::Succeeded,
+            _ => RunStatus::Failed,
+        };
+        finish_run(pool, tenant, ctx, run_id, settled).await?;
+    }
+    Ok(())
 }
 
 /// Settle a terminal run and announce it (the same pair an ordinary run emits).
@@ -450,12 +509,15 @@ fn handler_ctx(tenant: TenantId, app_key: &str) -> HandlerCtx {
         policy: Default::default(),
         channel: None,
         request_id: None,
+        depth: 0,
         version: None,
         if_match: None,
         action: ACTION,
         app_key: app_key.to_owned(),
         approval_id: None,
         usage: None,
+        build: crate::build::BuildIdentity::from_env(),
+        sources: crate::sources::IntegrationSources::from_env(),
     }
 }
 
@@ -593,13 +655,19 @@ impl Host<'_> {
                 }),
                 input: request.input.clone(),
                 input_hash: Some(hash_value(&request.input)),
-                // No scenario keys are declared by the node yet; the store guard rejects any
-                // key outside the run's plan once a caller names them.
-                scenario_keys: Vec::new(),
+                // §5.8 (conveyor#1589): the attempt carries the node's own declaration. A gate is
+                // excluded by kind, not by hope — `execute` starts the row before it matches on
+                // the kind, so a gate row exists even though the host never runs one, and a gate
+                // records a decision rather than an acceptance. The store still refuses any key
+                // outside the run's plan before the INSERT.
+                scenario_keys: match request.kind {
+                    conveyor_workflow::NodeKindTag::Gate => Vec::new(),
+                    _ => request.scenario_keys.clone(),
+                },
             },
         )
         .await
-        .map_err(|error| NodeFailure::retryable(format!("run_step: {error}")))?;
+        .map_err(step_write_failure)?;
         tx.commit().await.map_err(retryable)?;
         Ok(id)
     }
@@ -651,6 +719,7 @@ impl Host<'_> {
                     "run:{}:{}:{}",
                     self.run_id, request.position, request.attempt
                 )),
+                benchmark_case_id: None,
             }),
         };
         match invoke(self.pool, registry(), self.tenant, invoke_request).await {
@@ -713,8 +782,12 @@ impl Host<'_> {
                 request.node_id
             ))
         })?;
+        // A limit already reached is not an attempt: record it as a refusal so `on_error: retry`
+        // cannot schedule a second child against the same wall (the class names the limit).
         if self.depth >= MAX_NESTING {
-            return Ok(HostResult::failed("workflow.nesting"));
+            return Ok(HostResult::refused(format!(
+                "workflow.nesting: the procedure nesting limit ({MAX_NESTING}) is reached"
+            )));
         }
         let mut inputs = request.input.clone();
         if let Value::Object(map) = &mut inputs {
@@ -832,6 +905,8 @@ fn recorded_step(row: &RunStepRow) -> Option<RecordedStep> {
         output: row.output.clone(),
         duration_ms: row.duration_ms.unwrap_or(0),
         error: row.error.clone(),
+        prompt_sha256: row.prompt_sha256.clone(),
+        model_ref: row.model_ref.clone(),
     })
 }
 

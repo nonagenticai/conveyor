@@ -23,6 +23,10 @@ on:
         description: "Skip the executable checks (contexts and deployed probes only)"
         type: boolean
         default: false
+      project:
+        description: "A programme project key from seed/programme.json (e.g. S14): assemble its closure package"
+        type: string
+        default: ""
   schedule:
     - cron: "20 6 * * *"
 
@@ -42,7 +46,7 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379/
       # Public images, named once: a literal `name:tag` in a `docker` line trips the upstream-ref
       # lint; a variable is the pattern ci-public.yml uses too.
-      PG_IMAGE: postgres:18
+      PG_IMAGE: postgres:19
       REDIS_IMAGE: library/redis:8.10.1-alpine
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -75,7 +79,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           env-vars: CARGO_PROFILE_DEV_DEBUG
 
-      - name: start Postgres 18 and Redis (the archetype's postgres_image / redis_image)
+      - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
         if: ${{ github.event_name == 'workflow_dispatch' && !inputs.skip_commands }}
         run: |
           set -euo pipefail
@@ -126,3 +130,40 @@ jobs:
           python3 scripts/acceptance.py \
             --sha "${{ github.sha }}" \
             ${{ (github.event_name == 'schedule' || inputs.skip_commands) && '--skip-commands' || '' }}
+
+      # #1708: the published study asserts figures measured at one instant. This recomputes the
+      # live public record's §5 figures and compares them with the newest committed evidence; a
+      # difference is the scheduled run's red. The documented response is a session re-measure,
+      # never an edited baseline. One public HTTPS fetch; no extra permission.
+      - name: the study figures are fresh
+        run: python3 scripts/ci/check-study-freshness.py --live
+
+      # The Release flow (#1155). A dispatch with `project` assembles that project's closure
+      # package — the exact payload `governed_assets.compose` accepts for kind "closure" — from
+      # the register and GitHub facts, and prints it to the job summary. It never calls the
+      # application: composing and submitting the asset is the approver's act, because a session
+      # must not write a decision (skill `project-manager`).
+      - name: the project's closure package
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.project != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT: ${{ inputs.project }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMANDS: ${{ (inputs.skip_commands) && 'skipped' || 'run' }}
+        run: |
+          set -euo pipefail
+          python3 scripts/release.py verify \
+            --project "$PROJECT" \
+            --repo "$REPO" \
+            --sha "$SHA" \
+            --run-url "$RUN_URL" \
+            --commands "$COMMANDS" \
+            --out "$RUNNER_TEMP/closure.json"
+          {
+            echo "### Closure package"
+            echo '```json'
+            cat "$RUNNER_TEMP/closure.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

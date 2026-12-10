@@ -44,6 +44,7 @@ type SpecRead = {
   spec: { story_benefit: string; version: number };
 };
 
+// @verify=SPECDRAFT.1
 test("the work-package spec renders, edits and refuses an unevidenced done", async ({
   page,
   request,
@@ -122,7 +123,15 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
 
   // P2 — a valid edit goes through `cards.spec_put` against the spec's version.
   await page.getByRole("button", { name: "Edit spec" }).click();
-  await page.getByLabel("Benefit").fill("every scenario is judged on its own evidence");
+  // The panel re-renders when its read resolves; a fill that races that re-render is lost and
+  // Save then re-submits the stored draft (measured in CI 2026-12-10: the PUT body carried the
+  // author's benefit). Wait until the input keeps the value before saving — the same re-drive
+  // the board's drag test uses for its refetch race.
+  const benefitInput = page.getByLabel("Benefit");
+  await expect(async () => {
+    await benefitInput.fill("every scenario is judged on its own evidence");
+    await expect(benefitInput).toHaveValue("every scenario is judged on its own evidence");
+  }).toPass({ timeout: 15_000 });
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("work-package-spec")).toContainText(
     "every scenario is judged on its own evidence",
@@ -133,9 +142,22 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
   expect(edited.spec.version).toBe(2);
 
   // P2 — a run and an approved `card_done` gate that evidences only the FIRST scenario.
+  // #1459: an unnamed plan records an empty plan, so this explicit start names both scenarios.
   const run = await invoke<{ id: string }>(request, "runs.create", {
     card_id: fixture.card.id,
+    scenario_keys: ["the-first-delivery", "the-second-delivery"],
   });
+  // #1459: only a succeeded attempt can evidence a DoD scenario. The executor moves an unbound
+  // run queued → running and leaves the outcome to its caller, so finish it as succeeded.
+  await expect
+    .poll(
+      async () =>
+        (await invoke<{ run: { status: string } }>(request, "runs.get", { id: run.id })).run
+          .status,
+      { timeout: 30_000, intervals: [250, 500, 1000] },
+    )
+    .toBe("running");
+  await invoke(request, "runs.finish", { id: run.id, outcome: "succeeded" });
 
   // P3 — §5.8's execution binding (#1099): the run pinned the spec's scenarios and version, and
   // the run screen renders the plan it executes.

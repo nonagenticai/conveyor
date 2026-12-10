@@ -1,0 +1,3 @@
+# cap-audit-shape on T2 — Decision ladder capability map
+
+Action `view_objects.create`.

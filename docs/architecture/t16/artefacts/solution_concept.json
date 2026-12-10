@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T16",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t16-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T16 — Procedure ingestion solution concept",
+  "purpose": "The ingestion design at a glance: the three intake actions, the one draft store, the knowledge-pack binding by reference, the human publication gate and the process engine that runs a reviewed, bound procedure.",
+  "scope": "T16 — SOP, RDF/OWL and process-document ingestion (docs/SPEC_V2.md § 5.6; the record's solution_concept, stakeholder_map and technology_standards rows).",
+  "stakeholders": [
+    "The Architecture Board",
+    "the delivery teams",
+    "operations / procedure owners",
+    "the procedure publishers",
+    "the programme owner",
+    "the tenants"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

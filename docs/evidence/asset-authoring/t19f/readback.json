@@ -1,0 +1,110 @@
+{
+ "artefacts": [
+  {
+   "type": "process_flow",
+   "id": "01a23063-ce37-75b8-a07b-95b307c749e6",
+   "status": "approved",
+   "version": 2,
+   "document_id": "01a23063-8bee-7430-a9d2-85773d99c81b",
+   "document_content_type": "text/markdown",
+   "document_sha256": "2eaab05deec74b59f2962d07ca3a152dc71fe554ec59451348e2898c00df2112",
+   "model_id": null,
+   "view_id": null,
+   "graph_hash": null,
+   "render_sha256": null,
+   "viewpoint": "process flow",
+   "building_block": "BPMN 2.0",
+   "renderer": "none",
+   "process_id": "01a2305b-1812-733b-b7bf-1292b7999074",
+   "entries": 6,
+   "links": 1
+  },
+  {
+   "type": "business_use_case",
+   "id": "01a2305a-ff28-7fed-af26-643b0d6dcc4a",
+   "status": "approved",
+   "version": 3,
+   "document_id": "01a2305a-e789-77ab-8436-f968d33cb72b",
+   "document_content_type": "image/svg+xml",
+   "document_sha256": "5a9f8f016502278ab1d6cd88dac6225f29e21079587e07ada4f8e08214052122",
+   "model_id": "01a23057-adfb-762b-9efa-40154bba447f",
+   "view_id": "01a23059-324a-7a9f-8685-45bb1b335ce1",
+   "graph_hash": "150a32c1c0b6ad91a4c6324a50e3f3b244d143eda5781f2c65302aa97c22870b",
+   "render_sha256": "5a9f8f016502278ab1d6cd88dac6225f29e21079587e07ada4f8e08214052122",
+   "viewpoint": "Use Case",
+   "building_block": "UML 2.5.1",
+   "renderer": null,
+   "process_id": null,
+   "entries": 12,
+   "links": 2
+  },
+  {
+   "type": "business_capability_map",
+   "id": "01a23057-8111-7ac8-88fb-268994d34200",
+   "status": "approved",
+   "version": 4,
+   "document_id": "01a23057-6870-7395-9a0c-42f609351a4d",
+   "document_content_type": "image/svg+xml",
+   "document_sha256": "dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484",
+   "model_id": "01a23054-ec34-7352-bb42-f6a8ad558a3e",
+   "view_id": "01a23055-fd80-790c-996d-47f7add10858",
+   "graph_hash": "bdaaf5bb7543eea67273cd3c258e00d2efb01e4a604ed8ffe15e693c4c017a92",
+   "render_sha256": "dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484",
+   "viewpoint": "Capability Map",
+   "building_block": "ArchiMate 3.2",
+   "renderer": null,
+   "process_id": null,
+   "entries": 9,
+   "links": 1
+  },
+  {
+   "type": "solution_concept",
+   "id": "01a23054-bb7b-781e-aa85-02b035ddfd90",
+   "status": "approved",
+   "version": 4,
+   "document_id": "01a23051-e7ac-77be-a863-2f271605b738",
+   "document_content_type": "image/svg+xml",
+   "document_sha256": "d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c",
+   "model_id": "01a23048-0cb4-7c9a-85b7-61eac0010711",
+   "view_id": "01a2304b-3858-757c-aaaa-6724d5797712",
+   "graph_hash": "61e9615cff80f4399ea09f718a6570cbcc8ba13e82aa9319e7f263614b8acd57",
+   "render_sha256": "d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c",
+   "viewpoint": "Solution Concept",
+   "building_block": "ArchiMate 3.2",
+   "renderer": null,
+   "process_id": null,
+   "entries": 22,
+   "links": 2
+  }
+ ],
+ "models": [
+  {
+   "id": "01a23057-adfb-762b-9efa-40154bba447f",
+   "title": "T19F \u2014 Business use case (B / HLD)",
+   "language": "uml",
+   "published_revision_id": "01a2305e-8442-7e87-a95e-9649020f5873",
+   "hash": null
+  },
+  {
+   "id": "01a23054-ec34-7352-bb42-f6a8ad558a3e",
+   "title": "T19F \u2014 Business capability map (B / HLD)",
+   "language": "archimate",
+   "published_revision_id": "01a2305d-ff5d-7ac5-a426-6fc9f20cc45d",
+   "hash": null
+  },
+  {
+   "id": "01a23048-0cb4-7c9a-85b7-61eac0010711",
+   "title": "T19F \u2014 Solution concept (A / PSA)",
+   "language": "archimate",
+   "published_revision_id": "01a2305d-7542-7de3-9ccc-b43b4d4d1d3e",
+   "hash": null
+  }
+ ],
+ "procedure": {
+  "id": "01a2305b-17a9-77d2-befb-430c452286bb",
+  "key": "t19f_decision_forum",
+  "status": "published",
+  "version": 1,
+  "approval_id": "None"
+ }
+}

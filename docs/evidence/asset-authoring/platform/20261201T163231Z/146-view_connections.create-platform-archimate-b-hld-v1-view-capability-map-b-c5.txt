@@ -1,0 +1,3 @@
+# b-c5 on PLATFORM — Business capability map
+
+Action `view_connections.create`.

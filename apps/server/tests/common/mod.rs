@@ -213,17 +213,29 @@ pub struct TestDb {
     pub name: String,
     /// The shared server's admin URL, so `Drop` can remove the database it created.
     pub server_base: String,
+    /// Armed at `CREATE DATABASE`, dropped with the handle (see [`DbGuard`]).
+    guard: DbGuard,
 }
 
 impl TestDb {
     /// Create a database, bootstrap the roles exactly as a developer does, and migrate.
     pub async fn fresh() -> TestDb {
+        Self::fresh_with(None).await
+    }
+
+    /// As [`TestDb::fresh`], but apply only the embedded migrations with a version at or
+    /// below `version` — the schema the prior release left, for a migration's backfill test.
+    pub async fn fresh_at(version: i64) -> TestDb {
+        Self::fresh_with(Some(version)).await
+    }
+
+    async fn fresh_with(target: Option<i64>) -> TestDb {
         let _setup = DB_SETUP.lock().await;
         let server = server().await;
         let admin = PgPool::connect(&server.base)
             .await
             .expect("connect to the shared test postgres server");
-        let name = format!(
+        let mut name = format!(
             "conveyor_t_{}_{}_{}",
             std::process::id(),
             std::time::SystemTime::now()
@@ -232,10 +244,18 @@ impl TestDb {
                 .as_nanos(),
             uuid::Uuid::now_v7().simple()
         );
+        // PostgreSQL truncates an identifier to 63 bytes (NAMEDATALEN - 1) without an error. With
+        // a five-digit pid this generator exceeds that, so CREATE DATABASE silently created the
+        // shortened name while the handle kept the full string: a catalog probe for the full name
+        // reported "absent" and db-guard.2 failed at apps/server/tests/db_guard.rs. Fit the name
+        // here so CREATE, the guard's DROP and the probe all name the same database.
+        name.truncate(63);
         sqlx::query(AssertSqlSafe(format!("CREATE DATABASE \"{name}\"")))
             .execute(&admin)
             .await
             .expect("create test database");
+        // Arm the guard the instant the database exists — before any step below that can panic.
+        let guard = DbGuard::new(&server.base, &name);
         admin.close().await;
 
         let super_url = with_credentials(&server.base, "postgres", "postgres", &name);
@@ -253,9 +273,25 @@ impl TestDb {
         let owner = PgPool::connect(&owner_url)
             .await
             .expect("connect as conveyor_migrate");
-        conveyor_store::migrate(&owner)
-            .await
-            .expect("migrate as the schema owner");
+        match target {
+            Some(version) => {
+                conveyor_store::assert_runtime_role(&owner, conveyor_store::RUNTIME_ROLE)
+                    .await
+                    .expect("assert the runtime role before a partial migration");
+                conveyor_store::MIGRATOR
+                    .run_to(version, &owner)
+                    .await
+                    .expect("migrate through the target version");
+                conveyor_store::apply_runtime_grants(&owner)
+                    .await
+                    .expect("re-apply the runtime grants");
+            }
+            None => {
+                conveyor_store::migrate(&owner)
+                    .await
+                    .expect("migrate as the schema owner");
+            }
+        }
 
         let runtime_url =
             with_credentials(&server.base, "conveyor_runtime", RUNTIME_PASSWORD, &name);
@@ -271,23 +307,42 @@ impl TestDb {
             runtime_url,
             name,
             server_base: server.base.clone(),
+            guard,
         }
     }
 }
 
-/// Drop the database the test created.
+/// A database created on the shared server, dropped on drop.
+///
+/// Armed the instant `CREATE DATABASE` succeeds — not when the rest of setup finishes — so a setup
+/// panic (a failed migration `expect`, say) unwinds through this guard and still removes it.
 ///
 /// The harness's original assumption was one throwaway container per test binary, which dies with
 /// its databases. Under `TEST_DATABASE_URL` — which `scripts/ci/gate.sh` sets — every binary shares
 /// one server instead, so the databases accumulated: measured 2026-11-15, `-p conveyor-api` alone
-/// left **137 databases / 2.1 GB**, and the full suite overran the gate's Postgres and produced
-/// `53100 could not extend file` failures in tests that had nothing to do with the change.
+/// left **137 databases / 2.1 GB**, and the full suite overran the gate's Postgres.
 ///
-/// `WITH (FORCE)` (PostgreSQL 13+) terminates the pools' backends, which are still open at this
-/// point: `Drop::drop` runs before the struct's fields are dropped, so closing them first is not
-/// possible from here. The thread is joined — a detached drop would race the process exiting, which
-/// is the leak this exists to stop.
-impl Drop for TestDb {
+/// `WITH (FORCE)` (PostgreSQL 13+) terminates the pools' backends, still open here. The thread is
+/// joined — a detached drop would race the process exiting, which is the leak this exists to stop.
+/// A failed drop is reported on stderr and never panics: this runs during unwinding too.
+///
+/// `pub` so the `db_guard` integration test can arm it directly.
+pub struct DbGuard {
+    server_base: String,
+    name: String,
+}
+
+impl DbGuard {
+    /// Arm a guard for `name` on the server at `server_base`.
+    pub fn new(server_base: &str, name: &str) -> DbGuard {
+        DbGuard {
+            server_base: server_base.to_owned(),
+            name: name.to_owned(),
+        }
+    }
+}
+
+impl Drop for DbGuard {
     fn drop(&mut self) {
         let base = self.server_base.clone();
         let name = self.name.clone();
@@ -296,16 +351,25 @@ impl Drop for TestDb {
                 .enable_all()
                 .build()
             else {
+                eprintln!("test-db guard: no runtime to drop database {name}");
                 return;
             };
             rt.block_on(async move {
-                if let Ok(admin) = PgPool::connect(&base).await {
-                    let _ = sqlx::query(AssertSqlSafe(format!(
-                        "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
-                    )))
-                    .execute(&admin)
-                    .await;
-                    admin.close().await;
+                match PgPool::connect(&base).await {
+                    Ok(admin) => {
+                        if let Err(error) = sqlx::query(AssertSqlSafe(format!(
+                            "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
+                        )))
+                        .execute(&admin)
+                        .await
+                        {
+                            eprintln!("test-db guard: DROP DATABASE {name} failed: {error}");
+                        }
+                        admin.close().await;
+                    }
+                    Err(error) => {
+                        eprintln!("test-db guard: could not connect to drop {name}: {error}");
+                    }
                 }
             });
         })

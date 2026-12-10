@@ -6,7 +6,11 @@
 //! * `approval` — `required` (the default, and §11.4's rule) or `waived` (an opt-out that must be
 //!   **earned**: §9.3 / D34 make a waiver an in-force `auto` policy with typed conditions and an
 //!   expiry, never a bare row);
-//! * `self_approval` — `forbidden` (the default, and §5.4's rule) or `allowed`.
+//! * `self_approval` — `forbidden` (the default, and §5.4's rule) or `allowed`, which a tenant
+//!   with exactly one active human member may record for a governed gate (owner decision
+//!   2026-12-01, SPEC_V2 §15.1 D77). The effective value is `allowed` only while that condition
+//!   holds; a second principal makes the stored row read `forbidden` and the decision writer
+//!   refuses again.
 //!
 //! ⛔ **An absent row is the safe default, never "no policy".** Every reader in this module
 //! answers with `required` / `forbidden` when the row is missing, so a tenant that has decided
@@ -39,9 +43,12 @@ pub enum ApprovalPolicyStoreError {
         /// The stored value.
         value: String,
     },
-    /// The policy tried to store `self_approval = allowed`; SPEC_V2 §5.4 makes self-approval
-    /// an invariant, not a tenant permission (ledger v1-w4b-4).
-    #[error("SPEC_V2 §5.4: self-approval cannot be stored as `allowed`")]
+    /// The policy tried to store `self_approval = allowed` for a tenant that is not a sole-holder
+    /// tenant; SPEC_V2 §5.4 admits the waiver only where exactly one active human member exists
+    /// (D77, owner decision 2026-12-01).
+    #[error(
+        "SPEC_V2 §5.4 / D77: self-approval `allowed` requires a tenant with exactly one active human member"
+    )]
     SelfApprovalAllowed,
     /// The database refused the statement.
     #[error(transparent)]
@@ -88,7 +95,8 @@ impl std::str::FromStr for ApprovalRequirement {
 pub enum SelfApproval {
     /// §5.4: the requester cannot decide the gate that judges their own work. The default.
     Forbidden,
-    /// This tenant has opted out for this action.
+    /// A tenant with exactly one active human member has recorded the sole-holder waiver for this
+    /// gate (D77, owner decision 2026-12-01). Inert the moment a second human joins.
     Allowed,
 }
 
@@ -170,14 +178,9 @@ struct PolicyRow {
 
 impl PolicyRow {
     fn into_policy(self) -> Result<ApprovalPolicy, ApprovalPolicyStoreError> {
-        // §5.4 is an invariant, not a stored permission: a historical `allowed` row still
-        // parses (it must read), and NO read path returns it as permission (ledger v1-w4b-4).
-        let self_approval = match SelfApproval::from_str(&self.self_approval)? {
-            SelfApproval::Allowed | SelfApproval::Forbidden => SelfApproval::Forbidden,
-        };
         Ok(ApprovalPolicy {
             approval: ApprovalRequirement::from_str(&self.approval)?,
-            self_approval,
+            self_approval: SelfApproval::from_str(&self.self_approval)?,
             action: self.action,
             approver_kind: ApproverKind::from_str(&self.approver_kind).map_err(|_| {
                 ApprovalPolicyStoreError::Vocabulary {
@@ -195,11 +198,8 @@ impl PolicyRow {
 const COLUMNS: &str =
     "action, approval, self_approval, approver_kind, conditions, expires_at, required_decisions";
 
-/// The tenant's policy for one action, or `None` when it has set none.
-///
-/// The caller applies the safe default (`ApprovalPolicy::default_for`) — a read never invents a
-/// row, and an absent policy must not read as a waiver.
-pub async fn get(
+/// The one stored row for an action, before the effective-value rule.
+async fn stored(
     conn: &mut PgConnection,
     tenant: TenantId,
     action: &str,
@@ -213,17 +213,90 @@ pub async fn get(
     row.map(PolicyRow::into_policy).transpose()
 }
 
-/// Every policy the tenant has set, by action name.
+/// The only active human member's id, when the tenant has exactly one.
+///
+/// Membership carries the tenant's RLS; `app_user` supplies the principal kind. Zero or several
+/// humans answer `None`: the waiver exists only for the one-person tenant (D77).
+async fn sole_human_tx(conn: &mut PgConnection) -> Result<Option<Uuid>, ApprovalPolicyStoreError> {
+    let users: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT m.user_id FROM membership m
+           JOIN app_user u ON u.id = m.user_id
+          WHERE u.kind = 'human' AND u.status = 'active'",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(match users.as_slice() {
+        [only] => Some(*only),
+        _ => None,
+    })
+}
+
+/// A stored `allowed` row is effective only while the tenant has exactly one human member.
+fn effective(policy: ApprovalPolicy, sole_holder: bool) -> ApprovalPolicy {
+    if policy.self_approval == SelfApproval::Allowed && !sole_holder {
+        ApprovalPolicy {
+            self_approval: SelfApproval::Forbidden,
+            ..policy
+        }
+    } else {
+        policy
+    }
+}
+
+/// The tenant's effective policy for one action, or `None` when it has set none.
+///
+/// The caller applies the safe default (`ApprovalPolicy::default_for`) — a read never invents a
+/// row, and an absent policy must not read as a waiver. A stored `allowed` row reads `forbidden`
+/// in a tenant that is not a sole-holder tenant (D77).
+pub async fn get(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    action: &str,
+) -> Result<Option<ApprovalPolicy>, ApprovalPolicyStoreError> {
+    let Some(policy) = stored(conn, tenant, action).await? else {
+        return Ok(None);
+    };
+    let sole = sole_human_tx(conn).await?.is_some();
+    Ok(Some(effective(policy, sole)))
+}
+
+/// Every effective policy the tenant has set, by action name.
 pub async fn list(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<Vec<ApprovalPolicy>, ApprovalPolicyStoreError> {
+    let sole = sole_human_tx(conn).await?.is_some();
     let sql = format!("SELECT {COLUMNS} FROM approval_policy WHERE tenant_id = $1 ORDER BY action");
     let rows: Vec<PolicyRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .fetch_all(conn)
         .await?;
-    rows.into_iter().map(PolicyRow::into_policy).collect()
+    rows.into_iter()
+        .map(|row| row.into_policy().map(|policy| effective(policy, sole)))
+        .collect()
+}
+
+/// The sole human's id when the stored policy for `action` allows self-approval and the tenant has
+/// exactly one active human member. **The decision writer's read (D77).**
+///
+/// An absent, `forbidden` or unreadable policy answers `None`: the strict §5.4 rule.
+pub async fn sole_holder_approver(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    action: &str,
+) -> Result<Option<Uuid>, ApprovalPolicyStoreError> {
+    let policy = match stored(conn, tenant, action).await {
+        Ok(Some(policy)) => policy,
+        Ok(None) => return Ok(None),
+        // A row this build cannot parse authorises nothing: the strict rule, never a 500 on
+        // the decision path.
+        Err(ApprovalPolicyStoreError::Vocabulary { .. }) => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    if policy.self_approval != SelfApproval::Allowed {
+        return Ok(None);
+    }
+    sole_human_tx(conn).await
 }
 
 /// Insert or replace the tenant's policy for one action.
@@ -233,7 +306,9 @@ pub async fn set(
     policy: &ApprovalPolicy,
     updated_by: Option<Uuid>,
 ) -> Result<ApprovalPolicy, ApprovalPolicyStoreError> {
-    if policy.self_approval == SelfApproval::Allowed {
+    // D77: the waiver exists only for the one-person tenant. A second principal refuses it here,
+    // and `effective`/`sole_holder_approver` make any row stored while alone inert afterwards.
+    if policy.self_approval == SelfApproval::Allowed && sole_human_tx(conn).await?.is_none() {
         return Err(ApprovalPolicyStoreError::SelfApprovalAllowed);
     }
     sqlx::query(
@@ -289,18 +364,14 @@ pub async fn waives(
 
 /// Whether the requester of a gate on `action` may decide it themselves. **The decide path's read.**
 ///
-/// A missing row answers `false`: §5.4 is the default, not a permission.
+/// A missing row answers `false`: §5.4 is the default, not a permission. `allowed` answers `true`
+/// only in a sole-holder tenant (D77).
 pub async fn allows_self_approval(
     conn: &mut PgConnection,
     tenant: TenantId,
     action: &str,
 ) -> Result<bool, ApprovalPolicyStoreError> {
-    match get(conn, tenant, action).await {
-        Ok(Some(policy)) => Ok(policy.self_approval == SelfApproval::Allowed),
-        Ok(None) => Ok(false),
-        Err(ApprovalPolicyStoreError::Vocabulary { .. }) => Ok(false),
-        Err(error) => Err(error),
-    }
+    Ok(sole_holder_approver(conn, tenant, action).await?.is_some())
 }
 
 /// Whether the tenant's policy lets this decider kind decide the action's gate.

@@ -10,10 +10,13 @@
 
 use conveyor_store as store;
 use conveyor_store::portfolio::{
-    NewProgrammeRow, PortfolioPage, ProgrammeBaselineRecord, ProgrammePatch, ProgrammeRecord,
-    approve_programme_baseline_tx, get_programme_baseline_tx, get_programme_tx,
-    list_programme_baselines_tx, list_programmes_tx, take_programme_baseline_tx,
-    update_programme_tx,
+    MatrixProject, MatrixTranche, NewProgrammeRow, NewStreamRow, PortfolioPage,
+    ProgrammeBaselineRecord, ProgrammePatch, ProgrammeRecord, StreamMatrix, StreamMembershipRecord,
+    StreamRecord, TrancheMembershipRecord, approve_programme_baseline_tx, assign_project_stream_tx,
+    assign_project_tranche_tx, create_stream_tx, get_programme_baseline_tx, get_programme_tx,
+    get_stream_tx, list_programme_baselines_tx, list_programmes_tx, list_streams_tx,
+    retire_stream_tx, stream_matrix_tx, take_programme_baseline_tx, unassign_project_stream_tx,
+    unassign_project_tranche_tx, update_programme_tx,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -23,8 +26,12 @@ use crate::spec::HandlerOutput;
 
 use super::{
     IdIn, Page, ProgrammeBaselineApproveIn, ProgrammeBaselineListIn, ProgrammeBaselineOut,
-    ProgrammeBaselineTakeIn, ProgrammeCreateIn, ProgrammeListIn, ProgrammeOut, ProgrammeRefreshIn,
-    ProgrammeRefreshOut, ProgrammeUpdateIn, emit_portfolio_event, etag_of, invalid,
+    ProgrammeBaselineTakeIn, ProgrammeCreateIn, ProgrammeListIn, ProgrammeMatrixCellOut,
+    ProgrammeMatrixProjectOut, ProgrammeMatrixTrancheOut, ProgrammeOut, ProgrammeProjectAssignIn,
+    ProgrammeProjectAssignmentOut, ProgrammeProjectUnassignIn, ProgrammeRefreshIn,
+    ProgrammeRefreshOut, ProgrammeStreamCreateIn, ProgrammeStreamListIn, ProgrammeStreamMatrixIn,
+    ProgrammeStreamMatrixOut, ProgrammeStreamMembershipOut, ProgrammeStreamOut,
+    ProgrammeTrancheMembershipOut, ProgrammeUpdateIn, emit_portfolio_event, etag_of, invalid,
     portfolio_error, require_precondition_with, trimmed, version_i64,
 };
 
@@ -32,6 +39,8 @@ use super::{
 fn programme_out(record: &ProgrammeRecord) -> ProgrammeOut {
     ProgrammeOut {
         id: record.id.to_string(),
+        portfolio_id: record.portfolio_id.to_string(),
+        value_stream_id: record.value_stream_id.to_string(),
         name: record.name.clone(),
         status: record.status.clone(),
         owner_user_id: record.owner_user_id.map(|id| id.to_string()),
@@ -39,6 +48,80 @@ fn programme_out(record: &ProgrammeRecord) -> ProgrammeOut {
         version: version_i64(record.version),
         created_at: record.created_at,
         updated_at: record.updated_at,
+    }
+}
+
+/// One stream as the `programmes.stream_*` actions return it.
+fn stream_out(record: &StreamRecord) -> ProgrammeStreamOut {
+    ProgrammeStreamOut {
+        id: record.id.to_string(),
+        programme_id: record.programme_id.to_string(),
+        code: record.code.clone(),
+        title: record.title.clone(),
+        owner_job_id: record.owner_job_id.map(|id| id.to_string()),
+        retired_at: record.retired_at,
+        version: version_i64(record.version),
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+    }
+}
+
+/// One active stream membership as the assignment answer returns it.
+fn stream_membership_out(record: &StreamMembershipRecord) -> ProgrammeStreamMembershipOut {
+    ProgrammeStreamMembershipOut {
+        id: record.id.to_string(),
+        project_id: record.project_id.to_string(),
+        stream_id: record.stream_id.to_string(),
+        effective_from: record.effective_from,
+        effective_to: record.effective_to,
+    }
+}
+
+/// One active tranche membership as the assignment answer returns it.
+fn tranche_membership_out(record: &TrancheMembershipRecord) -> ProgrammeTrancheMembershipOut {
+    ProgrammeTrancheMembershipOut {
+        id: record.id.to_string(),
+        project_id: record.project_id.to_string(),
+        tranche_id: record.tranche_id.to_string(),
+        effective_from: record.effective_from,
+        effective_to: record.effective_to,
+    }
+}
+
+/// One matrix tranche column.
+fn matrix_tranche_out(record: &MatrixTranche) -> ProgrammeMatrixTrancheOut {
+    ProgrammeMatrixTrancheOut {
+        id: record.id.to_string(),
+        number: record.number,
+        state: record.state.clone(),
+    }
+}
+
+/// One project of a matrix cell or the unassigned list.
+fn matrix_project_out(record: &MatrixProject) -> ProgrammeMatrixProjectOut {
+    ProgrammeMatrixProjectOut {
+        id: record.id.to_string(),
+        key: record.key.clone(),
+        name: record.name.clone(),
+    }
+}
+
+/// The matrix as the action returns it.
+fn stream_matrix_out(matrix: &StreamMatrix) -> ProgrammeStreamMatrixOut {
+    ProgrammeStreamMatrixOut {
+        programme_id: matrix.programme_id.to_string(),
+        streams: matrix.streams.iter().map(stream_out).collect(),
+        tranches: matrix.tranches.iter().map(matrix_tranche_out).collect(),
+        cells: matrix
+            .cells
+            .iter()
+            .map(|cell| ProgrammeMatrixCellOut {
+                stream_id: cell.stream_id.to_string(),
+                tranche_id: cell.tranche_id.to_string(),
+                projects: cell.projects.iter().map(matrix_project_out).collect(),
+            })
+            .collect(),
+        unassigned: matrix.unassigned.iter().map(matrix_project_out).collect(),
     }
 }
 
@@ -140,6 +223,8 @@ async fn programmes_create(
             name: name.to_owned(),
             status: trimmed(input.status),
             owner_user_id: input.owner_user_id,
+            portfolio_id: input.portfolio_id,
+            value_stream_id: input.value_stream_id,
             shared_config,
         },
     )
@@ -215,6 +300,8 @@ async fn programmes_update(
         name,
         status: trimmed(input.status),
         owner_user_id: input.owner_user_id,
+        portfolio_id: input.portfolio_id,
+        value_stream_id: input.value_stream_id,
         shared_config: shared_config_patch(input.shared_config)?,
     };
 
@@ -454,4 +541,255 @@ async fn programmes_refresh(
         skipped: counts.skipped,
         boards_created: counts.boards_created,
     })
+}
+
+// ── programme streams and the stream × tranche matrix (#1592) ────────────────────────────
+
+/// Create one stream of a programme.
+#[crate::action(
+    name = "programmes.stream_create",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn programmes_stream_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProgrammeStreamCreateIn,
+) -> Result<HandlerOutput<ProgrammeStreamOut>, ActionError> {
+    let code = input.code.trim();
+    if code.is_empty() {
+        return Err(invalid("code", "required", "must not be empty"));
+    }
+    let title = input.title.trim();
+    if title.is_empty() {
+        return Err(invalid("title", "required", "must not be empty"));
+    }
+    let record = create_stream_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewStreamRow {
+            programme_id: input.programme_id,
+            code: code.to_owned(),
+            title: title.to_owned(),
+            owner_job_id: input.owner_job_id,
+        },
+    )
+    .await
+    .map_err(|error| portfolio_error(error, ctx.action))?;
+    emit_portfolio_event(
+        &mut *tx,
+        &ctx,
+        "programme_stream",
+        "programme_stream",
+        record.id,
+        "created",
+    )
+    .await?;
+    Ok(HandlerOutput::created(stream_out(&record)).with_etag(etag_of(version_i64(record.version))))
+}
+
+/// List a programme's streams.
+#[crate::action(
+    name = "programmes.stream_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn programmes_stream_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProgrammeStreamListIn,
+) -> Result<Page<ProgrammeStreamOut>, ActionError> {
+    let records = list_streams_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.programme_id,
+        input.include_retired,
+    )
+    .await
+    .map_err(|error| portfolio_error(error, ctx.action))?;
+    Ok(Page {
+        items: records.iter().map(stream_out).collect(),
+        next_cursor: None,
+    })
+}
+
+/// Retire a stream: the row stays readable and `retired_at` is the visible fact.
+#[crate::action(
+    name = "programmes.stream_retire",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn programmes_stream_retire(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IdIn,
+) -> Result<HandlerOutput<ProgrammeStreamOut>, ActionError> {
+    let action = ctx.action;
+    let current = get_stream_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| portfolio_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such programme stream"))?;
+    let expected = require_precondition_with(
+        &ctx,
+        action,
+        serde_json::to_value(stream_out(&current)).unwrap_or(serde_json::Value::Null),
+    )?;
+    let record = retire_stream_tx(&mut *tx, ctx.tenant, input.id, expected)
+        .await
+        .map_err(|error| portfolio_error(error, action))?;
+    emit_portfolio_event(
+        &mut *tx,
+        &ctx,
+        "programme_stream",
+        "programme_stream",
+        record.id,
+        "updated",
+    )
+    .await?;
+    Ok(HandlerOutput::ok(stream_out(&record)).with_etag(etag_of(version_i64(record.version))))
+}
+
+/// Assign a project to one stream and one tranche of its programme.
+#[crate::action(
+    name = "programmes.project_assign",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn programmes_project_assign(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProgrammeProjectAssignIn,
+) -> Result<HandlerOutput<ProgrammeProjectAssignmentOut>, ActionError> {
+    let stream = assign_project_stream_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.project_id,
+        input.stream_id,
+        input.effective_from,
+    )
+    .await
+    .map_err(|error| portfolio_error(error, ctx.action))?;
+    let tranche = assign_project_tranche_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.project_id,
+        input.tranche_id,
+        input.effective_from,
+    )
+    .await
+    .map_err(|error| portfolio_error(error, ctx.action))?;
+    emit_portfolio_event(
+        &mut *tx,
+        &ctx,
+        "project_stream_membership",
+        "project",
+        input.project_id,
+        "updated",
+    )
+    .await?;
+    emit_portfolio_event(
+        &mut *tx,
+        &ctx,
+        "project_tranche_membership",
+        "project",
+        input.project_id,
+        "updated",
+    )
+    .await?;
+    Ok(HandlerOutput::created(ProgrammeProjectAssignmentOut {
+        project_id: input.project_id.to_string(),
+        stream: stream_membership_out(&stream),
+        tranche: tranche_membership_out(&tranche),
+    }))
+}
+
+/// Close a project's active stream and tranche memberships.
+#[crate::action(
+    name = "programmes.project_unassign",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn programmes_project_unassign(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProgrammeProjectUnassignIn,
+) -> Result<HandlerOutput<()>, ActionError> {
+    unassign_project_stream_tx(&mut *tx, ctx.tenant, input.project_id)
+        .await
+        .map_err(|error| portfolio_error(error, ctx.action))?;
+    unassign_project_tranche_tx(&mut *tx, ctx.tenant, input.project_id)
+        .await
+        .map_err(|error| portfolio_error(error, ctx.action))?;
+    emit_portfolio_event(
+        &mut *tx,
+        &ctx,
+        "project_stream_membership",
+        "project",
+        input.project_id,
+        "deleted",
+    )
+    .await?;
+    emit_portfolio_event(
+        &mut *tx,
+        &ctx,
+        "project_tranche_membership",
+        "project",
+        input.project_id,
+        "deleted",
+    )
+    .await?;
+    Ok(HandlerOutput::no_content(()))
+}
+
+/// Read the stream × tranche matrix, including the projects with no complete membership.
+#[crate::action(
+    name = "programmes.stream_matrix",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn programmes_stream_matrix(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProgrammeStreamMatrixIn,
+) -> Result<HandlerOutput<ProgrammeStreamMatrixOut>, ActionError> {
+    let matrix = stream_matrix_tx(&mut *tx, ctx.tenant, input.programme_id)
+        .await
+        .map_err(|error| portfolio_error(error, ctx.action))?;
+    Ok(HandlerOutput::ok(stream_matrix_out(&matrix)))
 }

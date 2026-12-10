@@ -10,9 +10,12 @@
 //! records the failure class through `store::run::fail_run_tx`; list pages on
 //! `(created_at, id)` with the decoded cursor from `store::actions::decode_time_cursor`.
 
+use chrono::{DateTime, Utc};
 use conveyor_domain::RunStatus;
 use conveyor_store as store;
-use conveyor_store::run::RunRecord;
+use conveyor_store::run::{NUDGE_MAX_CHARS, RunRecord};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -23,7 +26,7 @@ use crate::spec::HandlerOutput;
 
 use super::run_create::{BoundRun, create_bound_run_tx};
 use super::views::{
-    IdIn, RunCancelIn, RunCreateIn, RunFinishIn, RunGetIn, RunGetOut, RunListIn, RunOut,
+    IdIn, RunCancelIn, RunCreateIn, RunFinishIn, RunGetIn, RunGetOut, RunJobOut, RunListIn, RunOut,
     RunProcessRef, RunStepOut, RunTreeChildOut, RunTreeOut,
 };
 use super::{invalid, parse_run_status, run_error, store_error};
@@ -139,7 +142,10 @@ pub(crate) async fn emit_run_event(
             prev_data: serde_json::Value::Null,
         },
     )
-    .await
+    .await?;
+    // D78 / conveyor#1259 P2: the tenant-wide presence pointer commits or rolls back with the
+    // run event. A non-transition event (`run_step.changed`) is a no-op.
+    super::presence::publish_from_event_tx(conn, ctx.tenant, aggregate_id, event_type).await
 }
 
 /// Re-read the run as its full representation (the row has no `created_at` on [`Run`]).
@@ -554,6 +560,108 @@ async fn runs_cancel(
     Ok(HandlerOutput::ok(out).with_etag(cancelled.version.etag()))
 }
 
+/// `runs.nudge` — steer a live run at its next step or tool boundary.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunNudgeIn {
+    /// The live run to steer.
+    pub run_id: Uuid,
+    /// The steering message; at most [`NUDGE_MAX_CHARS`] characters, one message per call.
+    pub message: String,
+}
+
+/// One stored nudge as `runs.nudge` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunNudgeOut {
+    /// The nudge row.
+    pub id: String,
+    /// The run it steers.
+    pub run_id: String,
+    /// The steering message, verbatim.
+    pub message: String,
+    /// Who sent it; absent for the engine's nil actor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requested_by: Option<String>,
+    /// `pending | injected`.
+    pub status: String,
+    /// When the nudge was accepted.
+    pub created_at: DateTime<Utc>,
+    /// When the executor injected it; absent while pending.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub injected_at: Option<DateTime<Utc>>,
+}
+
+/// One stored nudge in the action's wire shape.
+fn run_nudge_out(record: &store::run::RunNudgeRecord) -> RunNudgeOut {
+    RunNudgeOut {
+        id: record.id.to_string(),
+        run_id: record.run_id.to_string(),
+        message: record.message.clone(),
+        requested_by: record.requested_by.map(|id| id.to_string()),
+        status: record.status.clone(),
+        created_at: record.created_at,
+        injected_at: record.injected_at,
+    }
+}
+
+/// Nudge a live run: store one steering message the executor applies at its next boundary.
+///
+/// The nudge never interrupts an in-flight model or tool call and is never delivered to a
+/// finished run: a run outside the live set is refused `409 run_not_live` **with its state
+/// named**, and the store row is written only after that check (design §4). The message is
+/// bounded to [`NUDGE_MAX_CHARS`] characters and one is accepted per call.
+#[crate::action(
+    name = "runs.nudge",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn runs_nudge(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunNudgeIn,
+) -> Result<HandlerOutput<RunNudgeOut>, ActionError> {
+    let action = "runs.nudge";
+    if input.message.trim().is_empty() {
+        return Err(invalid(
+            "message",
+            "required",
+            "a nudge needs a non-blank steering message",
+        ));
+    }
+    if input.message.chars().count() > NUDGE_MAX_CHARS {
+        return Err(invalid(
+            "message",
+            "invalid_value",
+            format!("a nudge is at most {NUDGE_MAX_CHARS} characters; one message per call"),
+        ));
+    }
+    let run = store::run::get_run_tx(&mut *tx, ctx.tenant, input.run_id)
+        .await
+        .map_err(|error| run_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    if RunStatus::TERMINAL.contains(&run.status) {
+        return Err(ActionError::new(
+            409,
+            "run_not_live",
+            format!(
+                "run {} is {}; only a live run can be nudged",
+                run.id, run.status
+            ),
+        ));
+    }
+    let requested_by = (!ctx.actor_id.is_nil()).then_some(ctx.actor_id);
+    let nudge =
+        store::run::insert_nudge_tx(&mut *tx, ctx.tenant, run.id, &input.message, requested_by)
+            .await
+            .map_err(|error| run_error(store::RunStoreError::Database(error), action))?;
+    Ok(HandlerOutput::ok(run_nudge_out(&nudge)))
+}
+
 /// One page of runs, newest first.
 #[crate::action(
     name = "runs.list",
@@ -675,6 +783,25 @@ async fn runs_get(
 
     let mut run = run_out(&record);
     run.output = output;
+    // #1317: the job that drives this run. The `run.execute` dedupe key is the link
+    // (`run:<id>`); a run whose job row was reaped or never queued reports `null`.
+    let job = store::jobs::by_dedupe(
+        &mut *tx,
+        ctx.tenant,
+        store::run::RUN_EXECUTE_KIND,
+        &store::run::run_execute_dedupe_key(input.id),
+    )
+    .await
+    .map_err(|error| store_error(error, ACTION))?
+    .into_iter()
+    .next()
+    .map(|row| RunJobOut {
+        id: row.id.to_string(),
+        kind: row.kind,
+        status: row.status,
+        attempts: row.attempts,
+        lease_until: row.lease_until,
+    });
     Ok(HandlerOutput::ok(RunGetOut {
         run,
         steps: steps
@@ -704,6 +831,7 @@ async fn runs_get(
             })
             .collect(),
         process,
+        job,
         tree: RunTreeOut {
             parent_run_id: detail.parent_run_id.map(|id| id.to_string()),
             step_id: detail.step_id.map(|id| id.to_string()),

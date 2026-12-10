@@ -7,16 +7,35 @@ test.describe.configure({ mode: "serial" });
 
 const unique = () => `Walk programme ${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
+// @verify=walk-e2e-stable.1 — the populated room renders the Programmes and the Solo projects
+// tables together, so the read asserts a visible table rather than exactly one.
 test("the Portfolio read renders with its empty or populated state", async ({ page }) => {
   await page.goto("/portfolio");
-  await expect(page.getByRole("heading", { name: "Portfolio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Portfolio", exact: true })).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);
-  const empty = page.getByText("No programmes yet", { exact: false });
+  const empty = page.getByText(
+    /No programmes yet|No portfolios yet|No programmes in this portfolio/,
+  );
+  if ((await empty.count()) > 0 && (await empty.first().isVisible())) {
+    await expect(empty.first()).toBeVisible();
+  } else {
+    // #1539. The populated room renders the Programmes table and the Solo projects table
+    // (portfolio.js), so the role resolves two legitimate tables; the read asserts a visible
+    // table, not exactly one.
+    await expect(page.getByRole("table").first()).toBeVisible();
+  }
+});
+
+test("the portfolio room lists portfolios and the selected portfolio's members", async ({ page }) => {
+  await page.goto("/portfolio");
+  await expect(page.getByRole("heading", { name: "Portfolios" })).toBeVisible();
+  const empty = page.getByText("No portfolios yet", { exact: false });
   if (await empty.isVisible()) {
     await expect(empty).toBeVisible();
-  } else {
-    await expect(page.getByRole("table")).toBeVisible();
+    return;
   }
+  await expect(page.getByRole("heading", { name: "Programmes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Solo projects" })).toBeVisible();
 });
 
 test("a create carries Idempotency-Key, refetches, and a duplicate is refused verbatim", async ({

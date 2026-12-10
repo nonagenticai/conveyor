@@ -23,6 +23,23 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
 - Stopping before merge? Write the `<!-- handoff -->` comment from `03-DELIVERY.md`. Never end
   on a verbal status.
 
+## Refusals you will hit
+
+A hook refused you — that is the control working. The full catalog with the exact strings is the
+`conveyor-refusals` skill; the short version:
+
+| Refusal | Sanctioned route |
+|---|---|
+| `BLOCKED: bare \`cargo test\` compiles locally` | `~/.claude/scripts/cargo-guard.py test <same args>`; the verdict is `preflight.yml` |
+| `Refused: … threw the exit code away` | keep the status: `set -o pipefail` / `PIPESTATUS`; report the exit you measured |
+| `Blocked: sleep N followed by: …` | `Monitor` with an until-loop, or `run_in_background: true` |
+| `#NNNN was MERGED … covers this work` | `gh pr view NNNN`; same unit → report where it is, different → `FLEET_CLAIM_OVERRIDE="why"` |
+| `\`issue/…\` is already pushed … claims this work` | resume on that branch; never force-push or fork a parallel one |
+| `403 human_only_gate` | global skill `conveyor-gate-approval` (approver ≠ requester) |
+| `Refused: a shell loop that sleeps on gh` / `Refused: this waits on nothing` / `… its N time` | `Monitor` with an until-condition, `run_in_background: true`, or one bounded check; a justified repeat states `THRASH_OVERRIDE="why"` |
+| `GATE BUSY: both build slots held; waited Ns` (exit 75) | not a red gate: hand off or wait on a condition; never retry in a loop |
+| waiting on a PR's checks | `python3 scripts/ci/pr_state.py <pr> --wait 600` — one bounded check (0/1/124), then leave; never a `gh pr checks` loop |
+
 ## Services outside this repository
 
 `lean4-prover` is **not** a crate here: its source of record is `nonagenticai/lean4-prover`
@@ -51,6 +68,11 @@ this repository does not reach the cluster (conveyor#803).
 | Flow protection: blocked cards, triage, remedy, escalation | `kanban-coach` |
 | Systemic improvement: the six Gets, instrument, measurement, adoption | `kata` |
 | Queue truth, claim, issue body, PR mechanics | `issue-pickup`, `issue-sweep`, `issue-create`, `issue-deliver` |
+| The proof before a merge: the exact-sha gate, the red-run rule, the DoD gate, one bounded wait | `issue-verify` |
+| A PR that will not enter or leave the merge queue; generated-file conflicts | `queue-operations` |
+| A hook, guard or classifier refusal — the exact string and its sanctioned route | `conveyor-refusals` |
+| The scheduled acceptance harness red on main; what it proves and does not | `conveyor-acceptance` |
+| Stopping before merge; the handoff comment and the lane-scoped report | `conveyor-lane-handoff` |
 | The delivery-item standard: one story, Gherkin `@verify` per scenario, INVEST DoR, per-scenario DoD | `bdd-delivery` |
 | Charter, advance, gate and close a delivery unit as a `development_project` row | `delivery-unit` |
 | Reconcile issue/PR/CI facts into the unit record; never invent the live digest | `programme-sync` |
@@ -65,6 +87,20 @@ hands a live or end-to-end part to a fresh verifier; the architect's own contrac
 the Board; the BCM's realization is accepted by the SRO. No session writes `owner`, `approved_by`,
 `SRO` or an approval row on the owner's behalf — it prepares the evidence and the recommendation,
 and the human signs. A question is an approval, and its decision records who decided.
+
+## Agents — dispatch the one that answers the question
+
+An agent is a card: one question, one artifact, a bounded budget. Its `tools:` line is its surface,
+and it returns `DONE` / `BLOCKED` / `NEEDS-SPLIT` — never a fix it was not asked for.
+
+| Question | Agent |
+|---|---|
+| Is this issue still unclaimed, before any branch exists — or what does a claim refusal mean? | `conveyor-scout` |
+| What did one declared gate return at this SHA, and what is the exit code? | `conveyor-gate` |
+
+The table and `.claude/agents/` are checked against each other in both directions
+(`scripts/check-skills.py`): an installed agent with no row is invisible, and a row with no agent
+is a promise the repo cannot keep.
 
 Current queue: `gh issue list --label unit --state open`. `status:blocked` issues are not
 claimable. This file overrides the global `LANES` line for this repo: the lane's one-PR rule is

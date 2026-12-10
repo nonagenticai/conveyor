@@ -32,7 +32,8 @@ The walk's parity claim is machine-checked, never prose. This script has two job
 
 `--gate=P6` is the strict completeness mode wired at S4: an absent census row is a failure.
 `--check` deliberately accepts absence — a destination owned by a not-yet-started sibling is
-`absent`, not a gap. The four failure modes are fixture-tested by `--self-test`.
+`absent`, not a gap. The five failure modes (the fifth is #1457's unclassified app-only action)
+are fixture-tested by `--self-test`.
 
 The census is a frozen comparator. When actions or routes land after the freeze, the live
 drift is recorded in the coverage (`drift`) and fails `--gate=P6`; it does not fail `--check`,
@@ -60,6 +61,11 @@ ACTIONS_JSON = ROOT / "docs/design/data/actions.json"
 SPEC_RS = ROOT / "crates/actions/src/spec.rs"
 EVIDENCE = ROOT / "docs/evidence"
 CENSUS = EVIDENCE / "walk-census.json"
+BUILDING = ROOT / "crates/walk-world/data/building.json"
+# The game's own route registry and screen catalog (P6): one row per census route, proved
+# equal by --game.
+DESTINATIONS = ROOT / "crates/walk-game/data/destinations.json"
+SCREENS = ROOT / "crates/walk-game/data/screens.json"
 EXEMPTIONS = EVIDENCE / "walk-exemptions.json"
 COVERAGE = EVIDENCE / "walk-coverage.json"
 WALK = ROOT / "apps/walk"
@@ -99,6 +105,9 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/meetings": ("portfolio", "S1", "e2e/portfolio-organisation/meetings.spec.ts"),
     "/meetings/:id": ("portfolio", "S1", "e2e/portfolio-organisation/meetings.spec.ts"),
     "/organisation": ("organisation", "S1", "e2e/portfolio-organisation/organisation.spec.ts"),
+    "/organisation/chart": ("organisation", "T20", "e2e/portfolio-organisation/org-chart.spec.ts"),
+    "/organisation/raci": ("organisation", "T20", "e2e/portfolio-organisation/raci.spec.ts"),
+    "/organisation/positions/:id": ("organisation", "T20", "e2e/portfolio-organisation/seat.spec.ts"),
     "/jobs": ("organisation", "S1", "e2e/portfolio-organisation/jobs.spec.ts"),
     "/agents": ("organisation", "S1", "e2e/portfolio-organisation/agents.spec.ts"),
     "/tools": ("organisation", "S1", "e2e/portfolio-organisation/tools.spec.ts"),
@@ -110,7 +119,10 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/build/process-map": ("procedures", "S2", "e2e/procedures-governance/process-map.spec.ts"),
     "/build/process-map/:map_id": ("procedures", "S2", "e2e/procedures-governance/process-map.spec.ts"),
     "/authoring": ("procedures", "S2", "e2e/procedures-governance/authoring.spec.ts"),
+    "/studio": ("procedures", "T15", "e2e/studio.spec.ts"),
+    "/studio/:tool": ("procedures", "T15", "e2e/studio.spec.ts"),
     "/design/adm": ("governance", "S2", "e2e/procedures-governance/adm.spec.ts"),
+    "/documents": ("governance", "S2", "e2e/procedures-governance/documents.spec.ts"),
     "/architecture": ("governance", "S2", "e2e/procedures-governance/architecture.spec.ts"),
     "/design/requirements": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
     "/design/requirements/:id": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
@@ -121,6 +133,11 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/knowledge": ("knowledge", "S3", "e2e/measure-operations-utilities/knowledge.spec.ts"),
     "/knowledge/memory": ("knowledge", "S3", "e2e/measure-operations-utilities/memory.spec.ts"),
     "/knowledge/sources": ("knowledge", "S3", "e2e/measure-operations-utilities/sources.spec.ts"),
+    # T15/#1804 — the storyboard panel board and per-line voice-over review. The walk claims
+    # no path for either route yet, so the census records them ABSENT, never a silent default;
+    # the console e2e (apps/web/e2e/storyboard-review.spec.ts) is the assertion today.
+    "/storyboards": ("knowledge", "T15", "e2e/measure-operations-utilities/storyboards.spec.ts"),
+    "/storyboards/:id": ("knowledge", "T15", "e2e/measure-operations-utilities/storyboards.spec.ts"),
     "/improve": ("measure", "S3", "e2e/measure-operations-utilities/improve.spec.ts"),
     "/evals": ("measure", "S3", "e2e/measure-operations-utilities/evals.spec.ts"),
     "/evals/:eval_id": ("measure", "S3", "e2e/measure-operations-utilities/evals.spec.ts"),
@@ -131,6 +148,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/measure": ("measure", "S3", "e2e/measure-operations-utilities/measure.spec.ts"),
     "/measure/usage": ("measure", "S3", "e2e/measure-operations-utilities/usage.spec.ts"),
     "/measure/prompt-audit": ("measure", "S3", "e2e/measure-operations-utilities/prompt-audit.spec.ts"),
+    "/recipes": ("measure", "S3", "e2e/measure-operations-utilities/recipes.spec.ts"),
     "/metering": ("measure", "S3", "e2e/measure-operations-utilities/metering.spec.ts"),
     "/operations": ("operations", "S3", "e2e/measure-operations-utilities/operations.spec.ts"),
     "/search": ("utilities", "S3", "e2e/measure-operations-utilities/search.spec.ts"),
@@ -139,6 +157,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/settings/inference": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
     "/settings/members": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
     "/settings/roles": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
+    "/settings/services": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
     "/approvals": ("utilities", "S3", "e2e/measure-operations-utilities/approvals.spec.ts"),
     "/feedback": ("utilities", "S3", "e2e/measure-operations-utilities/feedback.spec.ts"),
     # S4 — retained V1 surfaces with no owning destination module.
@@ -631,6 +650,41 @@ def modules_present() -> dict[str, bool]:
     return detect_modules(walk_sources(WALK))
 
 
+def walk_action_names() -> set[str]:
+    """The action names the walk's own source references.
+
+    A destination names its action as a string literal (`ctx.hasAction("evals.list")`,
+    `ctx.api.invoke("benchmarks.runs", …)`). A name found in a shipped source file is an
+    affordance seam; a name found only in a `*.test.js` is a test, not a control, so tests are
+    excluded exactly as the capability greps exclude them.
+    """
+    pattern = re.compile(r'"([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)"')
+    found: set[str] = set()
+    for path in (WALK / "src").rglob("*.js"):
+        if path.name.endswith(".test.js"):
+            continue
+        found.update(pattern.findall(path.read_text()))
+    return found
+
+
+def web_action_names(census: dict[str, Any]) -> set[str]:
+    """The census actions the operator console references.
+
+    `apps/web` is the console; a census action named there and absent from the walk's source is
+    the app-only row P4 dispositions. The check is a literal reference, the same proof class the
+    capability greps use: a source seam, not a browser.
+    """
+    names = {row["name"] for row in census["actions"]}
+    console = ROOT / "apps/web/src"
+    found: set[str] = set()
+    for path in console.rglob("*.rs"):
+        text = path.read_text()
+        for name in names:
+            if f'"{name}"' in text:
+                found.add(name)
+    return found
+
+
 def normalize_spec(file: str) -> str:
     """A Playwright report file as a walk-relative spec path.
 
@@ -749,6 +803,9 @@ def build_coverage(
             gaps.append(f"exemption {surface!r}: no signer")
         if surface not in known_surfaces:
             gaps.append(f"exemption {surface!r}: not a census surface")
+        disposition = ex.get("disposition", "exempt")
+        if disposition not in ("plan", "exempt"):
+            gaps.append(f"exemption {surface!r}: disposition {disposition!r} is not plan|exempt")
         try:
             when = dt.date.fromisoformat(expires)
         except ValueError:
@@ -757,6 +814,17 @@ def build_coverage(
         if when < today:
             expired.append(surface)
             gaps.append(f"exemption {surface!r}: expired {expires}")
+
+    # P4 (#1457): every action the console references and the walk's source does not is
+    # app-only. It carries a disposition — a walk source reference is the affordance; otherwise
+    # the committed exemption record names it with a reason (a §4.2 plan or a deliberate
+    # web-only surface). No app-only row stays unclassified.
+    walk_names = walk_action_names()
+    app_only = sorted(web_action_names(census) - walk_names)
+    exempt_surfaces = {ex.get("surface", "") for ex in exemptions}
+    for name in app_only:
+        if name not in exempt_surfaces:
+            gaps.append(f"action {name}: app-only and unclassified")
 
     # Live drift: the census is the comparator, so a changed source is reported and fails P6,
     # never silently absorbed.
@@ -790,6 +858,9 @@ def build_coverage(
         "actions_absent": sum(1 for a in actions if a["status"] == "absent"),
         "actions_reachable": sum(1 for a in actions if a["status"] == "reachable"),
         "actions_schema_rendered": sum(1 for a in actions if a["status"] == "schema-rendered"),
+        # P4 (#1457): the console-referenced, walk-absent set and its disposition coverage.
+        "actions_app_only": len(app_only),
+        "actions_app_only_unclassified": sum(1 for name in app_only if name not in exempt_surfaces),
     }
     return {
         "schema": 1,
@@ -920,6 +991,24 @@ def self_test() -> int:
     gaps = build_coverage(census, {}, [], committed=action_claim, modules=no_caps)["gaps"]
     ok(any("has no action-sheet module" in g for g in gaps), "failure 2: action claim without a sheet")
 
+    # Failure 5 (#1457): an app-only action must carry a disposition. The two source scans are
+    # patched to the fixture so the case needs no repo source; the exemption row is the plan.
+    global web_action_names, walk_action_names
+    saved_web, saved_walk = web_action_names, walk_action_names
+    try:
+        web_action_names = lambda _census: {"x.read"}
+        walk_action_names = lambda: set()
+        gaps = build_coverage(census, {}, [], committed=None, modules=no_caps)["gaps"]
+        ok(any("x.read: app-only and unclassified" in g for g in gaps),
+           "failure 5: app-only action without a disposition")
+        dispositioned = [{"surface": "x.read", "disposition": "plan", "reason": "fixture plan",
+                          "signer": "fixture", "expires": "2099-01-01"}]
+        gaps = build_coverage(census, {}, dispositioned, committed=None, modules=no_caps)["gaps"]
+        ok(not any("app-only and unclassified" in g for g in gaps),
+           "failure 5: dispositioned action is classified")
+    finally:
+        web_action_names, walk_action_names = saved_web, saved_walk
+
     verified_cov = {"routes": [{"walk": "/x", "registered": True, "status": "verified"}],
                     "actions": []}
     ok(unverified_gaps(verified_cov) == [], "require-verified accepts a verified run")
@@ -984,6 +1073,217 @@ def self_test() -> int:
     return 1 if failures else 0
 
 
+def check_building(census: dict[str, Any]) -> list[str]:
+    """The nine-floor building map's invariants (ECS §5, issue #1283 P2.1).
+
+    Nine levels; every census route has exactly one home room; stairs connect only
+    adjacent levels; the lift stops at all nine; one andon cord on every level below
+    the highest, and none on the highest (Strategic 2 has no Change Management side).
+    """
+    if not BUILDING.is_file():
+        return [f"{BUILDING.relative_to(ROOT)} is missing"]
+    try:
+        building = json.loads(BUILDING.read_text())
+    except json.JSONDecodeError as exc:
+        return [f"{BUILDING.relative_to(ROOT)}: {exc}"]
+
+    gaps: list[str] = []
+    floors = building.get("floors") or []
+    rooms = building.get("rooms") or []
+    links = building.get("links") or []
+    cords = building.get("cords") or []
+
+    # The floors: nine, unique, indices contiguous from zero.
+    if len(floors) != 9:
+        gaps.append(f"building: {len(floors)} floors, expected 9")
+    ids = [f.get("id") for f in floors]
+    if len(set(ids)) != len(ids):
+        gaps.append("building: duplicate floor id")
+    indices = sorted(f.get("index") for f in floors)
+    if indices != list(range(len(floors))):
+        gaps.append(f"building: floor indices {indices} are not contiguous from 0")
+    by_id = {f["id"]: f for f in floors if f.get("id")}
+
+    # The rooms: every census home room exists exactly once and is marked home.
+    room_ids = [r.get("id") for r in rooms]
+    if len(set(room_ids)) != len(room_ids):
+        gaps.append("building: duplicate room id")
+    home = {r["id"] for r in rooms if r.get("home")}
+    for room in rooms:
+        if room.get("floor") not in by_id:
+            gaps.append(f"building: room {room.get('id')} sits on unknown floor {room.get('floor')}")
+
+    census_rooms = {row["room"] for row in census.get("routes", [])}
+    for room in sorted(census_rooms - home):
+        gaps.append(f"building: census home room {room!r} is not a home room in the map")
+    for room in sorted(home - census_rooms):
+        gaps.append(f"building: home room {room!r} is claimed by no census route")
+
+    # The vertical links: a stair joins adjacent floors; the lift stops at all nine.
+    lifts = [l for l in links if l.get("kind") == "lift"]
+    if not lifts:
+        gaps.append("building: no lift")
+    for link in lifts:
+        served = set(link.get("floors") or [])
+        if served != set(by_id):
+            missing = sorted(set(by_id) - served)
+            gaps.append(f"building: lift {link.get('id')} does not stop at {missing}")
+    for link in links:
+        if link.get("kind") != "stair":
+            continue
+        served = link.get("floors") or []
+        if len(served) != 2:
+            gaps.append(f"building: stair {link.get('id')} joins {len(served)} floors, expected 2")
+            continue
+        unknown = [f for f in served if f not in by_id]
+        if unknown:
+            gaps.append(f"building: stair {link.get('id')} names unknown floors {unknown}")
+            continue
+        a, b = (by_id[f]["index"] for f in served)
+        if abs(a - b) != 1:
+            gaps.append(f"building: stair {link.get('id')} joins non-adjacent floors {served}")
+
+    # The andon cords: every floor below the highest has exactly one; the highest
+    # floor has none (ECS §3, plan F-UI1; Strategic 2 has no Change Management side,
+    # SPEC §4.1).
+    cord_floors = [c.get("floor") for c in cords]
+    if len(set(cord_floors)) != len(cord_floors):
+        gaps.append("building: two andon cords on one floor")
+    for floor in sorted({c for c in cord_floors if c not in by_id}):
+        gaps.append(f"building: andon cord on unknown floor {floor}")
+    if by_id:
+        top_index = max(f["index"] for f in by_id.values())
+        for fid in sorted(by_id, key=lambda f: by_id[f]["index"]):
+            count = cord_floors.count(fid)
+            if by_id[fid]["index"] < top_index and count == 0:
+                gaps.append(f"building: floor {fid} has no andon cord")
+            elif by_id[fid]["index"] == top_index and count:
+                gaps.append(f"building: top floor {fid} must not have an andon cord")
+    return gaps
+
+
+def check_game(census: dict[str, Any]) -> list[str]:
+    """The game's destination registry against the census (P6.1, issue #1283).
+
+    One game row per census route, and no row the census does not carry: the registry is a
+    derived copy, so a route added to or removed from the census must move here too. The view
+    and room must match the census row — a screen filed under the wrong room is reachable from
+    the wrong floor, which the browser specs would not catch for a route they do not open.
+    """
+    if not DESTINATIONS.is_file():
+        return [f"{DESTINATIONS.relative_to(ROOT)} is missing"]
+    try:
+        document = json.loads(DESTINATIONS.read_text())
+    except json.JSONDecodeError as exc:
+        return [f"{DESTINATIONS.relative_to(ROOT)}: {exc}"]
+
+    rows = document.get("routes") or []
+    gaps: list[str] = []
+    by_path: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        path = row.get("path")
+        if not isinstance(path, str) or path == "":
+            gaps.append("destinations: a row has no path")
+            continue
+        if path in by_path:
+            gaps.append(f"destinations: duplicate path {path!r}")
+        by_path[path] = row
+
+    census_rows = {route["walk"]: route for route in census.get("routes", [])}
+    for path in sorted(set(census_rows) - set(by_path)):
+        gaps.append(f"destinations: census route {path!r} has no game row")
+    for path in sorted(set(by_path) - set(census_rows)):
+        gaps.append(f"destinations: game row {path!r} is not a census route")
+    for path in sorted(set(census_rows) & set(by_path)):
+        want = census_rows[path]
+        have = by_path[path]
+        for field in ("view", "room", "owner"):
+            if have.get(field) != want.get(field):
+                gaps.append(
+                    f"destinations: {path!r} {field} is {have.get(field)!r}, census says {want.get(field)!r}"
+                )
+    gaps += check_screens(census)
+    return gaps
+
+
+def check_screens(census: dict[str, Any]) -> list[str]:
+    """The game's screen catalog against the census (P6.1, issue #1283).
+
+    Every census route has exactly one screen row, every screen has a floor §4.1 places it
+    on, and every action a screen names is an action the frozen census carries — the console
+    plus the catalog must not invent a read. A screen with no reads must carry its honest
+    gate note, and the manifest console must exist (every granted action describable).
+    """
+    if not SCREENS.is_file():
+        return [f"{SCREENS.relative_to(ROOT)} is missing"]
+    try:
+        document = json.loads(SCREENS.read_text())
+    except json.JSONDecodeError as exc:
+        return [f"{SCREENS.relative_to(ROOT)}: {exc}"]
+
+    screens = document.get("screens") or []
+    census_paths = {route["walk"] for route in census.get("routes", [])}
+    actions = {action["name"] for action in census.get("actions", [])}
+    gaps: list[str] = []
+    by_path: dict[str, dict[str, Any]] = {}
+    for screen in screens:
+        path = screen.get("path")
+        if not isinstance(path, str) or path == "":
+            gaps.append("screens: a row has no path")
+            continue
+        if path in by_path:
+            gaps.append(f"screens: duplicate path {path!r}")
+        by_path[path] = screen
+
+    for path in sorted(census_paths - set(by_path)):
+        gaps.append(f"screens: census route {path!r} has no screen")
+    for path in sorted(set(by_path) - census_paths):
+        gaps.append(f"screens: row {path!r} is not a census route")
+
+    console = 0
+    for path in sorted(set(by_path) & census_paths):
+        screen = by_path[path]
+        level = screen.get("level")
+        if not isinstance(level, int) or not 0 <= level <= 8:
+            gaps.append(f"screens: {path!r} level is {level!r}, expected 0..8")
+        reads = list(screen.get("reads") or [])
+        for section in screen.get("sections") or []:
+            kind = section.get("kind")
+            if kind == "board":
+                reads.extend([section.get("board") or {}, section.get("cards") or {}])
+                for action in (section.get("card_actions") or []) + (
+                    section.get("lane_actions") or []
+                ):
+                    if action.get("action") not in actions:
+                        gaps.append(
+                            f"screens: {path!r} board action {action.get('action')!r} "
+                            "is not a census action"
+                        )
+            elif kind == "table":
+                reads.append(section)
+            else:
+                gaps.append(f"screens: {path!r} has an unknown section kind {kind!r}")
+        for read in reads:
+            action = read.get("action")
+            get = read.get("get")
+            if bool(action) == bool(get):
+                gaps.append(f"screens: {path!r} a read is exactly one of action/get")
+            if action and action not in actions:
+                gaps.append(f"screens: {path!r} read {action!r} is not a census action")
+            if get and not str(get).startswith("/api/"):
+                gaps.append(f"screens: {path!r} get {get!r} is not an /api path")
+        write = screen.get("write")
+        if write and write.get("action") not in actions:
+            gaps.append(f"screens: {path!r} write {write.get('action')!r} is not a census action")
+        if not reads and not screen.get("note"):
+            gaps.append(f"screens: {path!r} has no reads and no honest gate note")
+        if screen.get("console"):
+            console += 1
+    if console == 0:
+        gaps.append("screens: no screen carries the action console (every action reachable)")
+    return gaps
+
+
 def main(argv: list[str] | None = None) -> int:
     global SCOPE_MAP
     parser = argparse.ArgumentParser(description=__doc__)
@@ -998,6 +1298,11 @@ def main(argv: list[str] | None = None) -> int:
         "--require-verified",
         action="store_true",
         help="fail when a registered route's spec did not run and pass in the report",
+    )
+    parser.add_argument(
+        "--game",
+        action="store_true",
+        help="with --check: prove the game's destination registry equals the census routes",
     )
     parser.add_argument("--baseline", help="the code baseline sha for --freeze")
     parser.add_argument("--report", help="a Playwright JSON report; marks passing specs verified")
@@ -1016,6 +1321,22 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if coverage["gaps"] else 0
 
     census = load_census()
+    if args.check:
+        # P2.1: the building map is part of the committed record, so --check proves it.
+        building_gaps = check_building(census)
+        for gap in building_gaps:
+            print(gap)
+        if building_gaps:
+            print(f"build-walk-coverage: {len(building_gaps)} building failure(s)")
+            return 1
+        if args.game:
+            # P6.1: the game's registry is a derived copy of the census; prove it has not drifted.
+            game_gaps = check_game(census)
+            for gap in game_gaps:
+                print(gap)
+            if game_gaps:
+                print(f"build-walk-coverage: {len(game_gaps)} game failure(s)")
+                return 1
     coverage = build_coverage(
         census,
         parse_registry(),

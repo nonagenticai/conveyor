@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S17",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s17-benchmark-harness-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S17 — Solution concept",
+  "purpose": "The benchmark harness at a glance: the operator, the eight actions, the store, the poll chain, the pure grader and the sandbox adapter, the four benchmark rows and the log sink.",
+  "scope": "S17 — Native benchmark harness (docs/plans/slices/S17-benchmark-harness.md § 1, § 5, § 6; the record's solution concept row).",
+  "stakeholders": [
+    "SRO",
+    "the benchmark operator",
+    "platform operators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "realization"
+    }
+  ]
+}

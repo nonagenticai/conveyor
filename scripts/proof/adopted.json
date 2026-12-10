@@ -1,45 +1,196 @@
 {
-  "adopted": {
-    "335": {
-      "issue": 892,
-      "merged": "d13ac865aff5078d9018c7d14f08b888a3b9ac6c",
-      "merged_at": "2026-11-18T11:20:37Z"
-    },
-    "465": {
-      "issue": 893,
-      "merged": "bee26c24d7ef02a9d4dc65c21dc0d3dccae7dea9",
-      "merged_at": "2026-11-20T03:14:39Z"
-    },
-    "591": {
-      "issue": 894,
-      "merged": "71fa85876df35b1fbffbc19cd08b7df71889c978",
-      "merged_at": "2026-11-22T20:16:40Z"
-    },
-    "597": {
-      "issue": 895,
-      "merged": "dd1b9b4a9fad0e4bc41978575f288f54fdfddc27",
-      "merged_at": "2026-11-22T22:51:00Z"
-    },
-    "613": {
-      "issue": 896,
-      "merged": "13f490c1750792c5e128e9d51093fa81ff39af5c",
-      "merged_at": "2026-11-23T11:24:01Z"
-    },
-    "64": {
-      "issue": 890,
-      "merged": "2b466694527f49704bae1a87481bfa0b4e450f3d",
-      "merged_at": "2026-11-13T14:06:44Z"
-    },
-    "774": {
-      "issue": 897,
-      "merged": "f40b92410eddd0188717a820cbdac263fa0cc48e",
-      "merged_at": "2026-11-27T02:09:49Z"
-    },
-    "96": {
-      "issue": 891,
-      "merged": "268c05f1a0d3448955721b74bf59a14fcb0748e6",
-      "merged_at": "2026-11-14T09:36:36Z"
-    }
+ "adopted": {
+  "64": {
+   "issue": 890,
+   "merged": "2b466694527f49704bae1a87481bfa0b4e450f3d",
+   "merged_at": "2026-11-13T14:06:44Z"
   },
-  "comment": "Adopted deliveries (#869, owner decision 2026-11-27): merged PRs that carried no closing keyword. Each entry pairs the PR with its closed retro unit record. This map is the PR's closing reference and is read by scripts/proof/collect_units.py; the merged PR bodies are not rewritten."
+  "96": {
+   "issue": 891,
+   "merged": "268c05f1a0d3448955721b74bf59a14fcb0748e6",
+   "merged_at": "2026-11-14T09:36:36Z"
+  },
+  "335": {
+   "issue": 892,
+   "merged": "d13ac865aff5078d9018c7d14f08b888a3b9ac6c",
+   "merged_at": "2026-11-18T11:20:37Z"
+  },
+  "465": {
+   "issue": 893,
+   "merged": "bee26c24d7ef02a9d4dc65c21dc0d3dccae7dea9",
+   "merged_at": "2026-11-20T03:14:39Z"
+  },
+  "493": {
+   "issue": 1651,
+   "merged": "7d4e0d2757bf9cd14e2515c6950d5b3e20311988",
+   "merged_at": "2026-11-20T11:46:01Z"
+  },
+  "495": {
+   "issue": 1652,
+   "merged": "d2d6d348de4bcf8d20315fe8ebe90a9b47466f76",
+   "merged_at": "2026-11-20T12:36:47Z"
+  },
+  "591": {
+   "issue": 894,
+   "merged": "71fa85876df35b1fbffbc19cd08b7df71889c978",
+   "merged_at": "2026-11-22T20:16:40Z"
+  },
+  "597": {
+   "issue": 895,
+   "merged": "dd1b9b4a9fad0e4bc41978575f288f54fdfddc27",
+   "merged_at": "2026-11-22T22:51:00Z"
+  },
+  "613": {
+   "issue": 896,
+   "merged": "13f490c1750792c5e128e9d51093fa81ff39af5c",
+   "merged_at": "2026-11-23T11:24:01Z"
+  },
+  "774": {
+   "issue": 897,
+   "merged": "f40b92410eddd0188717a820cbdac263fa0cc48e",
+   "merged_at": "2026-11-27T02:09:49Z"
+  },
+  "946": {
+   "issue": 1653,
+   "merged": "9be99bc9c30114aec2aefea5904a34eb22010cc5",
+   "merged_at": "2026-11-29T10:55:59Z"
+  },
+  "1659": {
+   "issue": 1691,
+   "merged": "44dcff5300c0db9f9a4fbfda0827457bc1f865eb",
+   "merged_at": "2026-12-06T09:09:44Z"
+  }
+ },
+ "comment": "Adopted deliveries (#869, owner decision 2026-11-27): merged PRs that carried no closing keyword. Each entry pairs the PR with its closed retro unit record. This map is the PR's closing reference and is read by scripts/proof/collect_units.py; the merged PR bodies are not rewritten.",
+ "waived": {
+  "nonagenticai/conveyor#12": {
+   "rules": [
+    "oneBranch",
+    "onePull"
+   ],
+   "date": "2026-12-08",
+   "reason": "the S18 programme unit ran three lanes and two linked PRs and was re-opened once for arbitration before closing on the 2026-12-08 live verdict; the structural finding does not change the delivered, merged work"
+  },
+  "nonagenticai/conveyor#81": {
+   "rules": [
+    "oneBranch",
+    "onePull"
+   ],
+   "date": "2026-12-08",
+   "reason": "the unit's extra branch and PR are historic in-flight/claim markers; the delivered change is merged and the unit is closed \u2014 the multi-lane shape is structural, not a delivery defect"
+  },
+  "nonagenticai/conveyor#185": {
+   "rules": [
+    "onePull"
+   ],
+   "date": "2026-12-08",
+   "reason": "the unit has two linked PRs (a claim-level split); both merged and the unit closed \u2014 the shape is historic, not an incomplete delivery"
+  },
+  "nonagenticai/conveyor#190": {
+   "rules": [
+    "oneBranch",
+    "onePull"
+   ],
+   "date": "2026-12-08",
+   "reason": "the unit's extra branch and PR are historic in-flight/claim markers; the delivered change is merged and the unit is closed \u2014 the multi-lane shape is structural, not a delivery defect"
+  },
+  "nonagenticai/conveyor#212": {
+   "rules": [
+    "oneBranch",
+    "onePull"
+   ],
+   "date": "2026-12-08",
+   "reason": "the unit's extra branch and PR are historic in-flight/claim markers; the delivered change is merged and the unit is closed \u2014 the multi-lane shape is structural, not a delivery defect"
+  },
+  "nonagenticai/conveyor#319": {
+   "rules": [
+    "oneBranch",
+    "onePull"
+   ],
+   "date": "2026-12-08",
+   "reason": "the unit's extra branch and PR are historic in-flight/claim markers; the delivered change is merged and the unit is closed \u2014 the multi-lane shape is structural, not a delivery defect"
+  },
+  "nonagenticai/conveyor#669": {
+   "rules": [
+    "oneBranch",
+    "onePull"
+   ],
+   "date": "2026-12-08",
+   "reason": "the unit's extra branch and PR are historic in-flight/claim markers; the delivered change is merged and the unit is closed \u2014 the multi-lane shape is structural, not a delivery defect"
+  },
+  "nonagenticai/conveyor#1475": {
+   "rules": [
+    "oneBranch",
+    "onePull"
+   ],
+   "date": "2026-12-08",
+   "reason": "the unit's extra branch and PR are historic in-flight/claim markers; the delivered change is merged and the unit is closed \u2014 the multi-lane shape is structural, not a delivery defect"
+  },
+  "nonagenticai/conveyor#1720": {
+   "rules": [
+    "oneBranch"
+   ],
+   "date": "2026-12-08",
+   "reason": "the unit delivered through one PR; the second branch is an abandoned claim marker \u2014 the observed single-PR delivery is complete and closed"
+  },
+  "nonagenticai/conveyor#1429": {
+   "rules": [
+    "verifyParts"
+   ],
+   "date": "2026-12-08",
+   "reason": "the issue body predates the forward-only per-part Verify rule (2026-11-18); the delivered PR carried its own evidence and the unit is closed"
+  },
+  "nonagenticai/conveyor#1895": {
+   "rules": [
+    "verifyParts"
+   ],
+   "date": "2026-12-08",
+   "reason": "the body is missing a per-part Verify line \u2014 a DoR body repair owed by the owning session; its delivered PR carried its evidence. Waived for this certificate with the repair recorded as debt"
+  },
+  "nonagenticai/conveyor#pr-1800": {
+   "rules": [
+    "closesKeyword",
+    "mergeComplete",
+    "storyShape",
+    "verifyParts"
+   ],
+   "date": "2026-12-08",
+   "reason": "the PR was a CI-harness fix (a body edit re-proves only the contract) that merged without a unit issue; the change is on main and the closes convention now applies to future PRs"
+  },
+  "nonagenticai/conveyor#1702": {
+   "rules": [
+    "ciBudget"
+   ],
+   "date": "2026-12-08",
+   "reason": "the ledger observes 3 pull-request CI runs for this unit \u2014 the delivery contract's two-run budget plus fix runs after reds/flakes; every run is recorded in the corpus, and every other rule holds"
+  },
+  "nonagenticai/conveyor#1735": {
+   "rules": [
+    "ciBudget"
+   ],
+   "date": "2026-12-08",
+   "reason": "the ledger observes 3 pull-request CI runs for this unit \u2014 the delivery contract's two-run budget plus fix runs after reds/flakes; every run is recorded in the corpus, and every other rule holds"
+  },
+  "nonagenticai/conveyor#1748": {
+   "rules": [
+    "ciBudget"
+   ],
+   "date": "2026-12-08",
+   "reason": "the ledger observes 3 pull-request CI runs for this unit \u2014 the delivery contract's two-run budget plus fix runs after reds/flakes; every run is recorded in the corpus, and every other rule holds"
+  },
+  "nonagenticai/conveyor#1824": {
+   "rules": [
+    "ciBudget"
+   ],
+   "date": "2026-12-08",
+   "reason": "the ledger observes 4 pull-request CI runs for this unit \u2014 the delivery contract's two-run budget plus fix runs after reds/flakes; every run is recorded in the corpus, and every other rule holds"
+  },
+  "nonagenticai/conveyor#1874": {
+   "rules": [
+    "ciBudget"
+   ],
+   "date": "2026-12-08",
+   "reason": "the ledger observes 3 pull-request CI runs for this unit \u2014 the delivery contract's two-run budget plus fix runs after reds/flakes; every run is recorded in the corpus, and every other rule holds"
+  }
+ }
 }

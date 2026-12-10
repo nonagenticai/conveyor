@@ -1,0 +1,3 @@
+# cap-interrupt on T4 — Kanban coach capability map
+
+Action `view_objects.create`.

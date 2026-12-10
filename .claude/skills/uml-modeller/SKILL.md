@@ -13,6 +13,9 @@ allowed-actions:
   - models.compare
   - models.import_xmi
   - models.export_xmi
+  - architecture.artifacts_get
+  - architecture.artifacts_entries
+  - architecture.artifacts_links
   - model_elements.create
   - model_elements.update
   - model_relationships.create
@@ -22,6 +25,7 @@ allowed-actions:
   - view_connections.create
   - documents.create
   - documents.request_publish
+  - documents.publish
   - architecture.artifacts_create
   - architecture.artifacts_update
   - architecture.artifacts_link
@@ -51,7 +55,7 @@ links. You prepare; the distinct approver signs.
 | The 10 kinds, 9 relationships and 5 families | `crates/domain/src/profile/uml.rs` |
 | The action surface | `crates/actions/src/model/`, `crates/actions/src/architecture.rs` |
 | The tenant's standard and profile | `architecture.profile_get` (never a hardcoded type id) |
-| Transport | `POST $CONVEYOR_URL/api/actions/<name>/invocations`, session bearer |
+| Transport | the operator path: `scripts/programme-record.py` runs `conveyor admin action invoke` in the deployed pod. The machine channel does not grant the model family, and `documents.create` needs the pod's object storage, so the session bearer is not the route for these writes. |
 
 ## Decision rights
 
@@ -106,17 +110,28 @@ Exactly five families exist:
 Anything else — activity, state machine, deployment, timing — is outside the profile and is
 refused, not renamed into one of the five.
 
+### Seeded keys
+
+These are the standard's UML diagram types (the checker requires every seeded diagram key to have
+exactly one owning skill):
+
+| Diagram key | Family |
+|---|---|
+| `business_use_case` | `use_case` |
+| `application_use_case` | `use_case` |
+
 ## Procedure
 
 1. **Resolve the demand.** `architecture.profile_get`; find the `standard[]` row for the
    project's phase and plateau with `artifact_kind="diagram"` whose key names a software-structure
    subject. The adopted `artifact_requirements` is the **mandatory** set, not the allowed set: a
-   non-mandatory row is usable, a row at another phase/plateau is not. With the Phase B and C
-   notation rows seeded (`business_use_case`, `application_use_case`, `conceptual_data`,
-   `logical_data`, `application_communication`, `software_distribution`), choose the family from
-   the subject. If no row at the project's phase/plateau names a UML subject, stop and hand the
-   missing type to `programme-architect`. Never invent `artifact_type_id` and never seed a type
-   here.
+   non-mandatory row is usable, a row at another phase/plateau is not. The seeded UML keys are
+   `business_use_case` and `application_use_case` (both B/HLD); `conceptual_data`, `logical_data`,
+   `data_dissemination`, `application_communication`, `process_application_realization`,
+   `application_migration` and `software_distribution` are ArchiMate subjects — hand those to
+   `archimate-modeller`. If no row at the project's phase/plateau names a UML subject, stop and
+   hand the missing type to `programme-architect`. Never invent `artifact_type_id` and never seed a
+   type here.
 2. **Choose the family.** From the artefact's subject: a goal and its actors → `use_case`; a
    type model → `class`; a namespace → `package`; a deployable contract → `component`; an ordered
    interaction → `sequence`. If the subject is enterprise context, hand to `archimate-modeller`.
@@ -140,16 +155,23 @@ refused, not renamed into one of the five.
    truncate). A graph edited after this point invalidates the next render.
 8. **Render.** `models.render` with the `view_id` and `format` `svg`/`png`/`pdf`; assert
    `graph_hash == content_hash`. A mismatch is a post-publish edit: re-publish or restore.
-9. **Store the document.** `documents.create` with `category="architecture-artifact-instance"`,
-   the matching content type and bytes, and `meta={model_id, view_id, diagram_kind, graph_hash,
-   renderer_version}`. Then `documents.request_publish`; an admin publishes, you never call
-   `documents.publish`.
+9. **Store and publish the document.** `documents.create` with
+   `category="architecture-artifact-instance"`, the matching content type and bytes, and
+   `meta={model_id, view_id, diagram_kind, graph_hash, renderer_version}`. Publish the byte-backed
+   render with `documents.request_publish` then `documents.publish` (If-Match each version); the
+   pack lists it and serves `attachment-<id>`. The image is the artefact's public output; a row
+   with neither a body nor verifiable bytes still refuses 409.
 10. **Create the artefact and link it.** `architecture.artifacts_create` with the standard row's
     ids, `artifact_kind="diagram"`, `document_id`, a `meta` carrying `building_block="UML 2.5.1"`,
     `viewpoint`, `diagram_kind`, `model_id`, `view_id`, `graph_hash`, `render_sha256` and
     `ruleset="conveyor-uml-2.5.1-v1"`, and non-empty entries: one row per drawn element,
     `axis_a` = element id, `axis_b` = kind, `value` = `{name, view_object_id}`. Then
-    `architecture.artifacts_link` the derivation/realization/reuse/dependency edges.
+    `architecture.artifacts_link` the derivation/realization/reuse/dependency edges, then hand the
+    artefact to the tenant's `conveyor-approver` seat under its published standing delegation
+    (`--actor-id` on the operator CLI); never approve your own diagram.
+
+**Register unit.** Author a project's key set under `docs/architecture/<project>/` and drive it
+with `python3 scripts/model-artefacts.py --check --plan --apply --verify --project <KEY>`.
 
 **Updating.** An approved artefact is immutable: `architecture.artifacts_supersede` it, edit the
 new draft, hand it back. Model, view, element, document and artefact edits carry `If-Match`; a
@@ -166,7 +188,7 @@ interchange path back to a UML tool.
 | Model and revision | `models.create`/`publish`; read back with `models.get` |
 | View and layout | `model_views.create`/`generate`, `view_objects.create`, `view_connections.create` |
 | Validation | `models.validate` → `models.get.latest_validation_run` |
-| Document | `documents.create` → `documents.request_publish` → an admin's publish |
+| Document | `documents.create` → `documents.request_publish` → `documents.publish` — the published byte-backed render, served as `attachment-<id>` |
 | Artefact | `architecture.artifacts_create` (then `artifacts_get`) with entries and links |
 | Approval | the distinct approver's `architecture.artifacts_approve` — never yours |
 
@@ -203,11 +225,9 @@ interchange path back to a UML tool.
 test -f .claude/skills/uml-modeller/SKILL.md
 python3 -I scripts/ci/check-modelling-skills.py --skill uml
 python3 -I scripts/ci/check-modelling-skills.py --actions uml
-conveyor auth token --tenant nonagentic
-TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' ~/.conveyor/nonagentic.token)
-curl -fsS -X POST "$CONVEYOR_URL/api/actions/architecture.profile_get/invocations" \
-  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"input":{}}'
+# with CONVEYOR_SSH_KEY and CONVEYOR_HOST in the environment:
+python3 scripts/programme-record.py --action architecture.profile_get --input '{}'
 ```
 
-A `403 action-forbidden` is a missing grant — the operator's one `channels.policy_set` call, never
-a different route or tenant.
+The last line is the operator path the skill uses. A `403` there is the seat's or a gate's
+refusal, never a missing channel grant — the machine channel is not this route.

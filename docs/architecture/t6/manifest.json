@@ -1,0 +1,56 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T6",
+  "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+  "order": 49,
+  "sources": [
+    "the record's Driver/Goal/Objective Catalog — T6 Development project (Phase A) row (D36 one governed row; gate independence; tested rollback; auto-merge off by default)",
+    "the record's Requirements Catalog — T6 Development project (Phase A) row (R1–R6)",
+    "the record's Solution Concept Diagram — T6 Development project (Phase A) row (lane, CI, gate and deploy paths)",
+    "the record's Stakeholder Map — T6 Development project (Phase A) row (sponsoring group, SRO, programme architect, release manager, implementer)",
+    "the record's Business Capability Map — T6 Development project (Phase B) row (governed self-development; auditable delivery)",
+    "the record's Data Entity/Data Component Catalog — T6 Development project (Phase C) row (development_project, approval, run, rollback record)",
+    "the record's Technology Standards Catalog — T6 Development project (Phase D) row (Rust archetype, CI, Postgres 18, merge queue)",
+    "docs/SPEC_V2.md § 6.4 — Development project — the self-developing path",
+    "docs/SPEC_V2.md § 9.1 — Development projects — the conveyor builds itself",
+    "docs/SPEC_V2.md § 9.3 — Guardrails — the system cannot grade its own homework",
+    "docs/plans/T6/closure-review.md — Outcome vs acceptance, Evidence, Decision",
+    "docs/plans/T6/evidence.md — Claim, Evidence, Gap",
+    "the live register's row 49 (T6, order 49)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [
+    "processes/development_project_lifecycle.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names an ordered, role-executed project lifecycle, not an actor-goal use-case set: the record's approved diagram rows are the solution concept and the capability map, and no business_use_case or application_use_case row exists for T6.",
+      "sources": [
+        "the record's Solution Concept Diagram — T6 Development project (Phase A) row (lane, CI, gate, deploy paths; no use-case row)",
+        "the record's Business Capability Map — T6 Development project (Phase B) row",
+        "docs/SPEC_V2.md § 9.1 — the nine steps are roles and gates, not actor-goal use cases"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": [
+        "process_flow"
+      ],
+      "reason": "The design names an ordered, role-executed lifecycle — charter, design note, lane branch, implement, verify, independent review, merge gate, deploy and live verify, close — with a merge decision and a rollback prerequisite, and no approved process_flow recorded it.",
+      "sources": [
+        "docs/SPEC_V2.md § 6.4 — Procedure: design note (structural changes only) → lane branch → implement via coding jobs → CI green → independent review → merge gate → deploy → live verify → close",
+        "docs/SPEC_V2.md § 9.1 — steps 1–9, from charter to close",
+        "docs/plans/T6/closure-review.md § Outcome vs acceptance — the six acceptance rows and the close decision"
+      ]
+    }
+  }
+}

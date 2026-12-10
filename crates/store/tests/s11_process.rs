@@ -67,7 +67,7 @@ async fn declared_step_outputs_round_trip() {
         {"action": "cards.claim", "outputs": ["version", "claim_fence"]},
         {"action": "cards.comment", "input_template": {"id": "{{steps.1.output.version}}"}}
     ]));
-    process::insert_steps_tx(&mut tx, tenant(&seed), created.id, &declared)
+    process::insert_steps_tx(&mut tx, tenant(&seed), created.id, &declared, None)
         .await
         .expect("insert steps");
 
@@ -103,8 +103,8 @@ async fn step_kinds_actors_and_targets_round_trip() {
     .await
     .expect("capability");
     let process_agent: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability_agent (tenant_id, capability_id, key, model_ref, role, toolset)
-         VALUES ($1, $2, 'tools-a', 'model:a', 'tool_agent', ARRAY['cards.move']) RETURNING id",
+        "INSERT INTO capability_agent (tenant_id, capability_id, key, model_ref, role)
+         VALUES ($1, $2, 'tools-a', 'model:a', 'tool_agent') RETURNING id",
     )
     .bind(seed.tenant)
     .bind(capability)
@@ -150,10 +150,10 @@ async fn step_kinds_actors_and_targets_round_trip() {
             "actor": "human"
         }
     ]));
-    process::insert_steps_tx(&mut tx, tenant(&seed), created.id, &declared)
+    process::insert_steps_tx(&mut tx, tenant(&seed), created.id, &declared, None)
         .await
         .expect("insert steps");
-    process::replace_steps_tx(&mut tx, tenant(&seed), created.id, &declared)
+    process::replace_steps_tx(&mut tx, tenant(&seed), created.id, &declared, None)
         .await
         .expect("replace steps");
 
@@ -206,7 +206,7 @@ async fn new_draft(db: &support::TestDb, seed: &support::Seeded, key: &str) -> U
     )
     .await
     .expect("create a draft");
-    process::insert_steps_tx(&mut tx, tenant(seed), created.id, &two_steps())
+    process::insert_steps_tx(&mut tx, tenant(seed), created.id, &two_steps(), None)
         .await
         .expect("insert steps");
     tx.commit().await.expect("commit");

@@ -39,14 +39,14 @@
 //! one. An absent row is the safe default, never "no policy": 24 h, 0.7 and
 //! `conveyor_defect` systemic.
 
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use conveyor_domain::{ListKind, RunStatus, TenantId};
 use conveyor_store as store;
 use rust_decimal::Decimal;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sqlx::{PgConnection, PgPool};
+use sqlx::{Connection, PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::board::pull::service_request;
@@ -55,6 +55,7 @@ use crate::invoke::{ActionError, HandlerCtx, invoke};
 use crate::process::views::ProcessRunStartIn;
 use crate::registry::registry;
 use crate::spec::{HandlerOutput, HandlerRef};
+use crate::views::{Page, PageIn};
 
 /// The decision-policy kind the coach reads its window, floor and systemic classes from.
 pub const COACH_POLICY_KIND: &str = "coach.window";
@@ -191,6 +192,46 @@ pub struct RemedyOut {
     pub kata_id: Option<String>,
 }
 
+/// `coach.list` — one page of the coach queue.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+pub struct CoachListIn {
+    /// One of `open | remedied | escalated | closed`; omitted means every state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// One queue row: the interruption and its one remedy, when it has been recorded.
+#[derive(Clone, Debug, Serialize, JsonSchema)]
+pub struct QueueItemOut {
+    /// The interruption's own fields.
+    #[serde(flatten)]
+    pub interruption: InterruptionOut,
+    /// When the repeat window ends.
+    pub window_ends_at: DateTime<Utc>,
+    /// When a repeat escalated it.
+    pub escalated_at: Option<DateTime<Utc>>,
+    /// When it was opened.
+    pub created_at: DateTime<Utc>,
+    /// The interruption's one remedy, when recorded.
+    pub remedy: Option<QueueRemedyOut>,
+}
+
+/// The remedy as the queue shows it.
+#[derive(Clone, Debug, Serialize, JsonSchema)]
+pub struct QueueRemedyOut {
+    /// The remedy row.
+    pub id: String,
+    /// One of [`store::coach::REMEDY_CLASSES`].
+    pub remedy_class: String,
+    /// The remedy's own detail document.
+    pub detail: Value,
+    /// When it was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
 /// `coach.escalate`.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 pub struct CoachEscalateIn {
@@ -312,6 +353,20 @@ fn remedy_for(triage_class: &str) -> &'static str {
         // party's behalf.
         _ => "note",
     }
+}
+
+/// Whether a remedy's effect refused because the interruption or the card cannot carry it —
+/// the refusals that route the run to the human ask instead of failing inside the effect
+/// (#1645). Any other failure is a real defect and propagates.
+fn remedy_cannot_apply(error: &ActionError) -> bool {
+    matches!(
+        error.code,
+        "coach.no_run"
+            | "coach.no_process"
+            | "coach.no_active_lane"
+            | "coach.no_waiting_lane"
+            | crate::board::matrix::MOVE_REFUSED
+    )
 }
 
 /// A human gate for the interruption: the escalation and the low-confidence ask share one shape.
@@ -664,6 +719,101 @@ async fn view_with_reason(
     Ok(out)
 }
 
+// ── coach.list ──────────────────────────────────────────────────────────────────────────
+
+/// One page of the coach queue: the tenant's interruptions, newest first.
+#[crate::action(
+    name = "coach.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["coach:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn coach_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CoachListIn,
+) -> Result<Page<QueueItemOut>, ActionError> {
+    if let Some(state) = input
+        .state
+        .as_deref()
+        .filter(|state| !store::coach::INTERRUPTION_STATES.contains(state))
+    {
+        return Err(invalid(
+            "state",
+            "invalid_value",
+            format!(
+                "{state:?} is not one of {}",
+                store::coach::INTERRUPTION_STATES.join(", ")
+            ),
+        ));
+    }
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::coach::queue_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.state.as_deref(),
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_failure("coach.list: read the queue", error))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    let ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
+    let mut remedies = if ids.is_empty() {
+        Vec::new()
+    } else {
+        store::coach::list_remedies_tx(&mut *tx, ctx.tenant, &ids)
+            .await
+            .map_err(|error| store_failure("coach.list: read the remedies", error))?
+    };
+    let items = rows
+        .iter()
+        .map(|interruption| {
+            let remedy = remedies
+                .iter()
+                .position(|row| row.interruption_id == interruption.id)
+                .map(|index| {
+                    let row = remedies.swap_remove(index);
+                    QueueRemedyOut {
+                        id: row.id.to_string(),
+                        remedy_class: row.remedy_class,
+                        detail: row.detail,
+                        created_at: row.created_at,
+                    }
+                });
+            QueueItemOut {
+                interruption: view(interruption),
+                window_ends_at: interruption.window_ends_at,
+                escalated_at: interruption.escalated_at,
+                created_at: interruption.created_at,
+                remedy,
+            }
+        })
+        .collect();
+    Ok(Page { items, next_cursor })
+}
+
 // ── coach.interrupt ──────────────────────────────────────────────────────────────────────
 
 /// Admit one interruption: one coach card, one interruption row, one coach run.
@@ -905,6 +1055,7 @@ async fn coach_interrupt(
             due_at: None,
             parent_card_id: None,
             job_binding_id: None,
+            feature_id: None,
             meta: Some(json!({ "interrupted_card_id": interrupted_card_id })),
             // The one caller allowed to create a coach card (SPEC_V2 §6.2): the interruption
             // that references it is inserted in the same transaction (v1-p6-6).
@@ -948,6 +1099,11 @@ async fn coach_interrupt(
             process_key: Some(crate::board::pull::COACH_ERROR_PROCESS.to_owned()),
             inputs: json!({
                 "interruption_id": interruption.id,
+                // #1613: the triage run reads the INTERRUPTED card, never the coach card it runs
+                // on. The card id and name travel as run inputs so the step-1 template can put
+                // them in the agent's input; the agent cannot derive either from the coach card.
+                "interrupted_card_id": interrupted_card_id,
+                "interrupted_card_name": card.name.clone(),
                 // One triage turn is the coach's whole spend; declare it, never inherit it.
                 "limits": { "cost_budget_usd": 1.0 },
             }),
@@ -1295,11 +1451,12 @@ async fn coach_remedy(
     } else {
         remedy_for(&triage_class)
     };
-    let remedy_class = input
+    let mut remedy_class = input
         .remedy_class
         .as_deref()
         .map(str::trim)
         .unwrap_or(derived);
+    let named_class = input.remedy_class.is_some();
     if !store::coach::REMEDY_CLASSES.contains(&remedy_class) {
         return Err(invalid(
             "remedy_class",
@@ -1328,15 +1485,70 @@ async fn coach_remedy(
 
     // The effect is applied FIRST, inside this transaction: a failure rolls the whole remedy
     // back, so the interruption is never marked `remedied` by a row alone.
-    let mut effect = apply_effect_tx(
-        &mut *tx,
+    //
+    // Admission (#1645): the class's implied remedy may be one this interruption or card cannot
+    // carry — a flow interruption has no failed run to retry, and an intake card cannot move to
+    // the waiting lane to block. The attempt runs on a savepoint; a refusal that says the remedy
+    // cannot apply routes the run to the human ask, which every interruption can carry, instead
+    // of failing inside the effect. A remedy the caller named is refused here with that reason.
+    let mut savepoint = tx.begin().await.map_err(|error| {
+        tracing::error!(%error, "begin the remedy savepoint");
+        ActionError::internal()
+    })?;
+    let attempt = apply_effect_tx(
+        &mut savepoint,
         &ctx,
         &interruption,
         remedy_class,
         &triage_class,
         confidence,
     )
-    .await?;
+    .await;
+    let mut effect = match attempt {
+        Ok(effect) => {
+            savepoint.commit().await.map_err(|error| {
+                tracing::error!(%error, "commit the remedy's effect");
+                ActionError::internal()
+            })?;
+            effect
+        }
+        Err(error) if remedy_cannot_apply(&error) => {
+            savepoint.rollback().await.map_err(|error| {
+                tracing::error!(%error, "roll back an unappliable remedy");
+                ActionError::internal()
+            })?;
+            if named_class {
+                return Err(error);
+            }
+            let requested = remedy_class.to_owned();
+            if let Some(map) = detail.as_object_mut() {
+                map.insert(
+                    "fallback_from".to_owned(),
+                    json!({
+                        "remedy_class": requested,
+                        "reason": format!("{}: {}", error.code, error.detail),
+                    }),
+                );
+            }
+            remedy_class = "ask";
+            apply_effect_tx(
+                &mut *tx,
+                &ctx,
+                &interruption,
+                remedy_class,
+                &triage_class,
+                confidence,
+            )
+            .await?
+        }
+        Err(error) => {
+            savepoint.rollback().await.map_err(|rollback| {
+                tracing::error!(%error, %rollback, "roll back the failed remedy");
+                ActionError::internal()
+            })?;
+            return Err(error);
+        }
+    };
 
     // P4: a systemic class opens exactly one MEASURED kata; every other class opens none.
     // §6.3: an unmeasurable kata is not opened — the instrument, its held-out split and the

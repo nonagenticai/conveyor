@@ -1,0 +1,3 @@
+# Relationship r-07 (composition)
+
+Action `model_relationships.create` in model 01a23b42-c215-75ad-9162-a035ae1000d8. Source docs/architecture/s20/models/a_psa.archimate.json.

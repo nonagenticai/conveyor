@@ -322,12 +322,15 @@ fn service_ctx(
         policy: Default::default(),
         channel: None,
         request_id: None,
+        depth: 0,
         version: None,
         if_match: None,
         action,
         app_key: app_key.to_owned(),
         approval_id: None,
         usage: None,
+        build: crate::build::BuildIdentity::from_env(),
+        sources: crate::sources::IntegrationSources::from_env(),
     }
 }
 

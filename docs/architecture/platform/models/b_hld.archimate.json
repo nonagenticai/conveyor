@@ -1,0 +1,237 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PLATFORM",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "platform-archimate-b-hld-v1",
+  "title": "PLATFORM — Business capability map (B / HLD)",
+  "description": "The four capabilities the platform provides — build and verify, release, store and recover, observe — and the sub-capabilities each is composed of. Source: docs/plans/development-process-speed.md § Proposed implementation sequence and the record's capability map row.",
+  "elements": [
+    {
+      "key": "cap-build-verify",
+      "kind": "capability",
+      "name": "Build and verify (C1)",
+      "documentation": "Compile and test a change on the sanctioned path; every delivery project is the consumer."
+    },
+    {
+      "key": "cap-build",
+      "kind": "capability",
+      "name": "Build",
+      "documentation": "Compile the workspace and its images."
+    },
+    {
+      "key": "cap-verify",
+      "kind": "capability",
+      "name": "Verify",
+      "documentation": "Run the test suites and the drift checks."
+    },
+    {
+      "key": "cap-release",
+      "kind": "capability",
+      "name": "Release (C2)",
+      "documentation": "Publish images to the one registry and deploy through Flux."
+    },
+    {
+      "key": "cap-publish",
+      "kind": "capability",
+      "name": "Publish images",
+      "documentation": "Build and push the service images to the one registry."
+    },
+    {
+      "key": "cap-deploy",
+      "kind": "capability",
+      "name": "Deploy",
+      "documentation": "Apply the cluster tree through Flux and observe the rollout."
+    },
+    {
+      "key": "cap-store-recover",
+      "kind": "capability",
+      "name": "Store and recover (C3)",
+      "documentation": "Hold rows, bytes and images and restore them."
+    },
+    {
+      "key": "cap-store-rows",
+      "kind": "capability",
+      "name": "Store rows",
+      "documentation": "The Postgres primary and its standby."
+    },
+    {
+      "key": "cap-store-images",
+      "kind": "capability",
+      "name": "Store images",
+      "documentation": "The registry and the object store."
+    },
+    {
+      "key": "cap-restore",
+      "kind": "capability",
+      "name": "Restore",
+      "documentation": "The backup and restore path the standby and MinIO carry."
+    },
+    {
+      "key": "cap-observe",
+      "kind": "capability",
+      "name": "Observe (C4)",
+      "documentation": "Probe the public window and the estate's health; operations and the board are the consumers."
+    },
+    {
+      "key": "cap-probe",
+      "kind": "capability",
+      "name": "Probe the public window",
+      "documentation": "The external observation of the public services."
+    },
+    {
+      "key": "cap-health",
+      "kind": "capability",
+      "name": "Report estate health",
+      "documentation": "Runner, database and storage health for the operators."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "b-c1",
+      "kind": "composition",
+      "source": "cap-build-verify",
+      "target": "cap-build"
+    },
+    {
+      "key": "b-c2",
+      "kind": "composition",
+      "source": "cap-build-verify",
+      "target": "cap-verify"
+    },
+    {
+      "key": "b-c3",
+      "kind": "composition",
+      "source": "cap-release",
+      "target": "cap-publish"
+    },
+    {
+      "key": "b-c4",
+      "kind": "composition",
+      "source": "cap-release",
+      "target": "cap-deploy"
+    },
+    {
+      "key": "b-c5",
+      "kind": "composition",
+      "source": "cap-store-recover",
+      "target": "cap-store-rows"
+    },
+    {
+      "key": "b-c6",
+      "kind": "composition",
+      "source": "cap-store-recover",
+      "target": "cap-store-images"
+    },
+    {
+      "key": "b-c7",
+      "kind": "composition",
+      "source": "cap-store-recover",
+      "target": "cap-restore"
+    },
+    {
+      "key": "b-c8",
+      "kind": "composition",
+      "source": "cap-observe",
+      "target": "cap-probe"
+    },
+    {
+      "key": "b-c9",
+      "kind": "composition",
+      "source": "cap-observe",
+      "target": "cap-health"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "PLATFORM — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-build-verify",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-release",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-store-recover",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "cap-observe",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "cap-build",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "cap-verify",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "cap-publish",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "cap-deploy",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "cap-store-rows",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "cap-store-images",
+          "bounds": {"x": 1340, "y": 180, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "cap-restore",
+          "bounds": {"x": 1600, "y": 180, "w": 220, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "cap-probe",
+          "bounds": {"x": 1860, "y": 180, "w": 220, "h": 80},
+          "position": 11
+        },
+        {
+          "element": "cap-health",
+          "bounds": {"x": 2120, "y": 180, "w": 220, "h": 80},
+          "position": 12
+        }
+      ],
+      "connections": [
+        "b-c1",
+        "b-c2",
+        "b-c3",
+        "b-c4",
+        "b-c5",
+        "b-c6",
+        "b-c7",
+        "b-c8",
+        "b-c9"
+      ]
+    }
+  ]
+}

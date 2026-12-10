@@ -148,7 +148,11 @@ fn a_loop_runs_once_per_item_then_takes_done() {
     let mut engine = Engine::new(&definition).expect("starts");
     assert_eq!(step(&mut engine, &definition), "L");
     engine
-        .succeeded(&definition, "L", Some(NodeOutcome::LoopItems(3)))
+        .succeeded(
+            &definition,
+            "L",
+            Some(NodeOutcome::LoopItems(vec![json!(null); 3])),
+        )
         .expect("items resolve");
 
     let mut body_runs = 0;
@@ -188,7 +192,7 @@ fn a_loop_over_zero_items_takes_done_immediately() {
     let mut engine = Engine::new(&definition).expect("starts");
     assert_eq!(step(&mut engine, &definition), "L");
     engine
-        .succeeded(&definition, "L", Some(NodeOutcome::LoopItems(0)))
+        .succeeded(&definition, "L", Some(NodeOutcome::LoopItems(Vec::new())))
         .expect("items resolve");
     assert_eq!(step(&mut engine, &definition), "D");
 }
@@ -211,7 +215,11 @@ fn a_loop_cannot_exceed_its_declared_cap_at_run_time() {
     let mut engine = Engine::new(&definition).expect("starts");
     assert_eq!(step(&mut engine, &definition), "L");
     let error = engine
-        .succeeded(&definition, "L", Some(NodeOutcome::LoopItems(3)))
+        .succeeded(
+            &definition,
+            "L",
+            Some(NodeOutcome::LoopItems(vec![json!(null); 3])),
+        )
         .expect_err("above the cap");
     assert!(
         matches!(

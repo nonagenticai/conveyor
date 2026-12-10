@@ -508,7 +508,13 @@ pub async fn request_contract(
             "kind": kind,
             "phase_code": phase,
             "title": format!("{kind} — {phase}"),
-            "body": { "assignment": "the phase's work", "acceptance": "its evidence" },
+            "body": {
+                "assignment": "the phase's work",
+                "acceptance": "its evidence",
+                // conveyor#1575 P3: a contract is approved only when it declares the
+                // architecture.* actions it enacts.
+                "enacting_actions": ["architecture.contracts_approve"],
+            },
         }),
         None,
     )
@@ -561,6 +567,7 @@ pub async fn approve_contract(f: &Fixture, id: &str) -> Value {
             json!({
                 "body_id": body_id,
                 "decision": "approved",
+                "delegation_ref": f.delegation,
                 "evidence": {"delegation_ref": f.delegation},
                 "subject_kind": "contract",
                 "subject_id": id,

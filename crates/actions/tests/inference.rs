@@ -113,3 +113,56 @@ async fn the_list_filters_and_the_report_groups_on_the_served_model() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["rows"].as_array().map(Vec::len), Some(0));
 }
+
+/// @verify=REFVIEW.1 — a refused call's upstream status and cause class are readable through the
+/// action, not only in psql.
+///
+/// The row is written by the #1660 writer's own shape (`insert_refusal_tx`), so the view is proven
+/// against the producer it exists for.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_rows_status_and_cause_are_listed() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the ledger write");
+    conveyor_store::inference::insert_refusal_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::inference::NewRefusalCall {
+            action_invocation_id: None,
+            trace_id: Some("trace-view"),
+            correlation_id: None,
+            caller_kind: "other",
+            run_id: None,
+            run_step_id: None,
+            conversation_turn_id: None,
+            eval_run_id: None,
+            prompt_ref: None,
+            prompt_version: None,
+            prompt_sha256: None,
+            model: "local-llm",
+            latency_ms: 12,
+            outcome: "refused",
+            status_code: Some(401),
+            cause: "entitlement",
+        },
+    )
+    .await
+    .expect("insert the refusal");
+    tx.commit().await.expect("commit the refusal");
+
+    let (status, body) = running
+        .invoke("inference_calls.list", TOKEN, json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let items = output(&body)["items"].as_array().expect("items");
+    assert_eq!(items.len(), 1, "the refusal row: {body}");
+    let row = &items[0];
+    assert_eq!(row["outcome"].as_str(), Some("refused"));
+    assert_eq!(row["status_code"].as_i64(), Some(401));
+    assert_eq!(row["cause"].as_str(), Some("entitlement"));
+    assert_eq!(row["model"].as_str(), Some("local-llm"));
+}

@@ -36,14 +36,24 @@ use crate::invoke::ActionError;
 const PAGE: i64 = 200;
 
 /// The dependency keys a project declares, trimmed, de-duplicated and in declaration order.
+///
+/// An edge is a bare key (the historical seed) or a typed `{"to": <KEY>, "kind": …}` object
+/// (the typed register, #1389); both name the same prerequisite.
 pub(crate) fn dependency_keys(meta: &Value) -> Vec<String> {
     let mut keys: Vec<String> = Vec::new();
     if let Some(items) = meta.get("depends_on").and_then(Value::as_array) {
         for item in items {
-            let Some(key) = item.as_str().map(str::trim).filter(|key| !key.is_empty()) else {
-                continue;
+            let key = match item {
+                Value::String(key) => key.trim(),
+                Value::Object(map) => map
+                    .get("to")
+                    .or_else(|| map.get("project"))
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .unwrap_or_default(),
+                _ => "",
             };
-            if !keys.iter().any(|seen| seen == key) {
+            if !key.is_empty() && !keys.iter().any(|seen| seen == key) {
                 keys.push(key.to_owned());
             }
         }
@@ -490,6 +500,27 @@ pub(crate) async fn assert_project_can_close(
             "the actor who requested the closure gate also decided it",
         ));
     }
+    // close_gate.bpmn's "record the owner or SRO decision": a closure is a person's act. The
+    // one writer admits a delegated rule/agent act and the D77 sole-holder self-approval
+    // waiver; neither closes a project. Every closure needs at least one human approval
+    // decision, recorded on this gate.
+    let decisions = approval_store::list_decisions_for_approvals_tx(&mut *tx, tenant, &[gate_id])
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "close gate: read the closure decisions");
+            ActionError::internal()
+        })?;
+    let human_approved = decisions
+        .iter()
+        .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
+    if !human_approved {
+        return Err(ActionError::new(
+            409,
+            "closure_human_decision_required",
+            "the closure gate carries no human approval decision; the process records the owner \
+             or SRO decision, not a rule, agent or self-approved waiver",
+        ));
+    }
     let asset_id = gate
         .meta
         .get("closure_asset_id")
@@ -552,7 +583,7 @@ pub(crate) async fn assert_project_can_close(
     // artefact standard and the P0 rule bind every close, so a project that got this far — a
     // standalone project has a closure gate — meets them before this return.
     if project.programme_id.is_none() {
-        assert_mandatory_artefacts(&mut *tx, tenant, &project).await?;
+        assert_mandatory_artefacts(&mut *tx, tenant, &project, gate.requested_by).await?;
         assert_no_open_p0(&mut *tx, tenant, &project).await?;
         return Ok(());
     }
@@ -632,7 +663,7 @@ pub(crate) async fn assert_project_can_close(
     // v1-close-1 (SPEC_V2 §5.4): the closure also reads the artefact standard and the committed
     // findings ledger directly. For a programme project both run after Phase G so the refusal
     // order above is unchanged; a standalone project with a closure gate met them at its branch.
-    assert_mandatory_artefacts(&mut *tx, tenant, &project).await?;
+    assert_mandatory_artefacts(&mut *tx, tenant, &project, gate.requested_by).await?;
     assert_no_open_p0(&mut *tx, tenant, &project).await?;
 
     // v1-p83-6 (PMP §8.4): the plan the closure freezes must itself be complete — the schedule
@@ -683,7 +714,11 @@ pub(crate) async fn assert_project_can_close(
             })?;
         let missing: Vec<&str> = ["risk", "issue", "assumption", "dependency"]
             .into_iter()
-            .filter(|kind| !registers.iter().any(|row| row.kind == *kind))
+            .filter(|kind| {
+                !registers
+                    .iter()
+                    .any(|row| row.kind == *kind && register_row_is_live(row))
+            })
             .collect();
         if !missing.is_empty() {
             return Err(ActionError::new(
@@ -726,6 +761,7 @@ async fn assert_mandatory_artefacts(
     tx: &mut PgConnection,
     tenant: TenantId,
     project: &Project,
+    builder: Option<Uuid>,
 ) -> Result<(), ActionError> {
     if mandatory_artefacts_exempt(project) {
         return Ok(());
@@ -752,8 +788,9 @@ async fn assert_mandatory_artefacts(
             })?;
         missing.extend(
             documents
-                .into_iter()
-                .filter(|category| !published.iter().any(|slot| slot == category)),
+                .iter()
+                .filter(|category| !published.iter().any(|slot| slot == *category))
+                .cloned(),
         );
     }
     if change_control {
@@ -782,6 +819,37 @@ async fn assert_mandatory_artefacts(
     missing.sort_unstable();
     missing.dedup();
     if missing.is_empty() {
+        // SPEC_V2 §8.3 independent acceptance (close_gate.bpmn): the builder's own documents do
+        // not certify the closure. When every required document was authored by the builder,
+        // the closure lacks an independent acceptance and is refused.
+        if let Some(builder) = builder {
+            let provenance =
+                document_store::published_document_provenance_tx(&mut *tx, tenant, project.id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, "close gate: read the documents' authors");
+                        ActionError::internal()
+                    })?;
+            let required: Vec<_> = provenance
+                .iter()
+                .filter(|(category, _)| {
+                    category.as_deref().is_some_and(|category| {
+                        documents.iter().any(|required| required == category)
+                    })
+                })
+                .collect();
+            let independent = required
+                .iter()
+                .any(|(_, author)| author.is_some_and(|author| author != builder));
+            if !required.is_empty() && !independent {
+                return Err(ActionError::new(
+                    409,
+                    "closure_acceptance_missing",
+                    "every required document was authored by the builder; the closure needs an \
+                     independent acceptance",
+                ));
+            }
+        }
         return Ok(());
     }
     Err(ActionError::new(
@@ -793,6 +861,30 @@ async fn assert_mandatory_artefacts(
             missing.join(", ")
         ),
     ))
+}
+
+/// Whether a register row is a live entry, not a closed or archived one.
+///
+/// `close_gate.bpmn` reads the four running registers. A row that is archived, closed,
+/// cancelled or retired is history and does not close its kind; a risk stays live while it is
+/// open, assessed, mitigating or accepted (the vocabulary `scripts/check-registers.py` uses),
+/// and an issue is live only while it is open.
+fn register_row_is_live(row: &spine_store::RegisterRecord) -> bool {
+    let status = row.status.trim().to_ascii_lowercase();
+    if matches!(
+        status.as_str(),
+        "archived" | "closed" | "cancelled" | "retired"
+    ) {
+        return false;
+    }
+    match row.kind.as_str() {
+        "risk" => matches!(
+            status.as_str(),
+            "open" | "assessed" | "mitigating" | "accepted"
+        ),
+        "issue" => status == "open",
+        _ => !status.is_empty(),
+    }
 }
 
 /// Whether the mandatory artefact set does not bind this project.
@@ -1082,11 +1174,14 @@ mod tests {
     }
 
     #[test]
-    fn dependency_keys_trims_dedupes_and_ignores_non_strings() {
-        let meta = json!({"depends_on": ["S00", " S00 ", "S01", 7, "", null]});
+    fn dependency_keys_trims_dedupes_and_reads_typed_edges() {
+        let meta = json!({"depends_on": [
+            "S00", " S00 ", "S01", 7, "", null,
+            {"to": "S02", "kind": "needs"}, {"to": "S00", "kind": "needs"},
+        ]});
         assert_eq!(
             dependency_keys(&meta),
-            vec!["S00".to_owned(), "S01".to_owned()]
+            vec!["S00".to_owned(), "S01".to_owned(), "S02".to_owned()]
         );
     }
 

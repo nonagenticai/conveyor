@@ -41,17 +41,22 @@ use crate::stream::{
 /// FastAPI's body-validation document. The common case is a missing required field, where the
 /// reference answers `{type: "missing", loc: ["body", field], msg: "Field required", input}`;
 /// anything else is the same envelope with a generic message (no golden covers it).
-fn validation_refusal(body: &[u8], error: &serde_json::Error) -> Refusal {
-    let message = error.to_string();
-    let (kind, msg, field) = match message.strip_prefix("missing field `") {
-        Some(rest) => ("missing", "Field required", rest.split('`').next()),
+fn validation_refusal(body: &[u8], rejection: &axum::extract::rejection::JsonRejection) -> Refusal {
+    let message = rejection.body_text();
+    let (kind, msg, field) = match message.find("missing field `") {
+        Some(start) => {
+            let rest = &message[start + "missing field `".len()..];
+            ("missing", "Field required", rest.split('`').next())
+        }
         None => ("value_error", "Input should be valid", None),
     };
     let mut loc = vec![serde_json::json!("body")];
     if let Some(field) = field {
         loc.push(serde_json::json!(field));
     }
-    let input: serde_json::Value = serde_json::from_slice(body).unwrap_or(serde_json::Value::Null);
+    let input: serde_json::Value = axum::Json::<serde_json::Value>::from_bytes(body)
+        .map(|axum::Json(value)| value)
+        .unwrap_or(serde_json::Value::Null);
     Refusal {
         status: StatusCode::UNPROCESSABLE_ENTITY,
         body: serde_json::json!({
@@ -118,13 +123,15 @@ pub async fn create_chat_completion(
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
-    // Parsed here, not by axum's `Json` extractor: FastAPI answers an invalid body with a 422
-    // JSON document (`detail[0] = {type, loc, msg, input}`), while axum's rejection is a
-    // text/plain 400. The captured `completion_validation` golden is the former.
-    let request: ChatCompletionRequest = match serde_json::from_slice(&body) {
-        Ok(request) => request,
-        Err(error) => return validation_refusal(&body, &error).into_response(),
-    };
+    // Parsed through axum's `Json::from_bytes` (the framework's serde path), but the rejection is
+    // translated, not axum's extractor body: FastAPI answers an invalid body with a 422 JSON
+    // document (`detail[0] = {type, loc, msg, input}`), while axum's rejection is a text/plain
+    // 400. The captured `completion_validation` golden is the former.
+    let request: ChatCompletionRequest =
+        match axum::Json::<ChatCompletionRequest>::from_bytes(&body) {
+            Ok(axum::Json(request)) => request,
+            Err(rejection) => return validation_refusal(&body, &rejection).into_response(),
+        };
     // The licence gate runs before anything is dialled: an unverifiable caller must never reach a
     // provider or the ledger.
     // Whose request this is: the caller's own tenant, or one a vouched allow-listed subject
@@ -152,11 +159,26 @@ pub async fn create_chat_completion(
     let x_provider = headers
         .get("x-provider")
         .and_then(|value| value.to_str().ok());
+    // The route hint is computed from the request alone: recorded on the row always, and passed
+    // to selection only in enforce mode (policy tenants below, non-policy tenants at dispatch).
+    let hint = crate::route_hint::compute(
+        state.config().route_hint_mode,
+        &request,
+        state.config().route_hint_small_max_tokens,
+    );
+    // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
+    // an observation row, never change or delay this request.
+    crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
+    let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     // Policy routing is resolved AFTER the tenant is final and BEFORE anything can spend.
-    let decision = match tenant_policy(&state, &identity, &effective, &request, x_provider).await {
-        Ok(decision) => decision,
-        Err(refusal) => return refusal.into_response(),
-    };
+    let decision =
+        match tenant_policy(&state, &identity, &effective, &request, x_provider, hint).await {
+            Ok(decision) => decision,
+            Err(refusal) => {
+                crate::metrics::record_unrouted("policy");
+                return refusal.into_response();
+            }
+        };
     let hops = decision.as_ref().map(|decision| decision.hops.as_slice());
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
     // first, including the failover attempts and the (future) canary forward.
@@ -167,9 +189,13 @@ pub async fn create_chat_completion(
         .reserve(tenant, estimate_tokens(&request))
         .await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
+        crate::metrics::record_unrouted("budget");
         return budget_refusal(&gate).into_response();
     }
-    let outcome = state.router().complete(&request, x_provider, hops).await;
+    let outcome = state
+        .router()
+        .complete_hinted(&request, x_provider, hops, hinted_alias.as_deref())
+        .await;
     // The write path runs on EVERY outcome, not only on success: a request that failed over spent
     // money on the attempts that did not serve it, and the cost bus is billed per attempt.
     // The "who" half of the context is decided here; `record` fills in the attribution and
@@ -180,6 +206,8 @@ pub async fn create_chat_completion(
         license_id: identity.license_id.clone(),
         delegated_by: effective.delegated_by.clone(),
         actor_id: actor_id(&headers, state.config().service_actor_id.as_deref()),
+        route_hint: hint.map(|hint| hint.tier.to_owned()),
+        route_hint_reason: hint.map(|hint| hint.reason.to_owned()),
         ..CallContext::default()
     };
     record(
@@ -198,9 +226,42 @@ pub async fn create_chat_completion(
     }
 }
 
+/// The hinted catalog alias selection may prefer first, or `None`.
+///
+/// Enforce mode only, and only when the hinted alias's single enabled owner is declared
+/// `customer_eligible` in the catalog — the same flag the listing endpoints and policy authoring
+/// read, so the routing population cannot drift from the catalog's own rule. A caller on the
+/// estate's `COMMERCIAL_PLATFORM_TENANT_IDS` list keeps the fast tier even when the catalog flag is
+/// off (the early-access semantics #1386 shipped). Every other caller keeps today's route while the
+/// hint is still recorded; an unknown, shared or disabled owner answers `false` here and
+/// `hint_first` fails open to the chain.
+fn hinted_alias_for(
+    state: &AppState,
+    identity: &CallerIdentity,
+    effective: &EffectiveTenant,
+    hint: Option<crate::route_hint::RouteHint>,
+) -> Option<String> {
+    if !state.config().route_hint_mode.enforces() || !hint.is_some_and(|hint| hint.is_small()) {
+        return None;
+    }
+    let alias = &state.config().route_hint_small_alias;
+    let catalog_eligible = state
+        .router()
+        .catalog()
+        .alias_owner_is_customer_eligible(alias);
+    let commercial = auth::has_commercial_access(
+        &state.config().commercial_platform_tenant_ids,
+        identity,
+        effective.tenant_id.as_deref(),
+    );
+    (catalog_eligible || commercial).then(|| alias.clone())
+}
+
 /// The reference's token estimate: `max(1, chars // 4)` over the prompt text, where a
-/// multi-part message contributes the sum of its `text` parts.
-fn estimate_tokens(request: &ChatCompletionRequest) -> i64 {
+/// multi-part message contributes the sum of its `text` parts. Shared by the budget gate and
+/// the route hint; `tools` are not counted (a tool-bearing request is caught by its own hint
+/// rule).
+pub(crate) fn estimate_tokens(request: &ChatCompletionRequest) -> i64 {
     let mut chars = 0_i64;
     for message in &request.messages {
         match &message.content {
@@ -249,6 +310,7 @@ async fn tenant_policy(
     effective: &EffectiveTenant,
     request: &ChatCompletionRequest,
     x_provider: Option<&str>,
+    hint: Option<crate::route_hint::RouteHint>,
 ) -> Result<Option<PolicyDecision>, Refusal> {
     if state.config().policy_mode != PolicyMode::On {
         return Ok(None);
@@ -278,7 +340,33 @@ async fn tenant_policy(
         return Err(refusal);
     }
     let model_explicit = request.model != policy::DEFAULT_MODEL;
-    match policy::resolve(&active.doc, &request.model, model_explicit, x_provider) {
+    let resolved = policy::resolve(&active.doc, &request.model, model_explicit, x_provider);
+    // Enforce mode: a router-pick request resolves its declared small tier first. The document's
+    // own inheritance already falls back within itself (`small -> medium -> high`), so a document
+    // with no small tier resolves exactly as today; a first hop with no free slot also falls back
+    // to the caller's own resolution. Fail-open by construction.
+    let enforce = state.config().route_hint_mode.enforces()
+        && hint.is_some_and(|hint| hint.is_small())
+        && crate::routing::router_picks(&request.model)
+        && x_provider.is_none();
+    let resolved = if enforce {
+        let hinted = policy::resolve(&active.doc, "tier-small", true, None);
+        match hinted {
+            Some(hops)
+                if hops.first().is_none_or(|hop| {
+                    state
+                        .router()
+                        .provider_has_capacity(&hop.hop.target.provider)
+                }) =>
+            {
+                Some(hops)
+            }
+            _ => resolved,
+        }
+    } else {
+        resolved
+    };
+    match resolved {
         Some(hops) => Ok(Some(PolicyDecision {
             hops,
             version: active.version,
@@ -392,6 +480,18 @@ fn capture_allowed(headers: &HeaderMap, allowlist: &[String]) -> bool {
 /// in this port are awaited inline in the request path, so neither can fail independently; the two
 /// pre-seeded series stay, so "always zero" is distinguishable from "never registered".
 async fn write_ledger(state: &AppState, row: &LedgerRow) {
+    // One line per hinted call so shadow mode is visible while it runs; off mode logs nothing
+    // extra (the ledger is the durable surface either way).
+    if let Some(hint) = row.route_hint.as_deref() {
+        tracing::info!(
+            route_hint = hint,
+            route_hint_reason = row.route_hint_reason.as_deref(),
+            requested_model = %row.requested_model,
+            served_provider = ?row.served_provider,
+            status = %row.status,
+            "route hint recorded"
+        );
+    }
     let Some(pool) = state.deps().ledger.as_ref() else {
         crate::metrics::record_write_failed("db_not_initialised");
         return;
@@ -458,6 +558,11 @@ async fn record(
         }
     }
 
+    // A refusal taken before dispatch has no attempt and therefore no cost event (the contract is
+    // one event per ATTEMPT); it would otherwise be invisible, so it is counted by reason.
+    if outcome.attempts.is_empty() {
+        crate::metrics::record_unrouted("route");
+    }
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
     for (index, attempt) in outcome.attempts.iter().enumerate() {
         crate::metrics::record_attempt(
@@ -679,17 +784,30 @@ async fn stream_completion(
         .get("x-provider")
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned);
+    let hint = crate::route_hint::compute(
+        state.config().route_hint_mode,
+        &request,
+        state.config().route_hint_small_max_tokens,
+    );
+    // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
+    // an observation row, never change or delay this request.
+    crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
+    let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     let decision = match tenant_policy(
         &state,
         &identity,
         &effective,
         &request,
         x_provider.as_deref(),
+        hint,
     )
     .await
     {
         Ok(decision) => decision,
-        Err(refusal) => return refusal.into_response(),
+        Err(refusal) => {
+            crate::metrics::record_unrouted("policy");
+            return refusal.into_response();
+        }
     };
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
     let gate = state
@@ -698,16 +816,22 @@ async fn stream_completion(
         .reserve(tenant, estimate_tokens(&request))
         .await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
+        crate::metrics::record_unrouted("budget");
         return budget_refusal(&gate).into_response();
     }
-
     // Owned so the response body can keep waiting after the head has been sent.
     let open_router = state.router_shared();
     let open_request = request.clone();
     let open_hops = decision.as_ref().map(|decision| decision.hops.clone());
+    let open_hint = hinted_alias.clone();
     let mut open: BoxFuture<'static, StreamOutcome> = Box::pin(async move {
         open_router
-            .stream(&open_request, x_provider.as_deref(), open_hops.as_deref())
+            .stream_hinted(
+                &open_request,
+                x_provider.as_deref(),
+                open_hops.as_deref(),
+                open_hint.as_deref(),
+            )
             .await
     });
 
@@ -730,6 +854,7 @@ async fn stream_completion(
                 &effective,
                 decision.as_ref(),
                 outcome.served_hop.as_ref(),
+                hint,
             );
             match outcome.stream {
                 Ok(served) => sse_response(Body::from_stream(RelayStream::new(
@@ -766,6 +891,7 @@ async fn stream_completion(
                 identity,
                 effective,
                 decision,
+                hint,
                 gate,
                 started,
                 open,
@@ -799,6 +925,7 @@ fn stream_context(
     effective: &EffectiveTenant,
     decision: Option<&PolicyDecision>,
     served_hop: Option<&ServedHop>,
+    hint: Option<crate::route_hint::RouteHint>,
 ) -> CallContext {
     attributed(
         CallContext {
@@ -806,6 +933,8 @@ fn stream_context(
             license_id: identity.license_id.clone(),
             delegated_by: effective.delegated_by.clone(),
             actor_id: actor_id(headers, state.config().service_actor_id.as_deref()),
+            route_hint: hint.map(|hint| hint.tier.to_owned()),
+            route_hint_reason: hint.map(|hint| hint.reason.to_owned()),
             ..CallContext::default()
         },
         headers,
@@ -826,6 +955,7 @@ struct GracefulStream {
     identity: CallerIdentity,
     effective: EffectiveTenant,
     decision: Option<PolicyDecision>,
+    hint: Option<crate::route_hint::RouteHint>,
     gate: crate::billing::GateDecision,
     started: Instant,
     open: BoxFuture<'static, StreamOutcome>,
@@ -897,6 +1027,7 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
         &this.effective,
         this.decision.as_ref(),
         outcome.served_hop.as_ref(),
+        this.hint,
     );
     match outcome.stream {
         Ok(served) => {
@@ -979,6 +1110,7 @@ impl Drop for GracefulStream {
             &self.effective,
             self.decision.as_ref(),
             None,
+            self.hint,
         );
         let state = self.state.clone();
         let request = self.request.clone();
@@ -1230,6 +1362,11 @@ async fn record_unopened_stream(
         latency,
     );
     write_ledger(state, &row).await;
+    // Same rule as the buffered path: zero attempts = nothing owed and nothing billed, so the
+    // unrouted counter is the only record of this refusal.
+    if attempts.is_empty() {
+        crate::metrics::record_unrouted("route");
+    }
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
     for (index, attempt) in attempts.iter().enumerate() {
         crate::metrics::record_attempt(
@@ -1685,6 +1822,32 @@ mod tests {
         assert_eq!(body["detail"][0]["loc"], json!(["body", "messages"]));
         assert_eq!(body["detail"][0]["msg"], "Field required");
         assert_eq!(body["detail"][0]["input"], json!({"model": "stub-model"}));
+    }
+
+    #[tokio::test]
+    async fn a_malformed_body_is_the_reference_value_error_document() {
+        let (state, _stub) = state_with_stub().await;
+        let response = crate::router::router(state)
+            .oneshot(
+                Request::post("/api/chat/completions")
+                    .header("content-type", "application/json")
+                    .body(Body::from("{"))
+                    .expect("request"),
+            )
+            .await
+            .expect("router answers");
+        assert_eq!(
+            response.status(),
+            axum::http::StatusCode::UNPROCESSABLE_ENTITY
+        );
+        let bytes = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+            .await
+            .expect("body");
+        let body: Value = serde_json::from_slice(&bytes).expect("json");
+        assert_eq!(body["detail"][0]["type"], "value_error");
+        assert_eq!(body["detail"][0]["msg"], "Input should be valid");
+        assert_eq!(body["detail"][0]["loc"], json!(["body"]));
+        assert_eq!(body["detail"][0]["input"], Value::Null);
     }
 
     #[test]

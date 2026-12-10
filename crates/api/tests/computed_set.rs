@@ -90,7 +90,7 @@ async fn start_card_type(pg: &support::Pg, tenant: conveyor_domain::TenantId) ->
 }
 
 /// Create and publish one process with a single legal computed step, through the store (the way
-/// the S13 seed publishes the 280-process catalogue; no action publishes a default process yet).
+/// the S13 seed publishes the 284-process catalogue; no action publishes a default process yet).
 async fn published_process(
     pg: &support::Pg,
     tenant: conveyor_domain::TenantId,
@@ -123,7 +123,7 @@ async fn published_process(
         "input_template": {"id": "{{card.id}}"},
     }))
     .expect("a legal computed step");
-    conveyor_store::process::insert_steps_tx(&mut tx, tenant, process.id, &[step])
+    conveyor_store::process::insert_steps_tx(&mut tx, tenant, process.id, &[step], None)
         .await
         .expect("insert the step");
     conveyor_store::process::publish_tx(&mut tx, tenant, process.id, None)

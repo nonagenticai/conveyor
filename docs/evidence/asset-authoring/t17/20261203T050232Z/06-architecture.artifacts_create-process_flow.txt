@@ -1,0 +1,3 @@
+# T17 — Tenant asset authoring lifecycle
+
+Action `architecture.artifacts_create` for type process_flow at b/hld. Procedure 01a23a47-dc7b-71f4-9a41-c50da0a58458, document 01a23a48-b861-7009-bfa5-7f20544ffc26.

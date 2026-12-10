@@ -50,6 +50,9 @@ Read-back map (write -> read), used when --read-action is not given:
   architecture.artifacts_create   -> architecture.artifacts_get
   architecture.artifacts_approve  -> architecture.artifacts_get
   architecture.reviews_record     -> architecture.reviews_get
+  benefits.measure                -> benefits.measurement_list  (needs benefit_id)
+  benefits.update                 -> benefits.get               (needs id)
+  benefits.transition_upsert      -> benefits.transition_list   (needs programme_id)
 
 When the deployed engine cannot yet serve a review read action, pass `--snapshot DIR`
 (built with `conveyor snapshot --out DIR` AFTER the write, against the live database) and
@@ -94,6 +97,8 @@ READBACK_MAP = {
     "registers.create": "registers.get",
     "registers.update": "registers.get",
     "benefits.measure": "benefits.measurement_list",
+    "benefits.update": "benefits.get",
+    "benefits.transition_upsert": "benefits.transition_list",
     "pm.plan": "pm.get",
     "pm.close": "pm.get",
     "projects.close_request": "projects.get",
@@ -132,6 +137,8 @@ READBACK_ID_FROM_OUTPUT = {
 READBACK_REQUIRED_INPUT = {
     "tranches.list": ("programme_id",),
     "benefits.measurement_list": ("benefit_id",),
+    "benefits.get": ("id",),
+    "benefits.transition_list": ("programme_id",),
 }
 
 # A write whose row is read back from the product's own snapshot of the live database,
@@ -257,6 +264,48 @@ class Transport:
         ] + tail
 
 
+def is_log_record(value):
+    """A binary log record: a JSON object carrying `timestamp`, `level` and `fields`."""
+    return isinstance(value, dict) and all(
+        key in value for key in ("timestamp", "level", "fields")
+    )
+
+
+def parse_action_output(output):
+    """The action's JSON value from transport output that may carry log lines.
+
+    The deployed binary logs single-line JSON records to stdout ahead of (or after) the
+    action payload (a WARN "slow statement" line hid `model_views.list` on 2026-12-09).
+    A payload that is the whole output of any JSON type parses first; otherwise the first
+    `{` or `[` at a line start that decodes to a value which is not a log record is the
+    payload. No such value is a refusal, never a guess.
+    """
+    decoder = json.JSONDecoder()
+    stripped = output.strip()
+    if stripped:
+        try:
+            value = json.loads(stripped)
+        except ValueError:
+            pass
+        else:
+            if not is_log_record(value):
+                return value
+    offset = 0
+    for line in output.splitlines(keepends=True):
+        content = line.lstrip()
+        if content[:1] in ("{", "["):
+            start = offset + (len(line) - len(content))
+            try:
+                value, _ = decoder.raw_decode(output, start)
+            except ValueError:
+                pass
+            else:
+                if not is_log_record(value):
+                    return value
+        offset += len(line)
+    raise ValueError("no action JSON in transport output")
+
+
 def execute(transport, action, payload, approval_id=None, actor_id=None, if_match=None):
     command = transport.build(
         action, approval_id=approval_id, actor_id=actor_id, if_match=if_match
@@ -268,7 +317,8 @@ def execute(transport, action, payload, approval_id=None, actor_id=None, if_matc
         stdin = json.dumps({"input": payload}, separators=(",", ":")) + "\n"
     env = None
     if transport.local_bin:
-        # The binary logs to stdout; the harness requires stdout to be the action's JSON alone.
+        # The binary logs to stdout; RUST_LOG=error keeps it quiet, and parse_action_output
+        # tolerates any log line that still gets through.
         env = dict(os.environ)
         env.setdefault("RUST_LOG", "error")
     try:
@@ -290,7 +340,7 @@ def execute(transport, action, payload, approval_id=None, actor_id=None, if_matc
             sys.stderr.write(completed.stdout)
         fail(f"{action}: transport exited {completed.returncode}")
     try:
-        return json.loads(completed.stdout)
+        return parse_action_output(completed.stdout)
     except ValueError:
         fail(f"{action}: transport output is not JSON: {completed.stdout[:500]!r}")
 
@@ -440,7 +490,10 @@ def run_record(args, transport):
             print_plan("read", action, payload, command)
             return 0
         result = execute(transport, action, payload, actor_id=actor_id)
-        print_result("read", action, result)
+        if args.quiet:
+            print(json.dumps(result, separators=(",", ":")))
+        else:
+            print_result("read", action, result)
         return 0
 
     require_evidence(args.evidence)
@@ -562,6 +615,15 @@ if log:
         handle.write(json.dumps({"argv": argv, "input": payload}) + "\\n")
 
 name = argv[argv.index("--name") + 1] if "--name" in argv else None
+stdout_log = os.environ.get("PROGRAMME_RECORD_STDOUT_LOG")
+if stdout_log in ("before", "only"):
+    print(json.dumps({
+        "timestamp": "2026-12-09T00:00:00Z",
+        "level": "WARN",
+        "fields": {"elapsed_ms": 5120, "statement": name},
+    }))
+if stdout_log == "only":
+    sys.exit(0)
 if name and os.environ.get("PROGRAMME_RECORD_EMPTY") == name:
     print("null")
 elif name == "documents.compose":
@@ -587,8 +649,10 @@ def self_test():
     cleared = (
         "CONVEYOR_SSH_KEY", "CONVEYOR_HOST", "CONVEYOR_NAMESPACE", "CONVEYOR_DEPLOY",
         "TENANT", "PROGRAMME_RECORD_CMD", "PROGRAMME_RECORD_LOG", "PROGRAMME_RECORD_EMPTY",
+        "PROGRAMME_RECORD_STDOUT_LOG",
     )
     failures = []
+    total = 0
 
     def child(argv, extra_env):
         env = {key: value for key, value in os.environ.items() if key not in cleared}
@@ -617,6 +681,8 @@ def self_test():
         return found
 
     def run_case(name, argv, extra_env, should_pass, verify=None):
+        nonlocal total
+        total += 1
         if os.path.exists(log):
             os.remove(log)
         completed = child(argv, extra_env)
@@ -688,7 +754,7 @@ def self_test():
             "-o ConnectTimeout=10",
             "ops@example.invalid",
             "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml",
-            "kubectl -n conveyor exec -i deploy/conveyor --",
+            "kubectl -n conveyor exec -i -c conveyor deploy/conveyor --",
             "conveyor admin action invoke",
             "--tenant nonagentic",
             "--name tranches.authorise",
@@ -727,6 +793,58 @@ def self_test():
         fake_env,
         True,
         verify_write,
+    )
+
+    def verify_quiet_read(completed):
+        problems = []
+        if "== " in completed.stdout:
+            problems.append("--quiet printed a section header")
+        try:
+            value = json.loads(completed.stdout.strip())
+        except ValueError:
+            problems.append(f"--quiet output is not one JSON value: {completed.stdout[:200]!r}")
+        else:
+            if value.get("action") != "tranches.list":
+                problems.append("--quiet output is not the read payload")
+        return problems
+
+    run_case(
+        "a quiet read prints only the payload",
+        ["--action", "tranches.list", "--input", read_input, "--quiet"],
+        fake_env,
+        True,
+        verify_quiet_read,
+    )
+
+    def verify_log_prefixed(completed):
+        problems = []
+        if actions() != ["tranches.authorise", "tranches.list"]:
+            problems.append(f"calls were {actions()!r}")
+        if "== write: tranches.authorise ==" not in completed.stdout:
+            problems.append("stdout is missing the write section")
+        if '"action": "tranches.authorise"' not in completed.stdout:
+            problems.append("the printed value is not the action payload")
+        if '"level": "WARN"' in completed.stdout:
+            problems.append("the log record was printed as the action payload")
+        return problems
+
+    run_case(
+        "a leading log line does not shadow the action payload",
+        write_argv,
+        dict(fake_env, PROGRAMME_RECORD_STDOUT_LOG="before"),
+        True,
+        verify_log_prefixed,
+    )
+
+    run_case(
+        "a log line with no action payload is refused",
+        write_argv,
+        dict(fake_env, PROGRAMME_RECORD_STDOUT_LOG="only"),
+        False,
+        lambda completed: (
+            [] if "transport output is not JSON" in (completed.stdout + completed.stderr)
+            else ["the refusal does not say the output is not JSON"]
+        ),
     )
 
     def verify_if_match(completed):
@@ -1080,6 +1198,7 @@ def self_test():
                 mapping_failures.append(
                     f"{write_action}: read input was {calls()[1]['input']!r}"
                 )
+    total += 1
     if mapping_failures:
         failures.append("lifecycle mappings")
         print("FAIL lifecycle mappings")
@@ -1102,6 +1221,7 @@ def self_test():
         | set(lifecycle)
         | set(lifecycle.values())
     )
+    total += 1
     try:
         with open(registry_path, encoding="utf-8") as handle:
             registry = set(json.load(handle)["actions"])
@@ -1121,9 +1241,9 @@ def self_test():
 
     print()
     if failures:
-        print(f"SELF-TEST FAILED: {len(failures)} of 20 cases: {', '.join(failures)}")
+        print(f"SELF-TEST FAILED: {len(failures)} of {total} cases: {', '.join(failures)}")
         return 1
-    print("SELF-TEST OK: 20 cases passed")
+    print(f"SELF-TEST OK: {total} cases passed")
     return 0
 
 

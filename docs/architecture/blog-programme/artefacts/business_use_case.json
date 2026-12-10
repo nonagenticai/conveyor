@@ -1,0 +1,32 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "artifact_type_key": "business_use_case",
+  "authoring_key": "blog-programme-business_use_case-v1",
+  "model": "models/b_hld.uml.json",
+  "view": "view-use-case",
+  "title": "BLOG-PROGRAMME \u2014 Business use case",
+  "purpose": "The six business goals an article serves and the parties that pursue them.",
+  "scope": "BLOG-PROGRAMME \u2014 the actors and goals of the blog process.",
+  "stakeholders": [
+    "The programme office",
+    "the blog programme owner",
+    "the editors"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Use Case",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "dependency"
+    },
+    {
+      "to": "business_capability_map",
+      "kind": "realization"
+    }
+  ]
+}

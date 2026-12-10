@@ -1,0 +1,3 @@
+# logical_data -derivation-> application_communication
+
+Action `architecture.artifacts_link`.

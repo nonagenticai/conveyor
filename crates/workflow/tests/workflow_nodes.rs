@@ -30,6 +30,7 @@ fn ctx() -> TemplateCtx {
         // A workflow has no board (CONTRACT §21); the call step is the only board-aware seam.
         board: json!({}),
         process: json!({"key": "wf", "version": 1}),
+        loops: json!({}),
         position: 1,
     }
 }
@@ -240,6 +241,7 @@ fn the_closed_predicate_set_evaluates() {
         // A workflow has no board (CONTRACT §21); the call step is the only board-aware seam.
         board: json!({}),
         process: json!({"key": "wf", "version": 1}),
+        loops: json!({}),
         position: 1,
     };
     // Only `eq` reads the context here; `in`'s operands are literals and stay true by construction.
@@ -261,7 +263,9 @@ fn loop_items_must_resolve_to_an_array_and_its_length_is_the_count() {
     }));
     let ctx = ctx();
     assert_eq!(
-        nodes::loop_items(node(&definition, "ok"), &ctx).expect("counts"),
+        nodes::loop_items(node(&definition, "ok"), &ctx)
+            .expect("the items array")
+            .len(),
         3
     );
     let error = nodes::loop_items(node(&definition, "bad"), &ctx).expect_err("not an array");
@@ -315,9 +319,87 @@ fn a_condition_node_records_its_verdict_and_a_loop_records_its_count() {
         other => panic!("expected the loop, got {other:?}"),
     };
     assert_eq!(count.node_id, "l");
-    assert_eq!(count.output, json!({"items": 3}));
+    assert_eq!(count.output, json!({"items": 3, "foreach": [1, 2, 3]}));
     assert_eq!(count.status, RecordedStatus::Succeeded);
     rows.push(count);
     // Both rows replay: the condition's verdict and the loop's count are all the state there is.
     assert!(Engine::resume(&definition, &rows).is_ok());
+}
+
+/// conveyor#1589 (SPEC_V2 §5.8): a node declares the scenario keys its attempt verifies, and the
+/// declaration reaches the request the host executes. The host copies it onto the attempt's
+/// `run_step.scenario_keys`, where the store refuses a key outside the run's plan before the
+/// INSERT — so this is the half of the binding the workflow crate owns.
+#[test]
+fn a_node_declares_the_scenarios_its_attempt_verifies() {
+    let declared = definition(json!({
+        "schema": 1,
+        "nodes": [{"id": "a", "kind": "action", "action": "cards.claim",
+                   "scenario_keys": ["P1.1", "P1.2"]}],
+        "edges": []
+    }));
+
+    assert_eq!(
+        node(&declared, "a").scenario_keys,
+        ["P1.1".to_owned(), "P1.2".to_owned()]
+    );
+
+    let rows: Vec<RecordedStep> = Vec::new();
+    let positions = Positions::new(&rows);
+    let ctx = ctx();
+    let mut engine = Engine::resume(&declared, &rows).expect("starts");
+    let request = match conveyor_workflow::scheduler::plan(
+        &declared,
+        &mut engine,
+        Uuid::nil(),
+        &ctx,
+        &positions,
+    )
+    .expect("plans")
+    {
+        Plan::Execute(request) => request,
+        other => panic!("expected the action node, got {other:?}"),
+    };
+    assert_eq!(request.node_id, "a");
+    assert_eq!(
+        request.scenario_keys,
+        ["P1.1".to_owned(), "P1.2".to_owned()]
+    );
+}
+
+/// A document written before #1589 carries no declaration. It must still read — the field is
+/// serde-defaulted, never required — and an attempt that declares nothing verifies nothing,
+/// because "a step that verifies nothing is not evidence" (§5.8).
+#[test]
+fn a_document_with_no_declaration_still_reads_and_verifies_nothing() {
+    let legacy = definition(json!({
+        "schema": 1,
+        "nodes": [{"id": "a", "kind": "action", "action": "cards.claim"}],
+        "edges": []
+    }));
+    assert!(
+        node(&legacy, "a").scenario_keys.is_empty(),
+        "a node that declares none verifies nothing"
+    );
+
+    let rows: Vec<RecordedStep> = Vec::new();
+    let positions = Positions::new(&rows);
+    let ctx = ctx();
+    let mut engine = Engine::resume(&legacy, &rows).expect("starts");
+    let request = match conveyor_workflow::scheduler::plan(
+        &legacy,
+        &mut engine,
+        Uuid::nil(),
+        &ctx,
+        &positions,
+    )
+    .expect("plans")
+    {
+        Plan::Execute(request) => request,
+        other => panic!("expected the action node, got {other:?}"),
+    };
+    assert!(
+        request.scenario_keys.is_empty(),
+        "an undeclared attempt carries no keys"
+    );
 }

@@ -1123,9 +1123,16 @@ async fn documents_update(
         category_final = canonical_category_slot(category_final)?;
     }
     // The transition to public is the gate; an edit to a row already public is never re-checked,
-    // and an unpublish never is. The body being judged is the one the row will carry after this
-    // update, so a body and a publish bit in the same call are checked together.
+    // and an unpublish never is. The content being judged is the one the row will carry after this
+    // update, so a body and a publish bit in the same call are checked together. This path shares
+    // `documents.publish`'s content gate: a row with neither a body nor verifiable bytes must not
+    // enter the public window through an update either.
     if input.publishable == Some(true) && current.published_at.is_none() {
+        super::require_public_content(
+            body.as_deref().or(current.body.as_deref()),
+            current.object_key.as_deref(),
+            content_hash.as_deref().or(current.content_hash.as_deref()),
+        )?;
         super::require_complete(
             category_final.as_deref(),
             body.as_deref().or(current.body.as_deref()),
@@ -1225,6 +1232,14 @@ async fn documents_update(
         )
         .await?;
     }
+    // #1212: a public output is part of the served standards record. An edit that leaves the row
+    // public, or a transition into or out of the public window, changes the record; the version
+    // and its durable refresh commit with the update, exactly as `documents.publish` does.
+    if current.published_at.is_some() || updated.published_at.is_some() {
+        store::record::bump_tx(&mut *tx, ctx.tenant)
+            .await
+            .map_err(|error| crate::control::store_error(error, action))?;
+    }
     let etag = etag(updated.version.get());
     Ok(
         HandlerOutput::ok(document_out_with_names(&mut *tx, updated, action).await?)
@@ -1262,6 +1277,8 @@ async fn documents_delete(
         .await
         .map_err(|error| document_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("such document"))?;
+    // The tombstone removes the row from the served record only while it was public.
+    let was_public = current.published_at.is_some();
     let expected = crate::control::require_precondition_with(
         &ctx,
         action,
@@ -1311,6 +1328,13 @@ async fn documents_delete(
         json!({"id": deleted.id}),
     )
     .await?;
+    // #1212: deleting a public output removes it from the served record; the version and its
+    // durable refresh commit with the tombstone. A draft was never in the record.
+    if was_public {
+        store::record::bump_tx(&mut *tx, ctx.tenant)
+            .await
+            .map_err(|error| crate::control::store_error(error, action))?;
+    }
     Ok(HandlerOutput::no_content(()))
 }
 
@@ -1348,7 +1372,14 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         "application/json" => {
             std::str::from_utf8(bytes).is_ok() && serde_json::from_slice::<Value>(bytes).is_ok()
         }
-        "text/csv" | "text/markdown" | "text/plain" => std::str::from_utf8(bytes).is_ok(),
+        "text/csv" | "text/markdown" | "text/plain" | "text/vtt" | "application/x-subrip" => {
+            std::str::from_utf8(bytes).is_ok()
+        }
+        // `text/html` is a text type with no signature, so the check is the binary tell: valid
+        // UTF-8 *and* no NUL. UTF-8 alone would admit a binary body that merely decodes — and a
+        // NUL is what every non-text container has in its first block. This is a content check,
+        // not an XSS policy: nothing in B08 serves this type inline (B09 owns that boundary).
+        "text/html" => std::str::from_utf8(bytes).is_ok() && !bytes.contains(&0),
         // ISO-BMFF: bytes 4..8 are the `ftyp` box type. `video/mp4`, `audio/mp4` and `audio/m4b`
         // all share it, so the declared type is the caller's claim and the container is the proof.
         "video/mp4" => bytes.len() >= 12 && &bytes[4..8] == b"ftyp",
@@ -1362,7 +1393,8 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         // OOXML: a ZIP container. `pptx`/`docx` share the magic, so — exactly as with the
         // ISO-BMFF and RIFF cases above — the declared type is the claim and the container is
         // the proof.
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" => {
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        | "application/vnd.openxmlformats-officedocument.presentationml.presentation" => {
             bytes.starts_with(b"PK\x03\x04")
         }
         _ => false,

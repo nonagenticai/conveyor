@@ -35,6 +35,7 @@ use crate::spec::FieldError;
 pub mod convert;
 pub mod ingest;
 pub mod procedures;
+pub mod runbooks;
 pub mod views;
 
 pub use views::*;
@@ -52,6 +53,7 @@ pub(crate) fn procedure_out(record: &SopRecord) -> ProcedureOut {
         title: record.title.clone(),
         description: record.description.clone(),
         status: record.status.clone(),
+        runbook: record.runbook,
         version: record.version,
         lock_version: record.lock_version,
         definition_of_ready: record.definition_of_ready.clone(),
@@ -199,13 +201,29 @@ fn inspection_field(error: &SopError) -> &'static str {
 
 /// Validate a draft's judge contract before it is published.
 pub(crate) fn validated(record: &SopRecord) -> Result<(), ActionError> {
-    validate_publish(
+    let inspection = validate_publish(
         &record.acceptance_criteria,
         &record.inspection,
         &record.outputs,
     )
-    .map(|_| ())
-    .map_err(|errors| inspection_refusal(&errors))
+    .map_err(|errors| inspection_refusal(&errors))?;
+    // §B08.8: an action-backed judge names a registry action, and the name is certified HERE —
+    // at publish, where a refusal costs a draft edit — never at run time, where an unknown name
+    // would be a step that can never decide.
+    if let conveyor_domain::procedure::Inspection::Action { action, .. } = &inspection
+        && crate::registry::registry().get(action).is_none()
+    {
+        let detail = format!("action {action:?} is not a registered action");
+        return Err(
+            ActionError::new(422, "procedure.inspection", format!("inspection: {detail}"))
+                .with_errors(vec![FieldError {
+                    field: "inspection".to_owned(),
+                    code: "inspection".to_owned(),
+                    detail,
+                }]),
+        );
+    }
+    Ok(())
 }
 
 /// The cursor a `procedures.list` page hands back: `["<created_at>", "<id>"]`.

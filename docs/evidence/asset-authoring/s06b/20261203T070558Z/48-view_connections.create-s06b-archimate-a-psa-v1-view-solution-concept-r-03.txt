@@ -1,0 +1,3 @@
+# r-03 on S06b — Agent interface solution concept
+
+Action `view_connections.create`.

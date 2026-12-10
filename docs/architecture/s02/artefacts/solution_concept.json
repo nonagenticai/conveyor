@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S02",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s02-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S02 — Skeleton solution concept",
+  "purpose": "The skeleton at a glance: the conveyor binary and its store, auth, api and server, the job runner, the SSE stream and the audit writer, over Postgres 18, Redis Streams, Keycloak and the licences service.",
+  "scope": "S02 — Skeleton: workspace, tenancy, auth, jobs, SSE (docs/plans/slices/S02-skeleton.md; the record's solution-concept and stakeholder-map rows).",
+  "stakeholders": [
+    "The programme owner",
+    "the Architecture Board",
+    "the programme architect",
+    "the delivery teams (S03–S21)",
+    "the operators",
+    "tenants dev-a and dev-b",
+    "S12 UI and S14 estate slices",
+    "the auth and tenancy reviewer (R8)"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

@@ -73,6 +73,10 @@ fn seat(
         chain: chain.to_owned(),
         scope_kind: scope_kind.to_owned(),
         department_id: None,
+        portfolio_id: None,
+        value_stream_id: None,
+        tranche_id: None,
+        team_id: None,
         programme_id: None,
         project_id: None,
         work_package_id: None,
@@ -86,6 +90,7 @@ fn seat(
     };
     match scope_kind {
         "department" => input.department_id = scope,
+        "portfolio" => input.portfolio_id = scope,
         "programme" => input.programme_id = scope,
         "project" => input.project_id = scope,
         "work_package" => input.work_package_id = scope,

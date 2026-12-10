@@ -1,0 +1,9 @@
+NOTE   document 01a239f8-9e95-72d9-8051-af74cc8be2f5: a byte-backed render is the artefact's attachment; the engine publishes text-bodied outputs only, so it stays unpublished
+NOTE   document 01a239fc-f889-726a-b022-13000cbe631f: a byte-backed render is the artefact's attachment; the engine publishes text-bodied outputs only, so it stays unpublished
+NOTE   document 01a23a02-9a90-73eb-986e-da369234d2b4: a byte-backed render is the artefact's attachment; the engine publishes text-bodied outputs only, so it stays unpublished
+NOTE   document 01a23a02-f3a1-77d8-80b8-2c758ef2b9ec: a byte-backed render is the artefact's attachment; the engine publishes text-bodied outputs only, so it stays unpublished
+SKIP   approve solution_concept: already approved
+SKIP   approve business_capability_map: already approved
+SKIP   approve benefits_diagram: already approved
+SKIP   approve project_context_diagram: already approved
+apply P0: writes=229 reads=50 evidence=docs/evidence/asset-authoring/p0/20261203T032854Z

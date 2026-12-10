@@ -1,0 +1,3 @@
+# Render GEMBA-WALK — Principle derivation
+
+Action `models.render` of view 01a231c7-0cc9-7ac7-80aa-4a026d80f30c at graph 5dcc96fe7f21.

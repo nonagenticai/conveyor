@@ -1,0 +1,3 @@
+# Verify render T4 — Kanban coach solution concept
+
+Action `models.render` as the verification probe.

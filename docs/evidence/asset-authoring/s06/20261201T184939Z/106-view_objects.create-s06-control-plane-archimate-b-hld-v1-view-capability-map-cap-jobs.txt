@@ -1,0 +1,3 @@
+# cap-jobs on S06 — Business capability map
+
+Action `view_objects.create`.

@@ -1,0 +1,52 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PLATFORM",
+  "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+  "order": 3,
+  "sources": [
+    "docs/plans/development-process-speed.md",
+    "docs/plans/04-TOOL-ESTATE-INVENTORY.md",
+    "the live register",
+    "docs/SPEC_V2.md § 8.1"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    },
+    {
+      "path": "models/e_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json",
+    "artefacts/benefits_diagram.json",
+    "artefacts/project_context_diagram.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The platform's design names CI jobs, runners and merge machinery, not an actor-goal use-case set; the video blueprint quoted in the tool-estate inventory is an example tool blueprint, not a platform use case.",
+      "sources": [
+        "docs/plans/development-process-speed.md § 4 — the merge path and the train as the integration gate",
+        "docs/plans/04-TOOL-ESTATE-INVENTORY.md § 2 — the `generic` video blueprint (example data)",
+        "the record's four approved diagram rows (no use-case key among them)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The merge train is the programme's delivery machinery, already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2; the video blueprint is example data. The process is cited, not duplicated on PLATFORM.",
+      "sources": [
+        "docs/plans/development-process-speed.md § 4 — the train as the final integration gate",
+        "docs/plans/04-TOOL-ESTATE-INVENTORY.md § 2 — the blueprint pipeline is an example, not a PLATFORM process",
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2"
+      ]
+    }
+  }
+}

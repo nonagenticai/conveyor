@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# queue_alarm_test.sh — the acceptance commands for #1275 and #1421.
+#
+#   bash scripts/ci/tests/queue_alarm_test.sh              # unit cases + fake-gh reconcile scenarios
+#   bash scripts/ci/tests/queue_alarm_test.sh --run <id>   # plus a live dry-run replay of a
+#                                                          # failed merge_group run (read-only)
+#
+# The fake-gh scenarios (#1421) serve a fixture PR and record every `gh` invocation: a run
+# measured on an older head must never label and must clear a stale queue-red — in dry-run and
+# in acting mode — while a run measured on the current head labels as before. No network and no
+# repository state: the alarm runs from a throwaway fixture root.
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+python3 scripts/ci/tests/test_queue_alarm.py
+
+if [ "${1:-}" = "--run" ]; then
+  [ -n "${2:-}" ] || { echo "usage: $0 --run <run-id>" >&2; exit 2; }
+  python3 scripts/ci/queue_alarm.py --run "$2" --dry-run
+fi
+
+# ── the fake-gh reconcile scenarios (#1421) ──────────────────────────────────────────────────
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/queue-alarm.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+
+A=1111111111111111111111111111111111111111   # the head the failed run measured (the ref's sha)
+B=2222222222222222222222222222222222222222   # the PR's current head, pushed after that run
+M=3333333333333333333333333333333333333333   # the run's headSha: the synthetic merge-group commit
+
+FIX="$TMP/fixture"
+STATE="$FIX/state"
+mkdir -p "$FIX/crates/foo" "$STATE" "$FIX/bin"
+printf '[package]\nname = "conveyor-foo"\nversion = "0.0.0"\n' > "$FIX/crates/foo/Cargo.toml"
+printf 'pub fn f() {}\n' > "$FIX/crates/foo/src.rs"
+printf 'crates/foo/src.rs\n' > "$STATE/files.txt"
+printf '{"comments":[]}\n' > "$STATE/issue.json"
+cat > "$STATE/log.txt" <<EOF
+checks-shard (2)\tcargo nextest\t2026-12-04T05:00:00Z         FAIL [   0.5s] (  7/100) conveyor-foo::bar the_test
+checks-shard (2)\tcargo nextest\t2026-12-04T05:00:00Z     thread 'the_test' (1) panicked at crates/foo/src.rs:1:1:
+EOF
+
+cat > "$FIX/bin/gh" <<'SH'
+#!/usr/bin/env bash
+# The fake gh: serves the fixture state and records every invocation in calls.log.
+set -euo pipefail
+printf '%s\n' "$*" >> "$FAKE_STATE/calls.log"
+case "${1:-}" in
+  run)   cat "$FAKE_STATE/run.json" ;;
+  pr)
+    case "${2:-}" in
+      view)    cat "$FAKE_STATE/pr.json" ;;
+      comment) cat > "$FAKE_STATE/pr_comment.md" ;;
+      edit)    exit 0 ;;
+      *) echo "fake gh: unhandled pr $*" >&2; exit 1 ;;
+    esac ;;
+  issue)
+    case "${2:-}" in
+      view)    cat "$FAKE_STATE/issue.json" ;;
+      comment) cat > "$FAKE_STATE/issue_comment.md" ;;
+      *) echo "fake gh: unhandled issue $*" >&2; exit 1 ;;
+    esac ;;
+  api)   cat "$FAKE_STATE/files.txt" ;;
+  label) exit 0 ;;
+  *) echo "fake gh: unhandled $*" >&2; exit 1 ;;
+esac
+SH
+chmod +x "$FIX/bin/gh"
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+expect_has() { grep -q -- "$1" "$2" || fail "$3"; }
+expect_not() {
+  local rc=0
+  grep -q -- "$1" "$2" || rc=$?
+  case "$rc" in
+    0) fail "$3" ;;
+    1) : ;;
+    *) fail "grep could not read '$2' for '$1'" ;;
+  esac
+}
+
+set_state() {  # $1 = the PR's current head, $2 = labels JSON, $3 = comments JSON
+  cat > "$STATE/run.json" <<EOF
+{"databaseId":999,"event":"merge_group","conclusion":"failure",
+ "headBranch":"gh-readonly-queue/main/pr-999-$A",
+ "headSha":"$M","url":"https://example.invalid/run/999",
+ "jobs":[{"name":"checks-shard (2)","conclusion":"failure"}]}
+EOF
+  printf '%s' "{\"headRefOid\":\"$1\",\"labels\":$2,\"body\":\"Closes #999\",\"comments\":$3}" \
+    > "$STATE/pr.json"
+  : > "$STATE/calls.log"
+}
+
+run_alarm() {  # runs the alarm against the fixture; extra args pass through (e.g. --dry-run)
+  ( cd "$FIX" && PATH="$FIX/bin:$PATH" FAKE_STATE="$STATE" \
+      python3 "$ROOT/scripts/ci/queue_alarm.py" --run 999 --repo test/repo \
+        --log-file "$STATE/log.txt" "$@" )
+}
+
+# 1. a run measured on an older head: dry-run names both heads and writes nothing.
+set_state "$B" '[{"name":"queue-red"}]' '[]'
+run_alarm --dry-run > "$STATE/out.txt"
+expect_has "$A" "$STATE/out.txt" "stale dry-run names the run's measured head"
+expect_has "$B" "$STATE/out.txt" "stale dry-run names the PR's current head"
+expect_not '^pr edit' "$STATE/calls.log" "stale dry-run must not touch labels"
+expect_not '^pr comment' "$STATE/calls.log" "stale dry-run must not post"
+expect_not '^label create' "$STATE/calls.log" "stale dry-run must not create the label"
+echo "ok - stale dry-run: names both heads, writes nothing"
+
+# 2. the same run in acting mode: no label is applied and the stale queue-red is removed.
+set_state "$B" '[{"name":"queue-red"}]' '[]'
+run_alarm > /dev/null
+expect_has '^pr edit 999 -R test/repo --remove-label queue-red$' "$STATE/calls.log" \
+  "stale acting must remove queue-red"
+expect_not '--add-label' "$STATE/calls.log" "stale acting must never add queue-red"
+expect_has '^pr comment 999 ' "$STATE/calls.log" "stale acting posts the alarm comment"
+expect_has "$A" "$STATE/pr_comment.md" "the comment names the run's measured head"
+expect_has "$B" "$STATE/pr_comment.md" "the comment names the PR's current head"
+echo "ok - stale acting: label refused, stale queue-red removed"
+
+# 3. a run measured on the current head with the diff touching the failed crate labels as before.
+set_state "$A" '[]' '[]'
+run_alarm > /dev/null
+expect_has '^pr edit 999 -R test/repo --add-label queue-red$' "$STATE/calls.log" \
+  "a current-head culprit must be labelled"
+expect_has '^label create queue-red ' "$STATE/calls.log" "the label is created if absent"
+echo "ok - current head culprit: queue-red applied"
+
+# 4. an already-alarmed run (comment deduped) still clears a stale label.
+set_state "$B" '[{"name":"queue-red"}]' \
+  "[{\"body\":\"<!-- queue-alarm $M -->\"}]"
+run_alarm > /dev/null
+expect_not '^pr comment' "$STATE/calls.log" "a deduped comment must not re-post"
+expect_has '^pr edit 999 -R test/repo --remove-label queue-red$' "$STATE/calls.log" \
+  "a deduped alarm must still clear the stale label"
+echo "ok - deduped stale alarm: comment suppressed, stale label removed"

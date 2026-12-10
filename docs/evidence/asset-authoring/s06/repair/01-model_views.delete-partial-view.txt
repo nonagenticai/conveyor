@@ -1,0 +1,19 @@
+# Delete the partial draft view
+
+Action `model_views.delete` on view `01a232ed-6cbb-7231-bf7f-43615c805b7e`
+("S06 — Solution concept", version 1) of the unpublished draft model
+`01a232eb-f662-7e35-b50a-94bdb8c7e50e`.
+
+Why: the first `--apply` (run 20261201T184410Z) was stopped deliberately after
+55 writes — before validate, publish, render or any artefact supersede — when a
+design review corrected the model (the tenant operator does not bind channels;
+`channels.bind`/`unbind` is a platform-admin act, and the event/job access edges
+were incomplete). The stop landed after 3 of 21 `view_objects.create` writes, so
+the harness's placement journal has no entry for the view; `sync_views` refuses a
+placed view it cannot resume, by design ("rebuilding a placed view needs the
+destructive view gate").
+
+The model is a draft (`published_revision_id` is null), no artefact row references
+it, and the view has three objects and no connections. Deleting it removes only
+this unit's own partial draft; the re-run creates the corrected view. The model,
+its elements and its relationships are kept and updated by the re-run.

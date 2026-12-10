@@ -1,0 +1,56 @@
+# documents.compose — SPEC-V2-change-control
+
+at: 2026-12-04T14:49:26.874105+00:00
+
+## input
+
+```json
+{
+ "body": "# Change Control \u2014 SPEC-V2\n## Change requests\n\n`U5-CHG-SPEC-V2` 'Retrospective MSP/TOGAF/SAFe rework of SPEC-V2 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild SPEC-V2's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively,\n\n## Decisions\n\n`U5-CHG-SPEC-V2` cites baseline `01a1ff42-ba64-7670-b694-99bb4b1354e5` and is accepted\n",
+ "category": "change-control",
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+ "publishable": true,
+ "title": "Change Control \u2014 SPEC-V2 (SPEC V2 \u2014 the organisational operating model) (retrospective, issue #1468)",
+ "unit": "SPEC-V2"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Change Control \u2014 SPEC-V2\n## Change requests\n\n`U5-CHG-SPEC-V2` 'Retrospective MSP/TOGAF/SAFe rework of SPEC-V2 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild SPEC-V2's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively,\n\n## Decisions\n\n`U5-CHG-SPEC-V2` cites baseline `01a1ff42-ba64-7670-b694-99bb4b1354e5` and is accepted\n",
+ "card_id": null,
+ "category": "change-control",
+ "content_hash": "fc04eee72c3ff678e28aacd0c9f3580ef080b90ff5c7e5b27bc101c2bb414357",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:26.859460Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-144f-702f-aa69-cdf2dcc277c2",
+ "kind": "document",
+ "meta": {
+  "category": "change-control",
+  "content_type": "text/markdown",
+  "sha256": "fc04eee72c3ff678e28aacd0c9f3580ef080b90ff5c7e5b27bc101c2bb414357",
+  "size_bytes": 436,
+  "unit": "SPEC-V2"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:26.859460Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 436,
+ "status": "active",
+ "title": "Change Control \u2014 SPEC-V2 (SPEC V2 \u2014 the organisational operating model) (retrospective, issue #1468)",
+ "unit": "SPEC-V2",
+ "updated_at": "2026-12-04T14:49:26.859460Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

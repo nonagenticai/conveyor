@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill};
+use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
 const TABS: [(&str, &str); 5] = [
@@ -214,8 +215,29 @@ pub fn ArchitectureScreen() -> impl IntoView {
     let (busy, set_busy) = signal(false);
     let selected = RwSignal::new(Option::<String>::None);
     let selected_artifact = RwSignal::new(Option::<String>::None);
+    let sheet = RwSignal::new(Option::<String>::None);
     let (query, set_query) = signal(String::new());
     let (submitted, set_submitted) = signal(String::new());
+
+    // The selected artefact's own row (artifacts_get): the inspector's detail and the version
+    // its lifecycle actions bind to.
+    let artifact_detail = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let id = selected_artifact.get();
+        let client = ctx.client();
+        async move {
+            let Some(id) = id else { return Ok(None) };
+            let invocation = client
+                .invoke(
+                    "architecture.artifacts_get",
+                    json!({ "id": id }),
+                    InvokeOptions::default(),
+                )
+                .await?;
+            Ok(Some(invocation.output))
+        }
+    });
 
     let profile = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
@@ -261,14 +283,24 @@ pub fn ArchitectureScreen() -> impl IntoView {
         let _ = refresh.get();
         let client = ctx.client();
         async move {
-            parse::<Page<ProjectRow>>(
-                client
-                    .invoke("portfolio.in_flight", json!({}), InvokeOptions::default())
-                    .await?
-                    .output,
-                "in-flight projects",
-            )
-            .map(|page| page.items)
+            // The ADM project selector needs every project, not one portfolio's in-flight set
+            // (D78's read is programmes + solo projects). The literal GET is the app's project
+            // read, the same one the Portfolio screen uses.
+            let mut projects = Vec::new();
+            let mut cursor: Option<String> = None;
+            for _ in 0..50 {
+                let path = match cursor.as_deref() {
+                    Some(cursor) => format!("/api/projects?limit=200&cursor={cursor}"),
+                    None => "/api/projects?limit=200".to_owned(),
+                };
+                let page = parse::<Page<ProjectRow>>(client.get(&path).await?, "projects")?;
+                projects.extend(page.items);
+                match page.next_cursor {
+                    Some(next) if !next.is_empty() => cursor = Some(next),
+                    _ => break,
+                }
+            }
+            Ok::<Vec<ProjectRow>, ApiError>(projects)
         }
     });
 
@@ -665,7 +697,16 @@ pub fn ArchitectureScreen() -> impl IntoView {
                     view! {
                         <div class="grid two">
                             <div class="panel" data-testid="adm-artefacts">
-                                <h2>"The repository"</h2>
+                                <div class="panel-head">
+                                    <h2>"The repository"</h2>
+                                    {move || ctx.has_action("architecture.artifacts_create").then(|| view! {
+                                        <button
+                                            class="btn"
+                                            data-testid="create-artifact"
+                                            on:click=move |_| sheet.set(Some("architecture.artifacts_create".to_owned()))
+                                        >"Create artefact"</button>
+                                    })}
+                                </div>
                                 <form class="toolbar" on:submit=move |event| {
                                     event.prevent_default();
                                     set_submitted.set(query.get_untracked());
@@ -718,6 +759,67 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                     None => view! { <Empty message="Choose an artefact to read its entries and links.".to_owned()/> }.into_any(),
                                     Some(id) => view! {
                                         <div>
+                                            <h3>"Detail"</h3>
+                                            {move || match artifact_detail.get() {
+                                                None => view! { <p class="muted">"Reading the artefact…"</p> }.into_any(),
+                                                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                                                Some(Ok(None)) => view! { <p class="muted">"No artefact selected."</p> }.into_any(),
+                                                Some(Ok(Some(detail))) => {
+                                                    let id = detail
+                                                        .get("id")
+                                                        .and_then(Value::as_str)
+                                                        .unwrap_or_default()
+                                                        .to_owned();
+                                                    let title = detail
+                                                        .get("title")
+                                                        .and_then(Value::as_str)
+                                                        .unwrap_or("—")
+                                                        .to_owned();
+                                                    let version = detail.get("version").and_then(Value::as_i64);
+                                                    let title_for_sheet = title.clone();
+                                                    let id_for_sheet = id.clone();
+                                                    let binding = RecordBinding {
+                                                        fields: vec![("id".to_owned(), id.clone())],
+                                                        version: Signal::derive(move || version),
+                                                    };
+                                                    view! {
+                                                        <div data-testid="adm-artifact-detail">
+                                                            <p>
+                                                                <strong>{title.clone()}</strong>
+                                                                " · v" {version.unwrap_or(0)}
+                                                                " · "
+                                                                <StatusPill status=detail
+                                                                    .get("status")
+                                                                    .and_then(Value::as_str)
+                                                                    .unwrap_or("—")
+                                                                    .to_owned()/>
+                                                            </p>
+                                                            <p class="muted">
+                                                                {format!(
+                                                                    "{} · {} · {}",
+                                                                    detail.get("artifact_kind").and_then(Value::as_str).unwrap_or("—"),
+                                                                    detail.get("phase_code").and_then(Value::as_str).unwrap_or("—"),
+                                                                    detail.get("plateau").and_then(Value::as_str).unwrap_or("—"),
+                                                                )}
+                                                            </p>
+                                                            <RecordSheet
+                                                                title=Signal::derive(move || title_for_sheet.clone())
+                                                                headline=Signal::derive(move || id_for_sheet.clone())
+                                                                version=Signal::derive(move || version)
+                                                                record=binding
+                                                                actions=manifest_actions(&ctx, &[
+                                                                    "architecture.artifacts_update",
+                                                                    "architecture.artifacts_approve",
+                                                                    "architecture.artifacts_supersede",
+                                                                    "architecture.artifacts_retire",
+                                                                    "architecture.artifacts_link",
+                                                                ])
+                                                                on_refresh=Callback::new(move |_| refresh.update(|count| *count += 1))
+                                                            />
+                                                        </div>
+                                                    }.into_any()
+                                                }
+                                            }}
                                             <h3>"Entries"</h3>
                                             {move || match entries.get() {
                                                 Some(Ok(rows)) if !rows.is_empty() => view! {
@@ -873,6 +975,18 @@ pub fn ArchitectureScreen() -> impl IntoView {
                     }.into_any()
                 }
             }}
+            {move || sheet.get().map(|action| view! {
+                <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
+                    <div class="palette sheet-modal" on:click=move |event| event.stop_propagation()>
+                        <ActionSheet
+                            action=action
+                            binding=None
+                            on_refresh=Some(Callback::new(move |_| refresh.update(|count| *count += 1)))
+                            on_close=Callback::new(move |_| sheet.set(None))
+                        />
+                    </div>
+                </div>
+            })}
         </section>
     }
 }

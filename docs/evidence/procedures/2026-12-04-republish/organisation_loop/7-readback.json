@@ -1,0 +1,83 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `The PM job turns the request into a project, charter, WBS and baseline` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Charter approved?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Assign the wbs_node or card` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Return the request with its findings` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Bind the job and execute: card → job_binding → run → runner_artefact / inference_call` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Is the call within budget?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Refuse the over-budget call before it is made` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Did the run succeed?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Open the coach card for the interruption` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Record every transition in audit_event: one row per transition with tenant, actor kind and evidence ref` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Open the kata: six Gets and a prediction` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `The kata proposes a development project` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `Deploy the development project and verify it live` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 14 `Is the deploy verified?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 15 `Open the operations incident card` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 16 `Promote the incident card to a lesson` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `request_returned` (The request is returned to the sponsor) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `call_refused` (The over-budget call is refused) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `loop_complete_audited_and_within_budget` (The loop completes, audited and within budget) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow_03` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_04` is named `no`; flow names are not modelled",
+   "sequence flow `flow_08` is named `no`; flow names are not modelled",
+   "sequence flow `flow_10` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_11` is named `no`; flow names are not modelled",
+   "sequence flow `flow_12` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_17` is named `no`; flow names are not modelled",
+   "sequence flow `flow_18` is named `yes`; flow names are not modelled"
+  ]
+ },
+ "description": "Converted from source 01a2429f-9d24-749e-82db-ebca7bec1e9c by bpmn@1.",
+ "id": "01a2429f-9dcc-7329-acbc-131a7762aac8",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "organisation_loop",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a2429f-9d24-749e-82db-ebca7bec1e9c",
+ "status": "published",
+ "title": "T12 — The one organisation loop",
+ "version": 2
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "asset-authoring-exceptions/v1",
+  "unit": "conveyor#1327",
+  "measured": "2026-12-03",
+  "reason": "Types the adopted profile's artifact_requirements do not name, recorded rather than repaired. Each is a document-backed P0 retrospective analysis artefact (authored 2026-11-26 by the P0 unit, approved, its document published); it carries no model and the adopted standard owes it no model backing. A future standards change either adopts these types or retires the rows.",
+  "exceptions": [
+    {
+      "key": "architecture_requirement",
+      "reason": "P0's retrospective Architecture Requirement Catalog: a document-backed analysis output; the adopted profile names no such type, so no model backing is owed. Document published."
+    },
+    {
+      "key": "architecture_change_request",
+      "reason": "P0's retrospective Architecture Change Request Catalog: a document-backed analysis output; the adopted profile names no such type. Document published."
+    },
+    {
+      "key": "compliance_review",
+      "reason": "P0's retrospective Compliance Review Catalog: a document-backed analysis output; the adopted profile names no such type. Document published."
+    },
+    {
+      "key": "implementation_migration_plan",
+      "reason": "P0's retrospective Implementation and Migration Plan Catalog: a document-backed analysis output; the adopted profile names no such type. Document published."
+    },
+    {
+      "key": "candidate_solutions",
+      "reason": "P0's retrospective Candidate Solutions Catalog: a document-backed analysis output; the adopted profile names no such type. Document published."
+    },
+    {
+      "key": "gap_analysis",
+      "reason": "P0's retrospective Gap Analysis Matrix: a document-backed analysis output; the adopted profile names no such type. Document published."
+    }
+  ]
+}

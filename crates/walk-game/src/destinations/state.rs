@@ -1,0 +1,1301 @@
+//! The destination screen's live state (P6, F-UI5): the open screen, its reads, the write.
+//!
+//! Same shape as the platform runtime: a thread-local `RefCell` (wasm is single-threaded and
+//! the async flows never cross threads), a revision the renderer rebuilds on, and the
+//! generation guard P5 measured — a slow read from a screen the player has left must never
+//! overwrite the screen they are on.
+//!
+//! The reads are sequential: a detail read may take its input from the row the list above it
+//! produced (`@0:/items/0/id`), so each read resolves its input against the outputs already
+//! fetched. A read the manifest does not grant is `Denied` and renders the denied state, never
+//! a control; a refusal from the server is kept verbatim (`platform::problem`'s mapping).
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+
+use serde_json::{Value, json};
+use wasm_bindgen_futures::spawn_local;
+
+use crate::destinations::screens::{self, ActionSpec, BoardSpec, ScreenSpec, WriteSpec};
+use crate::platform::runtime;
+use crate::ui::schema::{FieldSpec, fields_from_schema};
+
+/// One read block's state.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ReadStatus {
+    /// Not fetched yet (the screen just opened).
+    Idle,
+    /// The request is in flight.
+    Loading,
+    /// The action answered; the value feeds the table.
+    Ready(Value),
+    /// The manifest does not carry the action: the control is absent, the block denied.
+    Denied,
+    /// The refusal, verbatim.
+    Failed(String),
+}
+
+/// The state of one `actions.describe` call.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DescribeStatus {
+    /// The describe call is in flight.
+    Loading,
+    /// The schema is known; the form can render.
+    Ready,
+    /// The describe call was refused.
+    Failed(String),
+}
+
+/// One action's describable form state (the destination's write, or the console's action).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ActionForm {
+    /// The action name.
+    pub action: String,
+    /// The describe answer.
+    pub describe: DescribeStatus,
+    /// The fields the schema renders.
+    pub fields: Vec<FieldSpec>,
+    /// Whether the action is destructive (the confirmation gate).
+    pub destructive: bool,
+    /// The describe answer's `effect` word.
+    pub effect: String,
+    /// The last server refusal (or client refusal), verbatim.
+    pub outcome: Option<String>,
+    /// How many submissions this form has seen.
+    pub attempts: u32,
+}
+
+/// The state of the job-artefact read a console action produced (P2).
+#[derive(Debug, Clone, PartialEq)]
+pub enum ArtefactsStatus {
+    /// `GET /api/jobs/{id}/artefacts` is in flight.
+    Loading,
+    /// The route answered with the artefact list (`name, content_type, bytes, sha256`).
+    Ready(Vec<Value>),
+    /// The refusal, verbatim (a 404 unknown job, a 503 unconfigured store, …).
+    Failed(String),
+}
+
+/// The artefact panel's state for the job the console produced.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Artefacts {
+    /// The job the console's invocation produced.
+    pub job_id: String,
+    /// The list read's state.
+    pub status: ArtefactsStatus,
+}
+
+/// The open screen.
+#[derive(Debug, Clone)]
+pub struct Open {
+    /// The instance path (`/runs/abc-123`).
+    pub path: String,
+    /// The catalog row.
+    pub spec: ScreenSpec,
+    /// The path parameters.
+    pub params: BTreeMap<String, String>,
+    /// The generation this screen was opened at.
+    pub generation: u64,
+}
+
+/// The open board action: a card/lane action sheet, or the move picker.
+#[derive(Debug, Clone)]
+pub struct BoardAction {
+    /// The action name.
+    pub action: String,
+    /// The button label the row showed.
+    pub label: String,
+    /// The acted-on row's id (a card or a lane).
+    pub row_id: String,
+    /// The whole row (the map's values are the sheet's context).
+    pub row: Value,
+    /// A move: the input field the player picks a lane for (`list_id`).
+    pub move_to: Option<String>,
+    /// Whether an approval id is required (destructive).
+    pub destructive: bool,
+    /// The row's held version (the write's `If-Match`).
+    pub if_match: Option<i64>,
+    /// The input keys the row supplies (the id), merged into the submit.
+    pub prefill: Value,
+    /// The schema sheet's describe state.
+    pub form: ActionForm,
+}
+
+/// The whole screen state.
+#[derive(Default)]
+pub struct State {
+    /// Bumped on every change; the renderer rebuilds when it moves.
+    pub revision: u64,
+    /// The open screen, if any.
+    pub open: Option<Open>,
+    /// The read blocks' states, in catalog order.
+    pub reads: Vec<ReadStatus>,
+    /// The destination's primary write.
+    pub write: Option<ActionForm>,
+    /// The console's selected action (only on a `console` screen).
+    pub console: Option<ActionForm>,
+    /// The job the console produced and its artefact list (P2).
+    pub artefacts: Option<Artefacts>,
+    /// The last artefact-download refusal or success, verbatim.
+    pub download_outcome: Option<String>,
+    /// The storyboard review's last outcome: the server refusal verbatim, or a short success
+    /// line. Painted in place (like the write's), so a refusal never rebuilds the panel and
+    /// never clears the typed voice-over values.
+    pub storyboard_outcome: Option<String>,
+    /// The open board action (a card/lane sheet or the move picker).
+    pub board: Option<BoardAction>,
+    /// The board's live topic, when the open screen subscribes.
+    pub live_topic: Option<String>,
+    /// The number of successful writes.
+    pub writes: u32,
+    /// The topic the last successful write subscribed to.
+    pub subscribed: Option<String>,
+    /// The stream's frame count when the screen last refetched.
+    pub seen_frames: u32,
+    /// The manifest length the reads were fetched against (a sign-in reloads them).
+    pub manifest_len: usize,
+    session_key: Option<(String, String)>,
+    read_request: u64,
+}
+
+thread_local! {
+    static STATE: RefCell<State> = const { RefCell::new(State::new()) };
+}
+
+impl State {
+    const fn new() -> Self {
+        Self {
+            revision: 0,
+            open: None,
+            reads: Vec::new(),
+            write: None,
+            console: None,
+            artefacts: None,
+            download_outcome: None,
+            storyboard_outcome: None,
+            board: None,
+            live_topic: None,
+            writes: 0,
+            subscribed: None,
+            seen_frames: 0,
+            manifest_len: 0,
+            session_key: None,
+            read_request: 0,
+        }
+    }
+}
+
+/// Reads the state.
+pub fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
+    STATE.with(|state| f(&mut state.borrow_mut()))
+}
+
+/// The current revision (what the renderer watches).
+pub fn revision() -> u64 {
+    with(|state| state.revision)
+}
+
+pub(super) fn touch() {
+    with(|state| state.revision += 1);
+}
+
+/// The open destination's instance path, if one is open.
+pub fn open_path() -> Option<String> {
+    with(|state| state.open.as_ref().map(|open| open.path.clone()))
+}
+
+/// The manifest length the open screen's reads were fetched against.
+pub fn manifest_len() -> usize {
+    with(|state| state.manifest_len)
+}
+
+pub fn session_changed() -> bool {
+    let session = runtime::session_key();
+    with(|state| state.session_key != session)
+}
+
+/// The open screen's catalog row.
+pub fn open_spec() -> Option<ScreenSpec> {
+    with(|state| state.open.as_ref().map(|open| open.spec.clone()))
+}
+
+/// One read block's current state.
+/// Whether every read on the open screen has left the in-flight state. The panel's content is
+/// laid out only then, so the ScrollArea's offset is a real offset and not a clamp against an
+/// empty table — a rebuild that lands mid-load would preserve the clamp, not the player's
+/// scroll.
+pub fn reads_settled() -> bool {
+    with(|state| {
+        !state
+            .reads
+            .iter()
+            .any(|read| matches!(read, ReadStatus::Loading))
+    })
+}
+
+pub fn read_status(index: usize) -> ReadStatus {
+    with(|state| state.reads.get(index).cloned().unwrap_or(ReadStatus::Idle))
+}
+
+/// The floor the open destination lives on.
+pub fn open_level() -> Option<u32> {
+    with(|state| state.open.as_ref().and_then(|open| open.spec.level))
+}
+
+/// Whether a screen is open.
+pub fn is_open() -> bool {
+    with(|state| state.open.is_some())
+}
+
+/// Opens the destination an instance path names. Returns `false` when no catalog row matches
+/// (the route is not a destination; the caller keeps the world where it is).
+pub fn open(path: &str) -> bool {
+    let screens = screens::load();
+    let Some((spec, params)) = screens::match_path(&screens, path) else {
+        return false;
+    };
+    let reads = spec.read_specs();
+    let session = runtime::session_key();
+    super::meetings::panel::reset();
+    let generation = with(|state| {
+        state.revision += 1;
+        state.reads = vec![ReadStatus::Idle; reads.len()];
+        state.write = None;
+        state.console = None;
+        state.artefacts = None;
+        state.download_outcome = None;
+        state.storyboard_outcome = None;
+        state.board = None;
+        state.live_topic = None;
+        state.session_key = session;
+        state.subscribed = None;
+        state.open = Some(Open {
+            path: path.to_string(),
+            spec: spec.clone(),
+            params: params.clone(),
+            generation: state.revision,
+        });
+        state.revision
+    });
+    if spec.console {
+        with(|state| {
+            state.console = Some(console_form(manifest_default_action()));
+        });
+    }
+    // The board's live topic (one stream: a new board replaces the old subscription).
+    if let Some(live) = spec.board().and_then(|board| board.live.as_ref())
+        && let Some(topic) = screens::resolve_path(&live.topic, &params)
+        && runtime::subscribe_topic(&topic).is_ok()
+    {
+        with(|state| {
+            state.live_topic = Some(topic);
+            state.seen_frames = runtime::sse_frames();
+        });
+    }
+    load_reads(generation);
+    if let Some(write) = &spec.write {
+        describe_write(write.clone(), generation);
+    }
+    touch();
+    true
+}
+
+/// Closes the screen (Back, Esc or a new room selection).
+pub fn close() {
+    super::meetings::panel::reset();
+    with(|state| {
+        state.open = None;
+        state.reads.clear();
+        state.write = None;
+        state.console = None;
+        state.artefacts = None;
+        state.download_outcome = None;
+        state.storyboard_outcome = None;
+        state.board = None;
+        state.live_topic = None;
+        state.subscribed = None;
+        state.revision += 1;
+    });
+}
+
+fn stale(generation: u64) -> bool {
+    with(|state| {
+        state
+            .open
+            .as_ref()
+            .map(|open| open.generation != generation)
+            .unwrap_or(true)
+    })
+}
+
+fn set_read(generation: u64, request: u64, index: usize, status: ReadStatus) {
+    let session = runtime::session_key();
+    let changed = with(|state| {
+        // The generation guard, checked inside this borrow: a read from a screen the player
+        // has left never lands on the one they are on.
+        if state.open.as_ref().map(|open| open.generation) != Some(generation)
+            || state.read_request != request
+            || state.session_key != session
+        {
+            return false;
+        }
+        if let Some(slot) = state.reads.get_mut(index) {
+            *slot = status;
+            state.revision += 1;
+            true
+        } else {
+            false
+        }
+    });
+    if changed {
+        touch();
+    }
+}
+
+/// Fetches every read block sequentially, so a dependent input can resolve against the
+/// outputs above it.
+pub fn load_reads(generation: u64) {
+    let Some((specs, params)) = with(|state| {
+        state
+            .open
+            .as_ref()
+            .map(|open| (open.spec.read_specs(), open.params.clone()))
+    }) else {
+        return;
+    };
+    let manifest_len = runtime::manifest_len();
+    let request = with(|state| {
+        state.read_request += 1;
+        state.manifest_len = manifest_len;
+        state.reads = vec![ReadStatus::Idle; specs.len()];
+        state.revision += 1;
+        state.read_request
+    });
+    spawn_local(async move {
+        let mut outputs: Vec<Option<Value>> = vec![None; specs.len()];
+        for (index, spec) in specs.iter().enumerate() {
+            if stale(generation) || with(|state| state.read_request) != request || session_changed()
+            {
+                return;
+            }
+            let result = if spec.is_action() {
+                if !runtime::granted(&spec.action) {
+                    set_read(generation, request, index, ReadStatus::Denied);
+                    continue;
+                }
+                let borrowed: Vec<Option<&Value>> =
+                    outputs.iter().map(|value| value.as_ref()).collect();
+                let Some(input) = screens::resolve_input(&spec.input, &params, &borrowed) else {
+                    set_read(
+                        generation,
+                        request,
+                        index,
+                        ReadStatus::Failed(
+                            "this read's input depends on a record above that did not load"
+                                .to_string(),
+                        ),
+                    );
+                    continue;
+                };
+                set_read(generation, request, index, ReadStatus::Loading);
+                runtime::invoke_action(&spec.action, input, None, None).await
+            } else {
+                let path = spec
+                    .get
+                    .as_deref()
+                    .and_then(|template| screens::resolve_path(template, &params));
+                let Some(path) = path else {
+                    set_read(
+                        generation,
+                        request,
+                        index,
+                        ReadStatus::Failed(
+                            "this read's path parameter is not in the link".to_string(),
+                        ),
+                    );
+                    continue;
+                };
+                set_read(generation, request, index, ReadStatus::Loading);
+                runtime::get_json(&path).await
+            };
+            match result {
+                Ok(value) => {
+                    outputs[index] = Some(value.clone());
+                    set_read(generation, request, index, ReadStatus::Ready(value));
+                }
+                Err(problem) => {
+                    set_read(
+                        generation,
+                        request,
+                        index,
+                        ReadStatus::Failed(problem.text()),
+                    );
+                }
+            }
+        }
+    });
+}
+
+/// Re-fetches the open screen's reads (a write's refresh, a stream frame, the palette's key).
+pub fn refetch() {
+    let generation = with(|state| state.open.as_ref().map(|open| open.generation));
+    if let Some(generation) = generation {
+        load_reads(generation);
+        super::meetings::panel::refresh();
+    }
+}
+
+/// Loads the reads and any newly granted write when the platform manifest arrives.
+pub fn manifest_changed() {
+    let Some((generation, write)) = with(|state| {
+        state.open.as_ref().map(|open| {
+            let write = if state.write.is_none() {
+                open.spec.write.clone()
+            } else {
+                None
+            };
+            (open.generation, write)
+        })
+    }) else {
+        return;
+    };
+    load_reads(generation);
+    if let Some(write) = write {
+        describe_write(write, generation);
+    }
+}
+
+/// Refetches the open board when its live stream delivered a frame since the last refetch.
+/// The board owns the one stream while it is open (the platform bridge holds one at a time).
+pub fn stream_tick() {
+    if with(|state| state.live_topic.is_none()) {
+        return;
+    }
+    let frames = runtime::sse_frames();
+    let changed = with(|state| {
+        if state.seen_frames == frames {
+            false
+        } else {
+            state.seen_frames = frames;
+            true
+        }
+    });
+    if changed {
+        refetch();
+    }
+}
+
+fn action_form(action: &str) -> ActionForm {
+    ActionForm {
+        action: action.to_string(),
+        describe: DescribeStatus::Loading,
+        fields: Vec::new(),
+        destructive: false,
+        effect: String::new(),
+        outcome: None,
+        attempts: 0,
+    }
+}
+
+/// Describes the destination's primary write and builds its schema form.
+fn describe_write(write: WriteSpec, generation: u64) {
+    if !runtime::granted(&write.action) {
+        return;
+    }
+    with(|state| state.write = Some(action_form(&write.action)));
+    touch();
+    spawn_local(async move {
+        match runtime::describe(&write.action).await {
+            Ok(value) => {
+                let fields = fields_from_schema(value.get("input").unwrap_or(&Value::Null));
+                let effect = value
+                    .get("effect")
+                    .and_then(Value::as_str)
+                    .unwrap_or("write")
+                    .to_string();
+                let destructive = write.destructive || effect == "destructive";
+                with(|state| {
+                    if state.open.as_ref().map(|open| open.generation) != Some(generation) {
+                        return;
+                    }
+                    if let Some(form) = state.write.as_mut() {
+                        form.describe = DescribeStatus::Ready;
+                        form.fields = fields;
+                        form.effect = effect;
+                        form.destructive = destructive;
+                        state.revision += 1;
+                    }
+                });
+                touch();
+            }
+            Err(problem) => {
+                with(|state| {
+                    if state.open.as_ref().map(|open| open.generation) != Some(generation) {
+                        return;
+                    }
+                    if let Some(form) = state.write.as_mut() {
+                        form.describe = DescribeStatus::Failed(problem.text());
+                        state.revision += 1;
+                    }
+                });
+                touch();
+            }
+        }
+    });
+}
+
+/// The approval id field a destructive write (or console action) renders.
+pub fn approval_field() -> FieldSpec {
+    FieldSpec::text("approval_id", "Approval id (required)", false)
+        .with_hint("The walk never acquires an approval on your behalf.")
+}
+
+/// The fields the screen's write form renders (appending the approval id when destructive).
+pub fn write_fields() -> Vec<FieldSpec> {
+    with(|state| {
+        let Some(form) = state.write.as_ref() else {
+            return Vec::new();
+        };
+        let mut fields = form.fields.clone();
+        if form.destructive {
+            fields.push(approval_field());
+        }
+        fields
+    })
+}
+
+/// The label the write button carries.
+pub fn write_label() -> String {
+    with(|state| {
+        state
+            .open
+            .as_ref()
+            .and_then(|open| open.spec.write.as_ref())
+            .map(|write| write.label.clone())
+            .unwrap_or_default()
+    })
+}
+
+/// The write's `ActionForm`, if one is being described or is ready.
+pub fn write_form() -> Option<ActionForm> {
+    with(|state| state.write.clone())
+}
+
+/// Submits the destination write: splits the approval id out of the form object, refuses a
+/// destructive write without one (the shell's words, verbatim), then invokes. A success
+/// refetches the reads and subscribes to the record's topic; a refusal is kept verbatim.
+pub fn submit_write(mut object: Value) {
+    let Some((write, destructive)) = with(|state| {
+        state.open.as_ref().and_then(|open| {
+            let write = open.spec.write.clone()?;
+            let destructive = state
+                .write
+                .as_ref()
+                .map(|form| form.destructive)
+                .unwrap_or(write.destructive);
+            Some((write, destructive))
+        })
+    }) else {
+        return;
+    };
+    let approval = object
+        .as_object_mut()
+        .and_then(|map| map.remove("approval_id"))
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default();
+    if destructive && approval.trim().is_empty() {
+        set_outcome(Some(
+            crate::ui::render::widgets::confirm::APPROVAL_REQUIRED.to_string(),
+        ));
+        return;
+    }
+    // No revision bump: a submit keeps the typed values on screen until the server answers (a
+    // refusal must not clear the form). The outcome line is painted in place.
+    with(|state| {
+        if let Some(form) = state.write.as_mut() {
+            form.attempts += 1;
+            form.outcome = None;
+        }
+    });
+    let approval = (!approval.trim().is_empty()).then_some(approval);
+    spawn_local(async move {
+        match runtime::invoke_action(&write.action, object, None, approval.as_deref()).await {
+            Ok(output) => {
+                with(|state| state.writes += 1);
+                set_outcome(Some(format!("{} succeeded", write.action)));
+                let topic = subscribe_topic(&write, &output);
+                if let Some(topic) = topic
+                    && runtime::subscribe_topic(&topic).is_ok()
+                {
+                    with(|state| {
+                        state.subscribed = Some(topic);
+                        state.revision += 1;
+                    });
+                    touch();
+                }
+                refetch();
+            }
+            Err(problem) => set_outcome(Some(problem.text())),
+        }
+    });
+}
+
+/// The topic a successful write follows: the catalog's template (`$id` from the output), or
+/// `governed_asset:$id` when the output carries an id.
+fn subscribe_topic(write: &WriteSpec, output: &Value) -> Option<String> {
+    let id = output.get("id").and_then(Value::as_str).unwrap_or("");
+    let template = write.subscribe.as_deref().unwrap_or("governed_asset:$id");
+    if template.contains("$id") && id.is_empty() {
+        return None;
+    }
+    Some(template.replace("$id", id))
+}
+
+fn set_outcome(outcome: Option<String>) {
+    with(|state| {
+        if let Some(form) = state.write.as_mut() {
+            form.outcome = outcome;
+        }
+    });
+}
+
+/// The destination write's last outcome (a server refusal, verbatim, or the success line).
+pub fn write_outcome() -> Option<String> {
+    with(|state| state.write.as_ref().and_then(|form| form.outcome.clone()))
+}
+
+// ── the board ────────────────────────────────────────────────────────────────────────────
+
+/// The input the game fills before the player types: the row's own id, then every ActionSpec
+/// mapping (input field ← row field), then the autofill constants — `$principal` resolving to
+/// the signed-in principal, so convening a meeting never asks for an identifier.
+fn initial_prefill(spec: &ActionSpec, row: &Value, row_id: &str) -> Value {
+    let mut input = json!({ "id": row_id });
+    let Some(map) = input.as_object_mut() else {
+        return input;
+    };
+    for (input_field, row_field) in &spec.prefill_from_row {
+        if let Some(value) = row.get(row_field) {
+            map.insert(input_field.clone(), value.clone());
+        }
+    }
+    for (input_field, value) in &spec.autofill {
+        let resolved = if value == "$principal" {
+            runtime::with(|rt| rt.principal_id().map(str::to_owned)).unwrap_or_default()
+        } else {
+            value.clone()
+        };
+        if !resolved.is_empty() {
+            map.insert(input_field.clone(), json!(resolved));
+        }
+    }
+    input
+}
+
+/// Opens a card's or lane's action: the lane picker for a move, the schema sheet otherwise.
+pub fn board_action(spec: &ActionSpec, row: &Value) {
+    if !runtime::granted(&spec.action) {
+        return;
+    }
+    let row_id = screens::row_id(row);
+    if row_id.is_empty() {
+        return;
+    }
+    let if_match = spec.version_of(row);
+    with(|state| {
+        state.board = Some(BoardAction {
+            action: spec.action.clone(),
+            label: spec.label().to_string(),
+            row_id: row_id.clone(),
+            row: row.clone(),
+            move_to: spec.move_to.clone(),
+            destructive: spec.destructive,
+            if_match,
+            prefill: initial_prefill(spec, row, &row_id),
+            form: action_form(&spec.action),
+        });
+        state.revision += 1;
+    });
+    touch();
+    if spec.move_to.is_some() {
+        // The picker draws from the board read; there is no schema to describe.
+        with(|state| {
+            if let Some(board) = state.board.as_mut() {
+                board.form.describe = DescribeStatus::Ready;
+                state.revision += 1;
+            }
+        });
+        return;
+    }
+    let name = spec.action.clone();
+    spawn_local(async move {
+        match runtime::describe(&name).await {
+            Ok(value) => {
+                let mut fields = fields_from_schema(value.get("input").unwrap_or(&Value::Null));
+                // The row supplies the id; asking the player to type it would be a lie.
+                fields.retain(|field| field.name != "id");
+                let effect = value
+                    .get("effect")
+                    .and_then(Value::as_str)
+                    .unwrap_or("write")
+                    .to_string();
+                with(|state| {
+                    if let Some(board) = state.board.as_mut()
+                        && board.action == name
+                    {
+                        board.form.describe = DescribeStatus::Ready;
+                        board.form.fields = fields;
+                        board.form.destructive = board.destructive || effect == "destructive";
+                        board.form.effect = effect;
+                        state.revision += 1;
+                    }
+                });
+                touch();
+            }
+            Err(problem) => {
+                with(|state| {
+                    if let Some(board) = state.board.as_mut() {
+                        board.form.describe = DescribeStatus::Failed(problem.text());
+                        state.revision += 1;
+                    }
+                });
+                touch();
+            }
+        }
+    });
+}
+
+/// The open board action, for the renderer.
+pub fn board_action_state() -> Option<BoardAction> {
+    with(|state| state.board.clone())
+}
+
+/// Closes the board action sheet.
+pub fn board_cancel() {
+    with(|state| {
+        state.board = None;
+        state.revision += 1;
+    });
+    touch();
+}
+
+/// Records the board action's outcome. It is painted in place (like the screen write's), so a
+/// refusal never rebuilds the panel and never clears the typed values.
+fn set_board_outcome(outcome: Option<String>) {
+    with(|state| {
+        if let Some(board) = state.board.as_mut() {
+            board.form.outcome = outcome;
+        }
+    });
+}
+
+/// Moves the card of the open move action into `lane_id`.
+pub fn board_pick_lane(lane_id: &str) {
+    let Some((board, input)) = with(|state| {
+        let board = state.board.clone()?;
+        let target = board.move_to.clone()?;
+        let mut input = board.prefill.clone();
+        input.as_object_mut()?.insert(target, json!(lane_id));
+        Some((board, input))
+    }) else {
+        return;
+    };
+    with(|state| {
+        if let Some(current) = state.board.as_mut() {
+            current.form.attempts += 1;
+            current.form.outcome = None;
+        }
+    });
+    spawn_local(async move {
+        match runtime::invoke_action(&board.action, input, board.if_match, None).await {
+            Ok(_) => {
+                with(|state| state.writes += 1);
+                set_board_outcome(Some(format!("{} succeeded", board.action)));
+                refetch();
+            }
+            Err(problem) => {
+                let stale = problem.status == 412;
+                set_board_outcome(Some(problem.text()));
+                if stale {
+                    refetch();
+                }
+            }
+        }
+    });
+}
+
+/// Submits the open schema action: the id comes from the row; a destructive action needs an
+/// approval id before any request is sent, and a stale `If-Match` refetches the board.
+pub fn board_submit(mut object: Value) {
+    let Some(board) = board_action_state() else {
+        return;
+    };
+    let approval = object
+        .as_object_mut()
+        .and_then(|map| map.remove("approval_id"))
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default();
+    if board.form.destructive && approval.trim().is_empty() {
+        set_board_outcome(Some(
+            crate::ui::render::widgets::confirm::APPROVAL_REQUIRED.to_string(),
+        ));
+        return;
+    }
+    let mut input = board.prefill.clone();
+    if let (Some(base), Some(extra)) = (input.as_object_mut(), object.as_object()) {
+        for (key, value) in extra {
+            base.insert(key.clone(), value.clone());
+        }
+    }
+    with(|state| {
+        if let Some(current) = state.board.as_mut() {
+            current.form.attempts += 1;
+            current.form.outcome = None;
+        }
+    });
+    let approval = (!approval.trim().is_empty()).then_some(approval);
+    spawn_local(async move {
+        match runtime::invoke_action(&board.action, input, board.if_match, approval.as_deref())
+            .await
+        {
+            Ok(_) => {
+                with(|state| state.writes += 1);
+                set_board_outcome(Some(format!("{} succeeded", board.action)));
+                refetch();
+            }
+            Err(problem) => {
+                let stale = problem.status == 412;
+                set_board_outcome(Some(problem.text()));
+                if stale {
+                    refetch();
+                }
+            }
+        }
+    });
+}
+
+/// The board's lanes and cards from the reads the loader filled (empty until they land).
+pub fn board_rows(spec: &BoardSpec) -> Option<(Vec<Value>, Vec<Value>)> {
+    let (board_index, cards_index) = with(|state| {
+        state
+            .open
+            .as_ref()
+            .and_then(|open| open.spec.board_read_indices())
+    })?;
+    let lanes = match read_status(board_index) {
+        ReadStatus::Ready(view) => screens::lanes(&view, spec),
+        _ => Vec::new(),
+    };
+    let cards = match read_status(cards_index) {
+        ReadStatus::Ready(value) => screens::rows(&value).into_iter().cloned().collect(),
+        _ => Vec::new(),
+    };
+    Some((lanes, cards))
+}
+
+// ── the action console ───────────────────────────────────────────────────────────────────
+
+fn manifest_default_action() -> String {
+    runtime::manifest_names()
+        .into_iter()
+        .next()
+        .unwrap_or_default()
+}
+
+fn console_form(action: String) -> ActionForm {
+    let mut form = action_form(&action);
+    if action.is_empty() {
+        form.describe = DescribeStatus::Ready;
+    }
+    form
+}
+
+/// Selects an action in the console and describes it.
+pub fn console_select(action: &str) {
+    if action.is_empty() {
+        return;
+    }
+    with(|state| {
+        state.console = Some(action_form(action));
+        state.revision += 1;
+    });
+    touch();
+    let action = action.to_string();
+    spawn_local(async move {
+        match runtime::describe(&action).await {
+            Ok(value) => {
+                let fields = fields_from_schema(value.get("input").unwrap_or(&Value::Null));
+                let effect = value
+                    .get("effect")
+                    .and_then(Value::as_str)
+                    .unwrap_or("write")
+                    .to_string();
+                with(|state| {
+                    if let Some(form) = state.console.as_mut() {
+                        form.describe = DescribeStatus::Ready;
+                        form.fields = fields;
+                        form.destructive = effect == "destructive";
+                        form.effect = effect;
+                        state.revision += 1;
+                    }
+                });
+                touch();
+            }
+            Err(problem) => {
+                with(|state| {
+                    if let Some(form) = state.console.as_mut() {
+                        form.describe = DescribeStatus::Failed(problem.text());
+                        state.revision += 1;
+                    }
+                });
+                touch();
+            }
+        }
+    });
+}
+
+/// The console's selected form.
+pub fn console_state() -> Option<ActionForm> {
+    with(|state| state.console.clone())
+}
+
+/// Submits the console's selected action (any manifest action, schema-rendered).
+pub fn console_submit(mut object: Value) {
+    let Some(form) = console_state() else {
+        return;
+    };
+    let action = form.action.clone();
+    if action.is_empty() {
+        return;
+    }
+    let approval = object
+        .as_object_mut()
+        .and_then(|map| map.remove("approval_id"))
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default();
+    if form.destructive && approval.trim().is_empty() {
+        console_outcome(Some(
+            crate::ui::render::widgets::confirm::APPROVAL_REQUIRED.to_string(),
+        ));
+        return;
+    }
+    with(|state| {
+        if let Some(form) = state.console.as_mut() {
+            form.attempts += 1;
+            form.outcome = None;
+        }
+    });
+    let approval = (!approval.trim().is_empty()).then_some(approval);
+    spawn_local(async move {
+        match runtime::invoke_action(&action, object, None, approval.as_deref()).await {
+            Ok(output) => {
+                with(|state| state.writes += 1);
+                console_outcome(Some(format!("{action} succeeded")));
+                // A media action answers `{job_id}`: its outputs are run artefacts behind the
+                // job, so the destination reads them next. A direct action (produce.speech,
+                // decks.render) has no job and leaves the panel as it was.
+                if let Some(job_id) = output
+                    .get("job_id")
+                    .and_then(Value::as_str)
+                    .filter(|job_id| !job_id.is_empty())
+                {
+                    load_artefacts(job_id.to_string());
+                }
+            }
+            Err(problem) => console_outcome(Some(problem.text())),
+        }
+    });
+}
+
+fn console_outcome(outcome: Option<String>) {
+    with(|state| {
+        if let Some(form) = state.console.as_mut() {
+            form.outcome = outcome;
+        }
+    });
+}
+
+// ── a produced job's artefacts ────────────────────────────────────────────────────────────
+
+/// Reads `GET /api/jobs/{id}/artefacts` for the job the console produced. The list is a literal
+/// JSON read through the same session headers as an action; a 404 or 503 is kept verbatim. The
+/// generation guard keeps a slow read from landing on a screen the player has left.
+fn load_artefacts(job_id: String) {
+    let Some(generation) = with(|state| state.open.as_ref().map(|open| open.generation)) else {
+        return;
+    };
+    with(|state| {
+        state.artefacts = Some(Artefacts {
+            job_id: job_id.clone(),
+            status: ArtefactsStatus::Loading,
+        });
+        state.download_outcome = None;
+        state.revision += 1;
+    });
+    touch();
+    spawn_local(async move {
+        let path = format!("/api/jobs/{job_id}/artefacts");
+        let result = runtime::get_json(&path).await;
+        with(|state| {
+            if state.open.as_ref().map(|open| open.generation) != Some(generation) {
+                return;
+            }
+            let Some(artefacts) = state.artefacts.as_mut() else {
+                return;
+            };
+            if artefacts.job_id != job_id {
+                return;
+            }
+            artefacts.status = match result {
+                Ok(value) => {
+                    ArtefactsStatus::Ready(screens::rows(&value).into_iter().cloned().collect())
+                }
+                Err(problem) => ArtefactsStatus::Failed(problem.text()),
+            };
+            state.revision += 1;
+        });
+        touch();
+    });
+}
+
+/// The artefact panel's state, for the renderer and the e2e surface.
+pub fn artefacts() -> Option<Artefacts> {
+    with(|state| state.artefacts.clone())
+}
+
+/// The last download's outcome line (a success, or the server's refusal verbatim).
+pub fn download_outcome() -> Option<String> {
+    with(|state| state.download_outcome.clone())
+}
+
+/// Fetches one artefact's bytes through the authenticated host download. Only the status and a
+/// refusal body are needed here: the browser is handed the blob, the destination never plays it
+/// inline (the Bevy pin enables neither audio nor a video decoder).
+pub fn download_artefact(index: usize) {
+    let Some((job_id, name)) = with(|state| {
+        let artefacts = state.artefacts.as_ref()?;
+        let ArtefactsStatus::Ready(rows) = &artefacts.status else {
+            return None;
+        };
+        let row = rows.get(index)?;
+        let name = row.get("name").and_then(Value::as_str)?;
+        if name.is_empty() {
+            return None;
+        }
+        Some((artefacts.job_id.clone(), name.to_string()))
+    }) else {
+        return;
+    };
+    set_download_outcome(None);
+    let path = format!("/api/jobs/{job_id}/artefacts/{}", percent_segment(&name));
+    spawn_local(async move {
+        match runtime::download_artefact(&path, &name).await {
+            Ok(()) => set_download_outcome(Some(format!("saved {name}"))),
+            Err(problem) => set_download_outcome(Some(problem.text())),
+        }
+    });
+}
+
+fn set_download_outcome(outcome: Option<String>) {
+    with(|state| state.download_outcome = outcome);
+}
+
+/// Percent-encodes one path segment. An artefact name is a server-supplied file name, so it is
+/// encoded rather than trusted as URL text (the web's `encode_uri_component` rule).
+fn percent_segment(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+/// The readable state the e2e surface publishes (`window.__walkGame.destinations()`).
+pub fn snapshot() -> Value {
+    with(|state| {
+        let reads: Vec<Value> = state
+            .open
+            .as_ref()
+            .map(|open| {
+                open.spec
+                    .read_specs()
+                    .iter()
+                    .zip(state.reads.iter())
+                    .map(|(spec, status)| {
+                        let (status_word, rows, error) = match status {
+                            ReadStatus::Idle => ("idle", 0, None),
+                            ReadStatus::Loading => ("loading", 0, None),
+                            ReadStatus::Ready(value) => ("ready", screens::rows(value).len(), None),
+                            ReadStatus::Denied => ("denied", 0, None),
+                            ReadStatus::Failed(message) => ("error", 0, Some(message.clone())),
+                        };
+                        json!({
+                            "action": spec.action,
+                            "title": spec.title,
+                            "status": status_word,
+                            "rows": rows,
+                            "error": error,
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let fields = state
+            .write
+            .as_ref()
+            .map(fields_snapshot)
+            .unwrap_or_default();
+        let write = state.write.as_ref().map(|form| {
+            json!({
+                "action": form.action,
+                "state": describe_word(&form.describe),
+                "destructive": form.destructive,
+                "effect": form.effect,
+                "attempts": form.attempts,
+                "outcome": form.outcome,
+                "fields": fields,
+            })
+        });
+        // The console carries the same describe-driven form as the write, so it publishes the same
+        // field list. Without it a caller sees an action it is asked to fill in and no way to know
+        // which fields that is.
+        let console_fields = state
+            .console
+            .as_ref()
+            .map(fields_snapshot)
+            .unwrap_or_default();
+        let console = state.console.as_ref().map(|form| {
+            json!({
+                "action": form.action,
+                "state": describe_word(&form.describe),
+                "destructive": form.destructive,
+                "attempts": form.attempts,
+                "outcome": form.outcome,
+                "fields": console_fields,
+            })
+        });
+        let board = state.open.as_ref().and_then(|open| {
+            let spec = open.spec.board()?;
+            let (board_index, cards_index) = open.spec.board_read_indices()?;
+            let lanes: Vec<Value> = match state.reads.get(board_index) {
+                Some(ReadStatus::Ready(view)) => screens::lanes(view, spec)
+                    .into_iter()
+                    .map(|lane| {
+                        let cards: Vec<Value> = match state.reads.get(cards_index) {
+                            Some(ReadStatus::Ready(page)) => {
+                                screens::lane_cards(&screens::rows(page), &lane, &spec.lane_key)
+                                    .into_iter()
+                                    .map(|card| {
+                                        json!({
+                                            "id": screens::row_id(card),
+                                            "name": screens::row_name(card),
+                                            "list_id": card.get(&spec.lane_key).cloned(),
+                                            "version": card.get("version").cloned(),
+                                            "status": card.get("status").cloned(),
+                                            "card_type_code": card.get("card_type_code").cloned(),
+                                        })
+                                    })
+                                    .collect()
+                            }
+                            _ => Vec::new(),
+                        };
+                        json!({
+                            "id": screens::row_id(&lane),
+                            "name": screens::row_name(&lane),
+                            "version": lane.get("version").cloned(),
+                            "cards": cards,
+                        })
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            let action = state.board.as_ref().map(|board| {
+                json!({
+                    "action": board.action,
+                    "row": board.row_id,
+                    "state": describe_word(&board.form.describe),
+                    "destructive": board.form.destructive,
+                    "move_to": board.move_to,
+                    "attempts": board.form.attempts,
+                    "outcome": board.form.outcome,
+                })
+            });
+            Some(json!({ "lanes": lanes, "action": action }))
+        });
+        // The destination's planned names that this role does not hold: the honest gate. A name
+        // the manifest grants is reachable through the console, so it is not repeated here.
+        let planned: Vec<Value> = state
+            .open
+            .as_ref()
+            .map(|open| {
+                open.spec
+                    .planned
+                    .iter()
+                    .filter(|name| !runtime::granted(name.as_str()))
+                    .map(|name| json!({ "action": name, "status": "planned" }))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let artefacts = state.artefacts.as_ref().map(|artefacts| {
+            let (status, items, error) = match &artefacts.status {
+                ArtefactsStatus::Loading => ("loading", Value::Array(Vec::new()), Value::Null),
+                ArtefactsStatus::Ready(rows) => ("ready", Value::Array(rows.clone()), Value::Null),
+                ArtefactsStatus::Failed(message) => {
+                    ("error", Value::Array(Vec::new()), json!(message))
+                }
+            };
+            json!({
+                "job_id": artefacts.job_id,
+                "state": status,
+                "items": items,
+                "error": error,
+                "outcome": state.download_outcome,
+            })
+        });
+        json!({
+            "open": state.open.as_ref().map(|open| open.path.clone()),
+            "path": state.open.as_ref().map(|open| open.spec.path.clone()),
+            "title": state.open.as_ref().map(|open| open.spec.title.clone()),
+            "level": state.open.as_ref().and_then(|open| open.spec.level),
+            "reads": reads,
+            "write": write,
+            "console": console,
+            "planned": planned,
+            "artefacts": artefacts,
+            "board": board,
+            "writes": state.writes,
+            "subscribed": state.subscribed,
+        })
+    })
+}
+
+/// The form fields as the e2e spec reads them: the key to fill and whether it is required.
+fn fields_snapshot(form: &ActionForm) -> Vec<Value> {
+    form.fields
+        .iter()
+        .map(|field| {
+            let kind = match &field.kind {
+                crate::ui::schema::FieldKind::Text => "text",
+                crate::ui::schema::FieldKind::LongText => "longtext",
+                crate::ui::schema::FieldKind::Integer { .. } => "integer",
+                crate::ui::schema::FieldKind::Number { .. } => "number",
+                crate::ui::schema::FieldKind::Boolean => "boolean",
+                crate::ui::schema::FieldKind::Enum { .. } => "enum",
+                crate::ui::schema::FieldKind::Json => "json",
+            };
+            json!({ "name": field.name, "required": field.required, "kind": kind })
+        })
+        .collect()
+}
+
+fn describe_word(status: &DescribeStatus) -> &'static str {
+    match status {
+        DescribeStatus::Loading => "loading",
+        DescribeStatus::Ready => "ready",
+        DescribeStatus::Failed(_) => "error",
+    }
+}

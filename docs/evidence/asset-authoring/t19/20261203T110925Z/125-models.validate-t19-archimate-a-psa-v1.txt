@@ -1,0 +1,3 @@
+# Validate T19 — Decision forums solution concept (A / PSA)
+
+Action `models.validate` for model 01a23b98-5919-777a-a673-015de0eee5b5.

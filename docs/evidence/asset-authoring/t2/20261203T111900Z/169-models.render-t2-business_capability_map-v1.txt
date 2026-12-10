@@ -1,0 +1,3 @@
+# Render T2 — Decision ladder capability map
+
+Action `models.render` of view 01a23ba5-7be1-73b3-96e2-e7b927073c89 at graph d5bea8b76d68.

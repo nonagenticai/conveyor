@@ -1020,6 +1020,8 @@ async fn seed_programme(pg: &support::Pg, ctx: &Ctx) -> Uuid {
                 name,
                 status: None,
                 owner_user_id: None,
+                portfolio_id: None,
+                value_stream_id: None,
                 shared_config: serde_json::json!({}),
             },
         )
@@ -1678,6 +1680,23 @@ async fn seed_parity_programme(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     id
 }
 
+async fn seed_parity_portfolio(pg: &support::Pg, ctx: &Ctx) -> Uuid {
+    let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
+    let suffix = Uuid::now_v7().simple().to_string();
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO portfolio (tenant_id, key, name)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(ctx.tenant_id)
+    .bind(format!("parity-{suffix}"))
+    .bind(format!("Parity portfolio {suffix}"))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert portfolio");
+    tx.commit().await.expect("commit");
+    id
+}
+
 async fn seed_parity_wbs(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid {
     let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
     let id: Uuid = sqlx::query_scalar(
@@ -2328,9 +2347,55 @@ async fn seed_parity_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     id
 }
 
+/// A 16-byte ISO-BMFF header; the `ftyp` box is what a stored `video/mp4` is verified by.
+fn parity_mp4() -> Vec<u8> {
+    let mut bytes = vec![0x00, 0x00, 0x00, 0x18];
+    bytes.extend_from_slice(b"ftypisom");
+    bytes.extend_from_slice(&[0x00, 0x00, 0x02, 0x00]);
+    bytes
+}
+
+/// Seed an object-backed, active document so the S11 actions can read verified bytes.
+async fn seed_parity_bytes_document(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    content_type: &str,
+    bytes: &[u8],
+) -> Uuid {
+    let id = Uuid::now_v7();
+    let hash = conveyor_actions::spec::sha256_hex(bytes);
+    let key = conveyor_actions::integrations::objects::key_for(ctx.tenant_id, id, &hash);
+    let objects = conveyor_actions::integrations::objects::Objects::from_env()
+        .expect("the test object backend");
+    objects
+        .put(&key, bytes.to_vec().into())
+        .await
+        .expect("store the document bytes");
+    let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
+    sqlx::query(
+        "INSERT INTO document (id, tenant_id, kind, title, status, object_key, content_hash, meta)
+         VALUES ($1, $2, 'document', 'Parity S11 source', 'active', $3, $4, $5)",
+    )
+    .bind(id)
+    .bind(ctx.tenant_id)
+    .bind(&key)
+    .bind(&hash)
+    .bind(json!({"content_type": content_type, "size_bytes": bytes.len() as i64}))
+    .execute(&mut *tx)
+    .await
+    .expect("insert the object-backed document");
+    tx.commit().await.expect("commit");
+    id
+}
+
 /// Seed the rows the sample's input will name, once per round.
 /// One artefact row for a T9 sample, at version 1. A link needs both ends in one project.
-async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) -> Uuid {
+async fn seed_arch_artifact(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    project: Option<Uuid>,
+    artifact_type_id: Option<Uuid>,
+) -> Uuid {
     scoped(pg, ctx, async move |conn| {
         let entries = [store::architecture::NewEntry {
             axis_a: "parity".to_owned(),
@@ -2343,7 +2408,7 @@ async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) 
             ctx.tenant,
             &store::architecture::NewArtifact {
                 project_id: project,
-                artifact_type_id: None,
+                artifact_type_id,
                 phase_code: "preliminary".to_owned(),
                 plateau: "psa".to_owned(),
                 artifact_kind: "catalog".to_owned(),
@@ -2362,6 +2427,78 @@ async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) 
         .await
         .expect("seed an architecture artefact")
         .id
+    })
+    .await
+}
+
+/// One APPROVED artefact row per round, at version 2 (the approval bumps it). The retire
+/// action's replacement must be approved and typed; its target may carry no type at all.
+async fn seed_arch_approved_artifact(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    project: Option<Uuid>,
+    artifact_type_id: Option<Uuid>,
+) -> Uuid {
+    scoped(pg, ctx, async move |conn| {
+        let entries = [store::architecture::NewEntry {
+            axis_a: "parity".to_owned(),
+            axis_b: "value".to_owned(),
+            value: json!("present"),
+            position: 0,
+        }];
+        let created = store::architecture::create_artifact_tx(
+            conn,
+            ctx.tenant,
+            &store::architecture::NewArtifact {
+                project_id: project,
+                artifact_type_id,
+                phase_code: "preliminary".to_owned(),
+                plateau: "psa".to_owned(),
+                artifact_kind: "catalog".to_owned(),
+                title: format!("Parity artefact {}", Uuid::now_v7().simple()),
+                change_initiative: None,
+                purpose: Some("parity".to_owned()),
+                stakeholders: None,
+                scope: None,
+                document_id: None,
+                contract_id: None,
+                meta: None,
+                author_id: Some(ctx.alice_user),
+            },
+            &entries,
+        )
+        .await
+        .expect("seed an architecture artefact");
+        if artifact_type_id.is_none() {
+            // A legacy untyped approved row predates conveyor#1575 P2: the store approval now
+            // refuses an untyped artefact, so the pre-gate state is seeded with the same UPDATE
+            // `approve_artifact_tx` runs, without the type gate.
+            sqlx::query(
+                "UPDATE architecture_artifact
+                    SET status = 'approved', reviewer_id = $4, reviewed_at = now(),
+                        version = version + 1, updated_at = now()
+                  WHERE tenant_id = $1 AND id = $2 AND version = $3",
+            )
+            .bind(ctx.tenant.as_uuid())
+            .bind(created.id)
+            .bind(created.version)
+            .bind(ctx.alice_user)
+            .execute(&mut *conn)
+            .await
+            .expect("approve the legacy untyped artefact");
+            created.id
+        } else {
+            store::architecture::approve_artifact_tx(
+                conn,
+                ctx.tenant,
+                created.id,
+                created.version,
+                ctx.alice_user,
+            )
+            .await
+            .expect("approve the seeded artefact")
+            .id
+        }
     })
     .await
 }
@@ -2437,7 +2574,7 @@ async fn seed_arch_contract(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid 
                 kind: "delivery_contract".to_owned(),
                 phase_code: "f".to_owned(),
                 title: format!("Parity contract {}", Uuid::now_v7().simple()),
-                body: json!({}),
+                body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),
                 // The sweep runs actions as alice; a contract she approves must be one she did
                 // not request (#508).
                 requested_by: support::reviewer_id(pg).await,
@@ -2812,6 +2949,27 @@ async fn seed_promotion_fixture(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
 
 async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
     match sample.name {
+        // ── #1725 P7 (S9): delivery reads a fresh active document each round ────────────
+        "produce.deliver" => {
+            let document = seed_parity_document(pg, ctx).await;
+            ctx.push("produce.deliver", document);
+        }
+        // ── #1725 P8 (S11): the analysis/redesign actions read stored bytes ──────────────
+        "analyse.assess" | "produce.redesign" => {
+            let document = seed_parity_bytes_document(
+                pg,
+                ctx,
+                "text/plain",
+                b"<html><head><title>Parity page</title></head>\
+                  <body><h1>Parity page</h1><p>A page the stub's rubric can read.</p></body></html>",
+            )
+            .await;
+            ctx.push(sample.name, document);
+        }
+        "analyse.extract_frames" => {
+            let document = seed_parity_bytes_document(pg, ctx, "video/mp4", &parity_mp4()).await;
+            ctx.push("analyse.extract_frames", document);
+        }
         // ── T15: tool authoring and BYO ───────────────────────────────────────────────────
         "tool_authoring.validate"
         | "tool_authoring.test"
@@ -2885,6 +3043,14 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let p = seed_parity_project(pg, ctx).await;
             ctx.push("project_dependencies.list", p);
         }
+        "portfolios.get" => {
+            let p = seed_parity_portfolio(pg, ctx).await;
+            ctx.push("portfolios.get", p);
+        }
+        "portfolios.update" => {
+            let p = seed_parity_portfolio(pg, ctx).await;
+            ctx.push("portfolios.update", p);
+        }
         "portfolio.in_flight" => {
             // An empty set: the tenant's configured in-flight status matches no project, so
             // the computed view is stable across both rounds.
@@ -2918,6 +3084,14 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let g = seed_parity_programme(pg, ctx).await;
             let b = seed_parity_benefit(pg, ctx, g).await;
             ctx.push("benefits.get", b);
+        }
+        "benefits.accountable_seat" => {
+            // T20 U7 (#1194): the fixture tenant has no position or RACI row, so the read
+            // exercises the empty-chain arm on both transports — a deterministic
+            // `409 no_authority_in_chain` naming the class and a null root.
+            let g = seed_parity_programme(pg, ctx).await;
+            let b = seed_parity_benefit(pg, ctx, g).await;
+            ctx.push(sample.name, b);
         }
         "benefits.list" => {
             let g = seed_parity_programme(pg, ctx).await;
@@ -3008,7 +3182,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         }
         "cadences.create" => {
             let g = seed_parity_programme(pg, ctx).await;
+            // A PI cadence belongs to a tranche (the ART) since #1595 P4; the sample seeds one.
+            let t = seed_parity_tranche(pg, ctx, g).await;
             ctx.push("cadences.create", g);
+            ctx.push("cadences.create.tranche", t);
         }
         "cadences.list" => {
             let g = seed_parity_programme(pg, ctx).await;
@@ -3629,7 +3806,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let id = seed_run(pg, ctx, RunStatus::Queued).await;
             ctx.push("runs.start", id);
         }
-        "runs.finish" | "runs.cancel" | "runs.get" => {
+        "runs.finish" | "runs.cancel" | "runs.get" | "runs.nudge" => {
             let id = seed_run(pg, ctx, RunStatus::Running).await;
             ctx.push(sample.name, id);
         }
@@ -3702,11 +3879,15 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "andon.release" => {
             // Releasing needs a pulled cord, so each round starts engaged at version 1.
             scoped(pg, ctx, async |conn| {
+                // 0123 replaced the tenant-only primary key with the scoped unique index
+                // (`uq_andon_state_scope`, NULLS NOT DISTINCT); the arbiter names the whole
+                // scope so the tenant row's NULL `scope_id` still collides with itself.
                 sqlx::query(
                     "INSERT INTO andon_state
-                         (tenant_id, engaged, engaged_by, engaged_at, reason, version)
-                     VALUES ($1, true, $2, now(), 'parity', 1)
-                     ON CONFLICT (tenant_id) DO UPDATE
+                         (tenant_id, scope_kind, scope_id, engaged, engaged_by, engaged_at,
+                          reason, version)
+                     VALUES ($1, 'tenant', NULL, true, $2, now(), 'parity', 1)
+                     ON CONFLICT (tenant_id, scope_kind, scope_id) DO UPDATE
                         SET engaged = true, engaged_by = excluded.engaged_by,
                             engaged_at = now(), released_at = NULL,
                             reason = excluded.reason, version = 1",
@@ -4215,14 +4396,29 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         | "architecture.artifacts_update"
         | "architecture.artifacts_approve"
         | "architecture.artifacts_supersede" => {
-            let artifact = seed_arch_artifact(pg, ctx, None).await;
+            // conveyor#1575 P2: approve refuses an untyped artefact, and these samples share
+            // one fixture, so it names the standard type.
+            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            let artifact = seed_arch_artifact(pg, ctx, None, Some(artifact_type)).await;
             ctx.push(sample.name, artifact);
+        }
+        "architecture.artifacts_retire" => {
+            // The legacy row carries no `artifact_type_id`; its replacement is typed, approved
+            // and in the same project. Approval bumps each row to version 2, the sample's
+            // precondition.
+            let project = seed_parity_project(pg, ctx).await;
+            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            let target = seed_arch_approved_artifact(pg, ctx, Some(project), None).await;
+            let replacement =
+                seed_arch_approved_artifact(pg, ctx, Some(project), Some(artifact_type)).await;
+            ctx.push("architecture.artifacts_retire.target", target);
+            ctx.push("architecture.artifacts_retire.replacement", replacement);
         }
         "architecture.artifacts_link" => {
             // A link joins two artefacts of ONE project (#526).
             let project = seed_parity_project(pg, ctx).await;
-            let from = seed_arch_artifact(pg, ctx, Some(project)).await;
-            let to = seed_arch_artifact(pg, ctx, Some(project)).await;
+            let from = seed_arch_artifact(pg, ctx, Some(project), None).await;
+            let to = seed_arch_artifact(pg, ctx, Some(project), None).await;
             ctx.push("architecture.artifacts_link", from);
             ctx.push("architecture.artifacts_link", to);
         }
@@ -4292,6 +4488,74 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "kata.propagate" | "kata.close" | "kata.list" => {
             let k = seed_parity_kata(pg, ctx, "open", &[], None).await;
             ctx.push(sample.name, k);
+        }
+        // #1802 P3: `youtube.upload` refuses a tenant with no stored connection. The client is
+        // seeded by the `youtube.client_set` sample that runs before this one; this puts a sealed
+        // grant beside it. Round B finds round A's row, so an existing name is the expected state,
+        // and no provider call is made: the enqueue only reads the envelope.
+        "youtube.upload" => {
+            let tenant = ctx.tenant;
+            scoped(pg, ctx, async move |conn| {
+                let envelope = serde_json::to_vec(&json!({
+                    "refresh_token": "parity-refresh-token",
+                    "expires_at": "2027-01-01T00:00:00Z",
+                }))
+                .expect("the grant envelope serialises");
+                match store::secret::create_secret_tx(
+                    conn,
+                    tenant,
+                    conveyor_actions::youtube::REFRESH_SECRET,
+                    &envelope,
+                    "tenant",
+                )
+                .await
+                {
+                    Ok(_) | Err(store::secret::SecretError::NameTaken(_)) => {}
+                    Err(error) => panic!("seed the youtube grant: {error}"),
+                }
+            })
+            .await;
+        }
+        // ── conveyor#1821: the needs-review queue ────────────────────────────────────────
+        "review.request" => {
+            let project = seed_parity_project(pg, ctx).await;
+            let run = Uuid::now_v7();
+            scoped(pg, ctx, async |conn| {
+                sqlx::query(
+                    "INSERT INTO run (id, tenant_id, project_id, status, attempt)
+                     VALUES ($1, $2, $3, 'running', 1)",
+                )
+                .bind(run)
+                .bind(ctx.tenant_id)
+                .bind(project)
+                .execute(&mut *conn)
+                .await
+                .expect("prepared review run");
+            })
+            .await;
+            ctx.push("review.request", run);
+        }
+        "review.dismiss" => {
+            let project = seed_parity_project(pg, ctx).await;
+            let run = Uuid::now_v7();
+            let item = scoped(pg, ctx, async |conn| {
+                sqlx::query(
+                    "INSERT INTO run (id, tenant_id, project_id, status, attempt)
+                     VALUES ($1, $2, $3, 'running', 1)",
+                )
+                .bind(run)
+                .bind(ctx.tenant_id)
+                .bind(project)
+                .execute(&mut *conn)
+                .await
+                .expect("prepared review run");
+                store::review::request_tx(&mut *conn, ctx.tenant, run, "parity")
+                    .await
+                    .expect("prepare the open review item")
+                    .id
+            })
+            .await;
+            ctx.push("review.dismiss", item);
         }
         _ => {}
     }
@@ -4445,6 +4709,257 @@ async fn seed_unlocked_eval_version(pg: &support::Pg, ctx: &Ctx) -> Uuid {
 fn samples(ctx: &Ctx) -> Vec<Sample> {
     let alice = serde_json::to_value(ctx.alice_user).expect("uuid");
     let mut out = vec![
+        // BEGIN registry-gen: generated samples — replace with a curated sample
+        plain("annotations.apply", json!({}), None),
+        plain("annotations.create", json!({}), None),
+        plain("annotations.dismiss", json!({}), None),
+        plain("annotations.list", json!({}), None),
+        plain("annotations.update", json!({}), None),
+        plain("blog.check", json!({}), None),
+        plain("blog.check_merge_plan", json!({}), None),
+        plain("blog.check_shape", json!({}), None),
+        plain("blog.claim_map", json!({}), None),
+        plain("blog.commission_check", json!({}), None),
+        plain("blog.contract_check", json!({}), None),
+        plain("blog.dossier_export", json!({}), None),
+        plain("blog.dossier_merge", json!({}), None),
+        plain("blog.dossier_slice", json!({}), None),
+        plain("blog.dossier_validate", json!({}), None),
+        plain("blog.framings_plan", json!({}), None),
+        plain("blog.index_check", json!({}), None),
+        plain("blog.manifest_parse", json!({}), None),
+        plain("blog.metrics", json!({}), None),
+        plain("blog.og_render", json!({}), None),
+        plain("blog.pr_status", json!({}), None),
+        plain("blog.publish", json!({}), None),
+        plain("blog.render", json!({}), None),
+        plain("blog.review_certify", json!({}), None),
+        plain("blog.review_fix", json!({}), None),
+        plain("blog.review_recheck", json!({}), None),
+        plain("blog.rq", json!({}), None),
+        plain("blog.spec_bundle", json!({}), None),
+        plain("blog.start", json!({}), None),
+        plain("blog.verify_retrieval", json!({}), None),
+        plain("blog.vocabulary_load", json!({}), None),
+        plain("business_capabilities.create", json!({}), None),
+        plain("business_capabilities.get", json!({}), None),
+        plain("business_capabilities.list", json!({}), None),
+        plain("business_capabilities.update", json!({}), None),
+        plain("cards.remove_feature", json!({}), None),
+        plain("decks.animate", json!({}), None),
+        plain("discovery.citations", json!({}), None),
+        plain("discovery.paper", json!({}), None),
+        plain("discovery.references", json!({}), None),
+        plain("discovery.search", json!({}), None),
+        plain("discovery.sources", json!({}), None),
+        plain("epics.create", json!({}), None),
+        plain("epics.get", json!({}), None),
+        plain("epics.list", json!({}), None),
+        plain("epics.transition", json!({}), None),
+        plain("epics.update", json!({}), None),
+        plain("features.create", json!({}), None),
+        plain("features.get", json!({}), None),
+        plain("features.list", json!({}), None),
+        plain("features.update", json!({}), None),
+        plain("gate_kinds.list", json!({}), None),
+        plain("media.captions", json!({}), None),
+        plain("media.generate_deck", json!({}), None),
+        plain("media.mux_video", json!({}), None),
+        plain("media_discovery.collection_create", json!({}), None),
+        plain("media_discovery.collections", json!({}), None),
+        plain("media_discovery.score", json!({}), None),
+        plain("media_discovery.search", json!({}), None),
+        plain("media_discovery.sources", json!({}), None),
+        plain("metrics.predictability", json!({}), None),
+        plain("models.export_bpmn", json!({}), None),
+        plain("music.attach", json!({}), None),
+        plain("music.list", json!({}), None),
+        plain("music.register", json!({}), None),
+        plain("nonfunctional_requirements.create", json!({}), None),
+        plain("nonfunctional_requirements.get", json!({}), None),
+        plain("nonfunctional_requirements.list", json!({}), None),
+        plain("nonfunctional_requirements.update", json!({}), None),
+        plain("ops.dependency_health", json!({}), None),
+        plain("ops.host_metrics", json!({}), None),
+        plain("ops.stack", json!({}), None),
+        plain("pi_confidence_votes.cast", json!({}), None),
+        plain("pi_confidence_votes.list", json!({}), None),
+        plain("pi_objectives.create", json!({}), None),
+        plain("pi_objectives.get", json!({}), None),
+        plain("pi_objectives.list", json!({}), None),
+        plain("pi_objectives.update", json!({}), None),
+        plain("pi_risks.create", json!({}), None),
+        plain("pi_risks.get", json!({}), None),
+        plain("pi_risks.list", json!({}), None),
+        plain("pi_risks.update", json!({}), None),
+        plain("produce.walkthrough", json!({}), None),
+        plain("research.artifact_lookup", json!({}), None),
+        plain("research.book_query", json!({}), None),
+        plain("research.media_search", json!({}), None),
+        plain("research.media_transcript", json!({}), None),
+        plain("research.papers_search", json!({}), None),
+        plain("research.repo_read", json!({}), None),
+        plain("research.repo_snapshot", json!({}), None),
+        plain("research.web_capture", json!({}), None),
+        plain("review.reject", json!({}), None),
+        plain("review.waive", json!({}), None),
+        plain("service_endpoint.test", json!({}), None),
+        plain("storyboards.branches", json!({}), None),
+        plain("storyboards.diff", json!({}), None),
+        plain("storyboards.fork", json!({}), None),
+        plain("storyboards.merge", json!({}), None),
+        plain("strategic_themes.create", json!({}), None),
+        plain("strategic_themes.get", json!({}), None),
+        plain("strategic_themes.list", json!({}), None),
+        plain("strategic_themes.update", json!({}), None),
+        plain("teams.create", json!({}), None),
+        plain("teams.get", json!({}), None),
+        plain("teams.list", json!({}), None),
+        plain("teams.update", json!({}), None),
+        plain("tranche_teams.add", json!({}), None),
+        plain("tranche_teams.list", json!({}), None),
+        plain("tranche_teams.remove", json!({}), None),
+        plain("value_stream_budgets.create", json!({}), None),
+        plain("value_stream_budgets.get", json!({}), None),
+        plain("value_stream_budgets.list", json!({}), None),
+        plain("value_stream_budgets.update", json!({}), None),
+        plain("value_streams.create", json!({}), None),
+        plain("value_streams.get", json!({}), None),
+        plain("value_streams.list", json!({}), None),
+        plain("value_streams.update", json!({}), None),
+        plain("youtube.consent_url", json!({}), None),
+        plain("youtube.token_import", json!({}), None),
+        // END registry-gen
+        // #1725 P7 (S8): the compose family. The stub reads the JSON user turn and answers a
+        // complete brief / one frame per shot id, so both transports exercise the local floor
+        // (the brief's required fields, the storyboard's binding) rather than the 502 path.
+        // These live OUTSIDE the generated block: `check-registry-invariants.py --write`
+        // removes everything between BEGIN and END, and the S8 samples were lost once that way.
+        expecting(
+            plain(
+                "produce.brief",
+                json!({
+                    "topic": "a twelve-second teaser for a talk about stable shot ids",
+                    "audience": "first-time editors"
+                }),
+                None,
+            ),
+            200,
+        ),
+        // Idempotent: the render job is enqueued once and the second transport joins it, so both
+        // bodies carry the same job id.
+        expecting(
+            plain(
+                "produce.still",
+                json!({"title": "Episode one: stable ids", "name": "episode-one"}),
+                None,
+            ),
+            200,
+        ),
+        expecting(
+            plain(
+                "produce.storyboard",
+                json!({
+                    "brief": "a ten-second explainer about stable shot ids",
+                    "shots": [
+                        {"id": "0a1b2c3d4e5f", "description": "the empty grid", "duration_ms": 4000},
+                        {"id": "1a2b3c4d5e6f", "description": "the camera pushes in", "duration_ms": 6000}
+                    ]
+                }),
+                None,
+            ),
+            200,
+        ),
+        // #1725 P7 (S9): an unknown job is a 200 verdict of fail with evidence_unavailable, not
+        // a transport error; the sample proves execution over both transports.
+        expecting(
+            plain(
+                "produce.qc",
+                json!({
+                    "jobs": ["00000000-0000-0000-0000-000000000000"],
+                    "requirements": {}
+                }),
+                None,
+            ),
+            200,
+        ),
+        // #1725 P7 (S9): delivery reads a document prepared for THIS round and writes one export
+        // manifest, so the compared bodies are one execution rather than a canned refusal.
+        Sample {
+            name: "produce.deliver",
+            input: Box::new(|ctx: &Ctx| json!({"documents": [ctx.pop("produce.deliver")]})),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        // #1725 P8 (S10): the video transport submits and stores a clip; the stub answers a
+        // terminal succeeded job so both transports exercise the real document write.
+        expecting(
+            plain(
+                "media.generate_video",
+                json!({"prompt": "a parity wave breaking in slow motion"}),
+                None,
+            ),
+            200,
+        ),
+        // #1725 P8 (S11): the inspection passthrough reaches the scraper's path through the stub.
+        expecting(
+            plain(
+                "analyse.inspect",
+                json!({"url": "https://example.com/"}),
+                None,
+            ),
+            200,
+        ),
+        // The three S11 actions read a document prepared for THIS round, so the compared bodies
+        // are one execution rather than a canned refusal.
+        Sample {
+            name: "analyse.assess",
+            input: Box::new(|ctx: &Ctx| {
+                json!({
+                    "document_id": ctx.pop("analyse.assess"),
+                    "url": "https://example.com/",
+                    "rubric": "content"
+                })
+            }),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        Sample {
+            name: "analyse.extract_frames",
+            input: Box::new(
+                |ctx: &Ctx| json!({"video_document": ctx.pop("analyse.extract_frames"), "count": 2}),
+            ),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        Sample {
+            name: "produce.redesign",
+            input: Box::new(|ctx: &Ctx| {
+                json!({"document_id": ctx.pop("produce.redesign"),
+                       "brief": "make the hero say what we do"})
+            }),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        // ── #1804: the storyboard panel board ─────────────────────────────────────────────
+        // The empty body is the deterministic 422 boundary for the writes; `storyboards.list`
+        // is an empty page. A curated round-trip sample is the family's own test file.
+        plain("storyboards.create", json!({}), None),
+        plain("storyboards.get", json!({}), None),
+        plain("storyboards.list", json!({}), None),
+        plain("storyboards.update", json!({}), None),
+        plain("storyboards.reorder", json!({}), None),
+        plain("storyboards.approve", json!({}), None),
+        plain("storyboards.restore", json!({}), None),
+        plain("vo_lines.set", json!({}), None),
         // ── RBAC (schema 0028, 2026-11-09) ───────────────────────────────────────────────
         // The policy round-trip. An EMPTY write is deliberate: it still runs the role/scope
         // validation and the delete+insert, and it cannot alter any later sample's authority
@@ -4469,6 +4984,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         expecting(prepared_field("members.remove", "user_id", None), 200),
         plain("actions.list", json!({}), None),
         plain("actions.describe", json!({"name": "me.get"}), None),
+        // The per-record action truth, against the anchor card every board sample shares. A
+        // deterministic read: both transports execute it independently and compare answers.
+        Sample {
+            name: "actions.available",
+            input: Box::new(|ctx: &Ctx| json!({"kind": "card", "id": ctx.anchor_card})),
+            if_match: None,
+            prepare: false,
+            deterministic: true,
+            expect_status: None,
+        },
         plain("me.get", json!({}), None),
         plain("tenants.get", json!({}), None),
         plain(
@@ -4626,6 +5151,72 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("positions.get", json!({}), None),
         expecting(plain("positions.list", json!({}), None), 200),
         plain("positions.chart", json!({}), None),
+        // ── T20 U2 (#1136): the seat authority and the computed escalation ───────────────
+        // The four writes are sampled at the validation boundary; the four reads are the
+        // tenant's own rows, so an empty filter lists them and needs no seed.
+        plain("positions.chain", json!({}), None),
+        plain("positions.escalate_for", json!({}), None),
+        plain("positions.delegate", json!({}), None),
+        plain("positions.revoke_delegation", json!({}), None),
+        plain("authority.grant", json!({}), None),
+        expecting(plain("authority.list", json!({}), None), 200),
+        plain("authority.resolve", json!({}), None),
+        plain("authority.revoke", json!({}), None),
+        // ── T20 U3 (#1141): the RACI assignment surface ──────────────────────────────────
+        // The two writes are sampled at the validation boundary — the empty body is a 422 on
+        // both transports; the two reads take no filter and list the tenant's rows.
+        plain("raci.assign", json!({}), None),
+        plain("raci.revoke", json!({}), None),
+        expecting(plain("raci.list", json!({}), None), 200),
+        expecting(plain("raci.matrix", json!({}), None), 200),
+        // ── T20 U4 (#1169): the collaboration layer ──────────────────────────────────────
+        // The five writes are sampled at the validation boundary — an empty body is a 422 on
+        // both transports. The two lists take no required filter, so they read the tenant's
+        // own rows; the three queue reads require a seat id, so their empty body is the
+        // validation refusal. Each new sample asserts its status (the 2026-11-09 rule).
+        expecting(plain("collaboration.request", json!({}), None), 422),
+        expecting(plain("collaboration.answer", json!({}), None), 422),
+        {
+            let mut sample = plain("collaboration.list", json!({}), None);
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
+        expecting(plain("messages.open_thread", json!({}), None), 422),
+        expecting(plain("messages.post", json!({}), None), 422),
+        {
+            let mut sample = plain("messages.list", json!({}), None);
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
+        expecting(plain("messages.resolve", json!({}), None), 422),
+        expecting(plain("queues.position", json!({}), None), 422),
+        expecting(plain("queues.working_set", json!({}), None), 422),
+        expecting(plain("queues.team", json!({}), None), 422),
+        // ── conveyor#1821: the needs-review queue (W2V gap U3) ───────────────────────────
+        // `request` and `dismiss` name a per-round fixture (a live run; an open item);
+        // `inbox` and `remind` take no input. The inbox read is deterministic over the rows the
+        // request sample has already opened; remind finds nothing due in a fresh database, so
+        // both rounds answer `{"reminded": 0}`.
+        expecting(prepared_field("review.request", "run_id", None), 200),
+        {
+            let mut sample = plain("review.inbox", json!({}), None);
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
+        expecting(
+            Sample {
+                name: "review.dismiss",
+                input: Box::new(
+                    |ctx: &Ctx| json!({"item_id": ctx.pop("review.dismiss"), "reason": "parity dismissal"}),
+                ),
+                if_match: None,
+                prepare: true,
+                deterministic: false,
+                expect_status: None,
+            },
+            200,
+        ),
+        expecting(plain("review.remind", json!({}), None), 200),
         // ── T5: the kata on the spine (#77) ──────────────────────────────────────────────
         {
             let mut sample = plain("kata.open", json!({}), None);
@@ -4890,8 +5481,23 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             });
             expecting(sample, 409)
         },
+        // ── the dev.* composition family (#1420) ────────────────────────────────────────
+        // Each composes a development_projects path under §10.4's names. The empty body is the
+        // deterministic validation boundary (422) on both transports; the composition itself is
+        // covered by `crates/actions/tests/dev_family.rs`.
+        expecting(plain("dev.open", json!({}), None), 422),
+        expecting(plain("dev.implement", json!({}), None), 422),
+        expecting(plain("dev.verify", json!({}), None), 422),
+        expecting(plain("dev.merge", json!({}), None), 422),
+        expecting(plain("dev.release", json!({}), None), 422),
+        expecting(plain("dev.rollback", json!({}), None), 422),
         plain("departments.create", json!({"name": "engineering"}), None),
         plain("audit.list", json!({"limit": 10}), None),
+        plain(
+            "jobs.get",
+            json!({"id": "00000000-0000-0000-0000-000000000000"}),
+            None,
+        ),
         plain("jobs.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("jobs.retry", json!({}), None);
@@ -5375,6 +5981,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.cancel"), "reason": "parity"}));
             sample
         },
+        {
+            // #1259 P3: a nudge to a live run is stored pending; the executor injects it at the
+            // next step or tool boundary. The prepare seeds a fresh `running` run per round.
+            let mut sample = plain("runs.nudge", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(
+                |ctx: &Ctx| json!({"run_id": ctx.pop("runs.nudge"), "message": "parity nudge"}),
+            );
+            expecting(sample, 200)
+        },
         plain("runs.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("runs.get", json!({}), None);
@@ -5382,6 +5998,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.get")}));
             sample
         },
+        // #1259 P2: the tenant's presence read takes no input; it reports the live runs both
+        // transports see. Two executions are compared through the round's idempotency replay.
+        expecting(plain("presence.list", json!({}), None), 200),
         {
             // A single-approver gate per round: the first approve resolves it.
             let mut sample = plain("approvals.decide", json!({}), None);
@@ -5621,6 +6240,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(on_prepared("governed_assets.submit", None), 200),
         expecting(on_prepared("governed_assets.approve", None), 200),
+        // The plan↔profile binding: the empty body is the deterministic schema boundary.
+        expecting(plain("governed_assets.bind_benefit", json!({}), None), 422),
+        expecting(
+            plain("governed_assets.unbind_benefit", json!({}), None),
+            422,
+        ),
         // Deterministic: the tenant's seeded card-type catalogue, read whole.
         plain("card_types.list", json!({}), None),
         plain(
@@ -5733,6 +6358,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample
         },
         plain("programmes.list", json!({"limit": 10}), None),
+        // #1592's stream family: the empty body is the deterministic schema boundary.
+        expecting(plain("programmes.project_assign", json!({}), None), 422),
+        expecting(plain("programmes.project_unassign", json!({}), None), 422),
+        expecting(plain("programmes.stream_create", json!({}), None), 422),
+        expecting(plain("programmes.stream_list", json!({}), None), 422),
+        expecting(plain("programmes.stream_matrix", json!({}), None), 422),
+        expecting(plain("programmes.stream_retire", json!({}), None), 422),
         {
             // The refresh applies the image's seed. The MCP half replays the HTTP half's
             // recorded outcome under the same idempotency key, so the transports compare the
@@ -6039,6 +6671,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // The external displays resolve their base from `CONVEYOR_EXTERNAL_<SERVICE>_URL`, which the harness
         // points at the stub; the answer is the same small document on both transports.
         plain("workers.list", json!({}), None),
+        plain("workers.leases", json!({}), None),
         plain("providers.list", json!({}), None),
         plain("artifacts.list", json!({}), None),
         plain("billing.summary", json!({}), None),
@@ -6790,22 +7423,38 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             }),
             None,
         ),
-        // ── conveyor#160: the tenant's registered inference endpoint ─────────────────────
-        // The destination is the harness's inference stub, not an invented URL: a tenant row
-        // outranks `CONVEYOR_EXTERNAL_INFERENCE_URL`, so any later model call must still reach
-        // the stub rather than the network.
+        // ── conveyor#1725 P6: the tenant's registered service endpoints ───────────────────
+        // A tenant row must be https, and `video_gen` is registrable with no platform hint and
+        // no later sample that would call it: registering it here cannot disturb the harness's
+        // inference stub, which stays the environment fallback for every model call.
         {
-            let mut sample = plain("inference_endpoint.set", json!({}), None);
+            let mut sample = plain("service_endpoint.set", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| {
                 json!({
-                    "destination_url": std::env::var("CONVEYOR_EXTERNAL_INFERENCE_URL")
-                        .expect("the parity harness sets the inference stub"),
-                    "credential": "parity-inference-credential",
+                    "service": "video_gen",
+                    "destination_url": "https://video.parity.invalid/v1",
+                    "credential": "parity-video-credential",
                 })
             });
             expecting(sample, 200)
         },
-        expecting(plain("inference_endpoint.get", json!({}), None), 200),
+        expecting(
+            plain(
+                "service_endpoint.get",
+                json!({"service": "video_gen"}),
+                None,
+            ),
+            200,
+        ),
+        plain("service_endpoint.list", json!({}), None),
+        expecting(
+            plain(
+                "service_endpoint.delete",
+                json!({"service": "video_gen"}),
+                None,
+            ),
+            200,
+        ),
         plain("prompt_audits.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("prompt_audits.get", json!({}), None);
@@ -6856,6 +7505,18 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         {
             let mut sample = plain("andon.release", json!({}), None);
             sample.prepare = true;
+            sample
+        },
+        // The scoped cord's reads (#1258): after the pair above the tenant cord is RELEASED,
+        // so both independent executions read one unchanged state and its transitions.
+        {
+            let mut sample = expecting(plain("andon.state", json!({}), None), 200);
+            sample.deterministic = true;
+            sample
+        },
+        {
+            let mut sample = expecting(plain("andon.history", json!({}), None), 200);
+            sample.deterministic = true;
             sample
         },
         // ── S17's benchmark surface ─────────────────────────────────────────────────────────
@@ -7079,6 +7740,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"agent_id": ctx.capability_agent_id}));
             sample
         },
+        // #1606 P8: the operator report is a pure read of the ledgers, but its `since` bound is
+        // `now - window_days`, so two independent executions differ by microseconds. Like
+        // `tools.usage`, the sample compares an execution with the replayed response.
+        expecting(
+            plain("capability_agents.usage", json!({"window_days": 30}), None),
+            200,
+        ),
         // ── #139 P3.1: the media toolkit ──────────────────────────────────────────────────
         // Each kind enqueues one job and answers `{job_id, kind}`. The dedupe key is the payload
         // hash, so round B joins round A's still-live job and the two bodies compare; there is no
@@ -7171,6 +7839,22 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             200,
         ),
+        // #1693: the second scenario executor is an internal runner action. The anchor card has
+        // no stored spec, so both transports answer the same typed 422 before anything is
+        // enqueued — parity here is the refusal, not a dispatched job.
+        expecting(
+            plain(
+                "verify.command",
+                json!({
+                    "card_id": ctx.anchor_card.clone(),
+                    "scenario": "the first part",
+                    "command": ["true"],
+                    "timeout_ms": 1000
+                }),
+                None,
+            ),
+            422,
+        ),
         {
             let mut sample = plain("media.capabilities", json!({}), None);
             sample.deterministic = true;
@@ -7204,6 +7888,17 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         expecting(
             plain(
                 "media.transcribe",
+                json!({"document": "0192f5b0-0000-7000-8000-000000000000"}),
+                None,
+            ),
+            503,
+        ),
+        // #1746: the same property for the SVG host. The address is resolved BEFORE the document
+        // is opened, so an unset `CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL` is the typed refusal on
+        // both transports and the sample needs no stored image.
+        expecting(
+            plain(
+                "media.generate_svg",
                 json!({"document": "0192f5b0-0000-7000-8000-000000000000"}),
                 None,
             ),
@@ -7282,6 +7977,26 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             403,
         ),
+        // ── #1735 P3: the benchmark sandbox tools ─────────────────────────────────────────
+        // Agent-loop only: the shared `invoke` refuses a direct HTTP or MCP caller with the SAME
+        // typed `403 internal_action` on both transports, before any case read or session exec.
+        expecting(
+            plain(
+                "benchmark_sandbox.read_file",
+                json!({"path": "src/core.py"}),
+                None,
+            ),
+            403,
+        ),
+        expecting(
+            plain(
+                "benchmark_sandbox.edit_file",
+                json!({"path": "src/core.py", "old": "a", "new": "b"}),
+                None,
+            ),
+            403,
+        ),
+        expecting(plain("benchmark_sandbox.run_tests", json!({}), None), 403),
         // ── #78: the incident lifecycle (T7, SPEC_V2 §9.2/§10.4) ──────────────────────────
         // The four card-scoped actions name an incident that does not exist, so both transports
         // answer the SAME `card` 404; `ops.mitigate` names no approval, so its destructive gate
@@ -7344,6 +8059,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             403,
         ),
+        // ── #1388 (U9): the incident desk and the runbook set ─────────────────────────────
+        // The queue and the published-runbook read are tenant-wide, so a seeded tenant answers
+        // 200 on both transports; the mark sample sits at the validation boundary (the empty
+        // input misses `procedure_id` and `runbook`, a 422 on both).
+        expecting(plain("incidents.list", json!({"limit": 10}), None), 200),
+        expecting(plain("runbooks.list", json!({"limit": 10}), None), 200),
+        expecting(plain("runbooks.mark", json!({}), None), 422),
         // ── #172: the ops.host_* family (T7, SPEC_V2 §10.4.1) ─────────────────────────────
         // No host is registered in the fixture database, so both reads answer the SAME typed
         // `host_not_registered` refusal on both transports — the registry is the action layer's
@@ -7480,11 +8202,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             expecting(sample, 200)
         },
         // ── #182 slice B: publishing ────────────────────────────────────────────────────────
-        // The enqueue is the whole action and it never calls Google. Both rounds name the same
-        // document and metadata, so the second execution joins the live job and answers the SAME
-        // `job_id` as the first — the comparison is over two real executions, not a replay.
+        // The enqueue is the whole action and it never calls Google. The prepare step stores the
+        // connection the action requires (#1802 P3), so both rounds execute it. Both rounds name
+        // the same document and metadata, so the second execution joins the live job and answers
+        // the SAME `job_id` as the first — the comparison is over two real executions, not a
+        // replay.
         {
-            let sample = plain(
+            let mut sample = plain(
                 "youtube.upload",
                 json!({
                     "document_id": "018f3f7c-0000-7000-8000-000000000001",
@@ -7493,6 +8217,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 }),
                 None,
             );
+            sample.prepare = true;
             expecting(sample, 200)
         },
         // Both Data API actions are sampled at the validation boundary: the invalid privacy and
@@ -7559,6 +8284,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             404,
         ),
         expecting(plain("architecture.reviews_list", json!({}), None), 200),
+        expecting(plain("architecture.waivers_list", json!({}), None), 200),
         expecting(
             plain(
                 "tool_bindings.list",
@@ -7850,6 +8576,20 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             201,
         ),
         {
+            // The legacy row (no type) retires against its approved typed replacement; both
+            // were approved by the prepare step, so both rest at version 2.
+            let mut sample = plain("architecture.artifacts_retire", json!({}), Some("\"2\""));
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "id": ctx.pop("architecture.artifacts_retire.target"),
+                    "replaced_by_id": ctx.pop("architecture.artifacts_retire.replacement"),
+                    "reason": "parity: legacy untyped row retired against its typed replacement",
+                })
+            });
+            expecting(sample, 200)
+        },
+        {
             let mut sample = plain("architecture.artifacts_link", json!({}), None);
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| {
@@ -7885,6 +8625,21 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             });
             expecting(sample, 200)
         },
+        // #1593's iteration family: the empty body is the deterministic schema boundary.
+        expecting(
+            plain("architecture.iterations_create", json!({}), None),
+            422,
+        ),
+        expecting(
+            plain("architecture.iterations_focus_clear", json!({}), None),
+            422,
+        ),
+        expecting(
+            plain("architecture.iterations_focus_set", json!({}), None),
+            422,
+        ),
+        expecting(plain("architecture.iterations_get", json!({}), None), 422),
+        expecting(plain("architecture.iterations_list", json!({}), None), 422),
         {
             let mut sample = plain("architecture.board_open", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| {
@@ -8254,7 +9009,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 | "fixtures.echo"
                 | "inference_calls.list"
                 | "inference_usage.report"
-                | "inference_endpoint.get"
+                | "service_endpoint.get"
                 | "prompt_audits.check"
                 | "prompt_findings.list"
                 | "analyse.video"
@@ -8860,6 +9615,38 @@ fn spine_samples() -> Vec<Sample> {
             expecting(sample, 200)
         },
         {
+            // `portfolio.key` is unique per tenant, so it is minted per ROUND.
+            let mut sample = plain("portfolios.create", json!({}), None);
+            sample.input = Box::new(|_: &Ctx| {
+                let suffix = Uuid::now_v7().simple().to_string();
+                json!({
+                    "key": format!("parity-{suffix}"),
+                    "name": format!("Parity portfolio {suffix}"),
+                })
+            });
+            sample
+        },
+        on_prepared("portfolios.get", None),
+        {
+            let mut sample = on_prepared("portfolios.update", Some("\"1\""));
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "id": ctx.pop("portfolios.update"),
+                    "name": format!("Renamed portfolio {}", Uuid::now_v7().simple()),
+                })
+            });
+            sample
+        },
+        plain("portfolios.list", json!({"limit": 10}), None),
+        // #1308 (U10): the coach queue and the lesson reads. The queue and the list are empty
+        // pages on this tenant; the get names an absent id and both lanes answer 404 alike.
+        plain("coach.list", json!({"limit": 10}), None),
+        plain("lessons.list", json!({"limit": 10}), None),
+        expecting(
+            plain("lessons.get", json!({"lesson_id": Uuid::now_v7()}), None),
+            404,
+        ),
+        {
             let mut sample = plain("tranches.create", json!({}), None);
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| {
@@ -8927,6 +9714,9 @@ fn spine_samples() -> Vec<Sample> {
             expecting(sample, 422)
         },
         expecting(on_prepared("benefits.get", None), 200),
+        // T20 U7 (#1194): a benefit with no RACI `A` and no change-chain seat refuses with the
+        // server's own code; the seeded fixture has neither, so both transports agree.
+        expecting(on_prepared("benefits.accountable_seat", None), 409),
         {
             let mut sample = plain("benefits.list", json!({}), None);
             sample.prepare = true;
@@ -8974,6 +9764,9 @@ fn spine_samples() -> Vec<Sample> {
             });
             expecting(sample, 422)
         },
+        // The benefit-on-benefit edge: the empty body is the deterministic schema boundary.
+        expecting(plain("benefits.dependency_add", json!({}), None), 422),
+        expecting(plain("benefits.dependency_list", json!({}), None), 422),
         {
             let mut sample = on_prepared("benefits.retire", Some("\"1\""));
             sample.input = Box::new(|ctx: &Ctx| {
@@ -9024,6 +9817,9 @@ fn spine_samples() -> Vec<Sample> {
                     "programme_id": ctx.pop("cadences.create"),
                     "kind": "pi",
                     "period": format!("PI-{}", Uuid::now_v7().simple()),
+                    "tranche_id": ctx.pop("cadences.create.tranche"),
+                    "starts_on": "2026-01-05",
+                    "ends_on": "2026-01-16",
                 })
             });
             expecting(sample, 201)
@@ -9770,6 +10566,10 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         "strata_rag",
         // S10: the copilot's model call.
         "inference",
+        // #1725 S11: the inspection passthrough.
+        "webscraper",
+        // #1725 S10: the video submit/poll transport.
+        "video_gen",
     ] {
         support::set_env(
             &format!("CONVEYOR_EXTERNAL_{}_URL", service.to_ascii_uppercase()),

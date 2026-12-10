@@ -16,10 +16,12 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::registry::registry;
 use crate::spec::{FieldError, HandlerOutput};
 use crate::views::{
-    ActionManifest, ActionManifestEntry, ActionSpecView, ActionsDescribeIn, AuditListIn, AuditView,
-    DepartmentOut, DepartmentsCreateIn, EmptyIn, EventView, EventsListIn, JobIdIn, JobView,
-    JobsListIn, LicenceView, MeView, MemberView, MembersSetRoleIn, MembershipView, Page, PageIn,
-    PrincipalView, ScheduleOut, SchedulesUpsertIn, TenantSettingsIn, TenantView,
+    ActionApprovalView, ActionManifest, ActionManifestEntry, ActionSpecView, ActionsAvailableIn,
+    ActionsAvailableOut, ActionsDescribeIn, AuditListIn, AuditView, DepartmentOut,
+    DepartmentsCreateIn, EmptyIn, EventView, EventsListIn, JobArtefactView, JobAttemptView,
+    JobGetOut, JobIdIn, JobView, JobsListIn, LicenceView, MeView, MemberView, MembersSetRoleIn,
+    MembershipView, Page, PageIn, PrincipalView, ScheduleOut, SchedulesUpsertIn, TenantSettingsIn,
+    TenantView,
 };
 
 /// A parent that did not resolve in this tenant: a `404`, never an FK violation.
@@ -117,6 +119,7 @@ fn job_view(row: &store::actions::JobRow) -> JobView {
         last_error: row.last_error.clone(),
         created_at: row.created_at,
         updated_at: row.updated_at,
+        outputs: None,
     }
 }
 
@@ -146,7 +149,7 @@ fn event_view(row: &store::actions::EventRowOut) -> EventView {
     }
 }
 
-fn cursor_error(detail: &str) -> ActionError {
+pub(crate) fn cursor_error(detail: &str) -> ActionError {
     ActionError::invalid_input(vec![FieldError {
         field: "cursor".into(),
         code: "invalid_cursor".into(),
@@ -252,10 +255,89 @@ async fn actions_describe(
         timeout_ms: spec.timeout_ms,
         effect: spec.effect.as_str().to_owned(),
         confirm: spec.confirm.as_str().to_owned(),
+        approval: ActionApprovalView {
+            gated: spec.approval_target.is_some(),
+            target: spec
+                .approval_target
+                .map(|approval| approval.name.to_owned()),
+        },
         tenancy: spec.tenancy.as_str().to_owned(),
         spec_hash: spec.spec_hash(),
         input: spec.input_schema(),
         output: spec.output_schema(),
+    })
+}
+
+/// The actions this caller may invoke on one record.
+///
+/// v1's record-kind table is `card` → the `cards.*` family: the record is resolved inside the
+/// caller's tenant (an absent one is a 404), and the family's registry entries are filtered to
+/// the scopes the caller holds, exactly as `GET /api/actions` filters its manifest. A kind with
+/// no resolver is a 422, never an empty list: "nothing may be done here" must not stand in for
+/// "this kind is not supported".
+#[crate::action(
+    name = "actions.available",
+    version = 1,
+    kind = "internal",
+    scopes = ["actions:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn actions_available(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ActionsAvailableIn,
+) -> Result<ActionsAvailableOut, ActionError> {
+    let (family, record_card) = match input.kind.as_str() {
+        "card" => {
+            let found = store::card::get_card_record_tx(&mut *tx, ctx.tenant, input.id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "actions.available: read the card");
+                    ActionError::internal()
+                })?;
+            let Some(record) = found else {
+                return Err(ActionError::resource_not_found("card"));
+            };
+            ("cards.", Some(record.card))
+        }
+        other => {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "kind".into(),
+                code: "invalid_value".into(),
+                detail: format!("no v1 record kind {other:?}; supported kinds: card"),
+            }]));
+        }
+    };
+    // The lifecycle's one existing eligibility rule: the store refuses a claim while another
+    // principal's lease is live, so the contract must not offer a control that would 409. Every
+    // other entry in the family is scope-filtered only (the T13 open question's v1 default).
+    let now = Utc::now();
+    let mut actions: Vec<ActionManifestEntry> = registry()
+        .permitted(ctx.role)
+        .filter(|spec| spec.name.starts_with(family))
+        .filter(|spec| {
+            spec.name.as_ref() != "cards.claim"
+                || record_card.as_ref().is_none_or(|card| {
+                    match (card.assignee_id, card.lease_expires_at) {
+                        (Some(assignee), Some(until)) => assignee == ctx.actor_id || until <= now,
+                        _ => true,
+                    }
+                })
+        })
+        .filter_map(|spec| {
+            serde_json::from_value::<ActionManifestEntry>(crate::registry::manifest_entry(spec))
+                .ok()
+        })
+        .collect();
+    actions.sort_by(|left, right| left.name.cmp(&right.name));
+    Ok(ActionsAvailableOut {
+        kind: input.kind,
+        id: input.id,
+        actions,
     })
 }
 
@@ -639,6 +721,72 @@ async fn jobs_list(
     Ok(Page {
         items: rows.iter().map(job_view).collect(),
         next_cursor,
+    })
+}
+
+/// One job of the tenant, with its recorded status.
+#[crate::action(
+    name = "jobs.get",
+    version = 1,
+    kind = "internal",
+    scopes = ["jobs:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn jobs_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: JobIdIn,
+) -> Result<JobGetOut, ActionError> {
+    // `job` carries FORCE ROW LEVEL SECURITY under `app_current_tenant()`, so an id belonging
+    // to another tenant is absent here rather than forbidden: it must not confirm it exists.
+    let Some(row) = store::actions::job_get(&mut *tx, input.id)
+        .await
+        .map_err(|error| store_error(error, "jobs.get"))?
+    else {
+        return Err(ActionError::resource_not_found("such job"));
+    };
+    let mut view = job_view(&row);
+    // The latest attempt is where a dispatched pod records its verdict and artefacts. A job no
+    // worker has claimed yet answers with the row alone: no attempt, no artefacts, no error.
+    let attempt = store::runner::latest_tx(&mut *tx, ctx.tenant, row.id)
+        .await
+        .map_err(|error| store_error(error, "jobs.get"))?;
+    let mut artefacts = Vec::new();
+    if let Some(run) = &attempt {
+        artefacts = store::runner::artefacts_tx(&mut *tx, run.id)
+            .await
+            .map_err(|error| store_error(error, "jobs.get"))?
+            .into_iter()
+            .map(|row| JobArtefactView {
+                name: row.name,
+                sha256: row.sha256,
+                bytes: row.bytes,
+                content_type: row.content_type,
+            })
+            .collect();
+        // A media/render job's outputs live on its latest `runner_run` attempt, not in the job
+        // payload: that result document is what a workflow polls for (`media.render_html`). A job
+        // whose handler recorded its result on the payload (`record_result`) falls back to that.
+        view.outputs = run.result.clone();
+    }
+    if view.outputs.is_none() {
+        view.outputs = row.payload.get("result").cloned();
+    }
+    Ok(JobGetOut {
+        job: view,
+        attempt: attempt.map(|run| JobAttemptView {
+            attempt: run.attempt,
+            status: run.status,
+            result: run.result,
+            progress: run.progress,
+            started_at: run.started_at,
+            finished_at: run.finished_at,
+        }),
+        artefacts,
     })
 }
 

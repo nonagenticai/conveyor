@@ -1,0 +1,3 @@
+# Verify render T6 — Development project capability map
+
+Action `models.render` as the verification probe.

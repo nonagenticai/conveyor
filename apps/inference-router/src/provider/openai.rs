@@ -1,11 +1,11 @@
 //! The OpenAI-compatible provider — vLLM (pgx-local), DeepSeek, xAI, any
 //! `/v1/chat/completions` backend.
 //!
-//! The upstream body is built to be byte-equivalent in *content* to the live service's
-//! `_base_chat_payload`: `temperature` and `max_tokens` are always present (null when unset), the
-//! sampling extensions appear only when the caller set them, and `response_format`/`tools` drop
-//! their `None` members. An absent value must leave the upstream body as if the feature had never
-//! been added.
+//! The upstream body carries no explicit JSON nulls: `temperature` is always present, `max_tokens`
+//! only when the caller set one, the sampling extensions appear only when set, and
+//! `response_format`/`tools` drop their `None` members. An absent value must leave the upstream
+//! body as if the feature had never been added. ds4.c rejects an explicit null with a 400; vLLM
+//! treats absent and null the same, so omission is the one spelling both engines accept.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -99,6 +99,12 @@ impl OpenAiProvider {
 impl Provider for OpenAiProvider {
     fn name(&self) -> &str {
         &self.name
+    }
+
+    fn available_slots(&self) -> Option<usize> {
+        self.slot
+            .as_ref()
+            .map(|semaphore| semaphore.available_permits())
     }
 
     fn complete<'a>(
@@ -611,7 +617,9 @@ pub(crate) fn chat_payload(
         (Some(requested), Some(floor)) => Some(requested.max(floor)),
         (requested, _) => requested,
     };
-    payload.insert("max_tokens".to_owned(), json!(max_tokens));
+    if let Some(max_tokens) = max_tokens {
+        payload.insert("max_tokens".to_owned(), json!(max_tokens));
+    }
     if let Some(seed) = request.seed {
         payload.insert("seed".to_owned(), json!(seed));
     }
@@ -717,15 +725,19 @@ pub(crate) fn chat_payload(
 }
 
 /// The messages as the upstream sees them: an assistant replay may carry `content: null` (an
-/// OpenAI client's tool-call turn), and vLLM's templates expect the empty string there.
+/// OpenAI client's tool-call turn), and vLLM's templates expect the empty string there. Every
+/// other null-valued field is dropped: ds4.c rejects an explicit null in the message objects, and
+/// vLLM treats absent and null identically.
 fn normalise_messages(messages: &[ChatMessage]) -> Value {
     let mut value = serde_json::to_value(messages).expect("messages serialize");
     if let Value::Array(items) = &mut value {
         for item in items {
-            if let Value::Object(fields) = item
-                && fields.get("content").is_some_and(Value::is_null)
-            {
-                fields.insert("content".to_owned(), json!(""));
+            if let Value::Object(fields) = item {
+                if fields.get("content").is_some_and(Value::is_null) {
+                    fields.insert("content".to_owned(), json!(""));
+                }
+                // Content was normalised first, so the vLLM empty-string replay rule survives.
+                fields.retain(|_, value| !value.is_null());
             }
         }
     }
@@ -1223,6 +1235,52 @@ mod tests {
     }
 
     #[test]
+    fn unset_message_fields_are_omitted_not_null() {
+        // ds4.c rejects explicit nulls in the message objects; vLLM treats absent as unset. A
+        // populated field must still reach the engine, or tool replay and reasoning replay break.
+        let request: ChatCompletionRequest = serde_json::from_value(json!({
+            "model": "m",
+            "messages": [
+                {"role": "user", "content": "hi"},
+                {
+                    "role": "assistant",
+                    "content": "",
+                    "reasoning_content": "thought",
+                    "tool_calls": [{
+                        "id": "c1",
+                        "type": "function",
+                        "function": {"name": "get_weather", "arguments": "{}"}
+                    }]
+                },
+                {"role": "tool", "content": "12C", "tool_call_id": "c1"},
+                {"role": "assistant", "content": null}
+            ],
+        }))
+        .expect("a replay request decodes");
+        let payload = chat_payload(&request, "m", false, &RenderOptions::default());
+        assert!(
+            payload
+                .as_object()
+                .expect("payload object")
+                .values()
+                .all(|value| !value.is_null()),
+            "the upstream envelope carries an explicit null: {payload}"
+        );
+        let messages = payload["messages"].as_array().expect("messages array");
+        for message in messages {
+            let object = message.as_object().expect("message object");
+            assert!(
+                object.values().all(|value| !value.is_null()),
+                "a message carries an explicit null: {message}"
+            );
+        }
+        assert_eq!(messages[1]["reasoning_content"], "thought");
+        assert_eq!(messages[1]["tool_calls"][0]["id"], "c1");
+        assert_eq!(messages[2]["tool_call_id"], "c1");
+        assert_eq!(messages[3]["content"], "");
+    }
+
+    #[test]
     fn a_numeric_retry_after_is_whole_seconds() {
         let mut headers = reqwest::header::HeaderMap::new();
         headers.insert(reqwest::header::RETRY_AFTER, "30".parse().expect("value"));
@@ -1333,7 +1391,7 @@ mod tests {
     }
 
     #[test]
-    fn the_completion_floor_leaves_an_absent_budget_as_an_explicit_null() {
+    fn an_absent_budget_is_omitted_not_null() {
         let mut request = request("m");
         request.max_tokens = None;
         let payload = chat_payload(
@@ -1342,9 +1400,8 @@ mod tests {
             false,
             &render(ReasoningDialect::EnableThinking, Some(256)),
         );
-        // The payload contract is "always present, null when unset" — asserting only `is_null`
-        // would also pass on a MISSING key, which is a different body.
-        assert!(payload.get("max_tokens").is_some_and(Value::is_null));
+        // ds4.c rejects `"max_tokens": null`; an absent cap lets the engine use its default.
+        assert!(payload.get("max_tokens").is_none());
     }
 
     #[test]
@@ -1423,5 +1480,22 @@ mod tests {
                 .get("reasoning_content")
                 .is_none()
         );
+    }
+
+    #[test]
+    fn the_slot_semaphore_is_readable_as_free_capacity() {
+        let mut subject = provider("http://127.0.0.1:1/v1");
+        assert_eq!(Provider::available_slots(&subject), None);
+        subject.slot = Some(Arc::new(Semaphore::new(1)));
+        assert_eq!(Provider::available_slots(&subject), Some(1));
+        let held = subject
+            .slot
+            .as_ref()
+            .expect("the slot")
+            .try_acquire()
+            .expect("a free permit");
+        assert_eq!(Provider::available_slots(&subject), Some(0));
+        drop(held);
+        assert_eq!(Provider::available_slots(&subject), Some(1));
     }
 }

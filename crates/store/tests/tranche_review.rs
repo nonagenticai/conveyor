@@ -1,9 +1,9 @@
 //! T10 (#82) P4 — the end-of-tranche review is a programme decision.
 //!
-//! A review records continue, pause or stop with the baselines, the benefit status and the risk
-//! register as evidence; `continue` authorises the next tranche in the same write, and a
-//! project in an unauthorised tranche cannot start. A re-baseline is a change request, never a
-//! side effect of the review.
+//! A review records continue, pause, stop or close with the baselines, the benefit status and
+//! the risk register as evidence; `continue` authorises the next tranche in the same write, and
+//! a project in an unauthorised tranche cannot start. `close` is the last tranche's terminal
+//! decision. A re-baseline is a change request, never a side effect of the review.
 //!
 //! `cargo test -p conveyor-store --test tranche_review`.
 
@@ -28,6 +28,7 @@ struct Fixture {
     baseline: Uuid,
     benefit: Uuid,
     risk: Uuid,
+    contract: Uuid,
     change: Uuid,
 }
 
@@ -36,6 +37,7 @@ fn evidence(f: &Fixture) -> serde_json::Value {
         "baselines": [f.baseline],
         "benefit_status": [f.benefit],
         "risk_register": [f.risk],
+        "blueprint_alignment": [f.contract],
     })
 }
 
@@ -138,6 +140,18 @@ async fn fixture(db: &support::TestDb) -> Fixture {
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the risk register item");
+    // Blueprint alignment cites a live delivery contract of a project in the programme.
+    let contract: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract
+             (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'delivery_contract', 'g', 'Delivery contract', 'live')
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the delivery contract");
     // #797 (v1-w2c-3): the rebaseline guard reads the change gate's approved row, not the
     // register row's status. The row above is written `approved` on purpose — that status is
     // not the authority — so this gate is what authorises the new baseline.
@@ -161,6 +175,7 @@ async fn fixture(db: &support::TestDb) -> Fixture {
         baseline,
         benefit,
         risk,
+        contract,
         change,
     }
 }
@@ -178,6 +193,7 @@ async fn review(
         tranche,
         decision,
         &evidence(f),
+        None,
         f.reviewer,
     )
     .await
@@ -279,6 +295,7 @@ async fn a_review_without_evidence_is_refused() {
         f.tranche0,
         "continue",
         &json!({ "baselines": {} }),
+        None,
         f.reviewer,
     )
     .await;
@@ -596,6 +613,57 @@ async fn pause_and_stop_do_not_need_a_next_tranche() {
     );
 }
 
+/// The last tranche closes terminally: `close` records `closed` without a successor, and a
+/// close on a tranche that still has a later tranche is refused — a terminal close is not a
+/// mid-programme shortcut.
+#[tokio::test]
+async fn the_last_tranche_closes_terminally() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    review(&db, &f, f.tranche1, "close")
+        .await
+        .expect("the last tranche closes without a successor");
+    let (state, review_id) = tranche_state(&db, f.tenant, f.tranche1).await;
+    assert_eq!(state, "closed", "a close records the terminal state");
+    assert!(review_id.is_none(), "a close authorises no successor");
+
+    let refused = fixture(&db).await;
+    match review(&db, &refused, refused.tranche0, "close").await {
+        Err(PlanStoreError::Illegal(PlanError::TrancheCloseNotTerminal)) => {}
+        other => panic!("a close with a later tranche is refused: {other:?}"),
+    }
+    assert_eq!(
+        review_count(&db, refused.tenant, refused.tranche0).await,
+        0,
+        "the refusal writes no review row"
+    );
+}
+
+/// The live tranche-13 shape: a `stop` is on record, then the terminal `close` records `closed`
+/// as a second, dated review. The stop stays on record; the close is what makes the tranche
+/// authorising for its closed member project and the prior `continue`.
+#[tokio::test]
+async fn a_stopped_last_tranche_closes_terminally() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    review(&db, &f, f.tranche1, "stop")
+        .await
+        .expect("the tranche stops");
+    review(&db, &f, f.tranche1, "close")
+        .await
+        .expect("the terminal close follows the stop");
+    let (state, _) = tranche_state(&db, f.tenant, f.tranche1).await;
+    assert_eq!(
+        state, "closed",
+        "the terminal close records the closed state"
+    );
+    assert_eq!(
+        review_count(&db, f.tenant, f.tranche1).await,
+        2,
+        "the stop and the close both stay on record"
+    );
+}
+
 /// A well-formed UUID is a citation only when it names a row of the reviewed programme. The
 /// seed's old trick — a state with no row behind it — is exactly what this refuses.
 #[tokio::test]
@@ -608,7 +676,7 @@ async fn a_review_refuses_evidence_ids_that_do_not_resolve() {
         cited[class] = json!([Uuid::now_v7()]);
         let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
         let refused = spine::review_tranche_tx(
-            &mut tx, f.tenant, f.tranche0, "continue", &cited, f.reviewer,
+            &mut tx, f.tenant, f.tranche0, "continue", &cited, None, f.reviewer,
         )
         .await;
         tx.rollback().await.expect("rollback");
@@ -648,7 +716,7 @@ async fn a_review_refuses_an_unapproved_or_wrong_kind_baseline() {
     cited["baselines"] = json!([unapproved]);
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
     let refused = spine::review_tranche_tx(
-        &mut tx, f.tenant, f.tranche0, "continue", &cited, f.reviewer,
+        &mut tx, f.tenant, f.tranche0, "continue", &cited, None, f.reviewer,
     )
     .await;
     tx.rollback().await.expect("rollback");
@@ -683,7 +751,7 @@ async fn a_review_refuses_an_unapproved_or_wrong_kind_baseline() {
     cited["baselines"] = json!([foreign]);
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
     let refused = spine::review_tranche_tx(
-        &mut tx, f.tenant, f.tranche0, "continue", &cited, f.reviewer,
+        &mut tx, f.tenant, f.tranche0, "continue", &cited, None, f.reviewer,
     )
     .await;
     tx.rollback().await.expect("rollback");
@@ -819,7 +887,10 @@ async fn seeded_non_planned_tranches_carry_a_review() {
             .fetch_one(&db.super_pool)
             .await
             .expect("count the seeded tranches");
-    assert_eq!(total, 14, "the seed inserts the fourteen tranches");
+    // Non-vacuity only: the exact seeded count is the seed's own test
+    // (`seed_programme_definition.rs`). A hardcoded number here breaks every seed change
+    // without proving anything this test is about.
+    assert!(total > 0, "the seed inserts tranches");
     let unbacked: i64 = sqlx::query_scalar(
         "SELECT count(*)
            FROM programme_tranche t
@@ -896,6 +967,7 @@ async fn a_tranche_baseline_must_be_approved_and_in_its_programme() {
         .expect("read the tranche")
         .expect("tranche exists");
     let patch = |baseline: Uuid| TranchePatch {
+        name: None,
         entry_criteria: None,
         exit_criteria: None,
         baseline_ref: Some(baseline),

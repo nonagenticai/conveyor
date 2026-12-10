@@ -100,6 +100,10 @@ window.installV2 = function (api, enterprise) {
   })();
   const studyOn = () => consoleOn() || designStudy;
   const list = (value) => (Array.isArray(value) ? value : []);
+  // A declared dependency is a bare key (the historical seed) or a typed edge
+  // ({"to": <KEY>, "kind": …}); the readers render the key either way.
+  const depKey = (dep) =>
+    typeof dep === "string" ? dep : (dep && (dep.to || dep.project)) || "";
   const short = (value, n = 12) => String(value == null ? "" : value).slice(0, n);
   const count = {
     industries: 0,
@@ -645,6 +649,14 @@ window.installV2 = function (api, enterprise) {
   };
   const deliveryPack = () => window.CONVEYOR_DELIVERY || null;
   const diagramPack = () => window.CONVEYOR_DIAGRAM || null;
+  // #2043: the snapshot clock. An in-flight bar ends at the data it was measured from, never at
+  // the reader's wall clock. Absent a snapshot (the console, the fixture checks) the renderer
+  // keeps its own default.
+  const snapshotClock = () => {
+    const data = deliveryData();
+    const at = Date.parse((data && data.generated_at) || "");
+    return Number.isFinite(at) ? at : undefined;
+  };
 
   // Signed in, the console assembles the same shape from its own reads. It has no snapshot, so
   // each project's activity window is computed from the cards and runs it has actually loaded —
@@ -730,6 +742,9 @@ window.installV2 = function (api, enterprise) {
         cards,
         runs,
         project_activity: consoleActivity(projects, boards, cards, runs),
+        // The console reads the loaded live snapshot’s derived progress; it never computes a
+        // second progress model. Without a snapshot the field is null and the fallback applies.
+        progress: live && live.work ? live.work.progress : null,
       },
       measure: {},
       msp: cs.msp
@@ -854,7 +869,7 @@ window.installV2 = function (api, enterprise) {
     );
   }
 
-  function deliveryTimeline() {
+  function deliveryTimeline(options = {}) {
     const D = deliveryPack();
     if (consoleOn()) consoleLoadAdm();
     const data = deliveryData();
@@ -874,20 +889,94 @@ window.installV2 = function (api, enterprise) {
       data.measure,
       Number.isFinite(clock) ? clock : Date.now(),
     );
-    const selected = routeUuid(1);
+    // #2043: the Delivery destination names its level explicitly; the Portfolio page and the
+    // console keep the route-driven behaviour (no options).
+    const selected =
+      options.level === "portfolio" ? null : options.programmeId || routeUuid(1);
     const candidate = selected ? D.programmeRows(data.programme, index, selected, data.msp) : null;
     // An id that names no programme falls back to the portfolio rather than an empty drill.
     const view = candidate && candidate.programme ? candidate : null;
-    const l1 = view ? null : D.portfolioRows(data.programme, index, Number.isFinite(clock) ? clock : Date.now(), data.msp);
+    // The snapshot’s derived progress (conveyor#1112/#1129): the L1 summary reads its portfolio
+    // total and each programme row carries its entry. A client that predates the field falls back
+    // to the summed rows; no client authors a percentage.
+    const progress = data.work ? data.work.progress : null;
+    const l1 = view
+      ? null
+      : D.portfolioRows(
+          data.programme,
+          index,
+          Number.isFinite(clock) ? clock : Date.now(),
+          data.msp,
+          progress,
+        );
+    const portfolio = progress ? progress.portfolio : null;
+    const portfolioTotal = portfolio
+      ? portfolio.state === "empty" || !portfolio.total
+        ? "no work packages"
+        : `${portfolio.done}/${portfolio.total} work packages`
+      : null;
+    // #1231: the delivery standard's measure at the level the page shows. The proportion is
+    // derived by `work.progress`; a level with no scenario states nothing rather than 0/0.
+    const levelProgress = view
+      ? progress && progress.programme
+        ? progress.programme[view.programme.id] || null
+        : null
+      : portfolio;
+    const measureText =
+      levelProgress && levelProgress.scenarios && levelProgress.scenarios.total > 0
+        ? `${levelProgress.scenarios.evidenced}/${levelProgress.scenarios.total} scenarios${
+            levelProgress.specs && levelProgress.specs.total > 0
+              ? ` · ${levelProgress.specs.authored}/${levelProgress.specs.total} specs`
+              : ""
+          }`
+        : null;
+    // #1778: when the snapshot names each row's portfolio the L1 list is grouped by membership
+    // (with an explicit unassigned group); a snapshot without the field keeps the flat list.
+    // #2065: the Delivery programme level shows every project, including one the record leaves
+    // outside the programme. An unassigned project is drawn under "Tranche not recorded"; it is
+    // never silently dropped from the portfolio the owner asked to see.
+    const deliveryMembers =
+      view && options.delivery
+        ? [
+            ...view.projects,
+            ...[...index.values()].filter(
+              (row) => !row.programmeId && !view.projects.some((member) => member.id === row.id),
+            ),
+          ]
+        : view
+          ? view.projects
+          : [];
     const rows = view
-      ? D.trancheRows(view.projects, view.artefacts, data.work ? data.work.progress : null)
-      : [...l1.programmes, ...l1.standalone];
+      ? D.trancheRows(deliveryMembers, view.artefacts, data.work ? data.work.progress : null)
+      : l1.grouped || [...l1.programmes, ...l1.standalone];
+    // #2065: at the Delivery programme level a project row drills into the Delivery project level,
+    // and a schedule baseline the record took is a marker on that project's own track. The public
+    // Portfolio page keeps its existing links and no markers.
+    const baselineByProject = new Map();
+    if (options.delivery) {
+      list(data.msp ? data.msp.project_baselines : null)
+        .filter((row) => String(row.kind || "") === "schedule")
+        .forEach((row) => {
+          const at = Date.parse(row.taken_at || "");
+          if (!Number.isFinite(at)) return;
+          const markers = baselineByProject.get(row.project_id) || [];
+          markers.push({ at, kind: "baseline", label: "schedule baseline taken" });
+          baselineByProject.set(row.project_id, markers);
+        });
+    }
     const linked = rows.map((row) =>
       row.group
         ? row
         : {
             ...row,
-            href: row.kind === "programme" ? `#portfolio/${row.id}` : `#projects/${row.id}`,
+            href:
+              row.kind === "programme"
+                ? `#portfolio/${row.id}`
+                : options.delivery
+                  ? `#delivery/project/${row.id}`
+                  : `#projects/${row.id}`,
+            markers: [...list(row.markers), ...(baselineByProject.get(row.id) || [])],
+            wording: options.delivery ? "record" : row.wording,
           },
     );
     const totals = D.summary(linked);
@@ -911,12 +1000,14 @@ window.installV2 = function (api, enterprise) {
     // in-flight portfolio; their bars live inside the programme at L2).
     const summary = `<div class="delivery-summary">${
       view
-        ? `<span><b>${totals.count}</b> ${totals.count === 1 ? "project" : "projects"}</span><span><b>${totals.inFlight}</b> in flight</span><span><b>${totals.completed}</b> completed</span>`
+        ? `<span><b>${totals.count}</b> ${totals.count === 1 ? "project" : "projects"}</span><span><b>${totals.inFlight}</b> in flight</span><span><b>${totals.completed}</b> completed</span>${measureText ? `<span>${E(measureText)}</span>` : ""}`
         : `<span><b>${totals.count}</b> ${totals.count === 1 ? "row" : "rows"}</span><span><b>${
             projects.length
           }</b> ${projects.length === 1 ? "project" : "projects"}</span><span><b>${projectFlight}</b> in flight</span><span><b>${
             projects.length - projectFlight
-          }</b> completed</span>`
+          }</b> completed</span>${portfolioTotal ? `<span>${E(portfolioTotal)}</span>` : ""}${
+            measureText ? `<span>${E(measureText)}</span>` : ""
+          }`
     }<span>${E(spend)}</span></div>`;
     // L1's scorecard sits above the Gantt: the audit's standards record plus the delivery count.
     // A programme view carries the same record in its rails instead.
@@ -943,12 +1034,15 @@ window.installV2 = function (api, enterprise) {
           "board",
         )}</div>`
       : "";
-    const head = view
+    const crumb = view
       ? `<div class="delivery-crumb"><a class="gantt-name" href="#portfolio">← Portfolio</a><span class="muted">${E(
           view.programme ? view.programme.name : "Programme",
-        )}</span><a class="gantt-name" href="#programme">Programme definition →</a></div>${D.trancheRail(
+        )}</span><a class="gantt-name" href="#programme">Programme definition →</a></div>`
+      : "";
+    const rails = view
+      ? `${D.trancheRail(view.artefacts)}${D.benefitRail(
           view.artefacts,
-        )}${D.benefitRail(view.artefacts)}${D.dependencyRail(data.msp ? data.msp.dependencies : null)}${D.reconciliationRail(
+        )}${D.dependencyRail(data.msp ? data.msp.dependencies : null)}${D.reconciliationRail(
           data.msp ? data.msp.tranche_reconciliation : null,
         )}${D.phaseStrip(data.architecture ? data.architecture.phase_progress : null, view.projects)}${D.cadenceRail(
           view.artefacts,
@@ -962,16 +1056,61 @@ window.installV2 = function (api, enterprise) {
           data.architecture,
         )}`
       : "";
-    const body = `${head}${boardsNote}${summary}${scorecard}${D.standardsSummary(
-      data.standards,
-    )}${D.gantt(linked, {
+    const head = `${crumb}${rails}`;
+    // #1848: at programme level the view also rolls up its live member projects' cards from
+    // their existing boards — the same cards the tranche review counts, read at programme scope
+    // rather than a second work model. The read groups on `meta.tranche` and filters on
+    // `programme_id`, so the index rows carry both the snapshot's spellings and their derived
+    // ones. Signed in, the console loads a board per project on demand; a board it has not
+    // loaded reads "not loaded", never zero — the pack itself carries every board.
+    // #1861 takes the same read to portfolio scope: the in-flight programmes and solo projects
+    // roll up their cards from the same per-project boards, so the portfolio needs no second read.
+    const board = view
+      ? D.programmeBoard(
+          view.programme,
+          view.projects.map((row) =>
+            Object.assign({}, row, {
+              programme_id: row.programmeId,
+              meta: Object.assign({}, row.meta || {}, { tranche: row.tranche }),
+              loaded: !consoleOn() || Boolean(cs.byProject[row.id]),
+            }),
+          ),
+          data.work,
+          data.msp,
+        )
+      : D.portfolioBoard(
+          data.programme,
+          projects.map((row) =>
+            Object.assign({}, row, {
+              programme_id: row.programmeId,
+              meta: Object.assign({}, row.meta || {}, { tranche: row.tranche }),
+              loaded: !consoleOn() || Boolean(cs.byProject[row.id]),
+            }),
+          ),
+          data.work,
+          data.msp,
+        );
+    const ganttHtml = D.gantt(linked, {
       label: view ? "Project · MSP tranche" : "Programme / initiative",
+      ...(options.delivery
+        ? { clock: Number.isFinite(clock) ? clock : undefined, tall: true }
+        : {}),
       emptyNote: view
         ? "This programme has no project in the published snapshot."
         : "No in-flight programme or standalone initiative is published yet. Closed and archived work is history; a programme's own history is shown inside it.",
-    })}${note(
-      "A bar runs from the first observed card or run activity to completion — or to the snapshot time while the work is in flight. A project with no observed event says so rather than inventing a bar. A programme rolls its projects up and carries its MSP tranche and benefit state; at programme level the projects are grouped by tranche. Spend is the ledger's tokens and its derived cost; an unpriced model is counted and marked, never priced as free.",
-    )}`;
+    });
+    const timelineNote = note(
+      "A bar runs from the first observed card or run activity to the record's close — or to the snapshot clock while the work is in flight. A solid bar means closed in the record, not a verified delivery. A project with no observed event says so rather than inventing a bar. A programme rolls its projects up and carries its MSP tranche and benefit state; at programme level the projects are grouped by tranche. Spend is the ledger's tokens and its derived cost; an unpriced model is counted and marked, never priced as free.",
+    );
+    // #2065: the Delivery programme level leads with the timeline. The rails are the record's
+    // detail, not the answer; they follow the chart instead of burying it under ~2,300 nodes.
+    const body = options.ganttFirst
+      ? `${crumb}${boardsNote}${summary}${ganttHtml}${D.standardsSummary(
+          data.standards,
+        )}${rails}${board}${timelineNote}`
+      : `${head}${boardsNote}${summary}${scorecard}${D.standardsSummary(
+          data.standards,
+        )}${ganttHtml}${board}${timelineNote}`;
     return panel(
       view ? "Delivery timeline · programme" : "Delivery timeline · portfolio",
       body,
@@ -983,9 +1122,10 @@ window.installV2 = function (api, enterprise) {
 
   // The project's own Gantt (#1112): one bar per root work package, fed by the snapshot's derived
   // `work.progress`. It sits above the project's Kanban; the Kanban stays the lane board.
-  function projectTimeline(project) {
+  function projectTimeline(project, clock, options = {}) {
     const D = deliveryPack();
     const data = deliveryData();
+    const delivery = Boolean(options.delivery);
     if (!D || !data) {
       return panel(
         "Work package Gantt",
@@ -995,19 +1135,43 @@ window.installV2 = function (api, enterprise) {
         ),
       );
     }
-    const rows = D.projectRows(data.work, project);
+    const rows = delivery
+      ? D.projectDeliveryRows(data.msp, data.work, project, clock)
+      : D.projectRows(data.work, project, clock);
     if (consoleOn() && !cs.byProject[project.id]) {
       return panel("Work package Gantt", note("Loading this project's board…"));
     }
     if (!rows.length) {
       return panel(
-        "Work package Gantt",
+        delivery ? `${project.key} · Deliverables and work` : "Work package Gantt",
         note(
-          "No work package is recorded for this project, so no bar is drawn; the project's progress stays empty rather than invented.",
+          delivery
+            ? "No dated work is recorded for this project — no WBS node and no card carries an event, so no bar is drawn rather than an invented span."
+            : "No work package is recorded for this project, so no bar is drawn; the project's progress stays empty rather than invented.",
         ),
       );
     }
-    const done = rows.filter((row) => row.state === "completed").length;
+    const visible = rows.filter((row) => !row.group);
+    const done = visible.filter((row) => row.state === "completed").length;
+    if (delivery) {
+      const nodes = visible.filter((row) => row.kind === "wbs").length;
+      const cards = visible.filter((row) => row.kind === "card").length;
+      return panel(
+        `${project.key} · Deliverables and work`,
+        `${D.gantt(rows, {
+          label: "Deliverable / work",
+          clock: Number.isFinite(clock) ? clock : undefined,
+          tall: true,
+          emptyNote: "No dated work is recorded for this project.",
+        })}${note(
+          "Deliverables are the project's WBS nodes: accepted is solid, open is hatched to the snapshot clock, and the record carries no per-item acceptance timestamp, so the bar is the node's create/update event — not a delivery date. Work is the project's root-card activity: the first observed event to the done lane, or the snapshot clock while open. A solid bar means closed in the record; the record proves no verified delivery.",
+        )}`,
+        B(
+          `${nodes} WBS · ${cards} card${cards === 1 ? "" : "s"} · ${done} closed in record`,
+          visible.length && done === visible.length ? "green" : "",
+        ),
+      );
+    }
     return panel(
       `${project.key} · Work package Gantt`,
       `${D.gantt(rows, {
@@ -1016,7 +1180,7 @@ window.installV2 = function (api, enterprise) {
       })}${note(
         "One bar per root work package: the first observed card or run event to the done time, or the snapshot clock while in flight. The count is the app's derived <span class=\"mono\">work.progress</span> — a done lane without its Definition of Done evidence is named <span class=\"mono\">done_unproven</span> and is not counted; a done parent with an unfinished child is named <span class=\"mono\">inconsistent</span>.",
       )}`,
-      B(`${done}/${rows.length} done`, rows.length && done === rows.length ? "green" : ""),
+      B(`${done}/${visible.length} done`, visible.length && done === visible.length ? "green" : ""),
     );
   }
 
@@ -1393,7 +1557,7 @@ window.installV2 = function (api, enterprise) {
       ["exit_criteria", "Exit criteria", "area"], ["baseline_ref", "Baseline ref"], ["review_at", "Review at (date)"],
     ],
     review: [
-      ["decision", "Decision", ["continue", "pause", "stop"]],
+      ["decision", "Decision", ["continue", "pause", "stop", "close"]],
       ["baselines", "Evidence · baselines", "area"], ["benefit_status", "Evidence · benefit status", "area"],
       ["risk_register", "Evidence · risk register", "area"],
     ],
@@ -1422,7 +1586,16 @@ window.installV2 = function (api, enterprise) {
     dependency: [["to_project", "To project", null, "project"], ["kind", "Kind", ["blocks", "needs", "supersedes", "informs"]]],
   };
   const mspDialog = (kind, title, row = {}, source = mspSource()) => {
-    const body = `<div class="dialog-body console-dialog-body"><div class="form-grid">${(MSP_DEFS[kind] || []).map(([key, label, mode, type]) => mspField(key, label, mode, type, row[key], source)).join("")}</div><p class="muted">Every field is sent to the action; an If-Match version guards an edit.</p></div>`;
+    // The terminal close belongs to the last tranche only: the action refuses it on a tranche
+    // with a later one (`tranche_close_not_terminal`), so the dialog never offers it there.
+    const defs = (MSP_DEFS[kind] || []).map((def) => {
+      if (kind !== "review" || def[0] !== "decision") return def;
+      const tranches = list(source.tranches);
+      const chosen = tranches.find((t) => t.id === row.id);
+      const terminal = Boolean(chosen) && !tranches.some((t) => Number(t.number) > Number(chosen.number));
+      return [def[0], def[1], (def[2] || []).filter((option) => option !== "close" || terminal)];
+    });
+    const body = `<div class="dialog-body console-dialog-body"><div class="form-grid">${defs.map(([key, label, mode, type]) => mspField(key, label, mode, type, row[key], source)).join("")}</div><p class="muted">Every field is sent to the action; an If-Match version guards an edit.</p></div>`;
     const footer = `${button("Save", "msp-save", `data-kind="${E(kind)}" data-id="${E(row.id || "")}" data-version="${E(row.version == null ? "" : row.version)}"`, "primary", "check")}${btn("Close", "close-dialog")}`;
     openDialog(title, body, footer, true);
   };
@@ -1818,7 +1991,7 @@ window.installV2 = function (api, enterprise) {
       table(
         ["Tranche", "Decision", "Evidence", "At"],
         reviews.length
-          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? short(r.tranche_id, 8) : r.tranche_number))}</td><td>${B(r.decision || "—", r.decision === "continue" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
+          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? short(r.tranche_id, 8) : r.tranche_number))}</td><td data-decision="${E(r.decision || "")}">${B(r.decision || "—", r.decision === "continue" || r.decision === "close" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
           : [`<tr><td colspan="4">No review is recorded. A review with no evidence is refused by the action.</td></tr>`],
       ),
     )}`;
@@ -2719,7 +2892,7 @@ window.installV2 = function (api, enterprise) {
           }</td></tr>`,
       )
       .join("");
-    return `${projectTimeline(current)}${deliveryBoard(current)}${portfolioTree(current)}${publicExpectedOutputPanel(current)}${panel(
+    return `${projectTimeline(current, snapshotClock())}${deliveryBoard(current)}${portfolioTree(current)}${publicExpectedOutputPanel(current)}${panel(
       "All projects",
       `${table(["Project", "Status", "Track", "Plan"], [body])}${note(
         "This is the published snapshot, read-only. Sign in at the app origin to edit a project, compose outputs or publish.",
@@ -2748,7 +2921,7 @@ window.installV2 = function (api, enterprise) {
     const tone =
       row.status === "built"
         ? "green"
-        : row.status === "partial"
+        : row.status === "partial" || row.status === "unproven"
           ? "amber"
           : row.status === "proposed"
             ? "purple"
@@ -3067,7 +3240,7 @@ window.installV2 = function (api, enterprise) {
     const failure = cs.lastError
       ? note(`<strong>Last refusal</strong> · ${E(consoleError(cs.lastError))}`, "bad")
       : "";
-    return `${failure}${projectTimeline(project)}${deliveryBoard(project)}${portfolioTree(project)}${coveragePanel(project)}${board}${cardPanel}${issuePanel}${expectedOutputPanel(project)}${projectOutputs(project)}${projectFeedback(project)}`;
+    return `${failure}${projectTimeline(project, snapshotClock())}${deliveryBoard(project)}${portfolioTree(project)}${coveragePanel(project)}${board}${cardPanel}${issuePanel}${expectedOutputPanel(project)}${projectOutputs(project)}${projectFeedback(project)}`;
   }
 
   function projectOutputs(project) {
@@ -4440,7 +4613,7 @@ window.installV2 = function (api, enterprise) {
         ["Current position", "V1 is live; T0's organisation spine is merged; 50 projects are in the programme. The programme's definition set is at tranche 0."],
         ["Drivers", "One-off tooling cost, duplicated project machinery and unmeasured outcomes across the estate."],
         ["Deliverables and boundaries", "The organisation spine, the plan spine, the decision ladder, the tool estate and benefits realization. Out of scope: customer-facing applications."],
-        ["Delivery and assurance", "Iterative delivery inside tranches; each tranche review decides continue, pause or stop on evidence."],
+        ["Delivery and assurance", "Iterative delivery inside tranches; each tranche review decides continue, pause or stop on evidence, and the last tranche closes terminally."],
         ["Success and constraints", "Benefits realized against their profiles; no project starts before the first tranche is authorised; public/opt-in licensing frame."],
       ],
       artefacts: [
@@ -4652,7 +4825,7 @@ window.installV2 = function (api, enterprise) {
        name, importance, influence, interest, support_level, support_trend, engagement_target,
        concerns, sensitivities, disbenefits); organisation and role are study-only columns. */
     stakeholders: [
-      { id: "SH-01", name: "N. de Vries", organisation: "sponsoring group", role: "programme sponsor · chair", importance: "High", influence: "High · funds the tranche and decides continue, pause or stop", interest: "High · outcome and cost", support_level: "supportive", support_trend: "stable", engagement_target: "manage closely · every tranche review and mandate gate", concerns: "benefit profiles claim outcomes no baseline has measured yet", sensitivities: "public commitments", disbenefits: "sponsor attention is finite; a competing programme is paused" },
+      { id: "SH-01", name: "N. de Vries", organisation: "sponsoring group", role: "programme sponsor · chair", importance: "High", influence: "High · funds the tranche and decides continue, pause or stop, and closes the last tranche terminally", interest: "High · outcome and cost", support_level: "supportive", support_trend: "stable", engagement_target: "manage closely · every tranche review and mandate gate", concerns: "benefit profiles claim outcomes no baseline has measured yet", sensitivities: "public commitments", disbenefits: "sponsor attention is finite; a competing programme is paused" },
       { id: "SH-02", name: "G. Dekker", organisation: "asset owners", role: "SRO · asset owner, operations", importance: "High", influence: "High · accepts waivers, operational risk and cost", interest: "High · run cost and reliability", support_level: "supportive", support_trend: "improving", engagement_target: "manage closely · every design gate and waiver", concerns: "a waiver without a reassessment date becomes permanent", sensitivities: "outage window", disbenefits: "extra maintenance load on the operations job" },
       { id: "SH-03", name: "R. Slot", organisation: "delivery", role: "programme manager", importance: "Medium", influence: "Medium · owns the WBS, the cadence and the gate route", interest: "High · schedule and dependencies", support_level: "neutral", support_trend: "stable", engagement_target: "keep informed · weekly plan review", concerns: "a re-baseline after every forecast variance", sensitivities: "schedule slip", disbenefits: "rework when a baseline moves" },
     ],
@@ -5185,8 +5358,10 @@ window.installV2 = function (api, enterprise) {
     "execution",
     "outputs",
     "documents",
+    "control",
     "contribute",
     "architecture",
+    "standards",
     "programme",
     "adm",
   ]);
@@ -5194,7 +5369,7 @@ window.installV2 = function (api, enterprise) {
   function publicSidebar() {
     const projectCount = live ? snapshotProjects().length : 0;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
   }
 
   function sidebar() {
@@ -5206,7 +5381,7 @@ window.installV2 = function (api, enterprise) {
           ? snapshotProjects().length
           : db.projects.length;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Non-Agentic AI<small>Organisation workspace</small></span><span>⌄</span></div><nav>
-      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", pending())}${N("runs", "Run history", "clock")}</div>
+      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", pending())}${N("runs", "Run history", "clock")}</div>
       <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("agents", "Agents", "agent")}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
       <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("documents", "Documents", "file")}</div>
@@ -5460,7 +5635,9 @@ window.installV2 = function (api, enterprise) {
       (d) => `<tr><td class="mono">${E(mspProjectName(d.from_project))}</td><td>→</td><td class="mono">${E(mspProjectName(d.to_project))}</td><td>${B(d.kind || "—")}</td><td>${E(d.status || "—")}</td><td>${button("Delete", "msp-delete", `data-kind="dependency" data-id="${E(d.id)}"`, "small", "close")}</td></tr>`,
     );
     if (!typed.length) rows.forEach((project) =>
-      list((project.meta || {}).depends_on).forEach((key) => {
+      list((project.meta || {}).depends_on).forEach((raw) => {
+        const key = depKey(raw);
+        if (!key) return;
         const dep = rows.find((row) => row.key === key) || null;
         deps.push(
           `<tr><td class="mono">${E(project.key)}</td><td>→</td><td class="mono">${E(key)}</td><td>${E(
@@ -5590,7 +5767,9 @@ window.installV2 = function (api, enterprise) {
       return `<tr><td><strong>${E(p.name)}</strong><small>${E(p.key)}${p.repo_url ? ` · ${E(p.repo_url)}` : ""}</small></td><td>${E(meta.tranche ?? "—")}</td><td>${B(p.status || "—", p.status === "active" ? "green" : p.status === "closed" ? "" : "amber")}</td><td>${cell}</td><td>${E(meta.measured_status || p.phase_code || "—")}</td><td><small>${E(projectIssues(p).length)} linked</small></td></tr>`;
     });
     const dependencies = rows.flatMap((p) =>
-      list((p.meta || {}).depends_on).map((dep) => ({ from: p.key, to: dep })),
+      list((p.meta || {}).depends_on)
+        .map((dep) => ({ from: p.key, to: depKey(dep) }))
+        .filter((edge) => edge.to),
     );
     const depRows = dependencies
       .slice(0, 60)
@@ -5621,6 +5800,171 @@ window.installV2 = function (api, enterprise) {
           : [`<tr><td colspan="2">No dependency edges are published.</td></tr>`],
       )}`,
     )}${portfolioBacklogPanel()}${portfolioCadencePanel()}${portfolioCapacityPanel()}${portfolioMeteringPanel()}</div>`;
+  }
+
+  /* ------------------------------------------------------------ Delivery (#2043) */
+  // The public delivery destination: the assessment (what is proven) above one of three
+  // timelines — portfolio, programme, project — each fed by the snapshot's own rows and by
+  // `data/assessment.json`. The level is in the hash, so a view is linkable and survives a
+  // reload; an unknown level falls back to the portfolio.
+  function deliveryLevels(level) {
+    const link = (key, label) =>
+      `<a class="${level === key ? "on" : ""}" href="#delivery${
+        key === "portfolio" ? "" : `/${key}`
+      }">${label}</a>`;
+    return `<div class="delivery-levels" role="tablist">${link(
+      "portfolio",
+      "Portfolio",
+    )}${link("programme", "Programme")}${link("project", "Project")}</div>`;
+  }
+
+  function deliveryProgrammePicker(programmes, selected) {
+    if (!programmes.length) return "";
+    return `<div class="delivery-picker">${programmes
+      .map(
+        (programme) =>
+          `<a class="${programme.id === selected ? "on" : ""}" href="#delivery/programme/${E(
+            programme.id,
+          )}">${E(programme.name || programme.key || programme.id)}</a>`,
+      )
+      .join("")}</div>`;
+  }
+
+  function deliveryProjectPicker(projects, selected) {
+    if (!projects.length) return "";
+    return `<div class="delivery-picker">${projects
+      .map(
+        (project) =>
+          `<a class="${project.id === selected ? "on" : ""}" href="#delivery/project/${E(
+            project.id,
+          )}">${E(project.key || project.name || project.id)}</a>`,
+      )
+      .join("")}</div>`;
+  }
+
+  // #2065: the portfolio level is the tranche chain. The record holds one programme, so its
+  // roll-up is a single row; the tranches are the time-phased portfolio the owner asked to see.
+  // Each bar is the observed activity of the tranche's projects; authorisation and review are
+  // markers, and a record contradiction (a closed tranche with active projects) is a warning.
+  function deliveryTrancheTimeline(assessment) {
+    const D = deliveryPack();
+    const data = deliveryData();
+    if (!D || !data) {
+      return panel(
+        "Delivery timeline · portfolio",
+        note(
+          "No published snapshot is loaded. The portfolio level reads the programme's own rows.",
+          "bad",
+        ),
+      );
+    }
+    const clock = Date.parse(data.generated_at || "");
+    const at = Number.isFinite(clock) ? clock : Date.now();
+    const index = D.activityIndex(data.programme, data.work, data.measure, at);
+    const rows = D.trancheTimelineRows(data.programme, data.msp, index, at);
+    const projects = list((data.programme || {}).projects);
+    const countStatus = (status) =>
+      projects.filter(
+        (project) => String(project.status || "").toLowerCase() === status,
+      ).length;
+    const closed = countStatus("closed");
+    const active = countStatus("active");
+    const draft = countStatus("draft");
+    const archived = countStatus("archived");
+    const planned = rows.filter((row) => row.planned).length;
+    const warned = rows.filter((row) => list(row.warnings).length).length;
+    const verifiedTier =
+      assessment && assessment.tiers ? assessment.tiers.verified : null;
+    const verifiedText =
+      !verifiedTier || verifiedTier.state === "not_measured"
+        ? "verified NOT MEASURED"
+        : `${verifiedTier.count == null ? "?" : Number(verifiedTier.count)} verified`;
+    const noPlan = !assessment || !assessment.plan || !assessment.plan.baseline;
+    const summary = `<div class="delivery-summary"><span><b>${rows.length}</b> tranches</span><span><b>${
+      rows.length - planned
+    }</b> closed</span><span><b>${planned}</b> planned</span><span><b>${
+      projects.length
+    }</b> projects</span><span><b>${closed}</b> closed</span>${
+      active ? `<span><b>${active}</b> active</span>` : ""
+    }${draft ? `<span><b>${draft}</b> draft</span>` : ""}${
+      archived ? `<span><b>${archived}</b> archived</span>` : ""
+    }${
+      warned
+        ? `<span><b>${warned}</b> record contradiction${warned === 1 ? "" : "s"}</span>`
+        : ""
+    }<span>${E(verifiedText)}</span></div>`;
+    return panel(
+      "Delivery timeline · portfolio",
+      `${summary}${D.gantt(rows, {
+        label: "Tranche",
+        clock: at,
+        tall: true,
+        emptyNote: "No tranche is published in the snapshot.",
+      })}${note(
+        `One row per MSP tranche. The bar is the observed activity of the tranche's projects, open to the snapshot clock while a member is open; a planned tranche with no activity is drawn dotted from its creation to the snapshot clock. ◆ marks the recorded authorisation and review decision. ${
+          noPlan
+            ? "The record carries no planned dates, so no bar is a plan; "
+            : ""
+        }a tranche declared closed while its projects are still active is named as the contradiction it is.`,
+      )}`,
+      `<span class="console-live">${rows.length} tranches</span>`,
+    );
+  }
+
+  function publicDeliveryPage(level, id) {
+    const D = deliveryPack();
+    const data = deliveryData();
+    const assessment = assessmentRecord();
+    if (!assessment) refreshAssessment();
+    const assessmentBody = D
+      ? D.assessmentPanel(assessment)
+      : note("The delivery module is not loaded; no assessment can be rendered.", "bad");
+    const reading = !assessment
+      ? note(
+          assessmentLoading
+            ? 'Reading <span class="mono">data/assessment.json</span>…'
+            : assessmentError ||
+                "No published assessment is loaded. The page states no tier rather than zero.",
+          assessmentError ? "bad" : "",
+        )
+      : "";
+    let picker = "";
+    let body;
+    if (level === "project") {
+      const projects = data ? snapshotProjects() : [];
+      const sorted = [...projects].sort((a, b) =>
+        String(a.key || "").localeCompare(String(b.key || "")),
+      );
+      const selected =
+        sorted.find((project) => project.id === id) ||
+        sorted.find((project) => project.status === "active") ||
+        sorted[0] ||
+        null;
+      picker = deliveryProjectPicker(sorted, selected ? selected.id : null);
+      body = selected
+        ? projectTimeline(selected, snapshotClock(), { delivery: true })
+        : panel("Project timeline", note("No project is published in the snapshot.", "bad"));
+    } else if (level === "programme") {
+      const programmes = data ? list((data.programme || {}).programme) : [];
+      const selected = programmes.find((programme) => programme.id === id) || programmes[0] || null;
+      picker = deliveryProgrammePicker(programmes, selected ? selected.id : null);
+      body = selected
+        ? deliveryTimeline({
+            level: "programme",
+            programmeId: selected.id,
+            delivery: true,
+            ganttFirst: true,
+          })
+        : panel("Programme timeline", note("No programme is published in the snapshot.", "bad"));
+    } else {
+      body = deliveryTrancheTimeline(assessment);
+    }
+    return `<div class="page enterprise">${heading(
+      "Delivery",
+      "What is verified, merged, active or only documented — and where no plan exists. Measured from the published pack, the control snapshot and GitHub; a fact the page cannot read is NOT MEASURED, never zero.",
+      "",
+      "PROGRAMME / DELIVERY",
+    )}${deliveryLevels(level)}${panel("What is proven", `${assessmentBody}${reading}`)}${picker}${body}</div>`;
   }
 
   /* ------------------------------------------------ Programme definition (MSP) */
@@ -5741,7 +6085,7 @@ window.installV2 = function (api, enterprise) {
           reviewEvidence.map((r) => `<tr><td>${E(r[0])}</td><td>${E(r[1])}</td></tr>`),
         )}${gate === "tranche-continue" ? note("<strong>Decision recorded · continue</strong> · tranche 0 closes and B1 becomes the management baseline for tranche 1. The next tranche is authorised on this evidence.", "ok") : gate === "tranche-hold" ? note("<strong>Decision recorded · pause</strong> · tranche 1 does not start; the definition set returns to the board with the named gaps.", "bad") : note("A review with no evidence is refused. A re-baseline goes through change control; the review never rewrites the baseline.")}`,
         `${button("Continue to tranche 1", "tranche-continue", "", "small", "shield")}${button("Hold the tranche", "tranche-hold", "", "small", "replay")}`,
-      )}</div></div>${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence.")}`;
+      )}</div></div>${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence, and the last tranche closes terminally.")}`;
 
     const realization =
       `${panel("Transition and measurement", `${table(
@@ -6098,6 +6442,27 @@ window.installV2 = function (api, enterprise) {
       diagram && art && art.artifact_kind === "diagram" && entryState && entryState.loaded
         ? diagram.inspector(art, entryState.items, standard)
         : "";
+    // #1235: a model-backed artefact carries its rendered diagram as a published attachment.
+    // The studio shows that render in a figure, naming its notation and viewpoint, and states
+    // plainly when the record carries none — never a blank panel that reads as missing data.
+    const renderMeta = (art && art.meta) || {};
+    const renderDocument = (art && (art.document_id || renderMeta.document_id)) || "";
+    const renderNotation = renderMeta.notation || renderMeta.metamodel || "diagram";
+    const renderCaption = `${art ? art.title : ""} — ${renderNotation}${
+      renderMeta.viewpoint ? ` · ${renderMeta.viewpoint}` : ""
+    }`;
+    const renderBlock =
+      art && renderMeta.render_sha256 && renderDocument
+        ? `<figure class="v2-render"><div class="v2-render-frame"><img src="docs/attachment-${E(
+            renderDocument,
+          )}" alt="${E(renderCaption)}" loading="lazy"></div><figcaption><span class="mono">${E(
+            renderNotation,
+          )}</span>${renderMeta.viewpoint ? ` · ${E(renderMeta.viewpoint)}` : ""}${
+            renderMeta.building_block ? ` · ${E(renderMeta.building_block)}` : ""
+          } · <a href="docs/output-${E(renderDocument)}.html" target="_blank" rel="noopener">public ↗</a></figcaption></figure>`
+        : art
+          ? note("No diagram render is recorded for this artefact.")
+          : "";
     const entryBlock = !art
       ? note("No artefact is recorded in this repository yet.")
       : !entryState || entryState.error
@@ -6218,7 +6583,7 @@ window.installV2 = function (api, enterprise) {
               ["Scope", E(admText(art.scope))],
               ["Document", E(short(art.document_id, 8) || "—")],
               ["Contract", E(short(art.contract_id, 8) || "—")],
-            ])}${diagramBlock}${entryBlock}`,
+            ])}${renderBlock}${diagramBlock}${entryBlock}`,
       )}${art ? panel("Links · derivation, realization, reuse, dependency", linksBlock) : ""}</div></div>`;
 
     const boardTab = `<div class="v2-split"><div>${panel(
@@ -6729,7 +7094,7 @@ window.installV2 = function (api, enterprise) {
       ["Kind", "Period", "State", ""],
       rows.length ? rows.map((c) => `<tr><td>${B(c.kind || "—")}</td><td><strong>${E(c.period || "—")}</strong></td><td>${E(c.state || "—")}</td><td>${source.readOnly ? "" : `${button("Edit", "msp-cadence-edit", `data-id="${E(c.id)}"`, "small", "edit")}${button("Delete", "msp-delete", `data-kind="cadence" data-id="${E(c.id)}" data-version="${E(c.version)}"`, "small", "close")}`}</td></tr>`)
         : [`<tr><td colspan="4">No cadence is recorded.</td></tr>`]
-    )}${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence.")}`, source.readOnly ? "" : button("New cadence", "msp-cadence-new", "", "small", "plus"))}`;
+    )}${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence, and the last tranche closes terminally.")}`, source.readOnly ? "" : button("New cadence", "msp-cadence-new", "", "small", "plus"))}`;
   }
 
   /* Change control (T10) on the plan spine: the programme register's `change` rows when a
@@ -8656,11 +9021,296 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     )}</div>`;
   }
 
+  /* ------------------------------------------------------------------ standards
+     #1167: the standards record is the programme's largest body of published evidence — 1,752
+     artefacts at the 2026-12-01 baseline — but the pack only ever summarised it: the rail counts
+     the due rows, collapses the optional tier into one chip and drops the scheduled rows, and the
+     one complete enumeration was a generated static index. This destination lists every artefact,
+     filterable by standard, status, due state, required/optional and a project-key set (#1522:
+     the rail's "+N projects" rollup), each row linking its page, and states the record's
+     provenance with the same stamp the rail uses. */
+  const STANDARDS_REFRESH_MS = 5 * 60 * 1000;
+  let standardsRefreshedAt = 0;
+
+  function standardsRecord() {
+    const record = window.CONVEYOR_STANDARDS;
+    return record && Array.isArray(record.artefacts) && record.artefacts.length ? record : null;
+  }
+
+  // `data/standards.js` is the build's static copy; `/design/data/standards.json` is the
+  // publisher's rolling record (`x-record-age-seconds`). Ask for the live one at most once per
+  // interval and re-render only when it names a newer record. A failed fetch — file://, offline,
+  // an unpublished pack — keeps the static global rather than blanking the page.
+  function refreshStandards() {
+    const now = Date.now();
+    if (now - standardsRefreshedAt < STANDARDS_REFRESH_MS) return;
+    standardsRefreshedAt = now;
+    if (typeof fetch !== "function") return;
+    fetch("data/standards.json", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((live) => {
+        if (!live || !Array.isArray(live.artefacts) || !live.artefacts.length) return;
+        const current = standardsRecord();
+        const before = Date.parse((current && current.generated_at) || "");
+        const after = Date.parse(live.generated_at || "");
+        if (Number.isFinite(before) && (!Number.isFinite(after) || after <= before)) return;
+        window.CONVEYOR_STANDARDS = live;
+        render();
+      })
+      .catch(() => {});
+  }
+
+  /* ------------------------------------------------------------------ assessment
+     #2043: the honest delivery assessment is its own published file. It is fetched at most once
+     per interval and re-rendered only when it names a newer measurement; a failed fetch — file://,
+     offline, an unpublished pack — renders NOT MEASURED with the reason, never zero. */
+  const ASSESSMENT_REFRESH_MS = 5 * 60 * 1000;
+  let assessmentRefreshedAt = 0;
+  let assessmentError = null;
+  let assessmentLoading = false;
+
+  function assessmentRecord() {
+    const record = window.CONVEYOR_ASSESSMENT;
+    return record && record.schema === "design-pack-assessment/v1" ? record : null;
+  }
+
+  function refreshAssessment() {
+    if (qaNoSnapshot) return;
+    if (typeof fetch !== "function") return;
+    const now = Date.now();
+    if (now - assessmentRefreshedAt < ASSESSMENT_REFRESH_MS) return;
+    assessmentRefreshedAt = now;
+    assessmentLoading = true;
+    fetch("data/assessment.json", { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`the assessment request returned ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((record) => {
+        if (!record || record.schema !== "design-pack-assessment/v1") {
+          throw new Error("the published assessment has an unknown schema");
+        }
+        assessmentError = null;
+        assessmentLoading = false;
+        window.CONVEYOR_ASSESSMENT = record;
+        render();
+      })
+      .catch((error) => {
+        assessmentLoading = false;
+        assessmentError =
+          error && error.message ? error.message : "the assessment could not be read";
+        render();
+      });
+  }
+
+  function standardsPage() {
+    const D = deliveryPack();
+    const record = standardsRecord();
+    if (!D || !record) {
+      return `<div class="page enterprise">${heading(
+        "Standards",
+        "The MSP, TOGAF, SAFe and PMP artefact record, generated from the programme's own rows.",
+        "",
+        "PORTFOLIO & PLAN",
+      )}<div class="delivery-rail std-rail"><span class="rail-label">Standards artefacts</span><div class="rail-chips"><span class="rail-chip">the standards record is not published</span></div></div></div>`;
+    }
+    refreshStandards();
+    const artefacts = list(record.artefacts);
+    const segments = routeSegments();
+    const pick = (index) =>
+      segments[index] && segments[index] !== "all" ? segments[index] : "";
+    const filters = {
+      standard: pick(1),
+      status: pick(2),
+      due: pick(3),
+      mandatory: pick(4),
+      // #1522: the fifth segment is a comma-separated set of project keys, so a rail's
+      // "+N projects" rollup opens exactly those projects' artefacts, never the unfiltered
+      // record. An unknown key matches nothing; it never widens the filter.
+      project: pick(5),
+    };
+    const projectKeysOf = (value) =>
+      String(value || "")
+        .split(",")
+        .map((key) => key.trim())
+        .filter(Boolean);
+    const projectKeys = projectKeysOf(filters.project);
+    // The rail's own definitions (delivery.js `standardsSummary`): a pre-v4 record has no
+    // `due_state` and every row is due; `mandatory` is the required/optional split. `dueState`
+    // is the one spelling of the field, so the summary and the Due filter cannot disagree.
+    const dueState = (artefact) => artefact.due_state || "due";
+    const isDue = (artefact) => dueState(artefact) === "due";
+    const isScheduled = (artefact) => dueState(artefact) === "scheduled";
+    const isRequired = (artefact) => artefact.mandatory !== false;
+    const stat = (rows) => ({
+      total: rows.length,
+      evidenced: rows.filter((artefact) => artefact.status === "evidenced").length,
+      partial: rows.filter((artefact) => artefact.status === "partial").length,
+      absent: rows.filter((artefact) => artefact.status === "absent").length,
+    });
+    const all = stat(artefacts);
+    const due = artefacts.filter(isDue);
+    const required = stat(due.filter(isRequired));
+    const optional = stat(due.filter((artefact) => !isRequired(artefact)));
+    const scheduled = artefacts.filter(isScheduled).length;
+    const standards = [...new Set(artefacts.map((artefact) => artefact.standard))].sort();
+    const href = (overrides = {}) => {
+      const merged = { ...filters, ...overrides };
+      const parts = [
+        merged.standard,
+        merged.status,
+        merged.due,
+        merged.mandatory,
+        merged.project,
+      ].map((part) => encodeURIComponent(part || "all"));
+      return `#standards/${parts.join("/")}`;
+    };
+    // One predicate serves the table and the chip labels: a chip counts exactly the rows its
+    // destination would list with the current other filters still applied.
+    const matches = (artefact, active) => {
+      if (active.standard && artefact.standard !== active.standard) return false;
+      if (active.status && artefact.status !== active.status) return false;
+      if (active.due && dueState(artefact) !== active.due) return false;
+      if (active.mandatory === "required" && !isRequired(artefact)) return false;
+      if (active.mandatory === "optional" && isRequired(artefact)) return false;
+      const wanted = projectKeysOf(active.project);
+      if (wanted.length && !wanted.includes((artefact.subject || {}).project_key)) return false;
+      return true;
+    };
+    const countFor = (overrides = {}) =>
+      artefacts.filter((artefact) => matches(artefact, { ...filters, ...overrides })).length;
+    const chip = (label, overrides, active) =>
+      `<a class="rail-chip${active ? " std-chip" : ""}" href="${href(overrides)}"><b>${label}</b> ${countFor(overrides)}</a>`;
+    const rows = artefacts
+      .filter((artefact) => matches(artefact, filters))
+      .sort((left, right) => {
+        const rank = { absent: 0, partial: 1, evidenced: 2 };
+        return (
+          (rank[left.status] ?? 3) - (rank[right.status] ?? 3) ||
+          String(left.standard).localeCompare(String(right.standard)) ||
+          String(left.category).localeCompare(String(right.category)) ||
+          String((left.subject || {}).title || "").localeCompare(
+            String((right.subject || {}).title || ""),
+          )
+        );
+      });
+    const row = (artefact) => {
+      const subject = artefact.subject || {};
+      const missing = list(artefact.sections).filter(
+        (section) => section && section.status !== "evidenced",
+      ).length;
+      const tone =
+        artefact.status === "evidenced" ? "green" : artefact.status === "partial" ? "amber" : "";
+      return `<tr><td><a class="std-link ${E(artefact.status)}" href="docs/standards/${E(
+        artefact.id,
+      )}.html">${E(artefact.category)}</a> <small class="mono">${E(artefact.level)}</small></td><td>${E(
+        artefact.standard,
+      )}</td><td>${E(subject.title || subject.project_key || "—")}</td><td>${B(
+        artefact.status,
+        tone,
+      )}</td><td>${E(artefact.due_state || "due")}</td><td>${
+        isRequired(artefact) ? "required" : "optional"
+      }</td><td>${
+        artefact.status === "evidenced"
+          ? "—"
+          : `<code class="std-package">${E(artefact.package_key || "no package")}</code>${
+              missing ? `<small class="std-missing">missing ${missing}</small>` : ""
+            }`
+      }</td></tr>`;
+    };
+    const activeLabel =
+      [
+        filters.standard,
+        filters.status,
+        filters.due,
+        filters.mandatory,
+        projectKeys.length
+          ? `${projectKeys.length} project${projectKeys.length === 1 ? "" : "s"}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · ") || "all";
+    const filterGroups = [
+      [
+        "Standard",
+        chip("All", { standard: "" }, !filters.standard),
+        ...standards.map((standard) => chip(E(standard), { standard }, filters.standard === standard)),
+      ],
+      [
+        "Status",
+        chip("All", { status: "" }, !filters.status),
+        ...["evidenced", "partial", "absent"].map((status) =>
+          chip(status, { status }, filters.status === status),
+        ),
+      ],
+      [
+        "Due",
+        chip("All", { due: "" }, !filters.due),
+        ...["due", "scheduled"].map((dueState) =>
+          chip(dueState, { due: dueState }, filters.due === dueState),
+        ),
+      ],
+      [
+        filters.due ? "Class" : "Class · all due states",
+        chip("All", { mandatory: "" }, !filters.mandatory),
+        ...["required", "optional"].map((cls) =>
+          chip(cls, { mandatory: cls }, filters.mandatory === cls),
+        ),
+      ],
+    ]
+      .map(
+        ([label, ...chips]) =>
+          `<div class="rail-chips"><span class="rail-chip"><b>${label}</b></span>${chips.join("")}</div>`,
+      )
+      .join("");
+    return `<div class="page enterprise">${heading(
+      "Standards",
+      "Every artefact of the MSP, TOGAF, SAFe and PMP record — status, due state and required/optional class, with the record's own provenance.",
+      "",
+      "PORTFOLIO & PLAN",
+    )}<div class="delivery-rail std-rail"><span class="rail-label">Standards artefacts · <a href="docs/standards/index.html">static index</a>${D.standardsStamp(
+      record,
+    )}</span><div class="rail-chips"><span class="rail-chip std-chip"><b>All</b> ${all.total} · ${
+      all.evidenced
+    } evidenced · ${all.partial} partial · ${all.absent} absent</span><span class="rail-chip std-chip"><b>Required · due only</b> ${
+      required.evidenced
+    }/${required.total} evidenced · ${required.partial} partial · ${
+      required.absent
+    } absent</span><span class="rail-chip"><b>Optional · due only</b> ${
+      optional.evidenced
+    }/${optional.total} evidenced · ${optional.absent} absent</span><span class="rail-chip"><b>Scheduled</b> ${scheduled} not due</span></div></div>
+      ${filterGroups}
+      <div class="rail-chips"><span class="rail-chip">Showing <b>${rows.length}</b> of ${
+      all.total
+    } artefacts${
+      filters.standard || filters.status || filters.due || filters.mandatory || filters.project
+        ? ` · filter ${E(activeLabel)}`
+        : ""
+    } · <a href="${href({ standard: "", status: "", due: "", mandatory: "", project: "" })}">clear</a></span></div>
+      ${
+        rows.length
+          ? table(
+              ["Artefact", "Standard", "Subject", "Status", "Due", "Class", "Record"],
+              rows.map(row),
+            )
+          : note(`No artefact matches <b>${E(activeLabel)}</b>.`, "bad")
+      }</div>`;
+  }
+
   const pages = {
     portfolio,
     // #782 P2: one delivery unit's real evidence, read from the snapshot's `delivery` section.
     // The route id is user input, matched against the rows by `unitDetail`, never a selector.
     delivery: () => {
+      const segments = routeSegments();
+      const level = segments[1] || "portfolio";
+      // #2043: the Delivery destination is first-class at three levels; #delivery/<id> keeps the
+      // single unit's real evidence.
+      if (level === "portfolio" || level === "programme" || level === "project") {
+        return publicDeliveryPage(level, segments[2] || "");
+      }
       const D = deliveryPack();
       const data = deliveryData();
       if (!D || !data) {
@@ -8679,6 +9329,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     adm: architectureCapabilityPage,
     plan,
     validation,
+    standards: standardsPage,
     projects: projectsPage,
     outputs: outputsPage,
     contribute: contributePage,
@@ -8696,6 +9347,9 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     architecture: () => window.ArchitecturePack.page(api),
     // The tracked Markdown (spec, plans, evidence, decisions) rendered at build time.
     documents: () => window.DocsPack.page(api),
+    // #1568: the build's live queue, WIP, claims, holds and terminal check states, measured by
+    // the design-pack publish into docs/control.json. Public: the owner reads it signed out.
+    control: () => window.ControlPack.page(api),
     // V1 surfaces retained, with a banner that points at the V2 destination.
     overview: wrapLegacy(
       legacy.overview,
@@ -8729,11 +9383,12 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
   };
   const titles = {
     portfolio: "Portfolio",
-    delivery: "Delivery unit",
+    delivery: "Delivery",
     programme: "Programme definition",
     adm: "Architecture capability",
     plan: "Plan & WBS",
     validation: "Validation",
+    standards: "Standards",
     projects: "Projects",
     outputs: "Outputs",
     contribute: "Contribute",
@@ -8748,6 +9403,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     meetings: "Meetings",
     architecture: "System architecture",
     documents: "Documents",
+    control: "Build control",
   };
 
   // Signed out, a design-study destination is not part of the public site — even by direct

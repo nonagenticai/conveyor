@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "DESIGN-PUBLISH",
+  "artifact_type_key": "project_context_diagram",
+  "authoring_key": "design-publish-project_context_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-project-context",
+  "title": "DESIGN-PUBLISH — Project context",
+  "purpose": "Place the publication in its consuming and producing context: the work packages that published the pack, the committed pack and live window as deliverables, the programme office and public reader, and the U7 republish.",
+  "scope": "DESIGN-PUBLISH — the programme office, the public reader and the U7 republish (the record's project-context row; docs/evidence/rework/DESIGN-PUBLISH.md).",
+  "stakeholders": [
+    "The programme office",
+    "readers of the published design pack",
+    "runtime operators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Implementation & Migration / Project",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

@@ -1,0 +1,322 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S05",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s05-board-archimate-a-psa-v1",
+  "title": "S05 — Solution concept (A / PSA)",
+  "description": "The board slice at a glance: the board the roles use, the actions, store and read projections behind it, the rows they own and the database beneath. Source: docs/plans/slices/S05-board.md § 1, § 2 and § 5.",
+  "elements": [
+    {
+      "key": "ba-owner",
+      "kind": "business_actor",
+      "name": "The project owner",
+      "documentation": "Owns the project and its board; creates, closes and administers it."
+    },
+    {
+      "key": "ba-member",
+      "kind": "business_actor",
+      "name": "The board member",
+      "documentation": "Reads and moves cards with the one role enum: owner, admin, member or viewer."
+    },
+    {
+      "key": "ba-viewer",
+      "kind": "business_actor",
+      "name": "The viewer",
+      "documentation": "Read-only: the board and card projections with no write affordance."
+    },
+    {
+      "key": "bs-board",
+      "kind": "business_service",
+      "name": "The board",
+      "documentation": "project → board → list → card plus the nine satellites, on one action registry."
+    },
+    {
+      "key": "ac-actions",
+      "kind": "application_component",
+      "name": "The board actions",
+      "documentation": "The 39 board actions registered through the S04 ActionSpec derive; zero REST write routes."
+    },
+    {
+      "key": "ac-store",
+      "kind": "application_component",
+      "name": "The board store",
+      "documentation": "The seven store modules (list, card, comment, task, custom field, label, webhook), TenantId first, caller-owned transaction."
+    },
+    {
+      "key": "ac-api",
+      "kind": "application_component",
+      "name": "The read projections",
+      "documentation": "boards.get, card pages with cursors, comments and webhooks; If-Match/ETag and the 412 body."
+    },
+    {
+      "key": "ac-export",
+      "kind": "application_component",
+      "name": "The export/import CLI",
+      "documentation": "board-export/v1 fixture|import|export|diff; archive rows excluded."
+    },
+    {
+      "key": "do-card",
+      "kind": "data_object",
+      "name": "Card",
+      "documentation": "The card row and its version; moves read the project_type matrix."
+    },
+    {
+      "key": "do-comment",
+      "kind": "data_object",
+      "name": "Comment",
+      "documentation": "The one thread store; a duplicated card never copies comments."
+    },
+    {
+      "key": "do-event",
+      "kind": "data_object",
+      "name": "Event",
+      "documentation": "Written in-transaction with topic board:<board_id>; drives SSE and the webhook job."
+    },
+    {
+      "key": "do-membership",
+      "kind": "data_object",
+      "name": "Board membership",
+      "documentation": "One role row (owner|admin|member|viewer) with can_comment and watching."
+    },
+    {
+      "key": "do-custom-field",
+      "kind": "data_object",
+      "name": "Custom field",
+      "documentation": "Grouped in two columns, five kinds, values upserted."
+    },
+    {
+      "key": "do-webhook",
+      "kind": "data_object",
+      "name": "Webhook subscription",
+      "documentation": "One deduped job per event and subscription; Bearer secret, 15 s timeout, three attempts."
+    },
+    {
+      "key": "ts-postgres",
+      "kind": "technology_service",
+      "name": "Postgres",
+      "documentation": "The board schema's rows, behind RLS: nine tables with policies."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "s1",
+      "kind": "serving",
+      "source": "bs-board",
+      "target": "ba-owner"
+    },
+    {
+      "key": "s2",
+      "kind": "serving",
+      "source": "bs-board",
+      "target": "ba-member"
+    },
+    {
+      "key": "s3",
+      "kind": "serving",
+      "source": "bs-board",
+      "target": "ba-viewer"
+    },
+    {
+      "key": "s4",
+      "kind": "serving",
+      "source": "ac-actions",
+      "target": "bs-board"
+    },
+    {
+      "key": "s5",
+      "kind": "serving",
+      "source": "ac-api",
+      "target": "bs-board"
+    },
+    {
+      "key": "s6",
+      "kind": "serving",
+      "source": "ac-export",
+      "target": "bs-board"
+    },
+    {
+      "key": "s7",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-card"
+    },
+    {
+      "key": "s8",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-comment"
+    },
+    {
+      "key": "s9",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-event"
+    },
+    {
+      "key": "s10",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-membership"
+    },
+    {
+      "key": "s11",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-custom-field"
+    },
+    {
+      "key": "s12",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-webhook"
+    },
+    {
+      "key": "s13",
+      "kind": "access",
+      "source": "ac-api",
+      "target": "do-card"
+    },
+    {
+      "key": "s14",
+      "kind": "access",
+      "source": "ac-api",
+      "target": "do-comment"
+    },
+    {
+      "key": "s15",
+      "kind": "serving",
+      "source": "ac-store",
+      "target": "ac-actions"
+    },
+    {
+      "key": "s16",
+      "kind": "serving",
+      "source": "ac-store",
+      "target": "ac-api"
+    },
+    {
+      "key": "s17",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ac-store"
+    },
+    {
+      "key": "s18",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ac-export"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S05 — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-owner",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "ba-member",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "ba-viewer",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "bs-board",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "ac-actions",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ac-store",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ac-api",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "ac-export",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "do-card",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "do-comment",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "do-event",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "do-membership",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 11
+        },
+        {
+          "element": "do-custom-field",
+          "bounds": {"x": 1080, "y": 320, "w": 220, "h": 80},
+          "position": 12
+        },
+        {
+          "element": "do-webhook",
+          "bounds": {"x": 1340, "y": 320, "w": 220, "h": 80},
+          "position": 13
+        },
+        {
+          "element": "ts-postgres",
+          "bounds": {"x": 40, "y": 460, "w": 220, "h": 80},
+          "position": 14
+        }
+      ],
+      "connections": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10",
+        "s11",
+        "s12",
+        "s13",
+        "s14",
+        "s15",
+        "s16",
+        "s17",
+        "s18"
+      ]
+    }
+  ]
+}

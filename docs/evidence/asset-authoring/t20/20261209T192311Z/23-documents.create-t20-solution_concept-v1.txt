@@ -1,0 +1,3 @@
+# T20 — Command structure solution concept — the render
+
+Action `documents.create` (image/svg+xml, 18807 bytes) of the published graph 0a37348724fd.

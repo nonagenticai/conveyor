@@ -1,0 +1,3 @@
+# ac-render on S08 — Governance, modelling, render and export solution concept
+
+Action `view_objects.create`.

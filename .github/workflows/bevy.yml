@@ -1,0 +1,389 @@
+# The Bevy game's compile loop (plan §7.1): the native tests, the wasm check/clippy and a release
+# wasm build with a pinned wasm-bindgen. Dispatchable and path-filtered on the game branches, so
+# the 20–40 minute game build runs only for game work — this is the inner loop, it writes no
+# required status and `ci-public.yml` stays the verdict. The final PR's full CI is the one
+# pre-merge run (plan §8).
+name: bevy
+
+on:
+  workflow_dispatch:
+    inputs:
+      e2e_grep:
+        description: "Game e2e: run only tests matching this regex (measurement/triage; empty runs the suite)"
+        type: string
+        default: ""
+      e2e_measure:
+        description: "Game e2e: measure the software-render arms (frame cost, protocol latency) before the suite"
+        type: boolean
+        default: false
+      e2e_profile:
+        description: "Game e2e: profile to run on a dispatch — full runs the interaction and render projects"
+        type: choice
+        options: [full, smoke]
+        default: full
+      e2e_project:
+        description: "Game e2e: which project a dispatch runs — each half fits the 240-min job; `all` stays available, not the default (runner variance)"
+        type: choice
+        options: [all, interaction, render]
+        default: all
+  push:
+    branches: ['issue/**', 'bevy/**']
+    paths:
+      - "crates/walk-game/**"
+      - "crates/walk-world/**"
+      - "web/**"
+      - "scripts/ci/strip-wasm.py"
+      - "scripts/ci/tests/walk_game_e2e.sh"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/bevy.yml"
+
+concurrency:
+  group: bevy-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  native:
+    # The simulation and the game's native half: the walk-world §14 tests, and walk-game's model
+    # compiled natively (the app modules are wasm-gated, so nothing render-shaped is linked here).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+
+      - name: the game catalog matches the census
+        # P6.1's acceptance command. It ran only locally before 2026-12-03, so main's census move
+        # (56 -> 59 with #1323) left the game catalog stale behind a green CI. This job is
+        # path-filtered on crates/walk-game/**, so a catalog change is checked here; walk.yml
+        # runs the same command on a census change.
+        run: python3 scripts/build-walk-coverage.py --check --game
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-bevy
+          shared-key: walk-game
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          # One writer set: the game's own branches. The builds run on the PART branches
+          # (bevy/world today), so a save gated on the game branch alone never fires and every
+          # push stays cold. main never saves: the game does not reach main before the final PR.
+          save-if: ${{ github.ref == 'refs/heads/issue/1283-bevy-game' || startsWith(github.ref, 'refs/heads/bevy/') }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      - name: the walk-world headless tests
+        run: cargo test -p walk-world --locked
+
+      - name: the walk-game native half
+        run: cargo test -p walk-game --locked
+
+      - name: the e2e wiring's contract
+        # #1482's acceptance (GE.1/GE.2): the `e2e` job exists, consumes the wasm artefact, runs
+        # the suite against the real stack, uploads its report, and lets a failing spec fail the
+        # job. Offline — no browser, no server.
+        run: bash scripts/ci/tests/walk_game_e2e.sh
+
+      # The committed LOOK-3 bake is a build input like any other: its hashes, sizes and the
+      # sky container are checked here, offline, so a drifted asset cannot reach the image.
+      - name: the look bake matches its manifest
+        run: python3 scripts/walk-game/look-assets.py verify
+
+  wasm:
+    # The compile/lint answer for the game crate on its real target, then the release artifact the
+    # browser loads. The wasm-bindgen CLI is the pinned tarball (the web.yml pattern): a crate
+    # index fetch of wasm-bindgen-cli is a transient-618 failure mode the tarball avoids.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          rustup target add wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-bevy-wasm
+          shared-key: walk-game
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          # Same one writer set as the native job (the game's branches).
+          save-if: ${{ github.ref == 'refs/heads/issue/1283-bevy-game' || startsWith(github.ref, 'refs/heads/bevy/') }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      - name: type-check the game for wasm
+        run: |
+          set -euo pipefail
+          cargo check -p walk-game --locked --target wasm32-unknown-unknown
+
+      - name: clippy the game for wasm
+        run: |
+          set -euo pipefail
+          cargo clippy -p walk-game --locked --target wasm32-unknown-unknown -- -D warnings
+
+      - name: release wasm build
+        run: |
+          set -euo pipefail
+          # The CR-WALK-005 transfer budget covers every crate in the image, not just the
+          # game, and the dependencies are where the bytes are: at the release default
+          # (opt-level 3) the gzip wasm+glue measured 12,807,736 B — 80,635 over the
+          # ceiling. Compiling the whole graph at opt-level "s" with one codegen unit
+          # measured 8,604,663 B, 4.1 MB under it (#1970 A/B, same tree). Fat LTO measured
+          # +5 KB WORSE and is not adopted. This rides RUSTFLAGS, not a workspace profile
+          # change: the Dockerfile builds conveyor-server with the same release profile and
+          # the server's panic/perf behaviour is not the game's to change.
+          RUSTFLAGS="-C opt-level=s -C codegen-units=1" \
+            cargo build --release -p walk-game --locked --target wasm32-unknown-unknown
+          mkdir -p web/pkg
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          # Pinned by version and sha256 (the web.yml pattern). The CLI version must equal the
+          # wasm-bindgen crate in Cargo.lock; a mismatch is a runtime schema error.
+          curl --retry 5 --retry-all-errors -fsSL \
+            -o "$RUNNER_TEMP/wasm-bindgen.tgz" \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz"
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  $RUNNER_TEMP/wasm-bindgen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/wasm-bindgen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen" "$tools/wasm-bindgen"
+          "$tools/wasm-bindgen" --version
+          "$tools/wasm-bindgen" --target web --no-typescript \
+            --out-dir web/pkg --out-name walk_game \
+            target/wasm32-unknown-unknown/release/walk_game.wasm
+
+      - name: strip the name section
+        # LLVM's name section is debug metadata the browser never reads, and on the 2026-12-02
+        # build it was 48.55 MB of the 97.7 MB artifact (14.52 MB gzip -> 10.72 MB gzip
+        # measured). The bytes gate is a transfer budget, so it is stripped before the record.
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
+
+      - name: record the artifact bytes
+        run: |
+          set -euo pipefail
+          ls -l web/pkg
+          wasm=web/pkg/walk_game_bg.wasm
+          glue=web/pkg/walk_game.js
+          wasm_gzip=$(gzip -9 -c < "$wasm" | wc -c)
+          glue_gzip=$(gzip -9 -c < "$glue" | wc -c)
+          transfer=$((wasm_gzip + glue_gzip))
+          echo "raw=$(wc -c < "$wasm") bytes"
+          echo "gzip=$wasm_gzip bytes"
+          echo "js=$(wc -c < "$glue") bytes, gzip=$glue_gzip bytes"
+          echo "gzip wasm + glue=$transfer bytes (CR-WALK-005 ceiling 12727101)"
+          if (( transfer > 12727101 )); then
+            echo "::error::Bevy wasm and glue exceed the CR-WALK-005 transfer ceiling"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walk-game-wasm
+          path: web/pkg/
+          if-no-files-found: error
+          retention-days: 14
+
+  e2e:
+    # The suite that proves the game in a browser (#1482): the eight specs in
+    # `crates/walk-game/e2e` ran in no workflow before this job existed, so a "delivered" game
+    # scenario rested on a directory CI never read. It is not a fixture suite: `board`,
+    # `destinations` and `platform` drive the real action contract through the host's `/api`
+    # proxy (`e2e/server.mjs` → WALK_API), so this job starts the same stack `walk.yml` starts —
+    # Postgres, Redis, the server and the dev tenants — and serves the wasm job's artefact beside
+    # the page. The report is uploaded; a failing spec fails the job by name (GE.1/GE.2).
+    needs: wasm
+    runs-on: ubuntu-latest
+    # The runner has no GPU, so Chrome renders on ANGLE/SwiftShader: protocol calls cost 5–20 s
+    # and the full suite needs 2.5–4 h with three interaction specs still timing out at 20x
+    # (measured 2026-12-04, runs 47343118647 and 47356343823). A push therefore runs the
+    # render/boot smoke profile (~15 min, green in every measured run); a dispatch runs the full
+    # suite and is bounded for it.
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 240 || 60 }}
+    env:
+      # The suite's budgets scale with the renderer (timeouts.ts); SwiftShader is the factor.
+      # 12 is measured with headroom: the LOOK-3 scene (#1457, merged 2026-12-04) roughly doubled
+      # the per-frame cost, and the building specs passed at 3.9 min before it and needed more
+      # than the 6x budget (360 s) after it.
+      E2E_TIMEOUT_SCALE: "12"
+      APP_ENV: development
+      CONVEYOR_DEV_AUTH: "1"
+      BIND_ADDR: 127.0.0.1:8930
+      # The game host and its client are a fail-closed pair in the server config.
+      CONVEYOR_GAME_HOSTS: game.nonagentic.ai
+      CONVEYOR_GAME_OIDC_CLIENT_ID: conveyor-game
+      CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
+      CONVEYOR_S3_BACKEND: memory
+      CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
+      PG_IMAGE: postgres:19
+      REDIS_IMAGE: library/redis:8.10.1-alpine
+      DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      REDIS_URL: redis://127.0.0.1:56379/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: the wasm the suite serves
+        # The wasm job's artefact, never rebuilt here: one build, one record.
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: walk-game-wasm
+          path: web/pkg
+
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-bevy-e2e
+          shared-key: conveyor-server
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          # Same one writer set as the other game jobs (the game's branches).
+          save-if: ${{ github.ref == 'refs/heads/issue/1283-bevy-game' || startsWith(github.ref, 'refs/heads/bevy/') }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      - name: start Postgres and Redis
+        run: |
+          set -euo pipefail
+          docker run -d --rm --name game-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:55432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --rm --name game-redis \
+            --tmpfs /data -p 127.0.0.1:56379:6379 \
+            "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec game-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec game-pg pg_isready -h 127.0.0.1 -U postgres
+          for _ in $(seq 1 60); do
+            docker exec game-redis redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec game-redis redis-cli ping
+
+      - name: create the e2e database and its two roles
+        run: |
+          set -euo pipefail
+          docker exec game-pg psql -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE conveyor_e2e"
+          docker exec -i game-pg psql -U postgres -d conveyor_e2e -v ON_ERROR_STOP=1 < scripts/db-roles.sql
+
+      - name: build the server binary
+        run: cargo build --locked -p conveyor-server
+
+      - name: migrate and seed the dev tenants
+        run: ./target/debug/conveyor migrate --dev-seed
+
+      - name: keep the dev entitlement fresh
+        # The app licence row is refused once `checked_at` is older than LICENCE_MAX_AGE_SECS
+        # (3600 s, crates/auth/src/licence.rs). The dev seed writes it once, so on a long dispatch
+        # every manifest-dependent call after ~1 h returns 403 licence_required — the measured
+        # failure of verify P7.1 in run 47428364105 ("last confirmed 7532s ago"). Refresh the row
+        # while the suite runs; the loop dies with the job.
+        run: |
+          set -euo pipefail
+          nohup bash -c 'while sleep 600; do docker exec game-pg psql -U postgres -d conveyor_e2e \
+            -c "UPDATE app_licence SET checked_at = now(), updated_at = now()" >/dev/null 2>&1 || true; done' \
+            > /tmp/game-licence-keeper.log 2>&1 &
+          sleep 1
+          docker exec game-pg psql -U postgres -d conveyor_e2e -tAc \
+            "SELECT count(*) FROM app_licence"
+
+      - name: start serve
+        run: |
+          set -euo pipefail
+          nohup ./target/debug/conveyor serve > /tmp/game-serve.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready >/dev/null && break
+            sleep 1
+          done
+          curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready
+
+      - name: the suite's dependencies and browser
+        run: |
+          set -euo pipefail
+          cd crates/walk-game/e2e
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: the software-render measurement
+        # #1581's P1: the frame cost and the CDP latency of the full and low arms on this runner,
+        # written to test-results/perf.json beside the suite report. Dispatch-only, so a push keeps
+        # the smoke budget. The server it starts is killed at the step's end; the suite's own
+        # webServer must find the port free.
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.e2e_measure }}
+        env:
+          WALK_API: http://127.0.0.1:8930
+          PLAYWRIGHT_CHANNEL: chromium
+        run: |
+          set -euo pipefail
+          cd crates/walk-game/e2e
+          node server.mjs > /tmp/game-e2e-measure-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8977/index.html >/dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8977/index.html >/dev/null
+          node perf.mjs
+
+      - name: the game e2e suite
+        # No --reporter override: the config writes the list log and the JSON report the upload
+        # below records. A failing spec exits non-zero here: the job is red and the reporter names
+        # the spec (GE.2).
+        env:
+          # A push is the smoke profile; a dispatch picks (full by default, smoke for a
+          # measurement-only run or triage).
+          E2E_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.e2e_profile || 'smoke' }}
+          E2E_PROJECT: ${{ inputs.e2e_project }}
+          E2E_GREP: ${{ inputs.e2e_grep }}
+        run: |
+          set -euo pipefail
+          cd crates/walk-game/e2e
+          PLAYWRIGHT_CHANNEL=chromium \
+            WALK_API=http://127.0.0.1:8930 \
+            npm run e2e
+
+      - name: the suite's report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walk-game-e2e-report
+          path: crates/walk-game/e2e/test-results/
+          # The suite writes report.json; a measurement dispatch also writes perf.json here.
+          # A job that failed before the suite ran has no report; the red job already names why.
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: server log on failure
+        if: failure()
+        run: |
+          echo "=== conveyor serve"
+          tail -n 200 /tmp/game-serve.log || true

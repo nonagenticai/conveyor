@@ -1,0 +1,3 @@
+# Validate the tool_authoring_lifecycle draft
+
+Action `procedures.validate`.

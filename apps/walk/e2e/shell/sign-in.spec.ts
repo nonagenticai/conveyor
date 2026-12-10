@@ -11,7 +11,7 @@ test("a signed-out deep link is the gate and returns after dev login", async ({ 
   await expect(page.getByLabel("Development cookie")).toHaveValue("alice");
   await page.getByRole("button", { name: "Continue as dev user" }).click();
   await expect(page).toHaveURL(/\/portfolio$/);
-  await expect(page.getByRole("heading", { name: "Portfolio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Portfolio", exact: true })).toBeVisible();
 });
 
 test("sign-out returns to the gate", async ({ page }) => {

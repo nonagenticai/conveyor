@@ -1,0 +1,3 @@
+# T19F — Decision-forum process flow
+
+Action `procedures.ingest_process` from processes/decision_forum.bpmn (5a21422de90b). The source lands as a governed sop_source asset.

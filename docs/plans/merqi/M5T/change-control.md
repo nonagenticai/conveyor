@@ -1,0 +1,149 @@
+---
+document: merqi/M5T/change-control
+version: 1
+status: draft
+project: M5T
+category: change-control
+owner: programme-manager
+reviewer: SRO
+review_date: 2027-01-15
+---
+
+# M5T — change control
+
+The baseline this document controls is [baseline.md](baseline.md) v1, measured at
+`origin/main@d8bb574bb` on 2026-12-06 plus the claim commit `0870b1ef2`. An approved baseline is
+immutable: a scope, schedule or cost change is a change request, never an edit in place. The
+programme-manager prepares the request; the Board or the owner decides; no session approves its
+own change.
+
+## Change requests
+
+A change request is raised through the `changes.request` action (project-manager skill) and
+carries:
+
+- the identifier `CR-M5T-nnn` and the date;
+- the affected baseline item — the part (P1–P9), the file set in [wbs.md](wbs.md), the scope or
+  cost statement in [baseline.md](baseline.md), or the contract version;
+- the cause: an owner direction, a measured defect, a dependency change, or a design discovery;
+- the proposal and the alternative of doing nothing;
+- the impact statement below, written before the decision;
+- the requested decision and the decider.
+
+A change after the delivery contract is approved is a **new contract version** and re-opens the
+design gate and the Phase-G review. A change that forks a surface — a new crate, a second secret
+store, a local video service, a second scheduler — is a change request, not an implementation
+choice. A record without a named decider and date is `pending`, never approved.
+
+Current requests:
+
+| ID | Request | Cause | Status |
+|---|---|---|---|
+| CR-M5T-001 | the unit contract rewrite: the nine-part work package supersedes the old docs-only P1–P4 | owner direction 2026-12-06; #1725 | decided (owner, 2026-12-06) — recorded in the issue and `registers.md` C-M5T-04 |
+| CR-M5T-002 | the platform prerequisite is an external change set (licence tuples, ingress forward rules, route registry), not conveyor work | the measured public routes; M5T-ADR-002 | decided (owner, 2026-12-06) — tracked as D-M5T-01, not absorbed into this lane |
+| CR-M5T-003 | baseline v1 approval | the inception set at S3/S4 | decided (owner, 2026-12-07) — recorded in `baseline.md` v1 |
+| CR-M5T-004 | S9 scope: the asset phases reuse the registered `webscraper.scrape_bulk` and `media_discovery.search`; `produce.qc` and `produce.deliver` are built; `produce.render` is deferred to the new M5V video-editing-studio project (#1749) | owner direction 2026-12-07 (this session's design questions) | decided (owner, 2026-12-07) — recorded in the issue, this request and the M5T documents |
+| CR-M5T-005 | the S14 integration renumbers the lane's migrations after main's `0150_benchmark_case_session`: `tenant_service_endpoint` 0150→0151 and `drop_tenant_inference_view` 0151→0152, in the files, the embedded ledger, the data-architecture catalogue and the lane documents | dependency change at the `origin/main` merges (588c60cc3, b8302f32f) | decided (owner, 2026-12-07) — accepted as an implementation-level change; no new contract version is opened, and the approved bodies' references are recorded as pre-change snapshots |
+| CR-M5T-006 | a second renumber is required before the S14 PR: `origin/main` now carries `0151_run_step_provenance` through `0155_music_track` (and #1804's `0154_storyboard` has merged), so the lane's `tenant_service_endpoint` and `drop_tenant_inference_view` move from 0151/0152 to the next free 0156/0157 in the files, the embedded ledger, the data-architecture catalogue and the lane documents. The approved contract bodies (SoAW P6, delivery-contract C6, compliance F6/F17) cite 0151/0152 and are immutable, so this renumber changes what they cite | `gate-affected.sh` check 3 refuses a migration number added on both HEAD and origin/main; the approved bodies are immutable | decided (owner, 2026-12-07) — a **new contract version** is opened; the Board re-approves before the S14 PR, and this lane executes the renumber, the new-version request and the S14 gate/PR. Approved 2026-12-08: delivery contract `01a25730-263d-7575-965f-363c6d85a716` (approval `01a25730-52e1-7c57-8f6e-ee6ad66d5f07`) by `conveyor-approver` under the standing delegation `01a2021d-cca2-757c-bfc2-21bd4e4b6d85` |
+| CR-M5T-007 | a third renumber is required before the merge: `origin/main` now carries `0156_review_item` (#1821 U3, merged via #1958), colliding with the lane's 0156, so the lane's migrations move 0156/0157 → **0157/0158** in the files, the embedded ledger, the data-architecture catalogue and the lane documents. The approved contract bodies cite pre-change numbers and are immutable | `gate-affected.sh` check 3; the migration ledger | recorded (session, 2026-12-09) — implementation-level, the CR-M5T-005 precedent; the next contract version carries the final numbers and the Board decides the version question |
+| CR-M5T-008 | the tenant-registered GPU-service lane (#2030): `service_endpoint.test` probes a registered connection live, the registration carries closed per-service provider settings (additive migration 0162, renumbered from 0160 through main's 0160_benchmark_case_note.sql and 0161_storyboard_branch.sql at the 2026-12-10 merges), `service_endpoint.set` clears a credential without deleting the destination, the probe's transport refuses the SSRF address classes, and the services screen proves/tunes/clears the connection; the cluster's TTS, ASR and image-gen routes are proven through a tenant registration, video-gen stays blocked with evidence | owner direction 2026-12-10 (#2030): tenants register their own URLs and tokens for the cluster GPU services | decided (owner, 2026-12-10) — recorded in issue #2030; delivery under CR-M5T-008 |
+
+New requests are registered in this table and in the live record when they are raised; none is
+invented here.
+
+### CR-M5T-004 impact
+
+| Dimension | Impact |
+|---|---|
+| Scope | P7 loses the two asset actions and `produce.render`; it gains `produce.qc` and `produce.deliver` and the phase binding to the existing scraper/media actions. P8 keeps the `media.generate_video` transport. `produce.render` moves to M5V (#1749). |
+| Schedule | S9 shrinks to QC, delivery, the phase/patch reconciliation and the mirrors; M5V's inception and registration start in the same session on its own lane. The S10–S14 sequence is unchanged. |
+| Cost | One fewer internal action and no new transport; the M5T lane's CI budget is unchanged (one PR at S14). M5V has its own lane and budget. |
+| Benefit | Unchanged: the enabling tool estate is delivered; the video-editing capability is now a named project rather than an unbuilt action. |
+| Risk | R-M5T-21 records the deferred render; R-M5T-11's "asset splits" is corrected to the reuse binding. |
+| Contract | C7 is amended; C8 is unchanged. The contract is still `pending`, so no new contract version is opened. |
+| Architecture | The owner decision amends D7's video exclusion for the M5V studio (D11, on the M5V lane); D2's no-Studio-surface rule is amended for that project only. No second scheduler, store or transport. |
+
+## Impact
+
+Every request states its impact on all six dimensions; an impact statement that omits one is
+returned, not decided.
+
+| Dimension | What the request must state |
+|---|---|
+| Scope | the part and files added, removed or changed; the effect on the P1–P9 scope baseline and the out-of-scope list |
+| Schedule | the session sequence S0–S14 and the gates affected; whether the serial order changes |
+| Cost | the lane and CI budget effect (one PR, two full runs plus at most one fix run); any new runtime, service or host cost; no token-spend KPI is introduced |
+| Benefit | the enabling-benefit status and any effect on M1's candidate baseline; the project claims no direct benefit |
+| Risk | the register rows added, changed or closed (R-M5T-nn), with their check |
+| Contract | whether the delivery contract version changes and which gate re-opens |
+| Architecture | whether the change deviates from D2, D10, D7's amendment, D8 or ADR 0007; a deviation is a waiver or a new decision, never a silent fork |
+
+The design gate and the Phase-G review are re-run only after the impact is recorded and the
+decision is signed; a change does not retroactively approve work done before it.
+
+### CR-M5T-005 impact
+
+| Dimension | Impact |
+|---|---|
+| Scope | none: the renumbering changes filenames and references, not the P1–P9 scope. |
+| Schedule | none: it is the S14 integration's mechanical consequence. |
+| Cost | none: no new runtime, service or CI run. |
+| Benefit | none. |
+| Risk | I-M5T-07 records that the approved SoAW and delivery-contract bodies cite the pre-change numbers; the lane documents are corrected. |
+| Contract | the live bodies are immutable and cite 0150/0151; the commitments (C6) are unchanged. The owner accepted the renumbering as an implementation-level change on 2026-12-07, so no new contract version is opened; the Phase-G review records the accepted change. |
+| Architecture | none: the migrations remain the same expand/contract pair, renamed. |
+
+### CR-M5T-006 impact
+
+| Dimension | Impact |
+|---|---|
+| Scope | the two lane migrations are renamed 0151→0156 and 0152→0157 and every embedded reference follows (embedded ledger, data-architecture catalogue, lane documents); no action, store, schema or surface changes. |
+| Schedule | S14 is unchanged in sequence: the renumber, the new-version request and the Board approval complete before the S14 gate and PR. |
+| Cost | no new runtime or service; one delivery-contract version request and its approval; the lane's CI budget is unchanged (one PR). |
+| Benefit | unchanged: the enabling tool estate is delivered; the contract cites the final migration numbers. |
+| Risk | the migration collision is removed; I-M5T-08 records the renumbered citations in the approved bodies; no new risk rows. |
+| Contract | the live delivery contract `01a25038-232f-7a77-8011-d7aef90d4267` is superseded by `01a25730-263d-7575-965f-363c6d85a716` (approval `01a25730-52e1-7c57-8f6e-ee6ad66d5f07`, approved 2026-12-08; C6 cites 0157/0158 and the 805-action set); the design gate and the Phase-G review re-open and are re-run at S14. |
+| Architecture | no deviation from D2, D10, D7's amendment, D8 or ADR 0007; the approved bodies' pre-change references stay as recorded snapshots (as CR-M5T-005). |
+
+### CR-M5T-008 impact
+
+| Dimension | Impact |
+|---|---|
+| Scope | adds one internal action (`service_endpoint.test`), the closed `settings` member on `service_endpoint.set`/`get`/`list`, `clear_credential`, one additive migration (0162, a nullable settings column; renumbered from 0160 through main's 0160_benchmark_case_note.sql and 0161_storyboard_branch.sql at the merges), the probe transport in `crates/actions/src/service_endpoint/probe.rs`, the services-screen Test/settings/Clear path and its e2e. No P1–P9 item is removed; the registered destination stays the resolution authority. |
+| Schedule | one lane (issue #2030) inside the M5T window; it lands before M5V (#1749) consumes the registered video_gen destination. The M5T S-series sequence is unchanged. |
+| Cost | one internal action and one migration; no new runtime, service or host; one PR, two full CI runs plus at most one fix run; no token-spend KPI. |
+| Benefit | enabling: a tenant can prove a registered connection and clear a token before a content job relies on it, so a GPU-service failure surfaces at registration rather than inside a job. M5A/M5B baselines stay `unmeasured`. |
+| Risk | R-M5T rows unchanged; the probe is read-only, bounded (one GET, 3 s), never follows redirects and refuses loopback/link-local/metadata (test hatch is process-env only, never set in deployment); `video_gen` stays blocked with evidence (D10). |
+| Contract | no contract change: this is delivery under the approved M5T contract at CR-M5T-008; the design gate and Phase-G review are not re-opened. |
+| Architecture | no deviation from D2, D10, D7's amendment, D8 or ADR 0007: no new crate, no second secret store, no second scheduler; the one HTTP client is the declared service-endpoint transport on the egress allowlist. |
+
+## Decisions
+
+| ID | Decision | Decider | Date | Record |
+|---|---|---|---|---|
+| CR-M5T-001 | approved: the nine-part unit contract replaces the old docs-only P1–P4 | owner | 2026-12-06 | #1725; D10; `registers.md` C-M5T-04 |
+| CR-M5T-002 | approved: the platform prerequisite is external to the conveyor lane | owner | 2026-12-06 | D10; M5T-ADR-002; `registers.md` D-M5T-01 |
+| CR-M5T-003 | approved: baseline v1 with the inception set | owner | 2026-12-07 | `baseline.md` v1; #1725 |
+| CR-M5T-004 | approved: S9 reuses the existing asset actions, builds `produce.qc` and `produce.deliver`, and defers `produce.render` to M5V (#1749) | owner | 2026-12-07 | #1725; this request; `wbs.md` P7; `tool-estate-spec.md` §3 |
+| CR-M5T-005 | accepted: the S14 migration renumbering is an implementation-level change; the approved bodies' pre-change references are snapshots; no new contract version | owner | 2026-12-07 | this request; `registers.md` I-M5T-07 |
+| CR-M5T-006 | approved: the second migration renumber opens a new delivery-contract version; the Board re-approves before the S14 PR | owner | 2026-12-07 | this request; #1725; `registers.md` I-M5T-08; executed 2026-12-08: contract `01a25730-263d-7575-965f-363c6d85a716`, approval `01a25730-52e1-7c57-8f6e-ee6ad66d5f07` |
+| CR-M5T-008 | approved: the tenant-registered GPU-service lane — the live probe, closed provider settings, credential clear, the SSRF-refusing transport and the screen path, proven through the cluster TTS/ASR/image-gen routes | owner | 2026-12-10 | #2030; this request; `tool-estate-spec.md` §2/§5 |
+
+Rules:
+
+- The requester never decides its own change; a distinct seat decides and the row records who and
+  when.
+- An approved change updates the WBS node, the baseline version and the affected registers in the
+  same commit as the decision record.
+- A rejected change is recorded with its reason; it is not deleted.
+- A blocked decision is recorded as blocked; it is never fabricated as approved.
+
+## Links
+
+- Baseline under control: [baseline.md](baseline.md)
+- WBS: [wbs.md](wbs.md)
+- Registers: [registers.md](registers.md)
+- Delivery contract: [delivery-contract.md](delivery-contract.md)
+- Compliance review: [compliance-review.md](compliance-review.md)
+- ADR register: [adr-register.md](adr-register.md)
+- Unit: #1725

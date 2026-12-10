@@ -1,0 +1,96 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Define the plan: goal, direction, stopping condition, a delta above the noise floor and the will/won't-change table` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Request the plan sign-off (gate eval_climb_plan) under evals:approve` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Plan signed off?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Revise the plan and re-request its sign-off` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Propose one change: change_md, change_patch and the prediction (metric, direction, interval, falsifier)` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Round within the will/won't-change table?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Request the per-round approval when approve_each_round (gate eval_round)` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Refuse the round and name the reason` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Round approved, or approval not required?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Revise the change and re-request the round approval` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Run the full set as an eval_run under S19's eval.run.tick, train and test side by side` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Record the round and keep or revert it on the held-out number` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `Kept by the keep-or-revert rule?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 14 `Record the revert and its reason` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 15 `Two consecutive flat test deltas?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 16 `Categorise the stall in the five buckets before another content round` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 17 `Stopping condition met or plateau reached?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 18 `Compare the winner with the baseline: paired delta, CI and S17's exact McNemar` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 19 `Write the final report: per-round status table, four-part summary and the winner named` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 20 `A person applies the winning version as an ordinary procedures.update` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `climb_closed` (The climb is closed with the winner recorded) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow_04` is named `not signed`; flow names are not modelled",
+   "sequence flow `flow_06` is named `signed; round 1 opens`; flow names are not modelled",
+   "sequence flow `flow_09` is named `not approved`; flow names are not modelled",
+   "sequence flow `flow_11` is named `approved or not required`; flow names are not modelled",
+   "sequence flow `flow_14` is named `reverted`; flow names are not modelled",
+   "sequence flow `flow_16` is named `kept`; flow names are not modelled",
+   "sequence flow `flow_17` is named `two flat`; flow names are not modelled",
+   "sequence flow `flow_18` is named `not flat`; flow names are not modelled",
+   "sequence flow `flow_20` is named `not met; next round`; flow names are not modelled",
+   "sequence flow `flow_21` is named `met or plateaued`; flow names are not modelled",
+   "the <endEvent> `round_refused` (Round refused) is not modelled; it is a traversal anchor only"
+  ]
+ },
+ "description": "Converted from source 01a2429b-9c85-70d5-9bea-1180408e1509 by bpmn@1.",
+ "id": "01a2429b-9d27-7528-b5fe-08ea05eaf369",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "hillclimb_round",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a2429b-9c85-70d5-9bea-1180408e1509",
+ "status": "published",
+ "title": "S20 — Hillclimb round protocol",
+ "version": 2
+}

@@ -45,9 +45,9 @@ WORKDIR /src
 # Keep `/src/target` OUT of a cache mount here: a mount is excluded from the layer, so the
 # compiled dependencies would be discarded at the end of the step.
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
-COPY --parents crates/*/Cargo.toml apps/*/Cargo.toml ./
+COPY --parents crates/*/Cargo.toml crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml ./
 RUN set -eu; \
-    for manifest in crates/*/Cargo.toml apps/*/Cargo.toml; do \
+    for manifest in crates/*/Cargo.toml crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml; do \
         dir="$(dirname "$manifest")"; \
         mkdir -p "$dir/src"; \
         printf '// dependency-layer placeholder\n' > "$dir/src/lib.rs"; \
@@ -133,6 +133,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     # registry) ship too: without them the console's Documents destination and data links 404.
     # `index.html` is a build-time copy of studio.html so the static handler's directory index
     # resolves /design/.
+    # The pack is a build output (#1215): scripts/ci/build-design-pack.sh materialises
+    # docs/design/{data,docs} before the build context is assembled (the CI image job runs it; a
+    # local docker build must run it first). A checkout without it fails the COPY below by design.
     && mkdir -p /out/site/design/assets /out/site/design/architecture/diagrams \
        /out/site/design/data /out/site/design/docs \
     && cp docs/design/*.html docs/design/*.css docs/design/*.js /out/site/design/ \
@@ -145,7 +148,16 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     # and under /walk/ on a no-host dev origin; pkg/ is the wasm build above.
     && mkdir -p /out/site/walk \
     && cp -a apps/walk/index.html apps/walk/style.css apps/walk/src apps/walk/data apps/walk/pkg \
-         /out/site/walk/
+         /out/site/walk/ \
+    # The Bevy game (2026-12-03, ADR 0027): the game host's root serves this tree. web/pkg is
+    # the wasm build output the CI image job produces in web/ before the build context is
+    # assembled — it is never committed, so a local docker build must produce it first, exactly
+    # like the design pack above.
+    # web/assets carries the rigged character the game spawns; without it the deployed host
+    # answers 404 for the glb and the avatar never appears (LOOK-2's P5).
+    && mkdir -p /out/site/game \
+    && cp -a web/index.html web/platform.js web/boot.js web/game.css web/assets web/pkg \
+         /out/site/game/
 
 # The PATH binaries above are what cargo-leptos must use; it creates this directory only when
 # it downloads a tool (0.3.11 Executable::get). Non-empty after the build means the
@@ -171,9 +183,11 @@ ENV CONVEYOR_BUILD_TIME=${BUILD_TIME}
 # openssh-client (#172): the `ops.host_*` family reaches a bare-metal host through its
 # forced-command agent over ssh, and the client spawns the real binary rather than linking a
 # second SSH implementation. The key and the pinned known_hosts come from a mounted emptyDir.
+# python3 (#1212): the record worker runs the stdlib-only publish-record/generate-standards
+# pipeline; the binary itself never links Python.
 # hadolint ignore=DL3008
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl openssh-client \
+    && apt-get install -y --no-install-recommends ca-certificates curl openssh-client python3 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 65532 app \
     && useradd --system --uid 65532 --gid 65532 --home-dir /var/lib/app --create-home app
@@ -181,6 +195,15 @@ COPY --from=build /out/conveyor /usr/local/bin/conveyor
 # The same-origin UI. The server serves it when /srv/site exists; no deployment change is
 # needed beyond this copy (CONVEYOR_WEB_ROOT overrides the path for a local run).
 COPY --from=web /out/site /srv/site
+# The record worker's repo-shaped root (#1212). The worker validates these paths at start:
+# the Python pipeline, the output standard and programme seed, the conformance gap register,
+# and the issue registry the snapshot reads (the rework register is optional). The rest of
+# `docs/design` is a build output (#1215), fetched by the checks, never copied here. It writes
+# only to its own temp dir.
+COPY scripts /srv/repo/scripts
+COPY seed /srv/repo/seed
+COPY docs/evidence /srv/repo/docs/evidence
+COPY docs/design/data /srv/repo/docs/design/data
 # The contract port is the image default so the HEALTHCHECK below has a real port even when
 # BIND_ADDR is not supplied (`docker run conveyor-app` serves on 8930 and passes its own
 # probe). An explicit BIND_ADDR still moves the probe with it; the DATABASE_* URLs are

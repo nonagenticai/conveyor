@@ -19,7 +19,9 @@
 //! the cord is not the process that must honour it (S06 §8 trap 3).
 //!
 //! Kinds this build knows: `event.prune`, `job.prune`, `model.prune`, `validation.prune`,
-//! `idempotency.sweep`, `licence.sync`, `webhook.deliver`, the S06-1 run/claim/gate kinds
+//! `idempotency.sweep`, `licence.sync`, `upstream_token.refresh` (#1768 re-mints the sealed
+//! upstream tokens the licences route caps at 60 minutes), `webhook.deliver`, the S06-1
+//! run/claim/gate kinds
 //! `run.execute`, S21 step 5's `run.resume` (apply an approved `executor` gate's draft), `run.reap`,
 //! `card.lease_sweep`, `card.claim` and `approval.expire`, the
 //! S06-2 comms kinds `delivery.send` and `approval.closed.emit`, S07's `quality.score`,
@@ -433,9 +435,10 @@ impl Worker {
         let renewal = self.spawn_renewal(tenant, job.id, token);
 
         // A runner-backed kind takes the pod path: dispatch once, then poll the attempt it created.
-        // It is decided from the deployment's image map, not from a name pattern, so a kind is
-        // runner-backed exactly when an image exists for it.
-        let outcome = if crate::runner_dispatch::handles(&self.config, &job.kind) {
+        // A configured image decides it; a known runner kind with no image is routed here too, so
+        // the dispatcher's permanent "no image is configured" refusal fires by name instead of the
+        // job falling through to the ordinary handler (conveyor#1693).
+        let outcome = if crate::runner_dispatch::routes_to_runner(&self.config, &job.kind) {
             crate::runner_dispatch::step(&self.pool, &self.config, tenant, job).await
         } else {
             run_job(&self.pool, &self.config, self.licence.as_ref(), tenant, job).await
@@ -767,6 +770,46 @@ async fn dispatch(
                 expires_at = ?outcome.expires_at,
                 "licence.sync"
             );
+        }
+        "upstream_token.refresh" => {
+            // #1768: the licences mint caps a token at 60 minutes, so this job re-mints the
+            // tenant's existing minted rows every 15 minutes. A missing minter is a deployment
+            // fault (permanent); a refused or failed row is logged and the next tick retries.
+            let Some(base) = config.licences_base_url.as_deref() else {
+                return Err(JobFailure::permanent(
+                    "LICENCES_BASE_URL is not set; upstream_token.refresh cannot run",
+                ));
+            };
+            let creds = config
+                .bundle_minter_credentials()
+                .map_err(JobFailure::permanent)?;
+            let minter = LicenceSyncClient::with_credentials(base, creds)
+                .map_err(|error| JobFailure::permanent(format!("bundle minter client: {error}")))?;
+            let report =
+                crate::admin::upstream_tokens::refresh_minted_tokens(pool, &minter, tenant).await;
+            for filled in &report.refreshed {
+                tracing::info!(
+                    tenant = %tenant,
+                    secret = filled.secret,
+                    expires_at = ?filled.expires_at,
+                    "upstream_token.refresh"
+                );
+            }
+            for secret in &report.skipped {
+                tracing::debug!(
+                    tenant = %tenant,
+                    secret = *secret,
+                    "upstream_token.refresh skipped a BYO/raw row"
+                );
+            }
+            for (secret, error) in &report.failed {
+                tracing::warn!(
+                    tenant = %tenant,
+                    secret = *secret,
+                    %error,
+                    "upstream_token.refresh failed"
+                );
+            }
         }
         "webhook.deliver" => {
             // The job carries `{subscription_id, body}`; URL and secret are read again at
@@ -3325,7 +3368,7 @@ mod claim_batch_tests {
 // that `crates/store/tests/jobs.rs` includes — so there is still one copy of it.
 #[cfg(test)]
 #[path = "../tests/common/mod.rs"]
-mod tick_test_db;
+pub(crate) mod tick_test_db;
 
 #[cfg(test)]
 mod tick_claim_tests {

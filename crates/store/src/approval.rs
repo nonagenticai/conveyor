@@ -225,8 +225,10 @@ pub struct ApprovalDecisionRecord {
     pub approver_id: Uuid,
     /// The approver's display name (`''` when absent).
     pub approver_display_name: String,
-    /// The approver's email (the stable label when no display name is set).
-    pub approver_email: String,
+    /// The approver's email, when the principal records one. The column is nullable and a
+    /// machine principal (`app_user.kind = 'agent'`) has none (#1877): the decision is a
+    /// complete fact without an address, so this is `None`, never a placeholder.
+    pub approver_email: Option<String>,
     /// `approve | reject`.
     pub decision: String,
     /// A free-text note (`''` when absent).
@@ -237,6 +239,24 @@ pub struct ApprovalDecisionRecord {
     pub via: Option<serde_json::Value>,
     /// When the decision was recorded.
     pub decided_at: DateTime<Utc>,
+}
+
+impl ApprovalDecisionRecord {
+    /// The label a screen shows for the approver: display name, else a recorded email, else
+    /// the principal id.
+    ///
+    /// A machine principal has no email (#1877), and an invented address would be a claim the
+    /// row does not carry; the principal id identifies the actor exactly where no name does.
+    pub fn approver_label(&self) -> String {
+        let name = self.approver_display_name.trim();
+        if !name.is_empty() {
+            return name.to_owned();
+        }
+        match self.approver_email.as_deref().map(str::trim) {
+            Some(email) if !email.is_empty() => email.to_owned(),
+            _ => self.approver_id.to_string(),
+        }
+    }
 }
 
 /// Every decision recorded on each named gate, oldest first.
@@ -256,7 +276,7 @@ pub async fn list_decisions_for_approvals_tx(
         approval_id: Uuid,
         approver_id: Uuid,
         approver_display_name: String,
-        approver_email: String,
+        approver_email: Option<String>,
         decision: String,
         note: String,
         decided_by_kind: String,
@@ -391,6 +411,98 @@ pub async fn insert_approval_tx(
         })?;
     // A fresh gate has no decisions yet.
     row.into_approval(0)
+}
+
+/// A review outcome recorded as a decided approval row: a rejection or a counted waiver.
+///
+/// B10 (#1722) extends the review gate with a recorded defect class instead of inferring one
+/// from free-text reasons. The class rides in `meta.checklist_row` (`C1`…`C19`); a waiver is the
+/// same writer with `meta.kind = "waiver"`. The row is inserted already decided, with its one
+/// `approval_decision`, so `gate_counts_tx` counts it (`rejected`/`approved`) without a second
+/// write path. No existing row is edited — the gate, its scenarios and its checklist stay as
+/// they are.
+#[derive(Clone, Debug)]
+pub struct NewReviewOutcome<'a> {
+    /// The run whose review this records, when the gate is run-scoped.
+    pub run_id: Option<Uuid>,
+    /// The card the gate judges, when it is card-scoped.
+    pub card_id: Option<Uuid>,
+    /// The project the gate belongs to.
+    pub project_id: Option<Uuid>,
+    /// The gate's name.
+    pub gate: &'a str,
+    /// `rejected` or `approved`; nothing else is a recorded outcome.
+    pub status: &'a str,
+    /// The gate-specific document — `checklist_row`, `reason`, `evidence`, a waiver's
+    /// `kind`/`waived_rule`/`expires_at`.
+    pub meta: Value,
+    /// The deciding `app_user`.
+    pub decided_by: Uuid,
+    /// `human | triage_agent | rule | agent` (the `approval_decision` vocabulary).
+    pub decided_by_kind: &'a str,
+    /// The decision's note.
+    pub note: &'a str,
+}
+
+/// Record one decided review outcome and its decision in the caller's transaction.
+pub async fn record_review_outcome_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewReviewOutcome<'_>,
+) -> Result<Approval, ApprovalStoreError> {
+    if !matches!(input.status, "approved" | "rejected") {
+        return Err(vocabulary("approval.status", input.status.to_owned()));
+    }
+    if input.gate.trim().is_empty() {
+        return Err(vocabulary("approval.gate", input.gate.to_owned()));
+    }
+    if !matches!(
+        input.decided_by_kind,
+        "human" | "triage_agent" | "rule" | "agent"
+    ) {
+        return Err(vocabulary(
+            "approval_decision.decided_by_kind",
+            input.decided_by_kind.to_owned(),
+        ));
+    }
+    ensure_optional_parent_tx(conn, tenant, Parent::Run, input.run_id).await?;
+    ensure_optional_parent_tx(conn, tenant, Parent::Card, input.card_id).await?;
+    ensure_optional_parent_tx(conn, tenant, Parent::Project, input.project_id).await?;
+    ensure_optional_parent_tx(conn, tenant, Parent::AppUser, Some(input.decided_by)).await?;
+    let sql = format!(
+        "INSERT INTO approval (tenant_id, run_id, card_id, project_id, gate, kind, status, meta)
+         VALUES ($1, $2, $3, $4, $5, 'gate', $6, $7)
+         RETURNING {COLUMNS}"
+    );
+    let row: ApprovalRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(input.run_id)
+        .bind(input.card_id)
+        .bind(input.project_id)
+        .bind(input.gate)
+        .bind(input.status)
+        .bind(&input.meta)
+        .fetch_one(&mut *conn)
+        .await?;
+    let decision = if input.status == "rejected" {
+        "reject"
+    } else {
+        "approve"
+    };
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, note, decided_by_kind)
+         VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(row.id)
+    .bind(input.decided_by)
+    .bind(decision)
+    .bind(input.note)
+    .bind(input.decided_by_kind)
+    .execute(&mut *conn)
+    .await?;
+    row.into_approval(1)
 }
 
 /// Open a gate on a run: `running → waiting_approval`, then the pending approval row.
@@ -893,33 +1005,45 @@ pub async fn record_decision_tx(
         .fetch_optional(&mut *conn)
         .await?;
     let row = row.ok_or(ApprovalStoreError::NotFound)?;
+    // D77 (owner decision 2026-12-01): a tenant with exactly one active human member may record
+    // self-approval on a governed gate, and that human may then decide it. The policy row names
+    // the gate — the same key the project, development and publication gates already use. An
+    // unreadable policy authorises nothing: §5.4's strict rule is the fallback, and the waiver
+    // applies only to that human's own human decision.
+    let sole_holder =
+        match approval_policy::sole_holder_approver(&mut *conn, tenant, &row.gate).await {
+            Ok(sole_holder) => sole_holder,
+            Err(approval_policy::ApprovalPolicyStoreError::Database(error)) => {
+                return Err(ApprovalStoreError::Database(error));
+            }
+            Err(_) => None,
+        };
+    let sole_holder_waiver =
+        decision.decided_by_kind == DeciderKind::Human && sole_holder == Some(decision.approver_id);
     // T6 (SPEC_V2 §5.4, §9.3): a development project's implementing principal can never decide
-    // the review, merge or deploy gate that judges its own work. This is checked before the
-    // generic requester rule because the implementing job is normally the gate's requester too;
-    // the specific rule is the honest refusal (and it holds even if a tenant ever allowed
-    // requester self-approval on the action). The gate is project-scoped and carries
-    // `meta.development_project_id`; every other gate answers `None` and is unchanged. The
-    // refusal is before the insert, so a refused attempt leaves no decision row and the gate
-    // stays pending for a different principal.
+    // the review, merge or deploy gate that judges its own work — unless it is the tenant's only
+    // human and the gate's stored policy carries the sole-holder waiver (D77). The gate is
+    // project-scoped and carries `meta.development_project_id`; every other gate answers `None`
+    // and is unchanged. The refusal is before the insert, so a refused attempt leaves no decision
+    // row and the gate stays pending for a different principal.
     if crate::development::implementer_for_approval_tx(&mut *conn, tenant, approval_id).await?
         == Some(decision.approver_id)
+        && !sole_holder_waiver
     {
         return Err(ApprovalStoreError::ImplementerCannotDecide);
     }
     // T1 P1.3 / SPEC_V2 §5.4 / P4: the requester cannot decide the gate that judges their own
     // work. This is the one writer every decision path traverses, so the exclusion lives here
-    // rather than in a UI or in `approvals.decide` alone.
-    //
-    // ⛔ Unconditional (ledger v1-w4b-4): no policy row can relax it. A historical
-    // `self_approval='allowed'` row is inert — it still reads, but this writer never consults it,
-    // so the value can neither authorize a decision nor break a read of old data.
+    // rather than in a UI or in `approvals.decide` alone. D77 admits exactly one exception: the
+    // sole human member of the tenant, under a stored `self_approval = allowed` policy for this
+    // gate. Every other tenant keeps the unconditional rule.
     let requested_by: Option<Uuid> =
         sqlx::query_scalar("SELECT requested_by FROM approval WHERE tenant_id = $1 AND id = $2")
             .bind(tenant.as_uuid())
             .bind(approval_id)
             .fetch_one(&mut *conn)
             .await?;
-    if requested_by == Some(decision.approver_id) {
+    if requested_by == Some(decision.approver_id) && !sole_holder_waiver {
         return Err(ApprovalStoreError::Illegal(
             ApprovalError::RequesterCannotDecide,
         ));
@@ -1032,6 +1156,18 @@ pub async fn record_decision_tx(
         return Err(ApprovalStoreError::EvalScopeRequired);
     }
 
+    // The recorded override: under D77 the decision says, on the row itself, that the usual
+    // exclusion did not apply. `via` is the decision's own surface document; the marker is added
+    // beside it and nothing is invented for a decision that did not need the waiver.
+    let mut decision_via = decision.via.clone();
+    if sole_holder_waiver {
+        let mut value = match decision_via.take() {
+            Some(Value::Object(map)) => map,
+            _ => serde_json::Map::new(),
+        };
+        value.insert("sole_holder_waiver".to_owned(), Value::Bool(true));
+        decision_via = Some(Value::Object(value));
+    }
     sqlx::query(
         "INSERT INTO approval_decision (tenant_id, approval_id, approver_id, decision, note,
                                         item_decisions, decided_by_kind, via)
@@ -1044,7 +1180,7 @@ pub async fn record_decision_tx(
     .bind(&decision.note)
     .bind(&decision.item_decisions)
     .bind(decider_kind(decision.decided_by_kind))
-    .bind(&decision.via)
+    .bind(&decision_via)
     .execute(&mut *conn)
     .await
     .map_err(|error| {
@@ -1249,6 +1385,39 @@ pub async fn expire_due_ids_tx(
         RETURNING id, run_id, card_id",
     )
     .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await
+}
+
+// ── the gate vocabulary (P8) ────────────────────────────────────────────────────────────
+
+/// One row of the global `gate_kind` vocabulary.
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct GateKindRecord {
+    /// The gate key every `approval.gate` names.
+    pub key: String,
+    /// `team | programme_increment | portfolio | other`.
+    pub boundary: String,
+    /// How many approving decisions the gate needs.
+    pub required_decisions: i32,
+    /// What the gate decides; empty when absent.
+    pub description: String,
+    /// When the kind was registered (seeded, backfilled or auto-registered).
+    pub created_at: DateTime<Utc>,
+}
+
+/// The whole gate vocabulary, ordered by boundary then key.
+///
+/// The table is global reference data (no tenant_id, no RLS), so this read takes no tenant; the
+/// caller still runs inside its tenant-scoped transaction.
+pub async fn list_gate_kinds_tx(
+    conn: &mut PgConnection,
+) -> Result<Vec<GateKindRecord>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT key, boundary, required_decisions, description, created_at
+           FROM gate_kind
+          ORDER BY boundary, key",
+    )
     .fetch_all(&mut *conn)
     .await
 }

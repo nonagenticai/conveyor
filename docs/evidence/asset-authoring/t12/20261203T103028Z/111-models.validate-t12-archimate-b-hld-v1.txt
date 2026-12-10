@@ -1,0 +1,3 @@
+# Validate T12 — One organisation loop capability map (B / HLD)
+
+Action `models.validate` for model 01a23b77-16ea-7ef7-a929-f33648f4506c.

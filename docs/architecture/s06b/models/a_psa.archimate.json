@@ -1,0 +1,73 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06b",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s06b-archimate-a-psa-v1",
+  "title": "S06b — Agent interface solution concept (A / PSA)",
+  "description": "The agent's direct interface at a glance: the agent app's /mcp over rmcp streamable HTTP with a licence bearer, the action registry scoped by principal, the store's NULL-run approvals and attributed decisions, the licences introspection, the kata_executor membership and the events.list polling fallback, with the retired S06a channel named. Source: docs/plans/slices/S06b-agent-direct-interface.md § 5; the record's solution_concept, stakeholder_map and capability entries.",
+  "elements": [
+    {"key": "ba-sponsor", "kind": "business_actor", "name": "The sponsoring group", "documentation": "Tranche-6 authorisation, the S06a retirement and the close decision (the record's stakeholder row)."},
+    {"key": "ba-sro", "kind": "business_actor", "name": "The SRO", "documentation": "Accountable for the agent-interface capability and the tranche outcome (the record's stakeholder row)."},
+    {"key": "ba-platform", "kind": "business_actor", "name": "The agent platform team", "documentation": "The consumer that registers an external MCP system and runs the task (the record's stakeholder row)."},
+    {"key": "ba-tenant-admin", "kind": "business_actor", "name": "The tenant admin", "documentation": "Sets the MCP channel policy and its tool list (the record's stakeholder row)."},
+    {"key": "ba-board", "kind": "business_actor", "name": "The Architecture Board", "documentation": "Approves the artefact set and the retrospective Phase-G level (the record's stakeholder row)."},
+    {"key": "ba-s14", "kind": "business_actor", "name": "S14 — cutover", "documentation": "Owns the deployed agent-app run and the live task (the record's stakeholder row)."},
+    {"key": "ba-agent", "kind": "business_actor", "name": "The agent principal (kata_executor)", "documentation": "The synthetic tenant-admin role with the compiled tool list (the record's solution entry: agent membership)."},
+    {"key": "bs-agent", "kind": "business_service", "name": "Agent-operated project delivery", "documentation": "Create, read, decide and close over /mcp, delivered by crates/api/tests/mcp_agent.rs (the record's capability entry)."},
+    {"key": "ac-agent-app", "kind": "application_component", "name": "The agent app", "documentation": "The conveyor's /mcp over rmcp streamable HTTP, authenticated by a licence bearer (the record's solution entry)."},
+    {"key": "ac-mcp", "kind": "application_component", "name": "/mcp", "documentation": "The action registry surface; every tool carries _meta.operation and is scoped by principal (the record's solution entry)."},
+    {"key": "ac-registry", "kind": "application_component", "name": "The action registry", "documentation": "Projects, runs, approvals, boards, cards, events and procedures actions, shaped as ActionSpec (the record's solution entry)."},
+    {"key": "ac-store", "kind": "application_component", "name": "The approval store", "documentation": "Approvals with a NULL run_id and attributed decisions, written by insert_approval_tx (the record's solution entry)."},
+    {"key": "ac-events", "kind": "application_component", "name": "events.list", "documentation": "The polling fallback until S06c adds MCP tasks (the record's solution entry)."},
+    {"key": "ts-licences", "kind": "technology_service", "name": "The licences service", "documentation": "Introspection on the request path, cached at most 60 seconds, fail-closed with 503 licence_unavailable (the record's solution entry)."},
+    {"key": "as-s06a", "kind": "assessment", "name": "The retired S06a signed channel", "documentation": "Retired under D19; no component is in the path (the record's solution entry)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-agent", "target": "ba-platform"},
+    {"key": "r-02", "kind": "serving", "source": "bs-agent", "target": "ba-s14"},
+    {"key": "r-03", "kind": "serving", "source": "bs-agent", "target": "ba-sponsor"},
+    {"key": "r-04", "kind": "realization", "source": "ac-agent-app", "target": "bs-agent"},
+    {"key": "r-05", "kind": "composition", "source": "ac-agent-app", "target": "ac-mcp"},
+    {"key": "r-06", "kind": "composition", "source": "ac-agent-app", "target": "ac-events"},
+    {"key": "r-07", "kind": "flow", "source": "ac-mcp", "target": "ac-registry"},
+    {"key": "r-08", "kind": "flow", "source": "ac-registry", "target": "ac-store"},
+    {"key": "r-09", "kind": "access", "source": "ac-agent-app", "target": "ts-licences"},
+    {"key": "r-10", "kind": "serving", "source": "ac-registry", "target": "ba-agent"},
+    {"key": "r-11", "kind": "serving", "source": "ac-mcp", "target": "ba-tenant-admin"},
+    {"key": "r-12", "kind": "serving", "source": "ac-store", "target": "ba-sro"},
+    {"key": "r-13", "kind": "influence", "source": "as-s06a", "target": "ac-agent-app"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S06b — Agent interface solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-sponsor", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-sro", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-platform", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ba-tenant-admin", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "ba-board", "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80}, "position": 4},
+        {"element": "ba-s14", "bounds": {"x": 1340, "y": 40, "w": 220, "h": 80}, "position": 5},
+        {"element": "ba-agent", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "bs-agent", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-agent-app", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-mcp", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 9},
+        {"element": "ac-registry", "bounds": {"x": 1080, "y": 160, "w": 220, "h": 80}, "position": 10},
+        {"element": "ac-store", "bounds": {"x": 1340, "y": 160, "w": 220, "h": 80}, "position": 11},
+        {"element": "ac-events", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 12},
+        {"element": "ts-licences", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 13},
+        {"element": "as-s06a", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 14}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08", "r-09",
+        "r-10", "r-11", "r-12", "r-13"
+      ]
+    }
+  ]
+}

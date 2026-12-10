@@ -1,0 +1,51 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T12",
+  "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+  "order": 39,
+  "sources": [
+    "docs/plans/T12/evidence.md § Claim — the loop request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, every transition audited and the loop within budget, one benefit baselined before its transition",
+    "docs/plans/T12/evidence.md § Evidence and § Gap — apps/server/tests/organisation_loop.rs (12 scenarios), PR #670, the open acceptance and the observed budget refusal",
+    "docs/SPEC_V2.md § 12 — the T12 row (one tenant runs the whole loop, audited, within budget, one benefit baselined before and measured after) and the § 12 dependency and close sentences",
+    "docs/plans/00-INDEX.md — T12 (#88) unblocked by #74; the project closes after T12",
+    "the live register's row 39 (the project id and the two approved diagram keys)",
+    "the record's solution_concept row 01a22d27-c42e-7e65-addd-ada9dc5b17c2 (Phase A, six entries)",
+    "the record's business_capability_map row 01a22d27-f7d9-7587-acf5-3d78d8ceaf4a (Phase B, seven entries)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [
+    "processes/organisation_loop.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: the loop's actors are jobs and seats executing an ordered lifecycle, which the required BPMN process records, and the record's approved rows are two ArchiMate diagrams. No business_use_case or application_use_case row is approved, and none is owed.",
+      "sources": [
+        "docs/plans/T12/evidence.md § Claim — the loop is a sequence of role-executed stages, not a set of goals",
+        "docs/SPEC_V2.md § 12 — the T12 row names one loop run, not use cases",
+        "the record's stakeholder_map row (seven seats and jobs, no use-case rows) and solution_concept row (stage-by-stage transitions)"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": [
+        "process_flow"
+      ],
+      "reason": "The design names one role-executed business process of its own: a tenant request becomes a chartered project and WBS, a card is bound and run, an interruption becomes a coach card and a kata, the kata proposes a development project that deploys and live-verifies, and a failed deploy opens an incident card and a promoted lesson — every transition audited and the loop within budget. No approved process_flow row records it.",
+      "sources": [
+        "docs/plans/T12/evidence.md § Claim — request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson",
+        "docs/plans/T12/evidence.md § Evidence — the 12 scenarios including request_to_pm, deploy_failure_to_incident, incident_to_promoted_lesson, every_loop_transition_audited and loop_within_budget",
+        "docs/SPEC_V2.md § 12 — the T12 row: one tenant runs the loop, all audited, within budget",
+        "the record's solution_concept entries 1–6 — project → charter approval → wbs_node; card → job_binding → run → runner_artefact / inference_call; coach card → kata; development project → deploy; incident card → lesson; audit_event"
+      ]
+    }
+  }
+}

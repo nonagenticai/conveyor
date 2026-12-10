@@ -46,7 +46,7 @@ pub struct ActionManifest {
     pub generated_at: DateTime<Utc>,
 }
 
-/// One manifest row (S04 §5.1's exact field set).
+/// One manifest row (S04 §5.1's field set, extended by T13's action contract).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ActionManifestEntry {
     /// `<resource>.<verb>`.
@@ -63,6 +63,22 @@ pub struct ActionManifestEntry {
     pub idempotent: bool,
     /// The caller's deadline.
     pub timeout_ms: u32,
+    /// `read | write | destructive` — the affordance a client renders without a describe call.
+    pub effect: String,
+    /// `none | card | card-typed` — the confirmation a client asks for.
+    pub confirm: String,
+}
+
+/// The approval half of an action's contract, as `actions.describe` reports it.
+///
+/// The target the invoke boundary checks is computed from a call's input (a card id, say), so a
+/// describe answer — which has no input — names the target the action *declares* instead.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ActionApprovalView {
+    /// Whether the action carries an approval gate at the invoke boundary.
+    pub gated: bool,
+    /// The action's declared approval-target name, or `null` when it declares none.
+    pub target: Option<String>,
 }
 
 /// `actions.describe`.
@@ -84,6 +100,8 @@ pub struct ActionSpecView {
     pub effect: String,
     /// `none | card | card-typed`.
     pub confirm: String,
+    /// Whether the action is gated, and the target it declares.
+    pub approval: ActionApprovalView,
     /// `self | tenant | project | platform`.
     pub tenancy: String,
     /// The contract hash shared by the manifest, the operation and the MCP tool.
@@ -99,6 +117,27 @@ pub struct ActionSpecView {
 pub struct ActionsDescribeIn {
     /// The action name.
     pub name: String,
+}
+
+/// `actions.available` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ActionsAvailableIn {
+    /// The record kind. v1 resolves `card`.
+    pub kind: String,
+    /// The record id, resolved inside the caller's tenant.
+    pub id: Uuid,
+}
+
+/// `actions.available` — the actions this caller may invoke on one record.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ActionsAvailableOut {
+    /// The record kind asked for.
+    pub kind: String,
+    /// The record id asked for.
+    pub id: Uuid,
+    /// The record family's entries the caller's scopes permit, sorted by name.
+    pub actions: Vec<ActionManifestEntry>,
 }
 
 /// `me.get` — the principal and every membership.
@@ -287,6 +326,10 @@ pub struct JobView {
     pub created_at: DateTime<Utc>,
     /// When the row last changed.
     pub updated_at: DateTime<Utc>,
+    /// The recorded result of the job's latest runner attempt, when one exists (§B08.5). `None`
+    /// for a job that has not produced a result yet, and omitted from every other job view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outputs: Option<Value>,
 }
 
 /// `jobs.list` input: `{status?} + PageIn`.
@@ -305,6 +348,48 @@ pub struct JobsListIn {
 pub struct JobIdIn {
     /// The job id, resolved under the caller's tenant.
     pub id: Uuid,
+}
+
+/// One runner attempt of a job, as `jobs.get` reports it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct JobAttemptView {
+    /// The attempt number the worker claimed.
+    pub attempt: i32,
+    /// `dispatched | running | reported | succeeded | failed | lost`.
+    pub status: String,
+    /// The result document the pod posted, unchanged, when one was recorded.
+    pub result: Option<Value>,
+    /// The progress document the pod last reported.
+    pub progress: Value,
+    /// When the pod was observed running.
+    pub started_at: Option<DateTime<Utc>>,
+    /// When the attempt reached its verdict.
+    pub finished_at: Option<DateTime<Utc>>,
+}
+
+/// One artefact recorded against an attempt, as `jobs.get` reports it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct JobArtefactView {
+    /// The artefact name.
+    pub name: String,
+    /// The hash conveyor computed over the bytes it received.
+    pub sha256: String,
+    /// The stored byte count.
+    pub bytes: i64,
+    /// The stored content type.
+    pub content_type: String,
+}
+
+/// `jobs.get` output: the job row plus its latest attempt and that attempt's artefacts.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct JobGetOut {
+    /// The job's own fields, exactly as `jobs.list` reports them.
+    #[serde(flatten)]
+    pub job: JobView,
+    /// The latest attempt, or `None` for a job no worker has claimed yet.
+    pub attempt: Option<JobAttemptView>,
+    /// The latest attempt's artefacts, ordered by name; empty when there is no attempt.
+    pub artefacts: Vec<JobArtefactView>,
 }
 
 /// `schedules.list` / `schedules.upsert`.

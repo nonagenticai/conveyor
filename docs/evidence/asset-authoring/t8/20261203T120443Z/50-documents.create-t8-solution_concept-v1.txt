@@ -1,0 +1,3 @@
+# T8 — Organisational memory solution concept — the render
+
+Action `documents.create` (image/svg+xml, 6794 bytes) of the published graph c7c5fe610800.

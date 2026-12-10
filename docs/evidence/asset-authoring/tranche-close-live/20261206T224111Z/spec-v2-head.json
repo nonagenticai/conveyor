@@ -1,0 +1,41 @@
+== read: architecture.artifacts_get ==
+{
+  "artifact_kind": "diagram",
+  "artifact_type_id": "01a22e43-1d9d-7108-97bc-0812b5c59ced",
+  "artifact_version": 2,
+  "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "change_initiative": "",
+  "contract_id": null,
+  "document_id": "01a24d76-aac2-700d-a2e7-8493c5835cbd",
+  "id": "01a24d76-ea8e-7212-90fa-854be1fe7151",
+  "meta": {
+    "artifact_type_key": "process_flow",
+    "authoring_key": "spec-v2-process_flow-tranche-review-v1",
+    "authoring_source_sha256": "e89ea142a95013f7234ea1ad8a4e7a21a223bb0043cec2af84483c36de282d53",
+    "building_block": "BPMN 2.0",
+    "converter_version": "bpmn@2",
+    "notation": "BPMN 2.0",
+    "procedure_id": "01a24d3e-eae0-777a-b3a6-72dcacf153d8",
+    "process_key": "tranche_review",
+    "renderer": "none",
+    "source_asset_id": "01a24d3e-ea3c-72a4-b21f-fddf4925a0a2",
+    "viewpoint": "process flow"
+  },
+  "phase_code": "b",
+  "plateau": "hld",
+  "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+  "purpose": "The end-of-tranche review that reconciles declared, authorised and delivered work and records continue, pause, stop or close (close is terminal and only on the last tranche).",
+  "reviewed_at": "2026-12-06T22:27:08.641754Z",
+  "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "scope": ".claude/skills/programme-manager/SKILL.md \u00a7 Procedure; docs/plans/03-DELIVERY.md \u00a7 Handoff.",
+  "stakeholders": [
+    "Sponsoring group",
+    "Programme manager",
+    "Benefits manager"
+  ],
+  "status": "approved",
+  "superseded_by_id": null,
+  "supersedes_id": "01a237aa-c726-7601-b4dd-f9aeb1faad0e",
+  "title": "SPEC-V2 \u2014 Tranche review",
+  "version": 3
+}

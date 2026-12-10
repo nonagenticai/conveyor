@@ -1,0 +1,75 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+  "order": 15,
+  "sources": [
+    "BLOG-SPEC.md v1, 2026-12-06 (homepage docs/BLOG-SPEC.md)",
+    "docs/plans/blog/00-INDEX.md and B01–B10",
+    "docs/plans/blog/R01-render.md through R05-integration.md (the phase-2 render, figure, ingestion and integration seam)",
+    "docs/SPEC_V2.md §8.1 (the artefact standard)",
+    "the conveyor-native blog design, 2026-12-06"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    },
+    {
+      "path": "models/b_hld.uml.json"
+    },
+    {
+      "path": "models/c_hld.archimate.json"
+    },
+    {
+      "path": "models/c_hld.uml.json"
+    },
+    {
+      "path": "models/e_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json",
+    "artefacts/application_communication.json",
+    "artefacts/process_application_realization.json",
+    "artefacts/logical_data.json",
+    "artefacts/project_context_diagram.json",
+    "artefacts/benefits_diagram.json",
+    "artefacts/business_use_case.json",
+    "artefacts/application_use_case.json"
+  ],
+  "processes": [
+    "artefacts/process-blog-article-production.json",
+    "artefacts/process-blog-editorial-review.json",
+    "artefacts/process-blog-publish-verify.json",
+    "artefacts/process-blog-programme-cadence.json"
+  ],
+  "notation": {
+    "uml": {
+      "keys": [
+        "business_use_case",
+        "application_use_case"
+      ],
+      "required": true,
+      "reason": "the spec names actors and goals for an article, so UML use-case diagrams are bound",
+      "sources": [
+        "BLOG-SPEC §15 (the workflow's parties and goals)",
+        "docs/plans/blog/B01-programme-and-delivery-model.md"
+      ]
+    },
+    "bpmn": {
+      "keys": [
+        "process_flow"
+      ],
+      "required": true,
+      "reason": "the spec names the article workflow as a process, so BPMN process flows are bound",
+      "sources": [
+        "BLOG-SPEC §15 (commission, research, draft, review, publish, verify)",
+        "docs/plans/blog/B01-programme-and-delivery-model.md"
+      ]
+    }
+  }
+}

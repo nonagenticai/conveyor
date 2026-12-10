@@ -1,0 +1,50 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T3",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t3-archimate-b-hld-v1",
+  "title": "T3 — PM job capability map (B / HLD)",
+  "description": "The seven capabilities the PM job establishes: chartered execution, sized decomposition, the frozen scope baseline, staffed delivery, independent gate routing, controlled change and complete closure. Source: docs/SPEC_V2.md § 12; the record's current business_capability_map entries 1-7.",
+  "elements": [
+    {"key": "cap-pm", "kind": "capability", "name": "The PM job", "documentation": "The project-management capability as a whole: a request chartered, decomposed, baselined, staffed, gated and closed (docs/SPEC_V2.md § 12; the record's capability entries 1-7)."},
+    {"key": "cap-charter", "kind": "capability", "name": "Chartered execution", "documentation": "A request becomes a project with a written boundary: the charter asset and its approved gate are recorded for T3 (the record's capability entry 1)."},
+    {"key": "cap-decomposition", "kind": "capability", "name": "Sized decomposition", "documentation": "The scope becomes WBS deliverables with typed WSJF inputs: business value 8, time criticality 8, risk reduction 5 and job size 3 (the record's capability entry 2)."},
+    {"key": "cap-baseline", "kind": "capability", "name": "Frozen scope baseline", "documentation": "The agreed scope is approved once and guarded: the approved scope baseline of 2026-11-26 is read by the gate and superseded only by a change (the record's capability entry 3)."},
+    {"key": "cap-staffing", "kind": "capability", "name": "Staffed delivery", "documentation": "Every deliverable has a named owner, recorded before its gate is routed (the record's capability entry 4)."},
+    {"key": "cap-gates", "kind": "capability", "name": "Independent gate routing", "documentation": "The approver is never the requester: the PM may not decide a gate it raised (the record's capability entry 5)."},
+    {"key": "cap-change", "kind": "capability", "name": "Controlled change", "documentation": "A baseline change is a request, not an edit: the published change-control output supersedes the baseline rather than rewriting it (the record's capability entry 6)."},
+    {"key": "cap-closure", "kind": "capability", "name": "Complete closure", "documentation": "The project closes on a contract, a review and its declared outputs: the closure-review, the project brief and the evidence are published (the record's capability entry 7)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-pm", "target": "cap-charter"},
+    {"key": "c-02", "kind": "composition", "source": "cap-pm", "target": "cap-decomposition"},
+    {"key": "c-03", "kind": "composition", "source": "cap-pm", "target": "cap-baseline"},
+    {"key": "c-04", "kind": "composition", "source": "cap-pm", "target": "cap-staffing"},
+    {"key": "c-05", "kind": "composition", "source": "cap-pm", "target": "cap-gates"},
+    {"key": "c-06", "kind": "composition", "source": "cap-pm", "target": "cap-change"},
+    {"key": "c-07", "kind": "composition", "source": "cap-pm", "target": "cap-closure"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T3 — PM job capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-pm", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-charter", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-decomposition", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-baseline", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-staffing", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-gates", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-change", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-closure", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 7}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07"]
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# S19 — Eval authoring lifecycle
+
+Action `procedures.ingest_process` from processes/eval_authoring_lifecycle.bpmn (06162e008a0b). The source lands as a governed sop_source asset.

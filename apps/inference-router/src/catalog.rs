@@ -134,7 +134,7 @@ pub enum CatalogError {
     #[error("cannot parse {path}: {source}")]
     Parse {
         path: String,
-        source: Box<serde_yaml::Error>,
+        source: Box<serde_saphyr::Error>,
     },
     #[error(
         "alias '{alias}' is declared by more than one enabled provider ({owners}) and is not in shared_aliases"
@@ -173,7 +173,7 @@ impl Catalog {
 
     pub fn from_yaml(yaml: &str) -> Result<Self, CatalogError> {
         let catalog: Catalog =
-            serde_yaml::from_str(yaml).map_err(|source| CatalogError::Parse {
+            serde_saphyr::from_str(yaml).map_err(|source| CatalogError::Parse {
                 path: "providers.yaml".to_owned(),
                 source: Box::new(source),
             })?;
@@ -266,6 +266,19 @@ impl Catalog {
         owner
     }
 
+    /// Whether `alias`'s single enabled owner is declared `customer_eligible`.
+    ///
+    /// This is the catalog's own "may serve customers" rule (the flag the listing endpoints and
+    /// policy authoring read), and the route hint's population gate reads the same value so the
+    /// two cannot disagree. Anything that is not a single enabled eligible owner — an unknown
+    /// alias, a shared/ambiguous one, a disabled owner, an ineligible one — answers `false`;
+    /// selection then fails open to the caller's existing route.
+    pub fn alias_owner_is_customer_eligible(&self, alias: &str) -> bool {
+        self.alias_owner(alias)
+            .and_then(|owner| self.provider(owner))
+            .is_some_and(|provider| provider.customer_eligible)
+    }
+
     /// Whether `alias` is chain-shared (declared by two or more enabled providers). Such an alias
     /// has no single owner, so `alias_owner` returns `None` and it rides `default_chain` by design.
     pub fn is_shared_alias(&self, alias: &str) -> bool {
@@ -352,6 +365,52 @@ default_chain: [pgx-local, deepseek]
         assert!(catalog.any_provider_declares("local-llm"));
     }
 
+    /// The router's catalogue fixture parses through the public seam (`Catalog::from_yaml`) into
+    /// its typed value: names, protocol, aliases and the chain. The contract binding lives in
+    /// `tests/catalogue.rs`, the file the PR contract scans.
+    #[test]
+    fn the_router_catalogue_fixture_parses_to_its_typed_shape() {
+        let catalog = Catalog::from_yaml(BASE).expect("the fixture parses");
+        assert_eq!(catalog.providers.len(), 2);
+        assert_eq!(catalog.providers[0].name, "pgx-local");
+        assert!(catalog.providers[0].enabled);
+        assert!(catalog.providers[0].customer_eligible);
+        assert_eq!(catalog.providers[0].model, "local-llm");
+        assert_eq!(
+            catalog.providers[0]
+                .model_aliases
+                .get("tier-high")
+                .map(String::as_str),
+            Some("local-llm")
+        );
+        assert!(!catalog.providers[1].enabled);
+        assert_eq!(catalog.providers[1].model, "deepseek-v4-flash");
+        assert_eq!(
+            catalog.providers[1].api_key_env.as_deref(),
+            Some("DEEPSEEK_KEY")
+        );
+        assert_eq!(catalog.default_chain, ["pgx-local", "deepseek"]);
+        assert!(catalog.shared_aliases.is_empty());
+        assert!(catalog.no_failover_aliases.is_empty());
+    }
+
+    /// A malformed catalogue fails as `CatalogError::Parse`, which names the path and carries the
+    /// parser's source error.
+    #[test]
+    fn a_malformed_catalogue_names_the_path_and_the_parse_source() {
+        let error = Catalog::from_yaml("providers: [unterminated\n").expect_err("invalid YAML");
+        let CatalogError::Parse { path, source } = &error else {
+            panic!("expected Parse, got {error:?}");
+        };
+        assert_eq!(path, "providers.yaml");
+        assert!(
+            !source.to_string().is_empty(),
+            "the parser names the problem"
+        );
+        let rendered = error.to_string();
+        assert!(rendered.contains("providers.yaml"), "{rendered}");
+    }
+
     #[test]
     fn an_alias_owned_by_two_enabled_providers_is_a_boot_failure() {
         let yaml = BASE.replace("enabled: false", "enabled: true");
@@ -382,6 +441,71 @@ default_chain: [pgx-local, deepseek]
         let catalog = catalog(&yaml).expect("deliberate sharing");
         // Shared means it must NOT auto-pin.
         assert_eq!(catalog.alias_owner("local-llm"), None);
+    }
+
+    /// The hint's population gate reads the same flag the listings do, and anything that is not a
+    /// single enabled eligible owner fails closed (selection then fails open to today's chain).
+    #[test]
+    fn the_hint_eligibility_lookup_reads_only_an_enabled_eligible_owner() {
+        let base = catalog(BASE).expect("valid");
+        assert!(base.alias_owner_is_customer_eligible("local-llm"));
+        assert!(base.alias_owner_is_customer_eligible("tier-high"));
+        assert!(!base.alias_owner_is_customer_eligible("unknown-alias"));
+
+        let yaml = r#"
+providers:
+  - name: primary
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://127.0.0.1:8001/v1
+    model: m
+  - name: ineligible
+    enabled: true
+    protocol: openai
+    endpoint: http://127.0.0.1:8002/v1
+    model: m
+    model_aliases:
+      tier-low: m
+  - name: off
+    enabled: false
+    protocol: openai
+    endpoint: http://127.0.0.1:8003/v1
+    model: m
+    model_aliases:
+      tier-off: m
+default_chain: [primary]
+"#;
+        let ineligible = catalog(yaml).expect("valid");
+        // Enabled but not customer-eligible.
+        assert!(!ineligible.alias_owner_is_customer_eligible("tier-low"));
+        // Declared only by a disabled provider.
+        assert!(!ineligible.alias_owner_is_customer_eligible("tier-off"));
+
+        let shared = r#"
+providers:
+  - name: a
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://127.0.0.1:8001/v1
+    model: m
+    model_aliases:
+      tier-low: m
+  - name: b
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://127.0.0.1:8002/v1
+    model: m
+    model_aliases:
+      tier-low: m
+default_chain: [a]
+shared_aliases: [tier-low]
+"#;
+        let shared_catalog = catalog(shared).expect("deliberate sharing");
+        // Shared aliases have no single owner, so they cannot carry a hint.
+        assert!(!shared_catalog.alias_owner_is_customer_eligible("tier-low"));
     }
 
     #[test]

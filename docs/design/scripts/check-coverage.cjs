@@ -41,9 +41,10 @@ const PROJECT_STATUSES = new Set([
   "proposed",
   "archived",
   "standing",
+  "unproven",
 ]);
-const SCREEN_STATUSES = new Set(["live", "mixed", "proposed", "legacy"]);
-const UNBUILT = new Set(["partial", "planned", "absent", "proposed"]);
+const SCREEN_STATUSES = new Set(["live", "mixed", "proposed", "legacy", "unproven"]);
+const UNBUILT = new Set(["partial", "planned", "absent", "proposed", "unproven"]);
 
 function pageKeys(text) {
   const start = text.indexOf("const pages = {");
@@ -97,6 +98,11 @@ function validate(document, context) {
     if (UNBUILT.has(project.status)) {
       assert(project.gap, `${project.key} is ${project.status} with no gap`);
     }
+    // A delivered status exists only on a PROVEN ledger row: the status follows the proof, never
+    // the reverse. `scripts/verify-claims.py --check` holds the evidence; this holds the record.
+    if (project.status === "built") {
+      assert.equal(project.proof, "PROVEN", `${project.key} is built without a PROVEN claim row`);
+    }
     if (project.plan) {
       const plan = project.plan.split("#")[0];
       assert(exists(plan), `${project.key} plan does not resolve: ${plan}`);
@@ -138,9 +144,14 @@ function validate(document, context) {
       );
       const delivered = Array.isArray(declaration.delivered) ? declaration.delivered : [];
       if (UNBUILT.has(project.status)) {
-        assert(declaration.gap, `${project.key} declares no artefacts and no gap`);
         assert(
-          project.status === "proposed" || project.status === "planned",
+          project.gap || declaration.gap,
+          `${project.key} declares no artefacts and no gap`,
+        );
+        assert(
+          project.status === "proposed" ||
+            project.status === "planned" ||
+            project.status === "unproven",
           `${project.key} is curated but its measured status is ${project.status}`,
         );
       } else {
@@ -183,6 +194,9 @@ function validate(document, context) {
         present > 0 && present < counted,
         `${project.key} is partial with ${present}/${counted} artefacts present`,
       );
+    } else if (project.status === "unproven") {
+      // The artefacts may exist; what is absent is the live probe. The gap names it.
+      assert(project.gap, `${project.key} is unproven with no gap`);
     } else {
       assert.equal(
         present,
@@ -206,7 +220,9 @@ function validate(document, context) {
   );
   for (const project of seed.projects) {
     for (const dependency of project.meta.depends_on || []) {
-      assert(seedKeys.has(dependency), `${project.key} depends on unknown ${dependency}`);
+      const key =
+        typeof dependency === "string" ? dependency : dependency && dependency.to;
+      assert(seedKeys.has(key), `${project.key} depends on unknown ${key}`);
     }
   }
   assert.deepEqual(document.cycles, [], "the dependency graph has a cycle");
@@ -224,6 +240,8 @@ function validate(document, context) {
     }
     if (screen.status !== "live") {
       assert(screen.gap, `${screen.key} is ${screen.status} with no gap`);
+    } else {
+      assert.equal(screen.proof, "PROVEN", `${screen.key} is live without a PROVEN claim row`);
     }
   }
   for (const key of pageKeys(v2)) {
@@ -296,6 +314,11 @@ function main() {
     refuse("a V2 slice built with a missing artefact", (copy) => {
       const row = copy.projects.find((project) => project.key === "T0");
       assert(row, "self-test: T0 is not in coverage.json");
+      // Built is a fixture here, not a fact of the committed record: the rule under test is
+      // that built requires every declared artefact present.
+      row.status = "built";
+      row.proof = "PROVEN";
+      row.gap = null;
       row.measured.tables = [0, row.measured.tables[1]];
     });
     // #882: a curated behavioural slice cannot claim built without a delivered proof that the
@@ -303,7 +326,10 @@ function main() {
     {
       const ctx = { ...context, v2art: structuredClone(context.v2art) };
       const copy = structuredClone(context.coverage);
-      copy.projects.find((project) => project.key === "T18").status = "built";
+      const curated = copy.projects.find((project) => project.key === "T18");
+      curated.status = "built";
+      curated.proof = "PROVEN";
+      curated.gap = null;
       delete ctx.v2art.T18.delivered;
       assert.throws(
         () => validate(copy, ctx),

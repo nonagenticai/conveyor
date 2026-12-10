@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "generator": "scripts/walk-game/look-assets.py",
+  "converter": "Pillow/numpy/fontTools; ffmpeg for EXR decode",
+  "sky": {
+    "median": 0.15927839279174805,
+    "exposure": 5.336568162835186,
+    "brightest": [
+      -0.0178,
+      0.8263,
+      0.5629
+    ],
+    "sun": [
+      -0.5646,
+      0.283,
+      0.7753
+    ],
+    "yawShift": -0.5978,
+    "peak": 1.0
+  },
+  "grade": {
+    "environment": true,
+    "fog": true,
+    "vignette": true,
+    "chromaticAberration": true,
+    "lensDistortion": true,
+    "bloom": true,
+    "tonemapping": "aces_fitted"
+  },
+  "assets": [
+    {
+      "id": "sky/sky.walkcube",
+      "kind": "sky",
+      "path": "look/sky/sky.walkcube",
+      "sourceUrl": "https://ambientcg.com/get?file=IndoorEnvironmentHDRI003_1K.zip",
+      "licence": "CC0-1.0",
+      "author": "ambientCG (Indoor Environment HDRI 003)",
+      "sourceSha256": "a0a7401734ecb8dcdcffb1eeae29bcdc1a631ee953f51e6f77f91e2ae2b136a5",
+      "sha256": "b8e116f59706c9b33f31812e6927bcf1c11c717744166b29751596a172f0da02",
+      "bytes": 274444,
+      "adaptation": "IndoorEnvironmentHDRI003 adapted to the game's sun direction; GGX-prefiltered specular + cosine diffuse RGBA16F cubes"
+    },
+    {
+      "id": "textures/terrazzo_albedo.jpg",
+      "kind": "texture",
+      "path": "look/textures/terrazzo_albedo.jpg",
+      "sourceUrl": "https://ambientcg.com/get?file=Terrazzo001_1K-JPG.zip",
+      "licence": "CC0-1.0",
+      "author": "ambientCG (Terrazzo 001)",
+      "sourceSha256": "461e2867399393c1d49334202c931627867e83d7df9ec144dc62d430f10d3bee",
+      "sha256": "5b43c81a5724bfd6668de7070606e2fcbf287bf75a59fb935eae6d809abdc655",
+      "bytes": 115613,
+      "adaptation": "512 px, sRGB"
+    },
+    {
+      "id": "textures/terrazzo_normal.jpg",
+      "kind": "texture",
+      "path": "look/textures/terrazzo_normal.jpg",
+      "sourceUrl": "https://ambientcg.com/get?file=Terrazzo001_1K-JPG.zip",
+      "licence": "CC0-1.0",
+      "author": "ambientCG (Terrazzo 001)",
+      "sourceSha256": "461e2867399393c1d49334202c931627867e83d7df9ec144dc62d430f10d3bee",
+      "sha256": "2c2cf8d733d2b82acb4f940307255b12eab2c83339ce2aa6aff855e9688be59d",
+      "bytes": 31020,
+      "adaptation": "512 px, OpenGL +Y normal"
+    },
+    {
+      "id": "textures/terrazzo_mr.jpg",
+      "kind": "texture",
+      "path": "look/textures/terrazzo_mr.jpg",
+      "sourceUrl": "https://ambientcg.com/get?file=Terrazzo001_1K-JPG.zip",
+      "licence": "CC0-1.0",
+      "author": "ambientCG (Terrazzo 001)",
+      "sourceSha256": "461e2867399393c1d49334202c931627867e83d7df9ec144dc62d430f10d3bee",
+      "sha256": "c4c65902af9e649f1b0d10c79c47989531515e097f4546effad66f773d95cf91",
+      "bytes": 39505,
+      "adaptation": "512 px, roughness in G, metallic 0 in B"
+    },
+    {
+      "id": "textures/plaster_albedo.jpg",
+      "kind": "texture",
+      "path": "look/textures/plaster_albedo.jpg",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_plaster/grey_plaster_diff_1k.jpg",
+      "licence": "CC0-1.0",
+      "author": "Poly Haven (grey_plaster)",
+      "sourceSha256": "dcf34c5f3801cc43189f0edae3c430b602c827956e9d6ce4b89a85e53e952da9",
+      "sha256": "6c62d334e9531cd438ec0e18d7ec6a628f6cd24a0d8272bfbb1e76eb7a4d7715",
+      "bytes": 86777,
+      "adaptation": "512 px, sRGB"
+    },
+    {
+      "id": "textures/plaster_normal.jpg",
+      "kind": "texture",
+      "path": "look/textures/plaster_normal.jpg",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_plaster/grey_plaster_nor_gl_1k.jpg",
+      "licence": "CC0-1.0",
+      "author": "Poly Haven (grey_plaster)",
+      "sourceSha256": "85fe18209cb354b582003892898ee0cd6fe6b853644e01983718fc011140c0c2",
+      "sha256": "479e5575af2fa5b2eacd3dcec7b70236054b02aba8312a291e3025a3280c34a3",
+      "bytes": 29916,
+      "adaptation": "512 px, OpenGL +Y normal"
+    },
+    {
+      "id": "textures/plaster_mr.jpg",
+      "kind": "texture",
+      "path": "look/textures/plaster_mr.jpg",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_plaster/grey_plaster_rough_1k.jpg",
+      "licence": "CC0-1.0",
+      "author": "Poly Haven (grey_plaster)",
+      "sourceSha256": "67566b1b5ee25502596916303c246b08d47725b8a697283cfdc1494e6f659aa2",
+      "sha256": "7edf0815e08281a06fb87376787fdc831cd2df375c68c37a68b3a38aa2fe11ea",
+      "bytes": 91170,
+      "adaptation": "512 px, roughness in G, metallic 0 in B"
+    },
+    {
+      "id": "textures/wood_albedo.jpg",
+      "kind": "texture",
+      "path": "look/textures/wood_albedo.jpg",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_floor_02/wooden_floor_02_diff_1k.jpg",
+      "licence": "CC0-1.0",
+      "author": "Poly Haven (wooden_floor_02)",
+      "sourceSha256": "82e56941b7554ad8069d3e5fffa149165b01f52bafa2f631f1618a6cf166fd88",
+      "sha256": "30dea83cd5f818e788f26adff4d2eaaedfdd32e0bd2cd54b6ce7621bbc03c791",
+      "bytes": 60870,
+      "adaptation": "512 px, sRGB"
+    },
+    {
+      "id": "textures/wood_normal.jpg",
+      "kind": "texture",
+      "path": "look/textures/wood_normal.jpg",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_floor_02/wooden_floor_02_nor_gl_1k.jpg",
+      "licence": "CC0-1.0",
+      "author": "Poly Haven (wooden_floor_02)",
+      "sourceSha256": "4ed9a5ddf84c7362642f1d866d838c746621448c421a9a85f58b4debc14e8ba1",
+      "sha256": "f2a799c2bdc7e32df475926d4a6d131700e2527c2e9db9d8bd3bab18764d1ccb",
+      "bytes": 10856,
+      "adaptation": "512 px, OpenGL +Y normal"
+    },
+    {
+      "id": "textures/wood_mr.jpg",
+      "kind": "texture",
+      "path": "look/textures/wood_mr.jpg",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_floor_02/wooden_floor_02_rough_1k.jpg",
+      "licence": "CC0-1.0",
+      "author": "Poly Haven (wooden_floor_02)",
+      "sourceSha256": "6226c1fc88ace4d7aa8d8d11bc87b66dbc693fb51134709ee560bd0c71bd40eb",
+      "sha256": "699236d50127cc8d5630f938bdc1ca72c62c4570d02be41fa315460bf6574d15",
+      "bytes": 27692,
+      "adaptation": "512 px, roughness in G, metallic 0 in B"
+    },
+    {
+      "id": "ui/wordmark.jpg",
+      "kind": "ui",
+      "path": "look/ui/wordmark.jpg",
+      "sourceUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf",
+      "licence": "OFL-1.1",
+      "author": "Google Fonts (DM Serif Display, Colophon Foundry)",
+      "sourceSha256": "8cc3643535edf039aa5d95440a8542735e9197e4f4b8d9303e980fefbf5ab616",
+      "sha256": "c867686fceffe06fbe059f2c151009b74bb9cb549206b8e4c41f6c2964dca5a6",
+      "bytes": 10036,
+      "adaptation": "neon wordmark generated from DM Serif Display"
+    },
+    {
+      "id": "backdrop/skyline.jpg",
+      "kind": "backdrop",
+      "path": "look/backdrop/skyline.jpg",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/venice_sunset_1k.hdr",
+      "licence": "CC0-1.0",
+      "author": "Poly Haven (venice_sunset)",
+      "sourceSha256": "92fe2b29b1957828fb8925a57633540bbba5bf380d9285ed553443e834249352",
+      "sha256": "2ce409db8b34890d294e69035f66c7be2b1901b72dd0c85039f32f36240cf874",
+      "bytes": 58779,
+      "adaptation": "120x60 degree sunset window, ACES tonemapped and warm graded"
+    },
+    {
+      "id": "ui/header.jpg",
+      "kind": "ui",
+      "path": "look/ui/header.jpg",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/venice_sunset_1k.hdr",
+      "licence": "CC0-1.0",
+      "author": "Poly Haven (venice_sunset)",
+      "sourceSha256": "92fe2b29b1957828fb8925a57633540bbba5bf380d9285ed553443e834249352",
+      "sha256": "b23e7d5b7169c546bc7b203fa4b4bcb004750e01b0d53564d8f45d15a9e998bd",
+      "bytes": 16354,
+      "adaptation": "512x128 crop of the backdrop for the platform panel"
+    },
+    {
+      "id": "models/palm.glb",
+      "kind": "model",
+      "path": "look/models/palm.glb",
+      "sourceUrl": "https://api.flockbay.com/bootstrap/library/models/v1/e508afe01bad4b18b3f8c9e4469207c170d90b6230529944a4ca6b09e866dc06/tree_palmDetailedTall.glb",
+      "licence": "CC0-1.0",
+      "author": "Kenney (Nature Kit, tree_palmDetailedTall)",
+      "sourceSha256": "2cbea0f9621cde884c63a7b4ad787bda1d051fa27ef3c66b9f2b65328dc53683",
+      "sha256": "2cbea0f9621cde884c63a7b4ad787bda1d051fa27ef3c66b9f2b65328dc53683",
+      "bytes": 28204,
+      "adaptation": "copied verbatim"
+    },
+    {
+      "id": "fonts/Barlow-Regular.ttf",
+      "kind": "font",
+      "path": "look/fonts/Barlow-Regular.ttf",
+      "sourceUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlow/Barlow-Regular.ttf",
+      "licence": "OFL-1.1",
+      "author": "Google Fonts (Barlow, Jeremy Tribby)",
+      "sourceSha256": "95aa02c7c43096e0dd44d787ba6216864a67157e402adab59b35572e0c1577ea",
+      "sha256": "56985f65b758f9a4d0265891517a6f9b53e23cc482c4fbd9354e4497733015ba",
+      "bytes": 42948,
+      "adaptation": "Latin subset"
+    },
+    {
+      "id": "fonts/BarlowCondensed-SemiBold.ttf",
+      "kind": "font",
+      "path": "look/fonts/BarlowCondensed-SemiBold.ttf",
+      "sourceUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-SemiBold.ttf",
+      "licence": "OFL-1.1",
+      "author": "Google Fonts (Barlow Condensed, Jeremy Tribby)",
+      "sourceSha256": "7b619d14bc2327509a9ef32b0890f709626f7ecc9ff61191c2a4314c5499d2d9",
+      "sha256": "b65286b204b24db87c0d1af65ce4be624e9a2292aa88495de455a9605bbde2c4",
+      "bytes": 45768,
+      "adaptation": "Latin subset"
+    },
+    {
+      "id": "fonts/DMSerifDisplay-Regular.ttf",
+      "kind": "font",
+      "path": "look/fonts/DMSerifDisplay-Regular.ttf",
+      "sourceUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf",
+      "licence": "OFL-1.1",
+      "author": "Google Fonts (DM Serif Display, Colophon Foundry)",
+      "sourceSha256": "8cc3643535edf039aa5d95440a8542735e9197e4f4b8d9303e980fefbf5ab616",
+      "sha256": "51b8e9cfaa183741c0d74c351c338ae29800a419dc6f18a0cff7f9c4663562e5",
+      "bytes": 51420,
+      "adaptation": "Latin subset"
+    },
+    {
+      "id": "fonts/OFL.txt",
+      "kind": "licence",
+      "path": "look/fonts/OFL.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlow/OFL.txt",
+      "licence": "OFL-1.1",
+      "author": "SIL Open Font License 1.1",
+      "sourceSha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "bytes": 4377,
+      "adaptation": "OFL 1.1 text (Barlow and Barlow Condensed)"
+    },
+    {
+      "id": "fonts/OFL-DMSerifDisplay.txt",
+      "kind": "licence",
+      "path": "look/fonts/OFL-DMSerifDisplay.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/OFL.txt",
+      "licence": "OFL-1.1",
+      "author": "SIL Open Font License 1.1",
+      "sourceSha256": "a3e5cdd67d4571dd0a24fcc968de0efde7ae97ef752daf0906e4767619dd7231",
+      "sha256": "a3e5cdd67d4571dd0a24fcc968de0efde7ae97ef752daf0906e4767619dd7231",
+      "bytes": 4605,
+      "adaptation": "OFL 1.1 text (DM Serif Display)"
+    }
+  ]
+}

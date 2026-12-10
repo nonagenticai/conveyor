@@ -24,6 +24,8 @@ pub mod imagegen;
 pub mod inference;
 pub mod ingest;
 pub mod objects;
+// #1764: the closure receipt's registry manifest read and live-check probe.
+pub mod registry;
 pub mod strata;
 // T14: the scientific processor's five read actions (`scientific_stats.*`, `scientific_formal.*`).
 pub mod scientific;
@@ -31,7 +33,20 @@ pub mod scientific;
 pub mod lean4;
 // T14 (#561): the webscraper's two read actions (`webscraper.scrape_url|scrape_bulk`).
 pub mod research;
+// T14 (#1673): media-discovery's five static-path actions (`media_discovery.*`).
+pub mod media_discovery;
+// T14 (#1743): the scholarly discovery service's five read actions (`discovery.*`).
+pub mod discovery;
+// #1715 (B03): the research family — eight evidence acquisitions (`research.*`), each a transport
+// that returns typed evidence or a typed absence, never a fabricated substitute.
+pub mod research_evidence;
 // #182 slice A: Google's OAuth token endpoint, behind `crate::youtube::YouTubeProvider`.
 pub mod youtube;
 // #173: the two audio capabilities of the model hosts — `produce.speech`, `media.transcribe`.
 pub mod audio;
+// #1725 S10: the generic v1 video-provider transport behind `media.generate_video`: submit,
+// bounded poll, then the stored clip. A transport (like `compose.rs`), because the poll loop is
+// a composition no `HandlerRef::External` passthrough can express.
+pub mod video;
+// #1746: `media.generate_svg` over the estate's unlimited-svg host.
+pub mod svggen;

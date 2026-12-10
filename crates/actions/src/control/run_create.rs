@@ -21,29 +21,55 @@ use super::runs::{emit_run_event, read_record, run_out};
 use super::views::RunOut;
 use super::{run_error, store_error};
 
-/// Refuse while the tenant's andon cord is engaged.
+/// Refuse while the tenant's cord is pulled, or a cord is engaged for this row's scope.
+///
+/// The row's scopes are its work package (when it has a card), its project and the project's
+/// programme ([`store::andon::row_scopes_tx`]). The engaged rows are read on every decision,
+/// never a cache: a tenant cord stops every row, a local cord stops only a row whose scope it
+/// names (SPEC_V2 D78, issue #1258 P3).
 ///
 /// Public inside the crate so a composing action (`cards.assign`) can take the refusal before
-/// its own first write; the run creation below takes it again in the same transaction.
+/// its own first write, and so the two other start seams (`workflow_runs.start`,
+/// `process_runs.start`) take the one refusal; the run creation below takes it again in the
+/// same transaction.
 pub(crate) async fn ensure_andon_tx(
     conn: &mut PgConnection,
     tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+    card_id: Option<Uuid>,
     action: &str,
+    refusing: &str,
 ) -> Result<(), ActionError> {
-    let andon = store::andon::get_tx(&mut *conn, tenant)
+    let scopes = store::andon::row_scopes_tx(&mut *conn, tenant, project_id, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "resolve the row's andon scopes");
+            ActionError::internal()
+        })?;
+    let engaged = store::andon::engaged_scopes_tx(&mut *conn, tenant)
         .await
         .map_err(|error| {
             tracing::error!(%error, action, "read andon state");
             ActionError::internal()
         })?;
-    if andon.is_some_and(|state| state.engaged) {
-        return Err(ActionError::new(
-            409,
-            "andon-engaged",
-            "the tenant's andon cord is pulled; no run may be created while it is engaged",
-        ));
-    }
-    Ok(())
+    let Some(stop) = engaged
+        .iter()
+        .find(|stop| scopes.iter().any(|scope| stop.covers(scope)))
+    else {
+        return Ok(());
+    };
+    // The tenant cord keeps its existing wording; a local cord names the scope that stops the
+    // row, because "the tenant's cord" would be a lie about what was pulled.
+    let detail = if stop.kind() == "tenant" {
+        format!("the tenant's andon cord is pulled; no run may be {refusing} while it is engaged")
+    } else {
+        format!(
+            "the {} andon cord is pulled for this row; no run may be {refusing} while it is \
+             engaged",
+            stop.kind()
+        )
+    };
+    Err(ActionError::new(409, "andon-engaged", detail))
 }
 
 /// Refuse a root run on a work package whose §5.8 definition of ready is unmet.
@@ -107,7 +133,8 @@ pub(crate) struct BoundRun {
     pub release_hash: Option<String>,
     /// The run's own inputs; `limits.cost_budget_usd` is the spend ceiling (D45).
     pub inputs: serde_json::Value,
-    /// The §5.8 scenario plan the caller named; `None` takes every scenario of the card's spec.
+    /// The §5.8 scenario plan the caller named; `None` records an empty plan, so the run
+    /// certifies no scenario by default and the caller must name the keys it executes.
     pub scenario_keys: Option<Vec<String>>,
 }
 
@@ -152,7 +179,15 @@ pub(crate) async fn create_bound_run_tx(
         .map_err(|error| store_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("board"))?;
 
-    ensure_andon_tx(&mut *tx, ctx.tenant, action).await?;
+    ensure_andon_tx(
+        &mut *tx,
+        ctx.tenant,
+        board.project_id,
+        Some(card.id),
+        action,
+        "created",
+    )
+    .await?;
 
     // S15's run wiring: a plain run executes under the capability its card's type binds — the
     // same resolution `process_runs.start` uses. A card type that binds nothing is the
@@ -275,9 +310,12 @@ pub(crate) async fn create_bound_run_tx(
 
 /// The §5.8 plan a run records: the parsed spec's scenario keys and the version they came from.
 ///
-/// `explicit` is what the caller named; `None` means every scenario of the card's spec. A named
-/// key that resolves to no scenario is `422 work_package_scenario_unknown`, and a card that is
-/// not a work package — which has no scenarios — refuses any named key the same way.
+/// `explicit` is what the caller named. `None` records an **empty** plan: a run executes and
+/// certifies only the scenarios its creator named, so an unnamed run cannot verify a scenario
+/// by default. The version is still pinned, because the DoD binds evidence to the spec version
+/// the run started from. A named key that resolves to no scenario is `422
+/// work_package_scenario_unknown`, and a card that is not a work package — which has no
+/// scenarios — refuses any named key the same way.
 async fn work_package_plan_tx(
     conn: &mut PgConnection,
     tenant: conveyor_store::TenantId,
@@ -326,27 +364,39 @@ async fn work_package_plan_tx(
             }
             keys.to_vec()
         }
-        None => known,
+        None => Vec::new(),
     };
     Ok((plan, Some(spec.version)))
 }
 
-/// The plan every run on a card records, when the caller names none (conveyor#1099).
+/// The card's whole plan, named explicitly (conveyor#1099).
 ///
-/// `process_runs.start` and `workflow_runs.start` take this after they insert a ROOT run on a
-/// work-package card, so every run path records the same plan and pins the same spec version; a
-/// child run inherits its parent's plan in `insert_child_run_tx`. A card that is not a work
-/// package records an empty plan and no version, which is the honest snapshot.
+/// `process_runs.start` and `workflow_runs.start` execute the card's whole plan, so they take
+/// this after inserting a ROOT run on a work-package card: the helper resolves the stored spec's
+/// keys and hands them to the same validator an explicit caller uses, making the plan a recorded
+/// fact rather than a default. A child run inherits its parent's plan in `insert_child_run_tx`.
+/// A card that is not a work package records an empty plan and no version, the honest snapshot.
 pub(crate) async fn card_plan_tx(
     conn: &mut PgConnection,
     tenant: conveyor_store::TenantId,
     card_id: Uuid,
     action: &str,
 ) -> Result<(Vec<String>, Option<i64>), ActionError> {
-    work_package_plan_tx(conn, tenant, card_id, None, action).await
+    let spec = store::work_package_spec::get_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| spec_store_error(error, action))?;
+    let known: Vec<String> = match spec {
+        Some(spec) => parse_stored_spec(&spec)?
+            .into_iter()
+            .map(|scenario| scenario.key)
+            .collect(),
+        None => Vec::new(),
+    };
+    work_package_plan_tx(conn, tenant, card_id, Some(&known), action).await
 }
 
-/// Parse a stored spec's scenarios; a spec that no longer validates is an internal error.
+/// Parse a stored spec's scenarios; a spec that no longer validates is the typed `409`
+/// [`crate::board::work_package_specs::unsupported_stored_spec`] (conveyor#1694).
 fn parse_stored_spec(
     record: &store::work_package_spec::WorkPackageSpecRecord,
 ) -> Result<Vec<conveyor_domain::work_package_spec::Scenario>, ActionError> {
@@ -358,12 +408,7 @@ fn parse_stored_spec(
         dor: record.dor.clone(),
     };
     conveyor_domain::work_package_spec::validate(&input).map_err(|error| {
-        tracing::error!(
-            card_id = %record.card_id,
-            %error,
-            "a stored work-package spec no longer validates"
-        );
-        ActionError::internal()
+        crate::board::work_package_specs::unsupported_stored_spec(record.card_id, &error)
     })
 }
 

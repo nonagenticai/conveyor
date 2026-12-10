@@ -31,7 +31,7 @@
 //! workspace: every `update_*_tx` and `delete_*_tx` takes the version the caller read and a
 //! mismatch writes nothing (CONTRACT §3).
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::{TenantId, Version};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -72,9 +72,36 @@ pub enum PortfolioStoreError {
     /// A referenced parent does not exist in this tenant.
     #[error(transparent)]
     Parent(#[from] ParentError),
+    /// The programme stream does not exist in this tenant.
+    #[error("the programme stream does not exist in this tenant")]
+    StreamNotFound,
+    /// The stream and the project belong to different programmes.
+    #[error("the stream belongs to a different programme than the project")]
+    StreamProgrammeMismatch,
+    /// The tranche and the project belong to different programmes.
+    #[error("the tranche belongs to a different programme than the project")]
+    TrancheProgrammeMismatch,
+    /// The stream is retired; it cannot take new work.
+    #[error("the stream is retired")]
+    StreamRetired,
+    /// The project has no active membership to close.
+    #[error("the project has no active {what} membership")]
+    NoActiveMembership {
+        /// `stream` or `tranche`.
+        what: &'static str,
+    },
+    /// The programme tranche does not exist in this tenant.
+    #[error("the programme tranche does not exist in this tenant")]
+    TrancheNotFound,
+    /// The stream's owning job does not exist in this tenant.
+    #[error("the owner job does not exist in this tenant")]
+    StreamOwnerNotFound,
     /// The programme's closure gate refused the write.
     #[error(transparent)]
     Closure(#[from] crate::spine::PlanStoreError),
+    /// The safe-levels family (value stream / team / membership) refused the write.
+    #[error(transparent)]
+    SafeLevels(#[from] crate::safe_levels::SafeLevelStoreError),
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -121,17 +148,17 @@ fn decode_time_cursor(raw: &str) -> Option<(DateTime<Utc>, Uuid)> {
 ///
 /// One row more than the caller asked for is what lets a full page say whether another one
 /// exists without a second query.
-struct PageBindings {
+pub(crate) struct PageBindings {
     /// The cursor's `updated_at`, or `None` for the first page.
-    at: Option<DateTime<Utc>>,
+    pub(crate) at: Option<DateTime<Utc>>,
     /// The cursor's `id`, or `None` for the first page.
-    after_id: Option<Uuid>,
+    pub(crate) after_id: Option<Uuid>,
     /// `limit + 1`.
-    fetch: i64,
+    pub(crate) fetch: i64,
 }
 
 /// Decode the page's cursor and compute the fetch size.
-fn page_bindings(page: &PortfolioPage) -> Result<PageBindings, PortfolioStoreError> {
+pub(crate) fn page_bindings(page: &PortfolioPage) -> Result<PageBindings, PortfolioStoreError> {
     let limit = page.limit.max(1);
     let cursor = match page.cursor.as_deref() {
         None => None,
@@ -145,7 +172,7 @@ fn page_bindings(page: &PortfolioPage) -> Result<PageBindings, PortfolioStoreErr
 }
 
 /// Split `limit + 1` rows into the page and its `next_cursor`.
-fn page_split<Row>(
+pub(crate) fn page_split<Row>(
     mut rows: Vec<Row>,
     limit: i64,
     sort_key: impl Fn(&Row) -> (DateTime<Utc>, Uuid),
@@ -166,6 +193,257 @@ fn version_i64(version: Version) -> i64 {
     i64::try_from(version.get()).unwrap_or(i64::MAX)
 }
 
+// ── portfolio (D78's first-class row) ────────────────────────────────────────────────────
+
+/// A first-class portfolio as the `portfolios.*` actions return it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PortfolioRecord {
+    /// The row id.
+    pub id: Uuid,
+    /// The tenant-unique key.
+    pub key: String,
+    /// Display name; unique per tenant.
+    pub name: String,
+    /// `active | paused | closed`.
+    pub status: String,
+    /// The accountable user.
+    pub owner_user_id: Option<Uuid>,
+    /// Free metadata, read and written whole.
+    pub meta: Value,
+    /// The optimistic-concurrency version (`ETag`).
+    pub version: Version,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When the row last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// A portfolio to create.
+#[derive(Clone, Debug)]
+pub struct NewPortfolioRow {
+    /// The tenant-unique key.
+    pub key: String,
+    /// Display name; unique per tenant.
+    pub name: String,
+    /// Free-text status; `active` when absent.
+    pub status: Option<String>,
+    /// The accountable user.
+    pub owner_user_id: Option<Uuid>,
+    /// Free metadata; `{}` when absent.
+    pub meta: Value,
+}
+
+/// The editable fields of a portfolio. `None` leaves the column unchanged; `key` is immutable
+/// identity, not an editable field.
+#[derive(Clone, Debug, Default)]
+pub struct PortfolioPatch {
+    /// The new display name.
+    pub name: Option<String>,
+    /// The new status.
+    pub status: Option<String>,
+    /// The new accountable user.
+    pub owner_user_id: Option<Uuid>,
+    /// The new metadata.
+    pub meta: Option<Value>,
+}
+
+#[derive(Debug, sqlx::FromRow)]
+struct PortfolioRow {
+    id: Uuid,
+    key: String,
+    name: String,
+    status: String,
+    owner_user_id: Option<Uuid>,
+    meta: Value,
+    version: i64,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+impl From<PortfolioRow> for PortfolioRecord {
+    fn from(row: PortfolioRow) -> Self {
+        Self {
+            id: row.id,
+            key: row.key,
+            name: row.name,
+            status: row.status,
+            owner_user_id: row.owner_user_id,
+            meta: row.meta,
+            version: version_of(row.version),
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }
+    }
+}
+
+const PORTFOLIO_COLUMNS: &str = "id, key, name, status, owner_user_id, meta, version, \
+                                 created_at, updated_at";
+
+/// Insert a portfolio inside the caller's transaction.
+pub async fn create_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewPortfolioRow,
+) -> Result<PortfolioRecord, PortfolioStoreError> {
+    ensure_optional_parent_tx(&mut *conn, tenant, Parent::AppUser, input.owner_user_id).await?;
+    let sql = format!(
+        "INSERT INTO portfolio (tenant_id, key, name, status, owner_user_id, meta)
+         VALUES ($1, $2, $3, coalesce($4, 'active'), $5, $6)
+         RETURNING {PORTFOLIO_COLUMNS}"
+    );
+    let row: PortfolioRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(&input.key)
+        .bind(&input.name)
+        .bind(&input.status)
+        .bind(input.owner_user_id)
+        .bind(&input.meta)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row.into())
+}
+
+/// Read one portfolio inside the caller's tenant; another tenant's id is `None`.
+pub async fn get_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<PortfolioRecord>, PortfolioStoreError> {
+    let sql = format!("SELECT {PORTFOLIO_COLUMNS} FROM portfolio WHERE tenant_id = $1 AND id = $2");
+    let row: Option<PortfolioRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.map(Into::into))
+}
+
+/// Apply an edit guarded by `expected_version`, or write nothing.
+pub async fn update_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: Version,
+    patch: &PortfolioPatch,
+) -> Result<PortfolioRecord, PortfolioStoreError> {
+    ensure_optional_parent_tx(&mut *conn, tenant, Parent::AppUser, patch.owner_user_id).await?;
+    let sql = format!(
+        "SELECT {PORTFOLIO_COLUMNS} FROM portfolio WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let row: Option<PortfolioRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let current: PortfolioRecord = row.ok_or(PortfolioStoreError::NotFound)?.into();
+    if current.version != expected_version {
+        return Err(PortfolioStoreError::VersionMismatch {
+            current: current.version,
+        });
+    }
+    let sql = format!(
+        "UPDATE portfolio
+            SET name = COALESCE($3, name),
+                status = COALESCE($4, status),
+                owner_user_id = COALESCE($5, owner_user_id),
+                meta = COALESCE($6, meta),
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+         RETURNING {PORTFOLIO_COLUMNS}"
+    );
+    let row: Option<PortfolioRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(patch.name.as_deref())
+        .bind(patch.status.as_deref())
+        .bind(patch.owner_user_id)
+        .bind(patch.meta.as_ref())
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.ok_or(PortfolioStoreError::NotFound)?.into())
+}
+
+/// One keyset page of portfolios, newest `updated_at` first.
+pub async fn list_portfolios_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    page: &PortfolioPage,
+) -> Result<(Vec<PortfolioRecord>, Option<String>), PortfolioStoreError> {
+    let limit = page.limit.max(1);
+    let bindings = page_bindings(page)?;
+    let sql = format!(
+        "SELECT {PORTFOLIO_COLUMNS} FROM portfolio
+          WHERE tenant_id = $1
+            AND ($2::timestamptz IS NULL OR (updated_at, id) < ($2::timestamptz, $3::uuid))
+          ORDER BY updated_at DESC, id DESC
+          LIMIT $4"
+    );
+    let rows: Vec<PortfolioRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(bindings.at)
+        .bind(bindings.after_id)
+        .bind(bindings.fetch)
+        .fetch_all(&mut *conn)
+        .await?;
+    let (rows, next) = page_split(rows, limit, |row| (row.updated_at, row.id));
+    Ok((rows.into_iter().map(Into::into).collect(), next))
+}
+
+/// The tenant's `default` portfolio id, without creating one.
+pub async fn default_portfolio_id_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Option<Uuid>, PortfolioStoreError> {
+    let id: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM portfolio WHERE tenant_id = $1 AND key = 'default'")
+            .bind(tenant.as_uuid())
+            .fetch_optional(&mut *conn)
+            .await?;
+    Ok(id)
+}
+
+/// The tenant's `default` portfolio id, created on demand.
+///
+/// 0122 backfills one per existing tenant and 0123's trigger creates one for a raw writer; this
+/// is the explicit path the store uses for a programme or solo project that names no portfolio.
+pub async fn ensure_default_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Uuid, PortfolioStoreError> {
+    sqlx::query(
+        "INSERT INTO portfolio (tenant_id, key, name)
+         VALUES ($1, 'default', 'Default portfolio')
+         ON CONFLICT (tenant_id, key) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *conn)
+    .await?;
+    default_portfolio_id_tx(conn, tenant)
+        .await?
+        .ok_or(PortfolioStoreError::NotFound)
+}
+
+/// Refuse a portfolio id that does not exist in the caller's tenant (the FK cannot see RLS).
+pub async fn ensure_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<(), PortfolioStoreError> {
+    let present: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM portfolio WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if present {
+        Ok(())
+    } else {
+        Err(PortfolioStoreError::NotFound)
+    }
+}
+
 // ── programme (S03's table, the `programmes.*` actions) ─────────────────────────────────
 
 /// A programme as every `programmes.*` action returns it.
@@ -176,6 +454,10 @@ fn version_i64(version: Version) -> i64 {
 pub struct ProgrammeRecord {
     /// The row id.
     pub id: Uuid,
+    /// The first-class portfolio this programme belongs to (D78).
+    pub portfolio_id: Uuid,
+    /// The value stream this programme belongs to (#1595 P2; SAFe LPM).
+    pub value_stream_id: Uuid,
     /// Display name; unique per tenant.
     pub name: String,
     /// Free-text status (`active` unless the caller said otherwise).
@@ -202,6 +484,10 @@ pub struct NewProgrammeRow {
     pub status: Option<String>,
     /// The accountable user.
     pub owner_user_id: Option<Uuid>,
+    /// The portfolio to place the programme in; the tenant's default when absent.
+    pub portfolio_id: Option<Uuid>,
+    /// The value stream to place the programme in; the portfolio's `default` when absent.
+    pub value_stream_id: Option<Uuid>,
     /// The programme's shared values and locked keys; `{}` when absent.
     pub shared_config: Value,
 }
@@ -215,6 +501,11 @@ pub struct ProgrammePatch {
     pub status: Option<String>,
     /// The new accountable user.
     pub owner_user_id: Option<Uuid>,
+    /// The portfolio the programme moves to; `None` leaves it in place.
+    pub portfolio_id: Option<Uuid>,
+    /// The value stream the programme moves to; `None` leaves it in place (and moves it to the
+    /// new portfolio's `default` when the portfolio changes).
+    pub value_stream_id: Option<Uuid>,
     /// The new shared configuration; `None` leaves the column unchanged.
     pub shared_config: Option<Value>,
 }
@@ -222,6 +513,8 @@ pub struct ProgrammePatch {
 #[derive(Debug, sqlx::FromRow)]
 struct ProgrammeRow {
     id: Uuid,
+    portfolio_id: Uuid,
+    value_stream_id: Uuid,
     name: String,
     status: String,
     owner_user_id: Option<Uuid>,
@@ -235,6 +528,8 @@ impl From<ProgrammeRow> for ProgrammeRecord {
     fn from(row: ProgrammeRow) -> Self {
         Self {
             id: row.id,
+            portfolio_id: row.portfolio_id,
+            value_stream_id: row.value_stream_id,
             name: row.name,
             status: row.status,
             owner_user_id: row.owner_user_id,
@@ -291,8 +586,8 @@ fn shared_config_parts(config: &Value) -> (Value, Vec<String>) {
     (values, locked)
 }
 
-const PROGRAMME_COLUMNS: &str =
-    "id, name, status, owner_user_id, shared_config, version, created_at, updated_at";
+const PROGRAMME_COLUMNS: &str = "id, portfolio_id, value_stream_id, name, status, owner_user_id, \
+                                 shared_config, version, created_at, updated_at";
 
 /// Insert a programme inside the caller's transaction.
 pub async fn create_programme_tx(
@@ -301,13 +596,39 @@ pub async fn create_programme_tx(
     input: &NewProgrammeRow,
 ) -> Result<ProgrammeRecord, PortfolioStoreError> {
     ensure_optional_parent_tx(&mut *conn, tenant, Parent::AppUser, input.owner_user_id).await?;
+    let portfolio_id = match input.portfolio_id {
+        Some(id) => {
+            ensure_portfolio_tx(&mut *conn, tenant, id).await?;
+            id
+        }
+        None => ensure_default_portfolio_tx(&mut *conn, tenant).await?,
+    };
+    let value_stream_id = match input.value_stream_id {
+        Some(id) => {
+            crate::safe_levels::ensure_value_stream_in_portfolio_tx(
+                &mut *conn,
+                tenant,
+                portfolio_id,
+                id,
+            )
+            .await?;
+            id
+        }
+        None => {
+            crate::safe_levels::ensure_default_value_stream_tx(&mut *conn, tenant, portfolio_id)
+                .await?
+        }
+    };
     let sql = format!(
-        "INSERT INTO programme (tenant_id, name, status, owner_user_id, shared_config)
-         VALUES ($1, $2, coalesce($3, 'active'), $4, $5)
+        "INSERT INTO programme
+            (tenant_id, portfolio_id, value_stream_id, name, status, owner_user_id, shared_config)
+         VALUES ($1, $2, $3, $4, coalesce($5, 'active'), $6, $7)
          RETURNING {PROGRAMME_COLUMNS}"
     );
     let row: ProgrammeRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
+        .bind(portfolio_id)
+        .bind(value_stream_id)
         .bind(&input.name)
         .bind(&input.status)
         .bind(input.owner_user_id)
@@ -363,11 +684,36 @@ pub async fn update_programme_tx(
             .await
             .map_err(PortfolioStoreError::Closure)?;
     }
+    if let Some(portfolio_id) = patch.portfolio_id {
+        ensure_portfolio_tx(&mut *conn, tenant, portfolio_id).await?;
+    }
+    if let Some(value_stream_id) = patch.value_stream_id {
+        let portfolio_id = patch.portfolio_id.unwrap_or(current.portfolio_id);
+        crate::safe_levels::ensure_value_stream_in_portfolio_tx(
+            &mut *conn,
+            tenant,
+            portfolio_id,
+            value_stream_id,
+        )
+        .await?;
+    }
+    // A programme always sits in a value stream: when its portfolio moves and the caller names
+    // no value stream, it moves to the new portfolio's `default` row.
+    let next_value_stream_id = match (patch.portfolio_id, patch.value_stream_id) {
+        (Some(portfolio_id), None) if portfolio_id != current.portfolio_id => Some(
+            crate::safe_levels::ensure_default_value_stream_tx(&mut *conn, tenant, portfolio_id)
+                .await?,
+        ),
+        (_, Some(value_stream_id)) => Some(value_stream_id),
+        _ => None,
+    };
     let sql = format!(
         "UPDATE programme
             SET name = COALESCE($3, name),
                 status = COALESCE($4, status),
                 owner_user_id = COALESCE($5, owner_user_id),
+                portfolio_id = COALESCE($7, portfolio_id),
+                value_stream_id = COALESCE($8, value_stream_id),
                 shared_config = COALESCE($6, shared_config),
                 version = version + 1,
                 updated_at = now()
@@ -381,9 +727,27 @@ pub async fn update_programme_tx(
         .bind(patch.status.as_deref())
         .bind(patch.owner_user_id)
         .bind(patch.shared_config.as_ref())
+        .bind(patch.portfolio_id)
+        .bind(next_value_stream_id)
         .fetch_optional(&mut *conn)
         .await?;
     let record: ProgrammeRecord = row.ok_or(PortfolioStoreError::NotFound)?.into();
+    // A project belongs to its programme's portfolio: moving the programme moves its projects,
+    // in the same transaction, so no project is left in the old portfolio.
+    if let Some(portfolio_id) = patch.portfolio_id
+        && portfolio_id != current.portfolio_id
+    {
+        sqlx::query(
+            "UPDATE project
+                SET portfolio_id = $3, version = version + 1, updated_at = now()
+              WHERE tenant_id = $1 AND programme_id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(portfolio_id)
+        .execute(&mut *conn)
+        .await?;
+    }
     Ok(record)
 }
 
@@ -922,3 +1286,576 @@ has_version!(
     ProgrammeBaselineRecord,
     ProjectStakeholderRecord,
 );
+
+// ── programme streams and the stream × tranche matrix (#1592) ───────────────────────────
+
+/// A programme stream — the guide's workstream: related work grouped over time.
+#[derive(Clone, Debug)]
+pub struct StreamRecord {
+    /// The row id.
+    pub id: Uuid,
+    /// The programme the stream belongs to.
+    pub programme_id: Uuid,
+    /// The stable code within the programme.
+    pub code: String,
+    /// The display title.
+    pub title: String,
+    /// The accountable job.
+    pub owner_job_id: Option<Uuid>,
+    /// When the stream was retired; `None` while it can take new work.
+    pub retired_at: Option<DateTime<Utc>>,
+    /// The optimistic-concurrency version.
+    pub version: Version,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When the row last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Clone, Debug, sqlx::FromRow)]
+struct StreamRow {
+    id: Uuid,
+    programme_id: Uuid,
+    code: String,
+    title: String,
+    owner_job_id: Option<Uuid>,
+    retired_at: Option<DateTime<Utc>>,
+    version: i64,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+impl From<StreamRow> for StreamRecord {
+    fn from(row: StreamRow) -> Self {
+        Self {
+            id: row.id,
+            programme_id: row.programme_id,
+            code: row.code,
+            title: row.title,
+            owner_job_id: row.owner_job_id,
+            retired_at: row.retired_at,
+            version: version_of(row.version),
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }
+    }
+}
+
+const STREAM_COLUMNS: &str = "id, programme_id, code, title, owner_job_id, retired_at, version, \
+                              created_at, updated_at";
+
+/// The fields a new stream carries.
+#[derive(Clone, Debug)]
+pub struct NewStreamRow {
+    /// The programme.
+    pub programme_id: Uuid,
+    /// The stable code within the programme.
+    pub code: String,
+    /// The display title.
+    pub title: String,
+    /// The accountable job.
+    pub owner_job_id: Option<Uuid>,
+}
+
+/// Create one stream; a duplicate code in the programme is the store's `409`.
+pub async fn create_stream_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewStreamRow,
+) -> Result<StreamRecord, PortfolioStoreError> {
+    ensure_parent_tx(&mut *conn, tenant, Parent::Programme, input.programme_id).await?;
+    if let Some(owner) = input.owner_job_id {
+        let found: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM job_catalogue WHERE tenant_id = $1 AND id = $2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(owner)
+        .fetch_one(&mut *conn)
+        .await?;
+        if !found {
+            return Err(PortfolioStoreError::StreamOwnerNotFound);
+        }
+    }
+    let sql = format!(
+        "INSERT INTO programme_stream (tenant_id, programme_id, code, title, owner_job_id)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING {STREAM_COLUMNS}"
+    );
+    let row: StreamRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(input.programme_id)
+        .bind(&input.code)
+        .bind(&input.title)
+        .bind(input.owner_job_id)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row.into())
+}
+
+/// Read one stream of this tenant.
+pub async fn get_stream_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<StreamRecord>, PortfolioStoreError> {
+    let sql =
+        format!("SELECT {STREAM_COLUMNS} FROM programme_stream WHERE tenant_id = $1 AND id = $2");
+    let row: Option<StreamRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.map(Into::into))
+}
+
+/// List a programme's streams, retired rows included when asked.
+pub async fn list_streams_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+    include_retired: bool,
+) -> Result<Vec<StreamRecord>, PortfolioStoreError> {
+    let sql = format!(
+        "SELECT {STREAM_COLUMNS} FROM programme_stream
+          WHERE tenant_id = $1 AND programme_id = $2
+            AND ($3 OR retired_at IS NULL)
+          ORDER BY code"
+    );
+    let rows: Vec<StreamRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(include_retired)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// Retire a stream. A repeat retirement is the same fact: the row is returned unchanged.
+pub async fn retire_stream_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: Version,
+) -> Result<StreamRecord, PortfolioStoreError> {
+    let sql = format!(
+        "SELECT {STREAM_COLUMNS} FROM programme_stream
+          WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let row: Option<StreamRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let current: StreamRecord = row.ok_or(PortfolioStoreError::StreamNotFound)?.into();
+    if current.version != expected_version {
+        return Err(PortfolioStoreError::VersionMismatch {
+            current: current.version,
+        });
+    }
+    if current.retired_at.is_some() {
+        return Ok(current);
+    }
+    let sql = format!(
+        "UPDATE programme_stream
+            SET retired_at = now(), version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING {STREAM_COLUMNS}"
+    );
+    let row: StreamRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row.into())
+}
+
+/// Assign a project to a stream, closing the previous stream's active row when it changes.
+///
+/// The repeat of the same assignment is idempotent: it returns the open row. A different
+/// stream closes the old membership at the new one's start date and inserts the new row, so
+/// the stream history survives the move.
+pub async fn assign_project_stream_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    stream_id: Uuid,
+    effective_from: Option<NaiveDate>,
+) -> Result<StreamMembershipRecord, PortfolioStoreError> {
+    let project_programme: Option<Option<Uuid>> =
+        sqlx::query_scalar("SELECT programme_id FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(project_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some(project_programme) = project_programme else {
+        return Err(PortfolioStoreError::Parent(ParentError::NotFound {
+            parent: Parent::Project,
+        }));
+    };
+    let stream: Option<(Uuid, Option<DateTime<Utc>>)> = sqlx::query_as(
+        "SELECT programme_id, retired_at FROM programme_stream
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(stream_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((stream_programme, retired_at)) = stream else {
+        return Err(PortfolioStoreError::StreamNotFound);
+    };
+    if project_programme != Some(stream_programme) {
+        return Err(PortfolioStoreError::StreamProgrammeMismatch);
+    }
+    if retired_at.is_some() {
+        return Err(PortfolioStoreError::StreamRetired);
+    }
+    let start = effective_from.unwrap_or_else(|| Utc::now().date_naive());
+    let active: Option<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT id, stream_id FROM project_stream_membership
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NULL
+          FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some((membership_id, current_stream)) = active {
+        if current_stream == stream_id {
+            return active_stream_membership_tx(&mut *conn, tenant, project_id).await;
+        }
+        sqlx::query(
+            "UPDATE project_stream_membership
+                SET effective_to = $3, version = version + 1, updated_at = now()
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(membership_id)
+        .bind(start)
+        .execute(&mut *conn)
+        .await?;
+    }
+    sqlx::query(
+        "INSERT INTO project_stream_membership
+             (tenant_id, project_id, stream_id, effective_from)
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(stream_id)
+    .bind(start)
+    .execute(&mut *conn)
+    .await?;
+    active_stream_membership_tx(&mut *conn, tenant, project_id).await
+}
+
+/// The project's active stream membership.
+pub async fn active_stream_membership_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<StreamMembershipRecord, PortfolioStoreError> {
+    let sql = "SELECT id, project_id, stream_id, effective_from, effective_to
+                 FROM project_stream_membership
+                WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NULL";
+    let row: Option<StreamMembershipRecord> = sqlx::query_as(sql)
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.ok_or(PortfolioStoreError::NoActiveMembership { what: "stream" })
+}
+
+/// Close the project's active stream membership.
+pub async fn unassign_project_stream_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<(), PortfolioStoreError> {
+    let removed = sqlx::query(
+        "UPDATE project_stream_membership
+            SET effective_to = GREATEST(current_date, effective_from),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    if removed == 0 {
+        return Err(PortfolioStoreError::NoActiveMembership { what: "stream" });
+    }
+    Ok(())
+}
+
+/// Assign a project to one of its programme's tranches, with the same close-and-open history.
+pub async fn assign_project_tranche_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    tranche_id: Uuid,
+    effective_from: Option<NaiveDate>,
+) -> Result<TrancheMembershipRecord, PortfolioStoreError> {
+    let project_programme: Option<Option<Uuid>> =
+        sqlx::query_scalar("SELECT programme_id FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(project_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some(project_programme) = project_programme else {
+        return Err(PortfolioStoreError::Parent(ParentError::NotFound {
+            parent: Parent::Project,
+        }));
+    };
+    let tranche_programme: Option<Uuid> = sqlx::query_scalar(
+        "SELECT programme_id FROM programme_tranche WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(tranche_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(tranche_programme) = tranche_programme else {
+        return Err(PortfolioStoreError::TrancheNotFound);
+    };
+    if project_programme != Some(tranche_programme) {
+        return Err(PortfolioStoreError::TrancheProgrammeMismatch);
+    }
+    let start = effective_from.unwrap_or_else(|| Utc::now().date_naive());
+    let active: Option<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT id, tranche_id FROM project_tranche_membership
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NULL
+          FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some((membership_id, current_tranche)) = active {
+        if current_tranche == tranche_id {
+            return active_tranche_membership_tx(&mut *conn, tenant, project_id).await;
+        }
+        sqlx::query(
+            "UPDATE project_tranche_membership
+                SET effective_to = $3, version = version + 1, updated_at = now()
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(membership_id)
+        .bind(start)
+        .execute(&mut *conn)
+        .await?;
+    }
+    sqlx::query(
+        "INSERT INTO project_tranche_membership
+             (tenant_id, project_id, tranche_id, effective_from)
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(tranche_id)
+    .bind(start)
+    .execute(&mut *conn)
+    .await?;
+    active_tranche_membership_tx(&mut *conn, tenant, project_id).await
+}
+
+/// The project's active tranche membership.
+pub async fn active_tranche_membership_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<TrancheMembershipRecord, PortfolioStoreError> {
+    let sql = "SELECT id, project_id, tranche_id, effective_from, effective_to
+                 FROM project_tranche_membership
+                WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NULL";
+    let row: Option<TrancheMembershipRecord> = sqlx::query_as(sql)
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.ok_or(PortfolioStoreError::NoActiveMembership { what: "tranche" })
+}
+
+/// Close the project's active tranche membership.
+pub async fn unassign_project_tranche_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<(), PortfolioStoreError> {
+    let removed = sqlx::query(
+        "UPDATE project_tranche_membership
+            SET effective_to = GREATEST(current_date, effective_from),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND project_id = $2 AND effective_to IS NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    if removed == 0 {
+        return Err(PortfolioStoreError::NoActiveMembership { what: "tranche" });
+    }
+    Ok(())
+}
+
+/// One project's active stream membership.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct StreamMembershipRecord {
+    /// The membership row.
+    pub id: Uuid,
+    /// The project.
+    pub project_id: Uuid,
+    /// The stream.
+    pub stream_id: Uuid,
+    /// The first day of the membership.
+    pub effective_from: NaiveDate,
+    /// The last day; `None` while active.
+    pub effective_to: Option<NaiveDate>,
+}
+
+/// One project's active tranche membership.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct TrancheMembershipRecord {
+    /// The membership row.
+    pub id: Uuid,
+    /// The project.
+    pub project_id: Uuid,
+    /// The tranche.
+    pub tranche_id: Uuid,
+    /// The first day of the membership.
+    pub effective_from: NaiveDate,
+    /// The last day; `None` while active.
+    pub effective_to: Option<NaiveDate>,
+}
+
+/// One tranche of the matrix's columns.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct MatrixTranche {
+    /// The tranche id.
+    pub id: Uuid,
+    /// The programme-scoped tranche number.
+    pub number: i32,
+    /// The tranche state.
+    pub state: String,
+}
+
+/// One project of the matrix's cells.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct MatrixProject {
+    /// The project id.
+    pub id: Uuid,
+    /// The stable key.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+}
+
+/// One stream × tranche cell.
+#[derive(Clone, Debug)]
+pub struct MatrixCell {
+    /// The stream.
+    pub stream_id: Uuid,
+    /// The tranche.
+    pub tranche_id: Uuid,
+    /// The projects whose active memberships meet in this cell.
+    pub projects: Vec<MatrixProject>,
+}
+
+/// The stream × tranche matrix, including the projects with no complete membership.
+#[derive(Clone, Debug)]
+pub struct StreamMatrix {
+    /// The programme.
+    pub programme_id: Uuid,
+    /// Every stream of the programme, retired rows included.
+    pub streams: Vec<StreamRecord>,
+    /// Every live tranche of the programme, in number order.
+    pub tranches: Vec<MatrixTranche>,
+    /// Every stream × tranche cell, empty cells included.
+    pub cells: Vec<MatrixCell>,
+    /// Projects missing an active stream or tranche membership.
+    pub unassigned: Vec<MatrixProject>,
+}
+
+/// Read the matrix from the record: memberships decide, never `project.meta.tranche`.
+pub async fn stream_matrix_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+) -> Result<StreamMatrix, PortfolioStoreError> {
+    ensure_parent_tx(&mut *conn, tenant, Parent::Programme, programme_id).await?;
+    let streams = list_streams_tx(&mut *conn, tenant, programme_id, true).await?;
+    let tranches: Vec<MatrixTranche> = sqlx::query_as(
+        "SELECT id, number, state FROM programme_tranche
+          WHERE tenant_id = $1 AND programme_id = $2
+          ORDER BY number",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let projects: Vec<MatrixProject> = sqlx::query_as(
+        "SELECT id, key, name FROM project
+          WHERE tenant_id = $1 AND programme_id = $2
+          ORDER BY key",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let stream_by_project: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT m.project_id, m.stream_id
+           FROM project_stream_membership m
+           JOIN project p ON p.tenant_id = m.tenant_id AND p.id = m.project_id
+          WHERE m.tenant_id = $1 AND p.programme_id = $2 AND m.effective_to IS NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let tranche_by_project: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT m.project_id, m.tranche_id
+           FROM project_tranche_membership m
+           JOIN project p ON p.tenant_id = m.tenant_id AND p.id = m.project_id
+          WHERE m.tenant_id = $1 AND p.programme_id = $2 AND m.effective_to IS NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let stream_of: std::collections::HashMap<Uuid, Uuid> = stream_by_project.into_iter().collect();
+    let tranche_of: std::collections::HashMap<Uuid, Uuid> =
+        tranche_by_project.into_iter().collect();
+    let mut cells = Vec::with_capacity(streams.len() * tranches.len());
+    for stream in &streams {
+        for tranche in &tranches {
+            let in_cell = projects
+                .iter()
+                .filter(|project| {
+                    stream_of.get(&project.id) == Some(&stream.id)
+                        && tranche_of.get(&project.id) == Some(&tranche.id)
+                })
+                .cloned()
+                .collect();
+            cells.push(MatrixCell {
+                stream_id: stream.id,
+                tranche_id: tranche.id,
+                projects: in_cell,
+            });
+        }
+    }
+    let unassigned = projects
+        .iter()
+        .filter(|project| {
+            !stream_of.contains_key(&project.id) || !tranche_of.contains_key(&project.id)
+        })
+        .cloned()
+        .collect();
+    Ok(StreamMatrix {
+        programme_id,
+        streams,
+        tranches,
+        cells,
+        unassigned,
+    })
+}

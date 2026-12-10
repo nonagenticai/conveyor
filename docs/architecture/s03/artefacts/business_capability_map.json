@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S03",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "s03-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "S03 — Domain and schema capability map",
+  "purpose": "The nine capabilities the schema establishes: tenant-isolated persistence, claim and lease discipline, approval dual control, run and card state machines, asset governance and revisions, catalogue vocabulary and the delivery matrix, migration discipline, schema review, and archive exclusion across the hot indexes.",
+  "scope": "S03 — Domain and schema: aggregates, state machines, baseline domain migration (docs/plans/slices/S03-domain-schema.md; the record's business-capability-map row).",
+  "stakeholders": [
+    "The programme architect",
+    "the independent schema reviewer",
+    "the delivery teams (S04–S06)",
+    "the later slices (S07–S13)"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {"to": "solution_concept", "kind": "derivation"}
+  ]
+}

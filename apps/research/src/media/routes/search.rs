@@ -5,12 +5,13 @@
 //! * a body without `query` answers the reference's **pydantic** 422 — `VALIDATION_ERROR`, plus a
 //!   `details` string that is pydantic's own `repr` of the error list, not prose of ours;
 //! * an unknown `media_type` is **not** a validation error. It matches nothing and the answer is
-//!   the same empty envelope as a real search that found nothing.
+//!   the same envelope as a search that found nothing.
 //!
-//! No adapter is registered in this deployment, so the federated result is the captured empty
-//! envelope with all four `sources_*` arrays empty. A request that names sources therefore names
-//! sources this deployment does not have, and they land in `sources_unknown` — which is exactly
-//! what the schema's own description says that array means.
+//! The deployed adapter set comes from configuration (`adapters::Registry`). A search queries
+//! every enabled adapter, or only the sources the request names; a name this deployment does not
+//! have is `sources_unknown`. An adapter that runs and errors is `sources_failed`, never an empty
+//! success. A successful item is persisted to `media_items` under the caller's tenant and returned
+//! in the captured `MediaItemResponse` shape, so `/api/items/{id}` reads it afterwards.
 
 use std::time::Instant;
 
@@ -20,19 +21,22 @@ use axum::extract::State;
 use serde_json::Value;
 
 use crate::media::AppState;
+use crate::media::db::items as store;
 use crate::media::error::ApiError;
 use crate::media::models::{SearchRequest, SearchResponse};
 use crate::media::tenant::Tenant;
 
 /// `POST /api/search`
 pub async fn search(
-    State(_state): State<AppState>,
-    Tenant(_tenant): Tenant,
+    State(state): State<AppState>,
+    Tenant(tenant): Tenant,
     body: Bytes,
 ) -> Result<Json<SearchResponse>, ApiError> {
     let started = Instant::now();
 
-    let raw: Value = serde_json::from_slice(&body).unwrap_or(Value::Object(Default::default()));
+    let raw: Value = axum::Json::<Value>::from_bytes(&body)
+        .map(|axum::Json(value)| value)
+        .unwrap_or(Value::Object(Default::default()));
 
     let Some(query) = raw.get("query").and_then(Value::as_str) else {
         return Err(ApiError::validation(missing_field("query", &raw)));
@@ -49,20 +53,36 @@ pub async fn search(
         )));
     }
 
-    // An unknown media type is a filter that matches nothing, never a 400: the capture pins a 200
-    // for `"media_types": ["hologram"]`.
-    let _ = (&query, &request.media_types, &request.language);
+    // An unknown media type is a filter that matches nothing, never a 400. The adapter decides
+    // whether the filter names its own media type; a source that does not is still "queried" and
+    // found nothing.
+    let media_types = request.media_types.clone().unwrap_or_default();
 
-    // Every adapter this deployment has is registered-and-usable or absent; none is registered, so
-    // nothing was skipped and nothing failed.
-    let sources_unknown = request.sources.clone().unwrap_or_default();
+    // A named source this deployment does not have lands in `sources_unknown`; no named source
+    // (or an empty list, the reference's falsy value) means every enabled adapter. The registry
+    // owns that fan-out and the failure accounting.
+    let requested = request.sources.clone().unwrap_or_default();
+    let federated = state
+        .adapters
+        .search(query, &media_types, request.limit, &requested)
+        .await;
 
+    let pool = state.pool()?;
+    let mut results = Vec::new();
+    for item in federated.items {
+        let row = store::upsert(pool, tenant, &item)
+            .await
+            .map_err(ApiError::from)?;
+        results.push(row.into_response());
+    }
+
+    let total = results.len() as i32;
     Ok(Json(SearchResponse {
-        results: Vec::new(),
-        total: 0,
-        sources_queried: Vec::new(),
-        sources_failed: Vec::new(),
-        sources_unknown,
+        results,
+        total,
+        sources_queried: federated.queried,
+        sources_failed: federated.failed,
+        sources_unknown: federated.unknown,
         sources_skipped: Vec::new(),
         search_time_ms: started.elapsed().as_secs_f64() * 1000.0,
     }))

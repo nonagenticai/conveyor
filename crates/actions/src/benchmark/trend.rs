@@ -24,7 +24,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::benchmark::runs::ARMS;
-use crate::benchmark::{CompareView, benchmark_error, compare_two_tx, invalid};
+use crate::benchmark::{CompareView, benchmark_error, compare_two_tx, invalid, withheld_count};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
@@ -69,6 +69,10 @@ pub struct TrendPoint {
     pub n_graded: i32,
     /// Cases the grader resolved.
     pub n_resolved: i32,
+    /// The number of cases in the run.
+    pub n: i32,
+    /// Cases withheld from the denominator (`no_attempt` plus an infra fault).
+    pub n_withheld: i32,
     /// `n_resolved / n_graded`, or `null` when nothing was graded (never `0.0` for "no data").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rate: Option<f64>,
@@ -76,8 +80,24 @@ pub struct TrendPoint {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub control_ok: Option<bool>,
     /// `candidate_better | baseline_better | unchanged`; `null` when there is nothing to compare.
+    ///
+    /// The **sign** of a comparable delta. It is not a significance claim: a one-case difference
+    /// on a small suite carries a large p-value and still reads `baseline_better`. The
+    /// statistically gated claim is [`Self::regression`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub direction: Option<String>,
+    /// The improvement job's recorded verdict for this run (`keep | revert | inconclusive`),
+    /// present when the run was compared against a baseline (S18 step 3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub improvement_verdict: Option<String>,
+    /// Why the improvement job reached that verdict.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub improvement_note: Option<String>,
+    /// A **significant** regression: this point is comparable, `p_value < 0.05`, and the baseline
+    /// resolved more cases (S18 §10 Q3). A raw negative sign is not a regression — that is the
+    /// claim the screen's Regressions tile makes, so only this flag may drive it.
+    #[serde(default)]
+    pub regression: bool,
     /// The paired comparison against the suite's promoted baseline.
     ///
     /// Absent = there is no baseline, or this point **is** the baseline. A refusal
@@ -116,6 +136,15 @@ fn direction(view: &CompareView) -> Option<String> {
         }
         .to_owned(),
     )
+}
+
+/// A **significant** regression: comparable, `p < 0.05`, and the baseline resolved more cases
+/// (S18 §10 Q3). The raw sign alone is noise until the exact test says otherwise.
+fn regression(view: &CompareView) -> bool {
+    let Some(p_value) = view.p_value else {
+        return false;
+    };
+    view.comparable && p_value < 0.05 && view.b_only.unwrap_or(0) > view.a_only.unwrap_or(0)
 }
 
 /// The suite's runs as a trend, with each point's delta against the promoted baseline.
@@ -189,9 +218,14 @@ async fn benchmark_runs_trend(
             started_at: run.started_at,
             n_graded: run.n_graded,
             n_resolved: run.n_resolved,
+            n: run.n,
+            n_withheld: withheld_count(run),
             rate: (run.n_graded > 0).then(|| f64::from(run.n_resolved) / f64::from(run.n_graded)),
             control_ok: run.control_ok,
             direction: None,
+            improvement_verdict: run.improvement_verdict.clone(),
+            improvement_note: run.improvement_note.clone(),
+            regression: false,
             vs_baseline: None,
         };
 
@@ -222,6 +256,7 @@ async fn benchmark_runs_trend(
                 compare_two_tx(&mut *tx, ctx.tenant, run, baseline, ACTION).await?
             };
             point.direction = direction(&view);
+            point.regression = regression(&view);
             point.vs_baseline = Some(view);
         }
 
@@ -241,6 +276,10 @@ mod tests {
     use super::*;
 
     fn comparable(a_only: usize, b_only: usize) -> CompareView {
+        with_p(a_only, b_only, 1.0)
+    }
+
+    fn with_p(a_only: usize, b_only: usize, p_value: f64) -> CompareView {
         CompareView {
             comparable: true,
             reason: None,
@@ -249,7 +288,7 @@ mod tests {
             a_only: Some(a_only),
             b_only: Some(b_only),
             discordant: Some(a_only + b_only),
-            p_value: Some(1.0),
+            p_value: Some(p_value),
             missing_in_one: Some(0),
         }
     }
@@ -270,5 +309,17 @@ mod tests {
             Some("baseline_better")
         );
         assert_eq!(direction(&comparable(2, 2)).as_deref(), Some("unchanged"));
+    }
+
+    #[test]
+    fn a_regression_needs_significance_and_a_negative_delta() {
+        // A negative sign with p = 1.0 is noise, not a regression.
+        assert!(!regression(&comparable(1, 3)));
+        // A significant negative delta is a regression.
+        assert!(regression(&with_p(0, 8, 0.007_812_5)));
+        // A significant positive delta is not.
+        assert!(!regression(&with_p(8, 0, 0.007_812_5)));
+        // A refusal carries no p-value and is never a regression.
+        assert!(!regression(&CompareView::refused("arms differ")));
     }
 }

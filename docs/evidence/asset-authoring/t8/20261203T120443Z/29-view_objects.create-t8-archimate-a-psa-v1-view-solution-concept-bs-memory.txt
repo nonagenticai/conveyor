@@ -1,0 +1,3 @@
+# bs-memory on T8 — Organisational memory solution concept
+
+Action `view_objects.create`.

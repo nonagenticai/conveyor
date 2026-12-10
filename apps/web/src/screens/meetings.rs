@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill};
+use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
@@ -30,6 +31,9 @@ struct MeetingRow {
     meeting_type_name: String,
     #[serde(default)]
     meeting_type_version: i64,
+    /// The card the meeting is convened on — the subject a discussion thread anchors to.
+    #[serde(default)]
+    card_id: String,
     #[serde(default)]
     decision_rule: String,
     #[serde(default)]
@@ -261,6 +265,7 @@ pub fn MeetingsScreen() -> impl IntoView {
                     }.into_any(),
                 })}
             </Suspense>
+            <ThreadsPanel title="Threads"/>
         </section>
     }
 }
@@ -329,20 +334,35 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                         let set_notice_defer = set_notice;
                         let set_notice_position = set_notice;
                         view! {
-                            <header class="screen-head">
-                                <h1>{meeting.card_name.clone()}</h1>
-                                <p class="muted">
-                                    {format!(
-                                        "{} · {} v{} · {} · {}",
-                                        meeting.meeting_type_name,
-                                        meeting.meeting_type,
-                                        meeting.meeting_type_version,
-                                        meeting.decision_rule,
-                                        meeting.status
-                                    )}
-                                </p>
-                            </header>
-                            {(!notice.get().is_empty()).then(move || view! { <p class="notice">{notice.get()}</p> })}
+                            <RecordSheet
+                                title=meeting.card_name.clone()
+                                headline=format!(
+                                    "{} · {} v{} · {} · {}",
+                                    meeting.meeting_type_name,
+                                    meeting.meeting_type,
+                                    meeting.meeting_type_version,
+                                    meeting.decision_rule,
+                                    meeting.status
+                                )
+                                record=RecordBinding {
+                                    fields: vec![
+                                        ("id".to_owned(), id.clone()),
+                                        ("meeting_id".to_owned(), id.clone()),
+                                    ],
+                                    version: Signal::stored(None),
+                                }
+                                status=meeting.status.clone()
+                                actions=manifest_actions(
+                                    &ctx,
+                                    &[
+                                        "meetings.open",
+                                        "meetings.close",
+                                        "meetings.close_item",
+                                        "meetings.defer",
+                                        "meetings.position",
+                                    ],
+                                )
+                            />
                             <div class="toolbar">
                                 {scheduled.then(move || view! {
                                     <button class="btn" disabled=!can_open on:click=move |_| {
@@ -415,6 +435,11 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                                     </ul>
                                 }.into_any()
                             }}
+                            <ThreadsPanel
+                                title="Discussion"
+                                subject_kind="card"
+                                subject_id=meeting.card_id.clone()
+                            />
                             <h2>"Positions"</h2>
                             {if positions.is_empty() {
                                 view! { <p class="muted">"No position recorded yet."</p> }.into_any()
@@ -466,6 +491,436 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                     }
                 })}
             </Suspense>
+        </section>
+    }
+}
+
+// ── collaboration threads (conveyor#1702 D4) ─────────────────────────────────────────────
+
+/// One thread as `messages.list` returns it.
+#[derive(Clone, Debug, Default, Deserialize)]
+struct ThreadRow {
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    subject_kind: String,
+    #[serde(default)]
+    subject_id: String,
+    #[serde(default)]
+    position_id: String,
+    #[serde(default)]
+    status: String,
+    #[serde(default)]
+    version: i64,
+}
+
+/// One note in a thread log.
+#[derive(Clone, Debug, Default, Deserialize)]
+struct NoteRow {
+    #[serde(default)]
+    from_position_id: Option<String>,
+    #[serde(default)]
+    to_position_id: Option<String>,
+    #[serde(default)]
+    intent: Option<String>,
+    #[serde(default)]
+    body: String,
+    #[serde(default)]
+    created_at: String,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+struct ThreadsPayload {
+    #[serde(default)]
+    threads: Vec<ThreadRow>,
+    #[serde(default)]
+    messages: Vec<NoteRow>,
+    /// The cursor that continues this list; `messages.list` pages in both modes (#1810).
+    #[serde(default)]
+    next_cursor: Option<String>,
+}
+
+/// A sheet opened from this panel: the action plus the values the row pre-binds.
+#[derive(Clone, Debug)]
+struct SheetOpen {
+    action: String,
+    binding: Option<RecordBinding>,
+}
+
+/// Threads anchored to a card or an approval. With no subject it lists the tenant's open
+/// threads; on a meeting room it narrows to the meeting's own card, which is the only
+/// collaboration the messaging model anchors to (a thread never attaches to a meeting).
+#[component]
+fn ThreadsPanel(
+    #[prop(into)] title: String,
+    #[prop(into, default = String::new())] subject_kind: String,
+    #[prop(into, default = String::new())] subject_id: String,
+) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0_u32);
+    let filter_kind = subject_kind.clone();
+    let filter_id = subject_id.clone();
+    // A Load more read repeats the same subject filter the first page carried.
+    let page_kind = subject_kind.clone();
+    let page_id = subject_id.clone();
+    let threads = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        let subject_kind = filter_kind.clone();
+        let subject_id = filter_id.clone();
+        async move {
+            if !ctx.has_action("messages.list") {
+                return Ok(ThreadsPayload::default());
+            }
+            let mut input = json!({ "status": "open", "limit": 50 });
+            if !subject_kind.is_empty() && !subject_id.is_empty() {
+                input["subject_kind"] = json!(subject_kind);
+                input["subject_id"] = json!(subject_id);
+            }
+            let invocation = client
+                .invoke("messages.list", input, InvokeOptions::default())
+                .await?;
+            serde_json::from_value::<ThreadsPayload>(invocation.output)
+                .map_err(|error| ApiError::Network(format!("threads: {error}")))
+        }
+    });
+    let retry = Callback::new(move |_| threads.refetch());
+    // Page one is the resource; every "Load more" page lands in `more`. A refetch of page one
+    // invalidates the pages appended after it, because the cursor they continued from is gone.
+    let more_threads = RwSignal::new(Vec::<ThreadRow>::new());
+    let threads_cursor = RwSignal::new(None::<String>);
+    // Invalidates an in-flight "Load more" when page one is re-read: the cursor it continued is gone.
+    let threads_generation = RwSignal::new(0u64);
+    let loading_threads = RwSignal::new(false);
+    Effect::new(move |_| {
+        if let Some(Ok(payload)) = threads.get() {
+            more_threads.set(Vec::new());
+            threads_cursor.set(payload.next_cursor);
+            threads_generation.update(|g| *g += 1);
+        }
+    });
+    let load_threads: Callback<()> = Callback::new(move |_| {
+        let Some(after) = threads_cursor.get_untracked() else {
+            return;
+        };
+        if loading_threads.get_untracked() {
+            return;
+        }
+        let started_at = threads_generation.get_untracked();
+        loading_threads.set(true);
+        let kind = page_kind.clone();
+        let id = page_id.clone();
+        leptos::task::spawn_local(async move {
+            let client = ctx.client();
+            let mut input = json!({ "status": "open", "limit": 50, "cursor": after });
+            if !kind.is_empty() && !id.is_empty() {
+                input["subject_kind"] = json!(kind);
+                input["subject_id"] = json!(id);
+            }
+            match client
+                .invoke("messages.list", input, InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => {
+                    match serde_json::from_value::<ThreadsPayload>(invocation.output) {
+                        Ok(page) => {
+                            // Page one moved on: drop this stale page rather than append it.
+                            if threads_generation.get_untracked() == started_at {
+                                more_threads.update(|rows| rows.extend(page.threads));
+                                threads_cursor.set(page.next_cursor);
+                            }
+                        }
+                        Err(error) => ctx.report(&ApiError::Network(format!("threads: {error}"))),
+                    }
+                }
+                Err(error) => ctx.report(&error),
+            }
+            loading_threads.set(false);
+        });
+    });
+    let selected = RwSignal::new(String::new());
+    let notes = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let thread = selected.get();
+        let client = ctx.client();
+        async move {
+            if thread.is_empty() || !ctx.has_action("messages.list") {
+                return Ok(ThreadsPayload::default());
+            }
+            let invocation = client
+                .invoke(
+                    "messages.list",
+                    json!({ "thread_id": thread, "limit": 50 }),
+                    InvokeOptions::default(),
+                )
+                .await?;
+            serde_json::from_value::<ThreadsPayload>(invocation.output)
+                .map_err(|error| ApiError::Network(format!("notes: {error}")))
+        }
+    });
+    let retry_notes = Callback::new(move |_| notes.refetch());
+    // The notes log pages the same way. A thread switch resets the appended rows and the
+    // cursor, and a page that lands after the switch is discarded rather than appended.
+    let more_notes = RwSignal::new(Vec::<NoteRow>::new());
+    let notes_cursor = RwSignal::new(None::<String>);
+    // Invalidates an in-flight "Load more" when page one is re-read: the cursor it continued is gone.
+    let notes_generation = RwSignal::new(0u64);
+    let loading_notes = RwSignal::new(false);
+    Effect::new(move |_| {
+        if let Some(Ok(payload)) = notes.get() {
+            more_notes.set(Vec::new());
+            notes_cursor.set(payload.next_cursor);
+            notes_generation.update(|g| *g += 1);
+        }
+    });
+    let load_notes: Callback<()> = Callback::new(move |_| {
+        let Some(after) = notes_cursor.get_untracked() else {
+            return;
+        };
+        let thread = selected.get_untracked();
+        if thread.is_empty() || loading_notes.get_untracked() {
+            return;
+        }
+        let started_at = notes_generation.get_untracked();
+        loading_notes.set(true);
+        leptos::task::spawn_local(async move {
+            let client = ctx.client();
+            let input = json!({ "thread_id": thread.clone(), "limit": 50, "cursor": after });
+            match client
+                .invoke("messages.list", input, InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => {
+                    match serde_json::from_value::<ThreadsPayload>(invocation.output) {
+                        Ok(page) => {
+                            // Drop the page if the thread changed or page one was re-read meanwhile.
+                            if selected.get_untracked() == thread
+                                && notes_generation.get_untracked() == started_at
+                            {
+                                more_notes.update(|rows| rows.extend(page.messages));
+                                notes_cursor.set(page.next_cursor);
+                            }
+                        }
+                        Err(error) => ctx.report(&ApiError::Network(format!("notes: {error}"))),
+                    }
+                }
+                Err(error) => ctx.report(&error),
+            }
+            loading_notes.set(false);
+        });
+    });
+    let sheet = RwSignal::new(None::<SheetOpen>);
+    let refresh_all = Callback::new(move |_| {
+        threads.refetch();
+        notes.refetch();
+    });
+    let open_kind = subject_kind;
+    let open_id = subject_id;
+
+    view! {
+        <section>
+            <div class="panel-head">
+                <h2>{title}</h2>
+                {move || ctx.has_action("messages.open_thread").then(|| {
+                    let kind = open_kind.clone();
+                    let id = open_id.clone();
+                    view! {
+                        <button
+                            class="btn"
+                            data-testid="open-thread"
+                            on:click=move |_| {
+                                let mut fields = Vec::new();
+                                if !kind.is_empty() && !id.is_empty() {
+                                    fields.push(("subject_kind".to_owned(), kind.clone()));
+                                    fields.push(("subject_id".to_owned(), id.clone()));
+                                }
+                                sheet.set(Some(SheetOpen {
+                                    action: "messages.open_thread".to_owned(),
+                                    binding: (!fields.is_empty()).then(|| RecordBinding {
+                                        fields,
+                                        version: Signal::stored(None),
+                                    }),
+                                }));
+                            }
+                        >"Open thread"</button>
+                    }
+                })}
+            </div>
+            {move || if !ctx.has_action("messages.list") {
+                view! {
+                    <p class="muted" role="note">
+                        "messages.list is not in this role's manifest, so the threads are unavailable to your role."
+                    </p>
+                }.into_any()
+            } else {
+                match threads.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                    Some(Ok(payload)) if payload.threads.is_empty() => view! {
+                        <Empty message="No open thread here yet.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok(payload)) => {
+                        let mut rendered = payload.threads;
+                        rendered.extend(more_threads.get());
+                        view! {
+                            <table class="table" data-testid="collaboration-threads">
+                                <thead>
+                                    <tr>
+                                        <th>"Subject"</th><th>"Seat"</th><th>"Status"</th>
+                                        <th>"Version"</th><th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rendered.into_iter().map(|thread| {
+                                        let notes_id = thread.id.clone();
+                                        let post_id = thread.id.clone();
+                                        let post_seat = thread.position_id.clone();
+                                        let resolve_id = thread.id.clone();
+                                        let show_post = ctx.has_action("messages.post");
+                                        let show_resolve = ctx.has_action("messages.resolve");
+                                        view! {
+                                            <tr>
+                                                <td class="mono">
+                                                    {format!("{} {}", thread.subject_kind, thread.subject_id)}
+                                                </td>
+                                                <td class="mono">{thread.position_id.clone()}</td>
+                                                <td><StatusPill status=thread.status.clone()/></td>
+                                                <td class="num">{thread.version.to_string()}</td>
+                                                <td>
+                                                    <button
+                                                        class="btn small"
+                                                        data-testid="thread-notes-open"
+                                                        on:click=move |_| {
+                                                            more_notes.set(Vec::new());
+                                                            notes_cursor.set(None);
+                                                            selected.set(notes_id.clone())
+                                                        }
+                                                    >"Notes"</button>
+                                                    {show_post.then(|| view! {
+                                                        <button
+                                                            class="btn small"
+                                                            data-testid="thread-post"
+                                                            on:click=move |_| sheet.set(Some(SheetOpen {
+                                                                action: "messages.post".to_owned(),
+                                                                binding: Some(RecordBinding {
+                                                                    fields: vec![
+                                                                        ("thread_id".to_owned(), post_id.clone()),
+                                                                        ("to_position_id".to_owned(), post_seat.clone()),
+                                                                    ],
+                                                                    version: Signal::stored(None),
+                                                                }),
+                                                            }))
+                                                        >"Post"</button>
+                                                    })}
+                                                    {show_resolve.then(|| view! {
+                                                        <button
+                                                            class="btn small"
+                                                            data-testid="thread-resolve"
+                                                            on:click=move |_| sheet.set(Some(SheetOpen {
+                                                                action: "messages.resolve".to_owned(),
+                                                                binding: Some(RecordBinding {
+                                                                    fields: vec![("id".to_owned(), resolve_id.clone())],
+                                                                    version: Signal::stored(None),
+                                                                }),
+                                                            }))
+                                                        >"Resolve"</button>
+                                                    })}
+                                                </td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                            <div class="filterbar" style="margin-top:8px">
+                                {move || threads_cursor.get().is_some().then(|| view! {
+                                    <button
+                                        class="btn small"
+                                        on:click=move |_| load_threads.run(())
+                                        disabled=move || loading_threads.get()
+                                    >
+                                        {move || if loading_threads.get() { "Loading…" } else { "Load more" }}
+                                    </button>
+                                })}
+                            </div>
+                        }.into_any()
+                    },
+                }
+            }}
+            {move || (!selected.get().is_empty()).then(|| view! {
+                <section>
+                    <div class="panel-head">
+                        <h4>"Notes"</h4>
+                        <button class="btn small" on:click=move |_| selected.set(String::new())>
+                            "Close"
+                        </button>
+                    </div>
+                    {move || match notes.get() {
+                        None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                        Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_notes/> }.into_any(),
+                        Some(Ok(payload)) if payload.messages.is_empty() => view! {
+                            <Empty message="No note in this thread yet.".to_owned()/>
+                        }.into_any(),
+                        Some(Ok(payload)) => {
+                            let mut rendered = payload.messages;
+                            rendered.extend(more_notes.get());
+                            view! {
+                                <table class="table" data-testid="thread-notes">
+                                    <thead>
+                                        <tr>
+                                            <th>"From"</th><th>"To"</th><th>"Intent"</th>
+                                            <th>"Body"</th><th>"At"</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {rendered.into_iter().map(|note| view! {
+                                            <tr>
+                                                <td class="mono">
+                                                    {note.from_position_id.clone().unwrap_or_else(|| "—".to_owned())}
+                                                </td>
+                                                <td class="mono">
+                                                    {note.to_position_id.clone().unwrap_or_else(|| "—".to_owned())}
+                                                </td>
+                                                <td>{note.intent.clone().unwrap_or_else(|| "—".to_owned())}</td>
+                                                <td>{note.body.clone()}</td>
+                                                <td>{note.created_at.clone()}</td>
+                                            </tr>
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                                <div class="filterbar" style="margin-top:8px">
+                                    {move || notes_cursor.get().is_some().then(|| view! {
+                                        <button
+                                            class="btn small"
+                                            on:click=move |_| load_notes.run(())
+                                            disabled=move || loading_notes.get()
+                                        >
+                                            {move || if loading_notes.get() { "Loading…" } else { "Load more" }}
+                                        </button>
+                                    })}
+                                </div>
+                            }.into_any()
+                        },
+                    }}
+                </section>
+            })}
+            {move || sheet.get().map(|open| {
+                let action = open.action.clone();
+                let binding = open.binding.clone();
+                view! {
+                    <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
+                        <div class="palette sheet-modal" on:click=move |event| event.stop_propagation()>
+                            <ActionSheet
+                                action=action
+                                binding=binding
+                                on_refresh=Some(refresh_all)
+                                on_close=Callback::new(move |_| sheet.set(None))
+                            />
+                        </div>
+                    </div>
+                }
+            })}
         </section>
     }
 }

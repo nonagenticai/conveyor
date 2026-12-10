@@ -1,0 +1,3 @@
+# Verify render M5T — Tenant endpoint resolution sequence
+
+Action `models.render` as the verification probe.

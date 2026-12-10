@@ -229,7 +229,8 @@ mod tests {
             HandlerRef::Internal(_)
             | HandlerRef::Workflow
             | HandlerRef::Broker
-            | HandlerRef::ToolDestination => {
+            | HandlerRef::ToolDestination
+            | HandlerRef::Detached(_) => {
                 panic!("completions.create must be a declared external action")
             }
         }
@@ -275,7 +276,8 @@ mod tests {
             HandlerRef::Internal(_)
             | HandlerRef::Workflow
             | HandlerRef::Broker
-            | HandlerRef::ToolDestination => {
+            | HandlerRef::ToolDestination
+            | HandlerRef::Detached(_) => {
                 panic!("inference.chat must be a declared external action")
             }
         }

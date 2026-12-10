@@ -176,6 +176,8 @@ pub fn manifest_entry(spec: &ActionSpec) -> Value {
         "scopes": spec.scope_names(),
         "idempotent": spec.idempotent,
         "timeout_ms": spec.timeout_ms,
+        "effect": spec.effect.as_str(),
+        "confirm": spec.confirm.as_str(),
     })
 }
 
@@ -287,11 +289,16 @@ pub fn validate(registry: &Registry) -> Result<(), RegistryError> {
         }
         // An internal action needs a compiled handler. The tool broker is one: `tools.call` is
         // dispatched by the engine itself (`HandlerRef::Broker`), which is the same guarantee a
-        // `HandlerRef::Internal` carries — a compiled, in-process path, never a missing arm.
+        // `HandlerRef::Internal` carries — a compiled, in-process path, never a missing arm. A
+        // detached handler (#1735 P3) is the same: a compiled function the engine dispatches on
+        // the pool, never a row the process cannot run.
         if spec.kind == ActionKind::Internal
             && !matches!(
                 &spec.handler,
-                HandlerRef::Internal(_) | HandlerRef::Broker | HandlerRef::ToolDestination
+                HandlerRef::Internal(_)
+                    | HandlerRef::Broker
+                    | HandlerRef::ToolDestination
+                    | HandlerRef::Detached(_)
             )
         {
             return Err(RegistryError::Handlerless(spec.name.to_string()));

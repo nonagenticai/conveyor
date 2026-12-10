@@ -7,6 +7,11 @@
 //! 2026-11-26 directory holds this gate run, the 2026-11-25 files beside it hold the scale and
 //! outage drill.
 //!
+//! A later gate run is filed under **its own date** and never rewrites an old directory: a toolkit
+//! published after 2026-11-26 (webscraper, #1672) is proved by the run that measured it, while the
+//! six toolkits published on 2026-11-26 keep their rows there. The gate is per published toolkit,
+//! not per date.
+//!
 //! A toolkit is "published" exactly as the manifest declares it; a draft toolkit is outside the
 //! clause (the gate names published toolkits).
 
@@ -18,8 +23,30 @@ fn live_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/evidence/t14/live")
 }
 
+/// The 2026-11-26 gate run: the scale, zero-use and outage drills live in and beside it.
 fn day_dir() -> PathBuf {
     live_dir().join("2026-11-26")
+}
+
+/// Every dated gate run, newest first. A new measurement is filed under its own date; an older
+/// directory is never rewritten, so the per-toolkit clause is satisfied by the run that measured
+/// that toolkit (webscraper 2026-12-06, the first six 2026-11-26).
+fn dated_dirs() -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(live_dir())
+        .unwrap_or_else(|error| panic!("{} is not readable: {error}", live_dir().display()))
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir() && path.join("01-probe.json").exists())
+        .collect();
+    dirs.sort();
+    dirs.reverse();
+    dirs
+}
+
+/// A receipt older runs legitimately lack. Absent is `None`; a file that is present but unreadable
+/// or unparseable still panics — a corrupt receipt must never read as a pass.
+fn read_json_if_present(path: &Path) -> Option<serde_json::Value> {
+    path.exists().then(|| read_json(path))
 }
 
 fn read_json(path: &Path) -> serde_json::Value {
@@ -34,11 +61,12 @@ fn read_json(path: &Path) -> serde_json::Value {
 /// names the toolkit that is unproved.
 #[test]
 fn every_published_toolkit_carries_a_live_probe_and_one_live_call() {
-    let probe = read_json(&day_dir().join("01-probe.json"));
-    let probe_rows = probe
-        .get("toolkits")
-        .and_then(serde_json::Value::as_array)
-        .unwrap_or_else(|| panic!("01-probe.json has no toolkits array: {probe}"));
+    let days = dated_dirs();
+    assert!(
+        !days.is_empty(),
+        "no dated gate run under {}: a probe receipt is required",
+        live_dir().display()
+    );
     let mut published = 0;
     for manifest in manifests().expect("the embedded toolkit manifests parse") {
         if manifest.status != "published" {
@@ -51,23 +79,41 @@ fn every_published_toolkit_carries_a_live_probe_and_one_live_call() {
             continue;
         }
         published += 1;
-        let live = probe_rows.iter().any(|row| {
-            row.get("key").and_then(serde_json::Value::as_str) == Some(manifest.key.as_str())
-                && row.get("probe").and_then(serde_json::Value::as_str) == Some("live")
+        let live = days.iter().any(|day| {
+            read_json_if_present(&day.join("01-probe.json")).is_some_and(|probe| {
+                probe
+                    .get("toolkits")
+                    .and_then(serde_json::Value::as_array)
+                    .unwrap_or_else(|| {
+                        panic!(
+                            "{}/01-probe.json has no toolkits array: {probe}",
+                            day.display()
+                        )
+                    })
+                    .iter()
+                    .any(|row| {
+                        row.get("key").and_then(serde_json::Value::as_str)
+                            == Some(manifest.key.as_str())
+                            && row.get("probe").and_then(serde_json::Value::as_str) == Some("live")
+                    })
+            })
         });
         assert!(
             live,
-            "published toolkit {:?} has no live probe in 01-probe.json",
-            manifest.key
+            "published toolkit {:?} has no live probe in any dated gate run under {}",
+            manifest.key,
+            live_dir().display()
         );
 
-        let call_path = day_dir().join(format!("14-call-{}.json", manifest.key));
-        let call = read_json(&call_path);
+        let called = days.iter().any(|day| {
+            read_json_if_present(&day.join(format!("14-call-{}.json", manifest.key)))
+                .is_some_and(|call| call.as_object().is_some_and(|object| !object.is_empty()))
+        });
         assert!(
-            call.as_object().is_some_and(|object| !object.is_empty()),
-            "published toolkit {:?} has an empty live-call receipt at {}",
+            called,
+            "published toolkit {:?} has no non-empty live-call receipt in any dated gate run under {}",
             manifest.key,
-            call_path.display()
+            live_dir().display()
         );
     }
     assert!(
@@ -108,5 +154,153 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
     assert!(
         !rows.is_empty(),
         "the zero-use report must name every published tool version"
+    );
+}
+
+/// The lean4 toolkit (#1729): the 2026-12-07 gate run proves the tenant credential answers
+/// through the engine and the toolkit declares published.
+///
+/// The measured cause of the 2026-12-06 refusal (the sealed token had aged past its 60-minute
+/// mint; a fresh licences mint answers 200) is recorded on the issue, and these receipts are the
+/// same call path after that mint — a committed receipt cannot silently age out the way a live
+/// probe can.
+///
+/// @verify=t14-lean4-entitlement-diagnosed
+/// @verify=t14-lean4-live-call
+/// @verify=t14-lean4-published
+#[test]
+fn the_lean4_toolkit_carries_its_2026_12_07_receipts() {
+    let dir = live_dir().join("2026-12-07");
+    let probe = read_json(&dir.join("01-probe.json"));
+    let row = probe
+        .get("toolkits")
+        .and_then(serde_json::Value::as_array)
+        .unwrap_or_else(|| panic!("{} has no toolkits array: {probe}", dir.display()))
+        .iter()
+        .find(|row| row.get("key").and_then(serde_json::Value::as_str) == Some("lean4"))
+        .unwrap_or_else(|| panic!("the 2026-12-07 probe receipt names no lean4 row: {probe}"));
+    assert_eq!(
+        row.get("probe").and_then(serde_json::Value::as_str),
+        Some("live"),
+        "the lean4 probe is not live: {row}"
+    );
+    assert_eq!(
+        row.get("http_status").and_then(serde_json::Value::as_u64),
+        Some(200),
+        "the lean4 probe did not answer 200: {row}"
+    );
+
+    let call = read_json(&dir.join("14-call-lean4.json"));
+    assert_eq!(
+        call.get("valid").and_then(serde_json::Value::as_bool),
+        Some(true),
+        "the live call did not return the prover's valid document: {call}"
+    );
+    assert!(
+        call.get("stdout")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|text| text.contains("Nat")),
+        "the prover's answer does not carry the elaborated type: {call}"
+    );
+    let envelope = read_json(&dir.join("14-call-lean4-envelope.json"));
+    assert!(
+        envelope
+            .get("request_id")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the live call carries no engine request id: {envelope}"
+    );
+
+    let lean4 = manifests()
+        .expect("the embedded toolkit manifests parse")
+        .iter()
+        .find(|manifest| manifest.key.as_str() == "lean4")
+        .expect("the lean4 manifest is embedded");
+    assert_eq!(
+        lean4.status.as_str(),
+        "published",
+        "the lean4 manifest is not published"
+    );
+}
+
+/// #1767: the discovery toolkit is published in the seed, and the 2026-12-07 run
+/// proves both halves — the probe answered the destination and one recorded
+/// `discovery.search` carried the engine's request id.
+///
+/// @verify=discovery-toolkit-published
+/// @verify=discovery-publish-receipt-read
+/// @verify=discovery-publish-receipt-is-raw
+#[test]
+fn the_discovery_toolkit_is_published_with_its_dated_receipts() {
+    let day = live_dir().join("2026-12-07");
+    let probe = read_json(&day.join("01-probe.json"));
+    let row = probe
+        .get("toolkits")
+        .and_then(serde_json::Value::as_array)
+        .expect("the probe file has a toolkits array")
+        .iter()
+        .find(|row| row.get("key").and_then(serde_json::Value::as_str) == Some("discovery"))
+        .expect("the dated run names the discovery toolkit");
+    assert_eq!(
+        row.get("probe").and_then(serde_json::Value::as_str),
+        Some("live"),
+        "the discovery probe is not live: {row}"
+    );
+    assert_eq!(
+        row.get("http_status").and_then(serde_json::Value::as_u64),
+        Some(200),
+        "the discovery probe did not answer 200: {row}"
+    );
+
+    let call = read_json(&day.join("14-call-discovery.json"));
+    assert!(
+        call.get("request_id")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the recorded search carries no engine request id: {call}"
+    );
+    assert!(
+        call.get("output")
+            .and_then(|output| output.get("results"))
+            .and_then(serde_json::Value::as_array)
+            .is_some_and(|results| !results.is_empty()),
+        "the recorded search returned no works: {call}"
+    );
+
+    // The publication is proved by the receipt, not by the seed's own claim: the
+    // pre-merge publish recorded `draft`, and the post-merge one (2026-12-07, the
+    // deployed image carrying the published seed) records the row as published.
+    // The receipt is the engine's own `toolkits.publish` response, unmodified.
+    let publish = read_json(&day.join("14-publish-discovery.json"));
+    assert!(
+        publish
+            .get("request_id")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the publish receipt carries no engine request id: {publish}"
+    );
+    let row = publish
+        .get("output")
+        .and_then(|output| output.get("toolkits"))
+        .and_then(serde_json::Value::as_array)
+        .expect("the publish receipt carries the toolkit rows")
+        .iter()
+        .find(|row| row.get("key").and_then(serde_json::Value::as_str) == Some("discovery"))
+        .expect("the publish receipt names the discovery toolkit");
+    assert_eq!(
+        row.get("status").and_then(serde_json::Value::as_str),
+        Some("published"),
+        "the publish receipt does not show the toolkit published: {row}"
+    );
+
+    let discovery = manifests()
+        .expect("the embedded toolkit manifests parse")
+        .iter()
+        .find(|manifest| manifest.key.as_str() == "discovery")
+        .expect("the discovery manifest is embedded");
+    assert_eq!(
+        discovery.status.as_str(),
+        "published",
+        "the discovery manifest is not published"
     );
 }

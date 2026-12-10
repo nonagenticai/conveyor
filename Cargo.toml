@@ -32,6 +32,14 @@ tokio = { version = "1.53.3", features = ["full"] }
 # The browser image drives Chromium over CDP: a client-side websocket, no TLS (ws:// on loopback),
 # and `handshake` only. Pinned like every other dependency; nothing else in the workspace uses it.
 tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
+# The benchmark session's exec dials the API server with the cluster CA as its only root store
+# (#1735 P2). The provider is named explicitly (`aws-lc-rs`, already built through reqwest), so
+# the rustls default-provider ambiguity cannot arise; `webpki-roots` is deliberately absent.
+tokio-rustls = { version = "0.26.6", default-features = false, features = [
+    "logging",
+    "tls12",
+    "aws_lc_rs",
+] }
 axum = "0.8.9"
 # Runtime queries only (sqlx::query / query_as with binds). The `macros` feature exists for
 # `sqlx::migrate!`, which embeds migrations/ and needs no database at build time. `uuid`
@@ -56,10 +64,15 @@ utoipa-axum = "0.3.0"
 clap = { version = "4.6.7", features = ["derive", "env"] }
 thiserror = "2.0.21"
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 # S13: the default process catalogue is YAML content (`seed/processes/**`), embedded at
 # compile time by `crates/store` so a deployment carries it without the `seed/` directory.
-serde_yaml = "0.9.34"
+#
+# #1769: `serde_yaml` is deprecated and reaches `unsafe-libyaml` (RUSTSEC-2024-0449).
+# `serde-saphyr` is a maintained, pure-Rust parser (Saphyr/granit-parser); its `deserialize`
+# feature pulls no `unsafe-libyaml` or renamed fork. Pinned exactly so a semver bump is a
+# deliberate change, not a lockfile surprise.
+serde-saphyr = { version = "=3.0.0", default-features = false, features = ["deserialize"] }
 include_dir = "0.7.4"
 # The evidence tools' statistics: the standard normal and Student's t, whose quantiles the old
 # service read from scipy. A hand-rolled inverse CDF would be a second source of numerical truth.
@@ -137,7 +150,7 @@ insta = { version = "1.49.0", features = ["json"] }
 # style-resolved dates; that parsing surface is not worth hand-rolling and has no determinism
 # value. WRITING is ours (`crates/sheets` + `crates/zipstore`), because the byte-for-byte
 # reproducibility of what we produce is a contract, not a feature flag of a dependency.
-calamine = "0.38.0"
+calamine = "0.39.0"
 # ── S08 Part B2: the renderer ──────────────────────────────────────────────────────────────
 # ONE `usvg` tree serves all three formats: `resvg` rasterises it, `svg2pdf` converts it, so
 # PNG and PDF cannot disagree about the page. The versions are a MATCHED SET, not three
@@ -235,3 +248,8 @@ gherkin = { version = "0.16.0", default-features = false, features = ["parser"] 
 # build-artifact pruner maintains 25-35 GiB free for exactly this reason.
 [profile.dev]
 debug = 1
+
+# Keep the Bevy game within its wasm transfer budget (CR-WALK-005).
+[profile.release.package.walk-game]
+opt-level = "z"
+codegen-units = 1

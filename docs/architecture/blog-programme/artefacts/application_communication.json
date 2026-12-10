@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "artifact_type_key": "application_communication",
+  "authoring_key": "blog-programme-application_communication-v1",
+  "model": "models/c_hld.archimate.json",
+  "view": "view-app-communication",
+  "title": "BLOG-PROGRAMME — Application communication",
+  "purpose": "The runtime call graph: the engine serves the registry, the registry serves the blog tools, and the tools call the book, media, web, GitHub and chat services.",
+  "scope": "BLOG-PROGRAMME — the runtime paths a single article run takes.",
+  "stakeholders": [
+    "The programme office",
+    "the blog programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Application Communication",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "derivation"
+    }
+  ]
+}

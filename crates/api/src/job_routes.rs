@@ -8,15 +8,20 @@
 //! | `POST /api/jobs/{id}/outputs/{name}` | upload one declared output |
 //! | `POST /api/jobs/{id}/result` | report the run's verdict |
 //!
+//! A `media.record_browser` session is not a document input: the instruction declares it in
+//! `params.session` / `params.session_secret`, and this route opens the sealed secret and deletes
+//! the row as the pod materialises the work-directory file.
+//!
 //! **No session, no licence, no presigned URL.** A pod holds one short-lived job token
 //! ([`conveyor_auth::job_token`]) and nothing else; every byte it receives or sends crosses this
 //! service, which is the only authorizer. The store credential never leaves conveyor.
 //!
 //! **The token alone is not enough.** A verified token proves the claims were minted here, not
-//! that the job is still in that state, so every route is fenced a second time on the row: the job
-//! must still be `running`, `job.attempts` must equal the token's attempt, and the lease must be
-//! live. A finished, superseded or cancelled job therefore answers 403 to a token that is still
-//! cryptographically valid — the "token is refused after the job finishes" acceptance.
+//! that the job is still in that state, so every route is fenced a second time on the row through
+//! `store::runner::attempt_state`: the token's attempt must be the job's attempt, and that attempt
+//! must be live (the worker's claim, or the deferred gap between polls). A finished, superseded or
+//! cancelled job therefore answers 403 to a token that is still cryptographically valid — the
+//! "token is refused after the job finishes" acceptance.
 //!
 //! Every refusal on the credential path answers the SAME 403 body, so the route is not an oracle
 //! for which check failed.
@@ -165,24 +170,11 @@ async fn fence(state: &AppState, headers: &HeaderMap, job_id: Uuid) -> Result<Fe
     let job = store::jobs::get(&state.pool, claims.tenant, job_id)
         .await?
         .ok_or_else(refused)?;
-    // The pod's authorization is its ATTEMPT, not the worker's claim.
-    //
-    // A runner job is deferred between poll cycles (`store::jobs::defer` leaves the row `pending`
-    // and clears the lease so the next poll can re-claim it), while the pod runs for minutes. So
-    // requiring `running` with a live lease here would refuse every pod write that lands between
-    // two polls. Measured live 2026-11-16 on the first dispatch: the executor finished in 10 s and
-    // its `POST /result` answered 403, leaving the job `pending` for ever.
-    //
-    // `continuation` is the flag `defer` sets and only a re-claim of the same attempt clears, so
-    // it means "between two polls of the attempt whose number is in the token". A finished job is
-    // `succeeded`/`failed`/`dead`, a cancelled job is `dead`, and a superseded attempt carries a
-    // different `attempts` — all three still fall through to the same 403.
-    let attempt_is_live = match job.status.as_str() {
-        "running" => job.lease_until.is_some_and(|until| until > Utc::now()),
-        "pending" => job.continuation,
-        _ => false,
-    };
-    if !attempt_is_live || job.attempts != claims.attempt {
+    // The pod's authorization is its ATTEMPT, not the worker's claim. The rule lives in
+    // `store::runner::attempt_state`, the same definition the pod-side UPDATEs render as SQL, so
+    // this route and the store cannot drift apart (the #185 live defect: the API fence was fixed
+    // first and the store's copies still answered 409). Every non-live state is the same 403.
+    if !store::runner::attempt_state(&job, claims.attempt, Utc::now()).is_live() {
         return Err(refused());
     }
 
@@ -227,41 +219,83 @@ pub async fn job_input(
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
     let fenced = fence(&state, &headers, id).await?;
-    let input = fenced
+    if let Some(input) = fenced
         .instruction
         .inputs
         .iter()
         .find(|input| input.name == name)
-        .ok_or_else(|| {
-            ApiError::not_found(format!("the instruction declares no input {name:?}"))
-        })?;
+    {
+        let mut tx = store::begin_scoped(&state.pool, fenced.claims.tenant).await?;
+        let loaded = conveyor_actions::documents::actions::fetch_bytes(
+            &mut tx,
+            fenced.claims.tenant,
+            input.document_id,
+            "jobs.inputs",
+        )
+        .await
+        .map_err(|error| ApiError::internal(error.detail))?;
+        tx.commit().await?;
+
+        if loaded.content_hash != input.sha256 {
+            return Err(ApiError::internal(format!(
+                "input {name:?} does not match the hash the instruction declared"
+            )));
+        }
+
+        return Ok((
+            StatusCode::OK,
+            [
+                (header::CONTENT_TYPE, input.content_type.clone()),
+                (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
+                (header::ETAG, format!("\"{}\"", loaded.content_hash)),
+                (header::CACHE_CONTROL, "no-store".to_owned()),
+            ],
+            Body::from(loaded.bytes),
+        )
+            .into_response());
+    }
+
+    // The write-only session input (#1802): the instruction declares the file in
+    // `params.session` and the sealed secret in `params.session_secret`. The secret is opened and
+    // DELETED in one transaction as the bytes are served, so the pod's work directory is the only
+    // copy after materialisation and a second fetch (a retry) cannot re-read it. A name the
+    // instruction does not declare is not an oracle: it is the same 404 as an unknowable input.
+    let declares_session = fenced
+        .instruction
+        .params
+        .get("session")
+        .and_then(Value::as_str)
+        == Some(format!("inputs/{name}").as_str());
+    let secret = fenced
+        .instruction
+        .params
+        .get("session_secret")
+        .and_then(Value::as_str);
+    let (true, Some(secret)) = (declares_session, secret) else {
+        return Err(ApiError::not_found(format!(
+            "the instruction declares no input {name:?}"
+        )));
+    };
 
     let mut tx = store::begin_scoped(&state.pool, fenced.claims.tenant).await?;
-    let loaded = conveyor_actions::documents::actions::fetch_bytes(
-        &mut tx,
-        fenced.claims.tenant,
-        input.document_id,
-        "jobs.inputs",
-    )
-    .await
-    .map_err(|error| ApiError::internal(error.detail))?;
+    let bytes = store::secret::take_named_tx(&mut tx, fenced.claims.tenant, secret)
+        .await
+        .map_err(|error| match error {
+            store::secret::SecretError::NotFound => ApiError::not_found(
+                "the session secret is no longer held for this job (already materialised)",
+            ),
+            other => ApiError::internal(format!("the session secret cannot be opened: {other}")),
+        })?;
     tx.commit().await?;
-
-    if loaded.content_hash != input.sha256 {
-        return Err(ApiError::internal(format!(
-            "input {name:?} does not match the hash the instruction declared"
-        )));
-    }
 
     Ok((
         StatusCode::OK,
         [
-            (header::CONTENT_TYPE, input.content_type.clone()),
+            (header::CONTENT_TYPE, "application/json".to_owned()),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
-            (header::ETAG, format!("\"{}\"", loaded.content_hash)),
             (header::CACHE_CONTROL, "no-store".to_owned()),
         ],
-        Body::from(loaded.bytes),
+        Body::from(bytes),
     )
         .into_response())
 }

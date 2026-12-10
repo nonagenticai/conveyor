@@ -1,0 +1,3 @@
+# ac-registry on T0 — Model and contracts solution concept
+
+Action `view_objects.create`.

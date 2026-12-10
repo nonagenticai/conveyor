@@ -63,6 +63,7 @@ pub async fn execute(instruction: Instruction, config: &Config, dispatch: Dispat
                 "job_token_missing",
                 format!("{TOKEN_ENV} is not set"),
             ),
+            Vec::new(),
             json!({}),
         );
     }
@@ -88,6 +89,7 @@ fn precheck(
                     instruction.schema
                 ),
             ),
+            Vec::new(),
             json!({}),
         ));
     }
@@ -96,6 +98,7 @@ fn precheck(
             instruction,
             started,
             info(ErrorClass::Input, "invalid_instruction", error.to_string()),
+            Vec::new(),
             json!({}),
         ));
     }
@@ -112,6 +115,7 @@ fn precheck(
                         instruction.deadline_unix_ms
                     ),
                 ),
+                Vec::new(),
                 json!({}),
             ));
         }
@@ -127,6 +131,7 @@ fn precheck(
                         instruction.deadline_unix_ms
                     ),
                 ),
+                Vec::new(),
                 json!({}),
             ));
         }
@@ -144,6 +149,7 @@ fn precheck(
                     instruction.kind, dispatch.kinds
                 ),
             ),
+            Vec::new(),
             json!({}),
         ));
     }
@@ -170,13 +176,14 @@ pub async fn execute_with(
                 "work_dir_unavailable",
                 format!("cannot create {:?}: {error}", inputs_dir),
             ),
+            Vec::new(),
             json!({}),
         );
     }
 
     let session = match Session::new(instruction, config, token) {
         Ok(session) => session,
-        Err(error) => return failed(instruction, started, error, json!({})),
+        Err(error) => return failed(instruction, started, error, Vec::new(), json!({})),
     };
 
     let mut input_bytes: i64 = 0;
@@ -200,6 +207,29 @@ pub async fn execute_with(
         }
     }
 
+    // The write-only session input (`media.record_browser`): declared in params rather than in
+    // `inputs`, because conveyor holds it as a sealed job secret, not a document. The byte route
+    // opens and deletes the secret as it serves it; this write is the only copy the pod keeps.
+    if let Some(file) = session_input(&instruction.params) {
+        let Some(path) = safe_file(&inputs_dir, file) else {
+            return session
+                .fail(
+                    instruction,
+                    started,
+                    info(
+                        ErrorClass::Input,
+                        "input_unsafe_name",
+                        format!("session input name {file:?} is not a plain file name"),
+                    ),
+                )
+                .await;
+        };
+        match session.fetch_secret(file, &path).await {
+            Ok(bytes) => input_bytes += bytes,
+            Err(error) => return session.fail(instruction, started, error).await,
+        }
+    }
+
     match (dispatch.call)(
         instruction.kind.clone(),
         instruction.params.clone(),
@@ -209,7 +239,14 @@ pub async fn execute_with(
     {
         Ok(_) => {}
         Err(error) => {
-            return session.fail(instruction, started, classify(&error)).await;
+            // A capability that fails may still have written its verdict: the gherkin executor
+            // writes `report.json` before it returns the failing scenario. Upload what exists
+            // before reporting the failure, so a failed run still says *what* failed. The attempt
+            // stays failed — the artefact is diagnosis, not evidence.
+            let artefacts = session.upload_existing_outputs(instruction, config).await;
+            return session
+                .fail_with(instruction, started, classify(&error), artefacts)
+                .await;
         }
     }
 
@@ -356,9 +393,11 @@ impl<'a> Session<'a> {
         })
     }
 
-    /// `GET /api/jobs/{id}/inputs/{name}` into `path`, after verifying the declared hash.
-    async fn fetch_input(&self, declared: &Input, path: &Path) -> Result<i64, ErrorInfo> {
-        let url = self.url(&["inputs", &declared.name])?;
+    /// `GET /api/jobs/{id}/inputs/{name}`, the bytes only. The caller owns verification: a
+    /// document input is checked against its declared hash, a job secret is not hashed (the route
+    /// deletes it as it serves, so a mismatch could not be retried anyway).
+    async fn fetch_bytes(&self, name: &str) -> Result<Vec<u8>, ErrorInfo> {
+        let url = self.url(&["inputs", name])?;
         let response = self
             .client
             .get(url)
@@ -377,8 +416,7 @@ impl<'a> Session<'a> {
                     ErrorClass::Input,
                     "input_unavailable",
                     format!(
-                        "conveyor holds no bytes for input {:?} (HTTP {})",
-                        declared.name,
+                        "conveyor holds no bytes for input {name:?} (HTTP {})",
                         response.status().as_u16()
                     ),
                 ),
@@ -394,10 +432,16 @@ impl<'a> Session<'a> {
                 ),
             });
         }
-        let bytes = response
+        response
             .bytes()
             .await
-            .map_err(|error| request_error("input_fetch_failed", &error))?;
+            .map(|bytes| bytes.to_vec())
+            .map_err(|error| request_error("input_fetch_failed", &error))
+    }
+
+    /// `GET /api/jobs/{id}/inputs/{name}` into `path`, after verifying the declared hash.
+    async fn fetch_input(&self, declared: &Input, path: &Path) -> Result<i64, ErrorInfo> {
+        let bytes = self.fetch_bytes(&declared.name).await?;
         let actual = hex(&Sha256::digest(&bytes));
         if actual != declared.sha256 {
             return Err(info(
@@ -409,6 +453,21 @@ impl<'a> Session<'a> {
                 ),
             ));
         }
+        std::fs::write(path, &bytes).map_err(|error| {
+            info(
+                ErrorClass::Permanent,
+                "work_dir_unavailable",
+                format!("cannot write {path:?}: {error}"),
+            )
+        })?;
+        Ok(bytes.len() as i64)
+    }
+
+    /// Materialise the write-only session input. The route opens the job secret and deletes it as
+    /// it serves, so this write is the transfer's last step and the work directory is the only
+    /// copy the pod holds.
+    async fn fetch_secret(&self, name: &str, path: &Path) -> Result<i64, ErrorInfo> {
+        let bytes = self.fetch_bytes(name).await?;
         std::fs::write(path, &bytes).map_err(|error| {
             info(
                 ErrorClass::Permanent,
@@ -539,14 +598,56 @@ impl<'a> Session<'a> {
         started: DateTime<Utc>,
         error: ErrorInfo,
     ) -> RunResult {
+        self.fail_with(instruction, started, error, Vec::new())
+            .await
+    }
+
+    /// A failure that carries the artefacts written before it.
+    async fn fail_with(
+        &self,
+        instruction: &Instruction,
+        started: DateTime<Utc>,
+        error: ErrorInfo,
+        artefacts: Vec<Artefact>,
+    ) -> RunResult {
         let result = failed(
             instruction,
             started,
             error,
+            artefacts,
             json!({"duration_ms": elapsed_ms(started)}),
         );
         self.post_result(&result).await;
         result
+    }
+
+    /// Best-effort upload of every declared output that exists on disk.
+    ///
+    /// Used on the failure path only: a capability may have written its report before failing. A
+    /// missing, oversized or unuploadable file is skipped rather than replacing the capability
+    /// error that is the headline; the success path keeps its strict loop, where a missing
+    /// declared output is itself the failure.
+    async fn upload_existing_outputs(
+        &self,
+        instruction: &Instruction,
+        config: &Config,
+    ) -> Vec<Artefact> {
+        let mut artefacts = Vec::new();
+        for declared in &instruction.outputs {
+            let Some(path) = safe_file(&config.out_dir, &declared.name) else {
+                continue;
+            };
+            let Ok(bytes) = std::fs::read(&path) else {
+                continue;
+            };
+            if bytes.len() as i64 > declared.max_bytes {
+                continue;
+            }
+            if let Ok(artefact) = self.upload_output(declared, bytes).await {
+                artefacts.push(artefact);
+            }
+        }
+        artefacts
     }
 
     fn url(&self, tail: &[&str]) -> Result<reqwest::Url, ErrorInfo> {
@@ -604,6 +705,7 @@ fn failed(
     instruction: &Instruction,
     started: DateTime<Utc>,
     error: ErrorInfo,
+    artefacts: Vec<Artefact>,
     metrics: Value,
 ) -> RunResult {
     RunResult {
@@ -612,7 +714,7 @@ fn failed(
         attempt: instruction.attempt,
         status: Status::Failed,
         error: Some(error),
-        artefacts: Vec::new(),
+        artefacts,
         metrics,
         started_at: started,
         finished_at: Utc::now(),
@@ -650,6 +752,20 @@ fn safe_file(root: &Path, name: &str) -> Option<PathBuf> {
         .file_name()
         .filter(|file| *file == OsStr::new(name))
         .map(|file| root.join(file))
+}
+
+/// The work-directory file a request declares as its write-only session input.
+///
+/// The pair is the declaration: `media.record_browser` writes `session` (the `inputs/<name>` path
+/// the executor's capability reads) and `session_secret` (the sealed secret behind it) together,
+/// only when it sealed a payload. A params object carrying neither is an ordinary request.
+fn session_input(params: &Value) -> Option<&str> {
+    let file = params.get("session")?.as_str()?.strip_prefix("inputs/")?;
+    let secret = params.get("session_secret")?.as_str()?;
+    if file.is_empty() || secret.is_empty() {
+        return None;
+    }
+    Some(file)
 }
 
 fn elapsed_ms(started: DateTime<Utc>) -> i64 {
@@ -690,6 +806,8 @@ mod tests {
     struct Stub {
         token: String,
         input: Vec<u8>,
+        /// The body served for the write-only session input.
+        session: Vec<u8>,
         hits: AtomicUsize,
         outputs: Mutex<Vec<(String, Vec<u8>)>>,
         results: Mutex<Vec<JsonValue>>,
@@ -720,16 +838,21 @@ mod tests {
     async fn stub_input(
         State(stub): State<Arc<Stub>>,
         headers: HeaderMap,
-        AxumPath((_id, _name)): AxumPath<(String, String)>,
+        AxumPath((_id, name)): AxumPath<(String, String)>,
     ) -> Response {
         stub.hits.fetch_add(1, Ordering::SeqCst);
         if !authorized(&headers, &stub.token) {
             return HttpStatus::FORBIDDEN.into_response();
         }
+        let body = if name.ends_with("session.storage-state.json") {
+            stub.session.clone()
+        } else {
+            stub.input.clone()
+        };
         (
             HttpStatus::OK,
             [(header::CONTENT_TYPE, "text/plain")],
-            Body::from(stub.input.clone()),
+            Body::from(body),
         )
             .into_response()
     }
@@ -849,6 +972,24 @@ mod tests {
         })
     }
 
+    /// A capability that writes its declared verdict and then fails: the gherkin executor's shape
+    /// (it writes `report.json` before it returns the failing scenario).
+    fn fails_after_writing_the_report(
+        _kind: String,
+        _params: JsonValue,
+        config: Config,
+    ) -> BoxFuture<'static, Result<JsonValue, CapabilityError>> {
+        Box::pin(async move {
+            std::fs::create_dir_all(&config.out_dir).expect("out dir");
+            std::fs::write(config.out_dir.join("page.png"), b"{\"failed\":true}")
+                .expect("write the report");
+            Err(CapabilityError::refused(
+                "scenario_failed",
+                "the scenario failed; the report names the step",
+            ))
+        })
+    }
+
     /// A dispatch that must never be reached: any precheck failure or fetch failure that ran the
     /// capability would panic the test rather than return a tidy result.
     fn must_not_run(
@@ -922,6 +1063,86 @@ mod tests {
                 json!(hex(&Sha256::digest(b"rendered")))
             );
         }
+        server.abort();
+    }
+
+    /// The write-only session is a job secret, not a document input: `params.session` names the
+    /// work-directory file and `params.session_secret` declares the sealed row behind it. The
+    /// executor fetches it through the byte route and writes the file the capability reads; the
+    /// route deletes the row as it serves, so this file is the pod's only copy.
+    #[tokio::test]
+    async fn a_declared_session_secret_is_materialised_into_the_work_dir() {
+        let secret_body =
+            br#"{"cookies":[{"name":"session","value":"SECRET-1802"}],"origins":[]}"#.to_vec();
+        let mut stub = Stub::new(b"hello");
+        stub.session = secret_body.clone();
+        let stub = Arc::new(stub);
+        let (base, server) = start_stub(stub.clone()).await;
+        let config = config();
+        let mut instruction = instruction(&base, future_deadline(), hex(&Sha256::digest(b"hello")));
+        instruction.params = json!({
+            "html": "<p>hi</p>",
+            "session": "inputs/session.storage-state.json",
+            "session_secret": "media.session.test",
+        });
+
+        let result = execute_with(
+            &instruction,
+            &config,
+            table(renders),
+            "test-token",
+            Utc::now(),
+        )
+        .await;
+
+        assert_eq!(result.status, Status::Succeeded, "{:?}", result.error);
+        assert_eq!(
+            std::fs::read(config.work_dir.join("inputs/session.storage-state.json"))
+                .expect("the session file is materialised"),
+            secret_body,
+            "the executor writes the secret's bytes into the work directory"
+        );
+        server.abort();
+    }
+
+    /// A failed capability keeps the artefact it wrote: the report is how a failed run says
+    /// *what* failed, and the server validates artefacts on a failed result too. Losing it here
+    /// left a failed gherkin run with no durable verdict.
+    #[tokio::test]
+    async fn a_failed_capability_still_uploads_its_declared_report() {
+        let stub = Arc::new(Stub::new(b"hello"));
+        let (base, server) = start_stub(stub.clone()).await;
+        let config = config();
+        let instruction = instruction(&base, future_deadline(), hex(&Sha256::digest(b"hello")));
+
+        let result = execute_with(
+            &instruction,
+            &config,
+            table(fails_after_writing_the_report),
+            "test-token",
+            Utc::now(),
+        )
+        .await;
+
+        assert_eq!(result.status, Status::Failed);
+        let error = result.error.expect("a failed result carries its error");
+        assert_eq!(error.code, "scenario_failed");
+        assert_eq!(
+            result.artefacts.len(),
+            1,
+            "the report is the failure's verdict, not a success-only output"
+        );
+        assert_eq!(result.artefacts[0].name, "page.png");
+        {
+            let outputs = stub.outputs_lock();
+            assert_eq!(outputs.len(), 1, "the report reached the server");
+            assert_eq!(outputs[0].0, "page.png");
+            assert_eq!(outputs[0].1, b"{\"failed\":true}");
+        }
+        let results = stub.results_lock();
+        assert_eq!(results.len(), 1, "the failure is still reported");
+        assert_eq!(results[0]["status"], json!("failed"));
+        assert_eq!(results[0]["artefacts"][0]["name"], json!("page.png"));
         server.abort();
     }
 

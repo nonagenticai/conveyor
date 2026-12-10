@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T5",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t5-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T5 — Kata solution concept",
+  "purpose": "The kata loop at a glance: observe a replayable flow, open with an instrument version and a pre-registered prediction, propose one candidate, measure on the held-out split, have a distinct person adopt or revert, propagate each target under its own approval, and close on one audited record — over the kata.* action family, Postgres 18 and the pinned eval instrument.",
+  "scope": "T5 — Kata: the improvement loop and its gates (docs/plans/T5/closure-review.md and evidence.md; the record's solution-concept and business-capability-map rows).",
+  "stakeholders": [
+    "The programme owner",
+    "the Architecture Board",
+    "the kata owner (coach seat)",
+    "the adoption approver",
+    "the instrument owner (S16–S20)",
+    "the development project (T6)"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

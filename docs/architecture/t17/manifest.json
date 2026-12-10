@@ -1,0 +1,50 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T17",
+  "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+  "order": 12,
+  "sources": [
+    "docs/plans/T17/evidence.md",
+    "docs/plans/T17/closure-review.md",
+    "the live register",
+    "docs/SPEC_V2.md § 5.7, § 10.4"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [
+    "processes/asset_authoring_lifecycle.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The authoring design names a role-executed lifecycle, not an actor-goal use-case set; the software structure is recorded in the approved solution concept.",
+      "sources": [
+        "docs/plans/T17/evidence.md § Claim — the authoring lifecycle",
+        "docs/plans/T17/closure-review.md § Outcome vs acceptance"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": [
+        "process_flow"
+      ],
+      "reason": "The design names an ordered lifecycle with a human review decision and a publish gate, and no approved process_flow recorded it.",
+      "sources": [
+        "docs/plans/T17/evidence.md § Claim — `a short brief plus documents drafts a reviewed catalogue … which publishes with its decisions; no asset can publish itself`",
+        "docs/plans/T17/closure-review.md § Outcome vs acceptance — `A reviewed catalogue publishes with its decisions`, `No asset publishes itself`",
+        "docs/SPEC_V2.md § 5.6–§ 5.7 — process documents ingest as procedure drafts"
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "body": "# Information plan \u2014 programme definition\n\nThe dates, templates and responsibilities that make the information strategy operational. Recorded retrospectively from the 2026-12-09 approved plan texts.\n\n## Schedule\n\nThe design pack publishes on every merge from the deployed record through the strict `publish-data.sh` gate; the daily acceptance run re-reads the record and compares its \u00a75 figures with the newest committed evidence (06:20Z, with an hourly catch-up behind it). Configuration and release management follow the repository's lane protocol \u2014 one branch, one pull request, the merge queue \u2014 with each baseline recorded as a `project_baseline` row. Information change control is the change register item carrying a `baseline_ref` and an impact block. Naming follows the output standard's categories; confidentiality is the public-repository rule, and no credential, private reference or host detail reaches a published page.\n\n## Reviews and templates\n\nThe governance templates are the unit issue contract and the pull-request template; the records a review consumes are the published pack, the register items and the GitHub facts.\n\n## Responsibilities\n\nThe PMO lead owns the record's flow and the assurance calendar; each role skill owns its artefact's extraction; the owner owns credentials and approvals.\n\n## Monitoring\n\nThe acceptance workflow alarms on drift; a breach is an issue row with an owner and a review date, never a silent edit.\n\n## Links\n\nThe strategy this plan implements: **Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)** (`01a21a15-98f9-708c-8b5c-cb8a937f5956`), Information strategy.\n",
+  "card_id": null,
+  "category": "information-plan",
+  "content_hash": "01fb169bd70f9087a12df445d0d9e0ed394a18097441ce0ff3ba86025dbc661a",
+  "content_type": "text/markdown",
+  "created_at": "2026-12-10T08:24:48.311387Z",
+  "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "created_by_name": "FR Test",
+  "external_ref": null,
+  "id": "01a25f0e-1618-7599-ad69-59e6c3e93f48",
+  "kind": "document",
+  "meta": {
+    "category": "information-plan",
+    "content_type": "text/markdown",
+    "derived_from": [
+      {
+        "id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+        "kind": "document"
+      }
+    ],
+    "sha256": "01fb169bd70f9087a12df445d0d9e0ed394a18097441ce0ff3ba86025dbc661a",
+    "size_bytes": 1643
+  },
+  "parent_document_id": null,
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "publish_requested_at": null,
+  "publishable": true,
+  "published_at": "2026-12-10T08:24:50.929627Z",
+  "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "published_by_name": "FR Test",
+  "size_bytes": 1643,
+  "status": "active",
+  "title": "Information plan \u2014 programme definition",
+  "unit": null,
+  "updated_at": "2026-12-10T08:24:50.929627Z",
+  "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "updated_by_name": "FR Test",
+  "version": 1
+}

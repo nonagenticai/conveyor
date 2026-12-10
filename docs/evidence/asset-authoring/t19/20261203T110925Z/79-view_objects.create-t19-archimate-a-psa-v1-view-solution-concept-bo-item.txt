@@ -1,0 +1,3 @@
+# bo-item on T19 — Decision forums solution concept
+
+Action `view_objects.create`.

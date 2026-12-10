@@ -1,0 +1,52 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T10",
+  "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+  "order": 37,
+  "sources": [
+    "docs/SPEC_V2.md § 7 — the T10 row: SAFe cadence and MSP tranches; PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; an end-of-tranche review without baselines, benefit status or risk evidence is refused (line 2009)",
+    "docs/SPEC_V2.md § 8.2 — SAFe as the programme cadence: PI planning, backlog refinement, system demo and inspect & adapt as meeting instances of a tenant meeting_type; the cadence supplies the schedule and the meeting supplies the record (lines 1191–1209)",
+    "docs/SPEC_V2.md § 8.3 — MSP as the programme definition and benefits realization: a tranche review is an approval with the sponsoring group as approver and the baselines, benefit status and risk register as evidence; benefits realization is a procedure after delivery (lines 1211–1274)",
+    "the live register's row 37: T10, project id 01a1d039-0d36-70c1-a5e8-f50956c5e3f9, approved keys business_capability_map and solution_concept",
+    "the record's two approved diagram rows and their entries (10 + 10): solution_concept 01a223f6-ff2e-779a-b52d-765da62a40aa (Phase A) and business_capability_map 01a223f7-1d46-75f4-b2e8-4d3a6d1bc317 (Phase B); the earlier pair 01a20288-… is the superseded duplicate"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [
+    "processes/programme_cadence_lifecycle.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a cadence and a tranche-review process, not an actor-goal use-case set. The roles are positions with authority rows (sponsoring group, SRO, BCM, coach, programme manager), the record's approved diagram rows are two ArchiMate diagrams, and the software structure with its five flows is recorded in the solution concept.",
+      "sources": [
+        "docs/SPEC_V2.md § 8.2 — the four cadence events are meeting instances of a tenant meeting_type, not use cases",
+        "docs/SPEC_V2.md § 8.3 — 'Roles are positions, not code paths'",
+        "the record's solution_concept row — the nine components and the five flows; no business_use_case or application_use_case"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": [
+        "process_flow"
+      ],
+      "reason": "The design names an ordered, role-executed cycle of its own: a PI boundary drafts cards by WSJF within WIP, a person approves the plan before materialisation, the system demo refuses a deliverable without typed evidence, inspect & adapt must turn every finding into a lesson, and the end-of-tranche review continues, pauses, stops or closes (close only on the last tranche) on baselines, benefit status and risk. No approved process_flow recorded it; processes/programme_cadence_lifecycle.json now does.",
+      "sources": [
+        "docs/SPEC_V2.md § 8.2 — 'a person approves the plan'; 'System demo — a cadence event requiring each completed deliverable to exhibit its evidence; no demo, no credit'; 'Inspect & adapt — a retro card producing lessons and kata candidates; owned by the coach'",
+        "docs/SPEC_V2.md § 8.3 — 'the review is an approval (gate=’tranche_review’) with the sponsoring group as approver'; 'Benefits realization is a procedure after delivery'",
+        "the record's solution_concept row — 'materialise / demo / retro / review / realise edges — the five flows'"
+      ]
+    }
+  }
+}

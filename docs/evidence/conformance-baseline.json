@@ -1,16 +1,44 @@
 {
   "version": 1,
   "standard": "governance/conformance.json",
-  "entries": [],
-  "accepted_at": "2026-11-29T07:57:39.523776+00:00",
-  "accepted_by": "conveyor-e2e",
-  "approver": "conveyor-approver",
-  "acceptance_ref": "01a2264e-e4ee-7ee7-982c-0119bd5155dc",
+  "entries": [
+    {
+      "rule": "project_in_unauthorised_tranche",
+      "subject": "M0",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "M0",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "T20",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
+    }
+  ],
+  "accepted_at": "2026-12-07T13:44:11.252110+00:00",
+  "accepted_by": "the owner's proxy session (Claude Code, conveyor#1725)",
+  "approver": "the programme owner",
+  "acceptance_ref": "#1725 (M5T S14; a shrink-only ratchet: the two T20 entries resolved at the main merge)",
   "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
   "snapshot": {
-    "git_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
-    "generated_at": "2026-11-28T21:46:42.497739+00:00",
-    "manifest_sha256": "95b3237220bece8926d6149691daa670e33aad6d2e1da5db6d38f5bd3a0a3f1e",
-    "outputs": 671
+    "git_sha": "af1468728b65b4f2cb915b8b1ef349dc0d6e1db9",
+    "generated_at": "2026-12-07T12:37:46Z",
+    "manifest_sha256": "22a8c716075031153bed461d996ca087f463ed89d94ed64dd9141b3ace824895",
+    "outputs": 1782
   }
 }

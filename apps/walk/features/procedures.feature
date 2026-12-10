@@ -1,0 +1,54 @@
+Feature: the walk's procedures routes are grounded
+
+  @route=/authoring
+  Scenario: /authoring mounts its destination
+    Given I open "{{WALK_ORIGIN}}/authoring"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/build/process-map
+  Scenario: /build/process-map mounts its destination
+    Given I open "{{WALK_ORIGIN}}/build/process-map"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/build/process-map/:map_id
+  Scenario: /build/process-map/:map_id mounts its detail view
+    Given I open "{{WALK_ORIGIN}}/build/process-map/map-demo"
+    Then I expect the page to have a "h1" element
+    And I expect not to see "No walk destination for"
+
+  @route=/build/processes
+  Scenario: /build/processes mounts its destination
+    Given I open "{{WALK_ORIGIN}}/build/processes"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/build/processes/:process_id
+  Scenario: /build/processes/:process_id mounts its detail view
+    Given I open "{{WALK_ORIGIN}}/build/processes/process-demo"
+    Then I expect the page to have a "h1" element
+    And I expect not to see "No walk destination for"
+
+  @route=/procedures
+  Scenario: /procedures mounts its destination
+    Given I open "{{WALK_ORIGIN}}/procedures"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/studio
+  Scenario: /studio mounts its destination
+    Given I open "{{WALK_ORIGIN}}/studio"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/studio/:tool
+  Scenario: /studio/:tool mounts its detail view
+    Given I open "{{WALK_ORIGIN}}/studio/voice"
+    Then I expect the page to have a "h1" element
+    And I expect not to see "No walk destination for"

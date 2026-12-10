@@ -603,8 +603,10 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the programme architect (conveyor-e2e)"
-    }
+     "owner": "the programme architect (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    },
    {
     "code": "S19-R2",
@@ -624,8 +626,10 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the programme architect (conveyor-e2e)"
-    }
+     "owner": "the programme architect (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    },
    {
     "code": "S19-R3",
@@ -645,8 +649,10 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the programme architect (conveyor-e2e)"
-    }
+     "owner": "the programme architect (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    },
    {
     "code": "S19-R4",
@@ -666,8 +672,10 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the programme architect (conveyor-e2e)"
-    }
+     "owner": "the programme architect (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    }
   ],
   "issue": [

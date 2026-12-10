@@ -42,10 +42,10 @@ use crate::version_of;
 /// The `revision.entity_type` every model revision carries.
 pub const MODEL_ENTITY_TYPE: &str = "model";
 
-/// The two legal `model.language` values (0009's CHECK).
-pub const LANGUAGES: [&str; 2] = ["archimate", "uml"];
+/// The three legal `model.language` values (0153's CHECK: 0009's two plus BPMN 2.0).
+pub const LANGUAGES: [&str; 3] = ["archimate", "uml", "bpmn"];
 
-/// True when `language` is a column value 0009 accepts.
+/// True when `language` is a column value 0153 accepts.
 pub fn is_language(language: &str) -> bool {
     LANGUAGES.contains(&language)
 }
@@ -762,6 +762,10 @@ pub struct NewRelationship {
 pub struct RelationshipPatch {
     /// The new kind — re-validated against the profile by the action.
     pub kind: Option<String>,
+    /// The new source element — re-validated against the relationship's model by the action.
+    pub source_id: Option<Uuid>,
+    /// The new target element — re-validated against the relationship's model by the action.
+    pub target_id: Option<Uuid>,
     /// Replace the metadata document.
     pub meta: Option<Value>,
 }
@@ -867,7 +871,9 @@ pub async fn update_relationship_tx(
     let sql = format!(
         "UPDATE model_relationship
             SET kind = coalesce($3, kind),
-                meta = coalesce($4, meta),
+                source_id = coalesce($4, source_id),
+                target_id = coalesce($5, target_id),
+                meta = coalesce($6, meta),
                 version = version + 1,
                 updated_at = now()
           WHERE tenant_id = $1 AND id = $2
@@ -877,6 +883,8 @@ pub async fn update_relationship_tx(
         .bind(tenant.as_uuid())
         .bind(id)
         .bind(&patch.kind)
+        .bind(patch.source_id)
+        .bind(patch.target_id)
         .bind(&patch.meta)
         .fetch_one(&mut *conn)
         .await?;

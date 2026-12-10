@@ -30,7 +30,7 @@ const CRITERIA: [(&str, &str); 6] = [
     ("testable", "Testable"),
 ];
 
-/// One editor row's seeds; the editor owns the live signals.
+/// One editor row; the panel's draft owns the live `met`/`evidence` values.
 #[derive(Clone, Debug)]
 struct CriterionSeed {
     key: &'static str,
@@ -78,48 +78,100 @@ fn criteria_from(dor: &Value) -> Vec<CriterionSeed> {
 /// The editor's save payload: the three story clauses, the feature text and the INVEST object.
 type SpecInput = (String, String, String, String, Value);
 
-/// The write form. Created when the panel opens it, so its fields are seeded once and never
-/// rebuilt under the keyboard; its own signals survive a panel refetch.
+/// The editor's live draft. It lives on the panel, not inside the editor, so a panel refetch
+/// that rebuilds the view re-mounts the editor against the draft — never the stale stored spec.
+#[derive(Clone, Debug)]
+struct SpecDraft {
+    persona: String,
+    action: String,
+    benefit: String,
+    feature: String,
+    criteria: Vec<CriterionSeed>,
+}
+
+/// Seed a draft: the stored spec's fields, or the blank authoring form when no spec exists.
+fn draft_from(spec: Option<&WorkPackageSpecOut>) -> SpecDraft {
+    match spec {
+        Some(spec) => SpecDraft {
+            persona: spec.spec.story_persona.clone(),
+            action: spec.spec.story_action.clone(),
+            benefit: spec.spec.story_benefit.clone(),
+            feature: spec.spec.feature.clone(),
+            criteria: criteria_from(&spec.spec.dor),
+        },
+        None => SpecDraft {
+            persona: String::new(),
+            action: String::new(),
+            benefit: String::new(),
+            feature: String::new(),
+            criteria: blank_criteria(),
+        },
+    }
+}
+
+/// The write form. Its fields read and write the panel's draft, so a re-mount reseeds them from
+/// the draft and the typed values survive a panel refetch.
 #[component]
 fn SpecEditor(
-    initial_persona: String,
-    initial_action: String,
-    initial_benefit: String,
-    initial_feature: String,
-    initial_criteria: Vec<CriterionSeed>,
+    draft: RwSignal<SpecDraft>,
     on_save: Callback<SpecInput>,
     on_cancel: Callback<()>,
 ) -> impl IntoView {
-    let persona = RwSignal::new(initial_persona);
-    let action = RwSignal::new(initial_action);
-    let benefit = RwSignal::new(initial_benefit);
-    let feature = RwSignal::new(initial_feature);
-    let rows = initial_criteria
+    // One row per criterion, built once; each row's inputs read and write the shared draft.
+    let rows = draft
+        .get_untracked()
+        .criteria
         .into_iter()
-        .map(|seed| {
-            (
-                seed.key,
-                seed.label,
-                RwSignal::new(seed.met),
-                RwSignal::new(seed.evidence),
-            )
+        .enumerate()
+        .map(|(index, seed)| {
+            let key = seed.key;
+            let label = seed.label;
+            view! {
+                <tr>
+                    <td class="mono">{key}</td>
+                    <td>
+                        <label class="filter">
+                            <input
+                                type="checkbox"
+                                prop:checked=move || draft.get().criteria[index].met
+                                on:change=move |event| draft.update(|state| {
+                                    state.criteria[index].met = event_target_checked(&event);
+                                })
+                            />
+                            <span>{format!("{label} met")}</span>
+                        </label>
+                    </td>
+                    <td>
+                        <label class="filter">
+                            <span>{format!("{label} evidence")}</span>
+                            <input
+                                type="text"
+                                prop:value=move || draft.get().criteria[index].evidence.clone()
+                                on:input=move |event| draft.update(|state| {
+                                    state.criteria[index].evidence = event_target_value(&event);
+                                })
+                            />
+                        </label>
+                    </td>
+                </tr>
+            }
         })
-        .collect::<Vec<_>>();
-    let rows_view = rows.clone();
+        .collect_view();
 
     let save = move |_| {
+        let draft = draft.get();
         let mut dor = serde_json::Map::new();
-        for (key, _, met, evidence) in &rows {
+        for seed in &draft.criteria {
             dor.insert(
-                (*key).to_owned(),
-                json!({ "met": met.get(), "evidence": evidence.get() }),
+                seed.key.to_owned(),
+                json!({ "met": seed.met, "evidence": seed.evidence }),
             );
         }
         on_save.run((
-            persona.get(),
-            action.get(),
-            benefit.get(),
-            feature.get(),
+            draft.persona,
+            draft.action,
+            draft.benefit,
+            draft.feature,
             Value::Object(dor),
         ));
     };
@@ -131,63 +183,45 @@ fn SpecEditor(
                 <span>"Role"</span>
                 <input
                     type="text"
-                    prop:value=move || persona.get()
-                    on:input=move |event| persona.set(event_target_value(&event))
+                    prop:value=move || draft.get().persona
+                    on:input=move |event| draft.update(|state| {
+                        state.persona = event_target_value(&event);
+                    })
                 />
             </label>
             <label class="filter">
                 <span>"Capability"</span>
                 <input
                     type="text"
-                    prop:value=move || action.get()
-                    on:input=move |event| action.set(event_target_value(&event))
+                    prop:value=move || draft.get().action
+                    on:input=move |event| draft.update(|state| {
+                        state.action = event_target_value(&event);
+                    })
                 />
             </label>
             <label class="filter">
                 <span>"Benefit"</span>
                 <input
                     type="text"
-                    prop:value=move || benefit.get()
-                    on:input=move |event| benefit.set(event_target_value(&event))
+                    prop:value=move || draft.get().benefit
+                    on:input=move |event| draft.update(|state| {
+                        state.benefit = event_target_value(&event);
+                    })
                 />
             </label>
             <label class="filter">
                 <span>"Feature (Gherkin)"</span>
                 <textarea
                     rows="12"
-                    prop:value=move || feature.get()
-                    on:input=move |event| feature.set(event_target_value(&event))
+                    prop:value=move || draft.get().feature
+                    on:input=move |event| draft.update(|state| {
+                        state.feature = event_target_value(&event);
+                    })
                 ></textarea>
             </label>
             <table class="table">
                 <thead><tr><th>"Criterion"</th><th>"Met"</th><th>"Evidence"</th></tr></thead>
-                <tbody>
-                    {rows_view.into_iter().map(|(key, label, met, evidence)| view! {
-                        <tr>
-                            <td class="mono">{key}</td>
-                            <td>
-                                <label class="filter">
-                                    <input
-                                        type="checkbox"
-                                        prop:checked=met.get()
-                                        on:change=move |event| met.set(event_target_checked(&event))
-                                    />
-                                    <span>{format!("{label} met")}</span>
-                                </label>
-                            </td>
-                            <td>
-                                <label class="filter">
-                                    <span>{format!("{label} evidence")}</span>
-                                    <input
-                                        type="text"
-                                        prop:value=evidence.get()
-                                        on:input=move |event| evidence.set(event_target_value(&event))
-                                    />
-                                </label>
-                            </td>
-                        </tr>
-                    }).collect_view()}
-                </tbody>
+                <tbody>{rows}</tbody>
             </table>
             <div class="actions">
                 <button class="btn primary" on:click=save>"Save"</button>
@@ -215,8 +249,11 @@ pub fn WorkPackagePanel(
     let loaded = RwSignal::new(initial.map(Some));
     let error = RwSignal::new(None::<ApiError>);
     let notice = RwSignal::new(None::<String>);
-    // The editor's seed while it is open; `None` means closed.
-    let editor_seed = RwSignal::new(None::<Option<WorkPackageSpecOut>>);
+    // Whether the editor is open; `draft` below carries its contents.
+    let editor_open = RwSignal::new(false);
+    // The editor's live draft, held here so a refetch-driven re-render reseeds the form from
+    // the draft rather than from the stored spec the user is editing.
+    let draft = RwSignal::new(draft_from(None));
 
     let read = {
         let card_id = card_id.clone();
@@ -260,10 +297,12 @@ pub fn WorkPackagePanel(
 
     let retry = Callback::new(move |_| read.refetch());
     let open = Callback::new(move |_| {
-        editor_seed.set(Some(loaded.get().flatten()));
+        let spec = loaded.get().flatten();
+        draft.set(draft_from(spec.as_ref()));
+        editor_open.set(true);
         notice.set(None);
     });
-    let close = Callback::new(move |_| editor_seed.set(None));
+    let close = Callback::new(move |_| editor_open.set(false));
 
     let save = {
         let card_id = card_id.clone();
@@ -296,7 +335,7 @@ pub fn WorkPackagePanel(
                             Ok(spec) => {
                                 loaded.set(Some(Some(spec)));
                                 notice.set(None);
-                                editor_seed.set(None);
+                                editor_open.set(false);
                                 read.refetch();
                             }
                             Err(error) => notice
@@ -305,7 +344,7 @@ pub fn WorkPackagePanel(
                     }
                     Err(error) => {
                         notice.set(Some(error.to_string()));
-                        if matches!(error, ApiError::Precondition(_)) {
+                        if matches!(error, ApiError::Precondition { .. }) {
                             read.refetch();
                         }
                     }
@@ -454,34 +493,8 @@ pub fn WorkPackagePanel(
                     {move || notice.get().map(|text| view! {
                         <p class="notice" role="alert">{text}</p>
                     })}
-                    {move || editor_seed.get().map(|seed| {
-                        let (persona, action, benefit, feature, criteria) = match seed {
-                            Some(spec) => (
-                                spec.spec.story_persona.clone(),
-                                spec.spec.story_action.clone(),
-                                spec.spec.story_benefit.clone(),
-                                spec.spec.feature.clone(),
-                                criteria_from(&spec.spec.dor),
-                            ),
-                            None => (
-                                String::new(),
-                                String::new(),
-                                String::new(),
-                                String::new(),
-                                blank_criteria(),
-                            ),
-                        };
-                        view! {
-                            <SpecEditor
-                                initial_persona=persona
-                                initial_action=action
-                                initial_benefit=benefit
-                                initial_feature=feature
-                                initial_criteria=criteria
-                                on_save=save
-                                on_cancel=close
-                            />
-                        }
+                    {move || editor_open.get().then(|| view! {
+                        <SpecEditor draft=draft on_save=save on_cancel=close/>
                     })}
                 </section>
             }.into_any()

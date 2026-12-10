@@ -1,0 +1,3 @@
+# ba-sponsor on T15 — Tool authoring and BYO solution concept
+
+Action `view_objects.create`.

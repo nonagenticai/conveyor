@@ -1,0 +1,3 @@
+# S09 — Documents and integrations solution concept — the render
+
+Action `documents.create` (image/svg+xml, 11651 bytes) of the published graph c6f383c9f32c.

@@ -1,0 +1,55 @@
+# pmo-review — one PMO review card for the register rows due within the horizon.
+#
+# WHY THIS EXISTS
+# ---------------
+# The register's review dates are the PMO's assurance calendar (`.claude/skills/pmo-lead/SKILL.md`
+# § Procedure 5). On 2026-12-09 ninety-two issue rows bulk-dated by #1157 to 2026-12-08 crossed
+# midnight and redded both merge-group gates fleet-wide (#1943): the date had been set, but nothing
+# scheduled the review. This workflow renders the due cohort from the published pack and maintains
+# ONE open card naming it, so the review runs on the calendar instead of after the red.
+#
+# It never edits a register, never re-dates a row and never raises the ratchet baseline — the
+# ratchet stays the hard stop; the card is the reminder that makes the review actionable.
+#
+# The cron is daily because the measured cohorts are staggered (2026-12-11, 12-12 and 12-15); the
+# card is one and idempotent, so a daily render costs one checkout plus one render.
+name: pmo-review
+
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  card:
+    # The register pack and the card are public-repository surfaces (#922).
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The stale-claim reading lists the open pull request heads (#2029).
+      pull-requests: read
+      # The one write: the review card itself (#1944).
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: the published register pack
+        run: bash scripts/ci/fetch-design-pack.sh
+      # A fresh claims-only reading, so the card names the live stale claims and the gate never
+      # judges a reading older than its own threshold (#2029).
+      - name: a fresh control reading of the claims
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 -I scripts/ci/control_snapshot.py --claims-only --out "$RUNNER_TEMP/control.json"
+      - name: one review card for the due cohort
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 -I scripts/ci/pmo-review.py --data docs/design/data --repo "$GITHUB_REPOSITORY" --horizon-days 7 --control "$RUNNER_TEMP/control.json" --apply --gate

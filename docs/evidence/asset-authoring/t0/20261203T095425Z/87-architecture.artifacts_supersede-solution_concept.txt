@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — T0 Model and contracts (Phase A)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

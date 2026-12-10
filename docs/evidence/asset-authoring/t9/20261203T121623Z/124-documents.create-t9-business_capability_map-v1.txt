@@ -1,0 +1,3 @@
+# T9 — TOGAF ADM capability map — the render
+
+Action `documents.create` (image/svg+xml, 6615 bytes) of the published graph 7489f70c1762.

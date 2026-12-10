@@ -166,6 +166,10 @@ reason = "the reference exposes probe data inside its analysis result; conveyor 
 kind = "media.ocr"
 reason = "ADR 0007 §1 puts tesseract in the ffmpeg image; the reference's OCR is a licence-gated vision-provider call, so no reference operation evidences a local one"
 
+[[new]]
+kind = "media.mux_video"
+reason = "the reference muxed narration inside its compile request's `audio_url` branch; the port splits the mux out so the composer can speak the narration as `produce.speech` first (#1802 P4), and no captured operation names a separate mux route"
+
 # html_render_service — one row per captured operation.
 
 [[operation]]

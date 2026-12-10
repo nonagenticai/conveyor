@@ -1,0 +1,37 @@
+# decisions.transition — solution_intent
+
+at: 2026-12-04T14:40:38.876412+00:00
+
+## input
+
+```json
+{
+ "id": "01a227ae-03ff-7c29-89a6-3d4b060838f4",
+ "to": "archived"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Solution intent \u2014 the programme ART\n\nThe ART's intended outcomes are the programme's: tranche 0 green with all seven members evidenced,\ntranches 1\u20134 reworked in programme order, the benefit realization records written with their\nbaselines and readiness, and the public pack carrying the current record after every batch. The\nintent is stated as outcomes because the ART's job is the programme's delivery, not a component's.\n\nThe measures are the tranche reviews' exit checks, the rework register's package count, the\nbenefit profiles' baselines and post readings, and the publish gates. Each is a row or a\nreproducible check; none is a stored opinion. The ART's cadence is the programme's own: a PI per\ntranche, a refinement before it, a retro after it, and the demo credit on the accepted\ndeliverable.\n\nThe constraints are the owner's directions and the estate's rules: no local Rust compilation, a\ntwo-run CI budget per issue, Postgres 18 with psycopg v3, one service one database, per-service\nsecrets, and the programme's tranche gate that refuses a start before authorisation. The intent is\nsatisfied when the constraints hold and the outcomes are evidenced, not when a plan says so.\n\nAdopted 2026-11-26 as a decision record under the #526 rework delegation.\n",
+ "created_at": "2026-11-29T14:20:45.427510Z",
+ "id": "01a227ae-03ff-7c29-89a6-3d4b060838f4",
+ "key": "solution_intent",
+ "kind": "adr",
+ "lens": {},
+ "links": {},
+ "meta": {},
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "status": "archived",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Solution intent",
+ "updated_at": "2026-12-04T14:40:38.867755Z",
+ "version": 4
+}
+```

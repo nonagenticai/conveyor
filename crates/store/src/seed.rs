@@ -53,11 +53,19 @@ pub const DEV_TENANTS: [(&str, &str); 4] = [
 ];
 
 /// `(oidc_subject, email, display_name, tenant slug)` for the dev principals: the one member of
-/// each tenant, plus `dev:reviewer`, a second admin of `dev-a` so a gate one principal requested
-/// can be decided by another (SPEC_V2 §5.4's requester exclusion).
-pub const DEV_USERS: [(&str, &str, &str, &str); 3] = [
+/// each tenant, plus a second admin per tenant whose owner cannot decide their own gate
+/// (SPEC_V2 §5.4's requester exclusion): `dev:reviewer` in `dev-a` and `dev:kata-reviewer` in
+/// `kata`. `dev:reviewer` holds `dev-a` alone — a principal with two memberships must name one
+/// in `x-active-tenant`, and the shared `invoke` helper sends none.
+pub const DEV_USERS: [(&str, &str, &str, &str); 4] = [
     ("dev:alice", "alice@dev.invalid", "Alice", "dev-a"),
     ("dev:reviewer", "reviewer@dev.invalid", "Reviewer", "dev-a"),
+    (
+        "dev:kata-reviewer",
+        "kata-reviewer@dev.invalid",
+        "Kata Reviewer",
+        "kata",
+    ),
     ("dev:bob", "bob@dev.invalid", "Bob", "dev-b"),
 ];
 
@@ -68,6 +76,17 @@ pub const DEV_PLATFORM_ADMIN: (&str, &str, &str) =
 
 /// The tenants the platform admin owns.
 pub const DEV_PLATFORM_TENANTS: [&str; 2] = ["kata", "execution"];
+
+/// `(oidc_subject, tenant slug)` for a second principal in a tenant one person owns.
+///
+/// `kata` belongs to [`DEV_PLATFORM_ADMIN`] alone, so every job and binding activation gate in
+/// it is undecidable — the requester cannot decide their own gate (SPEC_V2 §5.4) — and the
+/// improvement domain cannot run on a fresh database. `dev:kata-reviewer` already holds `kata`
+/// as its primary tenant ([`DEV_USERS`]); this adds the coached `execution` tenant, so the kata
+/// domain's reviewer is a genuine two-membership principal and the spec that names its tenant
+/// exercises the `x-active-tenant` path. `dev:reviewer` stays a single-tenant `dev-a` admin: it
+/// decides `dev-a` gates through the shared `invoke`, which sends no `x-active-tenant`.
+pub const DEV_SECOND_MEMBERSHIPS: [(&str, &str); 1] = [("dev:kata-reviewer", "execution")];
 
 /// Failures while seeding.
 #[derive(Debug, thiserror::Error)]
@@ -168,6 +187,16 @@ pub async fn dev(pool: &PgPool) -> Result<(), SeedError> {
         // even as the migration owner (that is exactly what FORCE means).
         let tenant = TenantId::from_uuid(tenant_id)?;
         let mut tx = begin_scoped(pool, tenant).await?;
+        // D78: a tenant starts with its default portfolio. Idempotent, and scoped for the
+        // same FORCE-RLS reason as the membership below.
+        sqlx::query(
+            "INSERT INTO portfolio (tenant_id, key, name)
+             VALUES ($1, 'default', 'Default portfolio')
+             ON CONFLICT (tenant_id, key) DO NOTHING",
+        )
+        .bind(tenant_id)
+        .execute(&mut *tx)
+        .await?;
         // The membership names a global app_user id. The FK alone accepts any existing user,
         // so the seed resolves it in this transaction like every other parent (CONTRACT §2).
         ensure_parent_tx(&mut tx, tenant, Parent::AppUser, user_id).await?;
@@ -253,6 +282,46 @@ pub async fn dev(pool: &PgPool) -> Result<(), SeedError> {
         crate::rbac::grant_platform_admin(pool, user_id, None).await?;
     }
 
+    // A second principal in a tenant its owner cannot decide alone: the membership insert is
+    // the same one above (tenant-scoped, FORCE-RLS), and so is the licence row the invocation
+    // gate reads. Idempotent, like every fixture here.
+    for (subject, tenant_slug) in DEV_SECOND_MEMBERSHIPS {
+        let tenant_id: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = $1")
+            .bind(tenant_slug)
+            .fetch_optional(pool)
+            .await?
+            .ok_or(SeedError::Missing("tenant", tenant_slug))?;
+        let user_id: Uuid = sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = $1")
+            .bind(subject)
+            .fetch_optional(pool)
+            .await?
+            .ok_or(SeedError::Missing("app_user", subject))?;
+        let tenant = TenantId::from_uuid(tenant_id)?;
+        let mut tx = begin_scoped(pool, tenant).await?;
+        ensure_parent_tx(&mut tx, tenant, Parent::AppUser, user_id).await?;
+        sqlx::query(
+            "INSERT INTO membership (tenant_id, user_id, role)
+             VALUES ($1, $2, 'admin')
+             ON CONFLICT (tenant_id, user_id) DO NOTHING",
+        )
+        .bind(tenant_id)
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "INSERT INTO app_licence (tenant_id, app_key, status, checked_at)
+             VALUES ($1, $2, 'active', now())
+             ON CONFLICT (tenant_id, app_key) DO UPDATE
+                 SET status = 'active', checked_at = now(),
+                     version = app_licence.version + 1, updated_at = now()",
+        )
+        .bind(tenant_id)
+        .bind(crate::licence::DEFAULT_APP_KEY)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+    }
+
     // The S16 usage fixture: dev-a gets a ledger, dev-b stays empty so the empty state is a
     // real tenant, not a mocked response.
     measure(pool).await?;
@@ -265,6 +334,11 @@ pub async fn dev(pool: &PgPool) -> Result<(), SeedError> {
     // `may_move` denies, and without a `board_template` row `projects.create` has no lanes to
     // create. S07 owns the FULL catalogue seed; this is the worked row plus one template.
     catalogue(pool).await?;
+
+    // The GEMBA-WALK game fixtures (#1970): the building's agents hold real seats and one
+    // meeting type exists, so the game world can join a figure to a position and a board
+    // lane can convene a meeting. dev-b stays empty like every other fixture.
+    seed_game_world(pool).await?;
 
     Ok(())
 }
@@ -683,9 +757,10 @@ async fn seed_prompt_audit(
     Ok(())
 }
 
-/// The seeded suite plus two finished control runs (gold resolves all, empty none) with eight
-/// case rows each. No baseline or conveyor run is seeded: those arms are refused by the action
-/// until S18, and a fixture that produced them would be the exact fake the screen refuses.
+/// The seeded suite: two finished controls (gold resolves all, empty none), a promoted conveyor
+/// baseline and two judged candidates (one significant revert, one inconclusive), eight case rows
+/// each. The conveyor rows are seed data for screen 14's verdict column and significance-gated
+/// regression tile — the screen still reads them through the real trend action, never a fixture.
 async fn seed_benchmark_controls(
     conn: &mut sqlx::PgConnection,
     tenant_id: Uuid,
@@ -715,56 +790,157 @@ async fn seed_benchmark_controls(
         ));
     }
 
+    // A conveyor run pins a real capability agent (the schema refuses `arm='conveyor'` on a
+    // `suite` subject), so the fixture owns one. It is also what the screen's candidate picker
+    // lists, so the dev screen is not empty.
+    let capability_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, 'improvement', 'Kata improvement', 'active')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET updated_at = now()
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let agent_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, role, status, model_ref, prompt_ref, max_iterations,
+              timeout_secs)
+         VALUES ($1, $2, 'improvement-agent', 'tool_agent', 'active', 'claude-sonnet-5-5',
+                 'agent@1', 20, 300)
+         ON CONFLICT (tenant_id, key) DO UPDATE SET updated_at = now()
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(capability_id)
+    .fetch_one(&mut *conn)
+    .await?;
+
+    struct SeededRun<'a> {
+        id: &'a str,
+        case_prefix: &'a str,
+        arm: &'a str,
+        label: &'a str,
+        agent: Option<Uuid>,
+        resolved: i32,
+        control_ok: Option<bool>,
+        verdict: Option<&'a str>,
+        of_run: Option<Uuid>,
+        note: Option<&'a str>,
+    }
+
+    const BASELINE: &str = "0195f4c0-0000-7000-8000-000000000003";
+    let baseline = Uuid::parse_str(BASELINE).expect("the seeded baseline id is a uuid");
+    // Baseline 7/8; the revert candidate 0/8 (7 baseline-only, p = 0.015625); the inconclusive
+    // candidate 6/8 (1 baseline-only, p = 1.0).
     let runs = [
-        (
-            "0195f4c0-0000-7000-8000-000000000001",
-            "gold",
-            "gold",
-            8i32,
-            serde_json::json!({"resolved": 8}),
-        ),
-        (
-            "0195f4c0-0000-7000-8000-000000000002",
-            "empty",
-            "empty",
-            0i32,
-            serde_json::json!({"unresolved": 8}),
-        ),
+        SeededRun {
+            id: "0195f4c0-0000-7000-8000-000000000001",
+            case_prefix: "0195f4c1-0000-7000-8000-",
+            arm: "gold",
+            label: "gold",
+            agent: None,
+            resolved: 8,
+            control_ok: Some(true),
+            verdict: None,
+            of_run: None,
+            note: None,
+        },
+        SeededRun {
+            id: "0195f4c0-0000-7000-8000-000000000002",
+            case_prefix: "0195f4c2-0000-7000-8000-",
+            arm: "empty",
+            label: "empty",
+            agent: None,
+            resolved: 0,
+            control_ok: Some(true),
+            verdict: None,
+            of_run: None,
+            note: None,
+        },
+        SeededRun {
+            id: BASELINE,
+            case_prefix: "0195f4c3-0000-7000-8000-",
+            arm: "conveyor",
+            label: "conveyor-oracle-files",
+            agent: Some(agent_id),
+            resolved: 7,
+            control_ok: None,
+            verdict: None,
+            of_run: None,
+            note: None,
+        },
+        SeededRun {
+            id: "0195f4c0-0000-7000-8000-000000000004",
+            case_prefix: "0195f4c4-0000-7000-8000-",
+            arm: "conveyor",
+            label: "conveyor-oracle-files",
+            agent: Some(agent_id),
+            resolved: 0,
+            control_ok: None,
+            verdict: Some("revert"),
+            of_run: Some(baseline),
+            note: Some("p = 0.0156 with a negative delta (7 baseline-only vs 0)"),
+        },
+        SeededRun {
+            id: "0195f4c0-0000-7000-8000-000000000005",
+            case_prefix: "0195f4c5-0000-7000-8000-",
+            arm: "conveyor",
+            label: "conveyor-oracle-files",
+            agent: Some(agent_id),
+            resolved: 6,
+            control_ok: None,
+            verdict: Some("inconclusive"),
+            of_run: Some(baseline),
+            note: Some("p = 1.0000 is not below 0.05: the candidate has not moved the result"),
+        },
     ];
-    for (id, arm, label, resolved, counts) in runs {
+    for run in runs {
+        let counts = serde_json::json!({
+            "resolved": run.resolved,
+            "unresolved": 8 - run.resolved,
+        });
+        let subject_kind = if run.agent.is_some() {
+            "capability_agent"
+        } else {
+            "suite"
+        };
         sqlx::query(
             "INSERT INTO benchmark_run
-                 (id, tenant_id, suite_id, arm, subject_kind, label, model, status, n, n_graded,
-                  n_resolved, n_no_attempt, counts, control_ok, last_polled_at, started_at,
-                  finished_at, environment, options, created_at, updated_at)
-             VALUES ($1::uuid, $2, $3, $4, 'suite', $5, 'claude-sonnet-5-5', 'succeeded', 8, 8,
-                     $6, 0, $7, true, now() - interval '2 hours',
-                     now() - interval '3 hours', now() - interval '2 hours', '{}', '{}',
+                 (id, tenant_id, suite_id, arm, subject_kind, capability_agent_id, label, model,
+                  status, n, n_graded, n_resolved, n_no_attempt, counts, control_ok,
+                  improvement_verdict, improvement_of_run_id, improvement_note, last_polled_at,
+                  started_at, finished_at, environment, options, created_at, updated_at)
+             VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7, 'claude-sonnet-5-5', 'succeeded',
+                     8, 8, $8, 0, $9, $10, $11, $12::uuid, $13,
+                     now() - interval '2 hours', now() - interval '3 hours',
+                     now() - interval '2 hours', '{}', '{}',
                      now() - interval '3 hours', now() - interval '2 hours')
              ON CONFLICT (id) DO NOTHING",
         )
-        .bind(id)
+        .bind(run.id)
         .bind(tenant_id)
         .bind(suite_id)
-        .bind(arm)
-        .bind(label)
-        .bind(resolved)
+        .bind(run.arm)
+        .bind(subject_kind)
+        .bind(run.agent)
+        .bind(run.label)
+        .bind(run.resolved)
         .bind(&counts)
+        .bind(run.control_ok)
+        .bind(run.verdict)
+        .bind(run.of_run)
+        .bind(run.note)
         .execute(&mut *conn)
         .await?;
 
-        let case_prefix = if arm == "gold" {
-            "0195f4c1-0000-7000-8000-"
-        } else {
-            "0195f4c2-0000-7000-8000-"
-        };
-        let verdict = if arm == "gold" {
-            "resolved"
-        } else {
-            "unresolved"
-        };
         for (index, (instance,)) in instances.iter().enumerate() {
-            let case_id = format!("{case_prefix}{:012}", index + 1);
+            let case_id = format!("{}{:012}", run.case_prefix, index + 1);
+            let verdict = if (index as i32) < run.resolved {
+                "resolved"
+            } else {
+                "unresolved"
+            };
             sqlx::query(
                 "INSERT INTO benchmark_case
                      (id, tenant_id, benchmark_run_id, instance_id, produce_status, attempts,
@@ -775,7 +951,7 @@ async fn seed_benchmark_controls(
             )
             .bind(&case_id)
             .bind(tenant_id)
-            .bind(id)
+            .bind(run.id)
             .bind(instance)
             .bind(verdict)
             .bind(45.0 + (index as f64) * 17.5)
@@ -783,6 +959,18 @@ async fn seed_benchmark_controls(
             .await?;
         }
     }
+
+    // The promoted baseline the trend reads; re-setting the same row is idempotent.
+    sqlx::query(
+        "UPDATE benchmark_suite
+            SET baseline_run_id = $3::uuid, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant_id)
+    .bind(suite_id)
+    .bind(BASELINE)
+    .execute(&mut *conn)
+    .await?;
     Ok(())
 }
 
@@ -1116,6 +1304,232 @@ async fn seed_eval(
     .bind(alice)
     .execute(&mut *conn)
     .await?;
+    Ok(())
+}
+
+/// One seat per agent room in the game's building, in `building.json` order.
+/// The ids and names mirror `crates/walk-game/data/building.json` (its room ids are
+/// stable slugs); the game joins a figure to its seat by `meta.station`, never by name.
+const GAME_SEATS: [(&str, &str, &str); 71] = [
+    ("ceo", "Ada Chen", "CEO"),
+    ("bmc", "Jonas Beck", "Chief strategy officer"),
+    ("om", "Mira Shah", "Chief operating officer"),
+    ("gtm", "Ivo Klein", "Chief commercial officer"),
+    ("cfo", "Noor Park", "Chief financial officer"),
+    ("senior", "Lena Vale", "Senior operations director"),
+    ("ea", "Pavel Lin", "Chief enterprise architect"),
+    ("board", "Aya Silva", "Architecture Board chair"),
+    ("lead0", "Nora Reed", "Finance director"),
+    ("lead1", "Milo Hart", "HR director"),
+    ("lead2", "Eli Novak", "Marketing director"),
+    ("lead3", "Sofia Moss", "IT Operations director"),
+    ("lead4", "Omar Hale", "Sales director"),
+    ("lead5", "Liv Moreau", "Procurement director"),
+    ("lead6", "Ari Kim", "R&D Management director"),
+    ("lead7", "Leon Costa", "Product Management director"),
+    ("lead8", "Eva Meyer", "Legal director"),
+    ("ccmo", "Sam Lake", "Central change director"),
+    (
+        "pf0",
+        "Iris Cole",
+        "Portfolio manager · Enterprise development",
+    ),
+    (
+        "pmo0",
+        "Max Solis",
+        "Portfolio office lead · Enterprise development",
+    ),
+    ("pf1", "Nia Ellis", "Portfolio manager · Service excellence"),
+    (
+        "pmo1",
+        "Theo Wynn",
+        "Portfolio office lead · Service excellence",
+    ),
+    ("ko", "Lea West", "Head of Kata"),
+    ("staff1", "Ravi Sen", "HR partner"),
+    ("staff0", "Mika Frost", "Finance specialist"),
+    ("staff2", "Jules Day", "Marketing specialist"),
+    ("staff4", "Alia Moon", "Sales specialist"),
+    ("staff5", "Bo Grant", "Procurement specialist"),
+    ("pm0", "June Fox", "Programme manager · Market intelligence"),
+    (
+        "pgmo0",
+        "Remy Stone",
+        "Programme office lead · Market intelligence",
+    ),
+    ("pm1", "Tara Ng", "Programme manager · Service reliability"),
+    (
+        "pgmo1",
+        "Kai Ford",
+        "Programme office lead · Service reliability",
+    ),
+    ("km", "Anya Liu", "Kata manager"),
+    ("it0", "Bram King", "Security lead"),
+    ("it1", "Zoe Mills", "Incidents lead"),
+    ("it2", "Otto Lang", "Requests lead"),
+    ("it3", "Maya Cruz", "Monitoring lead"),
+    ("it4", "Leo Finch", "Standards management lead"),
+    ("it5", "Rosa Pace", "Domain architecture lead"),
+    ("it6", "Ezra Long", "Solution architecture lead"),
+    (
+        "project0",
+        "Jin Park",
+        "Project manager · Audience research",
+    ),
+    (
+        "project1",
+        "Liv Bell",
+        "Project manager · Delivery assurance",
+    ),
+    ("coach", "Ida Dune", "Kanban coach"),
+    ("op0", "Teo Gray", "Business analysis agent"),
+    ("op1", "Amal Ray", "Administration agent"),
+    ("op2", "Zara Lane", "Work processing agent"),
+    ("op3", "Hugo Marsh", "Security analysis agent"),
+    ("op4", "Pia Field", "Incident triage agent"),
+    ("op5", "Luca Nash", "Request fulfilment agent"),
+    ("op6", "Uma Page", "Telemetry analysis agent"),
+    ("op7", "Tess May", "Standards review agent"),
+    ("op8", "Jae Hill", "Domain modelling agent"),
+    ("op9", "Lily Banks", "Solution design agent"),
+    ("team0", "Nico Moss", "Research team coordinator"),
+    ("team1", "Finn Birch", "Media & analysis team coordinator"),
+    ("team2", "Rae Cruz", "Engineering team coordinator"),
+    ("run", "Mara Lane", "Run observer"),
+    ("svc", "Nils Holm", "Service owner"),
+    ("queue", "Devi Tran", "Runtime operator"),
+    ("ns", "Alex Chen", "Cluster operator"),
+    ("pod", "Sana Ford", "Workload operator"),
+    ("node", "Tom Lake", "Node observer"),
+    ("host", "Noa May", "Hardware steward"),
+    ("os", "Mai Lane", "OS administrator"),
+    ("disk", "Kai Day", "Hardware observer"),
+    (
+        "lab6",
+        "Lin Moss",
+        "Improvement engineer · Application intelligence",
+    ),
+    (
+        "lab7",
+        "Ada Chen 1",
+        "Improvement engineer · Cluster intelligence",
+    ),
+    (
+        "lab8",
+        "Jonas Beck 1",
+        "Improvement engineer · Hardware intelligence",
+    ),
+    ("cellWP-101", "Mira Shah 1", "Work package lead · WP-101"),
+    ("cellWP-102", "Ivo Klein 1", "Work package lead · WP-102"),
+    ("cellWP-103", "Noor Park 1", "Work package lead · WP-103"),
+];
+
+/// The GEMBA-WALK game fixtures (#1970): one seat per agent room and one meeting type.
+///
+/// The game (`crates/walk-game`) is a surface over the record: a figure in a room joins to
+/// the tenant's seat whose `meta.station` names that room, and a board lane convenes a
+/// meeting under a type the tenant already has. Without these rows the game can show the
+/// building but cannot ask a colleague a question or convene from a lane.
+///
+/// The seat model follows the org's own uniqueness rule: `uq_position` is
+/// (tenant, chain, scope, scope ids, job, parent) with NULLS NOT DISTINCT, so tenant-scoped
+/// seats are told apart only by their `job_id` — each agent's seat *is* the agent's job
+/// (`PositionCreateIn` §4.2). The fixture therefore seeds one industry, then the 71
+/// `job_catalogue` rows (job_key = the room slug normalised to the catalogue's format),
+/// then the 71 seats that reference them, staffed by the dev user: a vacant seat refuses
+/// messages by design, and the colleague threads post to these seats.
+///
+/// Idempotent: fixed ids and `ON CONFLICT DO NOTHING`; a second `--dev-seed` changes nothing.
+async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
+    let tenant_id: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'dev-a'")
+        .fetch_optional(pool)
+        .await?
+        .ok_or(SeedError::Missing("tenant", "dev-a"))?;
+
+    // The tenant tables are row-level-security scoped to `app.current_tenant`: the writes run
+    // in one scoped transaction, the way every other seed function does. Written straight at
+    // the pool they fail the policy (measured: s07_seed red with 42501 on meeting_type).
+    let mut tx = begin_scoped(pool, TenantId::from_uuid(tenant_id)?).await?;
+
+    // The board lane's "Convene" action names this key; a tenant without the type could
+    // only schedule with a full policy, which a game form cannot type.
+    sqlx::query(
+        "INSERT INTO meeting_type
+             (id, tenant_id, key, name, purpose, status, version)
+         VALUES ('0195f4e0-0000-7000-8000-000000000001'::uuid, $1, 'decision_review',
+                 'Decision review', 'A forum that decides a card''s next step', 'active', 1)
+         ON CONFLICT (tenant_id, key, version) DO NOTHING",
+    )
+    .bind(tenant_id)
+    .execute(&mut *tx)
+    .await?;
+
+    // Every job belongs to an industry; the game's roster is the tenant's internal operations.
+    sqlx::query(
+        "INSERT INTO industry
+             (id, tenant_id, key, name, status, meta, version)
+         VALUES ('0195f4e3-0000-7000-8000-000000000001'::uuid, $1, 'internal',
+                 'Internal operations', 'active', '{}'::jsonb, 1)
+         ON CONFLICT (id) DO NOTHING",
+    )
+    .bind(tenant_id)
+    .execute(&mut *tx)
+    .await?;
+
+    // The seats are staffed by the dev user so the message flow works end to end: a vacant
+    // seat — no holder, no binding — refuses messages by design (`Vacant` in the
+    // collaboration store), and the game's colleague threads post to exactly these seats.
+    // The production hiring pipeline that binds agents to seats is out of the game's scope;
+    // reusing the dev user seeds the staffed state without inventing users. The conflict
+    // clause converges an existing dev database onto the staffed seat on a re-run.
+    let holder: Uuid =
+        sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:alice'")
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or(SeedError::Missing("app_user", "dev:alice"))?;
+
+    for (n, (room, agent, role)) in GAME_SEATS.iter().enumerate() {
+        // The job_key must match `^[a-z][a-z0-9_]{1,63}$`, so the room slug is normalised
+        // (`cellWP-101` -> `cellwp_101`); `meta.station` keeps the ORIGINAL slug — the game
+        // joins a figure to its seat by the room id building.json gives.
+        let job_key = room.to_lowercase().replace('-', "_");
+        let job_id = format!("0195f4e2-0000-7000-8000-{:012x}", n + 1);
+        sqlx::query(
+            "INSERT INTO job_catalogue
+                 (id, tenant_id, job_key, industry_id, family, title, status, definition,
+                  meta, version)
+             VALUES ($1::uuid, $2, $3,
+                     '0195f4e3-0000-7000-8000-000000000001'::uuid, 'game', $4, 'active',
+                     '{}'::jsonb, '{}'::jsonb, 1)
+             ON CONFLICT (tenant_id, job_key) DO NOTHING",
+        )
+        .bind(job_id.clone())
+        .bind(tenant_id)
+        .bind(job_key)
+        .bind(agent)
+        .execute(&mut *tx)
+        .await?;
+
+        let id = format!("0195f4e1-0000-7000-8000-{:012x}", n + 1);
+        sqlx::query(
+            "INSERT INTO position
+                 (id, tenant_id, chain, scope_kind, title, status, meta, job_id,
+                  holder_user_id, version)
+             VALUES ($1::uuid, $2, 'line', 'tenant', $3, 'active',
+                     jsonb_build_object('station', $4, 'role', $5), $6::uuid, $7::uuid, 1)
+             ON CONFLICT (id) DO UPDATE SET holder_user_id = EXCLUDED.holder_user_id",
+        )
+        .bind(id)
+        .bind(tenant_id)
+        .bind(agent)
+        .bind(room)
+        .bind(role)
+        .bind(job_id)
+        .bind(holder)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
     Ok(())
 }
 

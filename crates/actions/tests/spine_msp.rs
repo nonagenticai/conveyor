@@ -439,6 +439,7 @@ async fn tranche_review_persists_decision_and_evidence() {
         "{updated}"
     );
     let delegation = support::delegation_ref(&running, "dev:alice").await;
+    let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
     let mut evidence = support::tranche_review_evidence(
         &pg,
         &seeded,
@@ -452,6 +453,7 @@ async fn tranche_review_persists_decision_and_evidence() {
         "id": tranche,
         "decision": "continue",
         "delegation_ref": delegation,
+        "document_id": document,
         "evidence": evidence
     });
     let gate = support::review_gate(&running, "dev:alice", &input).await;
@@ -511,12 +513,15 @@ async fn msp_deletes_and_refusals() {
     let project = create_project(&running, "Delete project").await;
     let job = create_owner_job(&pg, &seeded).await;
 
-    // Cadence: create → update → delete.
+    // Cadence: create → update → delete. P4: a PI is a timeboxed commitment inside a tranche.
+    let (tranche_id, _tranche_etag) = create_tranche(&running, &programme, 0).await;
     let (status, headers, cadence) = running
         .invoke_full(
             "cadences.create",
             "dev:alice",
-            json!({"programme_id": programme, "kind": "pi", "period": "PI-2027.1"}),
+            json!({"programme_id": programme, "kind": "pi", "period": "PI-2027.1",
+                   "tranche_id": tranche_id, "starts_on": "2027-01-05",
+                   "ends_on": "2027-03-29"}),
             None,
             None,
             None,
@@ -676,7 +681,13 @@ async fn msp_deletes_and_refusals() {
         .invoke_full(
             "registers.create",
             "dev:alice",
-            json!({"project_id": project, "kind": "issue", "title": "Free issue"}),
+            json!({
+                "project_id": project,
+                "kind": "issue",
+                "title": "Free issue",
+                "meta": {"owner": "the test seat"},
+                "review_at": "2026-12-15"
+            }),
             None,
             None,
             None,

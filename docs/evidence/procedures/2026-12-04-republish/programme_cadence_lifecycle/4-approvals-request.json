@@ -1,0 +1,20 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-04T19:54:36.507987Z",
+ "decisions": [],
+ "description": "Publish the corrected procedure 'programme_cadence_lifecycle' (#1543)",
+ "expires_at": null,
+ "gate": "procedures.publish",
+ "id": "01a2429f-773f-7a28-b0c3-607b755689ab",
+ "kind": "action",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "01a2429f-5b61-7071-80d5-1846c758b819",
+ "version": 1
+}

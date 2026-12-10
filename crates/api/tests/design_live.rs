@@ -40,6 +40,75 @@ async fn get(running: &support::Running, path: &str) -> reqwest::Response {
         .expect("http request")
 }
 
+/// P2.1 (#1212): the standards route serves the newest `record_snapshot` row and reports its
+/// version and lag as the freshness fact; the age remains the display, and a snapshot behind the
+/// state is marked stale.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_standards_route_serves_the_snapshot_and_its_version_lag() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let tenant: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'public'")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the public tenant");
+    // The record is at version 3; the served snapshot was written at version 2.
+    sqlx::query("INSERT INTO record_state (tenant_id, version) VALUES ($1, 3)")
+        .bind(tenant)
+        .execute(&pg.super_pool)
+        .await
+        .expect("record state");
+    let body = json!({
+        "schema": "design-standards/v1",
+        "artefacts": [{"id": "a-1", "status": "evidenced"}],
+    });
+    sqlx::query(
+        "INSERT INTO record_snapshot (tenant_id, version, source_sha, json) \
+         VALUES ($1, 2, 'sha-2', $2)",
+    )
+    .bind(tenant)
+    .bind(body.to_string())
+    .execute(&pg.super_pool)
+    .await
+    .expect("record snapshot");
+
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let response = get(&running, "/design/data/standards.json").await;
+    assert_eq!(response.status(), 200);
+    let header = |name: &str| {
+        response
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned)
+    };
+    assert_eq!(header("x-record-version").as_deref(), Some("2"));
+    assert_eq!(header("x-record-lag").as_deref(), Some("1"));
+    assert!(
+        header("x-record-age-seconds").is_some(),
+        "the display age remains alongside the provenance"
+    );
+    assert_eq!(
+        header("warning").as_deref(),
+        Some("110 - \"Response is stale\""),
+        "a lagging snapshot is marked stale"
+    );
+    let served = response.text().await.expect("the record body");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&served).expect("the served record is JSON"),
+        body
+    );
+
+    // The `.js` wrapper carries the same row.
+    let js = get(&running, "/design/data/standards.js").await;
+    assert_eq!(js.status(), 200);
+    let wrapper = js.text().await.expect("the wrapper body");
+    assert!(
+        wrapper.starts_with("window.CONVEYOR_STANDARDS = "),
+        "{wrapper}"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn published_attachments_are_served_safely_and_leave_with_the_parent() {
     let pg = support::Pg::fresh().await;
@@ -133,7 +202,7 @@ async fn published_attachments_are_served_safely_and_leave_with_the_parent() {
     assert_eq!(head.status(), 200);
     assert!(head.bytes().await.expect("head bytes").is_empty());
 
-    // An SVG is a download, never inline.
+    // #1235: the render is served inline so the public page can display it.
     let svg = b"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>";
     let (status, svg_attachment) = running
         .invoke(
@@ -163,8 +232,8 @@ async fn published_attachments_are_served_safely_and_leave_with_the_parent() {
             .get("content-disposition")
             .and_then(|value| value.to_str().ok())
             .unwrap_or_default()
-            .starts_with("attachment"),
-        "an svg is never inline"
+            .starts_with("inline"),
+        "the render is served inline"
     );
 
     // The public index carries both attachments under the published output.
@@ -543,6 +612,192 @@ async fn a_closed_pool_is_a_503_not_a_placeholder() {
             .and_then(|value| value.to_str().ok()),
         Some("no-store")
     );
+}
+
+/// #1326: a published byte-backed document is a public output. Its render is listed in the pack
+/// index, its page carries the render (PNG embedded, SVG a download link), and its bytes are
+/// served by the same route that serves a published parent's attachments. Unpublished, it is 404.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_published_byte_backed_document_is_a_public_output() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+
+    let svg_bytes = b"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>";
+    let (status, created) = running
+        .invoke(
+            "documents.create",
+            "dev:alice",
+            json!({
+                "title": "A rendered diagram",
+                "content_type": "image/svg+xml",
+                "content_base64": base64::engine::general_purpose::STANDARD.encode(svg_bytes),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let svg_id = created["output"]["id"].as_str().expect("svg id").to_owned();
+
+    // Unpublished: the byte route does not serve it.
+    let response = get(&running, &format!("/design/docs/attachment-{svg_id}")).await;
+    assert_eq!(
+        response.status(),
+        404,
+        "an unpublished byte row is not public"
+    );
+
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": svg_id, "publish": true}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+
+    // The bytes are served under the recorded type, inline, under a sandbox CSP.
+    let response = get(&running, &format!("/design/docs/attachment-{svg_id}")).await;
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response
+            .headers()
+            .get("content-type")
+            .and_then(|value| value.to_str().ok()),
+        Some("image/svg+xml")
+    );
+    assert!(
+        response
+            .headers()
+            .get("content-disposition")
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+            .starts_with("inline"),
+        "the render is served inline"
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get("x-content-type-options")
+            .and_then(|value| value.to_str().ok()),
+        Some("nosniff")
+    );
+    assert_eq!(response.bytes().await.expect("bytes").as_ref(), svg_bytes);
+
+    // The pack lists it and its page embeds the render in a figure (#1235).
+    let index = get(&running, "/design/docs/outputs.js")
+        .await
+        .text()
+        .await
+        .expect("outputs index");
+    assert!(index.contains(&svg_id), "{index}");
+    let page = get(&running, &format!("/design/docs/output-{svg_id}.html")).await;
+    assert_eq!(page.status(), 200);
+    let html = page.text().await.expect("output page");
+    assert!(
+        html.contains(&format!("href=\"attachment-{svg_id}\"")),
+        "{html}"
+    );
+    assert!(
+        html.contains(&format!(
+            "<figure class=\"render\"><a href=\"attachment-{svg_id}\" rel=\"noopener\"><img src=\"attachment-{svg_id}\""
+        )),
+        "the render is the page's figure: {html}"
+    );
+
+    // A PNG is embedded by the page; it stays inline from the byte route.
+    let png_bytes = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+    let (status, created) = running
+        .invoke(
+            "documents.create",
+            "dev:alice",
+            json!({
+                "title": "A rendered diagram (png)",
+                "content_type": "image/png",
+                "content_base64": base64::engine::general_purpose::STANDARD.encode(png_bytes),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let png_id = created["output"]["id"].as_str().expect("png id").to_owned();
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": png_id, "publish": true}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    // The live view is held for 5 s in-process; a page published after the previous build is
+    // served only once that view expires.
+    tokio::time::sleep(std::time::Duration::from_secs(6)).await;
+    let page = get(&running, &format!("/design/docs/output-{png_id}.html")).await;
+    assert_eq!(page.status(), 200);
+    let html = page.text().await.expect("png page");
+    assert!(
+        html.contains(&format!("<img src=\"attachment-{png_id}\"")),
+        "{html}"
+    );
+
+    // #1235 P1.2: the route serves images only. A published non-image byte-backed document is
+    // refused with 415 before its bytes are read, so the public route is never a file server.
+    let (status, created) = running
+        .invoke(
+            "documents.create",
+            "dev:alice",
+            json!({
+                "title": "a report (pdf)",
+                "content_type": "application/pdf",
+                "content_base64": base64::engine::general_purpose::STANDARD.encode(b"%PDF-1.4\n"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let pdf_id = created["output"]["id"].as_str().expect("pdf id").to_owned();
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": pdf_id, "publish": true}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    let response = get(&running, &format!("/design/docs/attachment-{pdf_id}")).await;
+    assert_eq!(response.status(), 415, "a non-image attachment is refused");
+
+    // Unpublishing removes it on the next request. The publish transition does not move the
+    // content version, so the ETag is still the create version.
+    let (status, unpublished) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": svg_id, "publish": false}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{unpublished}");
+    let response = get(&running, &format!("/design/docs/attachment-{svg_id}")).await;
+    assert_eq!(response.status(), 404);
 }
 
 #[tokio::test(flavor = "multi_thread")]

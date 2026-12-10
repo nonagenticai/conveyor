@@ -1,0 +1,45 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S16",
+  "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+  "order": 32,
+  "sources": [
+    "docs/plans/slices/S16-inference-audit.md § 1 — the objective",
+    "docs/plans/slices/S16-inference-audit.md § 3 — the scope",
+    "docs/plans/slices/S16-inference-audit.md § 5 — the deliverables",
+    "docs/plans/slices/S16-inference-audit.md § 6 — the build order",
+    "docs/plans/slices/S16-inference-audit.md § 9 — the decisions closed here",
+    "the record's two approved diagram rows and their entries (4 + 3)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names an action surface and a stakeholder set, not an actor-goal use-case set: the eight surfaces are actions — 'Both are ordinary actions, so both are user-invokable over HTTP and machine-invokable over /mcp' — the stakeholders are programme roles, and the record's only approved diagram keys for this project are ArchiMate. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S16-inference-audit.md § 1 — the objective: 'Both are ordinary actions, so both are user-invokable over HTTP and machine-invokable over /mcp'",
+        "docs/plans/slices/S16-inference-audit.md § 5 — the eight actions, their inputs, outputs and two scopes",
+        "the record's stakeholder_map row (five programme roles; no business_use_case or application_use_case row)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: the audit is an application job with one bounded model call and a deterministic scan, entered by a manual action or an event on the Nth captured call; the only human step is deciding a single finding, and the publish gate is a check inside procedures.publish. The build order is the project's execution runbook, and no approved process_flow exists or is owed.",
+      "sources": [
+        "docs/plans/slices/S16-inference-audit.md § 5 — the jobs (prompt_audit.run and the two pruners) and 'There is no prompt_audit.sweep job: the after N executions trigger is an event at capture time'",
+        "docs/plans/slices/S16-inference-audit.md § 9 — 'The audit is a procedure with one bounded model call, not agent.run'",
+        "docs/plans/slices/S16-inference-audit.md § 6 — the build order (the project's execution runbook)"
+      ]
+    }
+  }
+}

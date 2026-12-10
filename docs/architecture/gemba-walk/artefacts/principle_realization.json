@@ -1,0 +1,27 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "GEMBA-WALK",
+  "artifact_type_key": "principle_realization",
+  "authoring_key": "gemba-walk-principle_realization-v1",
+  "model": "models/preliminary_psa.archimate.json",
+  "view": "view-principle-realization",
+  "title": "GEMBA-WALK — Principle realization",
+  "purpose": "Where each principle shows in the design: the ten C2 modules and the world's two technology elements.",
+  "scope": "GEMBA-WALK § A1 ↔ A5 / C2 (docs/plans/inception/GEMBA-WALK/02-architecture-design.md).",
+  "stakeholders": [
+    "Architecture Board",
+    "delivery team"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Motivation",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "realization"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+# documents.compose — T0-change-control
+
+at: 2026-12-04T14:49:32.705238+00:00
+
+## input
+
+```json
+{
+ "body": "# Change Control \u2014 T0\n## Change requests\n\n`01a2220d-0f67-74ae-868d-e7a0600612c4` 'Record the B5 benefit baseline' (status approved); `U5-CHG-T0` 'Retrospective MSP/TOGAF/SAFe rework of T0 under the #526 scope change' (status accepted)\n\n## Impact\n\nReplayed from docs/evidence/record/journal.jsonl (natural key change:Record the B5 benefit baseline); the recorded request carried no rationale. Impact: {\"scope Change request: rebuild T0's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`01a2220d-0f67-74ae-868d-e7a0600612c4` cites baseline `01a1ff47-5043-73f7-b18d-2fc03832c96a` and is approved; `U5-CHG-T0` cites baseline `01a1ff47-5043-73f7-b18d-2fc03832c96a` and is accepted\n",
+ "category": "change-control",
+ "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+ "publishable": true,
+ "title": "Change Control \u2014 T0 (Model and contracts) (retrospective, issue #1468)",
+ "unit": "T0"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Change Control \u2014 T0\n## Change requests\n\n`01a2220d-0f67-74ae-868d-e7a0600612c4` 'Record the B5 benefit baseline' (status approved); `U5-CHG-T0` 'Retrospective MSP/TOGAF/SAFe rework of T0 under the #526 scope change' (status accepted)\n\n## Impact\n\nReplayed from docs/evidence/record/journal.jsonl (natural key change:Record the B5 benefit baseline); the recorded request carried no rationale. Impact: {\"scope Change request: rebuild T0's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`01a2220d-0f67-74ae-868d-e7a0600612c4` cites baseline `01a1ff47-5043-73f7-b18d-2fc03832c96a` and is approved; `U5-CHG-T0` cites baseline `01a1ff47-5043-73f7-b18d-2fc03832c96a` and is accepted\n",
+ "card_id": null,
+ "category": "change-control",
+ "content_hash": "4ad923ae567a4eb2fe2295ba72f0abd17cf4eb3bcc29e3a5554bf481b1aa1709",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:32.688551Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-2b14-7640-bbfc-f8c8c2e3527b",
+ "kind": "document",
+ "meta": {
+  "category": "change-control",
+  "content_type": "text/markdown",
+  "sha256": "4ad923ae567a4eb2fe2295ba72f0abd17cf4eb3bcc29e3a5554bf481b1aa1709",
+  "size_bytes": 777,
+  "unit": "T0"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:32.688551Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 777,
+ "status": "active",
+ "title": "Change Control \u2014 T0 (Model and contracts) (retrospective, issue #1468)",
+ "unit": "T0",
+ "updated_at": "2026-12-04T14:49:32.688551Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

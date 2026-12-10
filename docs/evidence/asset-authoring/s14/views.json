@@ -1,0 +1,90 @@
+{
+  "s14-independent-deployment-archimate-a-psa-v1": {
+    "view-solution-concept": {
+      "view_id": "01a23305-1221-79e9-8dae-04915e0e8e8a",
+      "placement_sha": "9a97a64019f8ac328087434232faf3bee71801a931d9f443d5610d8121993042",
+      "objects": {
+        "ba-browser-user": {
+          "object_id": "01a23305-191b-7e6a-ae23-e21d04550028",
+          "version": 1
+        },
+        "ac-agent-platform": {
+          "object_id": "01a23305-2045-709c-bcea-fa3629be010d",
+          "version": 1
+        },
+        "ac-service": {
+          "object_id": "01a23305-2710-764e-a0a2-9d5398df00bd",
+          "version": 1
+        },
+        "ts-pgbouncer": {
+          "object_id": "01a23305-2ed0-7c4c-988f-e3f1cb7e3df0",
+          "version": 1
+        },
+        "ts-postgres": {
+          "object_id": "01a23305-375f-792d-8090-7ca35128eccd",
+          "version": 1
+        },
+        "ts-keycloak": {
+          "object_id": "01a23305-3f08-7f5d-a57a-27e29f176e49",
+          "version": 1
+        }
+      },
+      "connections": {
+        "t1": {
+          "connection_id": "01a23305-46f3-7008-af99-5d5990dca4cc",
+          "version": 1
+        },
+        "t2": {
+          "connection_id": "01a23305-4dda-787d-be4c-31f337db9742",
+          "version": 1
+        },
+        "t3": {
+          "connection_id": "01a23305-5462-77b5-a328-ff9b7af15761",
+          "version": 1
+        },
+        "t4": {
+          "connection_id": "01a23305-5b69-7e3a-a88d-29fc2bf4c1be",
+          "version": 1
+        },
+        "t5": {
+          "connection_id": "01a23305-62a8-7699-a4f3-ad9294de617d",
+          "version": 1
+        },
+        "t6": {
+          "connection_id": "01a23305-69cc-7c56-9fbe-7aebb72df697",
+          "version": 1
+        }
+      }
+    }
+  },
+  "s14-independent-deployment-archimate-b-hld-v1": {
+    "view-capability-map": {
+      "view_id": "01a23305-e961-7634-b177-3f4a2dd69859",
+      "placement_sha": "21f3d56a399807ae078cddc53366e10f7edb4f4c57d3b24169a46dfd4180484c",
+      "objects": {
+        "cap-independent-deployment": {
+          "object_id": "01a23305-f000-743a-a149-f0d743955cd7",
+          "version": 1
+        },
+        "cap-cutover": {
+          "object_id": "01a23305-f78f-7f26-8b8e-9589b83151e5",
+          "version": 1
+        },
+        "cap-rollback": {
+          "object_id": "01a23306-0050-7b90-8a6e-e4c90e06f9f8",
+          "version": 1
+        }
+      },
+      "connections": {
+        "d-c1": {
+          "connection_id": "01a23306-07e9-7400-a41f-2eb79fda82e8",
+          "version": 1
+        },
+        "d-c2": {
+          "connection_id": "01a23306-0e8d-7e69-b4b2-ea1e90f0b6c1",
+          "version": 1
+        }
+      }
+    }
+  }
+}

@@ -12,7 +12,7 @@
 use std::collections::BTreeSet;
 
 use conveyor_domain::benchmark::parsers::parser_for;
-use conveyor_domain::benchmark::specgen::eval_script;
+use conveyor_domain::benchmark::specgen::{eval_script, test_command};
 use serde_json::Value;
 
 fn golden() -> Vec<Value> {
@@ -58,4 +58,40 @@ fn the_transform_is_deterministic_across_runs() {
         let raw = row["dataset_eval_script"].as_str().expect("dataset script");
         assert_eq!(eval_script(raw), eval_script(raw));
     }
+}
+
+/// `@verify=EXECTOOLS-P1.2` — the session's extracted test command matches every seeded script.
+///
+/// The stored (generated) form adds the `SWEBENCH_TEST_EXIT_CODE=$?` recorder before the end
+/// marker; the extraction drops that line, so the generated and dataset forms yield one command.
+#[test]
+fn every_golden_script_yields_its_test_command() {
+    let rows = golden();
+    assert_eq!(rows.len(), 50, "the verified50 suite has 50 instances");
+
+    for row in &rows {
+        let iid = row["instance_id"].as_str().expect("instance_id");
+        let generated = row["eval_script"].as_str().expect("harness eval_script");
+        let dataset = row["dataset_eval_script"]
+            .as_str()
+            .expect("dataset eval_script");
+
+        let command = test_command(generated)
+            .unwrap_or_else(|| panic!("{iid}: no test command in the generated eval script"));
+        assert!(!command.is_empty(), "{iid}: empty test command");
+        assert_eq!(
+            Some(command),
+            test_command(dataset),
+            "{iid}: generated and dataset scripts disagree on the command"
+        );
+    }
+
+    let astropy = rows
+        .iter()
+        .find(|row| row["instance_id"] == "astropy__astropy-13033")
+        .expect("the known astropy instance is seeded");
+    assert_eq!(
+        test_command(astropy["eval_script"].as_str().expect("eval_script")).as_deref(),
+        Some("pytest -rA astropy/timeseries/tests/test_sampled.py")
+    );
 }

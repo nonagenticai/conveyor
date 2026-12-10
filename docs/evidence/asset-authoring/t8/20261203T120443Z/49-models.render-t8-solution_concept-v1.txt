@@ -1,0 +1,3 @@
+# Render T8 — Organisational memory solution concept
+
+Action `models.render` of view 01a23bcc-efbe-72e4-9be3-59787f95b5eb at graph c7c5fe610800.

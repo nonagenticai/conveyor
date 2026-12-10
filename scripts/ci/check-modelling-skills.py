@@ -4,13 +4,15 @@
 A skill is prose; the profile, the actions and the index are code and data. This check fails when
 the prose stops agreeing with them:
 
-  --skill archimate|uml|bpmn  the skill's notation tables equal the Rust profile
+  --skill archimate|uml|bpmn  the skill's notation tables equal the Rust profile, and every
+                              action it cites is allowed or the named approver handoff
   --actions [skill]            every `allowed-actions:` name is a declared action
   --integration                CLAUDE.md indexes the three skills and the roles hand off
   --plan FILE                  every action token in a proposed plan is a declared action
   --plan FILE --require-model  the plan also names the model lifecycle a diagram needs
   --self-test                  the checker fails on a synthetic bad input
-  --all                        every check above except --self-test
+  --all                        every check above except --self-test, plus: every seeded diagram
+                              type has exactly one owning skill (the store's seeded standard)
 
 No network, no database, no cargo. Run it with `python3 -I` so a local module cannot shadow the
 stdlib.
@@ -29,6 +31,7 @@ PROFILE_ARCHIMATE = ROOT / "crates" / "domain" / "src" / "profile" / "archimate.
 PROFILE_UML = ROOT / "crates" / "domain" / "src" / "profile" / "uml.rs"
 REGISTRY = ROOT / "crates" / "actions" / "tests" / "registry.rs"
 ACTION_SRC = ROOT / "crates" / "actions" / "src"
+ARCHITECTURE_STORE = ROOT / "crates" / "store" / "src" / "architecture.rs"
 INDEX = ROOT / "CLAUDE.md"
 
 MODELLERS = ("archimate-modeller", "uml-modeller", "bpmn-modeller")
@@ -44,7 +47,13 @@ ACTION_FAMILIES = (
     "architecture",
     "documents",
     "procedures",
+    "approvals",
+    "governed_assets",
+    "processes",
 )
+# The one action a skill names but never holds: the distinct approver's signature. It is
+# exempt from the prose-vs-allowed check (and must itself be a declared action).
+HANDOFF_ACTIONS = frozenset({"architecture.artifacts_approve"})
 ACTION_RE = re.compile(
     r"\b((?:" + "|".join(ACTION_FAMILIES) + r")\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*)\b"
 )
@@ -166,6 +175,107 @@ def table_tokens(section_text: str | None) -> set[str]:
     return tokens
 
 
+def first_column_tokens(section_text: str | None) -> set[str]:
+    """The backticked tokens in a table's first cell only.
+
+    A diagram-key table's other columns may name viewpoints, phrases or families in backticks
+    (the ArchiMate Viewpoints table does); only the key cell declares an owned key.
+    """
+    if section_text is None:
+        return set()
+    tokens: set[str] = set()
+    for line in section_text.splitlines():
+        stripped = line.lstrip()
+        if not stripped.startswith("|"):
+            continue
+        cells = stripped.split("|")
+        if len(cells) > 1:
+            tokens.update(re.findall(r"`([^`]+)`", cells[1]))
+    return tokens
+
+
+# The seeded artefact standard: `seed_standard_tx`'s function-local typed array of
+# (key, title, kind, phase, plateau, mandatory) tuples. `static_body` cannot read a `let`.
+SEED_RE = re.compile(
+    r"let rows: \[\(&str, &str, &str, &str, &str, bool\); (?P<count>\d+)\] = \["
+    r"(?P<body>.*?)\n\s*\];",
+    re.S,
+)
+SEED_TUPLE_RE = re.compile(
+    r'\(\s*"([a-z_]+)",\s*"[^"]*",\s*"([a-z_]+)",\s*"[a-z0-9]+",\s*"[a-z0-9]+",'
+    r"\s*(?:true|false)\s*,?\s*\)"
+)
+
+
+def seed_rows(text: str) -> list[tuple[str, str]]:
+    """The (key, kind) pairs of the seeded standard; the declared count must match."""
+    match = SEED_RE.search(text)
+    if not match:
+        raise Failure("the seeded artefact standard (seed_standard_tx's typed array) was not found")
+    body = re.sub(r"//[^\n]*", "", match.group("body"))
+    rows = SEED_TUPLE_RE.findall(body)
+    declared = int(match.group("count"))
+    require(
+        len(rows) == declared,
+        f"the seeded standard declares {declared} rows but {len(rows)} parsed; the array shape moved",
+    )
+    return rows
+
+
+def seed_diagram_keys(text: str) -> set[str]:
+    return {key for key, kind in seed_rows(text) if kind == "diagram"}
+
+
+# The section of each skill that declares the diagram keys it owns. ArchiMate's Viewpoints
+# table already has one cell per key; UML and BPMN declare theirs under `### Seeded keys`.
+KEY_TABLES = {"archimate": "Viewpoints", "uml": "Seeded keys", "bpmn": "Seeded keys"}
+
+
+def skill_key_table(name: str, root: Path = ROOT) -> set[str]:
+    path = root / ".claude" / "skills" / f"{name}-modeller" / "SKILL.md"
+    notation = section(read(path), "Notation")
+    require(notation is not None, f"{path.name}: no ## Notation section")
+    return first_column_tokens(subsection(notation, KEY_TABLES[name]))
+
+
+def seed_coverage_failures(owned: dict[str, set[str]], seeded: set[str]) -> list[str]:
+    """Every seeded diagram key has exactly one owning skill, and no skill invents one."""
+    failures: list[str] = []
+    union = set().union(*owned.values()) if owned else set()
+    missing = sorted(seeded - union)
+    if missing:
+        failures.append(f"seeded diagram key(s) with no owning skill: {missing}")
+    extra = sorted(union - seeded)
+    if extra:
+        failures.append(f"key(s) declared by a skill but not seeded as a diagram: {extra}")
+    owners: dict[str, list[str]] = {}
+    for name, keys in owned.items():
+        for key in keys:
+            owners.setdefault(key, []).append(name)
+    duplicated = sorted(
+        f"{key} ({', '.join(names)})" for key, names in owners.items() if len(names) > 1
+    )
+    if duplicated:
+        failures.append(f"key(s) owned by more than one skill: {duplicated}")
+    return failures
+
+
+def prose_action_failures(
+    text: str, allowed: list[str] | set[str], handoff: frozenset[str] = HANDOFF_ACTIONS
+) -> list[str]:
+    """Every action a skill cites is either allowed for it or the named approver handoff."""
+    permitted = set(allowed) | set(handoff)
+    return sorted(action_tokens(text) - permitted)
+
+
+def check_seed_coverage(root: Path = ROOT) -> int:
+    seeded = seed_diagram_keys(read(root / "crates" / "store" / "src" / "architecture.rs"))
+    owned = {name: skill_key_table(name, root) for name in ("archimate", "uml", "bpmn")}
+    failures = seed_coverage_failures(owned, seeded)
+    require(not failures, "; ".join(failures))
+    return len(seeded)
+
+
 def frontmatter(text: str, path: Path) -> dict[str, object]:
     if not text.startswith("---\n"):
         raise Failure(f"{path.name} has no YAML frontmatter")
@@ -216,6 +326,11 @@ def check_skill(name: str, root: Path = ROOT) -> None:
     lines = len(text.splitlines())
     require(80 <= lines <= 240, f"{path.name}: {lines} lines; keep it within 80-240")
     require(len(meta["actions"]) >= 4, f"{path.name}: name at least four allowed-actions")
+    stray = prose_action_failures(text, meta["actions"])
+    require(
+        not stray,
+        f"{path.name}: action(s) cited in the skill but not in allowed-actions: {stray}",
+    )
 
     notation = section(text, "Notation")
     require(notation is not None, f"{path.name}: no ## Notation section")
@@ -313,6 +428,11 @@ def check_skill(name: str, root: Path = ROOT) -> None:
 
 def check_actions(name: str | None, root: Path = ROOT) -> None:
     known = declared_actions()
+    undeclared_handoffs = sorted(set(HANDOFF_ACTIONS) - known)
+    require(
+        not undeclared_handoffs,
+        f"the handoff exemption names undeclared action(s) {undeclared_handoffs}",
+    )
     targets = [name] if name else ["archimate", "uml", "bpmn"]
     for target in targets:
         path = root / ".claude" / "skills" / f"{target}-modeller" / "SKILL.md"
@@ -386,6 +506,60 @@ def self_test() -> None:
         pass
     else:
         raise Failure("frontmatter() accepted a document without frontmatter")
+    # The prose cross-check: a cited action outside allowed-actions fails, unless it is the
+    # named approver handoff.
+    require(
+        prose_action_failures("approvals.request", set()) == ["approvals.request"],
+        "prose_action_failures accepted a cited action outside allowed-actions",
+    )
+    require(
+        prose_action_failures("architecture.artifacts_approve", set()) == [],
+        "prose_action_failures refused the named approver handoff",
+    )
+    require(
+        prose_action_failures("approvals.request", {"approvals.request"}) == [],
+        "prose_action_failures refused an allowed action",
+    )
+    # The seeded-key coverage: one owner per seeded diagram key, none unowned, none invented.
+    seeded = {"a", "b"}
+    require(
+        seed_coverage_failures({"x": {"a"}, "y": {"b"}}, seeded) == [],
+        "seed_coverage_failures refused a complete, disjoint set",
+    )
+    require(
+        seed_coverage_failures({"x": {"a"}}, seeded),
+        "seed_coverage_failures accepted an unowned seeded key",
+    )
+    require(
+        seed_coverage_failures({"x": {"a", "b"}, "y": {"a"}}, seeded),
+        "seed_coverage_failures accepted a key owned twice",
+    )
+    require(
+        seed_coverage_failures({"x": {"a", "b", "c"}}, seeded),
+        "seed_coverage_failures accepted a key the seed does not carry",
+    )
+    # The seed parser: the typed count, the tuple shape, comments and non-diagram rows.
+    mini = (
+        "let rows: [(&str, &str, &str, &str, &str, bool); 2] = [\n"
+        '    ("a", "A", "diagram", "b", "hld", false),\n'
+        '    // ("ghost", "Ghost", "diagram", "b", "hld", false),\n'
+        '    ("b", "B", "catalog", "b", "hld", false),\n'
+        "    ];\n"
+    )
+    require(
+        seed_rows(mini) == [("a", "diagram"), ("b", "catalog")],
+        "seed_rows must skip comments and keep non-diagram rows",
+    )
+    try:
+        seed_rows(mini.replace("; 2]", "; 3]"))
+    except Failure:
+        pass
+    else:
+        raise Failure("seed_rows accepted a declared count that does not match the parsed rows")
+    require(
+        first_column_tokens("| `a` | `not_a_key` |\n|---|---|") == {"a"},
+        "first_column_tokens read a second-column backtick as an owned key",
+    )
     print("self-test: ok")
 
 
@@ -419,6 +593,8 @@ def main() -> int:
             print("actions: ok")
             check_integration()
             print("integration: ok")
+            keys = check_seed_coverage()
+            print(f"seed coverage: ok ({keys} diagram keys)")
         if args.skill:
             check_skill(args.skill)
             print(f"skill {args.skill}: ok")

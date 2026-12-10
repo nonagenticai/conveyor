@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://nonagentic.ai/blog">
+  <process id="blog-publish-verify" name="Publish and verify" isExecutable="false">
+    <startEvent id="start" name="A synthesised article draft" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="render" />
+    <serviceTask id="render" name="Render the article document" />
+    <sequenceFlow id="f2" sourceRef="render" targetRef="review" />
+    <userTask id="review" name="Review the rendered article" />
+    <sequenceFlow id="f3" sourceRef="review" targetRef="og" />
+    <serviceTask id="og" name="Render the OG card" />
+    <sequenceFlow id="f4" sourceRef="og" targetRef="pr" />
+    <serviceTask id="pr" name="Publish: open one branch and one PR" />
+    <sequenceFlow id="f5" sourceRef="pr" targetRef="rebuild" />
+    <serviceTask id="rebuild" name="Homepage dist rebuild" />
+    <sequenceFlow id="f6" sourceRef="rebuild" targetRef="green" />
+    <exclusiveGateway id="green" name="Dist rebuild green?" />
+    <sequenceFlow id="f7" name="yes" sourceRef="green" targetRef="merge" />
+    <userTask id="merge" name="Merge the one PR" />
+    <sequenceFlow id="f8" sourceRef="merge" targetRef="verify" />
+    <task id="verify" name="Verify pinned to the merge SHA" />
+    <sequenceFlow id="f9" sourceRef="verify" targetRef="retrieval" />
+    <serviceTask id="retrieval" name="Probe the site chat" />
+    <sequenceFlow id="f10" sourceRef="retrieval" targetRef="close" />
+    <endEvent id="close" name="Project closed with dated evidence" />
+    <sequenceFlow id="f11" name="no" sourceRef="green" targetRef="wait" />
+    <endEvent id="wait" name="Stopped at the PR; verification is a second run" />
+  </process>
+</definitions>

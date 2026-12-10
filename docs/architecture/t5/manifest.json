@@ -1,0 +1,59 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T5",
+  "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
+  "order": 48,
+  "sources": [
+    "the record's Solution Concept Diagram — T5 Kata (Phase A) row (7 entries: Observe, Open, Candidate, Measure, Adopt or revert, Propagate, Close)",
+    "the record's Business Capability Map — T5 Kata (Phase B) row (5 entries: Kata lifecycle, Instrument reuse, Approval reuse, Organisational memory, Development handoff)",
+    "docs/plans/T5/closure-review.md § Outcome vs acceptance",
+    "docs/plans/T5/closure-review.md § Evidence",
+    "docs/plans/T5/evidence.md § Claim",
+    "the live register's row 48 — T5 — Kata, closed, order 48",
+    "docs/SPEC_V2.md § 6.3 — Kata — system improvement",
+    "docs/SPEC_V2.md — the T5 programme row: six Gets, evidence set, pre-registered prediction, candidate, measurement, adoption, propagation",
+    "docs/SPEC_V2.md — the dependency line: T5 after T2 and V1's S16–S20; T8 after T5",
+    "docs/plans/00-INDEX.md — the S18 row (the benchmark improvement loop T5 consumes)"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [
+    "processes/kata_improvement_loop.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a role-executed improvement loop, not an actor-goal use-case set. Its two human roles are recorded as ArchiMate business actors in the approved solution concept, and the record approves no use_case or sequence key. The sources examined are named beside this reason.",
+      "sources": [
+        "the record's Solution Concept Diagram — T5 Kata (Phase A) row (7 entries)",
+        "the record's Stakeholder Map — T5 Kata (Phase A) row (six roles: programme owner, Architecture Board, kata owner, adoption approver, instrument owner, development project; no use_case key)",
+        "docs/plans/T5/closure-review.md § Outcome vs acceptance",
+        "docs/SPEC_V2.md — the T5 programme row"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": [
+        "process_flow"
+      ],
+      "reason": "The design names an ordered, role-executed improvement loop: the coach observes a replayable flow, opens a kata with a pre-registered prediction, proposes one candidate, measures it on the held-out split, and a distinct person adopts or reverts; a revert restores the base and each target carries its own approval. No approved process_flow recorded it.",
+      "sources": [
+        "the record's Solution Concept Diagram — T5 Kata (Phase A) entries Observe, Open, Candidate, Measure, Adopt or revert, Propagate, Close",
+        "docs/plans/T5/evidence.md § Claim — a planned procedure change opens a kata whose prediction is recorded before its measurement; the kata cannot approve its own adoption",
+        "docs/plans/T5/closure-review.md § Outcome vs acceptance — The kata cannot approve its own adoption; a measured regression reverts the candidate",
+        "docs/SPEC_V2.md § 6.3 — Kata — system improvement"
+      ]
+    }
+  }
+}

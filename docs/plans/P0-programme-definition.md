@@ -69,7 +69,11 @@ the claim its transition is measured against.
    programme manager, programme architect, BCM, PMO lead, quality manager), the decision ladder,
    assurance, the unit protocol, and the strategy/plan set: benefits management, information,
    risk and issue, monitoring and control, communications, quality, and resources. The baseline
-   trio — management, governance and boundary — is recorded with the definition.
+   trio — management, governance and boundary — is recorded with the definition. The plan half of
+   the set is typed: `information_plan`, `communications_plan`, `quality_plan`, `resource_plan` and
+   `programme_plan` are `governed_asset` kinds on P0 and are required by the conformance audit
+   (#1977); `preparation_plan` stays a legal kind for the identification-phase preparation plan and
+   is not a definition-set requirement.
 9. **Stakeholder profiles** — concerns, sensitivities, importance, influence, interest, exposure,
    support level and trend, the engagement target, and the benefits and disbenefits distributed to
    each group.
@@ -93,6 +97,10 @@ the claim its transition is measured against.
     dimensions, 0–5) and skills (seven categories) baseline with its development milestones. It is
     the programme's default `adm_profile`; a delivery project's brief says which plateau its own
     architecture inception must satisfy.
+15. **Refined vision** — the measured refinement of the mandate's vision: the outcomes the
+    programme is held to, what changed from the mandate and why, and the measures each outcome is
+    read through. SPEC_V2 §8.3 names it as a definition kind in its own right; the record is the
+    published Refined Vision document, and the typed row carries its text (issue #1481).
 
 ## 4. The project brief template (mandatory)
 

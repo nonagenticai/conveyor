@@ -1,0 +1,68 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T1",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t1-archimate-b-hld-v1",
+  "title": "T1 — Plan spine capability map (B / HLD)",
+  "description": "The twelve capabilities the plan spine establishes: baseline and change control, dual control, WSJF prioritisation, the portfolio in-flight view, dependency ordering, the programme planning set, benefit governance, tranche review, project types and DoD, programme cadence, benefit transitions and the Plan/portfolio destinations. Source: docs/SPEC_V2.md §8, §12; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-plan-spine", "kind": "capability", "name": "The plan spine", "documentation": "The programme-wide, baseline-backed plan record every project and tranche is managed against (docs/SPEC_V2.md §8, §12; the record's business_capability_map entries)."},
+    {"key": "cap-baseline-change", "kind": "capability", "name": "Baseline and change control", "documentation": "A promise that does not move and a change that carries its impact: project_baseline and project_register_item(kind=change), with the 422 change_impact_missing refusal (the record's capability entry 1)."},
+    {"key": "cap-dual-control", "kind": "capability", "name": "Dual control", "documentation": "No requester decides the gate judging their work: the requester and executor exclusion in the approval decision, with the 409 self_approval refusal (the record's capability entry 2)."},
+    {"key": "cap-wsjf", "kind": "capability", "name": "WSJF prioritisation", "documentation": "Priority as arithmetic, recomputed on read: the four stored inputs feed the WSJF score and no score is persisted (the record's capability entry 3)."},
+    {"key": "cap-in-flight", "kind": "capability", "name": "Portfolio in-flight view", "documentation": "The portfolio lists the tenant's in-flight set from its configured status set (the record's capability entry 4)."},
+    {"key": "cap-dependency", "kind": "capability", "name": "Dependency ordering", "documentation": "The dependency edge is the source and a cycle is refused: recursive reachability over project_dependency, with the 409 dependency_cycle refusal (the record's capability entry 5)."},
+    {"key": "cap-programme-planning", "kind": "capability", "name": "Programme planning set", "documentation": "The programme's shared config, tranches, cadence, stakeholder profiles and baselines (the record's capability entry 6)."},
+    {"key": "cap-benefit-governance", "kind": "capability", "name": "Benefit governance", "documentation": "A benefit profile with baseline, target, method and owner, and a five-level map edge that names exactly one profile; the 422 refusals hold both (the record's capability entry 7)."},
+    {"key": "cap-tranche-review", "kind": "capability", "name": "Tranche review", "documentation": "The review gate refuses without the three evidence sets and a continue authorises the next tranche; the tranche-1 continue review was recorded 2026-11-21 (the record's capability entry 8)."},
+    {"key": "cap-project-type", "kind": "capability", "name": "Project types and DoD", "documentation": "The project type selects the phase template, gate set and job family; the card type carries the DoD the domain layer checks (the record's capability entry 9)."},
+    {"key": "cap-cadence", "kind": "capability", "name": "Programme cadence", "documentation": "T1 stores the programme_cadence row; T10 materialises its cards (the record's capability entry 10)."},
+    {"key": "cap-benefit-transition", "kind": "capability", "name": "Benefit transitions", "documentation": "The benefit_transition rows and the benefit actions exist; the procedure is T10 (the record's capability entry 11)."},
+    {"key": "cap-plan-portfolio", "kind": "capability", "name": "Plan and portfolio destinations", "documentation": "The portfolio in-flight read is live; the WSJF backlog, cadence and capacity tabs remain fixtures, and the Plan tab's WBS, baseline and register screens are T1 work recorded here, not a T1 console delivery (the record's capability entry 12)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-plan-spine", "target": "cap-baseline-change"},
+    {"key": "c-02", "kind": "composition", "source": "cap-plan-spine", "target": "cap-dual-control"},
+    {"key": "c-03", "kind": "composition", "source": "cap-plan-spine", "target": "cap-wsjf"},
+    {"key": "c-04", "kind": "composition", "source": "cap-plan-spine", "target": "cap-in-flight"},
+    {"key": "c-05", "kind": "composition", "source": "cap-plan-spine", "target": "cap-dependency"},
+    {"key": "c-06", "kind": "composition", "source": "cap-plan-spine", "target": "cap-programme-planning"},
+    {"key": "c-07", "kind": "composition", "source": "cap-plan-spine", "target": "cap-benefit-governance"},
+    {"key": "c-08", "kind": "composition", "source": "cap-plan-spine", "target": "cap-tranche-review"},
+    {"key": "c-09", "kind": "composition", "source": "cap-plan-spine", "target": "cap-project-type"},
+    {"key": "c-10", "kind": "composition", "source": "cap-plan-spine", "target": "cap-cadence"},
+    {"key": "c-11", "kind": "composition", "source": "cap-plan-spine", "target": "cap-benefit-transition"},
+    {"key": "c-12", "kind": "composition", "source": "cap-plan-spine", "target": "cap-plan-portfolio"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T1 — Plan spine capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-plan-spine", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-baseline-change", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-dual-control", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-wsjf", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-in-flight", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-dependency", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-programme-planning", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-benefit-governance", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 7},
+        {"element": "cap-tranche-review", "bounds": {"x": 820, "y": 340, "w": 220, "h": 80}, "position": 8},
+        {"element": "cap-project-type", "bounds": {"x": 40, "y": 480, "w": 220, "h": 80}, "position": 9},
+        {"element": "cap-cadence", "bounds": {"x": 300, "y": 480, "w": 220, "h": 80}, "position": 10},
+        {"element": "cap-benefit-transition", "bounds": {"x": 560, "y": 480, "w": 220, "h": 80}, "position": 11},
+        {"element": "cap-plan-portfolio", "bounds": {"x": 820, "y": 480, "w": 220, "h": 80}, "position": 12}
+      ],
+      "connections": [
+        "c-01", "c-02", "c-03", "c-04", "c-05", "c-06",
+        "c-07", "c-08", "c-09", "c-10", "c-11", "c-12"
+      ]
+    }
+  ]
+}

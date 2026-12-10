@@ -1,0 +1,3 @@
+# Render T5 — Kata solution concept
+
+Action `models.render` of view 01a23bb7-5357-7fb3-8141-216f3fe29a39 at graph ee2b196b9f37.

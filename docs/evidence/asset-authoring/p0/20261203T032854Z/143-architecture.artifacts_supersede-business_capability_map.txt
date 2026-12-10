@@ -1,0 +1,3 @@
+# Supersede Business capability map — P0 (retrospective, U5a)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

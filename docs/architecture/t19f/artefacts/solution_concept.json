@@ -1,0 +1,21 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T19F",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t19f-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T19F — Solution concept diagram",
+  "purpose": "The decision forum and its contract at a glance: the authoring asset, the meeting, the cadence and the approval.",
+  "scope": "T19F § PSA / solution concept (docs/plans/T19F/architecture-design.md).",
+  "stakeholders": ["Architecture Board", "SRO / sponsoring group", "Programme manager"],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    { "to": "business_capability_map", "kind": "realization" }
+  ]
+}

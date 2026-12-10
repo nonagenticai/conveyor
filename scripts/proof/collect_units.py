@@ -38,6 +38,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 import uuid
@@ -64,6 +65,13 @@ CLOSES_RE = re.compile(r"\b(?:closes|fixes|resolves)\s+#(\d+)\b", re.IGNORECASE)
 # snapshot is, and it is committed so a render is reproducible from the tree alone.
 ADOPTED_PATH = ROOT / "scripts" / "proof" / "adopted.json"
 
+# Superseded units (conveyor#1521): completed units whose historical facts (two PRs, three or
+# four CI runs) cannot pass the model and cannot be changed. Each entry pairs the original unit
+# with a replacement delivery; the original is excluded from the certified population only while
+# the replacement is completed, passing and not itself superseded. The map alters no observed
+# fact, and the owner approves every entry before it lands.
+SUPERSEDED_PATH = ROOT / "scripts" / "proof" / "superseded.json"
+
 
 def load_adopted(path: pathlib.Path | None = None) -> dict[int, dict]:
     """The adoption map: pull number → {issue, merged}. Malformed input fails closed.
@@ -85,6 +93,290 @@ def load_adopted(path: pathlib.Path | None = None) -> dict[int, dict]:
             raise SystemExit(f"adopted.json: pull {number} has no merge commit")
         adopted[number] = {"issue": issue, "merged": merged, "map_sha256": map_sha256}
     return adopted
+
+
+# The model's rule vocabulary, mirrored by `local_rules` below. A waiver names a subset of these;
+# an unknown name is a malformed record, never a silently ignored one.
+RULE_NAMES = (
+    "oneBranch",
+    "onePull",
+    "pullUsable",
+    "ciBudget",
+    "mergeComplete",
+    "closesKeyword",
+    "verifyParts",
+    "storyShape",
+)
+
+
+def parse_waivers(data: dict, label: str = "adopted.json") -> dict[str, dict]:
+    """The waiver map: unit key → {rules, date, reason}. Malformed input fails closed.
+
+    A waiver records that a refused unit is excluded from the certified population for a named
+    reason; it never alters the observed facts. An absent map means no waivers.
+    """
+    waived = (data or {}).get("waived") or {}
+    if not isinstance(waived, dict):
+        raise SystemExit(f"{label}: `waived` must be an object")
+    parsed: dict[str, dict] = {}
+    for key, entry in waived.items():
+        if not isinstance(key, str) or "#" not in key:
+            raise SystemExit(f"{label}: waiver key {key!r} is not a unit key")
+        if not isinstance(entry, dict):
+            raise SystemExit(f"{label}: waiver {key} is not an object")
+        rules = entry.get("rules")
+        if not isinstance(rules, list) or not rules:
+            raise SystemExit(f"{label}: waiver {key} names no rule")
+        for rule in rules:
+            if rule not in RULE_NAMES:
+                raise SystemExit(f"{label}: waiver {key} names an unknown rule {rule!r}")
+        if len(set(rules)) != len(rules):
+            raise SystemExit(f"{label}: waiver {key} repeats a rule")
+        when = entry.get("date")
+        try:
+            datetime.strptime(when, "%Y-%m-%d")
+        except (TypeError, ValueError):
+            raise SystemExit(f"{label}: waiver {key} has no ISO date") from None
+        reason = entry.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            raise SystemExit(f"{label}: waiver {key} has no reason")
+        parsed[key] = {
+            "rules": sorted(set(rules)),
+            "date": when,
+            "reason": reason.strip(),
+        }
+    return parsed
+
+
+def load_waivers(path: pathlib.Path | None = None) -> dict[str, dict]:
+    """The committed waiver map (`waived` in the adopted map). Absent file means none."""
+    path = path if path is not None else ADOPTED_PATH
+    if not path.exists():
+        return {}
+    return parse_waivers(json.loads(path.read_text()))
+
+
+def apply_waivers(corpus: dict, waivers: dict[str, dict]) -> dict:
+    """Classify refused units as waived. The observed facts stay; the population changes.
+
+    Every unit carries `waived_rules` (empty unless waived) and `unwaived_failed_rules`. A waived
+    unit is excluded from the certified ledger's facts; an unwaived failure stays in the facts and
+    keeps its chunk unproven. A waiver naming a rule the unit does not fail, or a unit the ledger
+    does not contain, is malformed and fails closed.
+    """
+    units = corpus["units"]
+    known = {unit["key"] for unit in units}
+    unknown = sorted(set(waivers) - known)
+    if unknown:
+        raise SystemExit(
+            "adopted.json: waiver names a unit the ledger does not contain: "
+            + ", ".join(unknown)
+        )
+    rows: list[dict] = []
+    for unit in units:
+        rules = unit.get("rules") or local_rules(unit["facts"])
+        failed = unit.get("failed_rules")
+        if failed is None:
+            failed = sorted(name for name, ok in rules.items() if not ok)
+        waiver = waivers.get(unit["key"])
+        unit["rules"] = rules
+        unit["failed_rules"] = list(failed)
+        if waiver is None:
+            unit["waived_rules"] = []
+            unit["unwaived_failed_rules"] = list(failed)
+            continue
+        stale = sorted(set(waiver["rules"]) - set(failed))
+        if stale:
+            raise SystemExit(
+                f"adopted.json: waiver for {unit['key']} names rule(s) the unit does not fail: "
+                + ", ".join(stale)
+            )
+        unit["waived_rules"] = list(waiver["rules"])
+        unit["unwaived_failed_rules"] = sorted(set(failed) - set(waiver["rules"]))
+        rows.append({"key": unit["key"], **waiver})
+    rows.sort(key=lambda row: row["key"])
+    corpus["waivers"] = rows
+    corpus["waiver_sha256"] = sha256_text(
+        canonical(
+            {
+                "waived": {
+                    row["key"]: {
+                        "rules": row["rules"],
+                        "date": row["date"],
+                        "reason": row["reason"],
+                    }
+                    for row in rows
+                }
+            }
+        )
+    )
+    corpus["counts"]["waived"] = len(rows)
+    corpus["ledger"] = [unit["key"] for unit in units if not unit["waived_rules"]]
+    corpus["counts"]["ledger_population"] = len(corpus["ledger"])
+    return corpus
+
+
+def certificate_scope(corpus: dict) -> str:
+    """The digest every certificate key binds: the corpus, plus the waivers when there are any.
+
+    `corpus_sha256` is computed in `build_units`, before `apply_waivers` adds the waiver map, so
+    on its own it cannot tell two runs apart that differ only in which units are waived. A
+    waivered corpus therefore certifies under `sha256(corpus_sha256:waiver_sha256)`; a corpus
+    with no waivers keeps the plain `corpus_sha256`, so its existing keys are unchanged.
+    """
+    if not corpus.get("waivers"):
+        return corpus["corpus_sha256"]
+    return sha256_text(f"{corpus['corpus_sha256']}:{corpus['waiver_sha256']}")
+
+
+def _no_duplicate_keys(pairs: list[tuple[str, object]]) -> dict:
+    """`json.loads` keeps the last of a repeated key; the supersede map fails closed instead."""
+    seen: dict = {}
+    for key, value in pairs:
+        if key in seen:
+            raise SystemExit(f"superseded.json: duplicate key {key!r}")
+        seen[key] = value
+    return seen
+
+
+def _walk_supersede_cycles(superseded: dict[str, dict], label: str) -> None:
+    """A replacement chain that loops can never be proven; walk every chain and fail closed."""
+    for key in superseded:
+        seen = [key]
+        cursor = key
+        while cursor in superseded:
+            cursor = superseded[cursor]["by"]
+            if cursor in seen:
+                raise SystemExit(
+                    f"{label}: supersede cycle through {key}: " + " → ".join(seen + [cursor])
+                )
+            seen.append(cursor)
+
+
+def parse_superseded(data: dict, label: str = "superseded.json") -> dict[str, dict]:
+    """The supersede map: original unit key → {by, date, reason, evidence}. Fails closed.
+
+    A supersede record retires a completed unit that cannot pass the model in favour of a
+    replacement delivery; it never alters the observed facts. An absent map means no entries.
+    """
+    entries = (data or {}).get("superseded")
+    if entries is None:
+        return {}
+    if not isinstance(entries, dict):
+        raise SystemExit(f"{label}: `superseded` must be an object")
+    parsed: dict[str, dict] = {}
+    for key, entry in entries.items():
+        if not isinstance(key, str) or "#" not in key:
+            raise SystemExit(f"{label}: supersede key {key!r} is not a unit key")
+        if key in parsed:
+            raise SystemExit(f"{label}: supersede {key} is recorded twice")
+        if not isinstance(entry, dict):
+            raise SystemExit(f"{label}: supersede {key} is not an object")
+        by = entry.get("by")
+        if not isinstance(by, str) or "#" not in by:
+            raise SystemExit(f"{label}: supersede {key} names no replacement unit")
+        if by == key:
+            raise SystemExit(f"{label}: supersede {key} names itself")
+        when = entry.get("date")
+        try:
+            datetime.strptime(when, "%Y-%m-%d")
+        except (TypeError, ValueError):
+            raise SystemExit(f"{label}: supersede {key} has no ISO date") from None
+        reason = entry.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            raise SystemExit(f"{label}: supersede {key} has no reason")
+        evidence = entry.get("evidence")
+        if not isinstance(evidence, str) or not evidence.strip():
+            raise SystemExit(f"{label}: supersede {key} has no evidence")
+        parsed[key] = {
+            "by": by,
+            "date": when,
+            "reason": reason.strip(),
+            "evidence": evidence.strip(),
+        }
+    _walk_supersede_cycles(parsed, label)
+    return parsed
+
+
+def load_superseded(path: pathlib.Path | None = None) -> dict[str, dict]:
+    """The committed supersede map. Absent file means no entries; a duplicate key fails closed."""
+    path = path if path is not None else SUPERSEDED_PATH
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(), object_pairs_hook=_no_duplicate_keys)
+    return parse_superseded(data)
+
+
+def apply_superseded(corpus: dict, superseded: dict[str, dict]) -> dict:
+    """Retire units whose observed facts cannot pass, in favour of a passing replacement.
+
+    The observed facts stay: the original keeps `failed_rules` and the report prints its refusal.
+    What changes is the population: a superseded original leaves the certified ledger only when
+    its replacement is a completed unit that passes the model and is not itself superseded. A
+    stale entry (the original no longer fails), an unknown original or replacement, a failing or
+    chained replacement, or a cycle in the map fails closed.
+    """
+    units = corpus["units"]
+    known = {unit["key"]: unit for unit in units}
+    _walk_supersede_cycles(superseded, "superseded.json")
+    rows: list[dict] = []
+    for key, entry in superseded.items():
+        unit = known.get(key)
+        if unit is None:
+            raise SystemExit(
+                "superseded.json: supersede names a unit the ledger does not contain: " + key
+            )
+        failed = unit.get("failed_rules")
+        if failed is None:
+            failed = sorted(name for name, ok in local_rules(unit["facts"]).items() if not ok)
+            unit["failed_rules"] = list(failed)
+        if not failed:
+            raise SystemExit(
+                f"superseded.json: supersede for {key} is stale: the unit does not fail the model"
+            )
+        by = entry["by"]
+        replacement = known.get(by)
+        if replacement is None:
+            raise SystemExit(
+                f"superseded.json: supersede for {key} names a replacement the ledger does not "
+                f"contain: {by}"
+            )
+        if by in superseded:
+            raise SystemExit(
+                f"superseded.json: replacement {by} for {key} is itself superseded"
+            )
+        replacement_failed = replacement.get("failed_rules")
+        if replacement_failed is None:
+            replacement_failed = sorted(
+                name for name, ok in local_rules(replacement["facts"]).items() if not ok
+            )
+        if replacement_failed:
+            raise SystemExit(
+                f"superseded.json: replacement {by} for {key} fails the model: "
+                + ", ".join(sorted(replacement_failed))
+            )
+        unit["superseded_by"] = by
+        rows.append(
+            {
+                "original": key,
+                "by": by,
+                "date": entry["date"],
+                "reason": entry["reason"],
+                "evidence": entry["evidence"],
+            }
+        )
+    rows.sort(key=lambda row: row["original"])
+    corpus["superseded"] = rows
+    corpus["supersede_sha256"] = sha256_text(canonical(rows))
+    corpus["counts"]["superseded"] = len(rows)
+    corpus["ledger"] = [
+        unit["key"]
+        for unit in units
+        if not unit["waived_rules"] and not unit.get("superseded_by")
+    ]
+    corpus["counts"]["ledger_population"] = len(corpus["ledger"])
+    return corpus
+
 
 RULES = {
     "issue": "issue.state/v1",
@@ -426,6 +718,24 @@ def unit_meta(pulls: list[dict]) -> dict:
     }
 
 
+def count_ci_runs(runs: dict[str, list], sha: str | None) -> int | None:
+    """The `ciRuns` fact: `ci` pull_request-event runs on the PR's head sha, else unknown.
+
+    `docs/plans/03-DELIVERY.md` § CI budget allows two full pipeline runs per issue — the
+    PR run and the merge run — plus at most one fix run after a red. The merge run carries
+    the synthetic merge-group sha, not the PR head, so it is never attributed to the PR:
+    this count is the initial PR run plus at most one fix run, and the model's `<= 2` is
+    the faithful PR-side encoding of that budget, not a loosened bound.
+    """
+    if not sha or sha not in runs:
+        return None
+    return sum(
+        1
+        for run in runs[sha]
+        if run.get("name") == "ci" and run.get("event") == "pull_request"
+    )
+
+
 def unit_facts(
     issue: dict | None,
     pulls: list[dict],
@@ -460,13 +770,7 @@ def unit_facts(
 
     ci_runs = None
     if chosen is not None:
-        sha = (chosen.get("head") or {}).get("sha")
-        if sha and sha in runs:
-            ci_runs = sum(
-                1
-                for run in runs[sha]
-                if run.get("name") == "ci" and run.get("event") == "pull_request"
-            )
+        ci_runs = count_ci_runs(runs, (chosen.get("head") or {}).get("sha"))
 
     closes_keyword = None
     if issue_number is not None and pulls:
@@ -712,6 +1016,7 @@ def facts_document(snapshot_meta: dict, units: list[dict]) -> dict:
         "spec_sha256": snapshot_meta["spec_sha256"],
         "provenance": {
             "collector_sha256": snapshot_meta["collector_sha256"],
+            "waiver_sha256": snapshot_meta.get("waiver_sha256"),
             "units": {
                 unit["key"]: unit["provenance"] for unit in units
             },
@@ -918,14 +1223,103 @@ def findings_document(corpus: dict) -> dict:
     }
 
 
-def render(snapshot_path: pathlib.Path, out: pathlib.Path) -> dict:
+def contract_baseline() -> str:
+    """The one contract baseline the corpus and the standard name (07-BDD-DELIVERY.md).
+
+    `issue_contract.STORY_SINCE` is the single source; this module never holds a second date, so
+    the corpus cannot drift from the standard while `scripts/ci/tests/delivery_record.sh` keeps
+    them equal.
+    """
+    sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+    import issue_contract  # noqa: PLC0415
+
+    return issue_contract.STORY_SINCE.isoformat()
+
+
+def delivery_gaps(document: dict) -> list[str]:
+    """P1.1: a delivered unit names its issue, its lane, its PR and its merge.
+
+    A unit with no readable issue (`issue_ref` null) is the corpus's own `issue-unreadable`
+    finding, not a missing field; every other row must carry the three references.
+    """
+    gaps: list[str] = []
+    for unit in (document.get("corpus") or {}).get("units") or []:
+        if unit.get("issue_ref") is None:
+            continue
+        for field in ("lane", "pr_url", "merge_sha"):
+            if not unit.get(field):
+                gaps.append(f"{unit.get('key')}: no {field}")
+    return gaps
+
+
+def delivery_document(snapshot: dict, corpus: dict) -> dict:
+    """The pack-shaped record of the corpus (`delivery.json`, #1579 P1).
+
+    Written beside `units.json`; the publish copies the `corpus` section into the pack's
+    DB-derived `delivery.json`, so the governed `units` rows are untouched. Each row is one
+    completed unit with the references the corpus observed: issue, merged branch, PR and merge
+    commit. Nothing is defaulted: a unit whose issue the collector could not read carries
+    `issue_ref: null` and the corpus's finding says why.
+    """
+    pulls = {pull["number"]: pull for pull in snapshot["pulls"]}
+    repo = snapshot["repo"]
+    rows = []
+    for unit in corpus["units"]:
+        number = unit.get("issue_number")
+        pull = pulls.get(unit.get("pull_number")) or {}
+        pr_number = unit.get("pull_number")
+        rows.append(
+            {
+                "key": unit["key"],
+                "issue_ref": f"{repo}#{number}" if number is not None else None,
+                "repo": repo,
+                "lane": (pull.get("head") or {}).get("ref") or unit.get("pull_ref"),
+                "pr_url": (
+                    f"https://github.com/{repo}/pull/{pr_number}" if pr_number else None
+                ),
+                "merge_sha": pull.get("merge_commit_sha"),
+                "status": "closed",
+                "facts": unit["facts"],
+                "failed_rules": unit.get("failed_rules") or [],
+            }
+        )
+    return {
+        "schema": "design-snapshot/v1",
+        "generated_at": corpus["collected_at"],
+        "baseline": contract_baseline(),
+        "corpus": {
+            "source": "scripts/proof/collect_units.py render",
+            "collected_at": corpus["collected_at"],
+            "corpus_sha256": corpus["corpus_sha256"],
+            "counts": corpus["counts"],
+            "units": rows,
+        },
+    }
+
+
+def render(
+    snapshot_path: pathlib.Path,
+    out: pathlib.Path,
+    waivers: dict[str, dict] | None = None,
+    superseded: dict[str, dict] | None = None,
+) -> dict:
     snapshot = json.loads(snapshot_path.read_text())
     # The provenance names the instrument that produced the facts, not the one that fetched the
     # snapshot: the rule implementations are what a reviewer re-runs here.
     snapshot["collector_sha256"] = collector_sha256()
     corpus = build_units(snapshot)
+    corpus = apply_waivers(corpus, load_waivers() if waivers is None else waivers)
+    corpus = apply_superseded(corpus, load_superseded() if superseded is None else superseded)
+    # A waived or superseded unit is excluded from the certified ledger's facts — that is the
+    # population the waiver and supersede maps change. Its observed facts remain in units.json;
+    # an unwaived, unretired failure stays in the facts and keeps its chunk unproven.
+    ledger_units = [
+        unit
+        for unit in corpus["units"]
+        if not unit["waived_rules"] and not unit.get("superseded_by")
+    ]
     documents = []
-    for index, chunk in enumerate(chunks(corpus["units"], CHUNK_SIZE)):
+    for index, chunk in enumerate(chunks(ledger_units, CHUNK_SIZE)):
         the_chunk = facts_document(corpus, chunk)
         size = len(canonical(the_chunk))
         per_unit = [local_rules(unit["facts"]) for unit in chunk]
@@ -939,26 +1333,23 @@ def render(snapshot_path: pathlib.Path, out: pathlib.Path) -> dict:
                 "rules": {
                     name: all(result[name] for result in per_unit)
                     for name in per_unit[0]
-                },
+                }
+                if per_unit
+                else {},
             }
         )
 
     totals = {
+        name: sum(1 for unit in corpus["units"] if name in unit["failed_rules"])
+        for name in RULE_NAMES
+    }
+    unwaived = {
         name: sum(
             1
             for unit in corpus["units"]
-            if not local_rules(unit["facts"])[name]
+            if name in unit["unwaived_failed_rules"] and not unit.get("superseded_by")
         )
-        for name in (
-            "oneBranch",
-            "onePull",
-            "pullUsable",
-            "ciBudget",
-            "mergeComplete",
-            "closesKeyword",
-            "verifyParts",
-            "storyShape",
-        )
+        for name in RULE_NAMES
     }
     issues = {issue["number"]: issue for issue in snapshot["issues"]}
     cross = {"board_pass_model_fail": 0, "model_pass_board_fail": 0, "agree": 0}
@@ -980,21 +1371,15 @@ def render(snapshot_path: pathlib.Path, out: pathlib.Path) -> dict:
         for doc in documents
     ]
     corpus["rule_failures"] = totals
-    corpus["units"] = [
-        {
-            **unit,
-            "rules": local_rules(unit["facts"]),
-            "failed_rules": sorted(
-                name for name, passed in local_rules(unit["facts"]).items() if not passed
-            ),
-        }
-        for unit in corpus["units"]
-    ]
+    corpus["rule_failures_unwaived"] = unwaived
     findings = findings_document(corpus)
 
     out.mkdir(parents=True, exist_ok=True)
     (out / "units.json").write_text(
         json.dumps(corpus, indent=2, sort_keys=True) + "\n"
+    )
+    (out / "delivery.json").write_text(
+        json.dumps(delivery_document(snapshot, corpus), indent=2, sort_keys=True) + "\n"
     )
     (out / "findings.json").write_text(
         json.dumps(findings, indent=2, sort_keys=True) + "\n"
@@ -1010,7 +1395,10 @@ def render(snapshot_path: pathlib.Path, out: pathlib.Path) -> dict:
         f"{corpus['counts']['in_flight']} in flight (open), "
         f"{corpus['counts']['closed_unlinked']} closed without a linked PR, "
         f"{corpus['counts']['orphans']} orphan, "
-        f"{corpus['counts']['excluded_automation']} automation excluded; "
+        f"{corpus['counts']['excluded_automation']} automation excluded, "
+        f"{corpus['counts']['waived']} waived, "
+        f"{corpus['counts']['superseded']} superseded (ledger population "
+        f"{corpus['counts']['ledger_population']}); "
         f"{len(documents)} chunk(s); {len(findings['findings'])} finding(s)"
     )
     for document in documents:
@@ -1063,6 +1451,7 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
     documents = sorted((run_dir / "facts").glob("chunk-*.json"))
     if not documents:
         raise SystemExit(f"no facts chunks under {run_dir / 'facts'}")
+    scope = certificate_scope(corpus)
 
     results = []
     for path in documents:
@@ -1072,7 +1461,7 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
         chunk = next(
             row for row in corpus["chunks"] if row["name"] == name
         )
-        base = f"unit-ledger:{corpus['corpus_sha256']}:{chunk['index']}"
+        base = f"unit-ledger:{scope}:{chunk['index']}"
 
         rendered = engine.call(
             "proofs.render",
@@ -1093,7 +1482,7 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
                 "subject_id": str(
                     uuid.uuid5(
                         uuid.NAMESPACE_OID,
-                        f"conveyor-ledger:{corpus['corpus_sha256']}:{chunk['index']}",
+                        f"conveyor-ledger:{scope}:{chunk['index']}",
                     )
                 ),
                 "spec_name": SPEC_PATH,
@@ -1131,25 +1520,25 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
     rendered = engine.call(
         "proofs.render",
         {"facts_canonical": programme_text, "theorem": "unit_programme_ok"},
-        f"unit-ledger:{corpus['corpus_sha256']}:programme:render",
+        f"unit-ledger:{scope}:programme:render",
     )["output"]
     check_input = {"source": rendered["lean_source"], "timeout": 120}
     checked = engine.call(
         "lean4.check",
         check_input,
-        f"unit-ledger:{corpus['corpus_sha256']}:programme:check",
+        f"unit-ledger:{scope}:programme:check",
     )["output"]
     recorded = engine.call(
         "proofs.record",
         {
             "action": "lean4.check",
-            "idempotency_key": f"unit-ledger:{corpus['corpus_sha256']}:programme:check",
+            "idempotency_key": f"unit-ledger:{scope}:programme:check",
             "invocation_input": check_input,
             "subject_type": "programme",
             "subject_id": str(
                 uuid.uuid5(
                     uuid.NAMESPACE_OID,
-                    f"conveyor-ledger-programme:{corpus['corpus_sha256']}",
+                    f"conveyor-ledger-programme:{scope}",
                 )
             ),
             "spec_name": SPEC_PATH,
@@ -1158,7 +1547,7 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
             "theorem": "unit_programme_ok",
             "trust": "kernel",
         },
-        f"unit-ledger:{corpus['corpus_sha256']}:programme:record",
+        f"unit-ledger:{scope}:programme:record",
     )["output"]
 
     certificates = {
@@ -1183,6 +1572,11 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
 
 
 def report(run_dir: pathlib.Path) -> pathlib.Path:
+    """The certified report: per-chunk verdicts, the waiver table and the unwaived-failure line.
+
+    @verify=proof-waiver.3 — a fresh run whose report shows every chunk proven and no unwaived
+    refusal.
+    """
     corpus = json.loads((run_dir / "units.json").read_text())
     certificates_path = run_dir / "certificates.json"
     certificates = (
@@ -1193,11 +1587,13 @@ def report(run_dir: pathlib.Path) -> pathlib.Path:
     lines: list[str] = []
     lines.append(f"### Evaluation — corpus `{corpus['corpus_sha256'][:16]}…`")
     lines.append("")
+    supersede_sha = corpus.get("supersede_sha256")
     lines.append(
         f"Window: {corpus['repo']} merged PRs and unit issues from {corpus['baseline']}; "
         f"collected {corpus['collected_at']} at `{corpus['commit']}`. "
         f"Spec `{SPEC_PATH}` `{corpus['spec_sha256'][:16]}…`; "
-        f"model `{corpus['model_sha256'][:16]}…`."
+        f"model `{corpus['model_sha256'][:16]}…`; supersede map "
+        f"{('`' + supersede_sha[:16] + '…`') if supersede_sha else 'not recorded'}."
     )
     lines.append("")
     counts = corpus["counts"]
@@ -1205,7 +1601,10 @@ def report(run_dir: pathlib.Path) -> pathlib.Path:
         f"Completed units **{counts['completed']}**; in flight **{counts['in_flight']}** open "
         f"(no merged PR — the delivery has not happened); closed without a keyword-linked PR "
         f"{counts.get('closed_unlinked', 0)}; orphan PRs {counts['orphans']}; "
-        f"automation excluded {counts['excluded_automation']}."
+        f"automation excluded {counts['excluded_automation']}; "
+        f"waived **{counts.get('waived', 0)}**; superseded **{counts.get('superseded', 0)}** "
+        f"(ledger population "
+        f"**{counts.get('ledger_population', counts['completed'])}**)."
     )
     lines.append("")
     if findings:
@@ -1234,10 +1633,14 @@ def report(run_dir: pathlib.Path) -> pathlib.Path:
             if keys:
                 lines.append(f"- `{name}`: {', '.join(f'`{key}`' for key in keys)}")
         lines.append("")
-    lines.append("| Rule | Failing units |")
-    lines.append("|---|---|")
+    lines.append("| Rule | Failing units | Waived | Failing (unwaived) |")
+    lines.append("|---|---|---|---|")
     for name, count in corpus["rule_failures"].items():
-        lines.append(f"| `{name}` | {count} |")
+        waived_here = max(0, count - corpus.get("rule_failures_unwaived", {}).get(name, count))
+        lines.append(
+            f"| `{name}` | {count} | {waived_here} | "
+            f"{corpus.get('rule_failures_unwaived', {}).get(name, count)} |"
+        )
     lines.append("")
     if certificates:
         lines.append("| Chunk | Units | Verdict | Certificate |")
@@ -1252,22 +1655,63 @@ def report(run_dir: pathlib.Path) -> pathlib.Path:
             f"({certificates['programme']['verdict']})."
         )
         lines.append("")
-    failing = [unit for unit in corpus["units"] if unit["failed_rules"]]
+    failing = [
+        unit
+        for unit in corpus["units"]
+        if unit.get("unwaived_failed_rules", unit.get("failed_rules"))
+        and not unit.get("superseded_by")
+    ]
     if certificates:
-        lines.append(f"**{len(failing)} completed unit(s) fail the model.**")
+        lines.append(f"**{len(failing)} completed unit(s) fail the model unwaived.**")
     else:
         lines.append(
-            f"**{len(failing)} completed unit(s) fail the collector's rule mirror; the "
+            f"**{len(failing)} completed unit(s) fail the collector's rule mirror unwaived; the "
             "kernel certificate is pending the deployed engine.**"
         )
     lines.append("")
-    lines.append("| Unit | Failed rules |")
+    lines.append("| Unit | Failed rules (unwaived) |")
     lines.append("|---|---|")
     for unit in failing[:400]:
-        lines.append(f"| `{unit['key']}` | {', '.join(unit['failed_rules'])} |")
+        rules = unit.get("unwaived_failed_rules", unit.get("failed_rules"))
+        lines.append(f"| `{unit['key']}` | {', '.join(rules)} |")
     if len(failing) > 400:
         lines.append(f"| … | {len(failing) - 400} more in `units.json` |")
     lines.append("")
+    waivers = corpus.get("waivers") or []
+    if waivers:
+        lines.append(
+            "**Waived units** — recorded, dated and excluded from the certified ledger's "
+            "population; their observed facts stay in `units.json`."
+        )
+        lines.append("")
+        lines.append("| Unit | Rules | Date | Reason |")
+        lines.append("|---|---|---|---|")
+        for row in waivers:
+            lines.append(
+                f"| `{row['key']}` | {', '.join(row['rules'])} | {row['date']} | "
+                f"{row['reason']} |"
+            )
+        lines.append("")
+    superseded = corpus.get("superseded") or []
+    if superseded:
+        lines.append(
+            "**Superseded units** — retired from the certified ledger's population in favour of "
+            "a completed, passing replacement; the original's observed facts and refusal stay in "
+            "`units.json` and are printed here, not erased."
+        )
+        lines.append("")
+        lines.append("| Original | Replacement | Date | Reason | Refusal (observed) |")
+        lines.append("|---|---|---|---|---|")
+        for row in superseded:
+            unit = next(
+                (item for item in corpus["units"] if item["key"] == row["original"]), {}
+            )
+            refusal = ", ".join(unit.get("failed_rules") or []) or "—"
+            lines.append(
+                f"| `{row['original']}` | `{row['by']}` | {row['date']} | {row['reason']} | "
+                f"{refusal} |"
+            )
+        lines.append("")
     cross = corpus.get("verify_cross_check") or {}
     lines.append(
         "Rules the snapshot cannot reconstruct are named, not dropped: claim timing/comments "
@@ -1568,6 +2012,29 @@ def self_test() -> int:
     assert [unit["key"] for unit in corpus["units"]] == sorted(units)
     assert len(chunks(corpus["units"], 2)) == 3, "chunking is by size"
 
+    # #1579 P1: the render emits the pack-shaped delivery record, and every row names the issue,
+    # lane, PR and merge the corpus observed; the count is the collector's own completed count.
+    with tempfile.TemporaryDirectory() as tmp:
+        snapshot_path = pathlib.Path(tmp) / "snapshot.json"
+        snapshot_path.write_text(json.dumps(snapshot))
+        rendered = render(
+            snapshot_path, pathlib.Path(tmp) / "out", waivers={}, superseded={}
+        )
+        delivery = json.loads((pathlib.Path(tmp) / "out" / "delivery.json").read_text())
+    rows = delivery["corpus"]["units"]
+    assert len(rows) == rendered["counts"]["completed"] == 6, len(rows)
+    assert delivery["baseline"] == contract_baseline(), delivery["baseline"]
+    assert delivery_gaps(delivery) == [], delivery_gaps(delivery)
+    by_key = {row["key"]: row for row in rows}
+    assert by_key["x/y#1"]["issue_ref"] == "x/y#1"
+    assert by_key["x/y#1"]["lane"] == "issue/1-a"
+    assert by_key["x/y#1"]["pr_url"].endswith("/pull/10")
+    assert by_key["x/y#1"]["merge_sha"] == "m10"
+    broken = json.loads(json.dumps(delivery))
+    named = next(row for row in broken["corpus"]["units"] if row["issue_ref"] is not None)
+    named["merge_sha"] = None
+    assert delivery_gaps(broken), "a unit with no merge commit passed the delivery check"
+
     # Adoption (#869): a merged PR that carried no closing keyword pairs with its committed
     # retro record, and the map entry is the closing reference the model reads.
     adoption_snapshot = {
@@ -1630,6 +2097,392 @@ def self_test() -> int:
     assert missing_units["x/y#99"]["facts"]["issue"] is None
     missing_classes = [(f["key"], f["class"]) for f in classify_findings(missing_corpus)]
     assert ("x/y#99", "issue-unreadable") in missing_classes, missing_classes
+
+    # Waivers (#1521): a recorded, dated waiver names the rule(s) a unit fails — the case this
+    # test pins is proof-waiver.1:
+    # the unit is excluded from the certified ledger's population and the report prints it
+    # (@verify=proof-waiver.1). The observed facts are untouched — `failed_rules` still names
+    # what the snapshot measured.
+    def _raises_exit(fn, needle: str) -> None:
+        try:
+            fn()
+        except SystemExit as error:
+            assert needle in str(error), str(error)
+        else:
+            raise AssertionError(f"expected SystemExit naming {needle!r}")
+
+
+    waivers = parse_waivers(
+        {
+            "waived": {
+                "x/y#3": {
+                    "rules": ["ciBudget", "verifyParts", "storyShape"],
+                    "date": "2026-12-04",
+                    "reason": "body predates the delivery standard",
+                },
+                "x/y#7": {
+                    "rules": ["ciBudget", "oneBranch", "onePull"],
+                    "date": "2026-12-04",
+                    "reason": "a multi-lane unit cannot be collapsed retroactively",
+                },
+            }
+        }
+    )
+    waived_corpus = apply_waivers(corpus, waivers)
+    waived_units = {unit["key"]: unit for unit in waived_corpus["units"]}
+    three = waived_units["x/y#3"]
+    assert three["failed_rules"] == ["ciBudget", "storyShape", "verifyParts"], three["failed_rules"]
+    assert three["waived_rules"] == ["ciBudget", "storyShape", "verifyParts"], three["waived_rules"]
+    assert three["unwaived_failed_rules"] == [], three["unwaived_failed_rules"]
+    seven = waived_units["x/y#7"]
+    assert seven["waived_rules"] == ["ciBudget", "oneBranch", "onePull"], seven["waived_rules"]
+    assert seven["unwaived_failed_rules"] == [], seven["unwaived_failed_rules"]
+    one = waived_units["x/y#1"]
+    assert one["waived_rules"] == [], one["waived_rules"]
+    assert one["unwaived_failed_rules"] == ["mergeComplete"], one["unwaived_failed_rules"]
+    assert waived_corpus["counts"]["waived"] == 2, waived_corpus["counts"]
+    assert waived_corpus["counts"]["ledger_population"] == 4, waived_corpus["counts"]
+    assert "x/y#3" not in waived_corpus["ledger"] and "x/y#1" in waived_corpus["ledger"]
+    assert [row["key"] for row in waived_corpus["waivers"]] == ["x/y#3", "x/y#7"]
+
+    waived_corpus["rule_failures"] = {
+        name: sum(1 for unit in waived_corpus["units"] if name in unit["failed_rules"])
+        for name in RULE_NAMES
+    }
+    waived_corpus["rule_failures_unwaived"] = {
+        name: sum(1 for unit in waived_corpus["units"] if name in unit["unwaived_failed_rules"])
+        for name in RULE_NAMES
+    }
+    waiver_run = pathlib.Path(tempfile.mkdtemp(prefix="collect-units-waiver-"))
+    (waiver_run / "units.json").write_text(
+        json.dumps(waived_corpus, indent=2, sort_keys=True) + "\n"
+    )
+    (waiver_run / "findings.json").write_text(
+        json.dumps(findings_document(waived_corpus), indent=2, sort_keys=True) + "\n"
+    )
+    report(waiver_run)
+    report_text = (waiver_run / "report.md").read_text()
+    assert "| `x/y#3` | ciBudget, storyShape, verifyParts | 2026-12-04 |" in report_text, report_text
+    assert "| `x/y#7` | ciBudget, oneBranch, onePull | 2026-12-04 |" in report_text, report_text
+    assert (
+        "**4 completed unit(s) fail the collector's rule mirror unwaived;" in report_text
+    ), report_text
+    assert "| `x/y#1` | mergeComplete |" in report_text, report_text
+
+    # A malformed or unknown-rule waiver fails closed, naming the entry (#1521) —
+    # @verify=proof-waiver.2.
+    _raises_exit(lambda: parse_waivers({"waived": {"x/y#3": {"date": "2026-12-04",
+                                                              "reason": "r"}}}), "names no rule")
+    _raises_exit(
+        lambda: parse_waivers(
+            {"waived": {"x/y#3": {"rules": ["nope"], "date": "2026-12-04", "reason": "r"}}}
+        ),
+        "unknown rule",
+    )
+    _raises_exit(
+        lambda: parse_waivers(
+            {"waived": {"x/y#3": {"rules": ["verifyParts"], "reason": "r"}}}
+        ),
+        "no ISO date",
+    )
+    _raises_exit(
+        lambda: parse_waivers(
+            {"waived": {"x/y#3": {"rules": ["verifyParts"], "date": "2026-12-04"}}}
+        ),
+        "no reason",
+    )
+    _raises_exit(
+        lambda: parse_waivers(
+            {"waived": {"nokey": {"rules": ["verifyParts"], "date": "2026-12-04",
+                                  "reason": "r"}}}
+        ),
+        "not a unit key",
+    )
+    _raises_exit(
+        lambda: apply_waivers(
+            corpus,
+            {"x/y#999": {"rules": ["verifyParts"], "date": "2026-12-04", "reason": "r"}},
+        ),
+        "does not contain",
+    )
+    _raises_exit(
+        lambda: apply_waivers(
+            corpus,
+            {"x/y#1": {"rules": ["verifyParts"], "date": "2026-12-04", "reason": "r"}},
+        ),
+        "does not fail",
+    )
+
+    # Supersede (#1521, proof-supersede.1): a failing original is retired in favour of a passing
+    # replacement. The original's observed facts and refusal are untouched; it leaves the
+    # certified ledger and the replacement stays in it. The report prints the retirement and no
+    # longer lists the original among the units that fail unwaived.
+    supersede_snapshot = dict(adoption_snapshot)
+    supersede_snapshot["issues"] = adoption_snapshot["issues"] + [
+        {
+            "number": 22,
+            "state": "closed",
+            "created_at": "2026-11-27T00:00:00Z",
+            "closed_at": "2026-11-27T00:00:02Z",
+            "labels": ["unit"],
+            "body": "## Parts and acceptance criteria\n\n### P1\nno acceptance\n",
+            "title": "failing original",
+        }
+    ]
+    supersede_snapshot["pulls"] = adoption_snapshot["pulls"] + [
+        {
+            "number": 23,
+            "title": "closing PR",
+            "state": "closed",
+            "draft": False,
+            "merged_at": "2026-11-21T00:00:00Z",
+            "merge_commit_sha": "d" * 40,
+            "head": {"ref": "issue/22-x", "sha": "c" * 40},
+            "base": {"ref": "main"},
+            "user": "someone",
+            "body": "Closes #22",
+        }
+    ]
+    supersede_snapshot["ci_runs"] = dict(adoption_snapshot["ci_runs"])
+    supersede_snapshot["ci_runs"]["c" * 40] = [{"name": "ci", "event": "pull_request"}]
+    adopted_supersede = {21: {"issue": 20, "merged": "f" * 9}}
+
+    def _supersede_corpus() -> dict:
+        return apply_waivers(build_units(supersede_snapshot, adopted=adopted_supersede), {})
+
+    supersede_map = parse_superseded(
+        {
+            "superseded": {
+                "x/y#22": {
+                    "by": "x/y#20",
+                    "date": "2026-12-06",
+                    "reason": "historical facts cannot pass",
+                    "evidence": "two PRs merged 2026-11-20",
+                }
+            }
+        }
+    )
+    retired = apply_superseded(_supersede_corpus(), supersede_map)
+    retired_units = {unit["key"]: unit for unit in retired["units"]}
+    assert retired_units["x/y#22"]["superseded_by"] == "x/y#20"
+    assert retired_units["x/y#22"]["failed_rules"] == ["verifyParts"], retired_units["x/y#22"]
+    assert retired_units["x/y#20"].get("superseded_by") is None
+    assert "x/y#22" not in retired["ledger"] and "x/y#20" in retired["ledger"]
+    assert retired["counts"]["superseded"] == 1
+    assert [row["original"] for row in retired["superseded"]] == ["x/y#22"]
+    assert retired["supersede_sha256"] == sha256_text(canonical(retired["superseded"]))
+
+    supersede_run = pathlib.Path(tempfile.mkdtemp(prefix="collect-units-supersede-"))
+    retired["rule_failures"] = {
+        name: sum(1 for unit in retired["units"] if name in unit["failed_rules"])
+        for name in RULE_NAMES
+    }
+    retired["rule_failures_unwaived"] = {
+        name: sum(
+            1
+            for unit in retired["units"]
+            if name in unit["unwaived_failed_rules"] and not unit.get("superseded_by")
+        )
+        for name in RULE_NAMES
+    }
+    (supersede_run / "units.json").write_text(
+        json.dumps(retired, indent=2, sort_keys=True) + "\n"
+    )
+    (supersede_run / "findings.json").write_text(
+        json.dumps(findings_document(retired), indent=2, sort_keys=True) + "\n"
+    )
+    report(supersede_run)
+    supersede_text = (supersede_run / "report.md").read_text()
+    assert "superseded **1**" in supersede_text, supersede_text
+    assert (
+        "| `x/y#22` | `x/y#20` | 2026-12-06 | historical facts cannot pass | verifyParts |"
+        in supersede_text
+    ), supersede_text
+    assert "**0 completed unit(s) fail the collector's rule mirror unwaived;" in supersede_text
+    assert retired["supersede_sha256"][:16] in supersede_text
+
+    # A stale entry (the original no longer fails), a failing replacement, a chained replacement,
+    # a cycle and every malformed record fail closed, naming the entry.
+    _raises_exit(
+        lambda: apply_superseded(
+            _supersede_corpus(),
+            parse_superseded(
+                {
+                    "superseded": {
+                        "x/y#20": {
+                            "by": "x/y#22",
+                            "date": "2026-12-06",
+                            "reason": "r",
+                            "evidence": "e",
+                        }
+                    }
+                }
+            ),
+        ),
+        "stale",
+    )
+    base_corpus = apply_waivers(build_units(snapshot, adopted={}), {})
+    _raises_exit(
+        lambda: apply_superseded(
+            base_corpus,
+            parse_superseded(
+                {
+                    "superseded": {
+                        "x/y#1": {
+                            "by": "x/y#2",
+                            "date": "2026-12-06",
+                            "reason": "r",
+                            "evidence": "e",
+                        }
+                    }
+                }
+            ),
+        ),
+        "fails the model",
+    )
+    _raises_exit(
+        lambda: apply_superseded(
+            base_corpus, {"x/y#1": {"by": "x/y#5"}, "x/y#5": {"by": "x/y#2"}}
+        ),
+        "itself superseded",
+    )
+    _raises_exit(
+        lambda: parse_superseded(
+            {
+                "superseded": {
+                    "x/y#22": {
+                        "by": "x/y#20",
+                        "date": "2026-12-06",
+                        "reason": "r",
+                        "evidence": "e",
+                    },
+                    "x/y#20": {
+                        "by": "x/y#22",
+                        "date": "2026-12-06",
+                        "reason": "r",
+                        "evidence": "e",
+                    },
+                }
+            }
+        ),
+        "cycle",
+    )
+    _raises_exit(
+        lambda: apply_superseded(
+            _supersede_corpus(), {"x/y#22": {"by": "x/y#20"}, "x/y#20": {"by": "x/y#22"}}
+        ),
+        "cycle",
+    )
+    _raises_exit(
+        lambda: parse_superseded(
+            {
+                "superseded": {
+                    "nokey": {
+                        "by": "x/y#20",
+                        "date": "2026-12-06",
+                        "reason": "r",
+                        "evidence": "e",
+                    }
+                }
+            }
+        ),
+        "not a unit key",
+    )
+    _raises_exit(
+        lambda: parse_superseded({"superseded": {"x/y#22": "x/y#20"}}), "is not an object"
+    )
+    _raises_exit(
+        lambda: parse_superseded(
+            {
+                "superseded": {
+                    "x/y#22": {
+                        "by": "nokey",
+                        "date": "2026-12-06",
+                        "reason": "r",
+                        "evidence": "e",
+                    }
+                }
+            }
+        ),
+        "names no replacement",
+    )
+    _raises_exit(
+        lambda: parse_superseded(
+            {
+                "superseded": {
+                    "x/y#22": {
+                        "by": "x/y#20",
+                        "date": "06-12-2026",
+                        "reason": "r",
+                        "evidence": "e",
+                    }
+                }
+            }
+        ),
+        "no ISO date",
+    )
+    _raises_exit(
+        lambda: parse_superseded(
+            {
+                "superseded": {
+                    "x/y#22": {
+                        "by": "x/y#20",
+                        "date": "2026-12-06",
+                        "reason": "",
+                        "evidence": "e",
+                    }
+                }
+            }
+        ),
+        "no reason",
+    )
+    _raises_exit(
+        lambda: parse_superseded(
+            {
+                "superseded": {
+                    "x/y#22": {
+                        "by": "x/y#20",
+                        "date": "2026-12-06",
+                        "reason": "r",
+                    }
+                }
+            }
+        ),
+        "no evidence",
+    )
+    _raises_exit(
+        lambda: parse_superseded(
+            {
+                "superseded": {
+                    "x/y#22": {
+                        "by": "x/y#22",
+                        "date": "2026-12-06",
+                        "reason": "r",
+                        "evidence": "e",
+                    }
+                }
+            }
+        ),
+        "names itself",
+    )
+    _raises_exit(
+        lambda: apply_superseded(_supersede_corpus(), {"x/y#999": {"by": "x/y#20"}}),
+        "does not contain",
+    )
+    _raises_exit(
+        lambda: apply_superseded(_supersede_corpus(), {"x/y#22": {"by": "x/y#999"}}),
+        "replacement the ledger does not contain",
+    )
+    duplicate_path = supersede_run / "superseded-duplicate.json"
+    duplicate_path.write_text(
+        '{"superseded": {"x/y#22": {"by": "x/y#20", "date": "2026-12-06", "reason": "r", '
+        '"evidence": "e"}, "x/y#22": {"by": "x/y#20", "date": "2026-12-06", "reason": "r", '
+        '"evidence": "e"}}}'
+    )
+    _raises_exit(lambda: load_superseded(duplicate_path), "duplicate")
+    assert parse_superseded({}) == {} and parse_superseded({"superseded": {}}) == {}
+    assert load_superseded(pathlib.Path("/nonexistent/superseded.json")) == {}
+    assert isinstance(load_superseded(), dict), "the committed map parses"
 
     # A prose line that starts with an issue reference is not a heading: it must not truncate
     # the Parts section before the later parts (the #753/#781 false failures).

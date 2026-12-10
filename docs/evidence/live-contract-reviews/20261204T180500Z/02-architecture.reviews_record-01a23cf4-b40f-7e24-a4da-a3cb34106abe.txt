@@ -1,0 +1,63 @@
+# architecture.reviews_record — 01a23cf4-b40f-7e24-a4da-a3cb34106abe
+
+at: 2026-12-04T17:15:42.553506+00:00
+
+## input
+
+```json
+{
+ "contract_id": "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+ "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/PLATFORM.toml",
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "deliverable": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+  "manifest": "acceptance/programme/PLATFORM.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf4-b40f-7e24-a4da-a3cb34106abe; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a227ad-703f-77a7-b4cc-8593de6d5b45",
+   "source_review_id": "01a227b1-55a7-7d58-b965-daf37d8d1a7d",
+   "source_reviewed_at": "2026-11-29T14:24:22.936181+00:00"
+  },
+  "rework_note": "authored from the live record at snapshot 1126r; the receipts are committed with the pack",
+  "scope_baseline": "01a1fdd8-cff3-7cd9-9535-26fed3d5836b",
+  "sha": "367cf5d427358ae975efebbe1c41e666c77e9412"
+ },
+ "findings": "This retrospective phase-G review, dated 2026-11-26, judges the platform compliant against the delivery contract this pack records. The charter is approved, the scope baseline is approved, the fifteen artefacts and their documents exist, the register carries all five kinds, and the benefit realization records exist. The earlier 2026-11-22 review's non_conformant level is kept in the review catalog as the baseline this rework improved from; no waiver is claimed.",
+ "level": "compliant",
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f"
+}
+```
+
+## result
+
+```json
+{
+ "contract_id": "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/PLATFORM.toml",
+  "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+  "deliverable": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+  "manifest": "acceptance/programme/PLATFORM.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf4-b40f-7e24-a4da-a3cb34106abe; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a227ad-703f-77a7-b4cc-8593de6d5b45",
+   "source_review_id": "01a227b1-55a7-7d58-b965-daf37d8d1a7d",
+   "source_reviewed_at": "2026-11-29T14:24:22.936181+00:00"
+  },
+  "rework_note": "authored from the live record at snapshot 1126r; the receipts are committed with the pack",
+  "scope_baseline": "01a1fdd8-cff3-7cd9-9535-26fed3d5836b",
+  "sha": "367cf5d427358ae975efebbe1c41e666c77e9412"
+ },
+ "findings": "This retrospective phase-G review, dated 2026-11-26, judges the platform compliant against the delivery contract this pack records. The charter is approved, the scope baseline is approved, the fifteen artefacts and their documents exist, the register carries all five kinds, and the benefit realization records exist. The earlier 2026-11-22 review's non_conformant level is kept in the review catalog as the baseline this rework improved from; no waiver is claimed.",
+ "id": "01a2420d-fc1f-72f5-8215-f72218f3624a",
+ "level": "compliant",
+ "outcome": null,
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "reviewed_at": "2026-12-04T17:15:42.197912Z",
+ "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "version": 1
+}
+```

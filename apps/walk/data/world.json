@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-11-30",
-    "git_sha": "241b1e6768be6a75c34f0bfe6792ed85994565cc",
+    "date": "2026-12-10",
+    "git_sha": "a2b357edc7c831eb378c6684933bb318ab467472",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -178,6 +178,13 @@
       "owner": "S2"
     },
     {
+      "route": "/documents",
+      "walk": "/documents",
+      "room": "governance",
+      "view": "DocumentsScreen",
+      "owner": "S2"
+    },
+    {
       "route": "/evals",
       "walk": "/evals",
       "room": "measure",
@@ -325,6 +332,27 @@
       "owner": "S1"
     },
     {
+      "route": "/organisation/chart",
+      "walk": "/organisation/chart",
+      "room": "organisation",
+      "view": "OrgChartScreen",
+      "owner": "T20"
+    },
+    {
+      "route": "/organisation/positions/:id",
+      "walk": "/organisation/positions/:id",
+      "room": "organisation",
+      "view": "PositionSeatScreen",
+      "owner": "T20"
+    },
+    {
+      "route": "/organisation/raci",
+      "walk": "/organisation/raci",
+      "room": "organisation",
+      "view": "RaciScreen",
+      "owner": "T20"
+    },
+    {
       "route": "/plan",
       "walk": "/plan",
       "room": "portfolio",
@@ -374,6 +402,13 @@
       "owner": "S1"
     },
     {
+      "route": "/recipes",
+      "walk": "/recipes",
+      "room": "measure",
+      "view": "RecipesScreen",
+      "owner": "S3"
+    },
+    {
       "route": "/runs",
       "walk": "/runs",
       "room": "portfolio",
@@ -405,7 +440,7 @@
       "route": "/settings/inference",
       "walk": "/settings/inference",
       "room": "utilities",
-      "view": "InferenceEndpoint",
+      "view": "LegacyInferenceRoute",
       "owner": "S3"
     },
     {
@@ -421,6 +456,41 @@
       "room": "utilities",
       "view": "Roles",
       "owner": "S3"
+    },
+    {
+      "route": "/settings/services",
+      "walk": "/settings/services",
+      "room": "utilities",
+      "view": "Services",
+      "owner": "S3"
+    },
+    {
+      "route": "/storyboards",
+      "walk": "/storyboards",
+      "room": "knowledge",
+      "view": "Storyboards",
+      "owner": "T15"
+    },
+    {
+      "route": "/storyboards/:id",
+      "walk": "/storyboards/:id",
+      "room": "knowledge",
+      "view": "StoryboardReview",
+      "owner": "T15"
+    },
+    {
+      "route": "/studio",
+      "walk": "/studio",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
+    },
+    {
+      "route": "/studio/:tool",
+      "walk": "/studio/:tool",
+      "room": "procedures",
+      "view": "StudioScreen",
+      "owner": "T15"
     },
     {
       "route": "/tools",

@@ -1,0 +1,25 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S16",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s16-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S16 — Inference ledger and prompt audit solution concept",
+  "purpose": "The slice at a glance: the engine capture seam, the inference ledger and prompt-audit stores, the deterministic scanner and the versioned audit prompt, the eight actions with their two scopes, the capture-time trigger and the publish gate, over PostgreSQL 18 and the inference router's usage contract.",
+  "scope": "S16 — Inference ledger and prompt audit: the capture seam, the three tables, the eight actions, the scanner, the triggers and the publish gate (docs/plans/slices/S16-inference-audit.md; the record's solution-concept and stakeholder-map rows).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the SRO",
+    "the platform engineer",
+    "the tenant admin",
+    "the Architecture Board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

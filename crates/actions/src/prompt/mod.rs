@@ -54,6 +54,20 @@ pub enum PromptError {
         /// The missing kind.
         kind: PromptSource,
     },
+    /// The recipe renders run or conversation facts the audit has no conversation to supply.
+    ///
+    /// The audit is tenant-level, so a fact-bearing recipe cannot be audited in the form a
+    /// conversation executes. Refusing with a typed reason is the honest answer; auditing the
+    /// default-facts text would certify a prompt that never ran.
+    #[error(
+        "prompt {reference:?}: the {kind:?} section needs run facts, and the audit has no conversation to compile them from"
+    )]
+    AuditNeedsRunFacts {
+        /// The pinned ref.
+        reference: String,
+        /// The first fact-bearing section.
+        kind: PromptSource,
+    },
     /// The recipe produced no text.
     #[error("prompt {0:?} rendered no section")]
     Empty(String),
@@ -348,6 +362,19 @@ pub async fn compile_for_audit(
     tx.commit()
         .await
         .map_err(store::prompt::PromptStoreError::Db)?;
+    // The audit has no conversation: a section that renders from run/conversation facts would
+    // be audited with default facts, a form the copilot never executes. Refuse, typed.
+    if let Some(section) = record
+        .definition
+        .sections
+        .iter()
+        .find(|section| section.source != PromptSource::System)
+    {
+        return Err(PromptError::AuditNeedsRunFacts {
+            reference: reference.to_owned(),
+            kind: section.source,
+        });
+    }
     compile(record, PromptFacts::default(), reference)
 }
 

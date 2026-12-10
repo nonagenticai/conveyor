@@ -1,0 +1,3 @@
+# Relationship r-16 (access)
+
+Action `model_relationships.create` in model 01a23b53-ac15-7ebd-91ca-44245b4a9823. Source docs/architecture/t0/models/a_psa.archimate.json.

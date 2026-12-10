@@ -1,0 +1,64 @@
+# governed_assets.compose — information_plan_programme_definition
+
+at: 2026-12-09T19:12:44.764035+00:00
+
+## input
+
+```json
+{
+ "body": "# Information plan \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)** (`01a25c33-715a-72ea-87f7-f5330bbae5bc`).\n\n## Information plan\n\n**Schedule.** The design pack publishes on every merge from the deployed record through the strict `publish-data.sh` gate; the daily acceptance run re-reads the record and compares its \u00a75 figures with the newest committed evidence (06:20Z, with an hourly catch-up behind it). Configuration and release management follow the repository's lane protocol \u2014 one branch, one pull request, the merge queue \u2014 with each baseline recorded as a `project_baseline` row. Information change control is the change register item carrying a `baseline_ref` and an impact block. Naming follows the output standard's categories; confidentiality is the public-repository rule, and no credential, private reference or host detail reaches a published page.\n\n**Reviews and templates.** The governance templates are the unit issue contract and the pull-request template; the records a review consumes are the published pack, the register items and the GitHub facts.\n\n**Responsibilities.** The PMO lead owns the record's flow and the assurance calendar; each role skill owns its artefact's extraction; the owner owns credentials and approvals.\n\n**Monitoring.** The acceptance workflow alarms on drift; a breach is an issue row with an owner and a review date, never a silent edit.\n",
+ "kind": "information_plan",
+ "meta": {
+  "derived_from": [
+   {
+    "category": "information-plan",
+    "id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+    "kind": "document",
+    "title": "Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "title": "Information plan \u2014 programme definition"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Information plan \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)** (`01a25c33-715a-72ea-87f7-f5330bbae5bc`).\n\n## Information plan\n\n**Schedule.** The design pack publishes on every merge from the deployed record through the strict `publish-data.sh` gate; the daily acceptance run re-reads the record and compares its \u00a75 figures with the newest committed evidence (06:20Z, with an hourly catch-up behind it). Configuration and release management follow the repository's lane protocol \u2014 one branch, one pull request, the merge queue \u2014 with each baseline recorded as a `project_baseline` row. Information change control is the change register item carrying a `baseline_ref` and an impact block. Naming follows the output standard's categories; confidentiality is the public-repository rule, and no credential, private reference or host detail reaches a published page.\n\n**Reviews and templates.** The governance templates are the unit issue contract and the pull-request template; the records a review consumes are the published pack, the register items and the GitHub facts.\n\n**Responsibilities.** The PMO lead owns the record's flow and the assurance calendar; each role skill owns its artefact's extraction; the owner owns credentials and approvals.\n\n**Monitoring.** The acceptance workflow alarms on drift; a breach is an issue row with an owner and a review date, never a silent edit.\n",
+ "created_at": "2026-12-09T19:12:43.946974Z",
+ "id": "01a25c38-eca5-7bfc-b704-e0c239bca7d4",
+ "key": "information_plan_programme_definition",
+ "kind": "information_plan",
+ "lens": {},
+ "links": {},
+ "meta": {
+  "derived_from": [
+   {
+    "category": "information-plan",
+    "id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+    "kind": "document",
+    "title": "Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Information plan \u2014 programme definition",
+ "updated_at": "2026-12-09T19:12:43.946974Z",
+ "version": 1
+}
+```

@@ -21,20 +21,21 @@ review_date: 2026-12-03
 
 The route and action census frozen at `docs/evidence/walk-census.json` (56 route patterns, the
 action registry), the five wings (G0, S1–S4), the retained V1 surfaces, the game-host dispatch and
-boundary, the parity instrument and the P6 gate. A scope change is a change request with a
+boundary, the parity instrument, the completeness gate, and P7 (the nine-floor building, roles,
+andon, basements, presence gated, the 3D adapter). A scope change is a change request with a
 `baseline_ref`, never a silent edit.
 
 ## Schedule
 
 Stage order and gates, not calendar dates: G0 (foundation, instrument, serving) → S1–S4 (the wings)
 → the closure chain (charter → scope baseline → registers → schedule/cost baselines → the accepted
-deliverable → the close). Each stage starts only when the previous gate is green.
+deliverable → the close) → P7 (the building). Each stage starts only when the previous gate is green.
 
 ## Cost
 
 One static tree, one browser suite, one instrument, one public Keycloak client and one host route on
-the existing image and service. No new runtime or service cost. **No token-spend KPI** (owner
-decision 2026-11-25).
+the existing image and service, plus one 3D adapter module and its nine-floor spike. No new runtime
+or service cost. **No token-spend KPI** (owner decision 2026-11-25).
 
 ## Approval
 

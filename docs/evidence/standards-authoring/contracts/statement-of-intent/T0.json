@@ -1,0 +1,14 @@
+{
+  "subject": "T0",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T0",
+  "body": {
+    "Intended use": "T0 approves V2 and builds its model and contracts: the ownership matrix, `industry`/`department`/`job_catalogue`/`job_release`/`job_binding`, the decision-ladder types, and the internal `Executor` contract with two live kinds and an extensible `executor_kind`. It is the organisation spine the rest of the delivery plan builds on.",
+    "Ownership": "T0 is the owning V2 delivery project. The ownership matrix (§10.1) makes the conveyor the system of record for each fact it lists, and the executor seam is internal: adding a kind is a new implementation plus one enum value, never an edit to the run loop (D61).",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T0 gate: a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

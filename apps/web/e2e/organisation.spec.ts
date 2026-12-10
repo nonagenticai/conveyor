@@ -74,7 +74,7 @@ test("the organisation renders the tenant's positions", async ({ page, request }
   await expect(page.locator('[data-testid="organisation-jobs"]')).toContainText(title);
 });
 
-test("the organisation writes through its actions", async ({ page, request }) => {
+test("@verify=D1.department.1 the organisation writes through its actions", async ({ page, request }) => {
   const industryName = unique("e2e form industry");
   await industry(request, `e2e_form_industry_${Date.now()}`, industryName);
   await invoke(request, "approval_policies.set", {
@@ -160,4 +160,124 @@ test("a self-approval is refused", async ({ page, request }) => {
   expect(refusal.status()).toBeGreaterThanOrEqual(400);
   const body = await refusal.text();
   expect(body).toMatch(/self|approv/i);
+});
+
+// conveyor#1702 D4 — a structured request between two seats is created through the typed
+// sheet and answered with the server's verdict rendered on the row.
+test("@verify=D4.2 a structured request renders and its answer is recorded", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const people = await invoke<{ items: { user_id: string }[] }>(request, "members.list", {
+    limit: 50,
+  });
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Request programme ${tag}`,
+  });
+  const from = await invoke<{ id: string }>(request, "positions.create", {
+    chain: "change",
+    scope_kind: "programme",
+    scope_id: programme.id,
+    holder_user_id: people.items[0].user_id,
+    title: `Requester ${tag}`,
+  });
+  const to = await invoke<{ id: string }>(request, "positions.create", {
+    chain: "change",
+    scope_kind: "programme",
+    scope_id: programme.id,
+    holder_user_id: people.items[0].user_id,
+    parent_position_id: from.id,
+    title: `Addressee ${tag}`,
+  });
+
+  await page.goto("/organisation");
+  await page.getByTestId("request-collaboration").click();
+  const sheet = page.getByTestId("action-sheet");
+  await expect(sheet).toBeVisible();
+  await sheet.locator("label.form-row").filter({ hasText: /^kind\b/ }).locator("input").fill("review");
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^from_position_id\b/ })
+    .locator("input")
+    .fill(from.id);
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^to_position_id\b/ })
+    .locator("input")
+    .fill(to.id);
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^subject_kind\b/ })
+    .locator("input")
+    .fill("programme");
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^subject_id\b/ })
+    .locator("input")
+    .fill(programme.id);
+  await sheet.getByRole("button", { name: "Invoke" }).click();
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  const table = page.getByTestId("organisation-requests");
+  const row = table.locator("tr", { hasText: programme.id });
+  await expect(row).toContainText("review");
+  await row.getByTestId("answer-request").click();
+  const answer = page.getByTestId("action-sheet");
+  await answer.locator("label.form-row").filter({ hasText: /^verdict\b/ }).locator("input").fill("accepted");
+  await answer.getByRole("button", { name: "Invoke" }).click();
+  await answer.getByRole("button", { name: "Close" }).click();
+  await expect(table.locator("tr", { hasText: programme.id })).toContainText("accepted");
+});
+
+// conveyor#1810 — the screen follows the action's next_cursor: the Load more control sends the
+// cursor and appends the second page rather than replacing the first.
+test("the request list follows next_cursor", async ({ page, request }) => {
+  const tag = Date.now();
+  const people = await invoke<{ items: { user_id: string }[] }>(request, "members.list", {
+    limit: 50,
+  });
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Paging programme ${tag}`,
+  });
+  const from = await invoke<{ id: string }>(request, "positions.create", {
+    chain: "change",
+    scope_kind: "programme",
+    scope_id: programme.id,
+    holder_user_id: people.items[0].user_id,
+    title: `Paging requester ${tag}`,
+  });
+  const to = await invoke<{ id: string }>(request, "positions.create", {
+    chain: "change",
+    scope_kind: "programme",
+    scope_id: programme.id,
+    holder_user_id: people.items[0].user_id,
+    parent_position_id: from.id,
+    title: `Paging addressee ${tag}`,
+  });
+  for (let index = 0; index < 51; index += 1) {
+    await invoke(request, "collaboration.request", {
+      kind: "review",
+      from_position_id: from.id,
+      to_position_id: to.id,
+      subject_kind: "programme",
+      subject_id: programme.id,
+    });
+  }
+
+  await page.goto("/organisation");
+  const rows = page.getByTestId("organisation-requests").locator("tbody tr");
+  await expect(rows).toHaveCount(50);
+
+  const [pageTwo] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().includes("/collaboration.list/invocations") &&
+        (response.request().postData() ?? "").includes('"cursor"'),
+    ),
+    page.getByRole("button", { name: "Load more" }).click(),
+  ]);
+  const output = (await pageTwo.json()).output as { items: unknown[] };
+  expect(output.items.length).toBeGreaterThan(0);
+  await expect.poll(async () => rows.count()).toBe(50 + output.items.length);
 });

@@ -1,0 +1,3 @@
+# Render PLATFORM — Solution concept
+
+Action `models.render` of view 01a23274-ea83-7429-bfa6-2783e120e3fc at graph 4370cf3c91cf.

@@ -9,6 +9,8 @@
 //! ingress in production and behind `dev-server.mjs` locally.
 
 use serde::Deserialize;
+
+use crate::schema::ActionSpec;
 use serde_json::Value;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
@@ -39,6 +41,11 @@ pub struct Problem {
     pub request_id: Option<String>,
     #[serde(default)]
     pub errors: Vec<FieldError>,
+    /// On a `412`, the version or tag the object now carries (the action engine's `current`).
+    /// The precondition problem is the only one that carries it, and a screen that refetches
+    /// shows both the sent and the current version rather than guessing.
+    #[serde(default)]
+    pub current: Option<Value>,
 }
 
 #[allow(dead_code)]
@@ -59,8 +66,12 @@ pub enum ApiError {
     Forbidden(String),
     NotFound(String),
     Conflict(String),
-    /// 412: the object moved. The screen refetches rather than guessing a new version.
-    Precondition(String),
+    /// 412: the object moved. The screen refetches rather than guessing a new version; the
+    /// `current` is the version or tag the server holds now, when the problem named one.
+    Precondition {
+        detail: String,
+        current: Option<Value>,
+    },
     Invalid {
         detail: String,
         errors: Vec<FieldError>,
@@ -80,7 +91,7 @@ impl std::fmt::Display for ApiError {
             Self::Forbidden(detail) => write!(f, "not permitted: {detail}"),
             Self::NotFound(detail) => write!(f, "not found: {detail}"),
             Self::Conflict(detail) => write!(f, "conflict: {detail}"),
-            Self::Precondition(detail) => write!(f, "the object changed: {detail}"),
+            Self::Precondition { detail, .. } => write!(f, "the object changed: {detail}"),
             Self::Invalid { detail, errors } => {
                 write!(f, "{detail}")?;
                 for error in errors {
@@ -167,6 +178,12 @@ struct Raw {
     etag: Option<String>,
 }
 
+/// A raw-byte response: the run-artefact route serves bytes with their stored content type.
+pub struct Bytes {
+    pub content_type: String,
+    pub bytes: Vec<u8>,
+}
+
 impl Client {
     pub async fn get(&self, path: &str) -> Result<Value, ApiError> {
         let raw = self.send("GET", path, None, &[]).await?;
@@ -206,6 +223,20 @@ impl Client {
         }
         serde_json::from_str(&raw.text)
             .map_err(|error| ApiError::Network(format!("manifest: {error}")))
+    }
+
+    /// `actions.describe` — one action's full contract. Describe is itself an action, so it
+    /// travels the invocation route and carries the same role filter as the manifest.
+    pub async fn describe(&self, name: &str) -> Result<ActionSpec, ApiError> {
+        let invocation = self
+            .invoke(
+                "actions.describe",
+                serde_json::json!({ "name": name }),
+                InvokeOptions::default(),
+            )
+            .await?;
+        serde_json::from_value(invocation.output)
+            .map_err(|error| ApiError::Network(format!("describe: {error}")))
     }
 
     /// `POST /api/actions/{name}/invocations`.
@@ -251,6 +282,94 @@ impl Client {
         })
     }
 
+    /// `GET path` as raw bytes and their content type.
+    ///
+    /// The run-artefact route serves bytes, not JSON, and it is fenced by the same credential as
+    /// every other call. A bare `<audio src>` would carry only a cookie; the app's own credential
+    /// is a bearer in memory (ADR 0001), so the viewer fetches through this client and renders a
+    /// blob URL instead.
+    pub async fn get_bytes(&self, path: &str) -> Result<Bytes, ApiError> {
+        let response = self.request("GET", path, None, &[]).await?;
+        let status = response.status();
+        if !(200..300).contains(&status) {
+            let text = JsFuture::from(response.text().map_err(js)?)
+                .await
+                .map_err(js)?;
+            let text = text.as_string().unwrap_or_default();
+            return Err(problem(status, &text));
+        }
+        let content_type = response
+            .headers()
+            .get("content-type")
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| "application/octet-stream".to_owned());
+        let buffer = JsFuture::from(response.array_buffer().map_err(js)?)
+            .await
+            .map_err(js)?;
+        let bytes = js_sys::Uint8Array::new(&buffer).to_vec();
+        Ok(Bytes {
+            content_type,
+            bytes,
+        })
+    }
+
+    /// `POST /api/actions/{name}/invocations`, keeping the problem document's `request_id`
+    /// and `errors` at **every** status.
+    ///
+    /// The shared [`problem`] classifier drops a 4xx problem's request id; the toolkit call
+    /// form must show a refusal exactly as the engine answered it (issue #1730 P2), so any
+    /// non-2xx here is reported as [`ApiError::Server`] with the id retained and the field
+    /// errors folded into the sentence.
+    #[allow(dead_code)]
+    pub async fn invoke_refusal(&self, name: &str, input: Value) -> Result<Invocation, ApiError> {
+        let body = serde_json::json!({ "input": input }).to_string();
+        let headers = [("content-type", "application/json".to_owned())];
+        let path = format!("/api/actions/{name}/invocations");
+        let raw = self.send("POST", &path, Some(body), &headers).await?;
+        if !(200..300).contains(&raw.status) {
+            let problem: Problem = serde_json::from_str(&raw.text).unwrap_or_default();
+            let mut detail = problem
+                .detail
+                .clone()
+                .or_else(|| problem.title.clone())
+                .unwrap_or_else(|| format!("HTTP {}", raw.status));
+            if let Some(kind) = problem.kind.as_deref() {
+                if !detail.ends_with(kind) {
+                    detail.push_str(&format!(" [{kind}]"));
+                }
+            }
+            for error in &problem.errors {
+                detail.push_str(&format!(
+                    " · {}: {} [{}]",
+                    error.field, error.detail, error.code
+                ));
+            }
+            return Err(ApiError::Server {
+                status: raw.status,
+                detail,
+                request_id: problem.request_id,
+            });
+        }
+        if raw.text.trim().is_empty() {
+            return Ok(Invocation {
+                output: Value::Null,
+                etag: raw.etag,
+                ..Invocation::default()
+            });
+        }
+        let envelope: Value = parse_json(&raw.text)?;
+        Ok(Invocation {
+            output: envelope.get("output").cloned().unwrap_or(Value::Null),
+            request_id: envelope
+                .get("request_id")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            duration_ms: envelope.get("duration_ms").and_then(Value::as_f64),
+            etag: raw.etag,
+        })
+    }
+
     async fn send(
         &self,
         method: &str,
@@ -258,6 +377,23 @@ impl Client {
         body: Option<String>,
         extra: &[(&str, String)],
     ) -> Result<Raw, ApiError> {
+        let response = self.request(method, path, body, extra).await?;
+        let status = response.status();
+        let text = JsFuture::from(response.text().map_err(js)?)
+            .await
+            .map_err(js)?;
+        let text = text.as_string().unwrap_or_default();
+        let etag = response.headers().get("etag").ok().flatten();
+        Ok(Raw { status, text, etag })
+    }
+
+    async fn request(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<String>,
+        extra: &[(&str, String)],
+    ) -> Result<Response, ApiError> {
         let window = web_sys::window().ok_or_else(|| ApiError::Network("no window".into()))?;
         let headers = Headers::new().map_err(js)?;
         headers.set("accept", "application/json").map_err(js)?;
@@ -286,16 +422,9 @@ impl Client {
         let response = JsFuture::from(window.fetch_with_request(&request))
             .await
             .map_err(js)?;
-        let response: Response = response
+        response
             .dyn_into()
-            .map_err(|_| ApiError::Network("fetch did not return a Response".into()))?;
-        let status = response.status();
-        let text = JsFuture::from(response.text().map_err(js)?)
-            .await
-            .map_err(js)?;
-        let text = text.as_string().unwrap_or_default();
-        let etag = response.headers().get("etag").ok().flatten();
-        Ok(Raw { status, text, etag })
+            .map_err(|_| ApiError::Network("fetch did not return a Response".into()))
     }
 }
 
@@ -320,8 +449,19 @@ pub fn problem(status: u16, text: &str) -> ApiError {
             ApiError::Forbidden(detail)
         }
         404 => ApiError::NotFound(detail),
-        409 => ApiError::Conflict(detail),
-        412 => ApiError::Precondition(detail),
+        409 => {
+            // The machine code (`accountable_exists`, `position_vacant`, …) travels with the
+            // sentence so a form can assert the server's code, not a client paraphrase.
+            let detail = match problem.kind.as_deref() {
+                Some(kind) if !detail.ends_with(kind) => format!("{detail} [{kind}]"),
+                _ => detail,
+            };
+            ApiError::Conflict(detail)
+        }
+        412 => ApiError::Precondition {
+            detail,
+            current: problem.current,
+        },
         422 => ApiError::Invalid {
             detail,
             errors: problem.errors,

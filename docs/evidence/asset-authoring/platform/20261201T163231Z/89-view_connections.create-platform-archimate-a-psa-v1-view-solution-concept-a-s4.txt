@@ -1,0 +1,3 @@
+# a-s4 on PLATFORM — Solution concept
+
+Action `view_connections.create`.

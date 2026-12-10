@@ -1,0 +1,40 @@
+{
+  "body": "# Resource plan \u2014 programme definition\n\nThe schedule and assignments that make the resource strategy operational. Recorded retrospectively from the 2026-12-09 approved plan texts.\n\n## Schedule\n\nThe unit queue (issues) is the plan's unit of work; the merge queue serialises merges; tranche reviews re-baseline scope and dates.\n\n## Responsibilities\n\nThe programme office owns the board, the review cadence and the WIP cap; the owner owns credentials and approvals; each session claims one issue and one lane.\n\n## Pooled resources\n\nThe shared cluster (the Postgres primary, the registry, the CI node) is pooled across services and is not assigned to one project; the model hosts are pooled through the router.\n\n## Effort and cost\n\nRecorded in the billing roll-up and the tranche baselines; the programme does not claim a token-spend KPI.\n\n## Links\n\nThe strategy this plan implements: **Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)** (`01a21a15-98f9-708c-8b5c-cb8a937f5956`), Resource strategy.\n",
+  "card_id": null,
+  "category": "resource-plan",
+  "content_hash": "fb0fc26ba1009fa51b2eb962e960ad5eb5158b0c47e4ce8b745912c48ab57e5f",
+  "content_type": "text/markdown",
+  "created_at": "2026-12-10T08:25:03.089699Z",
+  "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "created_by_name": "FR Test",
+  "external_ref": null,
+  "id": "01a25f0e-4fcf-73ae-b798-cb402f222237",
+  "kind": "document",
+  "meta": {
+    "category": "resource-plan",
+    "content_type": "text/markdown",
+    "derived_from": [
+      {
+        "id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+        "kind": "document"
+      }
+    ],
+    "sha256": "fb0fc26ba1009fa51b2eb962e960ad5eb5158b0c47e4ce8b745912c48ab57e5f",
+    "size_bytes": 1019
+  },
+  "parent_document_id": null,
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "publish_requested_at": null,
+  "publishable": false,
+  "published_at": null,
+  "published_by": null,
+  "published_by_name": null,
+  "size_bytes": 1019,
+  "status": "active",
+  "title": "Resource plan \u2014 programme definition",
+  "unit": null,
+  "updated_at": "2026-12-10T08:25:03.089699Z",
+  "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "updated_by_name": "FR Test",
+  "version": 1
+}

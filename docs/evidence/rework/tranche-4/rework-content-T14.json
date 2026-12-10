@@ -892,7 +892,8 @@
     "review_at": "2026-12-15",
     "response": "Run the four gate clauses on the live estate and keep one receipt per clause; keep the project active until every receipt exists rather than inferring a pass from the built status.",
     "meta": {
-     "owner": "the programme architect (conveyor-e2e)"
+     "owner": "the programme architect (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
     },
     "links": {
      "cards": [],
@@ -904,7 +905,8 @@
       "acceptance/programme/T14.toml"
      ],
      "decisions": []
-    }
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    },
    {
     "code": "T14-R2",
@@ -917,7 +919,8 @@
     "review_at": "2026-12-08",
     "response": "Wrap the probe and the live call in the scale controller, record the scale-up and scale-back edges, and confirm the host returns to its prior size before counting the clause.",
     "meta": {
-     "owner": "the scientific compute owners — scientific_processor and lean4_prover"
+     "owner": "the scientific compute owners — scientific_processor and lean4_prover",
+     "owner_basis": "meta.owner 'the scientific compute owners — scientific_processor and lean4_prover' -> the platform_engineer job"
     },
     "links": {
      "cards": [],
@@ -926,7 +929,8 @@
       "acceptance/programme/T14.toml"
      ],
      "decisions": []
-    }
+    },
+    "owner_job_id": "01a1db6b-4f0f-7b77-ab6f-5b49038bef37"
    }
   ],
   "issue": [

@@ -11,7 +11,13 @@
 #   1. invalidates the affected packages' roots, then clippy --all-targets -D warnings on them —
 #      the shared target can otherwise serve an artifact built from ANOTHER worktree (#1033);
 #   2. the tests that name a changed constant AND still carry its old value (#1079);
+#   2b. the affected packages' own tests (#1678): the closure `affected.sh` returns is the diff's
+#      real test surface, so a stale expectation in one of its tests reds here, not in CI's shard;
+#   2/2b each pass `--test-threads=1`: the affected tests run serially, so this shard does not
+#      diverge from CI's per-test-process isolation (nextest) (#1744; test-side #1706);
 #   3. a migration version added on BOTH this branch and origin/main (a collision);
+#   3b. a published migration file edited or deleted by this diff (#2070) — its checksum is in the
+#      live ledger and sqlx refuses a changed one, so the built image could never start;
 #   4. a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
 #      → clean -p, retry once;
 #   5. fmt, cargo metadata --locked, the migration-ledger check, git diff --check, check-docs,
@@ -71,6 +77,32 @@ select_const_tests() {
     grep -qw -- "$value" "$f" || continue
     printf '%s\n' "$f"
   done || true
+}
+
+# The packages whose own tests this diff can red: `affected.sh`'s closure over the diff — the
+# same set check 1 clippy-scopes. An empty diff (or a diff with no Rust package) prints nothing,
+# and check 2b then runs no test target (#1678).
+affected_test_packages() {
+  bash scripts/ci/affected.sh --base "$1" --head "$2" 2>/dev/null || true
+}
+
+# Published migration files this diff changed or deleted, from `git diff --name-status` lines
+# (`<status>\t<path>`, or `<status>\t<old>\t<new>` for a rename/copy). Only an addition (`A`) is
+# allowed under `migrations/`: sqlx records every applied migration's checksum and refuses a
+# changed one, so a build whose tree disagrees with the live ledger cannot start (#2070).
+edited_migrations() {
+  awk -F'\t' '
+    $1 ~ /^[MDR]/ && $2 ~ /^migrations\/[0-9][0-9][0-9][0-9]_.*\.sql$/ { print $2 }
+  ' | sort -u
+}
+
+# The blob a migration file carried in the commit that first published it, on `<ref>`'s history.
+# #2070's one sanctioned repair — restoring a file to the bytes the ledger already holds — has
+# this blob; a novel edit does not, and sqlx would refuse the image that carries it.
+original_migration_blob() {
+  local path="$1" ref="${2:-HEAD}" first
+  first="$(git log --diff-filter=A --reverse --format=%H "$ref" -- "$path" 2>/dev/null | head -1)"
+  [ -n "$first" ] && git rev-parse "$first:$path" 2>/dev/null
 }
 
 # The version numbers present in BOTH newline-separated lists.
@@ -164,6 +196,36 @@ if [ "$MODE" = "self-test" ]; then
   rm -rf "$sel"
   check "migration collision" "$(migration_collisions '0113' '0113')" "0113"
   check "migration no collision" "$(migration_collisions '0114' '0113')" ""
+  # #2070: an applied migration's file is never edited or deleted; a new file is the only change.
+  check "an edited migration is refused" \
+    "$(printf 'M\tmigrations/0157_tenant_service_endpoint.sql\n' | edited_migrations)" \
+    "migrations/0157_tenant_service_endpoint.sql"
+  check "a deleted migration is refused" \
+    "$(printf 'D\tmigrations/0157_tenant_service_endpoint.sql\n' | edited_migrations)" \
+    "migrations/0157_tenant_service_endpoint.sql"
+  check "a migration renamed away is refused" \
+    "$(printf 'R100\tmigrations/0157_tenant_service_endpoint.sql\tmigrations/old/0157.sql\n' | edited_migrations)" \
+    "migrations/0157_tenant_service_endpoint.sql"
+  check "an added migration passes" \
+    "$(printf 'A\tmigrations/0163_tenant_service_endpoint_http_carry.sql\n' | edited_migrations)" ""
+  check "a copy that leaves the original intact passes" \
+    "$(printf 'C100\tmigrations/0157_tenant_service_endpoint.sql\tmigrations/0163_copy.sql\n' | edited_migrations)" ""
+  check "a non-migration edit is not a migration edit" \
+    "$(printf 'M\tcrates/store/src/migrate.rs\n' | edited_migrations)" ""
+  # #2070: the blob lookup the refusal rests on — an untouched migration resolves to its HEAD
+  # blob, so only a real edit or a restore can differ from it. Exercised in its own throwaway
+  # repository: the caller's tree may be a fixture with no migrations at all (gate_affected_scope).
+  blobdir="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-blob.XXXXXX")"
+  ( cd "$blobdir" && git init -q . && mkdir -p migrations \
+    && printf 'CREATE TABLE a(x int);\n' > migrations/0157_a.sql \
+    && git add -A && git -c user.name=gate -c user.email=gate@example.invalid commit -qm one ) >/dev/null 2>&1
+  check "an untouched migration resolves to its first-published blob" \
+    "$( cd "$blobdir" && [ "$(git rev-parse HEAD:migrations/0157_a.sql)" = \
+         "$(original_migration_blob migrations/0157_a.sql HEAD)" ] && echo same || echo differs )" \
+    "same"
+  rm -rf "$blobdir"
+  # #1678: a diff with no Rust package selects no test target.
+  check "no affected package runs no package test" "$(affected_test_packages HEAD HEAD)" ""
   check "stale parts" \
     "$(printf 'error[E0063]: missing field `threshold_text` in initializer of `X`\nerror: could not compile `conveyor-server` (test "events")\n' | stale_parts)" \
     "conveyor-server threshold_text"
@@ -215,14 +277,27 @@ fi
 git rev-parse --verify --quiet "$BASE" >/dev/null || { echo "REFUSED: $BASE does not resolve"; exit 1; }
 
 # ── 1a. the base is current — CI validates the merge ref, not this branch tree ────────────────
-MAIN_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
-if [ -n "$MAIN_TIP" ] && [ "$(is_behind . "$MAIN_TIP" "$HEAD")" = "yes" ]; then
-  echo "REFUSED check 1a: $HEAD does not include origin/main's tip (${MAIN_TIP:0:9})."
-  echo "  CI checks the merge ref, so a tree without main can pass here and fail design-pack."
-  echo "  Merge it first: git merge --signoff origin/main"
-  exit 1
+# The base that must be current is the branch the PR targets. Normally that is origin/main. A
+# *stacked* lane targets another lane (#2032): CI builds the merge ref with that base, so
+# demanding origin/main's tip here refuses a lane whose base is correct.
+BASE_TIP="$(git rev-parse --verify --quiet "$BASE" || echo "")"
+if [ "$BASE" != "origin/main" ] && [ -n "$BASE_TIP" ]; then
+  if [ "$(is_behind . "$BASE_TIP" "$HEAD")" = "yes" ]; then
+    echo "REFUSED check 1a: $HEAD does not include $BASE's tip (${BASE_TIP:0:9})."
+    echo "  Rebase onto the PR's base: git rebase --signoff $BASE"
+    exit 1
+  fi
+  echo "check 1a: base is current (stacked on $BASE at ${BASE_TIP:0:9})"
+else
+  MAIN_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
+  if [ -n "$MAIN_TIP" ] && [ "$(is_behind . "$MAIN_TIP" "$HEAD")" = "yes" ]; then
+    echo "REFUSED check 1a: $HEAD does not include origin/main's tip (${MAIN_TIP:0:9})."
+    echo "  CI checks the merge ref, so a tree without main can pass here and fail design-pack."
+    echo "  Merge it first: git merge --signoff origin/main"
+    exit 1
+  fi
+  echo "check 1a: base is current${MAIN_TIP:+ (includes ${MAIN_TIP:0:9})}"
 fi
-echo "check 1a: base is current${MAIN_TIP:+ (includes ${MAIN_TIP:0:9})}"
 
 # ── 1b. the design-pack data list — the same commands CI runs ────────────────────────────────
 if ! bash scripts/ci/design-pack.sh --data; then
@@ -231,6 +306,13 @@ if ! bash scripts/ci/design-pack.sh --data; then
 fi
 
 CHANGED="$(git diff --name-only "$BASE...$HEAD")"
+# The diff's Rust surface (#1762): skip check 2b only when EVERY changed path is CI config, a
+# script or documentation. Any other path — crates, apps, seed, migrations, fixtures, a root
+# manifest, the image inputs — can change a Rust test's behaviour and keeps today's refusal.
+# The local gate must not demand the workspace suite the owner's 2026-11-20 direction keeps off
+# this host; CI's checks-shard still runs it.
+RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
+  grep -Ev '^(\.github/|\.claude/|scripts/|docs/)|\.md$' || true)"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
 
 GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
@@ -247,6 +329,11 @@ else
   echo "route: plain cargo — cargo-guard NOT installed; compiling checks will refuse"
 fi
 [ -n "$TARGET" ] && [ ! -d "$TARGET" ] && echo "COLD: $TARGET does not exist; the first compile may exceed 5 minutes"
+
+# Bound the machine-wide slot wait and make an exhausted queue an outcome, not a red gate (#2032).
+# `cargo-guard` waits CARGO_GUARD_TIMEOUT seconds (default 3600) and dies with exit 1, the same
+# code a compile failure can use -- so the log line, not the status, is the discriminator.
+export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
 
 failed=0
 
@@ -268,6 +355,11 @@ run_guarded() {
     tail -3 "$log"; rm -f "$log"; return 0
   fi
   cat "$log"
+  if grep -q 'cargo-guard: no build slot freed within' "$log"; then
+    echo "GATE BUSY: both build slots held; waited ${CARGO_GUARD_TIMEOUT}s" >&2
+    rm -f "$log"
+    exit 75
+  fi
   parts="$(stale_parts < "$log")"
   crate="$(printf '%s\n' "$parts" | awk '{print $1}')"
   sym="$(printf '%s\n' "$parts" | awk '{print $2}')"
@@ -295,8 +387,39 @@ run_guarded() {
   rm -f "$log"; return 1
 }
 
+run_package_tests() {
+  # The packages' tests (#1939). The queue's gate (MERGE_GATE_NEXTEST=1, checks-merge) builds
+  # the WHOLE workspace so its dependency unification is the one rust-cache restores from
+  # main's shards, and filters to these packages at run time; a `-p`-restricted build unifies
+  # features differently and misses that cache (run 48173009988 recompiled the whole
+  # dependency graph beside the cached one and filled the runner: 82 GB -> 58 MB). The local
+  # gate leaves the variable unset and keeps the `-p` form.
+  pkgs="$1"
+  if [ "${MERGE_GATE_NEXTEST:-0}" = "1" ] && [ -n "${NEXTEST_BIN:-}" ] && [ -x "${NEXTEST_BIN}" ]; then
+    filter=""
+    for p in $pkgs; do
+      [ -n "$filter" ] && filter="$filter + "
+      filter="${filter}package($p)"
+    done
+    echo "route: nextest --workspace, filtered to $pkgs (the queue gate's cache-compatible build)"
+    log="$(mktemp "${TMPDIR:-/tmp}/gate-affected-nextest.XXXXXX")"
+    if "$NEXTEST_BIN" nextest run --workspace --no-tests=fail --color never --locked \
+        -E "$filter" >"$log" 2>&1; then
+      tail -3 "$log"; rm -f "$log"; return 0
+    fi
+    cat "$log"; rm -f "$log"; return 1
+  fi
+  args=(); for p in $pkgs; do args+=(-p "$p"); done
+  echo "route: test -p $pkgs --lib --tests -- --test-threads=1"
+  run_guarded test "${args[@]}" --lib --tests -- --test-threads=1
+}
+
 # ── 1. clippy on the crates the diff affects ─────────────────────────────────────────────────
-if [ -n "$CHANGED" ]; then
+# A diff with no Rust surface compiles nothing (#2032): measured 2026-12-10, a `.claude/`-only
+# lane selected 31 packages and spent 11+ minutes in clippy while holding one of the two slots.
+# `scripts/ci/` stays a GLOBAL_PREFIX inside affected.py for *selection*; it just no longer
+# drags a compile when the diff changes no Rust, manifest or build input.
+if [ -n "$RUST_SURFACE" ]; then
   PKGS="$(bash scripts/ci/affected.sh --base "$BASE" --head "$HEAD" 2>/dev/null || true)"
   if [ -n "$PKGS" ]; then
     if [ -x "$GUARD" ]; then
@@ -311,7 +434,11 @@ if [ -n "$CHANGED" ]; then
     echo "check 1: no Rust package is affected"
   fi
 else
-  echo "check 1: skipped (empty diff)"
+  if [ -n "$CHANGED" ]; then
+    echo "check 1: skipped — the diff changes no Rust source, manifest or build input (RUST_SURFACE empty)"
+  else
+    echo "check 1: skipped (empty diff)"
+  fi
 fi
 
 # ── 2. a changed constant's old value still expected by a test ───────────────────────────────
@@ -338,9 +465,8 @@ $files"
         echo "REFUSED check 2: could not map the matching tests to a package"
         failed=1
       else
-        args=(); for p in $PKGS; do args+=(-p "$p"); done
-        echo "check 2: cargo test -p $PKGS --lib --tests"
-        run_guarded test "${args[@]}" --lib --tests || failed=1
+        echo "check 2: the matching tests' packages: $PKGS"
+        run_package_tests "$PKGS" || failed=1
       fi
     fi
   else
@@ -348,6 +474,34 @@ $files"
   fi
 else
   echo "check 2: no changed numeric constant"
+fi
+
+# ── 2b. the affected packages' own tests ─────────────────────────────────────────────────────
+# Check 2 selects a test only when a removed `const` names it. The #1596 miss (measured at
+# 1cb15b34e) changed a bare array literal in `crates/api/src/lib.rs` and a bare expectation in a
+# test, so check 2 printed "no changed numeric constant" and the stale expectation reded first in
+# CI's shard. `affected.sh`'s closure is the diff's real test surface — check 1 already
+# clippy-scopes the same set — so its test targets run here, under check 2's TEST_DATABASE_URL
+# bound. A diff with no Rust package (docs-only) runs no test target. Both 2 and 2b pass
+# `--test-threads=1`, so the affected tests run serially instead of sharing one harness process:
+# the local shard matches CI's per-test-process isolation (nextest) (#1744; test-side #1706).
+if [ -n "$CHANGED" ]; then
+  TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"
+  if [ -n "$TEST_PKGS" ]; then
+    if [ -z "$RUST_SURFACE" ]; then
+      echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
+    elif [ -z "${TEST_DATABASE_URL:-}" ]; then
+      echo "REFUSED check 2b: the affected packages' tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
+      failed=1
+    else
+      echo "check 2b: $TEST_PKGS; disk free $(df -Pk / | awk 'NR==2 {printf "%.1f GB", $4/1048576}')"
+      run_package_tests "$TEST_PKGS" || failed=1
+    fi
+  else
+    echo "check 2b: no Rust package is affected"
+  fi
+else
+  echo "check 2b: skipped (empty diff)"
 fi
 
 # ── 3. migration version added on both this branch and origin/main ───────────────────────────
@@ -364,12 +518,86 @@ else
   echo "check 3: no migration collision (branch: ${BRANCH_MIGS:-none}; main: ${MAIN_MIGS:-none})"
 fi
 
+# ── 3b. a published migration is never edited or deleted ────────────────────────────────────
+EDITED_MIGRATIONS="$(git diff --name-status "$MB".."$HEAD" -- migrations | edited_migrations)"
+if [ -n "$EDITED_MIGRATIONS" ]; then
+  NOVEL=""
+  while IFS= read -r path; do
+    [ -z "$path" ] && continue
+    head_blob="$(git rev-parse "$HEAD:$path" 2>/dev/null || true)"
+    if [ -z "$head_blob" ]; then
+      NOVEL="$NOVEL
+  $path (deleted)"
+      continue
+    fi
+    if [ "$head_blob" = "$(original_migration_blob "$path" "$BASE")" ]; then
+      echo "check 3b: $path is restored to its first-published bytes — the one sanctioned repair"
+    else
+      NOVEL="$NOVEL
+  $path"
+    fi
+  done <<< "$EDITED_MIGRATIONS"
+  if [ -n "$NOVEL" ]; then
+    echo "REFUSED check 3b: this diff changes or deletes an applied migration under migrations/:"
+    printf '%s\n' "$NOVEL"
+    echo "  sqlx records each applied migration's checksum and refuses a changed one, so the built"
+    echo "  image cannot start against the live ledger (#2070). Add a new migration instead, or"
+    echo "  restore the file to its first-published bytes."
+    failed=1
+  else
+    echo "check 3b: only first-published bytes restored; no novel migration edit"
+  fi
+else
+  echo "check 3b: no applied migration edited or deleted"
+fi
+
 # ── 5. the cheap invariants ──────────────────────────────────────────────────────────────────
 echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
 echo "check 5: cargo metadata --locked"; cargo metadata --locked --format-version 1 >/dev/null || failed=1
 echo "check 5: migration ledger"; python3 scripts/check-migration-ledger.py --check || failed=1
+# The skill/agent set is source (#2017): a diff under `.claude/skills|agents` must pass the skill
+# contract check, or a skill could drift silently — the checker used to be wired to nothing, and
+# its first wired run found an installed skill with no Roles row.
+if bash scripts/ci/skill_diff.sh "$BASE" "$HEAD"; then
+  echo "check 5: check-skills"
+  python3 scripts/check-skills.py --check || failed=1
+else
+  echo "check 5: check-skills — skipped (no .claude/skills|agents change)"
+fi
+# DCO 1.1, locally, over the same range and flag as ci-public.yml's `dco` job — a required
+# context. Measured 2026-12-10: conveyor#2022 was unmergeable because its claim marker commit had
+# no trailer, and nothing said so until a runner had fired (#2017).
+# The repository's own guards are source too (#2032): a hook change must pass the fixtures that
+# drive it. Skipped in a sandbox that does not carry `.claude/` (the selection fixtures).
+if [ -f .claude/hooks/tests/test-guards.py ]; then
+  echo "check 5: guard fixtures"
+  guard_log="$(mktemp "${TMPDIR:-/tmp}/guard-fixtures.XXXXXX")"
+  if ! python3 .claude/hooks/tests/test-guards.py >"$guard_log" 2>&1; then
+    cat "$guard_log"; failed=1
+  fi
+  rm -f "$guard_log"
+else
+  echo "check 5: guard fixtures — skipped (no .claude/hooks)"
+fi
+# The instrument and the CI wiring are fixtures too (#2032); skipped in a sandbox without them.
+if [ -f scripts/ci/tests/session_review.sh ]; then
+  echo "check 5: review instrument"; bash scripts/ci/tests/session_review.sh || failed=1
+fi
+if [ -f scripts/ci/tests/ci_wiring.sh ]; then
+  echo "check 5: CI wiring"; bash scripts/ci/tests/ci_wiring.sh || failed=1
+fi
+echo "check 5: signoff"; bash scripts/ci/check-signoff.sh "$BASE" "$HEAD" || failed=1
+echo "check 5: signoff (fixtures)"; bash scripts/ci/tests/signoff.sh || failed=1
 echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1
 echo "check 5: check-docs"; node docs/design/scripts/check-docs.cjs || failed=1
+# The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
+# an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
+if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js)$'; then
+  echo "check 5: claims ledger"; python3 -I scripts/verify-claims.py --check || failed=1
+  echo "check 5: claims ledger tests"; python3 -I scripts/ci/tests/test_verify_claims.py || failed=1
+else
+  echo "check 5: claims ledger (no claim source in the diff)"
+fi
 echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1
 echo "check 5: release-fetch retry"; python3 scripts/ci/check-release-fetch.py --self-test || failed=1
 echo "check 5: release-fetch retry (618)"; bash scripts/ci/tests/release_fetch_retry.sh || failed=1

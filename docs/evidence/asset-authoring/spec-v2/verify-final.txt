@@ -1,0 +1,8 @@
+OK     solution_concept
+OK     business_capability_map
+OK     benefits_diagram
+OK     project_context_diagram
+OK     process_flow
+OK     process_flow
+OK     process_flow
+verify SPEC-V2: ok

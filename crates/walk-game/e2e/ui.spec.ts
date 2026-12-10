@@ -1,0 +1,472 @@
+import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
+
+// P4.1/P4.2 (issue #1283, plan §7.1 `bevy/ui`): the widget families render and accept input,
+// and the shell reaches every floor and room by keyboard without walking the avatar.
+//
+// The suite drives the real wasm app through the read-only `window.__walkGame.ui()` surface: the
+// focused control, the open modal, the live widget families (read from spawned entities), the
+// text values, the toasts, and every keyed node's rectangle, so clicks land on the real control
+// through UI picking. Keyboard steps go through the same focused-input path a player uses.
+
+type Rect = [number, number, number, number];
+
+type Ui = {
+  frame: number;
+  version: number;
+  focus: string | null;
+  focusVisible: boolean;
+  modal: string | null;
+  widgets: string[];
+  values: Record<string, string>;
+  toasts: { kind: string; text: string }[];
+  zoom: number;
+  contrast: string;
+  hudBackground: string;
+  floor: number;
+  lab: {
+    tab: string | null;
+    list: number | null;
+    table: number | null;
+    submitted: Record<string, unknown> | null;
+    refusal: string | null;
+    attempts: number;
+  };
+  palette: { open: boolean; query: string; active: number; results: string[] };
+  directory: { open: boolean; floor: number; rooms: string[] };
+  nodes: Record<string, Rect>;
+  scrolls: Record<string, number>;
+};
+
+type State = {
+  floor: number;
+  avatar: [number, number];
+  selected: string | null;
+  sheetOpen: boolean;
+  frame: number;
+};
+
+declare global {
+  interface Window {
+    __walkGame: {
+      state: () => State;
+      ui: () => Ui;
+    };
+  }
+}
+
+/** The per-level room counts (the mock's seed, in this crate's top-down level order). */
+const ROOMS: number[] = [5, 3, 15, 10, 10, 16, 4, 4, 4];
+
+async function openGame(page: Page): Promise<void> {
+  await page.goto("/");
+  await page.waitForFunction(() => {
+    const game = window.__walkGame;
+    return game !== undefined && game.ui !== undefined && game.ui().frame > 10;
+  });
+  // Give the canvas the focus a player would give it.
+  const canvas = await page.locator("#walk-game-canvas").boundingBox();
+  expect(canvas).not.toBeNull();
+  await page.mouse.click(canvas!.x + canvas!.width / 2, canvas!.y + canvas!.height - 40);
+  // The canvas gains DOM focus from that click; winit only forwards device (key) events while
+  // it sees the canvas focused, and that focus flag flips a task after the click. A key pressed
+  // in the same instant loses its modifiers to the gate (measured: Ctrl+Shift+P arrived without
+  // Ctrl), so let the focus settle before the first shortcut.
+  await page.waitForTimeout(300);
+}
+
+async function snapshot(page: Page): Promise<Ui> {
+  return page.evaluate(() => window.__walkGame.ui());
+}
+
+async function state(page: Page): Promise<State> {
+  return page.evaluate(() => window.__walkGame.state());
+}
+
+type Want = {
+  modal?: string | null;
+  floor?: number;
+  value?: { key: string; text: string };
+  selected?: string | null;
+  sheetOpen?: boolean;
+  submitted?: Record<string, unknown> | null;
+  refusalIncludes?: string;
+  attempts?: number;
+  toastEmpty?: boolean;
+  toastText?: string;
+  paletteOpen?: boolean;
+  paletteQuery?: string;
+  directoryOpen?: boolean;
+  directoryFloor?: number;
+  directoryRooms?: number;
+  tab?: string;
+  list?: number;
+  table?: number;
+  scrollAboveZero?: boolean;
+  contrast?: string;
+  zoomAbove?: number;
+  zoomBelow?: number;
+  hudBackground?: string;
+  hudBackgroundNot?: string;
+};
+
+// The default must carry the runner's scale like every other budget in the suite (#1581): the
+// raw 20 s was the only unscaled wait left and it reddened P4.1 on SwiftShader.
+async function waitUi(page: Page, want: Want, timeout = t(20_000)): Promise<void> {
+  await page.waitForFunction(
+    (want: Want) => {
+      const game = window.__walkGame;
+      if (!game || !game.ui) return false;
+      const ui = game.ui();
+      const current = game.state();
+      if (want.modal !== undefined && ui.modal !== want.modal) return false;
+      if (want.floor !== undefined && ui.floor !== want.floor) return false;
+      if (want.value !== undefined && (ui.values[want.value.key] ?? null) !== want.value.text) {
+        return false;
+      }
+      if (want.selected !== undefined && (current.selected ?? null) !== want.selected) return false;
+      if (want.sheetOpen !== undefined && current.sheetOpen !== want.sheetOpen) return false;
+      if (want.submitted !== undefined) {
+        const same = (a: unknown, b: unknown): boolean => {
+          if (a === b) return true;
+          if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) {
+            return false;
+          }
+          const left = a as Record<string, unknown>;
+          const right = b as Record<string, unknown>;
+          const keys = Object.keys(left).sort();
+          if (keys.length !== Object.keys(right).length) return false;
+          return keys.every((key) => key in right && same(left[key], right[key]));
+        };
+        if (ui.lab.submitted === null || !same(ui.lab.submitted, want.submitted)) return false;
+      }
+      if (want.refusalIncludes !== undefined) {
+        if (!(ui.lab.refusal ?? "").includes(want.refusalIncludes)) return false;
+      }
+      if (want.attempts !== undefined && ui.lab.attempts !== want.attempts) return false;
+      if (want.toastEmpty === true && ui.toasts.length !== 0) return false;
+      if (want.toastText !== undefined && !ui.toasts.some((toast) => toast.text === want.toastText)) {
+        return false;
+      }
+      if (want.paletteOpen !== undefined && ui.palette.open !== want.paletteOpen) return false;
+      if (want.paletteQuery !== undefined && ui.palette.query !== want.paletteQuery) return false;
+      if (want.directoryOpen !== undefined && ui.directory.open !== want.directoryOpen) return false;
+      if (want.directoryFloor !== undefined && ui.directory.floor !== want.directoryFloor) {
+        return false;
+      }
+      if (want.directoryRooms !== undefined && ui.directory.rooms.length !== want.directoryRooms) {
+        return false;
+      }
+      if (want.tab !== undefined && ui.lab.tab !== want.tab) return false;
+      if (want.list !== undefined && ui.lab.list !== want.list) return false;
+      if (want.table !== undefined && ui.lab.table !== want.table) return false;
+      if (want.scrollAboveZero === true && !((ui.scrolls["lab.scroll"] ?? 0) > 0)) return false;
+      if (want.contrast !== undefined && ui.contrast !== want.contrast) return false;
+      if (want.zoomAbove !== undefined && !(ui.zoom > want.zoomAbove)) return false;
+      if (want.zoomBelow !== undefined && !(ui.zoom < want.zoomBelow)) return false;
+      if (want.hudBackground !== undefined && ui.hudBackground !== want.hudBackground) return false;
+      if (want.hudBackgroundNot !== undefined && ui.hudBackground === want.hudBackgroundNot) {
+        return false;
+      }
+      return true;
+    },
+    want,
+    { timeout },
+  );
+}
+
+async function waitNode(page: Page, key: string): Promise<void> {
+  await page.waitForFunction((key) => {
+    const game = window.__walkGame;
+    return game !== undefined && game.ui !== undefined && key in game.ui().nodes;
+  }, key, { timeout: t(20_000) });
+}
+
+async function nodeRect(page: Page, key: string): Promise<Rect> {
+  const rect = await page.evaluate((key) => {
+    const game = window.__walkGame;
+    return game ? (game.ui().nodes[key] ?? null) : null;
+  }, key);
+  expect(rect, `node ${key} is on screen`).not.toBeNull();
+  return rect as Rect;
+}
+
+/** Clicks the real control at the rectangle the app itself computes for it. */
+async function clickNode(page: Page, key: string): Promise<void> {
+  // Hold until two consecutive reads agree: the panel republishes its rectangles for a frame or
+  // two after a relayout (the P4/P5 lesson, tenant.spec.ts).
+  let rect = await nodeRect(page, key);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.waitForTimeout(80);
+    const next = await nodeRect(page, key);
+    if (next.every((value, index) => value === rect[index])) break;
+    rect = next;
+  }
+  const x = rect[0] + rect[2] / 2;
+  const y = rect[1] + rect[3] / 2;
+  // A rect that does not fit the viewport is a coordinate-space defect, never a click to send
+  // (run 47428364105 clicked at x=1280 of a 1280-wide canvas and the event was lost).
+  const canvas = await page.locator("#walk-game-canvas").boundingBox();
+  expect(canvas).not.toBeNull();
+  if (x < 0 || x >= canvas!.width || y < 0 || y >= canvas!.height) {
+    const facts = await page.evaluate(() => ({
+      dpr: window.devicePixelRatio,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    }));
+    throw new Error(
+      `refusing a click outside the canvas: node=${key} rect=${JSON.stringify(rect)} point=(${x},${y}) ` +
+        `canvas=(${canvas!.x},${canvas!.y},${canvas!.width},${canvas!.height}) ` +
+        `dpr=${facts.dpr} inner=(${facts.innerWidth},${facts.innerHeight})`,
+    );
+  }
+  await page.mouse.move(canvas!.x + x, canvas!.y + y);
+  await page.waitForTimeout(120);
+  await page.mouse.down();
+  await page.waitForTimeout(80);
+  await page.mouse.up();
+  await page.waitForTimeout(120);
+}
+
+async function typeInto(page: Page, key: string, text: string): Promise<void> {
+  await clickNode(page, key);
+  await page.keyboard.type(text);
+}
+
+/** One key press with enough time for the next frames to consume it. */
+async function tap(page: Page, key: string): Promise<void> {
+  await page.keyboard.press(key);
+  await page.waitForTimeout(45);
+}
+
+test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+test("P4.1 every widget family renders and accepts input", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  await openGame(page);
+
+  // The palette: Ctrl/Cmd+Shift+P opens it, typing filters, Enter activates, Esc closes.
+  // (Ctrl/Cmd+K is Chrome's omnibox shortcut and never reaches the page.)
+  await tap(page, "Control+Shift+P");
+  await waitUi(page, { paletteOpen: true, modal: "palette" });
+  await page.keyboard.type("b3");
+  await page.waitForFunction(() => {
+    const ui = window.__walkGame.ui();
+    return ui.palette.query === "b3" && ui.palette.results[0] === "floor:8";
+  });
+  await tap(page, "Escape");
+  await waitUi(page, { paletteOpen: false, modal: null });
+
+  // The UI lab: every family is on screen (read from spawned entities, not a plan).
+  await tap(page, "F2");
+  await waitUi(page, { modal: "lab", tab: "lab.tab.widgets" });
+  await waitNode(page, "lab.list.row.0");
+  await waitNode(page, "lab.scroll");
+  const widgets = (await snapshot(page)).widgets;
+  for (const family of ["hud", "modal", "lab", "panel", "tabs", "list", "table", "scroll"]) {
+    expect(widgets, `family ${family}`).toContain(family);
+  }
+
+  // The list takes pointer input (row 2) and keyboard input (Down, Enter).
+  await clickNode(page, "lab.list.row.1");
+  await waitUi(page, { list: 1 });
+  await tap(page, "ArrowDown");
+  await tap(page, "Enter");
+  await waitUi(page, { list: 2 });
+
+  // The table takes pointer input.
+  await clickNode(page, "lab.table.row.2");
+  await waitUi(page, { table: 2 });
+
+  // The scroll area takes keyboard input.
+  await clickNode(page, "lab.scroll");
+  await tap(page, "PageDown");
+  await waitUi(page, { scrollAboveZero: true });
+
+  // Tabs switch the lab's content.
+  await clickNode(page, "lab.tab.form");
+  await waitUi(page, { tab: "lab.tab.form", modal: "lab" });
+  await waitNode(page, "lab.form.name");
+  expect((await snapshot(page)).widgets).toEqual(expect.arrayContaining(["form", "textinput"]));
+
+  // A refusal is shown verbatim beside the fields.
+  await clickNode(page, "lab.form.submit");
+  await waitUi(page, { attempts: 1, refusalIncludes: "name: required" });
+
+  // Fill the schema form: text, integer, checkbox and enum, then submit.
+  await typeInto(page, "lab.form.name", "Ada");
+  await typeInto(page, "lab.form.count", "3");
+  await clickNode(page, "lab.form.acknowledge");
+  await clickNode(page, "lab.form.mode.option.1");
+  await clickNode(page, "lab.form.submit");
+  await waitUi(page, {
+    submitted: { name: "Ada", count: 3, acknowledge: true, mode: "slow" },
+    attempts: 2,
+  });
+  expect((await snapshot(page)).toasts.some((toast) => toast.kind === "success")).toBe(true);
+
+  // Text editing: typing, a keyboard selection, replacement, and a multiline newline.
+  // The clipboard chords are not exercisable under Chrome/macOS — the native menu consumes
+  // Cmd+A/C/V before the page, and the web backend does not deliver logical modifier keys, so
+  // the widget's Key-based modifier detection cannot fire (recorded in ui/API.md).
+  await clickNode(page, "lab.tab.input");
+  await waitUi(page, { tab: "lab.tab.input" });
+  await waitNode(page, "lab.input.first");
+  await typeInto(page, "lab.input.first", "hello");
+  await waitUi(page, { value: { key: "lab.input.first", text: "hello" } });
+  await page.keyboard.down("Shift");
+  for (let step = 0; step < 5; step += 1) {
+    await tap(page, "ArrowLeft");
+  }
+  await page.keyboard.up("Shift");
+  await page.keyboard.type("hi");
+  await waitUi(page, { value: { key: "lab.input.first", text: "hi" } });
+  await clickNode(page, "lab.input.note");
+  await page.keyboard.type("line one");
+  await tap(page, "Enter");
+  await page.keyboard.type("line two");
+  await waitUi(page, { value: { key: "lab.input.note", text: "line one\nline two" } });
+
+  // Toasts: an info toast appears and clears itself.
+  await clickNode(page, "lab.tab.feedback");
+  await waitUi(page, { tab: "lab.tab.feedback" });
+  await waitNode(page, "lab.toast.info");
+  await clickNode(page, "lab.toast.info");
+  await waitUi(page, { toastText: "a toast from the shell" });
+  await waitUi(page, { toastEmpty: true }, t(30_000));
+
+  // A destructive confirmation refuses without the approval id, verbatim, and then confirms.
+  // (The Feedback tab's "Open confirm" is the plain, non-destructive confirm; the approval
+  // gate lives on the Form tab's destructive path.)
+  await clickNode(page, "lab.tab.form");
+  await waitUi(page, { tab: "lab.tab.form" });
+  await waitNode(page, "lab.destructive");
+  await clickNode(page, "lab.destructive");
+  await waitUi(page, { modal: "lab.confirm" });
+  await clickNode(page, "lab.confirm.confirm");
+  await waitUi(page, { toastText: "an approval id is required for a destructive action" });
+  expect((await snapshot(page)).modal).toBe("lab.confirm");
+  await typeInto(page, "lab.confirm.approval", "AP-1");
+  await clickNode(page, "lab.confirm.confirm");
+  await waitUi(page, { modal: "lab", toastText: "destructive action approved" });
+
+  // Escape closes the lab. The tab is clicked first because the nested confirm's close left
+  // the focus on a dead entity, and a focused input is how Escape reaches the dialog barrier.
+  await clickNode(page, "lab.tab.form");
+  await tap(page, "Escape");
+  await waitUi(page, { modal: null });
+
+  // Zoom and contrast change the painted shell.
+  const before = await snapshot(page);
+  await tap(page, "]");
+  await waitUi(page, { zoomAbove: before.zoom });
+  await tap(page, "[");
+  await waitUi(page, { zoomBelow: before.zoom + 0.001 });
+  await tap(page, "F4");
+  await waitUi(page, { contrast: "high", hudBackgroundNot: before.hudBackground });
+  await tap(page, "F4");
+  await waitUi(page, { contrast: "normal", hudBackground: before.hudBackground });
+});
+
+// #1970 P4.3: the framework and shell keys yield to a focused text field. A bracket typed into a
+// field is that field's character — never a zoom step, and never a palette or directory toggle.
+//
+// The palette's search box is the surface that takes focus without a walk to a destination
+// screen, and it is the same path a destination form takes: `InputFocus` landing on an entity
+// that carries `TextInput`. The lab's input tab then repeats the proof inside a modal that owns
+// fields, and the closing steps prove the gate is not so broad that the keys stop working.
+test("@verify=W1970.P4.3 a bracket typed into a field is not a zoom", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  await openGame(page);
+  const before = await snapshot(page);
+
+  // The palette opens with its search box focused. `[` and `]` belong to the query.
+  await tap(page, "Control+Shift+P");
+  await waitUi(page, { paletteOpen: true, modal: "palette" });
+  await page.keyboard.type("[]");
+  await waitUi(page, { value: { key: "palette.search", text: "[]" } });
+  // The palette's published query converges a frame behind the field it reads: wait for it,
+  // or a fast machine snapshots the stale state between the field's update and the palette's
+  // next sync (measured: the field held "[]" while palette.query still read "[").
+  await waitUi(page, { paletteQuery: "[]" });
+  let after = await snapshot(page);
+  expect(after.palette.query).toBe("[]");
+  expect(after.zoom, "a bracket typed into the palette is not a zoom").toBe(before.zoom);
+
+  // The toggle over the open surface stays live: the palette is up and its field holds focus,
+  // and Ctrl/Cmd+Shift+P still closes it rather than being swallowed by the field.
+  await tap(page, "Control+Shift+P");
+  await waitUi(page, { paletteOpen: false, modal: null });
+
+  // The same inside a modal that owns fields. F4 is silenced by the same gate as the brackets.
+  await tap(page, "F2");
+  await waitUi(page, { modal: "lab", tab: "lab.tab.widgets" });
+  await clickNode(page, "lab.tab.input");
+  await waitUi(page, { tab: "lab.tab.input" });
+  await waitNode(page, "lab.input.first");
+  await typeInto(page, "lab.input.first", "[]");
+  await waitUi(page, { value: { key: "lab.input.first", text: "[]" } });
+  await tap(page, "F4");
+  after = await snapshot(page);
+  expect(after.zoom, "a bracket typed into the lab's field is not a zoom").toBe(before.zoom);
+  expect(after.contrast, "F4 over a focused field is not a contrast toggle").toBe(before.contrast);
+
+  // With the field gone the keys work exactly as before: P4.1 asserts the same `]`/`[`/`F4`
+  // sequence, and this is its control.
+  await tap(page, "Escape");
+  await waitUi(page, { modal: null });
+  await tap(page, "]");
+  await waitUi(page, { zoomAbove: before.zoom });
+});
+
+test("P4.2 every floor and room is reachable by keyboard without walking", async ({ page }) => {
+  // 9 floors and 71 rooms, each reopening the directory: the traversal is cost-bound at
+  // ~1 s/frame (56 rooms took 60 min in run 47428364105) and missed even a 90-min budget on
+  // the software renderer, so it is in the FRAME_BOUND set and runs only in the `frame`
+  // project (default: false); it passes in ~48 s on GPU Chrome. The enforced budget is below.
+  test.setTimeout(t(450_000));
+  await openGame(page);
+  const start = await state(page);
+
+  for (let floor = 0; floor < 9; floor += 1) {
+    await tap(page, "F3");
+    await waitUi(page, { directoryOpen: true });
+
+    // Move the floor list from the active floor to this one, then select it.
+    const current = (await snapshot(page)).floor;
+    const key = floor > current ? "ArrowDown" : "ArrowUp";
+    for (let step = 0; step < Math.abs(floor - current); step += 1) {
+      await tap(page, key);
+    }
+    await tap(page, "Enter");
+    await waitUi(page, { floor, directoryFloor: floor, directoryRooms: ROOMS[floor] });
+    await page.waitForTimeout(150);
+
+    // Every room on the floor opens its record: Tab to the room list, Down to the row, Enter.
+    const rooms = (await snapshot(page)).directory.rooms;
+    expect(rooms.length).toBe(ROOMS[floor]);
+    let inDirectory = true;
+    for (let room = 0; room < rooms.length; room += 1) {
+      if (!inDirectory) {
+        await tap(page, "F3");
+        await waitUi(page, {
+          directoryOpen: true,
+          directoryFloor: floor,
+          directoryRooms: rooms.length,
+        });
+        await page.waitForTimeout(150);
+      }
+      await tap(page, "Tab");
+      // The widget's focus handler makes row 0 the active row when the list takes focus.
+      for (let step = 0; step < room; step += 1) {
+        await tap(page, "ArrowDown");
+      }
+      await tap(page, "Enter");
+      await waitUi(page, { selected: rooms[room], sheetOpen: true, directoryOpen: false });
+      inDirectory = false;
+    }
+  }
+
+  const end = await state(page);
+  expect(end.avatar).toEqual(start.avatar);
+});

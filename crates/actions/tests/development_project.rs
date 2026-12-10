@@ -85,6 +85,44 @@ async fn refused(
     .expect_err(&format!("{action} must be refused"))
 }
 
+/// Close with the GitHub sources a test stub supplies (#1480). The stub registers the project's
+/// own recorded CI run, so the resolution and the evidence cannot disagree.
+async fn close_with_github(
+    pg: &support::Pg,
+    tenant: TenantId,
+    actor: Uuid,
+    development_project_id: &str,
+    github: &support::GitHubStub,
+) -> Value {
+    if let Some((run_id, head)) = support::ci_evidence(pg, tenant, development_project_id).await {
+        github.add_run(&run_id, "success", &head);
+    }
+    // #1764: the close also resolves the deployed digest against the registry and re-observes
+    // the live check. The fixture's sources serve the recorded digest, so this test's subject
+    // (the other closure rules) is unchanged.
+    let _receipt = support::seed_receipt_sources(pg, tenant, development_project_id).await;
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        tenant,
+        request(
+            actor,
+            "development_projects.close",
+            json!({"development_project_id": development_project_id}),
+        ),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "development_projects.close refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    outcome.body["output"].clone()
+}
+
 /// A third principal, so the implementer, the reviewer and the deciding admin are three people.
 async fn coder(pg: &support::Pg, tenant: TenantId) -> Uuid {
     let id: Uuid = sqlx::query_scalar(
@@ -516,14 +554,8 @@ async fn a_development_project_records_every_step_from_lane_to_live_verify() {
     )
     .await;
 
-    let closure = ok(
-        &pg,
-        alice.tenant,
-        alice.user_id,
-        "development_projects.close",
-        json!({"development_project_id": dev}),
-    )
-    .await;
+    let github = support::GitHubStub::start("ahead").await;
+    let closure = close_with_github(&pg, alice.tenant, alice.user_id, &dev, &github).await;
 
     // P1.1: every link the scenario names is on the closure record.
     assert_eq!(closure["lane"], project["lane"]);
@@ -814,6 +846,73 @@ async fn the_implementer_cannot_decide_its_own_merge_gate() {
     // A different principal can decide it: the refusal was about the implementer, not the gate.
     let decided = decide(&pg, alice.tenant, alice.user_id, &approval_id).await;
     assert_eq!(decided["status"], json!("approved"));
+}
+
+/// D77 (SW8) — when the implementer is the tenant's only human and the merge gate's policy allows
+/// self-approval, the implementer decides its own merge gate and the decision records the override.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_sole_holder_implementer_decides_its_own_merge_gate() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let implementer = coder(&pg, alice.tenant).await;
+
+    let project = charter(&pg, alice.tenant, alice.user_id, implementer, "d77").await;
+    let dev = project["id"].as_str().expect("a project id").to_owned();
+    pipeline(&pg, alice.tenant, implementer, &dev, "d77").await;
+    review_approved(&pg, alice.tenant, implementer, reviewer, &dev).await;
+
+    // The implementer becomes the only human, and records the merge gate's waiver.
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id <> $2")
+        .bind(alice.tenant.as_uuid())
+        .bind(implementer)
+        .execute(&pg.super_pool)
+        .await
+        .expect("prune the tenant to the implementer");
+    ok(
+        &pg,
+        alice.tenant,
+        implementer,
+        "approval_policies.set",
+        json!({
+            "action": "development_projects.merge_gate",
+            "approval": "required",
+            "self_approval": "allowed",
+        }),
+    )
+    .await;
+
+    let merge_gate = gate(
+        &pg,
+        alice.tenant,
+        implementer,
+        "development_projects.merge_gate",
+        &dev,
+    )
+    .await;
+    let approval_id = merge_gate["approval_id"]
+        .as_str()
+        .expect("a merge approval id")
+        .to_owned();
+    assert_eq!(merge_gate["status"], json!("pending"));
+
+    let decided = decide(&pg, alice.tenant, implementer, &approval_id).await;
+    assert_eq!(decided["status"], json!("approved"));
+
+    let mut tx = store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope the decision read");
+    let via: Option<Value> =
+        sqlx::query_scalar("SELECT via FROM approval_decision WHERE approval_id = $1")
+            .bind(Uuid::parse_str(&approval_id).expect("a uuid"))
+            .fetch_one(&mut *tx)
+            .await
+            .expect("the decision's via");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        via.expect("a via document")["sole_holder_waiver"],
+        json!(true)
+    );
 }
 
 // ── P2.3 ─────────────────────────────────────────────────────────────────────────────────
@@ -1220,14 +1319,8 @@ async fn an_exercised_rollback_records_both_digests_and_the_schema_generation() 
     assert_eq!(step["evidence"]["migration_generation"], json!(70));
     assert_eq!(step["evidence"]["health_status"], json!(200));
 
-    let closure = ok(
-        &pg,
-        alice.tenant,
-        alice.user_id,
-        "development_projects.close",
-        json!({"development_project_id": dev}),
-    )
-    .await;
+    let github = support::GitHubStub::start("ahead").await;
+    let closure = close_with_github(&pg, alice.tenant, alice.user_id, &dev, &github).await;
     assert_eq!(
         closure["rollback"]["migration_generation"],
         json!(70),

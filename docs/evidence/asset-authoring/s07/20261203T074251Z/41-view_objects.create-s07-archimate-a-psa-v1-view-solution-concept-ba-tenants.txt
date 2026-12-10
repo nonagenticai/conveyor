@@ -1,0 +1,3 @@
+# ba-tenants on S07 — Requirements and search solution concept
+
+Action `view_objects.create`.

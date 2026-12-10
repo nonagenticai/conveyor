@@ -477,6 +477,112 @@ async fn blank_fields_and_a_bad_pack_version_are_typed_refusals() {
     tx.rollback().await.expect("roll back");
 }
 
+/// AGEXE.1 — the two capability codes the live role definitions name, `improvement` (the
+/// kanban_coach role) and `operations` (the sre role), import into an existing tenant exactly
+/// once and leave every pre-existing code untouched.
+#[tokio::test]
+async fn role_capabilities_import_idempotently() {
+    const SLUG: &str = "s1612-role-capabilities";
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, SLUG).await;
+    let tenant_id = tenant(&seeded);
+
+    // The tenant as it stands before this unit: every shipped code except the two being added.
+    let export =
+        conveyor_store::seed::capability_export().expect("the embedded capability seed parses");
+    let held: Vec<CapabilityImport> = export
+        .capabilities
+        .iter()
+        .filter(|row| row.code != "improvement" && row.code != "operations")
+        .cloned()
+        .collect();
+    assert!(
+        held.iter().any(|row| row.code == "project_management"),
+        "the pm role's capability is part of the held vocabulary"
+    );
+
+    let mut tx = begin_scoped(&db.runtime, tenant_id).await.expect("scope");
+    let pre = capability::import_capabilities_tx(&mut tx, tenant_id, &held)
+        .await
+        .expect("import the held vocabulary");
+    assert_eq!(
+        (pre.created, pre.updated, pre.skipped),
+        (held.len() as u64, 0, 0),
+        "the held rows are the existing tenant"
+    );
+    tx.commit().await.expect("commit");
+
+    let before: Vec<(String, Uuid, i64)> = sqlx::query_as(
+        "SELECT code, id, version FROM capability WHERE tenant_id = $1 ORDER BY code",
+    )
+    .bind(seeded.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("the held rows");
+    assert_eq!(before.len(), held.len(), "one row per held code");
+
+    let first = conveyor_store::seed::seed_catalogue(&db.runtime, Some(SLUG))
+        .await
+        .expect("the first catalogue seed");
+    let (slug, first_counts) = first.first().expect("one slug named, one tenant seeded");
+    assert_eq!(slug, SLUG);
+    assert!(
+        first_counts.created >= 2,
+        "the first run adds at least the two role capabilities: {first_counts:?}"
+    );
+
+    let second = conveyor_store::seed::seed_catalogue(&db.runtime, Some(SLUG))
+        .await
+        .expect("the second catalogue seed");
+    let (_, second_counts) = second.first().expect("one tenant");
+    assert_eq!(
+        (second_counts.created, second_counts.updated),
+        (0, 0),
+        "the second run creates and rewrites nothing: {second_counts:?}"
+    );
+
+    let rows: Vec<(String, Uuid, i64)> = sqlx::query_as(
+        "SELECT code, id, version FROM capability WHERE tenant_id = $1 ORDER BY code",
+    )
+    .bind(seeded.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("the seeded rows");
+    assert_eq!(rows.len(), held.len() + 2, "exactly the two added rows");
+    for code in ["improvement", "operations"] {
+        assert_eq!(
+            rows.iter()
+                .filter(|(row_code, _, _)| row_code == code)
+                .count(),
+            1,
+            "{code} exists exactly once"
+        );
+    }
+    for (code, id, version) in &before {
+        let found = rows
+            .iter()
+            .find(|(row_code, _, _)| row_code == code)
+            .unwrap_or_else(|| panic!("{code} disappeared"));
+        assert_eq!(
+            (found.1, found.2),
+            (*id, *version),
+            "{code} is unchanged by the seed"
+        );
+    }
+
+    // The codes the live role definitions name resolve in the tenant: pm -> project_management,
+    // kanban_coach -> improvement, sre -> operations.
+    let mut tx = begin_scoped(&db.runtime, tenant_id).await.expect("scope");
+    for code in ["project_management", "improvement", "operations"] {
+        let row = capability::get_capability_by_code_tx(&mut tx, tenant_id, code)
+            .await
+            .expect("read the role capability")
+            .unwrap_or_else(|| panic!("{code} must resolve for the role definitions"));
+        assert_eq!(row.status, "active");
+    }
+    tx.rollback().await.expect("roll back");
+}
+
 /// The four RLS vantages on the five new tables, as `rls_domain.rs` does for S03's fourteen.
 #[tokio::test]
 async fn the_five_capability_tables_isolate_runtime_owner_and_superuser() {

@@ -1,0 +1,35 @@
+flowchart LR
+  W["A unit of work is requested"]:::v1 --> B["Issue the unit brief"]:::v1
+  B --> R{"Definition of ready met?"}:::gate
+  R -- no --> RV["Revise the brief"]:::v1
+  RV --> B
+  R -- yes --> C["Run the four claim checks"]:::v1
+  C --> K{"Already claimed?"}:::gate
+  K -- yes --> J["Join the existing branch and PR"]:::v1
+  K -- no --> P["Push the signed claim"]:::v1
+  P --> I["Implement in the issue worktree"]:::v1
+  J --> I
+  I --> G["Run the local gate"]:::v1
+  G --> GG{"Local gate green?"}:::gate
+  GG -- no --> F["Fix locally"]:::v1
+  F --> G
+  GG -- yes --> PR["Open the one non-draft PR"]:::v1
+  PR --> CI["CI runs the PR gate"]:::v1
+  CI --> CIG{"CI green?"}:::gate
+  CIG -- no --> FB["Fix on the same branch"]:::v1
+  FB --> CI
+  CIG -- yes --> MQ["Enqueue the merge"]:::v1
+  MQ --> ML{"Merge landed?"}:::gate
+  ML -- no --> H["Record the blocker and hand off"]:::human
+  ML -- yes --> D["Deploy the merge"]:::v1
+  D --> DV{"Deployment valid?"}:::gate
+  DV -- no --> DR["Refuse the deployment and restore"]:::refused
+  DV -- yes --> LA["Prove the live acceptance"]:::v1
+  LA --> LAP{"Live acceptance passed?"}:::gate
+  LAP -- no --> RB["Roll back to the previous revision"]:::refused
+  LAP -- yes --> END(["Unit closed"]):::v2
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#f4f1f8,stroke:#b9acce,color:#1f2a24
+  classDef gate fill:#f7f4ea,stroke:#b9a77a,color:#1f2a24
+  classDef human fill:#ffffff,stroke:#b9a77a,stroke-dasharray:5 3,color:#1f2a24
+  classDef refused fill:#fdf1ee,stroke:#c98b7b,color:#1f2a24

@@ -1,0 +1,3 @@
+# r-store-call on T13 — Tool platform solution concept
+
+Action `view_connections.create`.

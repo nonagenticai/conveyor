@@ -1,0 +1,3 @@
+# Validate S12 — UI build-out solution concept (A / PSA)
+
+Action `models.validate` for model 01a23b2d-1e8e-7b43-9bc9-818c1799eb41.

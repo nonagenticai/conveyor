@@ -1,0 +1,3 @@
+# Validate T0 — Model and contracts capability map (B / HLD)
+
+Action `models.validate` for model 01a23b56-54b9-77cc-85ef-e31fe5ee18b5.

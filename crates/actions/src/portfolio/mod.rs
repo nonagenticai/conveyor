@@ -43,8 +43,18 @@ use crate::invoke::{ActionError, HandlerCtx};
 
 // 2026-11-08: `capabilities`, `deliverables` and `registers` were deleted with migration 0011 — the S00 usage
 // inventory measured their tables at zero, so their 14 actions went too. Programmes and stakeholders stay.
+pub mod business_capabilities;
+pub mod epics;
+pub mod features;
+pub mod pi_commitments;
+pub mod portfolios;
 pub mod programmes;
 pub mod stakeholders;
+pub mod strategic_themes;
+pub mod teams;
+pub mod tranche_teams;
+pub mod value_stream_budgets;
+pub mod value_streams;
 pub mod views;
 
 pub use views::*;
@@ -149,8 +159,217 @@ pub fn portfolio_error(error: PortfolioStoreError, action: &str) -> ActionError 
             "already_approved",
             "the baseline already carries an approver",
         ),
+        PortfolioStoreError::StreamNotFound => {
+            ActionError::resource_not_found("such programme stream")
+        }
+        PortfolioStoreError::StreamProgrammeMismatch => invalid(
+            "programme_id",
+            "stream_programme_mismatch",
+            "the stream belongs to a different programme than the project",
+        ),
+        PortfolioStoreError::TrancheProgrammeMismatch => invalid(
+            "programme_id",
+            "tranche_programme_mismatch",
+            "the tranche belongs to a different programme than the project",
+        ),
+        PortfolioStoreError::StreamRetired => ActionError::new(
+            409,
+            "stream_retired",
+            "the stream is retired and cannot take new work",
+        ),
+        PortfolioStoreError::NoActiveMembership { what } => ActionError::new(
+            404,
+            "not_found",
+            format!("the project has no active {what} membership"),
+        ),
+        PortfolioStoreError::TrancheNotFound => {
+            ActionError::resource_not_found("such programme tranche")
+        }
+        PortfolioStoreError::StreamOwnerNotFound => ActionError::resource_not_found("such job"),
         PortfolioStoreError::Parent(error) => parent_error(error, action),
         PortfolioStoreError::Closure(error) => crate::spine::spine_error(error, action),
+        PortfolioStoreError::SafeLevels(error) => safe_level_error(error, action),
         PortfolioStoreError::Database(error) => store_error(error, action),
+    }
+}
+
+/// A safe-levels store failure as the status the caller can act on.
+///
+/// The value-stream/team/membership families share this mapper so a miss and a stale version
+/// refuse exactly like every other portfolio row.
+pub fn safe_level_error(
+    error: conveyor_store::safe_levels::SafeLevelStoreError,
+    action: &str,
+) -> ActionError {
+    use conveyor_store::safe_levels::SafeLevelStoreError;
+    match error {
+        SafeLevelStoreError::NotFound(what) => ActionError::resource_not_found(what),
+        SafeLevelStoreError::VersionMismatch { current } => ActionError::precondition(format!(
+            "{action}: the row is at version {}, not the version the caller supplied",
+            current.get()
+        )),
+        SafeLevelStoreError::ValueStreamOutsidePortfolio { .. } => invalid(
+            "value_stream_id",
+            "invalid_value",
+            "the value stream is not in the programme's portfolio",
+        ),
+        SafeLevelStoreError::TeamInUseByFeature { .. } => ActionError::new(
+            409,
+            "team_in_use_by_feature",
+            "a feature in the tranche names this team; reassign the feature before removing the \
+             membership",
+        ),
+        SafeLevelStoreError::Parent(error) => parent_error(error, action),
+        SafeLevelStoreError::Database(error) => store_error(error, action),
+    }
+}
+
+/// The status vocabulary of the P3 rows (`active | retired`).
+pub fn validate_active_retired(status: &str) -> Result<(), ActionError> {
+    if matches!(status, "active" | "retired") {
+        Ok(())
+    } else {
+        Err(invalid(
+            "status",
+            "unknown_value",
+            "status must be active or retired",
+        ))
+    }
+}
+
+/// A safe-work-items store failure as the status the caller can act on.
+///
+/// A miss is `404`; a stale version is `412` (the update families normally build their own so
+/// the body carries the row); an epic/team/parent that disagrees with the row's portfolio or
+/// tranche is a `422` naming the field the caller can fix.
+pub fn safe_work_item_error(
+    error: conveyor_store::safe_work_items::SafeWorkItemStoreError,
+    action: &str,
+) -> ActionError {
+    use conveyor_store::safe_work_items::SafeWorkItemStoreError;
+    match error {
+        SafeWorkItemStoreError::NotFound(what) => ActionError::resource_not_found(what),
+        SafeWorkItemStoreError::VersionMismatch { current } => ActionError::precondition(format!(
+            "{action}: the row is at version {}, not the version the caller supplied",
+            current.get()
+        )),
+        SafeWorkItemStoreError::EpicOutsidePortfolio { .. } => invalid(
+            "epic_id",
+            "invalid_value",
+            "the epic is not in the feature's portfolio (through its tranche's programme)",
+        ),
+        SafeWorkItemStoreError::CapabilityOutsidePortfolio { .. } => invalid(
+            "parent_id",
+            "invalid_value",
+            "the parent is not in the business capability's portfolio",
+        ),
+        SafeWorkItemStoreError::CapabilityCycle { .. } => invalid(
+            "parent_id",
+            "invalid_value",
+            "the parent is a descendant of this business capability",
+        ),
+        SafeWorkItemStoreError::FeatureTeamNotInTranche { .. } => invalid(
+            "team_id",
+            "invalid_value",
+            "the team is not a member of the feature's tranche",
+        ),
+        SafeWorkItemStoreError::ValueStreamOutsidePortfolio { .. } => invalid(
+            "value_stream_id",
+            "invalid_value",
+            "the value stream is not in the epic's portfolio",
+        ),
+        SafeWorkItemStoreError::FundingMissingValueStream => invalid(
+            "value_stream_id",
+            "required",
+            "funding an epic requires its value stream",
+        ),
+        SafeWorkItemStoreError::FundingMissingAmount => invalid(
+            "funded_cents",
+            "required",
+            "funding an epic requires the funded amount",
+        ),
+        SafeWorkItemStoreError::FundingRequiresState => invalid(
+            "funding_state",
+            "required",
+            "funded_cents is accepted only when the epic is funded",
+        ),
+        SafeWorkItemStoreError::BudgetMissing { .. } => invalid(
+            "value_stream_id",
+            "invalid_value",
+            "the value stream has no budget; create one before funding",
+        ),
+        SafeWorkItemStoreError::FundingExceedsGuardrail {
+            guardrail_cents,
+            funded_cents,
+            requested_cents,
+        } => invalid(
+            "guardrail",
+            "invalid_value",
+            format!(
+                "the funding would exceed the value stream's guardrail: guardrail \
+                 {guardrail_cents} cents, already funded {funded_cents}, requested \
+                 {requested_cents}"
+            ),
+        ),
+        SafeWorkItemStoreError::Database(error) => store_error(error, action),
+    }
+}
+
+/// A strategic-theme or value-stream-budget store failure as the status the caller can act on.
+///
+/// A miss is `404`, a stale `If-Match` is `412`; nothing here is a caller-fixable refusal.
+pub fn portfolio_governance_error(
+    error: conveyor_store::portfolio_governance::PortfolioGovernanceStoreError,
+    action: &str,
+) -> ActionError {
+    use conveyor_store::portfolio_governance::PortfolioGovernanceStoreError;
+    match error {
+        PortfolioGovernanceStoreError::NotFound(what) => ActionError::resource_not_found(what),
+        PortfolioGovernanceStoreError::VersionMismatch { current } => {
+            ActionError::precondition(format!(
+                "{action}: the row is at version {}, not the version the caller supplied",
+                current.get()
+            ))
+        }
+        PortfolioGovernanceStoreError::Database(error) => store_error(error, action),
+    }
+}
+
+/// A PI-commitment store failure as the status the caller can act on.
+///
+/// A cadence that is not a PI, has no ART, or names a tranche/team outside it is a `422`
+/// naming the field the caller can fix; a miss is `404` and a stale version `412`.
+pub fn safe_cadence_error(
+    error: conveyor_store::safe_cadence::SafeCadenceStoreError,
+    action: &str,
+) -> ActionError {
+    use conveyor_store::safe_cadence::SafeCadenceStoreError;
+    match error {
+        SafeCadenceStoreError::NotFound(what) => ActionError::resource_not_found(what),
+        SafeCadenceStoreError::VersionMismatch { current } => ActionError::precondition(format!(
+            "{action}: the row is at version {}, not the version the caller supplied",
+            current.get()
+        )),
+        SafeCadenceStoreError::CadenceNotPi { kind, .. } => invalid(
+            "cadence_id",
+            "invalid_value",
+            format!("the cadence is {kind}, not a PI"),
+        ),
+        SafeCadenceStoreError::CadenceHasNoTranche { .. } => invalid(
+            "cadence_id",
+            "invalid_value",
+            "the PI has no tranche (the ART); set one on the cadence first",
+        ),
+        SafeCadenceStoreError::TrancheOutsideProgramme { .. } => invalid(
+            "tranche_id",
+            "invalid_value",
+            "the tranche is not one of the programme's tranches",
+        ),
+        SafeCadenceStoreError::TeamNotInTranche { .. } => invalid(
+            "team_id",
+            "invalid_value",
+            "the team is not a member of the PI's tranche",
+        ),
+        SafeCadenceStoreError::Database(error) => store_error(error, action),
     }
 }

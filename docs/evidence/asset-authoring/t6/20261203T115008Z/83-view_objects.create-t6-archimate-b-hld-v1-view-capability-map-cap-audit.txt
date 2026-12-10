@@ -1,0 +1,3 @@
+# cap-audit on T6 — Development project capability map
+
+Action `view_objects.create`.

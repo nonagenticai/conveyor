@@ -32,6 +32,10 @@ test("the admin tab renders the tenant and its settings write", async ({ page })
   await expect(page.getByTestId("settings-tenant")).toContainText("Non-Agentic AI");
   await expect(page.getByTestId("settings-tenant")).toContainText("nonagentic");
   await expect(page.getByRole("button", { name: "Update settings" })).toBeVisible();
+  // #1457 P2: the admin panels §4.2 names are named affordances.
+  for (const label of ["Audit log", "Licence", "Billing summary", "Billing rollup"]) {
+    await expect(page.getByRole("button", { name: label })).toBeVisible();
+  }
 });
 
 test("the members tab renders each member and one write opens its sheet", async ({ page }) => {
@@ -43,13 +47,19 @@ test("the members tab renders each member and one write opens its sheet", async 
   const dialog = page.getByRole("dialog", { name: "Change role" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Submit" })).toBeVisible();
+  // #1457 P2: the invite lifecycle is a named affordance on the members tab.
+  for (const label of ["Invite a member", "Invitations", "Revoke an invitation"]) {
+    await expect(page.getByRole("button", { name: label })).toBeVisible();
+  }
 });
 
 test("the roles tab renders the channel policy", async ({ page }) => {
   await page.route("**/api/actions/roles.policy_get/invocations", (route: any) => json(route, POLICY));
   await page.goto("/settings/roles");
   await expect(page.getByTestId("settings-roles")).toContainText("cards.list");
-  await expect(page.getByRole("button", { name: "Set the policy" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Set the policy", exact: true })).toBeVisible();
+  // #1457 P2: the role-policy reset is a named affordance.
+  await expect(page.getByRole("button", { name: "Reset the policy", exact: true })).toBeVisible();
 });
 
 // #1051: a missing grant is named, not a 403 problem panel.
@@ -71,6 +81,14 @@ test("the inference tab renders the approval policies", async ({ page }) => {
   await expect(page.getByTestId("settings-policies")).toContainText("default");
 });
 
+test("the services tab lists the tenant's registered endpoints", async ({ page }) => {
+  await page.route("**/api/actions/service_endpoint.list/invocations", (route: any) => json(route, { items: [] }));
+  await page.goto("/settings/services");
+  await expect(
+    page.getByText(/No service endpoint registered|service_endpoint\.list is not in this principal's manifest/),
+  ).toBeVisible();
+});
+
 test("the empty member list is the app's own message", async ({ page }) => {
   await page.route("**/api/actions/members.list/invocations", (route: any) => json(route, { items: [] }));
   await page.goto("/settings/members");
@@ -87,4 +105,55 @@ test("a read failure is the problem panel", async ({ page }) => {
   );
   await page.goto("/settings/admin");
   await expect(page.locator(".problem")).toContainText("the tenant read failed");
+});
+
+// #1317: the admin tab carries the application runtime — the live leases and the build.
+const LEASES = {
+  items: [
+    {
+      id: "01a23a3e-0000-7000-8000-00000000c319",
+      kind: "run.execute",
+      dedupe_key: "run:01a23a3e-3333-7000-8000-00000000c319",
+      status: "running",
+      attempts: 1,
+      max_attempts: 5,
+      lease_until: "2030-01-01T00:00:45Z",
+      runner: {
+        attempt: 1,
+        image: "conveyor:lease-settings",
+        job_name: "runner-lease-settings",
+        status: "running",
+      },
+      run_id: "01a23a3e-3333-7000-8000-00000000c319",
+    },
+  ],
+  build: { git_sha: "build-sha-settings", build_time: "2026-12-03T00:00:00Z" },
+};
+
+test("the admin tab lists the live leases and the answering build", async ({ page }) => {
+  await page.route("**/api/actions/tenants.get/invocations", (route: any) => json(route, TENANT));
+  await page.route("**/api/actions/workers.leases/invocations", (route: any) => json(route, LEASES));
+  await page.goto("/settings/admin");
+  const runtime = page.getByTestId("settings-runtime");
+  await expect(runtime).toContainText("conveyor:lease-settings");
+  await expect(runtime).toContainText("build-sha-settings");
+  await expect(page.getByTestId("settings-tenant")).toContainText("Non-Agentic AI");
+});
+
+// #1317 P4.3: a manifest without the lease read names it, and the tenant still renders.
+test("without workers.leases the runtime section names it", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter(
+      (entry: { name?: string }) => entry.name !== "workers.leases",
+    );
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.route("**/api/actions/tenants.get/invocations", (route: any) => json(route, TENANT));
+  await page.goto("/settings/admin");
+  await expect(page.getByTestId("settings-runtime")).toContainText(
+    "workers.leases is not in this principal's manifest",
+  );
+  await expect(page.getByTestId("settings-tenant")).toContainText("Non-Agentic AI");
 });

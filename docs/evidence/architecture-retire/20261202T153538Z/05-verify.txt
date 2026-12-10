@@ -1,0 +1,17 @@
+DESIGN-PUBLISH: rows 36->36; approved 22->20 (expected -2)
+  01a20218-bf6f-7a43-be88-f32af148b851 -> 01a2278f-b25f-7a22-b04a-401c068676c8: status=superseded superseded_by=01a2278f-b25f-7a22-b04a-401c068676c8 replacement=approved version=4 OK
+  01a2023f-eb1d-7fe6-b629-3f40a2957641 -> 01a2278f-ce19-71a9-a24c-028313fdc8f0: status=superseded superseded_by=01a2278f-ce19-71a9-a24c-028313fdc8f0 replacement=approved version=4 OK
+  status changes: 2 (expected 2); unexpected: []
+S02: rows 28->28; approved 14->12 (expected -2)
+  01a20219-979d-7dec-8003-607131640ee5 -> 01a22786-0d34-7efc-9478-e9bc12621ed7: status=superseded superseded_by=01a22786-0d34-7efc-9478-e9bc12621ed7 replacement=approved version=4 OK
+  01a2023b-20c8-7fd2-be29-311752bc241a -> 01a22786-29ba-7159-a422-3e44491f9bcb: status=superseded superseded_by=01a22786-29ba-7159-a422-3e44491f9bcb replacement=approved version=4 OK
+  status changes: 2 (expected 2); unexpected: []
+T1: rows 28->28; approved 14->12 (expected -2)
+  01a2021c-094d-7de4-b2d7-5527fb9b2519 -> 01a22789-d9a2-7baf-909b-a93cdfdca6c8: status=superseded superseded_by=01a22789-d9a2-7baf-909b-a93cdfdca6c8 replacement=approved version=4 OK
+  01a2023e-a2b1-75a0-be60-db63bb552acd -> 01a22789-f7d2-754f-814a-f88dfa4a46e6: status=superseded superseded_by=01a22789-f7d2-754f-814a-f88dfa4a46e6 replacement=approved version=4 OK
+  status changes: 2 (expected 2); unexpected: []
+T11: rows 28->28; approved 14->12 (expected -2)
+  01a2021b-96cd-7557-a691-69e74d718053 -> 01a2278b-7064-70f1-959b-44a172c14b96: status=superseded superseded_by=01a2278b-7064-70f1-959b-44a172c14b96 replacement=approved version=4 OK
+  01a2023d-f152-7714-a99c-08f8bc43c2ae -> 01a2278b-8fa8-7220-8fdf-8e6a91cbb215: status=superseded superseded_by=01a2278b-8fa8-7220-8fdf-8e6a91cbb215 replacement=approved version=4 OK
+  status changes: 2 (expected 2); unexpected: []
+VERDICT: PASS

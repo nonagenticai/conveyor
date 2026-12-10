@@ -1,0 +1,3 @@
+# S20 — Hillclimb round protocol — the step table
+
+Action `documents.compose` from the published procedure 01a23b46-ad69-7c5b-a6ae-1b14b331d47b.

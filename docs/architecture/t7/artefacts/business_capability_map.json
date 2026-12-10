@@ -1,0 +1,30 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T7",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "t7-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "T7 — Operations capability map",
+  "purpose": "The six capabilities the operations project ships: incident intake, triage and runbooks, gated writes, mitigation, postmortem and kata, and the operations console.",
+  "scope": "T7 — Operations: incidents, runbooks, the read family, the destructive-write gate and postmortems (docs/SPEC_V2.md § 9.2, § 10.4; the record's business_capability_map row).",
+  "stakeholders": [
+    "The programme architect (conveyor-e2e)",
+    "the Architecture Board",
+    "the T2, T4 and T13 delivery teams",
+    "the S12/web team",
+    "on-call operators and SRE"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

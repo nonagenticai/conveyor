@@ -1,0 +1,3 @@
+# Verify render S12 — UI build-out capability map
+
+Action `models.render` as the verification probe.

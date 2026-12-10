@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PLATFORM",
+  "artifact_type_key": "project_context_diagram",
+  "authoring_key": "platform-project_context_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-project-context",
+  "title": "PLATFORM — Project context diagram",
+  "purpose": "The platform work package against the organisations, systems and technology it touches: the tenants, GitHub, Cloudflare and the tailnet.",
+  "scope": "PLATFORM — CI, runners and platform (the record's project context row).",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "the tenants",
+    "platform operators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Implementation & Migration / Project",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

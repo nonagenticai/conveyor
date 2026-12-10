@@ -14,6 +14,11 @@ An absent or partial mandatory artefact becomes a finding in the v1 findings sch
 rework register turns it into a work package. Nothing here invents prose: a section renders
 the rows it resolved, or the fixed line naming the record that would satisfy it.
 
+An artefact outside the standard's declared scope (`scope.through_tranche`) is `scheduled`
+rather than `due`; every scheduled artefact carries `scheduled_for`, the ISO review date of
+its tranche, and generation refuses a scheduled artefact that names no date. A scheduled
+absence that names no date is invisible to every finding rule and hides a real artefact.
+
 Usage:
     python3 scripts/generate-standards.py --check            # verify the committed record
     python3 scripts/generate-standards.py --check-category KEY  # verify one category (repeatable)
@@ -108,6 +113,19 @@ ABSENT_ONLY_COVERED = {"project-brief": "unpublished_declared_output", "closure-
 PHASE_ORDER = ["preliminary", "a", "b", "c", "d", "e", "f", "g", "h"]
 HEADING = re.compile(r"<h([1-6])[^>]*>(.*?)</h\1>", re.IGNORECASE | re.DOTALL)
 TAG = re.compile(r"<[^>]+>")
+COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+
+# The record-versus-pack audit (#1479 P3): every citation the record's green rows make, re-resolved
+# against the pages the served record ships with.
+RECONCILIATION_SCHEMA = "conveyor-standards-pack/v1"
+RECONCILIATION_METHOD = (
+    "Each documents source the record counts (count > 0) is re-resolved against the shipped "
+    "pack: every named cited page must exist under --outputs-dir. An evidenced section must then "
+    "carry the section heading with a non-empty body (tags, comments and whitespace stripped) on "
+    "at least one cited page. A source that does not record require_heading is audited as "
+    "requiring the heading, because without the flag the record cannot distinguish a "
+    "whole-document citation."
+)
 
 
 class GenerationError(Exception):
@@ -319,6 +337,13 @@ WSJF_FIELDS = ("business_value", "time_criticality", "risk_reduction", "job_size
 WSJF_VALUE_FIELDS = WSJF_FIELDS[:3]
 SEVERITY_RANK = {"": 0, "P2": 1, "P1": 2, "P0": 3}
 
+# A run is terminal when it has stopped. The vocabulary is the actions engine's `run_terminal`
+# predicate (crates/actions/src/blog/verify.rs) so the record and the runtime cannot disagree:
+# a queued or running run proves nothing yet.
+TERMINAL_RUN_STATUSES = frozenset({
+    "succeeded", "success", "completed", "failed", "cancelled", "dead", "error",
+})
+
 
 def json_integer(value: Any) -> int | None:
     """The value when it is a JSON integer, else None (a bool or float is not an input)."""
@@ -436,6 +461,7 @@ def build_subjects(
         "phase": [],
         "artifact": [],
         "card": [],
+        "work_package": [],
     }
     subjects["capability"] = [{
         "kind": "capability",
@@ -537,8 +563,48 @@ def build_subjects(
 
     work = snapshot.get("work") or {}
     artefacts = snapshot.get("artefacts") or {}
-    document_cards = {str(doc.get("card_id")) for doc in artefacts.get("documents") or [] if doc.get("card_id")}
+    document_cards = {
+        str(doc.get("card_id"))
+        for doc in artefacts.get("documents") or []
+        if isinstance(doc, dict) and doc.get("card_id")
+    }
+    # A card is a decision subject only when its gate was exercised: the approval record is the
+    # supply (measured 2026-12-08: 347 card-scoped approvals while the decision category carried
+    # 0 artefacts). A card_id document or a rework key is not a recorded decision, and instancing
+    # those cards produced 102 decision artefacts whose decision could never exist. A pending
+    # approval counts, so the page states the open decision rather than hiding the card until
+    # someone decides.
+    approval_cards = {
+        str(row.get("card_id"))
+        for row in work.get("approvals") or []
+        if isinstance(row, dict) and row.get("card_id")
+    }
     project_by_id = {subject["id"]: subject for subject in subjects["project"]}
+    # A card's own `project_id` is null in the public snapshot: the board is the project link
+    # (the same derivation the work-package loop below uses). Without it every card subject was
+    # skipped, which is why the card-kinded categories carried zero artefacts.
+    board_project = {
+        str(board.get("id")): str(board.get("project_id") or "")
+        for board in work.get("boards") or []
+        if isinstance(board, dict) and board.get("id")
+    }
+    # A card's own row carries no project in the public projection (card.project_id is null; the
+    # card row carries its board instead), but its runs carry the project that owned the work. A
+    # card with a terminal run is an evidence subject, and the run's project binds it.
+    runs = work.get("runs") or []
+    terminal_run_cards = {
+        str(run.get("card_id")) for run in runs
+        if isinstance(run, dict)
+        and run.get("card_id")
+        and str(run.get("status") or "") in TERMINAL_RUN_STATUSES
+    }
+    run_project: dict[str, str] = {}
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        card_id = str(run.get("card_id") or "")
+        if card_id and card_id not in run_project and run.get("project_id"):
+            run_project[card_id] = str(run.get("project_id"))
     # One typed page per TOGAF architecture artefact (catalog, matrix or diagram). The old
     # `architecture-artifact` category summarised every artefact of a project on one page; a
     # reader could not see an individual artefact's entries, links or document. Each artefact
@@ -567,20 +633,90 @@ def build_subjects(
     for card in sorted(work.get("cards") or [], key=lambda item: str(item.get("id"))):
         card_id = str(card.get("id"))
         meta = card.get("meta") or {}
-        if card_id not in document_cards and not meta.get("rework_key"):
+        # A card is instanced for a document, a rework package, a terminal run, or a recorded
+        # approval. The populations are the categories' supplies: a document-backed card owes the
+        # document categories it always did; a run-backed card owes evidence (#1928); an
+        # approval-backed card owes the decision (#1925). Markers route the templates below. An
+        # archived card is history for the decision and evidence populations; a document may
+        # still exist for it.
+        approval_backed = card_id in approval_cards and not card.get("archived_at")
+        run_backed = card_id in terminal_run_cards and not card.get("archived_at")
+        document_backed = card_id in document_cards or bool(meta.get("rework_key"))
+        if not (document_backed or run_backed or approval_backed):
             continue
-        project = project_by_id.get(str(card.get("project_id") or ""))
+        project_id = str(card.get("project_id") or "")
+        if not project_id and run_backed:
+            project_id = (
+                run_project.get(card_id)
+                or board_project.get(str(card.get("board_id") or ""))
+                or ""
+            )
+        if not project_id:
+            project_id = board_project.get(str(card.get("board_id") or "")) or ""
+        project = project_by_id.get(project_id)
         if project is None:
             continue
+        markers = {}
+        if approval_backed:
+            markers["approval_backed"] = True
+        if run_backed:
+            markers["run_backed"] = True
+        if document_backed:
+            markers["document_backed"] = True
         subjects["card"].append({
             "kind": "card",
             "id": card_id,
             "key": str(card.get("key") or card_id),
-            "title": str(card.get("title") or card_id),
+            "title": str(card.get("title") or card.get("name") or card_id),
             "programme_id": project["programme_id"],
             "project_id": project["id"],
             "project_key": project["key"],
-            "meta": meta,
+            "meta": {**meta, **markers} if markers else meta,
+        })
+    # #1232: the work package's §5.8 spec is its own standards subject. The card row carries the
+    # spec once (#1202); the board is the project link (a card's own `project_id` may be null).
+    card_type_code = {
+        str(row.get("id")): str(row.get("code") or "")
+        for row in work.get("card_types") or []
+        if isinstance(row, dict) and row.get("id")
+    }
+    wbs_work_packages = {
+        str(row.get("card_id")): str(row.get("project_id") or "")
+        for row in (snapshot.get("msp") or {}).get("wbs_nodes") or []
+        if isinstance(row, dict)
+        and row.get("kind") == "work_package"
+        and row.get("card_id")
+    }
+    for card in sorted(work.get("cards") or [], key=lambda item: str(item.get("id"))):
+        card_id = str(card.get("id"))
+        is_work_package = (
+            card_type_code.get(str(card.get("card_type_id") or "")) == "delivery"
+            or card_id in wbs_work_packages
+        )
+        if not is_work_package:
+            continue
+        project_id = str(
+            card.get("project_id")
+            or board_project.get(str(card.get("board_id") or ""))
+            or wbs_work_packages.get(card_id)
+            or ""
+        )
+        project = project_by_id.get(project_id)
+        if project is None:
+            continue
+        subjects["work_package"].append({
+            "kind": "work_package",
+            "id": card_id,
+            "key": str(card.get("key") or card_id),
+            "title": str(card.get("name") or card.get("title") or card_id),
+            "programme_id": project["programme_id"],
+            "project_id": project["id"],
+            "project_key": project["key"],
+            "meta": card.get("meta") or {},
+            "spec": card.get("spec") if isinstance(card.get("spec"), dict) else None,
+            # #1927: the card's checklists travel with the work-package subject, so the record's
+            # Tasks section is the same projection the board card and the snapshot carry.
+            "task_lists": card.get("task_lists") if isinstance(card.get("task_lists"), list) else [],
         })
     return subjects
 
@@ -608,7 +744,18 @@ def documents_for(
             continue
         project_id = str(doc.get("project_id") or "")
         if scope == "subject":
-            if project_id != subject.get("project_id"):
+            if subject.get("kind") == "card":
+                # A card's document is the one that names the card. Project matching attached
+                # every project-scoped evidence document to every card in the project.
+                if str(doc.get("card_id") or "") != str(subject.get("id") or ""):
+                    continue
+            elif subject.get("kind") == "tranche":
+                # A tranche's summary is the document authored for that tranche (#1982): the
+                # compositor's unit is the tranche key (tranche-N); the programme project is the
+                # same for every tranche, so the project id cannot discriminate.
+                if str(doc.get("unit") or "") != str(subject.get("key") or ""):
+                    continue
+            elif project_id != subject.get("project_id"):
                 continue
         else:
             if project_id not in programme_projects.get(subject.get("programme_id", ""), set()):
@@ -617,15 +764,55 @@ def documents_for(
     return sorted(selected, key=lambda item: (str(item.get("created_at") or ""), str(item.get("id"))))
 
 
-def document_headings(outputs_dir: Path, document_id: str) -> set[str] | None:
+def document_headings(outputs_dir: Path, document_id: str) -> dict[str, str] | None:
+    """Every heading on the published page, mapped to the text of the body under it.
+
+    A heading is evidence only when it covers content: the record may cite a page whose section
+    is empty (#1479). The body runs to the next `h2`–`h6` that starts a new section (same or
+    higher level). An `h1` is the embedded document's own title — the publisher wraps a rendered
+    document under a section heading — so it never closes the section it sits under. Headings
+    nested inside the range are structure, so their text is removed rather than counted: a
+    heading followed only by an empty child heading carries no body, while a paragraph under a
+    child heading is still content under the parent. Tags, comments and whitespace are stripped,
+    so a heading followed only by empty elements or a blank paragraph carries no body. `None`
+    means the page is absent: the document cannot be cited at all.
+    """
     page = outputs_dir / f"output-{document_id}.html"
     if not page.is_file():
         return None
     text = page.read_text(encoding="utf-8", errors="replace")
-    found: set[str] = set()
-    for _level, body in HEADING.findall(text):
-        found.add(normalise(TAG.sub("", body)))
-    return found
+    # The page header and footer are chrome, not the document: the body region is what a citable
+    # section can cover.
+    lower = text.lower()
+    start, end = lower.find("<main"), lower.find("</main>")
+    if start != -1 and end > start:
+        text = text[start:end]
+    text = COMMENT.sub("", text)
+    matches = list(HEADING.finditer(text))
+    bodies: dict[str, str] = {}
+    for index, match in enumerate(matches):
+        level = int(match.group(1))
+        stop = len(text)
+        for following in matches[index + 1:]:
+            # `1 <` keeps the embedded document's h1 from closing a section heading; a deeper
+            # heading is a subsection, whose content belongs to the parent's body.
+            if 1 < int(following.group(1)) <= level:
+                stop = following.start()
+                break
+        # A nested heading is structure, not the parent's body: its markup AND its text are
+        # removed before the chunk is measured (#1479 audit probe).
+        chunk = HEADING.sub(" ", text[match.end():stop])
+        body = " ".join(html.unescape(TAG.sub(" ", chunk)).split()).strip()
+        if not body:
+            continue
+        key = normalise(TAG.sub("", match.group(2)))
+        bodies[key] = f"{bodies[key]} {body}".strip() if key in bodies else body
+    return bodies
+
+
+def body_covers(headings: dict[str, str] | None, heading: str) -> bool:
+    """Does the page carry this heading with a non-empty body?"""
+    return bool(headings) and bool((headings.get(normalise(heading)) or "").strip())
 
 
 def normalise(text: str) -> str:
@@ -857,6 +1044,234 @@ def kata_candidate_rows(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     return unique
 
 
+def card_terminal_runs(
+    snapshot: dict[str, Any],
+    subject: dict[str, Any],
+) -> list[tuple[str, str, str, dict[str, Any]]]:
+    """One card's terminal runs, oldest first: (run id, status, finished_at, row).
+
+    A run is the execution attempt (SPEC_V2 §5.1); a queued or running run has not stopped and
+    proves nothing. Every section the evidence category builds reads this one selection, so the
+    subject population and the rows can never disagree about what counts.
+    """
+    runs = (snapshot.get("work") or {}).get("runs") or []
+    card_id = str(subject.get("id") or "")
+    selected: list[tuple[str, str, str, dict[str, Any]]] = []
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        if str(run.get("card_id") or "") != card_id:
+            continue
+        status = str(run.get("status") or "")
+        if status not in TERMINAL_RUN_STATUSES:
+            continue
+        selected.append((
+            str(run.get("id") or ""),
+            status,
+            str(run.get("finished_at") or ""),
+            run,
+        ))
+    return sorted(selected, key=lambda item: (item[2], item[0]))
+
+
+def evidence_runs_rows(
+    snapshot: dict[str, Any],
+    subject: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """The terminal runs of one card: what the work executed and how it ended.
+
+    The row names the run's status and its evidence pointer (`run/<id>`), so a reader can resolve
+    the record the claim rests on. A queued or running run is not a row.
+    """
+    return [
+        {
+            "kind": "run",
+            "id": run_id,
+            "run_id": run_id,
+            "status": status,
+            "finished_at": finished,
+            "evidence": f"run/{run_id}",
+            "scenario_keys": [str(key) for key in (run.get("scenario_keys") or [])],
+            "title": (
+                f"run {run_id} · {status} · evidence run/{run_id} · "
+                f"finished {finished or 'unrecorded'}"
+            ),
+        }
+        for run_id, status, finished, run in card_terminal_runs(snapshot, subject)
+    ]
+
+
+def evidence_gap_rows(
+    snapshot: dict[str, Any],
+    subject: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """The gap the card's runs leave: every run that did not succeed, or the explicit `none`.
+
+    The Gap heading is required, so a card whose terminal runs all succeeded still carries it and
+    says `none`; a failed or cancelled run is the gap, named with its status and pointer.
+    """
+    rows: list[dict[str, Any]] = []
+    for run_id, status, _finished, _run in card_terminal_runs(snapshot, subject):
+        if status in {"succeeded", "success", "completed"}:
+            continue
+        rows.append({
+            "kind": "gap",
+            "id": run_id,
+            "run_id": run_id,
+            "status": status,
+            "evidence": f"run/{run_id}",
+            "title": f"run {run_id} · {status} · evidence run/{run_id} · did not succeed",
+        })
+    if rows:
+        return rows
+    return [{
+        "kind": "gap",
+        "id": "none",
+        "status": "none",
+        "title": "none — every terminal run succeeded",
+    }]
+
+
+def work_package_spec_rows(
+    subject: dict[str, Any], source: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """The four §5.8 sections of one work package's spec, as computed rows.
+
+    The spec is the card's published read (`work.cards[].spec`); a card with no spec yields no
+    rows, so every section is absent and the artefact names the DoR refusal rather than inventing
+    a story.
+    """
+    spec = subject.get("spec") if isinstance(subject.get("spec"), dict) else {}
+    part = str(source.get("part") or "")
+    story = spec.get("story") if isinstance(spec.get("story"), dict) else {}
+    if part == "story":
+        if not all(
+            str(story.get(key) or "").strip()
+            for key in ("persona", "action", "benefit")
+        ):
+            return []
+        return [{
+            "kind": "story",
+            "persona": str(story["persona"]),
+            "action": str(story["action"]),
+            "benefit": str(story["benefit"]),
+            "title": (
+                f"As {story['persona']}, I want {story['action']}, "
+                f"so that {story['benefit']}."
+            ),
+            "text": (
+                f"As {story['persona']}, I want {story['action']}, "
+                f"so that {story['benefit']}."
+            ),
+        }]
+    if part == "scenarios":
+        rows: list[dict[str, Any]] = []
+        for row in spec.get("scenarios") or []:
+            if not isinstance(row, dict):
+                continue
+            key = str(row.get("key") or "")
+            name = str(row.get("name") or "")
+            steps = " · ".join(
+                f"{label} {'; '.join(str(step) for step in row.get(field) or [])}"
+                for label, field in (("Given", "given"), ("When", "when"), ("Then", "then"))
+                if row.get(field)
+            )
+            rows.append({
+                **row,
+                "title": (
+                    f"@verify={row.get('verify') or key} · {name}"
+                    + (f" · {steps}" if steps else "")
+                ),
+            })
+        return rows
+    if part == "dor":
+        dor = spec.get("dor")
+        rows: list[dict[str, Any]] = []
+        if isinstance(dor, dict):
+            order = ("independent", "negotiable", "valuable", "estimable", "small", "testable")
+            keys = [key for key in order if key in dor] + [
+                key for key in dor if key not in order
+            ]
+            for key in keys:
+                value = dor[key]
+                if not isinstance(value, dict):
+                    continue
+                met = bool(value.get("met"))
+                evidence = str(value.get("evidence") or "")
+                rows.append({
+                    "kind": "criterion",
+                    "criterion": key,
+                    "met": met,
+                    "evidence": evidence,
+                    "title": f"{key} · {'met' if met else 'open'} · {evidence}",
+                })
+            return rows
+        for row in dor or []:
+            if not isinstance(row, dict):
+                continue
+            met = bool(row.get("met"))
+            evidence = str(row.get("evidence") or "")
+            criterion = str(row.get("criterion") or "")
+            rows.append({
+                "kind": "criterion",
+                "criterion": criterion,
+                "met": met,
+                "evidence": evidence,
+                "title": f"{criterion} · {'met' if met else 'open'} · {evidence}",
+            })
+        return rows
+    if part == "dod":
+        rows: list[dict[str, Any]] = []
+        for row in spec.get("dod") or []:
+            if not isinstance(row, dict):
+                continue
+            evidence = row.get("evidence")
+            evidence_text = (
+                ", ".join(str(item) for item in evidence)
+                if isinstance(evidence, list)
+                else str(evidence or "")
+            )
+            verified = bool(row.get("verified"))
+            scenario = str(row.get("scenario") or "")
+            rows.append({
+                "kind": "dod",
+                "scenario": scenario,
+                "verified": verified,
+                "evidence": evidence_text,
+                "title": (
+                    f"{scenario} · {'verified' if verified else 'open'} · "
+                    f"{evidence_text or 'no evidence'}"
+                ),
+            })
+        return rows
+    if part == "tasks":
+        # #1927: the card's checklists, in the projection's position order (the snapshot and the
+        # board page order lists and tasks by position; the record names the same fact).
+        rows: list[dict[str, Any]] = []
+        for task_list in subject.get("task_lists") or []:
+            if not isinstance(task_list, dict):
+                continue
+            list_name = str(task_list.get("name") or "")
+            for task in task_list.get("tasks") or []:
+                if not isinstance(task, dict):
+                    continue
+                done = bool(task.get("done"))
+                rows.append({
+                    "kind": "task",
+                    "id": str(task.get("id") or ""),
+                    "task_list": list_name,
+                    "name": str(task.get("name") or ""),
+                    "done": done,
+                    "position": task.get("position"),
+                    "title": (
+                        f"{list_name} · {task.get('name') or ''} · "
+                        f"{'done' if done else 'open'}"
+                    ),
+                })
+        return rows
+    return []
+
+
 def computed_rows(
     name: str,
     source: dict[str, Any],
@@ -871,6 +1286,8 @@ def computed_rows(
     msp = snapshot.get("msp") or {}
     architecture = snapshot.get("architecture") or {}
     programme_doc = snapshot.get("programme") or {}
+    if name == "work_package_spec":
+        return work_package_spec_rows(subject, source)
     if name == "gap-analysis":
         return gap_analysis_rows(snapshot, register, subject)
     if name == "shared_config":
@@ -881,6 +1298,10 @@ def computed_rows(
         return refinement_cadence_rows(snapshot, source, subject, category, phase)
     if name == "kata_candidates":
         return kata_candidate_rows(snapshot)
+    if name == "evidence_runs":
+        return evidence_runs_rows(snapshot, subject)
+    if name == "evidence_gap":
+        return evidence_gap_rows(snapshot, subject)
     if name == "wsjf_order":
         # The plan's candidate set is `status: accepted` unless the source narrows it further.
         wanted = substitute(
@@ -971,11 +1392,31 @@ def computed_rows(
             ),
         }]
     if name == "waiver_status":
-        project_id = str(subject.get("project_id") or subject.get("id") or "")
-        waivers = [
-            row for row in architecture.get("waivers") or []
-            if isinstance(row, dict) and str(row.get("project_id") or "") == project_id
-        ]
+        # A waiver attaches to a compliance review, and the review names its project. A project
+        # subject lists its own; a programme or capability subject aggregates the waivers of every
+        # project it carries. An empty set still returns one explicit row, so the governance log's
+        # Waivers heading is evidenced by the honest absence instead of staying partial.
+        kind = str(subject.get("kind") or "")
+        if kind in {"programme", "capability"}:
+            programme_id = str(subject.get("programme_id") or subject.get("id") or "")
+            project_ids = {
+                str(row.get("id") or "")
+                for row in programme_doc.get("projects") or []
+                if isinstance(row, dict)
+                and str(row.get("programme_id") or "") == programme_id
+            }
+            waivers = [
+                row for row in architecture.get("waivers") or []
+                if isinstance(row, dict) and str(row.get("project_id") or "") in project_ids
+            ]
+            scope = "programme" if kind == "programme" else "capability"
+        else:
+            project_id = str(subject.get("project_id") or subject.get("id") or "")
+            waivers = [
+                row for row in architecture.get("waivers") or []
+                if isinstance(row, dict) and str(row.get("project_id") or "") == project_id
+            ]
+            scope = "project"
         if waivers:
             return [
                 {
@@ -983,6 +1424,7 @@ def computed_rows(
                     "title": (
                         f"waiver {row.get('reason') or row.get('title') or row.get('id')} "
                         f"until {row.get('reassess_at') or row.get('reassessment_at') or 'no date'}"
+                        f" ({row.get('status') or 'active'}) — prefer conformance"
                     ),
                 }
                 for row in waivers
@@ -990,7 +1432,7 @@ def computed_rows(
         return [{
             "kind": "waiver_status",
             "waivers": 0,
-            "title": "None recorded — 0 waivers for this project",
+            "title": f"None recorded — 0 waivers for this {scope}",
         }]
     if name == "programme_charter":
         projects = programme_doc.get("projects") or []
@@ -1256,6 +1698,154 @@ def computed_rows(
             for document in (snapshot.get("artefacts") or {}).get("documents") or []
             if str(document.get("id") or "") == document_id
         ]
+    if name == "governing_links":
+        # The Delivery documents' Links heading names the records that govern the project.
+        # The source was the document itself, so the section resolved to zero rows on every
+        # page (a document cannot cite itself as its own link set); the record the heading
+        # asks for is the plan, the live contract, its Phase-G review and the closure review.
+        project_id = str(subject.get("project_id") or subject.get("id") or "")
+        rows: list[dict[str, Any]] = []
+        plan = ""
+        for project in programme_doc.get("projects") or []:
+            if isinstance(project, dict) and str(project.get("id") or "") == project_id:
+                plan = str((project.get("meta") or {}).get("plan") or "")
+                break
+        if plan:
+            rows.append({"kind": "plan", "id": project_id, "title": f"Project plan: {plan}"})
+        contracts = [
+            contract
+            for contract in architecture.get("contracts") or []
+            if isinstance(contract, dict)
+            and str(contract.get("project_id") or "") == project_id
+            and contract.get("kind") == "delivery_contract"
+            and contract.get("status") == "live"
+        ]
+        contracts.sort(key=lambda row: int(row.get("version") or 0), reverse=True)
+        if contracts:
+            contract = contracts[0]
+            rows.append({
+                "kind": "contract",
+                "id": str(contract.get("id") or ""),
+                "title": (
+                    "Live delivery contract: "
+                    f"{contract.get('title') or contract.get('id')}"
+                ),
+            })
+            reviews = [
+                review
+                for review in architecture.get("compliance_reviews") or []
+                if isinstance(review, dict)
+                and str(review.get("contract_id") or "") == str(contract.get("id") or "")
+            ]
+            reviews.sort(key=lambda row: str(row.get("reviewed_at") or ""), reverse=True)
+            if reviews:
+                review = reviews[0]
+                rows.append({
+                    "kind": "review",
+                    "id": str(review.get("id") or ""),
+                    "title": (
+                        "Phase-G compliance review: "
+                        f"{review.get('level') or 'recorded'}"
+                    ),
+                })
+        closures = [
+            document
+            for document in (snapshot.get("artefacts") or {}).get("documents") or []
+            if isinstance(document, dict)
+            and str(document.get("project_id") or "") == project_id
+            and document.get("category") == "closure-review"
+            and document.get("published_at")
+        ]
+        closures.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+        if closures:
+            rows.append({
+                "kind": "closure-review",
+                "id": str(closures[0].get("id") or ""),
+                "title": f"Closure review: {closures[0].get('title') or ''}",
+            })
+        if not rows:
+            rows.append({
+                "kind": "project",
+                "id": project_id,
+                "title": f"Project record: {subject.get('key') or project_id}",
+            })
+        return rows
+    if name == "scope_notes":
+        # The Delivery templates' Notes heading states what is deliberately out of scope. The
+        # boundary is the project plan's scope section; this row names it, so the heading is
+        # evidenced by the record instead of by a sentence the document body would repeat.
+        project_id = str(subject.get("project_id") or subject.get("id") or "")
+        plan = ""
+        for project in programme_doc.get("projects") or []:
+            if isinstance(project, dict) and str(project.get("id") or "") == project_id:
+                plan = str((project.get("meta") or {}).get("plan") or "")
+                break
+        return [{
+            "kind": "notes",
+            "id": project_id,
+            "title": (
+                "Out of scope: the boundary the project plan records"
+                + (f" ({plan})" if plan else "")
+            ),
+        }]
+    if name == "card_decisions":
+        # The card's gate record: each approval states what was asked; its approval_decision
+        # rows state what was decided and by whom. A pending approval has no decision row and is
+        # still a row, with `decision` null — the open decision is shown, never invented.
+        work = snapshot.get("work") or {}
+        card_id = str(subject.get("id") or "")
+        decisions: dict[str, list[dict[str, Any]]] = {}
+        for decision in work.get("approval_decisions") or []:
+            if isinstance(decision, dict) and decision.get("approval_id"):
+                decisions.setdefault(str(decision.get("approval_id")), []).append(decision)
+        rows: list[dict[str, Any]] = []
+        for approval in work.get("approvals") or []:
+            if not isinstance(approval, dict):
+                continue
+            if str(approval.get("card_id") or "") != card_id:
+                continue
+            approval_id = str(approval.get("id") or "")
+            gate = str(approval.get("gate") or "")
+            kind = str(approval.get("kind") or "")
+            status = str(approval.get("status") or "")
+            matched = sorted(
+                decisions.get(approval_id) or [],
+                key=lambda row: (str(row.get("created_at") or ""), str(row.get("id") or "")),
+            )
+            if not matched:
+                rows.append({
+                    "id": approval_id,
+                    "approval_id": approval_id,
+                    "gate": gate,
+                    "kind": kind,
+                    "status": status,
+                    "decision": None,
+                    "approver_name": None,
+                    "decided_by_kind": None,
+                    "created_at": str(approval.get("created_at") or ""),
+                    "title": f"{gate} {kind}: {status}; no decision recorded",
+                })
+                continue
+            for decision in matched:
+                decided = decision.get("decision")
+                approver = decision.get("approver_name")
+                by = str(approver or decision.get("decided_by_kind") or "")
+                rows.append({
+                    "id": str(decision.get("id") or approval_id),
+                    "approval_id": approval_id,
+                    "gate": gate,
+                    "kind": kind,
+                    "status": status,
+                    "decision": decided,
+                    "approver_name": approver,
+                    "decided_by_kind": decision.get("decided_by_kind"),
+                    "created_at": str(
+                        decision.get("created_at") or approval.get("created_at") or ""
+                    ),
+                    "title": f"{gate} {kind}: {decided}" + (f" by {by}" if by else ""),
+                })
+        rows.sort(key=lambda row: (str(row.get("created_at") or ""), str(row.get("id") or "")))
+        return rows
     raise GenerationError(f"unknown computed source {name!r}")
 
 
@@ -1277,25 +1867,31 @@ def resolve_documents(
 
     `require_heading=False` is for a source that names its document category explicitly: the
     document itself is the section, and the category's own standard already guarantees its
-    headings. The page must still exist — a document with no rendered body is not evidence.
+    headings. The page must still exist and carry at least one non-empty body section — a
+    document with no rendered body is not evidence.
     """
     wanted = category or str(template.get("document_category") or "")
     scope = scope or ("subject" if subject["kind"] in {"project", "card", "phase"} else "programme")
     docs = documents_for(snapshot, subject, wanted, scope, programme_projects)
-    headings = {str(doc.get("id")): document_headings(outputs_dir, str(doc.get("id"))) for doc in docs}
+    pages = {str(doc.get("id")): document_headings(outputs_dir, str(doc.get("id"))) for doc in docs}
+    absent_pages = sorted(
+        document_id for document_id, headings in pages.items() if headings is None
+    )
     if require_heading:
-        heading_key = normalise(heading)
+        matched = [doc for doc in docs if body_covers(pages[str(doc.get("id"))], heading)]
+    else:
         matched = [
             doc for doc in docs
-            if headings[str(doc.get("id"))] is not None
-            and heading_key in headings[str(doc.get("id"))]
+            if pages[str(doc.get("id"))] is not None and any(pages[str(doc.get("id"))].values())
         ]
-    else:
-        matched = [doc for doc in docs if headings[str(doc.get("id"))] is not None]
     source = {
         "kind": "documents", "file": "artefacts.json", "pointer": "/documents",
         "category": wanted, "scope": scope,
         "count": len(matched),
+        # The selected documents the pack does not carry: a partial section names the page it
+        # could not cite instead of claiming the document was never written (#1479 P1).
+        "absent_pages": absent_pages,
+        "require_heading": bool(require_heading),
         "items": [{"id": str(doc.get("id")), "title": str(doc.get("title") or "")}
                   for doc in matched[:12]],
     }
@@ -1478,6 +2074,14 @@ def resolve_section(
 
     evidence = [source for source in resolved if source["count"] > 0]
     status = "evidenced" if evidence else ("partial" if missing_headings else "absent")
+    # The pages the section selected but the pack does not carry. The status rule stays as it was
+    # (#1479): a selected document with no page makes the section partial and names the page, it
+    # never becomes evidence and it never reads as "no document was written".
+    absent_pages = sorted({
+        str(page)
+        for source in resolved
+        for page in source.get("absent_pages") or []
+    })
     # An absence flagged `fallback` is declared for a heading whose real source may not
     # exist yet: it renders as an explicit absence only when the heading has no facts, and
     # yields to the row the moment the record lands. A plain absence always renders.
@@ -1502,8 +2106,114 @@ def resolve_section(
             if fallback_records else [
                 f"No row or document satisfies '{heading}'"
                 + ("; a document exists but lacks the heading" if missing_headings else "")
+                + (f"; page absent from the pack: {', '.join(absent_pages)}"
+                   if absent_pages else "")
             ]
         ),
+    }
+
+
+def reconciliation(
+    snapshot_dir: Path,
+    outputs_dir: Path,
+    audited_sha: str | None = None,
+    audited_at: str | None = None,
+) -> dict[str, Any]:
+    """Every dead citation in the record, re-resolved against the pack it ships with (#1479 P3).
+
+    An evidenced section claims its named document pages carry it. The claim is dead when a named
+    page is absent from the pack (`absent_pages`) or when the page exists but no body sits under
+    the section heading (`missing_headings`). The audit names its own provenance — the record's
+    commit, the pack's commit and the method — and sorts every row, so two runs at the same bytes
+    write the same file.
+    """
+    if not outputs_dir.is_dir():
+        raise GenerationError(
+            f"{outputs_dir} is not a directory; name the shipped pack with --outputs-dir"
+        )
+    record_path = snapshot_dir / "standards.json"
+    if not record_path.is_file():
+        raise GenerationError(f"{record_path} is missing; the reconciliation audits a record")
+    try:
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise GenerationError(f"{record_path} is not JSON: {error}") from error
+    manifest_path = snapshot_dir / "manifest.json"
+    manifest: dict[str, Any] = {}
+    if manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            raise GenerationError(f"{manifest_path} is not JSON: {error}") from error
+    record_sha = str(record.get("git_sha") or "")
+    pack_git_sha = str(manifest.get("git_sha") or "")
+    pack_sha = (
+        pack_git_sha if re.fullmatch(r"[0-9a-f]{40}", pack_git_sha)
+        else hashlib.sha256(manifest_path.read_bytes()).hexdigest() if manifest_path.is_file()
+        else ""
+    )
+    audited_sha = audited_sha or (
+        record_sha if re.fullmatch(r"[0-9a-f]{40}", record_sha) else "0" * 40
+    )
+    audited_at = audited_at or str(
+        record.get("generated_at") or manifest.get("generated_at") or "1970-01-01T00:00:00Z"
+    )
+    pages: dict[str, dict[str, str] | None] = {}
+    absent: set[tuple[str, str, str]] = set()
+    missing: dict[tuple[str, str, str], str] = {}
+    for artefact in record.get("artefacts") or []:
+        artefact_id = str(artefact.get("id") or "")
+        for section in artefact.get("sections") or []:
+            heading = str(section.get("heading") or "")
+            for source in section.get("sources") or []:
+                if not isinstance(source, dict) or source.get("kind") != "documents":
+                    continue
+                if int(source.get("count") or 0) <= 0:
+                    continue
+                present: list[str] = []
+                for item in source.get("items") or []:
+                    document_id = str(item.get("id") or "") if isinstance(item, dict) else ""
+                    if not document_id:
+                        continue
+                    if document_id not in pages:
+                        pages[document_id] = document_headings(outputs_dir, document_id)
+                    if pages[document_id] is None:
+                        absent.add((artefact_id, heading, document_id))
+                    else:
+                        present.append(document_id)
+                if not present or section.get("status") != "evidenced":
+                    continue
+                if source.get("require_heading", True) is False:
+                    if not any(any((pages[document_id] or {}).values()) for document_id in present):
+                        missing.setdefault(
+                            (artefact_id, heading, heading),
+                            "not evidenced: the whole-document citation carries no non-empty section",
+                        )
+                elif not any(body_covers(pages[document_id], heading) for document_id in present):
+                    missing.setdefault(
+                        (artefact_id, heading, heading),
+                        "not evidenced: the cited page carries no body under the heading",
+                    )
+    return {
+        "schema": RECONCILIATION_SCHEMA,
+        "audited_sha": audited_sha,
+        "audited_at": audited_at,
+        "method": RECONCILIATION_METHOD,
+        "pack_sha": pack_sha,
+        "absent_pages": [
+            {
+                "artefact": artefact, "section": section, "document": document,
+                "disposition": "not evidenced: the cited page is absent from the shipped pack",
+            }
+            for artefact, section, document in sorted(absent)
+        ],
+        "missing_headings": [
+            {
+                "artefact": artefact, "section": section, "heading": heading,
+                "disposition": disposition,
+            }
+            for (artefact, section, heading), disposition in sorted(missing.items())
+        ],
     }
 
 
@@ -1605,6 +2315,43 @@ def class_map(standard: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, d
     }
 
 
+def tranche_review_at(snapshot: dict[str, Any], tranche: Any) -> str | None:
+    """The ISO date of a tranche's review, the date its artefacts became due (#1492).
+
+    A scheduled artefact is one whose project sits beyond the standard's declared scope. The
+    scope is a declaration, not a schedule: without a date the absence is invisible to every
+    finding rule. The tranche's own review date is the recorded date on which its artefacts
+    were due to be examined, so it is the honest `scheduled_for`.
+    """
+    if not isinstance(tranche, int):
+        return None
+    for row in (snapshot.get("msp") or {}).get("tranches") or []:
+        if not isinstance(row, dict) or row.get("number") != tranche:
+            continue
+        stamp = row.get("review_at") or row.get("authorised_at")
+        if stamp:
+            return str(stamp)[:10]
+    return None
+
+
+def check_scheduled_dates(instances: list[dict[str, Any]]) -> None:
+    """Refuse a scheduled artefact that names no date (#1492).
+
+    `due_state` keeps a scheduled artefact out of the finding queue; an undated one hides a real
+    artefact indefinitely. Every scheduled instance must carry `scheduled_for`.
+    """
+    undated = sorted(
+        str(item.get("id")) for item in instances
+        if item.get("due_state") == "scheduled" and not item.get("scheduled_for")
+    )
+    if undated:
+        raise GenerationError(
+            "scheduled artefacts carry no scheduled_for date (name the tranche's review date): "
+            + ", ".join(undated[:5])
+            + (f" (+{len(undated) - 5} more)" if len(undated) > 5 else "")
+        )
+
+
 def due_state(subject: dict[str, Any], through_tranche: int) -> str:
     """`due`, `scheduled` or `excluded` for one subject.
 
@@ -1632,6 +2379,11 @@ def applies(
 ) -> bool:
     if template.get("subject_kind") != subject["kind"]:
         return False
+    # An authored on-demand output declares itself not due: it is not a mandated artefact of
+    # the standard's due set, so it never grows the evidence ratchet's absent ledger before the
+    # record carries it (the choice analysis's dossiers and tranche summaries, #1485).
+    if template.get("due") is False:
+        return False
     if subject["kind"] in {"programme", "capability", "tranche", "benefit"}:
         if subject["kind"] == "tranche" and category == "tranche-review":
             # The review is the tranche's closing record, not its opening one: a planned or
@@ -1652,6 +2404,19 @@ def applies(
         # The typed page for one architecture artefact; the category names the instance.
         return category == "architecture-artifact-instance"
     if subject["kind"] == "card":
+        # Each card category routes by its own population marker: the decision reads the recorded
+        # approval (conveyor#1925 — a document or a rework key is not a recorded decision), and
+        # the evidence reads the terminal runs (conveyor#1928 — a running run proves nothing).
+        # The document categories still attach to a document-backed card.
+        meta = subject.get("meta") or {}
+        if category == "decision":
+            return bool(meta.get("approval_backed"))
+        if category == "evidence":
+            return bool(meta.get("run_backed"))
+        return bool(meta.get("document_backed"))
+    if subject["kind"] == "work_package":
+        # #1232: the work package owes its §5.8 spec artefact; a card with no spec is absent and
+        # names the DoR refusal, never an invented story. A non-work-package card never gets here.
         return True
     if subject["kind"] == "project":
         meta = subject.get("meta") or {}
@@ -1660,6 +2425,24 @@ def applies(
         # ask an archived project to produce anything.
         if str(meta.get("measured_status") or "") == "archived":
             return False
+        if category == "epic":
+            # #1950: every in-flight project owes an epic (§8.2). A published epic document
+            # evidences the subject; a project with none is instanced and declared absent, named
+            # with its package, never left out of the record. A closed project is history and an
+            # archived one is not work (handled above), so neither is instanced.
+            return str(subject.get("status") or "") == "active"
+        if category == "project-dossier":
+            # The dossier is the project's authored record (#1982): any project carrying a
+            # published dossier document owes the typed artefact. A project without one is the
+            # supply gap the publish path authors (publish-choice-documents.py), never an
+            # invented row; the category-level zero is the coverage gate's declared check.
+            return any(
+                str(document.get("category") or "") == "project-dossier"
+                and str(document.get("project_id") or "") == str(subject.get("id"))
+                and is_published(document)
+                for document in (snapshot.get("artefacts") or {}).get("documents") or []
+                if isinstance(document, dict)
+            )
         declared_class = (class_by_key or {}).get(str(subject.get("key")))
         if declared_class is not None:
             # One declaration: the class's `now` set, plus its `closure` set once the project
@@ -1725,7 +2508,7 @@ def gate_state(
 
 
 def owner_of(template: dict[str, Any], subject: dict[str, Any]) -> str:
-    if subject["kind"] in {"project", "phase", "card", "artifact"} and subject.get("project_key"):
+    if subject["kind"] in {"project", "phase", "card", "artifact", "work_package"} and subject.get("project_key"):
         return str(subject["project_key"])
     return "PLATFORM"
 
@@ -1753,7 +2536,7 @@ def build_instances(
     seen: set[str] = set()
     for category in std.get("categories") or []:
         template = std["templates"][category]
-        for kind in ("programme", "capability", "tranche", "benefit", "phase", "artifact", "project", "card"):
+        for kind in ("programme", "capability", "tranche", "benefit", "phase", "artifact", "project", "card", "work_package"):
             for subject in subjects.get(kind, []):
                 if not applies(
                     template, category, subject, snapshot, programme_projects,
@@ -1845,6 +2628,11 @@ def build_instances(
                 owner = owner_of(template, subject)
                 scope = owner if owner in project_keys else "programme"
                 package_key = f"{identifier}:{scope}"
+                state = due_state(subject, through_tranche)
+                scheduled_for = (
+                    tranche_review_at(snapshot, (subject.get("meta") or {}).get("tranche"))
+                    if state == "scheduled" else None
+                )
                 instances.append({
                     "id": identifier,
                     "standard": str(template["standard"]),
@@ -1860,7 +2648,8 @@ def build_instances(
                         "project_key": subject.get("project_key", ""),
                     },
                     "status": status,
-                    "due_state": due_state(subject, through_tranche),
+                    "due_state": state,
+                    "scheduled_for": scheduled_for,
                     "sections": sections,
                     "gate": gate_state(template, category, subject, snapshot),
                     "package_key": package_key,
@@ -1868,6 +2657,7 @@ def build_instances(
                     "owner_project": owner,
                 })
     instances.sort(key=lambda item: (item["standard"], item["level"], item["category"], item["id"]))
+    check_scheduled_dates(instances)
     return instances, subjects
 
 
@@ -2250,6 +3040,23 @@ def render_index(instances: list[dict[str, Any]], generated_at: str, git_sha: st
     by_standard: dict[str, list[dict[str, Any]]] = {}
     for artefact in instances:
         by_standard.setdefault(artefact["standard"], []).append(artefact)
+    # #1167: the index is a static snapshot, and the studio's #standards destination is the live
+    # record. State both its vintage and the live view, and carry the counts a reader needs to
+    # tell an evidenced record from a partial one. The data attributes are the check's contract.
+    # A missing due_state is not due: `build_findings` above drops it, and the index must count
+    # the same set. Every emitted artefact carries a state (the builder sets one per instance),
+    # so this is a consistency guard, not a live change.
+    due = [artefact for artefact in instances if artefact.get("due_state") == "due"]
+    optional_due = [artefact for artefact in due if not artefact.get("mandatory", True)]
+    counts = {
+        "artefacts": len(instances),
+        "evidenced": sum(1 for a in instances if a["status"] == "evidenced"),
+        "partial": sum(1 for a in instances if a["status"] == "partial"),
+        "absent": sum(1 for a in instances if a["status"] == "absent"),
+        "scheduled": sum(1 for a in instances if a.get("due_state") == "scheduled"),
+        "optional_due": len(optional_due),
+        "optional_absent": sum(1 for a in optional_due if a["status"] == "absent"),
+    }
     blocks: list[str] = []
     for standard in sorted(by_standard):
         rows = [
@@ -2285,9 +3092,13 @@ def render_index(instances: list[dict[str, Any]], generated_at: str, git_sha: st
     </header>
     <main class="doc-body">
       <h1>Standards artefact index</h1>
-      <p>Every MSP, TOGAF, SAFe and PMP artefact generated from the published record at
-      {escape(generated_at)} ({escape(git_sha[:12])}). A status of absent or partial names the package
-      that must close before the artefact is evidenced.</p>
+      <p class="std-summary" data-artefacts="{counts['artefacts']}" data-evidenced="{counts['evidenced']}" data-partial="{counts['partial']}" data-absent="{counts['absent']}" data-scheduled="{counts['scheduled']}" data-optional-due="{counts['optional_due']}" data-optional-absent="{counts['optional_absent']}">This is a static snapshot generated at
+      {escape(generated_at)} ({escape(git_sha[:12])}); the live record is
+      <a href="../../studio.html#standards">the Standards destination</a> in the studio. Of
+      {counts['artefacts']} artefacts, {counts['evidenced']} are evidenced, {counts['partial']} partial
+      and {counts['absent']} absent; {counts['scheduled']} are scheduled (not due) and
+      {counts['optional_due']} optional rows are due ({counts['optional_absent']} absent). A status of
+      absent or partial names the package that must close before the artefact is evidenced.</p>
       {''.join(blocks)}
     </main>
   </body>
@@ -2599,6 +3410,10 @@ def self_test_fixture() -> dict[str, Any]:
                 {"id": "p2", "key": "T1", "programme_id": "pg1", "status": "closed",
                  "meta": {"track": "v2", "tranche": 1, "expected_outputs": ["evidence"],
                           "closure_outputs": ["closure-review"]}},
+                # #1950: an in-flight project with no epic document is the absent population.
+                {"id": "p4", "key": "P9", "programme_id": "pg1", "status": "active",
+                 "meta": {"track": "v2", "tranche": 1, "expected_outputs": [],
+                          "closure_outputs": []}},
             ],
         },
         "msp": {
@@ -2634,7 +3449,25 @@ def self_test_fixture() -> dict[str, Any]:
             "maturity": [],
             "skills": [],
         },
-        "work": {"cards": [], "approvals": []},
+        "work": {
+            "cards": [
+                {"id": "c-run", "name": "Run-backed card", "project_id": None,
+                 "board_id": None, "archived_at": None},
+                {"id": "c-running", "name": "Running card", "project_id": None,
+                 "board_id": None, "archived_at": None},
+                {"id": "c-none", "name": "No-run card", "project_id": None,
+                 "board_id": None, "archived_at": None},
+            ],
+            "runs": [
+                {"id": "r1", "card_id": "c-run", "project_id": "p1", "status": "succeeded",
+                 "finished_at": "2026-11-20T01:00:00Z", "scenario_keys": []},
+                {"id": "r2", "card_id": "c-run", "project_id": "p1", "status": "failed",
+                 "finished_at": "2026-11-20T02:00:00Z", "scenario_keys": []},
+                {"id": "r3", "card_id": "c-running", "project_id": "p1", "status": "running",
+                 "finished_at": None, "scenario_keys": []},
+            ],
+            "approvals": [],
+        },
         "artefacts": {"documents": [
             {"id": "d1", "category": "vision", "project_id": "p1", "publishable": True,
              "created_at": "2026-11-20T00:00:00Z", "title": "Vision"},
@@ -2650,33 +3483,62 @@ def self_test_fixture() -> dict[str, Any]:
              "created_at": "2026-11-20T00:00:00Z", "title": "PI plan"},
             {"id": "d7", "category": "pi-objectives", "project_id": "p1", "publishable": True,
              "created_at": "2026-11-20T00:00:00Z", "title": "PI objectives"},
+            {"id": "d8", "category": "epic", "project_id": "p1", "publishable": True,
+             "created_at": "2026-11-20T00:00:00Z", "title": "P0 epic"},
+            {"id": "d9", "category": "epic", "project_id": "p2", "publishable": True,
+             "created_at": "2026-11-20T00:00:00Z", "title": "T1 epic"},
         ], "governed_assets": []},
     }
 
 
 def self_test_outputs(outputs: Path) -> None:
+    # Every heading carries a body: a heading alone is not evidence (#1479), so a fixture that
+    # wants a document-backed section evidenced must render the facts under its heading.
     (outputs / "output-d1.html").write_text(
-        "<h1>Vision</h1><h2>Purpose</h2><h2>Outcomes</h2><h2>Boundary</h2><h2>Who it serves</h2>",
+        "<main><h1>Vision</h1><p>Vision.</p>"
+        "<h2>Purpose</h2><p>The purpose.</p><h2>Outcomes</h2><p>The outcomes.</p>"
+        "<h2>Boundary</h2><p>The boundary.</p><h2>Who it serves</h2><p>Its readers.</p></main>",
         encoding="utf-8",
     )
     (outputs / "output-d2.html").write_text(
-        "<h1>Closure</h1><h2>Outcome vs acceptance</h2><h2>Evidence</h2>",
+        "<main><h1>Closure</h1><p>Closure.</p>"
+        "<h2>Outcome vs acceptance</h2><p>The result.</p>"
+        "<h2>Evidence</h2><p>The evidence.</p></main>",
         encoding="utf-8",
     )
     (outputs / "output-d4.html").write_text(
-        "<h1>Retro</h1><h2>What went well</h2><h2>What did not</h2>",
+        "<main><h1>Retro</h1><p>Retro.</p>"
+        "<h2>What went well</h2><p>The wins.</p>"
+        "<h2>What did not</h2><p>The losses.</p></main>",
         encoding="utf-8",
     )
     (outputs / "output-d5.html").write_text(
-        "<h1>Demo</h1><h2>Findings</h2>",
+        "<main><h1>Demo</h1><p>Demo.</p><h2>Findings</h2><p>The findings.</p></main>",
         encoding="utf-8",
     )
     (outputs / "output-d6.html").write_text(
-        "<h1>PI plan</h1><h2>Objectives</h2>",
+        "<main><h1>PI plan</h1><p>The plan.</p><h2>Objectives</h2><p>The objectives.</p></main>",
         encoding="utf-8",
     )
     (outputs / "output-d7.html").write_text(
-        "<h1>PI objectives</h1><h2>Objectives</h2>",
+        "<main><h1>PI objectives</h1><p>The objectives.</p>"
+        "<h2>Objectives</h2><p>The objectives.</p></main>",
+        encoding="utf-8",
+    )
+    (outputs / "output-d8.html").write_text(
+        "<main><h1>P0 epic</h1><p>The epic.</p>"
+        "<h2>Epic</h2><p>The outcome.</p>"
+        "<h2>Features</h2><p>The features.</p>"
+        "<h2>Enablers</h2><p>The enablers.</p>"
+        "<h2>WSJF</h2><p>The order.</p></main>",
+        encoding="utf-8",
+    )
+    (outputs / "output-d9.html").write_text(
+        "<main><h1>T1 epic</h1><p>The epic.</p>"
+        "<h2>Epic</h2><p>The outcome.</p>"
+        "<h2>Features</h2><p>The features.</p>"
+        "<h2>Enablers</h2><p>The enablers.</p>"
+        "<h2>WSJF</h2><p>The order.</p></main>",
         encoding="utf-8",
     )
 
@@ -3174,7 +4036,8 @@ def self_test_computed_sources(fixture: dict[str, Any]) -> None:
     )
     summary = rows[0]
     assert summary["archived"] == 1, summary
-    assert summary["projects"] == sum(summary["status_counts"].values()) == 3, summary
+    # Four projects: the fixture's P0 and T1, #1950's absent-epic P9, and the appended T9.
+    assert summary["projects"] == sum(summary["status_counts"].values()) == 4, summary
 
     snap = json.loads(json.dumps(fixture))
     snap["artefacts"]["governed_assets"] = [{
@@ -3226,7 +4089,221 @@ def self_test_computed_sources(fixture: dict[str, Any]) -> None:
     )
     assert rows and rows[0]["id"] == "w1", rows
     assert "legacy import" in rows[0]["title"] and "2026-12-15" in rows[0]["title"], rows
+
+    # A capability (or programme) aggregates its projects' waivers; another programme's waiver
+    # is out of scope, the title names the date and the preference, and an empty set names the
+    # scope rather than a project (conveyor#1213).
+    snap = json.loads(json.dumps(fixture))
+    snap["architecture"]["waivers"] = [
+        {"id": "w1", "project_id": "p1", "reason": "legacy import",
+         "reassess_at": "2026-12-15", "owner_user_id": "u1", "status": "expiring"},
+        {"id": "w9", "project_id": "p9", "reason": "another programme",
+         "reassess_at": "2026-12-20", "owner_user_id": "u2", "status": "active"},
+    ]
+    rows = computed_rows(
+        "waiver_status", {}, snap,
+        {"kind": "capability", "id": "pg1", "programme_id": "pg1"}, {},
+    )
+    assert [row["id"] for row in rows] == ["w1"], rows
+    assert "2026-12-15" in rows[0]["title"], rows
+    assert "expiring" in rows[0]["title"] and "prefer conformance" in rows[0]["title"], rows
+    rows = computed_rows(
+        "waiver_status", {}, snap,
+        {"kind": "programme", "id": "pg1", "programme_id": "pg1"}, {},
+    )
+    assert [row["id"] for row in rows] == ["w1"], rows
+    snap["architecture"]["waivers"] = []
+    rows = computed_rows(
+        "waiver_status", {}, snap,
+        {"kind": "capability", "id": "pg1", "programme_id": "pg1"}, {},
+    )
+    assert rows and rows[0]["waivers"] == 0, rows
+    assert rows[0]["title"] == "None recorded — 0 waivers for this capability", rows
+
+    # The Document section of a model-backed artefact (#1352): the snapshot projects a published
+    # document as the white-list `{id, project_id, kind, title, category, unit, publishable,
+    # published_at, updated_at, created_at}` with NO body or content_type
+    # (crates/store/src/snapshot.rs:358). Publishing the byte-backed render is what puts it there;
+    # the resolver must resolve the id from that shape, and an id the snapshot does not carry is
+    # absent.
+    snap = json.loads(json.dumps(fixture))
+    document = next(row for row in snap["artefacts"]["documents"] if row["id"] == "d3")
+    # The resolver must work off the projection, not a body. The fixture starts in the
+    # white-list shape, and this assertion fails the day someone adds a body here expecting the
+    # resolver to read it — the reason the real bug was invisible.
+    assert "body" not in document and "content_type" not in document, document
+    document["published_at"] = "2026-12-03T00:00:00Z"
+    rows = computed_rows(
+        "artifact_document", {}, snap,
+        {"kind": "artifact", "id": "a1", "document_id": "d3", "project_id": "p1"}, {},
+    )
+    assert [row["id"] for row in rows] == ["d3"], rows
+    assert "published_at" in rows[0], rows
+    assert "body" not in rows[0] and "content_type" not in rows[0], rows
+    missing = computed_rows(
+        "artifact_document", {}, snap,
+        {"kind": "artifact", "id": "a1", "document_id": "d-unpublished", "project_id": "p1"}, {},
+    )
+    assert missing == [], missing
+    # The Delivery Links/Notes headings resolve from the project's governing records. The
+    # source used to be the document itself, which made the heading resolve to zero rows on
+    # every page: all 118 required Delivery artefacts sat partial on exactly these two
+    # optional headings (measured 2026-12-04).
+    snap = json.loads(json.dumps(fixture))
+    snap["programme"]["projects"][0]["meta"]["plan"] = "docs/plans/slices/P0.md"
+    snap["architecture"]["contracts"] = [{
+        "id": "c1", "project_id": "p1", "kind": "delivery_contract", "status": "live",
+        "version": 2, "title": "Delivery contract — P0", "approval_id": "ap1",
+    }]
+    snap["architecture"]["compliance_reviews"] = [{
+        "id": "r1", "project_id": "p1", "contract_id": "c1", "level": "compliant",
+        "reviewed_at": "2026-12-01T00:00:00Z", "evidence": {},
+    }]
+    subject = {"kind": "project", "id": "p1", "project_id": "p1"}
+    rows = computed_rows("governing_links", {}, snap, subject, {})
+    assert [row["kind"] for row in rows] == ["plan", "contract", "review"], rows
+    rows = computed_rows("scope_notes", {}, snap, subject, {})
+    assert rows and rows[0]["kind"] == "notes" and "P0.md" in rows[0]["title"], rows
     print("generate-standards: self-test case computed-sources OK")
+
+
+def self_test_card_decisions(fixture: dict[str, Any]) -> None:
+    """A card with a recorded gate is a decision subject, and its rows state the decision."""
+    def snapshot_with_work(work: dict[str, Any]) -> dict[str, Any]:
+        snap = json.loads(json.dumps(fixture))
+        # A card's project comes from its board: the public card row carries no `project_id`.
+        work.setdefault("boards", [{"id": "b1", "project_id": "p1"}])
+        snap["work"] = work
+        return snap
+
+    card = {
+        "id": "c1", "key": "C1", "title": "Card one", "board_id": "b1",
+        "archived_at": None,
+    }
+    approval = {
+        "id": "ap1", "card_id": "c1", "project_id": "p1", "gate": "deploy",
+        "kind": "release", "status": "approved", "created_at": "2026-12-01T00:00:00Z",
+    }
+    decision = {
+        "id": "dec1", "approval_id": "ap1", "decision": "approved",
+        "approver_name": "Ada", "decided_by_kind": "human",
+        "created_at": "2026-12-01T01:00:00Z",
+    }
+
+    approved = snapshot_with_work({
+        "cards": [card], "approvals": [approval], "approval_decisions": [decision],
+    })
+    subjects = build_subjects(approved)
+    assert any(row["id"] == "c1" for row in subjects["card"]), (
+        "an approval makes a live card a decision subject"
+    )
+    rows = computed_rows("card_decisions", {}, approved, {"kind": "card", "id": "c1"}, {})
+    assert len(rows) == 1, rows
+    row = rows[0]
+    assert row["approval_id"] == "ap1" and row["gate"] == "deploy", row
+    assert row["kind"] == "release" and row["decision"] == "approved", row
+    assert row["approver_name"] == "Ada" and row["decided_by_kind"] == "human", row
+    assert "deploy" in row["title"] and "approved" in row["title"] and "Ada" in row["title"], row
+    # The composer renders the resolved rows: the section carries the same facts.
+    section = resolve_section(
+        "Decision",
+        {"required": ["Decision"], "sources": {"Decision": [
+            {"kind": "computed", "name": "card_decisions"},
+        ]}},
+        "decision", {"kind": "card", "id": "c1", "key": "C1"}, approved,
+        Path("/nonexistent"), {}, item_limit=None,
+    )
+    composed = section["sources"][0]["rows"]
+    assert composed[0]["gate"] == "deploy" and composed[0]["decision"] == "approved", composed
+
+    # Only a card-scoped approval makes a card a decision subject. A card_id document or a rework
+    # key is not a recorded decision: instancing those cards produced 102 decision artefacts
+    # whose decision could never exist (measured 2026-12-08).
+    bare = snapshot_with_work({"cards": [card], "approvals": [], "approval_decisions": []})
+    assert not any(row["id"] == "c1" for row in build_subjects(bare)["card"]), (
+        "a card with no approval is not a decision subject"
+    )
+    assert computed_rows("card_decisions", {}, bare, {"kind": "card", "id": "c1"}, {}) == []
+    documented = snapshot_with_work({
+        "cards": [card], "approvals": [], "approval_decisions": [],
+    })
+    documented["artefacts"]["documents"] = [{
+        "id": "d-card", "category": "evidence", "card_id": "c1", "project_id": "p1",
+    }]
+    documented_subjects = build_subjects(documented)["card"]
+    documented_subject = next(row for row in documented_subjects if row["id"] == "c1")
+    assert documented_subject["meta"].get("document_backed"), (
+        "a card_id document instances the card for its document category"
+    )
+    assert not applies(
+        {"subject_kind": "card"}, "decision", documented_subject, fixture, {}
+    ), "a card_id document alone is not a decision subject"
+    assert computed_rows("card_decisions", {}, documented, {"kind": "card", "id": "c1"}, {}) == []
+    reworked = snapshot_with_work({
+        "cards": [{**card, "meta": {"rework_key": "RK1"}}], "approvals": [],
+        "approval_decisions": [],
+    })
+    reworked_subject = next(
+        row for row in build_subjects(reworked)["card"] if row["id"] == "c1"
+    )
+    assert not applies(
+        {"subject_kind": "card"}, "decision", reworked_subject, fixture, {}
+    ), "a rework key alone is not a decision subject"
+
+    # An archived card is history: no subject even with an approval and a decision.
+    archived = {**card, "archived_at": "2026-12-02T00:00:00Z"}
+    gone = snapshot_with_work({
+        "cards": [archived], "approvals": [approval], "approval_decisions": [decision],
+    })
+    assert not any(row["id"] == "c1" for row in build_subjects(gone)["card"]), (
+        "an archived card has no live decision artefact"
+    )
+
+    # A pending approval is instanced; its row states no decision.
+    pending_approval = {
+        "id": "ap2", "card_id": "c1", "project_id": "p1", "gate": "deploy",
+        "kind": "release", "status": "pending", "created_at": "2026-12-03T00:00:00Z",
+    }
+    pending = snapshot_with_work({
+        "cards": [card], "approvals": [pending_approval], "approval_decisions": [],
+    })
+    assert any(row["id"] == "c1" for row in build_subjects(pending)["card"]), (
+        "a pending-only approval still makes the card a decision subject"
+    )
+    rows = computed_rows("card_decisions", {}, pending, {"kind": "card", "id": "c1"}, {})
+    assert len(rows) == 1 and rows[0]["decision"] is None, rows
+    assert "no decision recorded" in rows[0]["title"], rows[0]
+
+    # A project-scoped document is the project's, not every card's: the old selection attached
+    # all project evidence documents to every card subject. A card cites only a document
+    # carrying its own `card_id`; a project subject still matches by project.
+    project_doc = {
+        "id": "d9", "category": "evidence", "project_id": "p1",
+        "publishable": True, "title": "Project evidence",
+    }
+    own_doc = {**project_doc, "id": "d10", "card_id": "c1"}
+    evidence_template = {"document_category": "evidence"}
+    card_subject = {"kind": "card", "id": "c1", "project_id": "p1"}
+    snap = snapshot_with_work({"cards": [card], "approvals": [], "approval_decisions": []})
+    snap["artefacts"]["documents"] = [project_doc]
+    assert documents_for(snap, card_subject, "evidence", "subject", {}) == [], (
+        "a project-scoped document does not evidence a card subject"
+    )
+    assert instance_documents(snap, evidence_template, "evidence", card_subject) == [], (
+        "a project-scoped document is not the card's instance document"
+    )
+    snap["artefacts"]["documents"] = [own_doc]
+    assert [
+        row["id"] for row in documents_for(snap, card_subject, "evidence", "subject", {})
+    ] == ["d10"], "a document carrying the card's card_id evidences the card"
+    assert [
+        row["id"] for row in instance_documents(snap, evidence_template, "evidence", card_subject)
+    ] == ["d10"], "a document carrying the card's card_id is the card's instance document"
+    project_subject = {"kind": "project", "id": "p1", "project_id": "p1"}
+    assert [
+        row["id"] for row in documents_for(snap, project_subject, "evidence", "subject", {})
+    ] == ["d10"], "project matching is unchanged for a project subject"
+    print("generate-standards: self-test case card-decisions OK")
 
 
 def self_test_require_heading() -> None:
@@ -3249,7 +4326,9 @@ def self_test_require_heading() -> None:
             },
         }
         (outputs / "output-doc-1.html").write_text(
-            "<h1>Gaps</h1><h2>Baseline</h2><h2>Target</h2>", encoding="utf-8"
+            "<main><h1>Gaps</h1><p>Gaps.</p>"
+            "<h2>Baseline</h2><p>The baseline.</p>"
+            "<h2>Target</h2><p>The target.</p></main>", encoding="utf-8"
         )
         subject = {
             "kind": "phase", "id": "p1:e", "key": "P1/e", "project_id": "p1",
@@ -3286,6 +4365,100 @@ def self_test_require_heading() -> None:
         )
 
 
+def self_test_document_evidence() -> None:
+    """A cited page is evidence only when it ships and its body covers the heading (#1479)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        outputs = Path(tmp)
+        snapshot = {
+            "programme": {"projects": [{"id": "p1", "programme_id": "pg"}]},
+            "artefacts": {
+                "documents": [{
+                    "id": "doc-1", "category": "project-brief", "project_id": "p1",
+                    "publishable": True, "created_at": "2026-11-20T00:00:00Z",
+                    "title": "Brief",
+                }]
+            },
+        }
+        subject = {
+            "kind": "project", "id": "p1", "key": "P1", "project_id": "p1",
+            "project_key": "P1", "programme_id": "pg", "meta": {},
+        }
+        source = {
+            "kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+            "match": {"category": "project-brief", "scope": "subject"},
+        }
+        template = {"document_category": "project-brief", "sources": {"Outcome": [source]}}
+
+        def resolve() -> dict[str, Any]:
+            return resolve_section(
+                "Outcome", template, "project-brief", subject, snapshot, outputs, {"pg": {"p1"}}
+            )
+
+        # ST.1: the page is absent from the pack: not evidenced, and it names the page.
+        section = resolve()
+        assert section["status"] != "evidenced", section
+        document_source = next(
+            item for item in section["sources"] if item["kind"] == "documents"
+        )
+        assert document_source["absent_pages"] == ["doc-1"], document_source
+        assert "doc-1" in " ".join(section["missing"]), section["missing"]
+
+        # ST.2: the page ships and its body covers the heading: evidenced, no absent page.
+        page = outputs / "output-doc-1.html"
+        page.write_text(
+            "<main><h2>Outcome</h2><p>The project outcome.</p></main>", encoding="utf-8"
+        )
+        section = resolve()
+        assert section["status"] == "evidenced", section
+        assert next(item for item in section["sources"] if item["kind"] == "documents")[
+            "absent_pages"
+        ] == []
+
+        # ST.3: the heading is present with an empty body: partial, and it names the heading.
+        page.write_text("<main><h2>Outcome</h2><p> </p><div></div></main>", encoding="utf-8")
+        section = resolve()
+        assert section["status"] == "partial", section
+        assert "Outcome" in " ".join(section["missing"]), section["missing"]
+
+        # A heading whose only content is a heading has no body: the embedded document's `h1`
+        # title must never be read as the `h2` body (#1479 audit probe).
+        page.write_text("<main><h2>Outcome</h2><h1>Embedded title</h1></main>", encoding="utf-8")
+        section = resolve()
+        assert section["status"] == "partial", section
+        assert "Outcome" in " ".join(section["missing"]), section["missing"]
+        headings = document_headings(outputs, "doc-1")
+        assert "outcome" not in headings, headings
+        assert "embedded title" not in headings, headings
+
+        # The publisher nests a rendered document under its section heading: the paragraphs below
+        # the embedded title ARE the section's content, so the section is evidenced and the title
+        # stays citable on its own.
+        page.write_text(
+            "<main><h2>Outcome</h2><h1>Embedded title</h1><p>Body.</p></main>",
+            encoding="utf-8",
+        )
+        section = resolve()
+        assert section["status"] == "evidenced", section
+        headings = document_headings(outputs, "doc-1")
+        assert headings.get("outcome") == "Body.", headings
+        assert headings.get("embedded title") == "Body.", headings
+
+        # A whole-document source needs the page and one non-empty body section, not the heading.
+        whole = {"document_category": "project-brief",
+                 "sources": {"Outcome": [dict(source, require_heading=False)]}}
+        page.write_text("<main><h2>Baseline</h2><p>Facts.</p></main>", encoding="utf-8")
+        section = resolve_section(
+            "Outcome", whole, "project-brief", subject, snapshot, outputs, {"pg": {"p1"}}
+        )
+        assert section["status"] == "evidenced", section
+        page.write_text("<main><h2>Baseline</h2><p> </p></main>", encoding="utf-8")
+        section = resolve_section(
+            "Outcome", whole, "project-brief", subject, snapshot, outputs, {"pg": {"p1"}}
+        )
+        assert section["status"] != "evidenced", section
+    print("generate-standards: self-test case document-evidence OK")
+
+
 def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     """The class is the due set, a missing document is absent (not partial), and a scheduled
     project produces no finding.
@@ -3311,6 +4484,18 @@ def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     (outputs / "output-d8.html").write_text(
         "<h1>A brief with no required heading</h1>", encoding="utf-8"
     )
+    # #1492: a scheduled artefact whose tranche carries no review date is refused — an undated
+    # scheduled absence hides a real artefact from every finding rule.
+    try:
+        generate(std, fixture, outputs, covered_keys=set())
+    except GenerationError as exc:
+        assert "scheduled_for" in str(exc), exc
+    else:
+        raise AssertionError("an undated scheduled artefact must be refused")
+    fixture["msp"]["tranches"].append({
+        "id": "t9", "number": 9, "programme_id": "pg1", "state": "planned",
+        "review_at": "2026-11-30T00:00:00+00:00",
+    })
     document, findings = generate(std, fixture, outputs, covered_keys=set())
     rows = document["artefacts"]
 
@@ -3334,6 +4519,9 @@ def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     assert scheduled and all(row["due_state"] == "scheduled" for row in scheduled), (
         "a project past the declared tranche scope is scheduled"
     )
+    assert all(row.get("scheduled_for") == "2026-11-30" for row in scheduled), (
+        "every scheduled artefact names its tranche's review date"
+    )
     scheduled_ids = {row["id"] for row in scheduled}
     assert not any(finding["id"] in scheduled_ids for finding in findings["findings"]), (
         "a scheduled artefact must produce no finding"
@@ -3352,7 +4540,9 @@ def self_test() -> int:
     std = json.loads(STANDARD_PATH.read_text(encoding="utf-8"))
     self_test_sources_declared(std)
     self_test_computed_sources(fixture)
+    self_test_card_decisions(fixture)
     self_test_require_heading()
+    self_test_document_evidence()
     with tempfile.TemporaryDirectory() as tmp:
         outputs = Path(tmp)
         self_test_outputs(outputs)
@@ -3395,6 +4585,61 @@ def self_test() -> int:
         # gap is visible and packaged instead of silently omitted.
         pmp_gap = by_id.get("std-pmp-project-registers-t1")
         assert pmp_gap is not None and pmp_gap["status"] == "absent", "PMP set instances per project"
+        # @verify=P1.1 a card with a terminal run is evidenced, naming the status and the pointer.
+        evidence = [row for row in document["artefacts"] if row["category"] == "evidence"]
+        assert {row["subject"]["id"] for row in evidence} == {"c-run"}, (
+            "only the card carrying a terminal run is an evidence subject")
+        run_evidence = evidence[0]
+        assert run_evidence["status"] == "evidenced", run_evidence["status"]
+        evidence_section = next(
+            section for section in run_evidence["sections"] if section["heading"] == "Evidence")
+        titles = [item["title"] for item in evidence_section["sources"][0]["items"]]
+        assert any("succeeded" in title and "run/r1" in title for title in titles), titles
+        assert any("failed" in title and "run/r2" in title for title in titles), titles
+        gap_section = next(
+            section for section in run_evidence["sections"] if section["heading"] == "Gap")
+        gap_titles = [item["title"] for item in gap_section["sources"][0]["items"]]
+        assert gap_titles and all("r2" in title for title in gap_titles), gap_titles
+        # @verify=P1.2 a card whose only run is running or queued is not instanced.
+        assert not any(row["subject"]["id"] == "c-running" for row in evidence), (
+            "a running run proves nothing")
+        # @verify=P1.3 a card with no runs has no evidence subject.
+        assert not any(row["subject"]["id"] == "c-none" for row in evidence), (
+            "a card with no runs owes no evidence artefact")
+        # @verify=P2.1 an in-flight project is instanced.
+        epics = [row for row in document["artefacts"] if row["category"] == "epic"]
+        epic_by_key = {row["subject"]["key"]: row for row in epics}
+        assert "P0" in epic_by_key, "an active project owes an epic"
+        # @verify=P2.3 the existing epic document evidences the subject.
+        assert epic_by_key["P0"]["status"] == "evidenced", epic_by_key["P0"]["status"]
+        # @verify=P2.2 a closed or archived project is not instanced.
+        assert "T1" not in epic_by_key, "a closed project is history, not an epic"
+        # @verify=E1 an in-flight project with no epic document is instanced absent.
+        assert "P9" in epic_by_key, "an active project with no epic document still owes an epic"
+        assert epic_by_key["P9"]["status"] == "absent", epic_by_key["P9"]["status"]
+        # @verify=E2 an in-flight project whose epic document is published is evidenced.
+        assert epic_by_key["P0"]["status"] == "evidenced", epic_by_key["P0"]["status"]
+        # @verify=E3 a closed project carrying an epic document is not instanced.
+        assert "T1" not in epic_by_key, "a closed project is history, not an epic"
+        assert template_is_computed(std["templates"]["evidence"]), (
+            "the evidence artefact is composed from runs, not from a document")
+        assert template_is_computed(std["templates"]["decision"]), (
+            "the decision artefact is composed from the recorded approvals (#1925)")
+        # Each card category reads its own population marker: evidence follows the runs (#1928),
+        # decision follows the recorded approval (#1925). A document or a rework key is neither.
+        run_only = {"kind": "card", "id": "c-run", "meta": {"run_backed": True}}
+        doc_only = {"kind": "card", "id": "c-doc", "meta": {"document_backed": True}}
+        appr_only = {"kind": "card", "id": "c-appr", "meta": {"approval_backed": True}}
+        both = {"kind": "card", "id": "c-both",
+                "meta": {"run_backed": True, "document_backed": True, "approval_backed": True}}
+        assert applies(std["templates"]["evidence"], "evidence", run_only, fixture, {})
+        assert not applies(std["templates"]["decision"], "decision", run_only, fixture, {})
+        assert applies(std["templates"]["decision"], "decision", appr_only, fixture, {})
+        assert not applies(std["templates"]["evidence"], "evidence", appr_only, fixture, {})
+        assert not applies(std["templates"]["decision"], "decision", doc_only, fixture, {})
+        assert not applies(std["templates"]["evidence"], "evidence", doc_only, fixture, {})
+        assert applies(std["templates"]["evidence"], "evidence", both, fixture, {})
+        assert applies(std["templates"]["decision"], "decision", both, fixture, {})
         again, findings2 = generate(std, fixture, outputs, covered_keys=covered)
         first_ids = {item["id"] for item in findings["findings"]}
         second_ids = {item["id"] for item in findings2["findings"]}
@@ -3441,6 +4686,12 @@ def generator_api() -> types.SimpleNamespace:
         skeleton_bodies=skeleton_bodies,
         normalise=normalise,
         resolve_section=resolve_section,
+        # `compose()` builds the class-based due set through these three; omitting them
+        # left every `--check-category` run that reached composition with an
+        # AttributeError instead of a verdict.
+        build_subjects=build_subjects,
+        project_class=project_class,
+        load_declared_phases=load_declared_phases,
     )
 
 
@@ -3521,12 +4772,34 @@ def instance_documents(
         if kind == "programme" and str(document.get("programme_id") or "") == str(subject.get("id")):
             selected.append(document)
             continue
+        if kind == "card":
+            # A card's document is the one carrying its `card_id`; a project-scoped document is
+            # not the card's (the old selection attached every project document to every card).
+            if str(document.get("card_id") or "") != str(subject.get("id") or ""):
+                continue
+            selected.append(document)
+            continue
         if allowed is not None and str(document.get("project_id") or "") not in allowed:
             continue
         selected.append(document)
     return sorted(
         selected,
         key=lambda item: (str(item.get("created_at") or ""), str(item.get("id") or "")),
+    )
+
+
+def template_is_computed(template: dict[str, Any]) -> bool:
+    """Every required heading is declared by a computed source: the composed page is the artefact.
+
+    Such an artefact owns no separate document row. The pack's project-scoped documents of the
+    same category (55 evidence documents at the 2026-12-08 supply) must not be read as its
+    document, or the check would verify a record the artefact never claimed.
+    """
+    required = [str(heading) for heading in template.get("required") or []]
+    sources = template.get("sources") or {}
+    return bool(required) and all(
+        any(str(source.get("kind") or "") == "computed" for source in sources.get(heading) or [])
+        for heading in required
     )
 
 
@@ -3539,20 +4812,54 @@ def check_instance(
     instance: dict[str, Any],
     snapshot: dict[str, Any],
     snapshot_dir: Path,
+    outputs_dir: Path,
 ) -> list[str]:
     subject = instance.get("subject") or {}
     where = str(instance.get("id") or "")
-    documents = instance_documents(snapshot, template, category, subject)
+    documents = [] if template_is_computed(template) else instance_documents(
+        snapshot, template, category, subject
+    )
     if not documents:
+        # A computed artefact has no separate document row: its composed page is built from the
+        # resolved sections. The document-backed rule still applies to every other artefact.
+        required = [str(heading) for heading in template.get("required") or []]
+        by_heading = {
+            normalise(str(section.get("heading") or "")): section.get("sources") or []
+            for section in instance.get("sections") or []
+        }
+        computed = bool(required) and all(
+            any(
+                str(source.get("kind") or "") == "computed"
+                and int(source.get("count") or 0) > 0
+                for source in by_heading.get(normalise(heading), [])
+            )
+            for heading in required
+        )
+        if computed:
+            return []
         wanted = str(template.get("document_category") or category)
         return [f"{where}: no published {wanted} document in the snapshot"]
     document = documents[-1]
+    kind = str(subject.get("kind") or "")
+    key = str(subject.get("key") or subject.get("id") or "")
+    composed: dict[str, Any] | None = None
     headings = document_heading_set(document)
     if headings is None:
-        return [
-            f"{where}: document {document.get('id')} carries no body or headings; "
-            "required-heading coverage cannot be confirmed"
-        ]
+        # The public snapshot projection is a white-list: it deliberately carries no
+        # document body, content hash or free metadata (crates/store/src/snapshot.rs).
+        # The composer's body is the one the publish path writes for this template, so
+        # its headings are the only coverage the record can prove.
+        try:
+            composed = composer.compose(gen, std, snapshot, outputs_dir, category, kind, key)
+        except (composer.Refusal, composer.Abort) as exc:
+            return [f"{where}: composition refused ({exc.code}): {exc.message}"]
+        text = composed.get("body")
+        if not isinstance(text, str) or not text.strip():
+            return [
+                f"{where}: document {document.get('id')} carries no body or headings; "
+                "required-heading coverage cannot be confirmed"
+            ]
+        headings = text_headings(text)
     missing = [
         str(heading) for heading in (template.get("required") or [])
         if normalise(str(heading)) not in headings
@@ -3562,12 +4869,11 @@ def check_instance(
             f"{where}: document {document.get('id')} misses required heading(s): "
             f"{', '.join(missing)}"
         ]
-    kind = str(subject.get("kind") or "")
-    key = str(subject.get("key") or subject.get("id") or "")
-    try:
-        composed = composer.compose(gen, std, snapshot, snapshot_dir, category, kind, key)
-    except (composer.Refusal, composer.Abort) as exc:
-        return [f"{where}: composition refused ({exc.code}): {exc.message}"]
+    if composed is None:
+        try:
+            composed = composer.compose(gen, std, snapshot, outputs_dir, category, kind, key)
+        except (composer.Refusal, composer.Abort) as exc:
+            return [f"{where}: composition refused ({exc.code}): {exc.message}"]
     meta = document.get("meta") if isinstance(document.get("meta"), dict) else {}
     recorded = meta.get("sha256")
     if not isinstance(recorded, str) or not recorded:
@@ -3613,6 +4919,7 @@ def check_category(
     for instance in rows:
         problems.extend(check_instance(
             gen, composer, std, template, category, instance, snapshot, snapshot_dir,
+            outputs_dir,
         ))
     if problems:
         return 1, [], [f"check-category {category}: {problem}" for problem in problems]
@@ -3654,11 +4961,46 @@ def main() -> int:
         help="verify one standard category (repeatable); exits 0 clean, 1 defect, 2 absent",
     )
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument(
+        "--reconcile", action="store_true",
+        help="audit every citation in --snapshot's record against --outputs-dir's pages",
+    )
+    parser.add_argument(
+        "--out", type=Path,
+        default=ROOT / "docs" / "evidence" / "standards-pack-reconciliation.json",
+        help="the reconciliation's path with --reconcile",
+    )
+    parser.add_argument(
+        "--sha", help="the commit audited (default: the record's git_sha)",
+    )
+    parser.add_argument(
+        "--audited-at", help="the audit's timestamp (default: the record's generated_at)",
+    )
     args = parser.parse_args()
 
-    std = json.loads(args.standard.read_text(encoding="utf-8"))
     if args.self_test:
         return self_test()
+    if args.reconcile:
+        try:
+            document = reconciliation(
+                args.snapshot, args.outputs_dir, audited_sha=args.sha, audited_at=args.audited_at,
+            )
+        except GenerationError as error:
+            print(f"generate-standards: {error}", file=sys.stderr)
+            return 2
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(
+            json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        print(
+            f"generate-standards: reconciliation at {args.out}: "
+            f"{len(document['absent_pages'])} absent page(s), "
+            f"{len(document['missing_headings'])} missing heading(s)"
+        )
+        return 0
+
+    std = json.loads(args.standard.read_text(encoding="utf-8"))
     if args.check_category:
         return check_categories(
             args.check_category, std, args.snapshot, args.outputs_dir,

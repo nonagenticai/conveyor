@@ -1,0 +1,3 @@
+# c-04 on T7 — Operations capability map
+
+Action `view_connections.create`.

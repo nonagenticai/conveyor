@@ -1,0 +1,1041 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "blog-programme-archimate-c-hld-v1",
+  "title": "BLOG-PROGRAMME — Application communication, process realization and logical data (C / HLD)",
+  "description": "The runtime call graph, the six production functions and the application services that realize them, and the evidence and configuration entities the document store holds.",
+  "elements": [
+    {
+      "key": "app-engine",
+      "kind": "application_component",
+      "name": "Workflow engine",
+      "documentation": "Executes the article workflow one node at a time; serial in v1."
+    },
+    {
+      "key": "app-registry",
+      "kind": "application_component",
+      "name": "Action registry",
+      "documentation": "Compiled ActionSpecs with HTTP, OpenAPI, MCP and audit projections."
+    },
+    {
+      "key": "app-blog",
+      "kind": "application_component",
+      "name": "Blog tool suite",
+      "documentation": "The blog.* and research.* builtin actions of B02–B07."
+    },
+    {
+      "key": "app-router",
+      "kind": "application_component",
+      "name": "Inference router",
+      "documentation": "Per-tenant model, licence-token auth, full ledger."
+    },
+    {
+      "key": "svc-book",
+      "kind": "application_service",
+      "name": "Book retrieval service",
+      "documentation": "Query over a book shelf returning page spans."
+    },
+    {
+      "key": "svc-media",
+      "kind": "application_service",
+      "name": "Media discovery service",
+      "documentation": "Search and transcript retrieval for talks and interviews."
+    },
+    {
+      "key": "svc-web",
+      "kind": "application_service",
+      "name": "Static web capture",
+      "documentation": "Fetches one URL statically and stores Markdown."
+    },
+    {
+      "key": "svc-render",
+      "kind": "application_service",
+      "name": "Article render service",
+      "documentation": "blog.render: renders the article contract and the synthesised draft into the typed article document; refuses a malformed beat set, an unregistered citation or a cap breach."
+    },
+    {
+      "key": "svc-figure",
+      "kind": "application_service",
+      "name": "Figure splice service",
+      "documentation": "Validates the figure plan and splices each committed render into its beat section; refuses an unknown kind, an unknown id or an unassigned beat."
+    },
+    {
+      "key": "svc-ingest",
+      "kind": "application_service",
+      "name": "Typed research ingestion",
+      "documentation": "blog.dossier_merge: builds a typed research reference from a research result; requires a captured source and a locator and accepts only a secondary book claim."
+    },
+    {
+      "key": "svc-slices",
+      "kind": "application_service",
+      "name": "Slice resolution",
+      "documentation": "blog.framings_plan: resolves every beat slice id to a stored document before the writers run, refusing an unresolved id."
+    },
+    {
+      "key": "app-github",
+      "kind": "application_component",
+      "name": "GitHub transport",
+      "documentation": "Reads trees and blobs, writes blobs/tree/commit, opens a PR; never merges."
+    },
+    {
+      "key": "app-chat",
+      "kind": "application_component",
+      "name": "Site chat service",
+      "documentation": "Answers from the ingested corpus and cites its documents."
+    },
+    {
+      "key": "app-doc",
+      "kind": "application_component",
+      "name": "Document store",
+      "documentation": "Row plus bytes; every producing step returns an id and a sha256."
+    },
+    {
+      "key": "node-pg",
+      "kind": "node",
+      "name": "PostgreSQL",
+      "documentation": "The tenant's rows, including the evidence tables of B04."
+    },
+    {
+      "key": "node-obj",
+      "kind": "node",
+      "name": "Object store",
+      "documentation": "The document bytes."
+    },
+    {
+      "key": "biz-article",
+      "kind": "business_process",
+      "name": "Article production",
+      "documentation": "Commission, research, draft, review, publish, verify."
+    },
+    {
+      "key": "fn-commission",
+      "kind": "business_function",
+      "name": "Commission",
+      "documentation": ""
+    },
+    {
+      "key": "fn-research",
+      "kind": "business_function",
+      "name": "Research",
+      "documentation": ""
+    },
+    {
+      "key": "fn-draft",
+      "kind": "business_function",
+      "name": "Draft",
+      "documentation": ""
+    },
+    {
+      "key": "fn-review",
+      "kind": "business_function",
+      "name": "Review",
+      "documentation": ""
+    },
+    {
+      "key": "fn-publish",
+      "kind": "business_function",
+      "name": "Publish",
+      "documentation": ""
+    },
+    {
+      "key": "fn-verify",
+      "kind": "business_function",
+      "name": "Verify",
+      "documentation": ""
+    },
+    {
+      "key": "obj-claim",
+      "kind": "data_object",
+      "name": "blog_claim",
+      "documentation": ""
+    },
+    {
+      "key": "obj-artefact",
+      "kind": "data_object",
+      "name": "blog_artefact",
+      "documentation": ""
+    },
+    {
+      "key": "obj-question",
+      "kind": "data_object",
+      "name": "blog_open_question",
+      "documentation": ""
+    },
+    {
+      "key": "obj-coverage",
+      "kind": "data_object",
+      "name": "blog_article_evidence",
+      "documentation": ""
+    },
+    {
+      "key": "obj-review",
+      "kind": "data_object",
+      "name": "blog_review",
+      "documentation": ""
+    },
+    {
+      "key": "obj-process",
+      "kind": "data_object",
+      "name": "process and procedure",
+      "documentation": ""
+    },
+    {
+      "key": "obj-workflow",
+      "kind": "data_object",
+      "name": "workflow, run and step",
+      "documentation": ""
+    },
+    {
+      "key": "obj-agent",
+      "kind": "data_object",
+      "name": "capability_agent",
+      "documentation": ""
+    },
+    {
+      "key": "obj-document",
+      "kind": "data_object",
+      "name": "document",
+      "documentation": "The document row; in the pilot the merged dossier and every producing step's output are stored as documents."
+    },
+    {
+      "key": "obj-article",
+      "kind": "data_object",
+      "name": "article document",
+      "documentation": "media type text/html, format blog-article; the deterministic render of the contract and the draft, addressed by sha256 and spliced with its figures."
+    },
+    {
+      "key": "obj-figure-plan",
+      "kind": "data_object",
+      "name": "figure plan",
+      "documentation": "Each figure's id, kind, beat, committed source path and committed render path; the typed plan the splice consumes."
+    },
+    {
+      "key": "obj-contract",
+      "kind": "data_object",
+      "name": "article contract",
+      "documentation": "The title, description, claim, series, audience, sources and og-slug the render and publish steps read (B09)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "c1",
+      "kind": "serving",
+      "source": "app-engine",
+      "target": "app-router"
+    },
+    {
+      "key": "c2",
+      "kind": "serving",
+      "source": "app-engine",
+      "target": "app-registry"
+    },
+    {
+      "key": "c3",
+      "kind": "serving",
+      "source": "app-registry",
+      "target": "app-blog"
+    },
+    {
+      "key": "c4",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-book"
+    },
+    {
+      "key": "c5",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-media"
+    },
+    {
+      "key": "c6",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-web"
+    },
+    {
+      "key": "c7",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "app-github"
+    },
+    {
+      "key": "c8",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "app-chat"
+    },
+    {
+      "key": "c9",
+      "kind": "serving",
+      "source": "app-engine",
+      "target": "app-doc"
+    },
+    {
+      "key": "c10",
+      "kind": "serving",
+      "source": "app-doc",
+      "target": "node-pg"
+    },
+    {
+      "key": "c11",
+      "kind": "serving",
+      "source": "app-doc",
+      "target": "node-obj"
+    },
+    {
+      "key": "c12",
+      "kind": "composition",
+      "source": "biz-article",
+      "target": "fn-commission"
+    },
+    {
+      "key": "c13",
+      "kind": "composition",
+      "source": "biz-article",
+      "target": "fn-research"
+    },
+    {
+      "key": "c14",
+      "kind": "composition",
+      "source": "biz-article",
+      "target": "fn-draft"
+    },
+    {
+      "key": "c15",
+      "kind": "composition",
+      "source": "biz-article",
+      "target": "fn-review"
+    },
+    {
+      "key": "c16",
+      "kind": "composition",
+      "source": "biz-article",
+      "target": "fn-publish"
+    },
+    {
+      "key": "c17",
+      "kind": "composition",
+      "source": "biz-article",
+      "target": "fn-verify"
+    },
+    {
+      "key": "c18",
+      "kind": "realization",
+      "source": "fn-commission",
+      "target": "app-blog"
+    },
+    {
+      "key": "c19",
+      "kind": "realization",
+      "source": "fn-research",
+      "target": "app-blog"
+    },
+    {
+      "key": "c20",
+      "kind": "realization",
+      "source": "fn-draft",
+      "target": "app-router"
+    },
+    {
+      "key": "c21",
+      "kind": "realization",
+      "source": "fn-review",
+      "target": "app-blog"
+    },
+    {
+      "key": "c22",
+      "kind": "realization",
+      "source": "fn-publish",
+      "target": "app-github"
+    },
+    {
+      "key": "c23",
+      "kind": "realization",
+      "source": "fn-verify",
+      "target": "app-chat"
+    },
+    {
+      "key": "c24",
+      "kind": "access",
+      "source": "app-doc",
+      "target": "obj-claim"
+    },
+    {
+      "key": "c25",
+      "kind": "access",
+      "source": "app-doc",
+      "target": "obj-artefact"
+    },
+    {
+      "key": "c26",
+      "kind": "access",
+      "source": "app-doc",
+      "target": "obj-question"
+    },
+    {
+      "key": "c27",
+      "kind": "access",
+      "source": "app-doc",
+      "target": "obj-coverage"
+    },
+    {
+      "key": "c28",
+      "kind": "access",
+      "source": "app-doc",
+      "target": "obj-review"
+    },
+    {
+      "key": "c29",
+      "kind": "access",
+      "source": "app-doc",
+      "target": "obj-process"
+    },
+    {
+      "key": "c30",
+      "kind": "access",
+      "source": "app-doc",
+      "target": "obj-workflow"
+    },
+    {
+      "key": "c31",
+      "kind": "access",
+      "source": "app-doc",
+      "target": "obj-agent"
+    },
+    {
+      "key": "c32",
+      "kind": "access",
+      "source": "app-doc",
+      "target": "obj-document"
+    },
+    {
+      "key": "c33",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-render"
+    },
+    {
+      "key": "c34",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-figure"
+    },
+    {
+      "key": "c35",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-ingest"
+    },
+    {
+      "key": "c36",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-slices"
+    },
+    {
+      "key": "c37",
+      "kind": "serving",
+      "source": "svc-render",
+      "target": "svc-figure"
+    },
+    {
+      "key": "c38",
+      "kind": "access",
+      "source": "svc-render",
+      "target": "obj-article"
+    },
+    {
+      "key": "c39",
+      "kind": "access",
+      "source": "svc-render",
+      "target": "obj-contract"
+    },
+    {
+      "key": "c40",
+      "kind": "access",
+      "source": "svc-figure",
+      "target": "obj-figure-plan"
+    },
+    {
+      "key": "c41",
+      "kind": "access",
+      "source": "svc-ingest",
+      "target": "obj-artefact"
+    },
+    {
+      "key": "c42",
+      "kind": "access",
+      "source": "svc-slices",
+      "target": "obj-document"
+    },
+    {
+      "key": "c43",
+      "kind": "association",
+      "source": "obj-article",
+      "target": "obj-document"
+    },
+    {
+      "key": "c44",
+      "kind": "association",
+      "source": "obj-article",
+      "target": "obj-contract"
+    },
+    {
+      "key": "c45",
+      "kind": "association",
+      "source": "obj-figure-plan",
+      "target": "obj-contract"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-app-communication",
+      "artifact_type_key": "application_communication",
+      "kind": "archimate_view",
+      "name": "BLOG-PROGRAMME — Application communication",
+      "meta": {
+        "viewpoint": "Application Communication",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "app-engine",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "app-registry",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "app-blog",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "app-router",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "svc-book",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "svc-media",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "svc-web",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "app-github",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "app-chat",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "app-doc",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "node-pg",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "node-obj",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "svc-render",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "svc-figure",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "svc-ingest",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "svc-slices",
+          "bounds": {
+            "x": 820,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
+        }
+      ],
+      "connections": [
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c5",
+        "c6",
+        "c7",
+        "c8",
+        "c9",
+        "c10",
+        "c11",
+        "c33",
+        "c34",
+        "c35",
+        "c36",
+        "c37"
+      ]
+    },
+    {
+      "key": "view-process-realization",
+      "artifact_type_key": "process_application_realization",
+      "kind": "archimate_view",
+      "name": "BLOG-PROGRAMME — Process/application realization",
+      "meta": {
+        "viewpoint": "Implementation & Migration / Realization",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "biz-article",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "fn-commission",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "fn-research",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "fn-draft",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "fn-review",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "fn-publish",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "fn-verify",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "app-engine",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "app-blog",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "app-router",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "app-github",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "app-chat",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        }
+      ],
+      "connections": [
+        "c1",
+        "c7",
+        "c8",
+        "c12",
+        "c13",
+        "c14",
+        "c15",
+        "c16",
+        "c17",
+        "c18",
+        "c19",
+        "c20",
+        "c21",
+        "c22",
+        "c23"
+      ]
+    },
+    {
+      "key": "view-logical-data",
+      "artifact_type_key": "logical_data",
+      "kind": "archimate_view",
+      "name": "BLOG-PROGRAMME — Logical data",
+      "meta": {
+        "viewpoint": "Data",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "app-doc",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "node-pg",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "obj-claim",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "obj-artefact",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "obj-question",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "obj-coverage",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "obj-review",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "obj-process",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "obj-workflow",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "obj-agent",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "obj-document",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "svc-render",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "svc-figure",
+          "bounds": {
+            "x": 300,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "svc-ingest",
+          "bounds": {
+            "x": 560,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "svc-slices",
+          "bounds": {
+            "x": 820,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "obj-article",
+          "bounds": {
+            "x": 40,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
+        },
+        {
+          "element": "obj-figure-plan",
+          "bounds": {
+            "x": 300,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 16
+        },
+        {
+          "element": "obj-contract",
+          "bounds": {
+            "x": 560,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 17
+        }
+      ],
+      "connections": [
+        "c30",
+        "c31",
+        "c32",
+        "c38",
+        "c39",
+        "c40",
+        "c41",
+        "c42",
+        "c43",
+        "c44",
+        "c45"
+      ]
+    }
+  ]
+}

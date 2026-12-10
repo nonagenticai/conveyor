@@ -17,9 +17,14 @@
 //! surface uses, so a subscriber watches one row or a family.
 
 use chrono::{DateTime, NaiveDate, Utc};
-use conveyor_domain::spine::{PlanError, WbsKind, WsjfInputs, tranche_review_has_evidence, wsjf};
+use conveyor_domain::spine::{
+    ISSUE_CATEGORIES, ISSUE_SEVERITIES, PlanError, RESPONSE_CATEGORIES, WbsKind, WsjfInputs,
+    tranche_review_has_evidence, wsjf,
+};
 use conveyor_domain::{ApprovalError, DeciderKind, Decision, DecisionKind, ListKind};
 use conveyor_store as store;
+use rust_decimal::Decimal;
+use rust_decimal::prelude::ToPrimitive;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -36,8 +41,8 @@ pub use store::spine::{
     BaselineRecord, BenefitLinkRecord, BenefitPatch, BenefitRecord, CadencePatch, CadenceRecord,
     DemoCreditRecord, DependencyRecord, InFlightRecord, LessonRecord, NewBenefitLink,
     NewBenefitProfile, NewRegisterItem, NewStakeholderProfile, NewWbsNode, PlanStoreError,
-    RegisterRecord, StakeholderPatch, StakeholderRecord, TranchePatch, TrancheRecord,
-    TrancheReviewRecord, TransitionPatch, TransitionRecord, WbsPatch, WbsRecord,
+    RegisterMspFields, RegisterRecord, StakeholderPatch, StakeholderRecord, TranchePatch,
+    TrancheRecord, TrancheReviewRecord, TransitionPatch, TransitionRecord, WbsPatch, WbsRecord,
 };
 
 /// The one event every spine mutation emits.
@@ -67,6 +72,21 @@ async fn emit_spine_event(
             ActionError::internal()
         })?;
     Ok(())
+}
+
+/// Advance the served record version in the caller's transaction (#1212).
+///
+/// A register row is part of the public standards record the snapshot worker derives (the MSP
+/// registers and the gap analysis read them), so a create/edit/delete is a record-changing
+/// mutation. The version and its durable refresh commit with the row itself.
+async fn bump_record(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<(), ActionError> {
+    store::record::bump_tx(&mut *conn, ctx.tenant)
+        .await
+        .map(|_version| ())
+        .map_err(|error| {
+            tracing::error!(%error, action = ctx.action, "record version");
+            ActionError::internal()
+        })
 }
 
 /// A plan store failure as the status the caller can act on.
@@ -129,6 +149,21 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             "self_dependency",
             "a project cannot depend on itself",
         ),
+        PlanStoreError::Illegal(PlanError::BenefitDependencyCycle { from, to }) => invalid(
+            "benefit_id",
+            "benefit_dependency_cycle",
+            format!("{from} -> {to} would close a benefit dependency cycle"),
+        ),
+        PlanStoreError::Illegal(PlanError::BenefitNotInProgramme { benefit_id }) => invalid(
+            "benefit_id",
+            "benefit_not_in_programme",
+            format!("benefit {benefit_id} is not in the programme"),
+        ),
+        PlanStoreError::Illegal(PlanError::SelfBenefitDependency) => invalid(
+            "depends_on_id",
+            "self_dependency",
+            "a benefit cannot depend on itself",
+        ),
         PlanStoreError::Illegal(PlanError::ChangeImpactMissing) => invalid(
             "impact",
             "change_impact_missing",
@@ -155,7 +190,8 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
         PlanStoreError::Illegal(PlanError::TrancheReviewEvidenceMissing) => invalid(
             "evidence",
             "tranche_evidence_missing",
-            "a tranche review needs baselines, benefit status and the risk register",
+            "a tranche review needs baselines, benefit status, the risk register and blueprint \
+             alignment",
         ),
         PlanStoreError::Illegal(PlanError::TrancheReviewEvidenceUnresolved { class }) => invalid(
             "evidence",
@@ -194,6 +230,16 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             409,
             "next_tranche_not_planned",
             format!("the next tranche is {state}; only a planned tranche can be authorised"),
+        ),
+        PlanStoreError::Illegal(PlanError::TrancheCloseNotTerminal) => ActionError::new(
+            409,
+            "tranche_close_not_terminal",
+            "the tranche has a later tranche; only the last tranche can close terminally",
+        ),
+        PlanStoreError::Illegal(PlanError::TrancheExitSetUnmet { criterion }) => invalid(
+            "evidence",
+            "tranche_exit_set_unmet",
+            format!("the tranche exit criterion {criterion:?} is not assessed met"),
         ),
         PlanStoreError::Illegal(PlanError::BenefitBaselineMissing) => invalid(
             "baseline",
@@ -631,6 +677,34 @@ pub struct RegisterOut {
     pub review_at: Option<NaiveDate>,
     /// The recorded response.
     pub response: Option<String>,
+    /// The probability after the response is implemented (0135, #1590).
+    pub probability_after: Option<String>,
+    /// The impact after the response is implemented (0135, #1590).
+    pub impact_after: Option<i32>,
+    /// When the risk might materialise (0135, #1590).
+    pub proximity_on: Option<NaiveDate>,
+    /// The expected value the response is judged against (0135, #1590).
+    pub expected_value: Option<f64>,
+    /// The guide's response category (0135, #1590).
+    pub response_category: Option<String>,
+    /// The residual risk once the response is implemented (0135, #1590).
+    pub residual_note: Option<String>,
+    /// The person assigned to carry out the response (0135, #1590).
+    pub action_owner_job_id: Option<String>,
+    /// When an issue was raised (0135, #1590).
+    pub raised_on: Option<NaiveDate>,
+    /// When an issue was resolved (0135, #1590).
+    pub resolved_on: Option<NaiveDate>,
+    /// Who raised an issue (0135, #1590).
+    pub raised_by_job_id: Option<String>,
+    /// The guide's issue category (0135, #1590).
+    pub category: Option<String>,
+    /// The change-control row an issue cites (0135, #1590).
+    pub change_item_id: Option<String>,
+    /// How an issue was resolved (0135, #1590).
+    pub resolution: Option<String>,
+    /// The lessons learned from the response (0135, #1590).
+    pub lessons: Option<String>,
     /// Metadata; a change's impact block lives here.
     pub meta: Value,
     /// The If-Match version.
@@ -659,6 +733,20 @@ fn register_out(record: &RegisterRecord) -> RegisterOut {
         baseline_ref: record.baseline_ref.map(|id| id.to_string()),
         review_at: record.review_at,
         response: record.response.clone(),
+        probability_after: record.probability_after.clone(),
+        impact_after: record.impact_after,
+        proximity_on: record.proximity_on,
+        expected_value: record.expected_value.and_then(|value| value.to_f64()),
+        response_category: record.response_category.clone(),
+        residual_note: record.residual_note.clone(),
+        action_owner_job_id: record.action_owner_job_id.map(|id| id.to_string()),
+        raised_on: record.raised_on,
+        resolved_on: record.resolved_on,
+        raised_by_job_id: record.raised_by_job_id.map(|id| id.to_string()),
+        category: record.category.clone(),
+        change_item_id: record.change_item_id.map(|id| id.to_string()),
+        resolution: record.resolution.clone(),
+        lessons: record.lessons.clone(),
         meta: record.meta.clone(),
         version: record.version,
         created_at: record.created_at,
@@ -706,12 +794,54 @@ pub struct RegisterCreateIn {
     /// The baseline a change changes.
     #[serde(default)]
     pub baseline_ref: Option<Uuid>,
-    /// When the row is next reviewed (required for a risk).
+    /// When the row is next reviewed (required for an open risk or issue).
     #[serde(default)]
     pub review_at: Option<NaiveDate>,
     /// The recorded response.
     #[serde(default)]
     pub response: Option<String>,
+    /// The probability after the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub probability_after: Option<String>,
+    /// The impact after the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub impact_after: Option<i32>,
+    /// When the risk might materialise (0135, #1590).
+    #[serde(default)]
+    pub proximity_on: Option<NaiveDate>,
+    /// The expected value the response is judged against (0135, #1590).
+    #[serde(default)]
+    pub expected_value: Option<f64>,
+    /// The guide's response category (0135, #1590).
+    #[serde(default)]
+    pub response_category: Option<String>,
+    /// The residual risk once the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub residual_note: Option<String>,
+    /// The person assigned to carry out the response (0135, #1590).
+    #[serde(default)]
+    pub action_owner_job_id: Option<Uuid>,
+    /// When an issue was raised (0135, #1590).
+    #[serde(default)]
+    pub raised_on: Option<NaiveDate>,
+    /// When an issue was resolved (0135, #1590).
+    #[serde(default)]
+    pub resolved_on: Option<NaiveDate>,
+    /// Who raised an issue (0135, #1590).
+    #[serde(default)]
+    pub raised_by_job_id: Option<Uuid>,
+    /// The guide's issue category (0135, #1590).
+    #[serde(default)]
+    pub category: Option<String>,
+    /// The change-control row an issue cites (0135, #1590).
+    #[serde(default)]
+    pub change_item_id: Option<Uuid>,
+    /// How an issue was resolved (0135, #1590).
+    #[serde(default)]
+    pub resolution: Option<String>,
+    /// The lessons learned from the response (0135, #1590).
+    #[serde(default)]
+    pub lessons: Option<String>,
     /// Metadata; a change's impact block lives here.
     #[serde(default)]
     pub meta: Option<Value>,
@@ -752,12 +882,54 @@ pub struct RegisterUpdateIn {
     /// New related links (a risk must keep at least one).
     #[serde(default)]
     pub links: Option<Value>,
-    /// The new review date.
+    /// The new review date (an open risk or issue must keep one).
     #[serde(default)]
     pub review_at: Option<NaiveDate>,
     /// The recorded response.
     #[serde(default)]
     pub response: Option<String>,
+    /// The probability after the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub probability_after: Option<String>,
+    /// The impact after the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub impact_after: Option<i32>,
+    /// When the risk might materialise (0135, #1590).
+    #[serde(default)]
+    pub proximity_on: Option<NaiveDate>,
+    /// The expected value the response is judged against (0135, #1590).
+    #[serde(default)]
+    pub expected_value: Option<f64>,
+    /// The guide's response category (0135, #1590).
+    #[serde(default)]
+    pub response_category: Option<String>,
+    /// The residual risk once the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub residual_note: Option<String>,
+    /// The person assigned to carry out the response (0135, #1590).
+    #[serde(default)]
+    pub action_owner_job_id: Option<Uuid>,
+    /// When an issue was raised (0135, #1590).
+    #[serde(default)]
+    pub raised_on: Option<NaiveDate>,
+    /// When an issue was resolved (0135, #1590).
+    #[serde(default)]
+    pub resolved_on: Option<NaiveDate>,
+    /// Who raised an issue (0135, #1590).
+    #[serde(default)]
+    pub raised_by_job_id: Option<Uuid>,
+    /// The guide's issue category (0135, #1590).
+    #[serde(default)]
+    pub category: Option<String>,
+    /// The change-control row an issue cites (0135, #1590).
+    #[serde(default)]
+    pub change_item_id: Option<Uuid>,
+    /// How an issue was resolved (0135, #1590).
+    #[serde(default)]
+    pub resolution: Option<String>,
+    /// The lessons learned from the response (0135, #1590).
+    #[serde(default)]
+    pub lessons: Option<String>,
     /// New metadata.
     #[serde(default)]
     pub meta: Option<Value>,
@@ -876,12 +1048,15 @@ pub struct InFlightPageOut {
     pub next_cursor: Option<String>,
 }
 
-/// `portfolio.in_flight` — the shared page envelope, no filters.
+/// `portfolio.in_flight` — the shared page envelope and the portfolio to read.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct InFlightIn {
     /// The shared pagination envelope.
     #[serde(flatten)]
     pub page: PageIn,
+    /// The portfolio whose members are read; absent means the tenant's default portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
 }
 
 /// A tranche as `tranches.*` returns it.
@@ -893,6 +1068,8 @@ pub struct TrancheOut {
     pub programme_id: String,
     /// The tranche number.
     pub number: i32,
+    /// The ART's name/topic (#1595 P2).
+    pub name: String,
     /// The state.
     pub state: String,
     /// Entry criteria.
@@ -918,6 +1095,7 @@ fn tranche_out(record: &TrancheRecord) -> TrancheOut {
         id: record.id.to_string(),
         programme_id: record.programme_id.to_string(),
         number: record.number,
+        name: record.name.clone(),
         state: record.state.clone(),
         entry_criteria: record.entry_criteria.clone(),
         exit_criteria: record.exit_criteria.clone(),
@@ -937,6 +1115,9 @@ pub struct TrancheCreateIn {
     pub programme_id: Uuid,
     /// The tranche number.
     pub number: i32,
+    /// The ART's name/topic; absent is `Tranche <number>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Entry criteria.
     pub entry_criteria: Option<Value>,
     /// Exit criteria.
@@ -950,10 +1131,18 @@ pub struct TrancheCreateIn {
 pub struct TrancheReviewIn {
     /// The tranche.
     pub id: Uuid,
-    /// `continue | pause | stop`.
+    /// `continue | pause | stop | close`.
     pub decision: String,
-    /// The evidence: baselines, benefit status and the risk register.
+    /// The evidence: baselines, benefit status, the risk register and blueprint alignment.
     pub evidence: Value,
+    /// The published `tranche-review` document the decision is recorded against.
+    ///
+    /// Optional in the schema, and refused by the handler when absent: the journal's recorded
+    /// inputs from before conveyor#1460 never carried the field and must still validate against
+    /// the action's contract (`registry::journal_inputs_match_their_action_schemas`), while every
+    /// new review is required to name its document.
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
     /// The published P0 standing-delegation decision output the reviewer acts under.
     pub delegation_ref: Uuid,
 }
@@ -968,6 +1157,9 @@ fn target_tranches_review(input: &TrancheReviewIn) -> Result<String, String> {
 pub struct TrancheUpdateIn {
     /// The tranche.
     pub id: Uuid,
+    /// The ART's name/topic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Entry criteria.
     pub entry_criteria: Option<Value>,
     /// Exit criteria.
@@ -995,10 +1187,12 @@ pub struct TrancheReviewOut {
     pub id: String,
     /// The reviewed tranche.
     pub tranche_id: String,
-    /// `continue | pause | stop`.
+    /// `continue | pause | stop | close`.
     pub decision: String,
     /// The evidence the decision was taken on.
     pub evidence: Value,
+    /// The published review document, when one is linked.
+    pub document_id: Option<String>,
     /// The acting user.
     pub reviewed_by: String,
     /// When the review was recorded.
@@ -1013,6 +1207,7 @@ fn tranche_review_out(record: &TrancheReviewRecord) -> TrancheReviewOut {
         tranche_id: record.tranche_id.to_string(),
         decision: record.decision.clone(),
         evidence: record.evidence.clone(),
+        document_id: record.document_id.map(|id| id.to_string()),
         reviewed_by: record.reviewed_by.to_string(),
         reviewed_at: record.reviewed_at,
         version: record.version,
@@ -1111,6 +1306,27 @@ fn benefit_out(record: &BenefitRecord) -> BenefitOut {
     }
 }
 
+/// A benefit's accountable seat as `benefits.accountable_seat` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AccountableSeatOut {
+    /// The resolved seat.
+    pub position_id: String,
+    /// The seat's holder.
+    pub holder_user_id: String,
+    /// The seat's scope kind.
+    pub scope_kind: String,
+    /// The scope row; absent for a tenant seat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<String>,
+    /// The seat's title.
+    pub title: String,
+    /// `raci | chain`.
+    pub via: String,
+    /// The escalation depth (`chain` only): 0 is the governing subject's own seat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub depth: Option<i32>,
+}
+
 /// `benefits.create`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BenefitCreateIn {
@@ -1202,6 +1418,40 @@ pub struct BenefitLinkOut {
     pub kind: String,
     /// The If-Match version.
     pub version: i64,
+}
+
+/// `benefits.dependency_add` — record that one benefit depends on another.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyIn {
+    /// The programme both profiles belong to.
+    pub programme_id: Uuid,
+    /// The dependent benefit.
+    pub benefit_id: Uuid,
+    /// The benefit it depends on.
+    pub depends_on_id: Uuid,
+}
+
+/// `benefits.dependency_list`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyListIn {
+    /// The programme whose dependencies are read.
+    pub programme_id: Uuid,
+    /// Narrow to the edges either end of which is this profile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub benefit_id: Option<Uuid>,
+}
+
+/// One benefit-on-benefit dependency edge.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyOut {
+    /// The row id.
+    pub id: String,
+    /// The programme both profiles belong to.
+    pub programme_id: String,
+    /// The dependent benefit.
+    pub benefit_id: String,
+    /// The benefit it depends on.
+    pub depends_on_id: String,
 }
 
 /// `benefits.list`.
@@ -1407,6 +1657,15 @@ fn benefit_link_out(record: &BenefitLinkRecord) -> BenefitLinkOut {
         strategic_objective: record.strategic_objective.clone(),
         kind: record.kind.clone(),
         version: record.version,
+    }
+}
+
+fn benefit_dependency_out(record: &store::spine::BenefitDependencyRecord) -> BenefitDependencyOut {
+    BenefitDependencyOut {
+        id: record.id.to_string(),
+        programme_id: record.programme_id.to_string(),
+        benefit_id: record.benefit_id.to_string(),
+        depends_on_id: record.depends_on_id.to_string(),
     }
 }
 
@@ -2032,6 +2291,216 @@ fn risk_missing(
     missing
 }
 
+/// The issue register's only open state. `accepted` is a closure record (a retrospective
+/// exception), not work; `closed`/`cancelled` are terminal. The check and the action must agree
+/// on this set — `scripts/check-registers.py` names it too.
+const OPEN_ISSUE_STATE: &str = "open";
+
+/// The issue register's closed status vocabulary (#1157). `project_register_item.status` is
+/// free text (0044 carries no CHECK), so a typo (`Open`) or an invented `in_progress` would
+/// bypass the open-issue rule on both paths: the action accepts only these four, and the checker
+/// reports any other value.
+const ISSUE_STATES: [&str; 4] = ["open", "accepted", "cancelled", "closed"];
+
+/// The issue rule (#1157): an open issue is an owned, dated record — the same shape a risk has,
+/// without the probability/impact/link requirements. The owner is a job when the work runs as
+/// one; otherwise it is a named role in `meta.owner` (the owner's 2026-11-25 decision the risk
+/// rule records). A terminal row is exempt, so closing is always possible.
+fn issue_missing(
+    owner_job_id: Option<Uuid>,
+    owner_role: Option<&str>,
+    review_at: Option<NaiveDate>,
+) -> Vec<&'static str> {
+    let mut missing = Vec::new();
+    if owner_job_id.is_none() && owner_role.is_none_or(|value| value.trim().is_empty()) {
+        missing.push("owner_job_id or meta.owner");
+    }
+    if review_at.is_none() {
+        missing.push("review_at");
+    }
+    missing
+}
+
+/// The 14 guide fields a register write may carry (0135, #1590).
+///
+/// Borrowed so create and update share one validator without cloning every string twice.
+struct RegisterMspInput<'a> {
+    probability_after: Option<&'a str>,
+    impact_after: Option<i32>,
+    proximity_on: Option<NaiveDate>,
+    expected_value: Option<f64>,
+    response_category: Option<&'a str>,
+    residual_note: Option<&'a str>,
+    action_owner_job_id: Option<Uuid>,
+    raised_on: Option<NaiveDate>,
+    resolved_on: Option<NaiveDate>,
+    raised_by_job_id: Option<Uuid>,
+    category: Option<&'a str>,
+    change_item_id: Option<Uuid>,
+    resolution: Option<&'a str>,
+    lessons: Option<&'a str>,
+}
+
+/// Trim a supplied string, treating blank as absent.
+fn trimmed_owned(value: Option<&str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+}
+
+/// Validate the guide's risk/issue fields and build the store payload (0135, #1590).
+///
+/// The pairings are checked against the row the write will LEAVE: on an update the stored value
+/// fills a field the input omits, so a title-only edit cannot leave `resolved_on < raised_on` or
+/// a resolved issue with no resolution. The vocabularies are checked here first; the migration's
+/// CHECKs are the second lock. `current` is `None` on create. The returned struct carries only
+/// the input's values: `None` means "leave the stored value" for the store's COALESCE.
+#[allow(clippy::too_many_arguments)]
+async fn register_msp_fields(
+    conn: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    action: &str,
+    kind: &str,
+    severity: Option<&str>,
+    project_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+    input: RegisterMspInput<'_>,
+    current: Option<&RegisterRecord>,
+) -> Result<RegisterMspFields, ActionError> {
+    let response_category = trimmed_owned(input.response_category);
+    if let Some(value) = response_category.as_deref()
+        && !RESPONSE_CATEGORIES.contains(&value)
+    {
+        return Err(invalid(
+            "response_category",
+            "unknown_response_category",
+            format!("response_category must be one of {RESPONSE_CATEGORIES:?}"),
+        ));
+    }
+    let category = trimmed_owned(input.category);
+    if let Some(value) = category.as_deref()
+        && !ISSUE_CATEGORIES.contains(&value)
+    {
+        return Err(invalid(
+            "category",
+            "unknown_issue_category",
+            format!("category must be one of {ISSUE_CATEGORIES:?}"),
+        ));
+    }
+    // The guide's four issue levels are checked when a value is supplied; legacy rows keep their
+    // free text (the column has no CHECK) and a write that omits severity never trips this.
+    if kind == "issue"
+        && let Some(value) = severity.map(str::trim).filter(|value| !value.is_empty())
+        && !ISSUE_SEVERITIES.contains(&value)
+    {
+        return Err(invalid(
+            "severity",
+            "unknown_issue_severity",
+            format!("an issue severity must be one of {ISSUE_SEVERITIES:?}"),
+        ));
+    }
+    if let Some(value) = input.impact_after
+        && value < 0
+    {
+        return Err(invalid(
+            "impact_after",
+            "impact_after_invalid",
+            "impact_after must not be negative",
+        ));
+    }
+    let expected_value = match input.expected_value {
+        None => None,
+        Some(raw) if !raw.is_finite() || raw < 0.0 => {
+            return Err(invalid(
+                "expected_value",
+                "expected_value_invalid",
+                "expected_value must be a finite, non-negative number",
+            ));
+        }
+        Some(raw) => Some(
+            Decimal::try_from(raw)
+                .map_err(|_| {
+                    invalid(
+                        "expected_value",
+                        "expected_value_invalid",
+                        "expected_value is not a valid decimal",
+                    )
+                })?
+                .round_dp(2),
+        ),
+    };
+    let raised_on = input
+        .raised_on
+        .or_else(|| current.and_then(|row| row.raised_on));
+    let resolved_on = input
+        .resolved_on
+        .or_else(|| current.and_then(|row| row.resolved_on));
+    if let (Some(raised), Some(resolved)) = (raised_on, resolved_on)
+        && resolved < raised
+    {
+        return Err(invalid(
+            "resolved_on",
+            "issue_date_order_invalid",
+            "resolved_on must not precede raised_on",
+        ));
+    }
+    let resolution = trimmed_owned(input.resolution);
+    if kind == "issue" && resolved_on.is_some() {
+        let merged = resolution.as_deref().or_else(|| {
+            current
+                .and_then(|row| row.resolution.as_deref())
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+        });
+        if merged.is_none() {
+            return Err(invalid(
+                "resolution",
+                "resolution_required",
+                "resolving an issue records its resolution",
+            ));
+        }
+    }
+    if let Some(change_id) = input.change_item_id {
+        let change = store::spine::get_register_tx(&mut *conn, tenant, change_id)
+            .await
+            .map_err(|error| spine_error(error, action))?
+            .ok_or_else(|| {
+                invalid(
+                    "change_item_id",
+                    "change_reference_invalid",
+                    "change_item_id names no register row of this tenant",
+                )
+            })?;
+        if change.kind != "change"
+            || change.project_id != project_id
+            || change.programme_id != programme_id
+        {
+            return Err(invalid(
+                "change_item_id",
+                "change_reference_invalid",
+                "change_item_id must name a change row in the same project or programme",
+            ));
+        }
+    }
+    Ok(RegisterMspFields {
+        probability_after: trimmed_owned(input.probability_after),
+        impact_after: input.impact_after,
+        proximity_on: input.proximity_on,
+        expected_value,
+        response_category,
+        residual_note: trimmed_owned(input.residual_note),
+        action_owner_job_id: input.action_owner_job_id,
+        raised_on: input.raised_on,
+        resolved_on: input.resolved_on,
+        raised_by_job_id: input.raised_by_job_id,
+        category,
+        change_item_id: input.change_item_id,
+        resolution,
+        lessons: trimmed_owned(input.lessons),
+    })
+}
+
 /// Create a register row.
 #[crate::action(
     name = "registers.create",
@@ -2087,6 +2556,35 @@ async fn registers_create(
             ));
         }
     }
+    // The same shape for an open issue, judged against the status the insert will store (an
+    // omitted status is `open`). A terminal row — closed, cancelled, accepted — is exempt. An
+    // unknown status is refused first: the column is free text, so `Open` or `in_progress`
+    // would otherwise store an unowned, undated issue outside both this rule and the checker.
+    if kind == "issue" {
+        let status = input.status.as_deref().unwrap_or(OPEN_ISSUE_STATE);
+        if !ISSUE_STATES.contains(&status) {
+            return Err(invalid(
+                "status",
+                "issue_status_invalid",
+                "an issue status must be open, accepted, cancelled or closed",
+            ));
+        }
+        if status == OPEN_ISSUE_STATE {
+            let owner_role = input
+                .meta
+                .as_ref()
+                .and_then(|meta| meta.get("owner"))
+                .and_then(Value::as_str);
+            let missing = issue_missing(input.owner_job_id, owner_role, input.review_at);
+            if !missing.is_empty() {
+                return Err(invalid(
+                    "review_at",
+                    "issue_incomplete",
+                    format!("an open issue is missing: {missing:?}"),
+                ));
+            }
+        }
+    }
     // §8.4: approval is a gate effect, never a row write. A change is approved by its `change`
     // gate's decision (the read `baselines.take` uses); a create that self-declares `approved`
     // would be the bypass that guard exists to close.
@@ -2097,6 +2595,33 @@ async fn registers_create(
             "a change is approved by its `change` gate decision, not by a status write",
         ));
     }
+    let msp = register_msp_fields(
+        &mut *tx,
+        ctx.tenant,
+        ctx.action,
+        &kind,
+        input.severity.as_deref(),
+        input.project_id,
+        input.programme_id,
+        RegisterMspInput {
+            probability_after: input.probability_after.as_deref(),
+            impact_after: input.impact_after,
+            proximity_on: input.proximity_on,
+            expected_value: input.expected_value,
+            response_category: input.response_category.as_deref(),
+            residual_note: input.residual_note.as_deref(),
+            action_owner_job_id: input.action_owner_job_id,
+            raised_on: input.raised_on,
+            resolved_on: input.resolved_on,
+            raised_by_job_id: input.raised_by_job_id,
+            category: input.category.as_deref(),
+            change_item_id: input.change_item_id,
+            resolution: input.resolution.as_deref(),
+            lessons: input.lessons.as_deref(),
+        },
+        None,
+    )
+    .await?;
     let record = store::spine::insert_register_tx(
         &mut *tx,
         ctx.tenant,
@@ -2116,6 +2641,7 @@ async fn registers_create(
             baseline_ref: input.baseline_ref,
             review_at: input.review_at,
             response: input.response,
+            msp,
             meta: input.meta.unwrap_or_else(|| serde_json::json!({})),
         },
     )
@@ -2129,6 +2655,7 @@ async fn registers_create(
         "created",
     )
     .await?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::created(register_out(&record)).with_etag(etag_of(record.version)))
 }
 
@@ -2204,6 +2731,67 @@ async fn registers_update(
             ));
         }
     }
+    // The create rule on the edit path, against the merged row: an issue left open must still
+    // carry an owner and a review date (the fields the update leaves alone keep their stored
+    // values). Closing is always allowed, so a stale row can be resolved without inventing an
+    // owner for it.
+    if current.kind == "issue" {
+        let status = input.status.as_deref().unwrap_or(&current.status);
+        if !ISSUE_STATES.contains(&status) {
+            return Err(invalid(
+                "status",
+                "issue_status_invalid",
+                "an issue status must be open, accepted, cancelled or closed",
+            ));
+        }
+        if status == OPEN_ISSUE_STATE {
+            let owner_role = input
+                .meta
+                .as_ref()
+                .unwrap_or(&current.meta)
+                .get("owner")
+                .and_then(Value::as_str);
+            let missing = issue_missing(
+                input.owner_job_id.or(current.owner_job_id),
+                owner_role,
+                input.review_at.or(current.review_at),
+            );
+            if !missing.is_empty() {
+                return Err(invalid(
+                    "review_at",
+                    "issue_incomplete",
+                    format!("an open issue is missing: {missing:?}"),
+                ));
+            }
+        }
+    }
+    let msp = register_msp_fields(
+        &mut *tx,
+        ctx.tenant,
+        ctx.action,
+        &current.kind,
+        input.severity.as_deref(),
+        current.project_id,
+        input.programme_id.or(current.programme_id),
+        RegisterMspInput {
+            probability_after: input.probability_after.as_deref(),
+            impact_after: input.impact_after,
+            proximity_on: input.proximity_on,
+            expected_value: input.expected_value,
+            response_category: input.response_category.as_deref(),
+            residual_note: input.residual_note.as_deref(),
+            action_owner_job_id: input.action_owner_job_id,
+            raised_on: input.raised_on,
+            resolved_on: input.resolved_on,
+            raised_by_job_id: input.raised_by_job_id,
+            category: input.category.as_deref(),
+            change_item_id: input.change_item_id,
+            resolution: input.resolution.as_deref(),
+            lessons: input.lessons.as_deref(),
+        },
+        Some(&current),
+    )
+    .await?;
     let expected = require_precondition_with(
         &ctx,
         ctx.action,
@@ -2236,6 +2824,7 @@ async fn registers_update(
         trimmed(input.response).as_deref(),
         input.meta.as_ref(),
         trimmed(input.code).as_deref(),
+        &msp,
     )
     .await
     .map_err(|error| spine_error(error, ctx.action))?;
@@ -2247,6 +2836,7 @@ async fn registers_update(
         "updated",
     )
     .await?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(register_out(&record)).with_etag(etag_of(record.version)))
 }
 
@@ -2369,6 +2959,7 @@ async fn registers_delete(
     .await
     .map_err(|error| spine_error(error, ctx.action))?;
     emit_spine_event(&mut *tx, &ctx, "project_register_item", input.id, "deleted").await?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::no_content(()))
 }
 
@@ -2489,9 +3080,9 @@ async fn project_dependencies_list(
 async fn portfolio_in_flight(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    _input: InFlightIn,
+    input: InFlightIn,
 ) -> Result<InFlightPageOut, ActionError> {
-    let in_flight = store::spine::in_flight_tx(&mut *tx, ctx.tenant)
+    let in_flight = store::spine::in_flight_tx(&mut *tx, ctx.tenant, input.portfolio_id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?;
     Ok(InFlightPageOut {
@@ -2540,11 +3131,17 @@ async fn tranches_create(
     ctx: HandlerCtx,
     input: TrancheCreateIn,
 ) -> Result<HandlerOutput<TrancheOut>, ActionError> {
+    let name = input
+        .name
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty());
     let record = store::spine::insert_tranche_tx(
         &mut *tx,
         ctx.tenant,
         input.programme_id,
         input.number,
+        name,
         &input
             .entry_criteria
             .unwrap_or_else(|| serde_json::json!([])),
@@ -2605,6 +3202,65 @@ async fn tranches_review(
     )
     .await?;
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, input.delegation_ref).await?;
+    // SPEC_V2 §8.3 and the programme-manager procedure: a review row without its document is
+    // incomplete. The field is optional in the schema only so recorded journal inputs from
+    // before #1460 still replay; every new review must name its document. The document must be
+    // an active, published `tranche-review` output, and when it belongs to a project that
+    // project must be in the reviewed tranche's programme.
+    let document_id = input.document_id.ok_or_else(|| {
+        invalid(
+            "document_id",
+            "tranche_review_document_required",
+            "a tranche review must name its published `tranche-review` document",
+        )
+    })?;
+    let tranche = store::spine::get_tranche_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("tranche"))?;
+    let document = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "tranches.review: read the review document");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            invalid(
+                "document_id",
+                "tranche_review_document_missing",
+                "the review document does not exist in this tenant",
+            )
+        })?;
+    if document.status != "active"
+        || document.published_at.is_none()
+        || document.category.as_deref() != Some("tranche-review")
+    {
+        return Err(invalid(
+            "document_id",
+            "tranche_review_document_not_published",
+            "the review document must be an active, published `tranche-review` output",
+        ));
+    }
+    if let Some(project_id) = document.project_id {
+        let programme: Option<Uuid> =
+            sqlx::query_scalar("SELECT programme_id FROM project WHERE tenant_id = $1 AND id = $2")
+                .bind(ctx.tenant.as_uuid())
+                .bind(project_id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "tranches.review: read the document's project");
+                    ActionError::internal()
+                })?;
+        if programme != Some(tranche.programme_id) {
+            return Err(invalid(
+                "document_id",
+                "tranche_review_document_not_in_programme",
+                "the review document belongs to a project outside the reviewed tranche's \
+                 programme",
+            ));
+        }
+    }
     let reviewer = store::approval::deciding_approver_tx(&mut *tx, ctx.tenant, approval_id)
         .await
         .map_err(|error| store_error(error, ctx.action))?
@@ -2663,6 +3319,7 @@ async fn tranches_review(
         input.id,
         input.decision.trim(),
         &evidence,
+        Some(document_id),
         reviewer,
     )
     .await
@@ -2804,12 +3461,23 @@ async fn tranches_update(
         ctx.action,
         serde_json::json!({ "version": current.version }),
     )?;
+    let name = match input.name {
+        Some(name) => {
+            let name = name.trim();
+            if name.is_empty() {
+                return Err(invalid("name", "required", "must not be empty"));
+            }
+            Some(name.to_owned())
+        }
+        None => None,
+    };
     let record = store::spine::update_tranche_tx(
         &mut *tx,
         ctx.tenant,
         input.id,
         i64::try_from(expected.get()).unwrap_or(i64::MAX),
         &TranchePatch {
+            name,
             entry_criteria: input.entry_criteria,
             exit_criteria: input.exit_criteria,
             baseline_ref: input.baseline_ref,
@@ -2975,6 +3643,73 @@ async fn benefits_get(
         .map_err(|error| spine_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("such benefit profile"))?;
     Ok(HandlerOutput::ok(benefit_out(&record)).with_etag(etag_of(record.version)))
+}
+
+/// Map the accountable-seat read's refusals to their wire codes.
+fn accountable_seat_error(error: store::spine::AccountableSeatError, action: &str) -> ActionError {
+    match error {
+        store::spine::AccountableSeatError::Plan(error) => spine_error(error, action),
+        store::spine::AccountableSeatError::Position(error) => {
+            crate::positions::position_error(error, action)
+        }
+        store::spine::AccountableSeatError::Raci(error) => crate::raci::raci_error(error, action),
+        store::spine::AccountableSeatError::Vacant => {
+            ActionError::new(409, "position_vacant", "the resolved seat has no holder")
+        }
+        store::spine::AccountableSeatError::NoAuthorityInChain {
+            decision_class,
+            root,
+        } => {
+            let detail = match root {
+                Some(root) => format!(
+                    "decision class {decision_class} has no holder in the chain whose root is \
+                     {root}"
+                ),
+                None => format!(
+                    "decision class {decision_class} has no holder: the benefit's governing \
+                     subject has no change-chain seat"
+                ),
+            };
+            ActionError::new(409, "no_authority_in_chain", detail)
+        }
+        store::spine::AccountableSeatError::Ambiguous => ActionError::new(
+            422,
+            "position_ambiguous",
+            "several change-chain roots resolve to different seats",
+        ),
+    }
+}
+
+/// Resolve one benefit to its accountable seat: the RACI `A` over the governing subject, else the
+/// change chain's lowest seat holding the `approve` class (SPEC_V2 §4.7; T20 U7).
+#[crate::action(
+    name = "benefits.accountable_seat",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_accountable_seat(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IdIn,
+) -> Result<AccountableSeatOut, ActionError> {
+    let seat = store::spine::benefit_accountable_seat_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| accountable_seat_error(error, ctx.action))?;
+    Ok(AccountableSeatOut {
+        position_id: seat.position_id.to_string(),
+        holder_user_id: seat.holder_user_id.to_string(),
+        scope_kind: seat.scope_kind,
+        scope_id: seat.scope_id.map(|id| id.to_string()),
+        title: seat.title,
+        via: seat.via.to_owned(),
+        depth: seat.depth,
+    })
 }
 
 /// Record one measurement of a benefit: the baseline, an interim reading or the post-transition
@@ -3333,6 +4068,67 @@ async fn benefits_link_list(
     })
 }
 
+/// Record that one benefit depends on another; a cycle is refused in the same transaction.
+#[crate::action(
+    name = "benefits.dependency_add",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_dependency_add(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitDependencyIn,
+) -> Result<HandlerOutput<BenefitDependencyOut>, ActionError> {
+    let record = store::spine::insert_benefit_dependency_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.programme_id,
+        input.benefit_id,
+        input.depends_on_id,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    emit_spine_event(&mut *tx, &ctx, "benefit_dependency", record.id, "created").await?;
+    Ok(HandlerOutput::created(benefit_dependency_out(&record)))
+}
+
+/// List a programme's benefit-on-benefit dependencies.
+#[crate::action(
+    name = "benefits.dependency_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_dependency_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitDependencyListIn,
+) -> Result<Page<BenefitDependencyOut>, ActionError> {
+    let records = store::spine::list_benefit_dependencies_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.programme_id,
+        input.benefit_id,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    Ok(Page {
+        items: records.iter().map(benefit_dependency_out).collect(),
+        next_cursor: None,
+    })
+}
+
 /// `benefits.unlink`'s approval target: what the gate authorises, computed from the input alone.
 fn target_benefits_unlink(input: &IdIn) -> Result<String, String> {
     Ok(format!("benefit/{}/unlink", input.id))
@@ -3576,10 +4372,16 @@ pub struct CadenceOut {
     pub id: String,
     /// The programme.
     pub programme_id: String,
-    /// `pi | sprint | demo | retro | refinement`.
+    /// `pi | sprint | demo | retro | refinement | release`.
     pub kind: String,
     /// The period label.
     pub period: String,
+    /// The ART (programme tranche) the cadence belongs to, when named.
+    pub tranche_id: Option<String>,
+    /// The timebox start.
+    pub starts_on: Option<NaiveDate>,
+    /// The timebox end.
+    pub ends_on: Option<NaiveDate>,
     /// The state.
     pub state: String,
     /// Free-form metadata.
@@ -3596,6 +4398,9 @@ fn cadence_out(record: &CadenceRecord) -> CadenceOut {
         programme_id: record.programme_id.to_string(),
         kind: record.kind.clone(),
         period: record.period.clone(),
+        tranche_id: record.tranche_id.map(|id| id.to_string()),
+        starts_on: record.starts_on,
+        ends_on: record.ends_on,
         state: record.state.clone(),
         meta: record.meta.clone(),
         meeting_type_key: record.meeting_type_key.clone(),
@@ -3608,13 +4413,20 @@ fn cadence_out(record: &CadenceRecord) -> CadenceOut {
 pub struct CadenceCreateIn {
     /// The programme.
     pub programme_id: Uuid,
-    /// `pi | sprint | demo | retro | refinement`.
+    /// `pi | sprint | demo | retro | refinement | release`.
     pub kind: String,
     /// The period label (e.g. `PI-2027.1`).
     pub period: String,
-    /// Free-form metadata. A cadence that belongs to a programme tranche names it here
-    /// (`tranche_id`/`tranche_number`): `period` is a free-text label, so `meta` is the link
-    /// the conformance audit and the project verifier read.
+    /// The ART (programme tranche) the cadence belongs to; required for `pi`.
+    #[serde(default)]
+    pub tranche_id: Option<Uuid>,
+    /// The timebox start; required for `pi`.
+    #[serde(default)]
+    pub starts_on: Option<NaiveDate>,
+    /// The timebox end; required for `pi`.
+    #[serde(default)]
+    pub ends_on: Option<NaiveDate>,
+    /// Free-form metadata.
     pub meta: Option<Value>,
     /// The forum type the cadence instance materialises.
     #[serde(default)]
@@ -3630,6 +4442,15 @@ pub struct CadenceUpdateIn {
     pub period: Option<String>,
     /// The state.
     pub state: Option<String>,
+    /// The ART (programme tranche) the cadence belongs to.
+    #[serde(default)]
+    pub tranche_id: Option<Uuid>,
+    /// The timebox start.
+    #[serde(default)]
+    pub starts_on: Option<NaiveDate>,
+    /// The timebox end.
+    #[serde(default)]
+    pub ends_on: Option<NaiveDate>,
     /// Free-form metadata.
     pub meta: Option<Value>,
     /// The forum type the cadence instance materialises.
@@ -3819,28 +4640,67 @@ async fn cadences_create(
     let kind = input.kind.trim().to_owned();
     if !matches!(
         kind.as_str(),
-        "pi" | "sprint" | "demo" | "retro" | "refinement"
+        "pi" | "sprint" | "demo" | "retro" | "refinement" | "release"
     ) {
         return Err(invalid(
             "kind",
             "unknown_kind",
-            "kind must be pi, sprint, demo, retro or refinement",
+            "kind must be pi, sprint, demo, retro, refinement or release",
         ));
     }
     let period = input.period.trim().to_owned();
     if period.is_empty() {
         return Err(invalid("period", "required", "a period label is required"));
     }
+    // A PI is a timeboxed commitment inside an ART; the other kinds may carry neither.
+    if kind == "pi" {
+        if input.tranche_id.is_none() {
+            return Err(invalid(
+                "tranche_id",
+                "required",
+                "a PI belongs to a tranche (the ART)",
+            ));
+        }
+        if input.starts_on.is_none() {
+            return Err(invalid("starts_on", "required", "a PI carries a timebox"));
+        }
+        if input.ends_on.is_none() {
+            return Err(invalid("ends_on", "required", "a PI carries a timebox"));
+        }
+    }
+    if let Some(tranche_id) = input.tranche_id {
+        store::safe_cadence::ensure_tranche_in_programme_tx(
+            &mut *tx,
+            ctx.tenant,
+            input.programme_id,
+            tranche_id,
+        )
+        .await
+        .map_err(|error| crate::portfolio::safe_cadence_error(error, ctx.action))?;
+    }
+    if !store::safe_cadence::window_is_ordered(input.starts_on, input.ends_on) {
+        return Err(invalid(
+            "ends_on",
+            "invalid_value",
+            "ends_on is before starts_on",
+        ));
+    }
     let meeting_type_key =
         require_meeting_type_key(&mut *tx, ctx.tenant, input.meeting_type_key).await?;
+    let meta = input.meta.unwrap_or_else(|| serde_json::json!({}));
     let record = store::spine::insert_cadence_tx(
         &mut *tx,
         ctx.tenant,
-        input.programme_id,
-        &kind,
-        &period,
-        &input.meta.unwrap_or_else(|| serde_json::json!({})),
-        meeting_type_key.as_deref(),
+        &store::spine::NewCadenceRow {
+            programme_id: input.programme_id,
+            kind: &kind,
+            period: &period,
+            tranche_id: input.tranche_id,
+            starts_on: input.starts_on,
+            ends_on: input.ends_on,
+            meta: &meta,
+            meeting_type_key: meeting_type_key.as_deref(),
+        },
     )
     .await
     .map_err(|error| spine_error(error, ctx.action))?;
@@ -3919,6 +4779,25 @@ async fn cadences_update(
         }
         None => None,
     };
+    if let Some(tranche_id) = input.tranche_id {
+        store::safe_cadence::ensure_tranche_in_programme_tx(
+            &mut *tx,
+            ctx.tenant,
+            current.programme_id,
+            tranche_id,
+        )
+        .await
+        .map_err(|error| crate::portfolio::safe_cadence_error(error, ctx.action))?;
+    }
+    let effective_start = input.starts_on.or(current.starts_on);
+    let effective_end = input.ends_on.or(current.ends_on);
+    if !store::safe_cadence::window_is_ordered(effective_start, effective_end) {
+        return Err(invalid(
+            "ends_on",
+            "invalid_value",
+            "ends_on is before starts_on",
+        ));
+    }
     let meeting_type_key =
         require_meeting_type_key(&mut *tx, ctx.tenant, input.meeting_type_key).await?;
     let record = store::spine::update_cadence_tx(
@@ -3929,6 +4808,9 @@ async fn cadences_update(
         &CadencePatch {
             period,
             state: input.state,
+            tranche_id: input.tranche_id,
+            starts_on: input.starts_on,
+            ends_on: input.ends_on,
             meta: input.meta,
             meeting_type_key,
         },
@@ -4492,6 +5374,9 @@ async fn retros_close(
     let patch = store::spine::CadencePatch {
         period: None,
         state: Some("closed".to_owned()),
+        tranche_id: None,
+        starts_on: None,
+        ends_on: None,
         meta: None,
         meeting_type_key: None,
     };

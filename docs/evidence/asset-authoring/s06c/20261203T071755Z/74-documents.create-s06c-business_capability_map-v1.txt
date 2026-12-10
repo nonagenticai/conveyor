@@ -1,0 +1,3 @@
+# S06c — MCP tasks capability map — the render
+
+Action `documents.create` (image/svg+xml, 1836 bytes) of the published graph 271f104305da.

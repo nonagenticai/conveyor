@@ -203,6 +203,8 @@ async fn adoption_gate(h: &Harness, requester: &str, decider: &str, kata_id: Uui
 struct Harness {
     pg: support::Pg,
     running: support::Running,
+    /// The GitHub stub the close path resolves its run and merge against (#1480).
+    github: support::GitHubStub,
     /// The kata anchor's seeded tenant and its active internal-agent binding.
     anchor: support::kata::Anchor,
     pm_binding: Uuid,
@@ -230,10 +232,13 @@ async fn harness() -> Harness {
     let delegate_id = seed_delegate(&pg, seeded.tenant_id).await;
     let (pm_binding, delivery_binding, delivery_job) =
         seed_bindings(&pg, seeded.tenant, &anchor).await;
-    let running = support::Running::start(&pg).await;
+    let github = support::GitHubStub::start("ahead").await;
+    let running =
+        support::Running::start_with_config(support::config_with_github(&pg, &github.base)).await;
     let h = Harness {
         pg,
         running,
+        github,
         anchor,
         pm_binding,
         delivery_binding,
@@ -1561,6 +1566,15 @@ async fn complete_development(h: &Harness, d: &Development) -> Value {
         }),
     )
     .await;
+    if let Some((run_id, head_sha)) =
+        support::ci_evidence(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await
+    {
+        h.github.add_run(&run_id, "success", &head_sha);
+    }
+    // #1764: the close resolves the deploy digest against the registry and re-observes the live
+    // check; the fixture's sources serve the recorded digest.
+    let _receipt =
+        support::seed_receipt_sources(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
     created(
         h,
         ALICE,
@@ -1662,6 +1676,15 @@ async fn development_project_deploy_and_live_verify() {
     .await;
     assert_eq!(exercised["step"], "rollback_exercise", "{exercised}");
 
+    if let Some((run_id, head_sha)) =
+        support::ci_evidence(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await
+    {
+        h.github.add_run(&run_id, "success", &head_sha);
+    }
+    // #1764: the close resolves the deploy digest against the registry and re-observes the live
+    // check; the fixture's sources serve the recorded digest.
+    let _receipt =
+        support::seed_receipt_sources(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
     let closure = created(
         &h,
         ALICE,
@@ -2774,7 +2797,13 @@ async fn live_contract(
             "kind": kind,
             "phase_code": phase,
             "title": format!("{kind} — {phase}"),
-            "body": {"assignment": "the phase's work", "acceptance": "its evidence"},
+            // conveyor#1575 P3: a contract approves only when it declares the architecture.*
+            // actions it enacts.
+            "body": {
+                "assignment": "the phase's work",
+                "acceptance": "its evidence",
+                "enacting_actions": ["architecture.contracts_approve"],
+            },
         }),
     )
     .await;
@@ -2807,6 +2836,40 @@ async fn live_contract(
     .await;
     assert_eq!(status, 200, "approve the {kind}: {body}");
     assert_eq!(output(&body)["status"], "live", "{body}");
+    id
+}
+
+/// One active seat in the acceptance's tenant, created and activated through the actions.
+async fn active_seat(
+    h: &Harness,
+    chain: &str,
+    scope_kind: &str,
+    scope_id: Uuid,
+    holder: Uuid,
+    title: &str,
+) -> Uuid {
+    let seat = ok(
+        h,
+        ALICE,
+        "positions.create",
+        json!({
+            "chain": chain,
+            "scope_kind": scope_kind,
+            "scope_id": scope_id,
+            "title": title,
+            "holder_user_id": holder,
+        }),
+    )
+    .await;
+    let id = uuid_of(&seat, "id");
+    let version = seat["version"].as_i64().expect("a seat version");
+    ok(
+        h,
+        ALICE,
+        "positions.update",
+        json!({"id": id, "version": version, "status": "active"}),
+    )
+    .await;
     id
 }
 
@@ -3241,6 +3304,203 @@ async fn architecture_and_benefits_acceptance() {
         baseline_at < post_at,
         "the baseline precedes the measurement"
     );
+
+    // The chart in place: the programme's RACI A is the benefit's accountable seat, and the
+    // acceptance re-reads it through the same action the destinations use (T20 U6, #1183).
+    let accountable_id = active_seat(
+        &h,
+        "change",
+        "programme",
+        programme_id,
+        h.anchor.seeded.user_id,
+        "The programme's accountable seat",
+    )
+    .await;
+    ok(
+        &h,
+        ALICE,
+        "raci.assign",
+        json!({
+            "subject_kind": "programme",
+            "subject_id": programme_id,
+            "letter": "A",
+            "position_id": accountable_id,
+        }),
+    )
+    .await;
+    let seat = ok(
+        &h,
+        ALICE,
+        "benefits.accountable_seat",
+        json!({"id": benefit_id}),
+    )
+    .await;
+    assert_eq!(seat["position_id"], accountable_id.to_string(), "{seat}");
+    assert_eq!(
+        seat["holder_user_id"],
+        h.anchor.seeded.user_id.to_string(),
+        "{seat}"
+    );
+    assert_eq!(seat["scope_kind"], "programme", "{seat}");
+    assert_eq!(seat["scope_id"], programme_id.to_string(), "{seat}");
+    assert_eq!(seat["via"], "raci", "{seat}");
+    assert!(
+        seat.get("depth").is_none(),
+        "the RACI resolution carries no depth: {seat}"
+    );
+
+    // Without a RACI A the programme's change chain answers: its lowest `approve` holder.
+    let chain_programme = created(
+        &h,
+        ALICE,
+        "programmes.create",
+        json!({"name": "The chain programme"}),
+    )
+    .await;
+    let chain_programme_id = uuid_of(&chain_programme, "id");
+    let chain_seat_id = active_seat(
+        &h,
+        "change",
+        "programme",
+        chain_programme_id,
+        h.anchor.seeded.user_id,
+        "The chain's approving seat",
+    )
+    .await;
+    ok(
+        &h,
+        ALICE,
+        "authority.grant",
+        json!({
+            "position_id": chain_seat_id,
+            "action": "projects.baseline",
+            "decision_class": "approve",
+            "allowed": true,
+        }),
+    )
+    .await;
+    let chain_benefit_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO benefit_profile (tenant_id, programme_id, reference)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(h.anchor.seeded.tenant_id)
+    .bind(chain_programme_id)
+    .bind("B-LOOP-CHAIN")
+    .fetch_one(&h.pg.super_pool)
+    .await
+    .expect("seed the chain benefit");
+    let seat = ok(
+        &h,
+        ALICE,
+        "benefits.accountable_seat",
+        json!({"id": chain_benefit_id}),
+    )
+    .await;
+    assert_eq!(seat["position_id"], chain_seat_id.to_string(), "{seat}");
+    assert_eq!(seat["via"], "chain", "{seat}");
+    assert_eq!(seat["depth"], 0, "the seat itself holds the class: {seat}");
+
+    // No RACI A and no chain seat: the read refuses instead of inventing a seat.
+    let bare_programme = created(
+        &h,
+        ALICE,
+        "programmes.create",
+        json!({"name": "The seatless programme"}),
+    )
+    .await;
+    let bare_programme_id = uuid_of(&bare_programme, "id");
+    let bare_benefit_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO benefit_profile (tenant_id, programme_id, reference)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(h.anchor.seeded.tenant_id)
+    .bind(bare_programme_id)
+    .bind("B-LOOP-NONE")
+    .fetch_one(&h.pg.super_pool)
+    .await
+    .expect("seed the seatless benefit");
+    let (status, body) = call(
+        &h,
+        ALICE,
+        "benefits.accountable_seat",
+        json!({"id": bare_benefit_id}),
+    )
+    .await;
+    assert_eq!(
+        status, 409,
+        "a benefit with no accountable seat is refused: {body}"
+    );
+    assert_eq!(body["type"], "no_authority_in_chain", "{body}");
+
+    h.running.shutdown().await;
+}
+
+/// U6.5 — a tenant whose only human member holds the governing seats resolves the benefit's
+/// accountable seat and never raises the refusal (T20 U6, #1183).
+#[tokio::test]
+async fn architecture_and_benefits_acceptance_one_human() {
+    let h = harness().await;
+    let programme = created(
+        &h,
+        ALICE,
+        "programmes.create",
+        json!({"name": "The one-human programme"}),
+    )
+    .await;
+    let programme_id = uuid_of(&programme, "id");
+    let seat_id = active_seat(
+        &h,
+        "change",
+        "programme",
+        programme_id,
+        h.anchor.seeded.user_id,
+        "The sole human's accountable seat",
+    )
+    .await;
+    // The tenant's configuration is one human: every other membership goes.
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id <> $2")
+        .bind(h.anchor.seeded.tenant_id)
+        .bind(h.anchor.seeded.user_id)
+        .execute(&h.pg.super_pool)
+        .await
+        .expect("narrow the tenant to its one human");
+    ok(
+        &h,
+        ALICE,
+        "authority.grant",
+        json!({
+            "position_id": seat_id,
+            "action": "projects.baseline",
+            "decision_class": "approve",
+            "allowed": true,
+        }),
+    )
+    .await;
+    let benefit_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO benefit_profile (tenant_id, programme_id, reference)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(h.anchor.seeded.tenant_id)
+    .bind(programme_id)
+    .bind("B-LOOP-SOLE")
+    .fetch_one(&h.pg.super_pool)
+    .await
+    .expect("seed the one-human benefit");
+    let seat = ok(
+        &h,
+        ALICE,
+        "benefits.accountable_seat",
+        json!({"id": benefit_id}),
+    )
+    .await;
+    assert_eq!(seat["position_id"], seat_id.to_string(), "{seat}");
+    assert_eq!(
+        seat["holder_user_id"],
+        h.anchor.seeded.user_id.to_string(),
+        "{seat}"
+    );
+    assert_eq!(seat["via"], "chain", "{seat}");
+    assert_eq!(seat["depth"], 0, "{seat}");
 
     h.running.shutdown().await;
 }

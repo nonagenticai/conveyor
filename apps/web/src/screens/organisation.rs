@@ -8,9 +8,10 @@
 use leptos::prelude::*;
 use serde_json::{Value, json};
 
-use crate::api::{ApiError, InvokeOptions};
+use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
 use crate::screens::v2_data::{count, int, read_rows, text};
+use crate::sheet::{ActionSheet, RecordBinding};
 use crate::state::AppCtx;
 
 /// The Organisation read: one section per action family.
@@ -209,7 +210,9 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
         </div>
 
         <h2 id="departments">"Departments"</h2>
-        {if departments.is_empty() {
+        {if !ctx.has_action("departments.list") {
+            view! { <p class="muted" role="note" data-testid="permission-absent">"departments.list is not in this role's manifest, so the departments are unavailable to your role."</p> }.into_any()
+        } else if departments.is_empty() {
             view! { <Empty message="No departments in this tenant yet.".to_owned()/> }.into_any()
         } else {
             let department_name = department_name.clone();
@@ -236,7 +239,9 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
         }}
 
         <h2 id="industries">"Industries"</h2>
-        {if industries.is_empty() {
+        {if !ctx.has_action("industries.list") {
+            view! { <p class="muted" role="note" data-testid="permission-absent">"industries.list is not in this role's manifest, so the industries are unavailable to your role."</p> }.into_any()
+        } else if industries.is_empty() {
             view! { <Empty message="No industries in this tenant yet.".to_owned()/> }.into_any()
         } else {
             view! {
@@ -256,7 +261,9 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
         }}
 
         <h2 id="positions">"Catalogue positions"</h2>
-        {if jobs.is_empty() {
+        {if !ctx.has_action("job_catalogue.list") {
+            view! { <p class="muted" role="note" data-testid="permission-absent">"job_catalogue.list is not in this role's manifest, so the catalogue positions are unavailable to your role."</p> }.into_any()
+        } else if jobs.is_empty() {
             view! { <Empty message="No catalogue positions in this tenant yet.".to_owned()/> }.into_any()
         } else {
             view! {
@@ -364,6 +371,8 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
             }.into_any()
         }}
 
+        <RequestsPanel/>
+
         <h2 id="create">"Create"</h2>
         <div class="panel">
             <h3>"Department"</h3>
@@ -449,5 +458,204 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
                 <p class="notice" role="alert">{text}</p>
             })}
         </div>
+    }
+}
+
+// ── collaboration requests (conveyor#1702 D4) ────────────────────────────────────────────
+
+/// A sheet opened from this panel: the action plus the values the row pre-binds.
+#[derive(Clone, Debug)]
+struct SheetOpen {
+    action: String,
+    binding: Option<RecordBinding>,
+}
+
+/// The structured request layer: one seat asks another for a review, a consultation, a handoff
+/// or a co-assignment; the addressee's verdict is the only answer. Reads the server's rows.
+#[component]
+fn RequestsPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0_u32);
+    // One page of the collaboration list: its rows and the cursor that continues them.
+    // `collaboration.list` pages (conveyor#1810); a page is never a total, so the envelope's
+    // `next_cursor` is carried to the Load more control rather than dropped.
+    let requests = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        async move {
+            if !ctx.has_action("collaboration.list") {
+                return Ok((Vec::<Value>::new(), None));
+            }
+            let invocation = client
+                .invoke(
+                    "collaboration.list",
+                    json!({ "limit": 50 }),
+                    InvokeOptions::default(),
+                )
+                .await?;
+            let page: Page<Value> = serde_json::from_value(invocation.output)
+                .map_err(|error| ApiError::Network(format!("collaboration requests: {error}")))?;
+            Ok((page.items, page.next_cursor))
+        }
+    });
+    // Page one is the resource; every "Load more" page lands in `more`. A refetch of page one
+    // invalidates the pages appended after it, because the cursor they continued from is gone.
+    let more = RwSignal::new(Vec::<Value>::new());
+    let cursor = RwSignal::new(None::<String>);
+    // Invalidates an in-flight "Load more" when page one is re-read: the cursor it continued is gone.
+    let generation = RwSignal::new(0u64);
+    let loading_more = RwSignal::new(false);
+    Effect::new(move |_| {
+        if let Some(Ok((_, next_cursor))) = requests.get() {
+            more.set(Vec::new());
+            cursor.set(next_cursor);
+            generation.update(|g| *g += 1);
+        }
+    });
+    let retry = Callback::new(move |_| requests.refetch());
+    let sheet = RwSignal::new(None::<SheetOpen>);
+    let refresh_all = Callback::new(move |_| requests.refetch());
+    let load_more: Callback<()> = Callback::new(move |_| {
+        let Some(after) = cursor.get_untracked() else {
+            return;
+        };
+        if loading_more.get_untracked() {
+            return;
+        }
+        let started_at = generation.get_untracked();
+        loading_more.set(true);
+        leptos::task::spawn_local(async move {
+            let client = ctx.client();
+            let input = json!({ "limit": 50, "cursor": after });
+            match client
+                .invoke("collaboration.list", input, InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => {
+                    match serde_json::from_value::<Page<Value>>(invocation.output).map_err(
+                        |error| ApiError::Network(format!("collaboration requests: {error}")),
+                    ) {
+                        Ok(page) => {
+                            // Page one moved on: drop this stale page rather than append it.
+                            if generation.get_untracked() == started_at {
+                                more.update(|rows| rows.extend(page.items));
+                                cursor.set(page.next_cursor);
+                            }
+                        }
+                        Err(error) => ctx.report(&error),
+                    }
+                }
+                Err(error) => ctx.report(&error),
+            }
+            loading_more.set(false);
+        });
+    });
+
+    view! {
+        <section>
+            <div class="panel-head">
+                <h2>"Collaboration requests"</h2>
+                {move || ctx.has_action("collaboration.request").then(|| view! {
+                    <button
+                        class="btn"
+                        data-testid="request-collaboration"
+                        on:click=move |_| sheet.set(Some(SheetOpen {
+                            action: "collaboration.request".to_owned(),
+                            binding: None,
+                        }))
+                    >"Request collaboration"</button>
+                })}
+            </div>
+            {move || if !ctx.has_action("collaboration.list") {
+                view! {
+                    <p class="muted" role="note">
+                        "collaboration.list is not in this role's manifest, so the requests are unavailable to your role."
+                    </p>
+                }.into_any()
+            } else {
+                match requests.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                    Some(Ok((rows, _))) if rows.is_empty() => view! {
+                        <Empty message="No collaboration request in this tenant yet.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok((rows, _))) => {
+                        let mut rendered = rows;
+                        rendered.extend(more.get());
+                        view! {
+                            <table class="table" data-testid="organisation-requests">
+                                <thead>
+                                    <tr>
+                                        <th>"Kind"</th><th>"From seat"</th><th>"To seat"</th>
+                                        <th>"Subject"</th><th>"Verdict"</th><th>"Version"</th><th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rendered.into_iter().map(|row| {
+                                        let answer = text(&row, "id");
+                                        let show_answer = ctx.has_action("collaboration.answer");
+                                        view! {
+                                            <tr>
+                                                <td>{text(&row, "kind")}</td>
+                                                <td class="mono">{text(&row, "from_position_id")}</td>
+                                                <td class="mono">{text(&row, "to_position_id")}</td>
+                                                <td class="mono">
+                                                    {format!("{} {}", text(&row, "subject_kind"), text(&row, "subject_id"))}
+                                                </td>
+                                                <td>{text(&row, "verdict")}</td>
+                                                <td class="num">{int(&row, "version").to_string()}</td>
+                                                <td>
+                                                    {show_answer.then(|| view! {
+                                                        <button
+                                                            class="btn small"
+                                                            data-testid="answer-request"
+                                                            on:click=move |_| sheet.set(Some(SheetOpen {
+                                                                action: "collaboration.answer".to_owned(),
+                                                                binding: Some(RecordBinding {
+                                                                    fields: vec![("id".to_owned(), answer.clone())],
+                                                                    version: Signal::stored(None),
+                                                                }),
+                                                            }))
+                                                        >"Answer"</button>
+                                                    })}
+                                                </td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                            <div class="filterbar" style="margin-top:8px">
+                                {move || cursor.get().is_some().then(|| view! {
+                                    <button
+                                        class="btn small"
+                                        on:click=move |_| load_more.run(())
+                                        disabled=move || loading_more.get()
+                                    >
+                                        {move || if loading_more.get() { "Loading…" } else { "Load more" }}
+                                    </button>
+                                })}
+                            </div>
+                        }.into_any()
+                    },
+                }
+            }}
+            {move || sheet.get().map(|open| {
+                let action = open.action.clone();
+                let binding = open.binding.clone();
+                view! {
+                    <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
+                        <div class="palette sheet-modal" on:click=move |event| event.stop_propagation()>
+                            <ActionSheet
+                                action=action
+                                binding=binding
+                                on_refresh=Some(refresh_all)
+                                on_close=Callback::new(move |_| sheet.set(None))
+                            />
+                        </div>
+                    </div>
+                }
+            })}
+        </section>
     }
 }

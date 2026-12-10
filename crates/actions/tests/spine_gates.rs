@@ -880,10 +880,20 @@ async fn try_review_tranche_with_evidence(
     delegation: &str,
     evidence: Value,
 ) -> Result<conveyor_actions::InvokeOutcome, conveyor_actions::ActionError> {
+    let programme: Uuid = sqlx::query_scalar(
+        "SELECT programme_id FROM programme_tranche WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the tranche's programme");
+    let document = support::tranche_review_document(running, TOKEN, &programme.to_string()).await;
     let input = json!({
         "id": tranche,
         "decision": decision,
         "delegation_ref": delegation,
+        "document_id": document,
         "evidence": evidence
     });
     let gate = support::review_gate(running, TOKEN, &input).await;
@@ -1272,6 +1282,7 @@ async fn a_tranche_review_without_a_snapshot_identity_is_refused() {
         "baselines": [Uuid::now_v7().to_string()],
         "benefit_status": [Uuid::now_v7().to_string()],
         "risk_register": [Uuid::now_v7().to_string()],
+        "blueprint_alignment": [Uuid::now_v7().to_string()],
     });
     let error = try_review_tranche_with_evidence(
         &pg,
@@ -1556,10 +1567,17 @@ async fn satisfy_mandatory_set(
         let body = conveyor_domain::output_standard::template(category)
             .map(|template| template.skeleton)
             .unwrap_or_else(|| format!("# {category}\n\nWritten by the close gate test.\n"));
+        // One required document is authored by a principal other than the close requester,
+        // so the closure carries the independent acceptance the gate requires.
+        let compose_login = if category == "project-brief" {
+            support::REVIEWER
+        } else {
+            TOKEN
+        };
         let (status, body) = running
             .invoke(
                 "documents.compose",
-                TOKEN,
+                compose_login,
                 json!({
                     "title": format!("{category} of {project}"),
                     "project_id": project,
@@ -1678,7 +1696,10 @@ async fn contract(
                 "kind": "delivery_contract",
                 "phase_code": "f",
                 "title": "Delivery contract",
-                "body": {"compliance": "the acceptance manifest at the published SHA"},
+                "body": {
+                    "compliance": "the acceptance manifest at the published SHA",
+                    "enacting_actions": ["architecture.contracts_approve"],
+                },
             }),
             None,
             None,
@@ -1699,6 +1720,7 @@ async fn contract(
             json!({
                 "body_id": board,
                 "decision": "approved",
+                "delegation_ref": delegation,
                 "evidence": {"delegation_ref": delegation},
                 "subject_kind": "contract",
                 "subject_id": contract_id,

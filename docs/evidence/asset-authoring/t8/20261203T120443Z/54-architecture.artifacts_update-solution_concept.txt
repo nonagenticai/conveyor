@@ -1,0 +1,3 @@
+# T8 — Organisational memory solution concept — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23bce-ed9a-7362-87e4-a900dc7efc3b, graph c7c5fe610800.

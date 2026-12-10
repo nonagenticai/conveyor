@@ -1,0 +1,270 @@
+//! The world part (plan §7.1 `bevy/world`): the nine-floor scene, the third-person boom
+//! camera, room picking, movement, collision and the per-floor load/unload.
+//!
+//! One floor is drawn at a time: `scene::spawn_floor` creates a `FloorRoot` and the
+//! `building` part furnishes it (shell, carpets, stations, figures, lift, stairs, cord and the
+//! andon cord); a floor change despawns that root (children included) before spawning the next,
+//! and rebuilds the collision map from the new floor's own geometry. That is the F-UI0
+//! load/unload subject: after a change exactly one floor root exists.
+
+mod camera;
+pub(crate) mod character;
+pub(crate) mod environment;
+mod input;
+pub(crate) use input::WorldPrompt;
+mod labels;
+mod scene;
+mod sheet;
+mod state;
+pub(crate) mod travel;
+
+use bevy::app::RunFixedMainLoopSystems;
+use bevy::picking::mesh_picking::MeshPickingPlugin;
+use bevy::prelude::*;
+
+use crate::building::materials::Art;
+use crate::model::building::Building;
+use crate::model::collision::CollisionMap;
+use crate::model::simulation::{MAX_FRAME_DELTA, PhysicalArrival, Presses, STEP};
+
+/// The loaded building, shared by the scene, the sheet and the state bridge.
+#[derive(Resource)]
+pub struct BuildingData(pub Building);
+
+/// The storey currently drawn and walked.
+#[derive(Resource)]
+pub struct ActiveFloor {
+    pub level: u32,
+}
+
+impl Default for ActiveFloor {
+    fn default() -> Self {
+        Self {
+            level: scene::START_LEVEL,
+        }
+    }
+}
+
+/// The room the work sheet shows, if any.
+#[derive(Resource, Default)]
+pub struct Selection {
+    pub room: Option<String>,
+}
+
+/// The third-person boom: the camera's orbit around the avatar.
+#[derive(Resource)]
+pub struct Boom {
+    /// The orbit angle around the avatar (radians).
+    pub yaw: f32,
+    /// The camera's elevation above the avatar (radians).
+    pub pitch: f32,
+    /// The boom's length in metres.
+    pub distance: f32,
+    pub first_person: bool,
+}
+
+impl Default for Boom {
+    fn default() -> Self {
+        Self {
+            // GTA-style over-the-shoulder: close, low and behind, not a floor overview. At this
+            // distance and pitch the camera sits ~1.65 m over the slab — eye level — with the
+            // aim 1.32 m up at the avatar's head.
+            yaw: 0.0,
+            pitch: 0.10,
+            distance: 3.4,
+            first_person: false,
+        }
+    }
+}
+
+/// A requested floor change, applied by `scene::apply_floor_change`.
+#[derive(Resource, Default)]
+pub struct PendingFloor(pub Option<u32>);
+
+/// The look surface: what the material and light setup actually built, published by `state`.
+#[derive(Resource)]
+pub struct LookStats {
+    /// Materials carrying a base-colour texture.
+    pub textured: usize,
+    /// Generated texture images.
+    pub images: usize,
+    /// Lights in the scene (the sun plus the floor's ceiling fixtures).
+    pub lights: usize,
+    /// Shadow-casting lights.
+    pub shadow_lights: usize,
+    /// Whether the camera has the bloom pass.
+    pub bloom: bool,
+    /// Whether the camera carries the sky's environment light (image-based lighting).
+    pub environment: bool,
+    /// Materials carrying a normal map.
+    pub normal_mapped: usize,
+    /// The camera's exposure (EV100), or `None` if it uses the default.
+    pub exposure: Option<f32>,
+    /// The tonemapping curve's code.
+    pub tonemapping: &'static str,
+    /// Solids in the active floor's collision map.
+    pub colliders: usize,
+    /// The environment's source: "hdri" once the baked cube is adopted, else "generated".
+    pub sky_source: &'static str,
+    /// The city plate's source: "hdri" once the real sunset plate is adopted.
+    pub backdrop: &'static str,
+    /// Real surface maps in use (three per adopted set).
+    pub asset_textures: usize,
+    /// Of the three look fonts, how many are parsed and in use.
+    pub fonts: usize,
+    /// Palm scenes placed in the building's exterior.
+    pub palms: usize,
+    /// Whether the palm glTF parsed (the roots can exist before the scene does).
+    pub palm_model: bool,
+    /// Meshes re-dressed under the palm roots (the scene actually spawned).
+    pub palms_dressed: usize,
+    /// The first palm root's world position (diagnostic/e2e: proves the exterior placement).
+    pub palm_position: [f32; 3],
+    /// Whether the floor's neon strips and wordmark were stamped.
+    pub neon: bool,
+    /// The warm exterior haze.
+    pub fog: bool,
+    /// The cinematic vignette.
+    pub vignette: bool,
+    /// The subtle chromatic aberration.
+    pub chromatic_aberration: bool,
+    /// The subtle lens distortion.
+    pub lens_distortion: bool,
+}
+
+impl LookStats {
+    pub fn from_art(art: &Art) -> Self {
+        Self {
+            textured: art.textured,
+            images: art.images,
+            normal_mapped: art.normal_mapped,
+            // The sun, plus the floor's ceiling fixtures.
+            lights: 1 + crate::building::scene::FLOOR_LIGHTS,
+            shadow_lights: 1,
+            bloom: true,
+            environment: true,
+            exposure: Some(scene::EXPOSURE_EV100),
+            tonemapping: "aces_fitted",
+            colliders: 0,
+            sky_source: "generated",
+            backdrop: "generated",
+            asset_textures: 0,
+            fonts: 0,
+            palms: 0,
+            palm_model: false,
+            palms_dressed: 0,
+            palm_position: [0.0; 3],
+            neon: false,
+            fog: true,
+            vignette: true,
+            chromatic_aberration: true,
+            lens_distortion: true,
+        }
+    }
+}
+
+/// The player's avatar. Not a child of the floor root: it moves between floors.
+#[derive(Component)]
+pub struct Avatar;
+
+/// The root of the active floor's entities. Despawning it frees the floor.
+#[derive(Component)]
+pub struct FloorRoot {
+    pub level: u32,
+}
+
+#[derive(Component)]
+pub(crate) struct FloorCollision(pub CollisionMap);
+
+/// The room a pickable station belongs to.
+#[derive(Component)]
+pub struct RoomId(pub String);
+
+/// The world plugin: the app's one entry into the scene, camera, input and UI.
+pub struct WorldPlugin;
+
+impl Plugin for WorldPlugin {
+    fn build(&self, app: &mut App) {
+        app.world_mut()
+            .resource_mut::<Time<Virtual>>()
+            .set_max_delta(MAX_FRAME_DELTA);
+        app.add_plugins(MeshPickingPlugin)
+            .insert_resource(Time::<Fixed>::from_duration(STEP))
+            .insert_resource(BuildingData(Building::load()))
+            .init_resource::<ActiveFloor>()
+            .init_resource::<Selection>()
+            .init_resource::<Boom>()
+            .init_resource::<PendingFloor>()
+            .init_resource::<CollisionMap>()
+            .init_resource::<crate::model::navigation::ClickWalk>()
+            .init_resource::<travel::Travel>()
+            .init_resource::<input::Motion>()
+            .init_resource::<input::GroundInput>()
+            .init_resource::<input::InspectRequests>()
+            .init_resource::<Presses>()
+            .init_resource::<PhysicalArrival>()
+            .init_resource::<WorldPrompt>()
+            .init_resource::<character::CharacterWalk>()
+            .init_resource::<character::CharacterStatus>()
+            // Start the GLB loads and build the materials before furnishing the first floor.
+            // The model scenes attach when their GLBs are ready.
+            .add_systems(
+                Startup,
+                (character::load, scene::build_art, scene::setup).chain(),
+            )
+            .add_systems(
+                RunFixedMainLoop,
+                (input::orbit, input::sample_controls)
+                    .chain()
+                    .in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
+            )
+            .add_systems(
+                FixedUpdate,
+                (input::move_avatar, input::apply_presses, travel::tick_lift).chain(),
+            )
+            .add_systems(
+                Update,
+                (
+                    character::attach_models,
+                    character::build_walk,
+                    character::track_status,
+                    character::attach_players,
+                    character::configure_picking,
+                    // Seating runs before the animation drive so a colleague that sits this
+                    // frame is frozen in the same frame.
+                    crate::building::scene::update_seating,
+                    character::drive_avatar,
+                    input::interact,
+                    scene::apply_floor_change,
+                    crate::building::scene::animate_lift,
+                    camera::follow_camera,
+                    sheet::sync_sheet,
+                    crate::building::scene::sway_figures,
+                    // After the camera and the figures: a plate is placed at the projection of
+                    // the transform this frame has already moved it to.
+                    labels::nameplates,
+                )
+                    .chain(),
+            )
+            .add_systems(
+                PostUpdate,
+                (
+                    state::publish,
+                    crate::building::inventory::publish,
+                    publish_collision,
+                )
+                    .after(TransformSystems::Propagate),
+            );
+    }
+}
+
+/// Publishes the active floor's collision boxes for the browser spec (the map is small and
+/// rebuilt only on a floor change; serialising it per frame is the simple, honest surface).
+fn publish_collision(colliders: Res<CollisionMap>) {
+    let boxes: Vec<[f32; 4]> = colliders
+        .solids
+        .iter()
+        .map(|solid| [solid.min_x, solid.min_z, solid.max_x, solid.max_z])
+        .collect();
+    crate::bridge::publish_collision(serde_json::to_string(&boxes).unwrap_or_default());
+}

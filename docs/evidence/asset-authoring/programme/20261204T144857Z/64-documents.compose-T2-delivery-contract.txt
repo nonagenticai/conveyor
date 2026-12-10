@@ -1,0 +1,56 @@
+# documents.compose — T2-delivery-contract
+
+at: 2026-12-04T14:49:53.542070+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 T2\n## Commitments\n\nThe live delivery contract(s): `01a23ac8-20de-7bcd-b542-097a0bc12072` ('Delivery contract \u2014 T2 Decision ladder (re-review at the fixed P0)', approved 2026-12-03T07:22:16.987022+00:00). They commit T2 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a23ac8-3257-707e-bea1-82c6817a95bf` outcome None level 'compliant'; `01a22212-348f-7e7f-b8b0-8c04b537cec0` outcome None level 'compliant'; `01a2009b-0768-72c1-bba1-2a8a3a8dae59` outcome None level 'compliant'; `01a2005d-20eb-72af-a5de-4606c0b16008` outcome None level 'non_conformant'.\n\n## Approval\n\n`01a23ac8-20de-7bcd-b542-097a0bc12072` approved at 2026-12-03T07:22:16.987022+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 T2 (Decision ladder) (retrospective, issue #1468)",
+ "unit": "T2"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 T2\n## Commitments\n\nThe live delivery contract(s): `01a23ac8-20de-7bcd-b542-097a0bc12072` ('Delivery contract \u2014 T2 Decision ladder (re-review at the fixed P0)', approved 2026-12-03T07:22:16.987022+00:00). They commit T2 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a23ac8-3257-707e-bea1-82c6817a95bf` outcome None level 'compliant'; `01a22212-348f-7e7f-b8b0-8c04b537cec0` outcome None level 'compliant'; `01a2009b-0768-72c1-bba1-2a8a3a8dae59` outcome None level 'compliant'; `01a2005d-20eb-72af-a5de-4606c0b16008` outcome None level 'non_conformant'.\n\n## Approval\n\n`01a23ac8-20de-7bcd-b542-097a0bc12072` approved at 2026-12-03T07:22:16.987022+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "9eadaf8680bba89d7874412c7463a6c441fe41fb09b06e8bae08eec792990381",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:53.524765Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-7c79-7454-8d01-fd24f2fb71ce",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "9eadaf8680bba89d7874412c7463a6c441fe41fb09b06e8bae08eec792990381",
+  "size_bytes": 792,
+  "unit": "T2"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:53.524765Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 792,
+ "status": "active",
+ "title": "Delivery Contract \u2014 T2 (Decision ladder) (retrospective, issue #1468)",
+ "unit": "T2",
+ "updated_at": "2026-12-04T14:49:53.524765Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

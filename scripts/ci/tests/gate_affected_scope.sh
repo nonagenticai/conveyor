@@ -1,0 +1,312 @@
+#!/usr/bin/env bash
+# End-to-end fixture for gate-affected.sh check 2b (#1678): the changed packages' own tests are
+# selected, the measured #1596 shape reds the gate locally, and a docs-only diff runs no test
+# target.
+#
+# The real gate script runs end-to-end in a throwaway git repository with the environment it
+# cannot have here (a cargo workspace, a Postgres, a full repo) replaced by stubs. The stub
+# cargo-guard models the demo package's test as the one assertion the fixture writes — source
+# value vs expected value — so a deliberately stale expectation genuinely fails the run. No
+# network, no compilation, no container.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+# --docs-only runs the bounded case alone (P1.2's Verify line); the default runs all three.
+MODE=all
+for arg in "$@"; do
+  case "$arg" in
+    --docs-only) MODE=docs-only ;;
+    *) echo "gate_affected_scope: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
+
+fail=0
+ok() { echo "ok: $1"; }
+bad() { echo "FAIL: $1"; fail=1; }
+
+SB="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-scope.XXXXXX")"
+trap 'rm -rf "$SB"' EXIT
+REPO="$SB/repo"
+BIN="$SB/bin"
+mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scripts" \
+  "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$REPO/crates/conveyor-actions/src" "$BIN"
+cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
+
+# ── stubs: everything the gate calls outside the selection ──────────────────────────────────
+printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/design-pack.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/release_fetch_retry.sh"
+printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/check-migration-ledger.py"
+printf 'process.exit(0);\n' > "$REPO/docs/design/scripts/check-docs.cjs"
+printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/proof/collect_units.py"
+printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/ci/check-release-fetch.py"
+# check 5's DCO check (#2017): its own fixtures are `scripts/ci/tests/signoff.sh`, and the commits
+# below are synthetic. Stub both — this fixture proves the SELECTION, not the signature.
+printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/check-signoff.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/signoff.sh"
+chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
+
+# The fixture decides the closure the gate sees.
+cat > "$REPO/scripts/ci/affected.sh" <<EOF
+#!/usr/bin/env bash
+cat "$SB/affected.txt" 2>/dev/null || true
+EOF
+chmod +x "$REPO/scripts/ci/affected.sh"
+
+# cargo (fmt/metadata) never compiles. The metadata answer names two packages: `demo-pkg` for the
+# gate runs, and `conveyor-actions`, which the script's own --self-test resolves (#1744).
+cat > "$BIN/cargo" <<EOF
+#!/usr/bin/env bash
+case "\${1:-}" in
+  metadata) echo '{"packages":[{"name":"demo-pkg","manifest_path":"$REPO/crates/demo/Cargo.toml"},{"name":"conveyor-actions","manifest_path":"$REPO/crates/conveyor-actions/Cargo.toml"}]}' ;;
+esac
+exit 0
+EOF
+printf '[package]\nname = "conveyor-actions"\nversion = "0.0.0"\n' > "$REPO/crates/conveyor-actions/Cargo.toml"
+
+# cargo-guard: clippy passes; `test -p ...` models the demo package's one assertion.
+cat > "$BIN/cargo-guard" <<EOF
+#!/usr/bin/env bash
+if [ "\${1:-}" = "--print-target" ]; then echo "$SB/target"; exit 0; fi
+if [ "\${1:-}" = "clippy" ]; then
+  shift
+  printf '%s\n' "\$*" >> "$SB/clippy-invocations"
+  exit 0
+fi
+if [ "\${1:-}" = "test" ]; then
+  shift
+  printf '%s\n' "\$*" >> "$SB/test-invocations"
+  python3 - "$REPO/crates/demo" <<'PY'
+import pathlib, re, sys
+demo = pathlib.Path(sys.argv[1])
+print("ran test file crates/demo/tests/value.rs")
+src = re.search(r"fn count\\(\\) -> usize \\{ (\\d+) \\}", (demo / "src/lib.rs").read_text())
+exp = re.search(r"assert_eq!\\(count\\(\\), (\\d+)\\);", (demo / "tests/value.rs").read_text())
+if not src or not exp or src.group(1) != exp.group(1):
+    print("test result: FAILED. 1 failed; 0 passed")
+    sys.exit(1)
+sys.exit(0)
+PY
+  exit \$?
+fi
+exit 0
+EOF
+chmod +x "$BIN/cargo" "$BIN/cargo-guard"
+
+# ── the sandbox repository: the #1596 shape, no removed const ───────────────────────────────
+git -C "$REPO" init -q -b main
+git -C "$REPO" config user.email fixture@example.invalid
+git -C "$REPO" config user.name fixture
+printf 'pub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
+printf 'assert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m base
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse main)"
+git -C "$REPO" checkout -q -b issue
+# The measured shape: a bare source literal and a bare expected literal move together; neither
+# removed line is a `const`, so check 2 selects nothing and only the package run can see it.
+printf 'pub fn count() -> usize { 14 }\n' > "$REPO/crates/demo/src/lib.rs"
+printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m head
+
+# Every gate invocation drops an inherited BASE/HEAD. The gate reads them from the environment
+# (gate-affected.sh:34-35), and the sandbox repo builds its own history — so a value set by the
+# caller (CI's checks-merge exports the merge_group base/head SHAs) would be applied to THESE
+# fixtures and check 1a would refuse on a branch the sandbox never had (#1885).
+#
+# The queue route is dropped for the same reason (#1939): checks-merge exports
+# MERGE_GATE_NEXTEST=1 and NEXTEST_BIN job-wide, and this fixture's subject is the LOCAL gate —
+# without the drop, check 2b takes the queue route and prints the nextest argv, so the assertion
+# reads a route it is not testing (measured on #1957's merge group, 2026-12-09).
+run_gate() { # $1 = the affected closure the stub returns
+  printf '%s\n' "$1" > "$SB/affected.txt"
+  rm -f "$SB/test-invocations"
+  ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+      TEST_DATABASE_URL="postgres://fixture/db" \
+      bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
+}
+
+run_gate_no_db() { # as run_gate, with no test Postgres in the environment
+  printf '%s\n' "$1" > "$SB/affected.txt"
+  rm -f "$SB/test-invocations"
+  ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+      env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
+}
+
+if [ "$MODE" = all ]; then
+# 1. the measured shape is selected through its package, and the test file runs.
+# @verify=affected-package-tests
+if run_gate "demo-pkg"; then ok "the consistent #1596 shape passes the gate"; else
+  bad "the consistent #1596 shape must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
+  && ok "the shape removes no const, so check 2 selects nothing (the measured miss)" \
+  || bad "the shape must not trip check 2's constant selection"
+# @verify=GATEAFFECTED.2
+grep -q 'check 2b: demo-pkg; disk free' "$SB/out.log" \
+  && grep -q 'route: test -p demo-pkg --lib --tests -- --test-threads=1' "$SB/out.log" \
+  && ok "check 2b runs the affected package's tests" \
+  || bad "check 2b must run the affected package's tests"
+# @verify=GATEAFFECTED.1
+grep -qx -e '-p demo-pkg --lib --tests -- --test-threads=1' "$SB/test-invocations" 2>/dev/null \
+  && ok "the changed package's test target is among the selected tests" \
+  || bad "the changed package's test target was not selected"
+grep -q 'ran test file crates/demo/tests/value.rs' "$SB/out.log" \
+  && ok "the changed test file runs" || bad "the changed test file did not run"
+
+# 2. a deliberately stale expectation reds the gate before the PR.
+# @verify=affected-regression-1596
+printf 'assert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"   # stale vs the source
+if run_gate "demo-pkg"; then bad "a stale expectation must red the gate"; else
+  ok "a stale expectation reds the gate"; fi
+grep -q 'test result: FAILED' "$SB/out.log" \
+  && ok "the failure surfaces from the package test run" \
+  || bad "the stale expectation must fail inside check 2b"
+grep -q 'gate-affected: REFUSED' "$SB/out.log" \
+  && ok "the gate refuses on the package test failure" \
+  || bad "the gate must refuse after a failed package test"
+printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
+git -C "$REPO" checkout -q -- . 2>/dev/null || true
+
+# 2b-converse. A diff with a Rust surface and no test Postgres still refuses (#1762).
+# @verify=GATE2B-REFUSE
+if run_gate_no_db "demo-pkg"; then bad "a Rust-surface diff without the test Postgres must refuse"; else
+  ok "a Rust-surface diff without the test Postgres refuses"; fi
+grep -q 'REFUSED check 2b' "$SB/out.log" \
+  && ok "check 2b names its refusal when the Rust surface needs the test Postgres" \
+  || bad "check 2b must refuse a Rust-surface diff without the test Postgres"
+
+# 2b-skip. A CI-only diff has no Rust surface, so 2b skips with a named line and runs no test (#1762).
+# @verify=GATE2B-SKIP
+git -C "$REPO" checkout -q main
+git -C "$REPO" checkout -q -b ci-only
+mkdir -p "$REPO/.github/workflows"
+printf 'name: ci\n' > "$REPO/.github/workflows/ci.yml"
+printf '# example\n' > "$REPO/scripts/ci/example.sh"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m ci-only
+if run_gate_no_db "demo-pkg"; then ok "a CI-only diff passes the gate without the test Postgres"; else
+  bad "a CI-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -Fxq 'check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI'"'"'s checks-shard runs the full suite' "$SB/out.log" \
+  && ok "check 2b names the skip and the shard that still covers it" \
+  || bad "check 2b must print the exact skip line on a CI-only diff"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "a CI-only diff runs no package test target" \
+  || bad "a CI-only diff must run no package test target"
+
+# 2c. A `.claude/`-only diff has no Rust surface: clippy does not run at all, and check 1 says so.
+# Measured 2026-12-10 on #2017: a `.claude/`-only lane selected 31 packages and spent 11+ minutes
+# in clippy while holding one of the two machine-wide build slots.
+# @verify=gatebusy.2
+git -C "$REPO" checkout -q main
+git -C "$REPO" checkout -q -b skills-only
+mkdir -p "$REPO/.claude/skills/example"
+printf -- '---\nname: example\ndescription: fixture\n---\n# example\n' \
+  > "$REPO/.claude/skills/example/SKILL.md"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m skills-only
+rm -f "$SB/clippy-invocations"
+if run_gate "demo-pkg"; then ok "a skills-only diff passes the gate"; else
+  bad "a skills-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or build input (RUST_SURFACE empty)' "$SB/out.log" \
+  && ok "check 1 names RUST_SURFACE as the skip reason" \
+  || bad "check 1 must print the exact RUST_SURFACE skip line"
+[ ! -s "$SB/clippy-invocations" ] \
+  && ok "a skills-only diff runs no clippy" \
+  || bad "a skills-only diff must run no clippy"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "a skills-only diff runs no package test target" \
+  || bad "a skills-only diff must run no package test target"
+fi
+
+# 3. a docs-only diff runs no test target.
+# @verify=affected-tests-bounded
+git -C "$REPO" checkout -q main
+git -C "$REPO" checkout -q -b docs-only
+printf '# note\n' > "$REPO/README.md"
+git -C "$REPO" add README.md
+git -C "$REPO" commit -q -m docs
+if run_gate ""; then ok "a docs-only diff passes the gate"; else
+  bad "a docs-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q 'check 2b: no Rust package is affected' "$SB/out.log" \
+  && ok "the gate reports no affected Rust package" \
+  || bad "the gate must report no affected Rust package"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "no package test target runs on a docs-only diff" \
+  || bad "a docs-only diff must run no package test target"
+
+# 3b. a published migration edited in place is refused; only a restore of its first-published
+# bytes, or a new migration, passes (#2070). The live ledger holds every applied migration's
+# checksum, so a tree that changes one cannot start.
+# @verify=bug0157.4
+git -C "$REPO" checkout -q main
+mkdir -p "$REPO/migrations"
+printf 'CREATE TABLE a(x int);\n' > "$REPO/migrations/0157_platform.sql"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "the published migration"
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse main)"
+git -C "$REPO" checkout -q -b migration-edit
+printf 'CREATE TABLE a(x int, y int);\n' > "$REPO/migrations/0157_platform.sql"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "the edit #2047 made"
+if run_gate ""; then bad "an edited applied migration must red the gate"; else
+  ok "an edited applied migration reds the gate"; fi
+grep -q 'REFUSED check 3b' "$SB/out.log" \
+  && ok "check 3b names the refusal" || bad "check 3b must refuse an edited migration"
+grep -q 'migrations/0157_platform.sql' "$SB/out.log" \
+  && ok "check 3b names the edited file" || bad "check 3b must name the edited file"
+
+# @verify=bug0157.5
+git -C "$REPO" checkout -q main -- migrations/0157_platform.sql
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "restore the published bytes (#2070)"
+if run_gate ""; then ok "a restore of the first-published bytes passes the gate"; else
+  bad "a restore of the first-published bytes must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q 'no applied migration edited or deleted' "$SB/out.log" \
+  && ok "an edit and its restore net to no change" \
+  || bad "an edit and its restore must net to no change"
+# The real incident's shape: main carries the bad bytes, the lane restores them. The net diff is
+# a change, and the one accepted change is a revert to the first-published blob.
+git -C "$REPO" checkout -q main
+printf 'CREATE TABLE a(x int, y int);\n' > "$REPO/migrations/0157_platform.sql"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "main carries the edit"
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse main)"
+git -C "$REPO" checkout -q -b migration-restore
+git -C "$REPO" checkout -q main~1 -- migrations/0157_platform.sql
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "the lane restores the published bytes"
+if run_gate ""; then ok "a lane restoring main's edited migration passes the gate"; else
+  bad "a lane restoring main's edited migration must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q 'restored to its first-published bytes' "$SB/out.log" \
+  && ok "check 3b names the restore as the sanctioned repair" \
+  || bad "check 3b must name the restore"
+# After the fix merges, main carries the published bytes again; a lane then only adds a file.
+git -C "$REPO" checkout -q migration-restore
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse migration-restore)"
+git -C "$REPO" checkout -q -b migration-add
+printf 'CREATE TABLE b(x int);\n' > "$REPO/migrations/0158_next.sql"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "a new migration"
+if run_gate ""; then ok "a new migration file passes the gate"; else
+  bad "a new migration file must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q 'no applied migration edited or deleted' "$SB/out.log" \
+  && ok "check 3b reports no edit when only a file is added" \
+  || bad "check 3b must report no edit for an addition"
+
+# 4. the edited script's own self-test stays green (#1744).
+# @verify=GATEAFFECTED.3
+rm -f "$SB/affected.txt"
+if ( cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" bash scripts/ci/gate-affected.sh --self-test ) \
+    > "$SB/selftest.log" 2>&1; then
+  ok "the gate script's self-test passes"
+  grep -q 'gate-affected self-test: passed=[0-9][0-9]* failed=0' "$SB/selftest.log" \
+    && ok "the self-test reports zero failures" \
+    || bad "the self-test must report zero failures"
+else
+  bad "the gate script's self-test must pass (see $SB/selftest.log)"
+  cat "$SB/selftest.log"
+fi
+
+exit "$fail"

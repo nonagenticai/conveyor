@@ -156,6 +156,11 @@ pub struct AgentConfig {
     /// The `run_step` the loop executes for, when the caller knows it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_step_id: Option<Uuid>,
+    /// The trusted benchmark case this loop works inside (#1735 P3). The executor sets it from
+    /// the producer's request field; it rides every tool invocation's usage context. It is never
+    /// read from a model-supplied tool input — those schemas are closed and carry no case field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub benchmark_case_id: Option<Uuid>,
     /// Agent→agent depth; absent is 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub depth: Option<u8>,
@@ -478,6 +483,12 @@ impl Agent {
     /// SHA-256 of the compiled system text, when the executor compiled one.
     pub fn prompt_sha256(&self) -> Option<&str> {
         self.prompt_sha256.as_deref()
+    }
+
+    /// The model ref the router is asked for on every call — the other half of the step's
+    /// provenance pin (§B08.7), recorded so a run alone says which model produced an output.
+    pub fn model(&self) -> &str {
+        &self.model
     }
 
     /// The `capability_agent` the executor resolved.

@@ -253,3 +253,29 @@ regexes = [
   '''dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk''',
   '''E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM''',
 ]
+
+# Repo-specific (conveyor#1352): the asset-authoring harness journals cite their own generated
+# evidence filenames. `Live.write` names one `NN-<action>-<authoring_key>.txt`, so a publish row
+# reads `08-documents.<action-verb>-<key>.txt`; the stem after the action's dot is the verb plus
+# the key, which reaches exactly 43 characters (the rule's capture length) for the PLATFORM
+# project-context key and scores 4.408, above the 4.35 floor — `nonagentic-licenses-token` fires
+# on the journal's `evidence` field. It is a filename, not a credential: the token is the action
+# verb plus the binding's registered authoring key. Path-scoped to the harness journals
+# (generated evidence, never a hand-authored doc) so a human pasting a real token into prose
+# stays visible.
+[[allowlists]]
+description = "asset-authoring journal evidence filenames: publish-<authoring_key> stems, not credentials"
+paths = ['''^docs/evidence/asset-authoring/[a-z0-9-]+/journal\.jsonl$''']
+regexes = ['''publish-[a-z0-9_-]+''']
+
+
+# Repo-specific (conveyor#1173, measured 2026-12-04): the retired nine-floor legacy archive
+# embedded a gzip base64 blob in `docs/design/game.html`'s `legacyData` script tag. A 43-char
+# window of that blob clears the entropy floor and trips brave-search-api-key. It is compressed
+# page data, not a credential, and #1260 retired the archive from the tree — the finding survives
+# only in main's history, which the remote already carries. Path- and value-scoped so a real key
+# in the file, or in its history, stays visible.
+[[allowlists]]
+description = "legacyData gzip blob fragment in the retired nine-floor game page"
+paths = ['''^docs/design/game\.html$''']
+regexes = ['''eKcqP1VwvZk8vPveWN4''']

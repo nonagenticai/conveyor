@@ -1,0 +1,3 @@
+# T5 — Kata solution concept (A / PSA)
+
+Action `models.create` for project T5, archimate 3.2 at a/psa. Source docs/architecture/t5/models/a_psa.archimate.json (f8da291da471).

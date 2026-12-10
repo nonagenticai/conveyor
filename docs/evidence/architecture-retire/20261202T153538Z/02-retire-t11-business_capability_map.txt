@@ -1,0 +1,44 @@
+# act: architecture.artifacts_retire
+# project: T11  key: business_capability_map
+# row: 01a2023d-f152-7714-a99c-08f8bc43c2ae  replacement: 01a2278b-8fa8-7220-8fdf-8e6a91cbb215  version: 3
+# input:
+{"id":"01a2023d-f152-7714-a99c-08f8bc43c2ae","replaced_by_id":"01a2278b-8fa8-7220-8fdf-8e6a91cbb215","reason":"retired by #1303: legacy null-type diagram superseded by its approved typed replacement","_version":3}
+--- stdout ---
+{
+  "artifact_kind": "diagram",
+  "artifact_type_id": null,
+  "artifact_version": 3,
+  "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "change_initiative": "",
+  "contract_id": null,
+  "document_id": "01a2023e-0777-734c-b057-e13ac6cd982f",
+  "id": "01a2023d-f152-7714-a99c-08f8bc43c2ae",
+  "meta": {
+    "artifact_key": "business_capability_map",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "retirement": {
+      "at": "2026-12-02T15:36:25.558662+00:00",
+      "by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "reason": "retired by #1303: legacy null-type diagram superseded by its approved typed replacement"
+    },
+    "retrospective": true
+  },
+  "phase_code": "b",
+  "plateau": "hld",
+  "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+  "purpose": "The capabilities T11 installs and the honest maturity of each, including what remains with the eval and knowledge slices.",
+  "reviewed_at": "2026-11-22T07:52:44.100113Z",
+  "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "scope": "The metric families, the metering levels and drill-down, the maturity ladder, the reconciliation and the console.",
+  "stakeholders": [
+    "programme manager and PMO",
+    "BCM",
+    "delivery teams"
+  ],
+  "status": "superseded",
+  "superseded_by_id": "01a2278b-8fa8-7220-8fdf-8e6a91cbb215",
+  "supersedes_id": "01a1ff9c-94fa-7a6a-848c-9c3f96ba0a2f",
+  "title": "Business Capability Map — T11 Metrics, metering and maturity (Phase B)",
+  "version": 4
+}
+--- exit: 0 ---

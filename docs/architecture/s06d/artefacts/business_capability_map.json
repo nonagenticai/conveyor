@@ -1,0 +1,30 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06d",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "s06d-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "S06d — Interaction connector standard capability map",
+  "purpose": "The five capabilities the connector standard establishes: connector onboarding, inbound interaction, multicast approval delivery, first-response resolution and tenant-admin governance.",
+  "scope": "S06d — Interaction connector standard: web, Telegram, MCP first (docs/plans/slices/S06d-connector-standard.md; the record's business-capability-map row).",
+  "stakeholders": [
+    "The programme architect",
+    "the tenant admin",
+    "the connector builder",
+    "the approval responder",
+    "the Architecture Board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

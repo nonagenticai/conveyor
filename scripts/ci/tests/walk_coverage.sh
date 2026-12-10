@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Fixture matrix for scripts/build-walk-coverage.py, plus its command-line contract.
 # No server, database, network or clock: the census is the frozen comparator.
+#
+# The two instrument scenarios of conveyor#1457 bind here (the acceptance commands are the
+# instrument's own --check and --gate=P6 runs):
+#   @verify=walk-parity.4 — every app-only action carries a disposition
+#   @verify=walk-parity.5 — the committed exemptions and census carry the new affordances
+#   @verify=count-derived.1 — the census is compared to a fresh --freeze, not a pinned count
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -36,24 +42,61 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 56 routes, 618 attributes + 28 manual = 646.
-#    Re-frozen on the merged main for #1130's six positions.* actions (the prior freeze covered
-#    #976's tools.contract_check); --freeze is the instrument's own maintenance path, and the
-#    drift check fails P6 until the census and the code agree.
+# 3. The committed census is exactly what --freeze derives from the sources, and the report
+#    accounts for every route and action. No count is pinned: a new action passes as soon as the
+#    census and the code agree, whatever the total. The baseline block (today's date and the
+#    freeze ref) and the provenance block (source-tree fingerprints) are re-baseline metadata,
+#    not derived census data; the committed copies are pinned and every other byte — counts,
+#    routes, actions and their metadata — must match a fresh freeze.
+census=docs/evidence/walk-census.json
+fresh=$(mktemp -d "${TMPDIR:-/tmp}/walk-census.XXXXXX")
+git archive HEAD -- \
+  apps/web/src/app.rs \
+  apps/walk/e2e \
+  apps/walk/src/router/routes \
+  crates/actions/src \
+  docs/design/data/actions.json \
+  scripts/build-v2-coverage.py \
+  scripts/build-walk-coverage.py \
+  | tar -x -C "$fresh"
+if python3 -I "$fresh/scripts/build-walk-coverage.py" --freeze --baseline "$(git rev-parse HEAD)" >/dev/null 2>&1 \
+  && python3 -I - "$fresh/docs/evidence/walk-census.json" "$census" <<'PY'
+import json
+import sys
+
+fresh_path, committed_path = sys.argv[1], sys.argv[2]
+fresh = json.loads(open(fresh_path, encoding="utf-8").read())
+committed_text = open(committed_path, encoding="utf-8").read()
+committed = json.loads(committed_text)
+# The two re-baseline blocks: today's date and the freeze ref, and the source-tree
+# fingerprints. Everything the generator derives (counts, routes, actions and their metadata)
+# must be byte-identical.
+for key in ("baseline", "provenance"):
+    fresh[key] = committed[key]
+assert json.dumps(fresh, indent=2, sort_keys=False) + "\n" == committed_text
+PY
+then
+  ok "the committed census is the generator's fresh output"
+else
+  bad "the committed census is not the generator's fresh output"
+fi
+rm -rf "$fresh"
+
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
-assert c["routes"] == 56, c
-assert c["actions"] == 646, c
-assert c["attrs"] == 618, c
-assert c["manual"] == 28, c
-assert len(d["routes"]) == 56, len(d["routes"])
-assert len(d["actions"]) == 646, len(d["actions"])
+assert c["actions"] == c["attrs"] + c["manual"], c
+assert len(d["routes"]) == c["routes"], (len(d["routes"]), c)
+assert len(d["actions"]) == c["actions"], (len(d["actions"]), c)
+assert sum(1 for a in d["actions"] if a["source"] == "manual") == c["manual"], c
+assert sum(1 for a in d["actions"] if a["source"] == "attr") == c["attrs"], c
+drift = d["drift"]
+assert not any(drift[k] for k in ("missing_routes", "extra_routes", "missing_actions", "extra_actions")), drift
 '; then
-  ok "counts are 56 routes / 646 actions (618 attrs + 28 manual)"
+  ok "the report accounts for every route and action; the census matches the live sources"
 else
-  bad "counts are not 56 / 646 (618 + 28)"
+  bad "the report does not account for the census, or the census drifted from the sources"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;
@@ -62,6 +105,47 @@ if $B --check >/dev/null 2>&1; then
   ok "--check exits 0 (claims integrity)"
 else
   bad "--check exited non-zero"
+fi
+
+# 5. The publish guard: a record is publishable only when every route registered in the router
+#    (total minus absent) is verified. `routes_registered` in the record counts unverified
+#    routes, so 0/59 must be refused even though routes_registered is 59.
+guard=$(mktemp -d)
+trap 'rm -rf "$guard"' EXIT
+mk() {
+  python3 - "$guard/$1" "$2" "$3" "$4" <<'PY'
+import json, sys
+path, total, absent, verified = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+json.dump(
+    {
+        "summary": {
+            "routes_total": total,
+            "routes_absent": absent,
+            "routes_verified": verified,
+            "routes_registered": total - absent - verified,
+        }
+    },
+    open(path, "w"),
+)
+PY
+}
+mk zero.json 59 0 0
+mk full.json 59 0 59
+mk absent.json 59 2 57
+if python3 scripts/ci/require-walk-verified.py "$guard/zero.json" >/dev/null 2>&1; then
+  bad "the guard accepted the report-less record (0/59)"
+else
+  ok "the guard refuses the report-less record"
+fi
+if python3 scripts/ci/require-walk-verified.py "$guard/full.json" >/dev/null 2>&1; then
+  ok "the guard accepts a 59/59 record"
+else
+  bad "the guard refused the verified record"
+fi
+if python3 scripts/ci/require-walk-verified.py "$guard/absent.json" >/dev/null 2>&1; then
+  ok "the guard accepts 57/57 with 2 absent routes"
+else
+  bad "the guard refused a complete record with absent routes"
 fi
 
 exit "$fail"

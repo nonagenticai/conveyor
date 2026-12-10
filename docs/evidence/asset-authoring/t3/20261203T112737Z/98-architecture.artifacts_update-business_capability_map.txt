@@ -1,0 +1,3 @@
+# T3 — PM job capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23bab-f871-73f7-a62f-75988fe63f46, graph bc4611bd911e.

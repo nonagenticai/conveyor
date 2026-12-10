@@ -9,10 +9,11 @@ WHY THIS FILE EXISTS
     claimed status:claimed  branch pushed + claim comment, work in progress
     blocked status:blocked  the body carries a plain `Blocker: #N` naming an OPEN issue
 
-Three of those clauses are checkable without reading a sentence of prose -- the branch, the
-open PR, and the blocker line -- and until now none of them was checked. The `## Claim` block is
-deliberately NOT read: a released claim usually leaves a stale body cell behind, and re-claiming
-on that would be a worse failure than missing it.
+The checkable clauses are the branch, the open PR, the `Blocker:` line and the Dependencies
+table's `blocked-by` rows -- and until now none of them was checked. The `## Claim` block is
+deliberately never read as a claim signal: a released claim usually leaves a stale body cell
+behind, and re-claiming on that would be a worse failure than missing it. A release does clear
+those cells (rule B), so the block it leaves behind names no branch.
 The label is written by hand after the branch is pushed, so it is the step that gets
 skipped, and a stale `status:ready` is a licence to start a second branch on work that
 already exists. Measured on 2026-11-15: #137 and #140 carried `ready` with live branches
@@ -26,11 +27,15 @@ so it reads branches and never labels. This reads the labels and the branches to
 THE RULES, AND WHICH OF THEM ACT
 --------------------------------
 A (acts)    `status:ready` + a live branch or an open PR -> `status:claimed`, one comment.
-            Safe because it moves in ONE direction only. A check that could also move an
-            issue back to `ready` would be able to steal a claim, which is a worse failure
-            than the drift it repairs.
+            A `status:ready` issue whose body names an open blocked-by (a `Blocker: #N` line
+            or a Dependencies table `blocked-by` row) -> `status:blocked`, one comment: a ready
+            issue is not claimable while a named blocker is open. Safe because each move is in
+            ONE direction only. A check that could also move an issue back to `ready` would be
+            able to steal a claim, which is a worse failure than the drift it repairs.
 B (acts,    `status:blocked` whose EVERY named blocker is positively `closed` ->
-   narrow)  `status:ready`, one comment. The contract's own clause is "naming an OPEN
+   narrow)  `status:ready`, one comment, and the release clears the `## Claim` block's value
+            cells (Branch, HEAD, Session, Updated, Adopted-from) so it names no stale branch.
+            The contract's own clause is "naming an OPEN
             issue", so a block whose blockers are all closed is factually over. It never
             acts on a claimed issue, and never on a blocker whose state is `missing` or
             `unknown`: a typo or a failed lookup is not evidence of closure. Those, and a
@@ -39,10 +44,13 @@ C (reports) `status:claimed` with no branch, no PR, and no update in 48 h — th
             two tests applied to the label. Reporting only: releasing a human's claim
             stays a human decision, which is also why the reaper defaults to report mode.
 D (reports) the queue: an issue with a live `issue/<n>-*` branch or an open PR whose head is
-            one, counted once per issue, with every lane named and its idle-ladder state. There
-            is no cap — the owner withdrew the four-lane limit on 2026-11-29. A
-            `status:claimed` issue with neither is a reservation, not a lane. Reporting only:
-            draining a lane is its owning session's decision.
+            one, counted once per issue, with every lane named, its idle-ladder state, and the
+            WIP cap's cap/count/over state. The owner withdrew the four-lane limit on
+            2026-11-29 and asked for a WIP cap again on 2026-12-07: at four active lanes a new
+            claim is refused by `--claim-check` and admitted only by an audited
+            `--override-reason`. A `status:claimed` issue with neither is a reservation, not a
+            lane. Reporting only for the queue itself: draining a lane is its owning session's
+            decision, and the cap never closes an existing claim.
 P (reports) a `unit` issue created on or after PROGRAMME_SINCE with no `## Programme` section,
             or with a field row empty. The delivery contract makes the four programme fields
             (tranche, brief, ADM phase/plateau, benefits) part of the Definition of ready for
@@ -55,6 +63,8 @@ Q (writes with --apply)
             the `## User story`, a Gherkin `Scenario:` with `@verify` per part, and one DoD row
             per scenario. The `issue-dor` workflow runs it on `issues: opened, edited`; the
             heading parser accepts `##` and `###`, because the GitHub issue form renders h3.
+            `--dor` also refuses a `status:ready` issue that names an open blocked-by: the
+            pickup gate must not pass what rule A moves to `status:blocked`.
 
 A rule's evidence is always printed. A wrong fix is silent; a printed verdict is not, and
 the job summary is the record a later session reads.
@@ -67,11 +77,22 @@ USAGE
                                                      # the full issue content contract; --apply
                                                      # writes status:not-ready and one comment
     board.py --contract-body PATH                    # the same check over a body file (offline)
+    board.py --repo nonagenticai/conveyor --claim-check N
+                                                     # refuse claiming N while the active-lane
+                                                     # count is at or above the WIP cap
+    board.py --repo nonagenticai/conveyor --claim-check N --override-reason "..."
+                                                     # admit the claim; `override: <reason>` is
+                                                     # printed and the claim comment records it
+    board.py --repo nonagenticai/conveyor --lane-count --json
+                                                     # the same lane evidence as one JSON object
+                                                     # (the branch claim guard's read-only input)
     board.py --self-test                             # fixtures only, no network, no git
 
 EXIT CODES
-    0  clean, or every fix applied; `--dor`/`--contract` found no gap
-    1  --dry-run found a fix pending, a fix failed, or `--dor`/`--contract` found a gap
+    0  clean, or every fix applied; `--dor`/`--contract` found no gap; `--claim-check` admitted;
+       `--lane-count` printed
+    1  --dry-run found a fix pending, a fix failed, `--dor`/`--contract` found a gap, or
+       `--claim-check` refused at the cap
     2  the instrument is broken (gh failed, git failed, malformed input)
 
 The fallbacks are deliberately unlike the reaper's. This script fails OPEN on a lookup it
@@ -95,6 +116,7 @@ from pathlib import Path
 # collector, the readiness derivation) parse a body exactly as the claim gate does.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import issue_contract as contract  # noqa: E402 — after the path insert
+import wip  # noqa: E402 — the WIP cap's single source (#1776 P3)
 
 READY = "status:ready"
 CLAIMED = "status:claimed"
@@ -143,6 +165,23 @@ BLOCKER_LINE_RE = re.compile(
 )
 ISSUE_REF_RE = re.compile(r"#(\d+)")
 
+# The Dependencies table's typed rows: `| blocked-by | #151 | why | state |`. The cell match is
+# anchored on the relation, so `| acceptance-blocked-by | ... |` is a different relation and is
+# not a gate -- that row names a state, not this issue's blocker.
+DEPENDENCY_BLOCKER_RE = re.compile(
+    r"^\|\s*blocked-by\s*\|(.*?)\|", re.IGNORECASE | re.MULTILINE
+)
+
+# The `## Claim` block a released issue leaves behind: its value cells name a branch, a HEAD and
+# a session that are no longer the issue's claim. Only an h2 `## Claim` is the block; the section
+# ends at the next heading of level <= 2, so an author's h3 subheading does not end it.
+CLAIM_HEADING_RE = re.compile(r"^##[ \t]+Claim[ \t]*$")
+CLAIM_SECTION_END_RE = re.compile(r"^(#{1,2})[ \t]+\S")
+CLAIM_FIELDS = ("Branch", "HEAD", "Session", "Updated", "Adopted-from")
+CLAIM_ROW_RE = re.compile(
+    r"^\|\s*(?:" + "|".join(re.escape(field) for field in CLAIM_FIELDS) + r")\s*\|"
+)
+
 STALE_CLAIM_HOURS = 48
 # `03-DELIVERY.md` "Idle ladder": a lane with no push and no comment for 12 h is named for
 # `status:blocked` + a handoff, at 24 h it is a reaper candidate, at 48 h it is adoptable by
@@ -177,14 +216,86 @@ def blockers_of(body: str) -> list[int]:
     return seen
 
 
-def branch_for(number: int, branches) -> str | None:
-    """The remote branch that names this issue, or None. `issue/155-board-contract`."""
+def dependency_blockers(body: str) -> list[int]:
+    """Issue numbers named by the Dependencies table's `blocked-by` rows, in body order.
+
+    The typed dependency table is the other way the delivery contract names a gate, and a
+    `blocked-by` row gates exactly as a `Blocker: #N` line does. `acceptance-blocked-by` is a
+    different relation and is never read here. Deduped with the first position kept, so the
+    evidence prints deterministically.
+    """
+    seen: list[int] = []
+    for match in DEPENDENCY_BLOCKER_RE.finditer(body):
+        for number in ISSUE_REF_RE.findall(match.group(1)):
+            value = int(number)
+            if value not in seen:
+                seen.append(value)
+    return seen
+
+
+def all_blockers(body: str) -> list[int]:
+    """Every named blocker: the `Blocker:` lines then the Dependencies rows, deduped in order."""
+    merged: list[int] = []
+    for number in [*blockers_of(body), *dependency_blockers(body)]:
+        if number not in merged:
+            merged.append(number)
+    return merged
+
+
+def open_blockers(body: str, blocker_state) -> list[int]:
+    """The named blockers a lookup positively reports as open, in body order."""
+    return [number for number in all_blockers(body) if blocker_state(number) == "open"]
+
+
+def claim_block_cleared(body: str) -> tuple[str, bool]:
+    """Clear the `## Claim` block's value cells; return (body, changed). Pure, idempotent.
+
+    A release is the one moment the board may edit a body: the block names a branch, a HEAD and
+    a session that are no longer the issue's claim, and leaving it behind invites a re-claim on
+    cells that were true once. Only the value cells change -- the section's shape and every
+    line outside it are untouched. No `## Claim` heading -> the body is returned unchanged;
+    a second call makes no change, so re-running the release is harmless.
+    """
+    lines = body.split("\n")
+    start = next(
+        (index for index, line in enumerate(lines) if CLAIM_HEADING_RE.match(line)),
+        None,
+    )
+    if start is None:
+        return body, False
+    end = len(lines)
+    for index in range(start + 1, len(lines)):
+        if CLAIM_SECTION_END_RE.match(lines[index]):
+            end = index
+            break
+    changed = False
+    for index in range(start + 1, end):
+        if not CLAIM_ROW_RE.match(lines[index]):
+            continue
+        cells = lines[index].split("|")
+        if len(cells) < 3 or cells[2].strip() == "—":
+            continue
+        cells[2] = " — "
+        lines[index] = "|".join(cells)
+        changed = True
+    if not changed:
+        return body, False
+    return "\n".join(lines), True
+
+
+def branches_for(number: int, branches) -> list[str]:
+    """Every remote branch naming this issue, sorted. Two or more are a duplicate lane."""
     exact = f"issue/{number}"
     prefix = f"issue/{number}-"
-    for name in sorted(branches):
-        if name == exact or name.startswith(prefix):
-            return name
-    return None
+    return sorted(
+        name for name in branches if name == exact or name.startswith(prefix)
+    )
+
+
+def branch_for(number: int, branches) -> str | None:
+    """The remote branch that names this issue, or None. `issue/155-board-contract`."""
+    matches = branches_for(number, branches)
+    return matches[0] if matches else None
 
 
 def pr_for(number: int, prs) -> dict | None:
@@ -206,20 +317,34 @@ def lane_issue(ref: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
-def active_lanes(branches, prs) -> list[int]:
+def active_lanes(branches, prs, closed=()) -> list[int]:
     """Rule D's evidence: unique issue numbers with a live branch or an open PR on one.
 
     The union is deliberate: a lane usually produces both a branch and a PR, and the number
     is counted once. Labels are absent by design -- a `status:claimed` issue with neither a
-    branch nor a PR is a reservation, not a lane. Pure over its inputs, so the self-test
-    needs no network.
+    branch nor a PR is a reservation, not a lane. `closed` names lane numbers whose issue is
+    positively CLOSED: that branch is residue, not a claim, so it stops counting (the reaper
+    removes it; closing the issue is the proof). Pure over its inputs, so the self-test needs
+    no network.
     """
+    skip = set(closed)
     numbers: set[int] = set()
     for ref in [*branches, *(pr["head"] for pr in prs)]:
         number = lane_issue(ref)
-        if number is not None:
+        if number is not None and number not in skip:
             numbers.add(number)
     return sorted(numbers)
+
+
+def residue_refs(branches, prs, closed) -> list[str]:
+    """The branch/PR-head refs whose issue is CLOSED: residue the reaper may remove, never a
+    lane. `--lane-count` names them so the reaper can find them without re-deriving the set.
+    Pure over its inputs, like `active_lanes`."""
+    skip = set(closed)
+    refs = {
+        ref for ref in [*branches, *(pr["head"] for pr in prs)] if lane_issue(ref) in skip
+    }
+    return sorted(refs)
 
 
 def lane_idle_hours(number: int, issues, prs, now) -> float | None:
@@ -279,30 +404,83 @@ def lane_idles(numbers, issues, prs, now) -> list[dict]:
 
 
 def lane_report(numbers) -> dict:
-    """The queue report: the active-lane count and the lane issue numbers.
+    """The queue report: the active lanes and the WIP cap's cap/count/over state.
 
     `numbers` is `active_lanes`' output; it is sorted and de-duplicated again so the report
-    is deterministic whatever order the evidence arrived in. There is no cap: the owner
-    withdrew the four-lane limit on 2026-11-29, and the board shows the queue instead.
+    is deterministic whatever order the evidence arrived in. The cap is the owner's direction
+    (2026-12-07, raised to eight on 2026-12-08 and to twenty-four on 2026-12-10); `wip.cap_state`
+    is the single source the
+    report and the claim gate both read.
     """
     lanes = sorted(set(numbers))
-    return {"numbers": lanes, "count": len(lanes)}
+    return {"numbers": lanes, **wip.cap_state(len(lanes))}
 
 
 def lane_lines(lanes: dict, idles=()) -> list[str]:
-    """The queue report: the count, every lane, and each lane's idle-ladder state.
+    """The queue report: the count, the cap, every lane, and each lane's idle-ladder state.
 
     `idles` is `lane_idles`' output: each lane at or past 12 h is named with its ladder state
     so the board says what the lane owes (a block + handoff, reap, or adopt), not just a number.
+    At or above the cap the report also names the claim gate and its audited override, so the
+    queue shows why the next claim waits instead of refusing silently.
     """
-    lines = [f"## Queue — {lanes['count']} active lane(s)"]
+    cap = f"cap {lanes['cap']}"
+    if lanes["over"]:
+        cap += f", over by {lanes['count'] - lanes['cap']}"
+    elif lanes["at_cap"]:
+        cap += ", at the cap — a new claim waits"
+    lines = [f"## Queue — {lanes['count']} active lane(s) ({cap})"]
     for number in lanes["numbers"]:
         lines.append(f"- lane #{number}")
+    if lanes["at_cap"]:
+        lines.append(
+            "- claim gate: `board.py --claim-check <n>` refuses; an audited "
+            "`--override-reason \"<reason>\"` admits and is recorded in the claim comment"
+        )
     for idle in idles:
         lines.append(
             f"- idle #{idle['number']} — {idle['hours']} h idle ({idle['state']})"
         )
     return lines
+
+
+def claim_verdict(number: int, lanes, override: str | None = None) -> tuple[int, str]:
+    """The WIP gate's verdict for issue `number`, pure over the active lane numbers.
+
+    At or above `wip.LANE_CAP` a new claim is refused (exit 1) with the cap, the count, the
+    lane numbers and the exact override flag named. An audited override admits it (exit 0) and
+    the printed `override: <reason>` is what the claim comment records. Existing claims are
+    honoured: this gates a claim, it never closes or releases a lane. A blank reason is
+    malformed input (exit 2), not an override.
+    """
+    numbers = sorted(set(lanes))
+    state = wip.cap_state(len(numbers))
+    named = ", ".join(f"#{lane}" for lane in numbers) or "none"
+    if override is not None:
+        reason = override.strip()
+        if not reason:
+            return 2, (
+                f"claim #{number}: --override-reason carries an empty reason; "
+                "an override must be audited"
+            )
+        return 0, (
+            f"override: {reason}\n"
+            f"claim #{number} allowed: {state['count']} active lane(s) against a cap of "
+            f"{state['cap']} ({named}); the override is recorded in the claim comment."
+        )
+    if state["at_cap"]:
+        return 1, (
+            f"claim #{number} refused: {state['count']} active lane(s) at the cap of "
+            f"{state['cap']} ({named}).\n"
+            f"Existing claims are honoured; a new claim waits until the count is below "
+            f"{state['cap']}.\n"
+            "To admit this lane deliberately, re-run with "
+            '--override-reason "<why this lane is admitted>".'
+        )
+    return 0, (
+        f"claim #{number} allowed: {state['count']} active lane(s), below the cap of "
+        f"{state['cap']} ({named})."
+    )
 
 
 def plan(issues, prs, branches, blocker_state, now):
@@ -322,6 +500,40 @@ def plan(issues, prs, branches, blocker_state, now):
             evidence.append(f"branch `{branch}`")
         if pr:
             evidence.append(f"open PR #{pr['number']}")
+
+        # Rule D also reports a duplicate lane: two live branches naming one issue mean two
+        # sessions built the same card. Never claim it -- a human must say which branch is the
+        # lane, and a claim made here would bless the duplicate.
+        matches = branches_for(number, branches)
+        if len(matches) >= 2:
+            reports.append(
+                {
+                    "rule": "D",
+                    "number": number,
+                    "title": issue["title"],
+                    "why": "duplicate live branches for this issue: "
+                    + ", ".join(f"`{match}`" for match in matches),
+                }
+            )
+            continue
+
+        # A ready issue whose body names an open blocked-by is not safe to claim. This runs
+        # before the ready+evidence fix, so a branch or PR cannot turn a gated issue into a
+        # claim. The block is cleared by rule B once every named blocker closes.
+        if READY in labels and BLOCKED not in labels:
+            open_now = open_blockers(issue["body"], blocker_state)
+            if open_now:
+                fixes.append(
+                    {
+                        "rule": "A",
+                        "number": number,
+                        "title": issue["title"],
+                        "to_blocked": True,
+                        "blockers": open_now,
+                        "evidence": [f"#{blocker} open" for blocker in open_now],
+                    }
+                )
+                continue
 
         if READY in labels and evidence:
             fixes.append(
@@ -406,6 +618,9 @@ def plan(issues, prs, branches, blocker_state, now):
                     "evidence": [
                         f"#{blocker} {state}" for blocker, state in states.items()
                     ],
+                    # The release clears the `## Claim` block before the label moves, so the
+                    # body no longer names the branch a previous claim pushed.
+                    "body": issue["body"],
                 }
             )
             continue
@@ -478,6 +693,21 @@ def release_comment_for(fix) -> str:
     )
 
 
+def blocked_comment_for(fix) -> str:
+    """The block comment names the open blocker and why a ready issue is not claimable."""
+    named = ", ".join(fix["evidence"])
+    return (
+        f"Board contract check: `{READY}` -> `{BLOCKED}`.\n"
+        "\n"
+        f"This issue was labelled `{READY}` while a named dependency is open: {named}. "
+        f"`docs/plans/03-DELIVERY.md` § \"Labels and states\" defines `{READY}` as safe to "
+        "claim, and a ready issue is not claimable while a `blocked-by` is open.\n"
+        "\n"
+        "Moved automatically by `scripts/ci/board.py`; no human action is needed. The issue "
+        "returns to `status:ready` when every named blocker is closed."
+    )
+
+
 # --------------------------------------------------------------------------- inputs
 
 
@@ -542,6 +772,29 @@ def load_branches() -> list[str]:
     return [line.split(marker, 1)[1] for line in proc.stdout.splitlines() if marker in line]
 
 
+def closed_lane_numbers(repo: str, numbers, open_numbers) -> set[int]:
+    """Lane numbers whose issue is POSITIVELY closed -- residue, not a claim.
+
+    The already-loaded open list answers most lanes, so only a lane number missing from it
+    costs one REST lookup; a lane is few enough that the residue is small, and a full closed
+    listing would miss old branches like #12 behind the recency limit. A failed or unknown
+    lookup is not evidence of closure: the lane stays counted. Closing the issue is the proof,
+    never a hunch.
+    """
+    closed: set[int] = set()
+    for number in numbers:
+        if number in open_numbers:
+            continue
+        proc = subprocess.run(
+            ["gh", "api", f"repos/{repo}/issues/{number}", "--jq", ".state"],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode == 0 and proc.stdout.strip().lower() == "closed":
+            closed.add(number)
+    return closed
+
+
 def blocker_states(repo: str):
     """One REST lookup per distinct blocker, memoised. REST, never GraphQL: the budget is
     shared per account and `gh`'s GraphQL is what empties it."""
@@ -561,6 +814,64 @@ def blocker_states(repo: str):
         return cache[number]
 
     return state
+
+
+def claim_check(repo: str, number: int, override: str | None) -> int:
+    """`--claim-check N`: the WIP gate at claim time, over the same evidence as rule D.
+
+    Loads the board exactly as the report does -- `load_issues`, `load_prs`, `load_branches`
+    and `active_lanes` -- so the gate and the queue cannot disagree about what a lane is. A
+    lane whose issue is closed is residue, not a claim, and is excluded before the count. A
+    board that cannot be read is exit 2, never an assumed pass. The verdict and its message are
+    `claim_verdict`'s; an admitted override prints its reason for the claim comment.
+    """
+    try:
+        issues = load_issues(repo)
+        prs = load_prs(repo)
+        branches = load_branches()
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    candidates = active_lanes(branches, prs)
+    closed = closed_lane_numbers(repo, candidates, {issue["number"] for issue in issues})
+    code, message = claim_verdict(number, active_lanes(branches, prs, closed), override)
+    print(message, file=sys.stderr if code == 2 else sys.stdout)
+    return code
+
+
+def lane_count(repo: str) -> int:
+    """`--lane-count`: the lane evidence as one JSON object, read-only.
+
+    The same loaders and `active_lanes` as `--claim-check`, so the branch claim guard and the
+    claim gate cannot disagree. A lane whose issue is closed is residue, not a claim: it is
+    excluded from `count` and named in `residue` (branch refs) so the reaper can find it. A
+    board that cannot be read is exit 2, never a silently small count.
+    """
+    try:
+        issues = load_issues(repo)
+        prs = load_prs(repo)
+        branches = load_branches()
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    candidates = active_lanes(branches, prs)
+    closed = closed_lane_numbers(repo, candidates, {issue["number"] for issue in issues})
+    lanes = active_lanes(branches, prs, closed)
+    state = wip.cap_state(len(lanes))
+    print(
+        json.dumps(
+            {
+                "schema": "lane-count/v1",
+                "cap": state["cap"],
+                "count": state["count"],
+                "at_cap": state["at_cap"],
+                "over": state["over"],
+                "lanes": [f"#{number}" for number in lanes],
+                "residue": residue_refs(branches, prs, closed),
+            }
+        )
+    )
+    return 0
 
 
 def check_dor(repo: str, number: int) -> int:
@@ -600,6 +911,14 @@ def check_dor(repo: str, number: int) -> int:
     if gaps:
         print(f"#{number}: not ready — {', '.join(gaps)}")
         return 1
+    # The content contract is complete, but a ready issue that names an open blocked-by is not
+    # claimable: rule A would move it to `status:blocked`, so the pickup gate must refuse it.
+    if READY in labels:
+        open_now = open_blockers(body, blocker_states(repo))
+        if open_now:
+            named = ", ".join(f"#{blocker} open" for blocker in open_now)
+            print(f"#{number}: not ready — an open blocker: {named}")
+            return 1
     print(f"#{number}: the Programme, INVEST, acceptance and story contract is complete; ready.")
     return 0
 
@@ -711,8 +1030,11 @@ def check_contract(repo: str, number: int, apply: bool) -> int:
 
 def emit(fixes, reports, dry_run: bool, repo: str, lanes: dict, idles=()) -> int:
     lines = [f"# Board contract — {repo}", ""]
-    claims = [fix for fix in fixes if not fix.get("release")]
+    claims = [
+        fix for fix in fixes if not fix.get("release") and not fix.get("to_blocked")
+    ]
     releases = [fix for fix in fixes if fix.get("release")]
+    to_blocked = [fix for fix in fixes if fix.get("to_blocked")]
     if claims:
         verb = "would restore" if dry_run else "restored"
         lines.append(f"## Rule A — {verb} {len(claims)} label(s)")
@@ -721,8 +1043,18 @@ def emit(fixes, reports, dry_run: bool, repo: str, lanes: dict, idles=()) -> int
                 f"- #{fix['number']} {fix['title']} — {' and '.join(fix['evidence'])}"
             )
     else:
-        lines.append("## Rule A — no violation")
+        lines.append("## Rule A — no ready+live violation")
     lines.append("")
+    if to_blocked:
+        verb = "would block" if dry_run else "blocked"
+        lines.append(
+            f"## Rule A — {verb} {len(to_blocked)} ready issue(s) with an open blocker"
+        )
+        for fix in to_blocked:
+            lines.append(
+                f"- #{fix['number']} {fix['title']} — {' and '.join(fix['evidence'])}"
+            )
+        lines.append("")
     if releases:
         verb = "would release" if dry_run else "released"
         lines.append(f"## Rule B — {verb} {len(releases)} stale block(s)")
@@ -752,13 +1084,22 @@ def emit(fixes, reports, dry_run: bool, repo: str, lanes: dict, idles=()) -> int
 
 
 def apply(fixes, repo: str):
-    """Apply rule A and a stale-block rule B. Returns (applied, failed) so the summary reports
-    what actually happened -- a summary that claims a move it did not make is the same failure
-    as a stale label."""
+    """Apply rule A's two moves and a stale-block rule B. Returns (applied, failed) so the
+    summary reports what actually happened -- a summary that claims a move it did not make is
+    the same failure as a stale label."""
     applied, failed = [], []
     for fix in fixes:
         try:
             if fix.get("release"):
+                # The body edit comes first: a released issue must not keep naming the branch
+                # a previous claim pushed. A body that carries no `## Claim` block is a no-op.
+                cleared, changed = claim_block_cleared(fix.get("body") or "")
+                if changed:
+                    gh(
+                        "api", "-X", "PATCH",
+                        f"repos/{repo}/issues/{fix['number']}",
+                        "-f", f"body={cleared}",
+                    )
                 gh(
                     "issue", "edit", str(fix["number"]), "--repo", repo,
                     "--remove-label", BLOCKED, "--add-label", READY,
@@ -768,6 +1109,16 @@ def apply(fixes, repo: str):
                     "--body", release_comment_for(fix),
                 )
                 outcome = "blocked -> ready"
+            elif fix.get("to_blocked"):
+                gh(
+                    "issue", "edit", str(fix["number"]), "--repo", repo,
+                    "--remove-label", READY, "--add-label", BLOCKED,
+                )
+                gh(
+                    "issue", "comment", str(fix["number"]), "--repo", repo,
+                    "--body", blocked_comment_for(fix),
+                )
+                outcome = "ready -> blocked"
             else:
                 edit = [
                     "issue", "edit", str(fix["number"]), "--repo", repo,
@@ -839,6 +1190,46 @@ def self_test() -> int:
             [],
         ),
         ("ready + nothing -> no action", [issue(6, [READY])], [], [], [], []),
+        (
+            "ready + Dependencies blocked-by open -> blocked fix",
+            [
+                issue(
+                    1743,
+                    [READY],
+                    "## Dependencies\n\n"
+                    "| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+                    "| blocked-by | #151 | the parser lands first | open |\n",
+                )
+            ],
+            [], [], [1743], [],
+        ),
+        (
+            "ready + Blocker line open -> blocked fix",
+            [issue(95, [READY], "Blocker: #151\n")],
+            [], [], [95], [],
+        ),
+        (
+            "ready + Dependencies blocked-by closed -> no action",
+            [
+                issue(
+                    1744,
+                    [READY],
+                    "## Dependencies\n\n"
+                    "| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+                    "| blocked-by | #120 | landed | closed |\n",
+                )
+            ],
+            [], [], [], [],
+        ),
+        (
+            # Two live branches naming one issue are a duplicate lane: report it and never
+            # claim it, because a claim would bless the duplicate.
+            "two live branches for one issue -> report D",
+            [issue(1720, [READY])],
+            [],
+            ["issue/1720-b08-engine-enablers", "issue/1720-blog-programme-build"],
+            [], ["D:1720"],
+        ),
         (
             # Two state labels is already invalid; resolve it without creating a third shape.
             "ready AND blocked + branch -> fix that keeps the block",
@@ -1000,15 +1391,86 @@ def self_test() -> int:
                 f"reports {got_reports} != {want_reports})"
             )
 
-    # The queue report: the count and every active lane, with no cap. A lane is a live
-    # `issue/<n>-*` branch or an open PR on one, counted once per issue -- never a label alone.
+    # The Claim block's value cells are cleared on release, and only those cells. The section
+    # ends at the next h2; a body with no Claim section is returned byte-identical; a second
+    # pass is a no-op, so re-running the release is harmless.
+    claim_body = (
+        "## Claim\n\n"
+        "| Field | Value |\n|---|---|\n"
+        "| Branch | issue/121-p0-seed |\n"
+        "| HEAD | 0123abc |\n"
+        "| Session | session-1 |\n"
+        "| Updated | 2026-11-15T10:00Z |\n"
+        "| Adopted-from | issue/120-old |\n"
+        "\n## Programme\n\n"
+        "| Tranche | 1 |\n"
+    )
+    cleared, changed = claim_block_cleared(claim_body)
+    total += 1
+    if (
+        changed
+        and all(
+            f"| {field} | — |" in cleared
+            for field in ("Branch", "HEAD", "Session", "Updated", "Adopted-from")
+        )
+        and "| Tranche | 1 |" in cleared
+    ):
+        print("ok: claim block — every value cell is cleared, lines outside it untouched")
+    else:
+        failures += 1
+        print(f"FAIL: claim block not cleared: changed={changed} body={cleared!r}")
+
+    again, changed_again = claim_block_cleared(cleared)
+    total += 1
+    if again == cleared and not changed_again:
+        print("ok: claim block — a second clear is a no-op")
+    else:
+        failures += 1
+        print(f"FAIL: claim block clear is not idempotent: {again!r} changed={changed_again}")
+
+    untouched = "## Programme\n\n| Tranche | 1 |\n"
+    same, changed_none = claim_block_cleared(untouched)
+    total += 1
+    if same == untouched and not changed_none:
+        print("ok: claim block — a body with no Claim section is unchanged")
+    else:
+        failures += 1
+        print(f"FAIL: claim block touched a body with no section: {same!r}")
+
+    # The Dependencies table's `blocked-by` rows gate; `acceptance-blocked-by` names a state and
+    # is a different relation, so it must never become a blocker.
+    dependency_body = (
+        "## Dependencies\n\n"
+        "| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+        "| acceptance-blocked-by | #120 | the acceptance command | closed |\n"
+        "| blocked-by | #151 | the parser lands first | open |\n"
+    )
+    total += 1
+    if dependency_blockers(dependency_body) == [151]:
+        print("ok: dependencies — blocked-by is read, acceptance-blocked-by is ignored")
+    else:
+        failures += 1
+        print(f"FAIL: dependency blockers {dependency_blockers(dependency_body)!r} != [151]")
+
+    # The queue report: the count, every active lane, and the WIP cap's cap/count/over state.
+    # The number is the owner's (2026-12-10: twenty-four; eight on 2026-12-08; four on 2026-12-07),
+    # and the
+    # fixture is written against `wip.LANE_CAP` so the boundary can never drift from the gate
+    # it mirrors. A lane is a live `issue/<n>-*` branch or an open PR on one, counted once per
+    # issue -- never a label.
+    cap = wip.LANE_CAP
+    over_lanes = list(range(950, 950 + cap + 1))
+    at_lanes = list(range(950, 950 + cap))
     lane_cases = [
-        ("five lanes -> count 5", [950, 951, 952, 953, 954],
-         {"numbers": [950, 951, 952, 953, 954], "count": 5}),
-        ("four lanes -> count 4", [950, 951, 952, 953],
-         {"numbers": [950, 951, 952, 953], "count": 4}),
-        ("two lanes -> count 2", [950, 951],
-         {"numbers": [950, 951], "count": 2}),
+        (f"{cap + 1} lanes -> count {cap + 1}, over the cap", over_lanes,
+         {"numbers": over_lanes, "cap": cap, "count": cap + 1,
+          "over": True, "at_cap": True}),
+        (f"{cap} lanes -> count {cap}, at the cap", at_lanes,
+         {"numbers": at_lanes, "cap": cap, "count": cap,
+          "over": False, "at_cap": True}),
+        ("two lanes -> count 2, below the cap", [950, 951],
+         {"numbers": [950, 951], "cap": cap, "count": 2,
+          "over": False, "at_cap": False}),
     ]
     for name, numbers, want in lane_cases:
         total += 1
@@ -1036,14 +1498,86 @@ def self_test() -> int:
         failures += 1
         print(f"FAIL: rule D — lanes {lanes!r} != [950, 951]")
 
-    # The printed report is the acceptance: the count and every lane are named, with no cap.
-    lane_text = "\n".join(lane_lines(lane_report([950, 951, 952, 953, 954])))
+    # A lane whose issue is CLOSED is residue, not a claim (owner scope correction, #1926):
+    # the branch and any PR on it stop counting, while an open issue's branch still counts.
+    closed_branches = ["issue/950-lane-cap", "issue/12-old", "issue/1521-closed"]
+    closed_prs = [{"number": 970, "head": "issue/1521-closed", "closes": []}]
+    open_lanes = active_lanes(closed_branches, closed_prs, {12, 1521})
     total += 1
-    if "5 active lane(s)" in lane_text and all(f"lane #{n}" in lane_text for n in range(950, 955)):
-        print("ok: rule D — the queue output names the count and every lane")
+    if open_lanes == [950]:
+        print("ok: wip — a closed-issue lane is not counted; an open-issue lane still is")
+    else:
+        failures += 1
+        print(f"FAIL: wip — closed-issue filter {open_lanes!r} != [950]")
+
+    residue = residue_refs(closed_branches, closed_prs, {12, 1521})
+    total += 1
+    if residue == ["issue/12-old", "issue/1521-closed"]:
+        print("ok: wip — closed-issue branches are named as residue for the reaper")
+    else:
+        failures += 1
+        print(f"FAIL: wip — residue {residue!r} != ['issue/12-old', 'issue/1521-closed']")
+
+    # The printed report is the acceptance: the count, every lane, and the over-cap state are
+    # named, so the queue shows the breach instead of hiding it.
+    lane_text = "\n".join(lane_lines(lane_report(over_lanes)))
+    total += 1
+    if (
+        f"{cap + 1} active lane(s)" in lane_text
+        and f"cap {cap}, over by 1" in lane_text
+        and all(f"lane #{n}" in lane_text for n in over_lanes)
+    ):
+        print("ok: rule D — the queue output names the count, every lane and the over-cap state")
     else:
         failures += 1
         print(f"FAIL: rule D — queue output {lane_text!r}")
+
+    # At exactly the cap the report says a new claim waits and names the gate and its audited
+    # override; it must not claim an excess it does not have.
+    at_text = "\n".join(lane_lines(lane_report(at_lanes)))
+    total += 1
+    if (
+        f"{cap} active lane(s)" in at_text
+        and "at the cap — a new claim waits" in at_text
+        and "--claim-check" in at_text
+        and "--override-reason" in at_text
+        and "over by" not in at_text
+    ):
+        print("ok: wip — the at-cap report names the claim gate and its audited override")
+    else:
+        failures += 1
+        print(f"FAIL: wip — at-cap report {at_text!r}")
+
+    # P3 (#1776): the WIP gate. One lane fewer than the cap admits the next claim; at the cap
+    # it is refused and names the cap, the count, the lanes and the exact override flag; an
+    # audited override admits it and prints the reason the claim comment records. A blank
+    # reason is malformed input (exit 2), never a silent override.
+    below_cap_lanes = at_lanes[:-1]
+    override_reason = "rebalance by 2026-12-20: this lane unblocks #1214"
+    wip_cases = [
+        (f"{cap - 1} lanes -> claim allowed", below_cap_lanes, None, 0,
+         ("claim #1777 allowed", f"{cap - 1} active lane(s)", f"cap of {cap}", "#950")),
+        (f"{cap} lanes -> refused, the cap named", at_lanes, None, 1,
+         ("claim #1777 refused", f"{cap} active lane(s)", f"cap of {cap}", "#950",
+          f"#{at_lanes[-1]}", "--override-reason")),
+        (f"{cap} lanes + override -> allowed, the reason printed",
+         at_lanes, override_reason, 0,
+         (f"override: {override_reason}", "claim #1777 allowed",
+          "recorded in the claim comment")),
+        (f"{cap} lanes + empty override -> malformed, exit 2",
+         at_lanes, "", 2, ("empty reason",)),
+    ]
+    for name, lane_set, override, want_code, needles in wip_cases:
+        total += 1
+        code, message = claim_verdict(1777, lane_set, override)
+        if code == want_code and all(needle in message for needle in needles):
+            print(f"ok: wip — {name}")
+        else:
+            failures += 1
+            print(
+                f"FAIL: wip — {name}: exit {code} != {want_code} or a needle is missing: "
+                f"{message!r}"
+            )
 
     # Rule D's idle ladder. 12 h names the lane for `status:blocked` + a handoff, 24 h is a
     # reaper candidate, 48 h is adoptable; under 12 h is a working lane and is not listed. The
@@ -1336,7 +1870,8 @@ def self_test() -> int:
             print(f"FAIL: release comment omits {needle!r}")
 
     # `apply()` is the half that moves the label; a planner-only fixture would not catch a
-    # release fix that forgot to remove `status:blocked`. Record the gh calls, write nothing.
+    # release fix that forgot to remove `status:blocked` or clear the Claim block. Record the
+    # gh calls, write nothing; search the record, because the body PATCH comes before the edit.
     global gh
     recorded = []
     original = gh
@@ -1349,26 +1884,77 @@ def self_test() -> int:
     try:
         applied, failed = apply(
             [{"rule": "B", "release": True, "number": 121, "title": "the P0 seed unit",
-              "evidence": ["#120 closed"]}],
+              "evidence": ["#120 closed"],
+              "body": (
+                  "## Claim\n\n| Field | Value |\n|---|---|\n"
+                  "| Branch | issue/121-p0-seed |\n"
+                  "| HEAD | 0123abc |\n"
+              )}],
             "owner/repo",
         )
     finally:
         gh = original
-    edit_args = recorded[0] if recorded else []
+
+    def first_index(predicate):
+        return next((i for i, row in enumerate(recorded) if predicate(row)), None)
+
+    patch_index = first_index(
+        lambda row: row[:3] == ["api", "-X", "PATCH"]
+        and any("| Branch | — |" in part for part in row)
+    )
+    label_index = first_index(
+        lambda row: "--remove-label" in row
+        and BLOCKED in row
+        and "--add-label" in row
+        and READY in row
+    )
     total += 1
     if (
         not failed
         and applied
-        and "--remove-label" in edit_args
-        and BLOCKED in edit_args
-        and "--add-label" in edit_args
-        and READY in edit_args
+        and patch_index is not None
+        and label_index is not None
+        and patch_index < label_index
         and any("free to claim" in part for row in recorded for part in row)
     ):
-        print("ok: release fix removes blocked and adds ready")
+        print("ok: release fix clears the claim block before removing blocked and adding ready")
     else:
         failures += 1
-        print(f"FAIL: release fix did not move the label (recorded {recorded!r})")
+        print(f"FAIL: release fix did not clear the claim block first (recorded {recorded!r})")
+
+    # The other rule A move: a ready issue with an open blocker loses `ready` and gains
+    # `blocked`, and the comment names the open blocker.
+    recorded.clear()
+    gh = recorder
+    try:
+        applied, failed = apply(
+            [{"rule": "A", "number": 1743, "title": "ready with an open dependency",
+              "to_blocked": True, "blockers": [151], "evidence": ["#151 open"]}],
+            "owner/repo",
+        )
+    finally:
+        gh = original
+    blocked_edit = next(
+        (
+            row for row in recorded
+            if "--remove-label" in row
+            and READY in row
+            and "--add-label" in row
+            and BLOCKED in row
+        ),
+        [],
+    )
+    total += 1
+    if (
+        not failed
+        and applied
+        and blocked_edit
+        and any("#151" in part for row in recorded for part in row)
+    ):
+        print("ok: ready+open blocker moves to blocked and names #151")
+    else:
+        failures += 1
+        print(f"FAIL: ready+open blocker did not move to blocked (recorded {recorded!r})")
 
     # A ready+blocked issue must lose `ready` without being claimed: `blocked` is not claimable,
     # and a fix that added `claimed` would leave two state labels on the issue.
@@ -1414,10 +2000,35 @@ def main() -> int:
         action="store_true",
         help="with --contract: set status:not-ready and one marked comment, or clear them",
     )
+    parser.add_argument(
+        "--claim-check",
+        type=int,
+        metavar="N",
+        help=(
+            "refuse a claim for issue N while the active-lane count is at or above the WIP cap"
+        ),
+    )
+    parser.add_argument(
+        "--override-reason",
+        metavar="TEXT",
+        help="with --claim-check: the audited reason that admits an over-cap claim",
+    )
+    parser.add_argument(
+        "--lane-count",
+        action="store_true",
+        help="print the active-lane count, cap, lanes and closed-issue residue as one JSON object",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="with --lane-count: JSON is the mode's only format (accepted for explicitness)",
+    )
     args = parser.parse_args()
 
     if args.self_test:
         return self_test()
+    if args.json and not args.lane_count:
+        parser.error("--json requires --lane-count")
     if args.contract_body is not None:
         try:
             with open(args.contract_body, encoding="utf-8") as handle:
@@ -1436,6 +2047,12 @@ def main() -> int:
         return 0
     if not args.repo:
         parser.error("--repo is required unless --self-test or --contract-body")
+    if args.override_reason is not None and args.claim_check is None:
+        parser.error("--override-reason requires --claim-check")
+    if args.lane_count:
+        return lane_count(args.repo)
+    if args.claim_check is not None:
+        return claim_check(args.repo, args.claim_check, args.override_reason)
     if args.contract is not None:
         return check_contract(args.repo, args.contract, args.apply)
     if args.dor is not None:
@@ -1453,9 +2070,12 @@ def main() -> int:
     fixes, reports = plan(issues, prs, branches, blocker_states(args.repo), now)
     # The queue report reads the same branch and PR evidence twice: once per issue above, and
     # once as the lane set. It is report-only, so it never adds a fix and never changes the exit
-    # code.
+    # code. A lane on a closed issue is residue, not a claim, and is excluded exactly as the
+    # claim gate and `--lane-count` exclude it.
     # The idle ladder reads the same `now` and the same issue/PR timestamps: no extra call.
-    lane_numbers = active_lanes(branches, prs)
+    candidates = active_lanes(branches, prs)
+    closed = closed_lane_numbers(args.repo, candidates, {issue["number"] for issue in issues})
+    lane_numbers = active_lanes(branches, prs, closed)
     lanes = lane_report(lane_numbers)
     idles = lane_idles(lane_numbers, issues, prs, now)
 

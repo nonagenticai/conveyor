@@ -1,16 +1,13 @@
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
-import { answerWaiverPrompt, FIXTURE_EVIDENCE_WAIVER, invoke, isDevAuth } from "./helpers";
+import {
+  answerWaiverPrompt,
+  createBoardCard,
+  FIXTURE_EVIDENCE_WAIVER,
+  invoke,
+} from "./helpers";
 
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
-
-/** Swap the dev cookie. The file's storageState is alice (admin of dev-a). */
-async function as(page: Page, login: string) {
-  const host = new URL(baseURL).hostname;
-  await page.context().addCookies([
-    { name: "conveyor_dev", value: login, domain: host, path: "/" },
-  ]);
-}
 
 // T18-4 (#565) P3.1 — Operations. A destructive write without an approved gate must change
 // nothing: the console asks the tenant's policy, requests a gate naming the exact target, and
@@ -139,18 +136,36 @@ test("the operations screen has no horizontal page scroll at 1280 and 390", asyn
   }
 });
 
-// #848 — the P1.4 decision: Operations has no incident list by design (the screen "takes the
-// ids it operates on rather than inventing a list"), so the honest empty state is the Andon
-// tab's own Empty. `fr-test`'s tenants stay empty for the whole suite; nothing is inferred
-// from test order.
-test("an empty tenant sees the Andon tab's empty state, never a fixture", async ({ page }) => {
-  test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
-  await as(page, "fr-test");
+// #1258 P4.1 — the operations tab hydrates the cord's state from the engine: a tenant cord
+// with no row reads back the released default, and a local scope names itself and its state.
+// The walk's cord is U7; this spec covers the web client.
+test("the Andon tab reads the scoped cord's state and history", async ({ page, request }) => {
+  const programmes = await invoke<{ items: { id: string }[] }>(request, "programmes.list", {
+    limit: 1,
+  });
+  test.skip(programmes.items.length === 0, "the dev seed carries no programme");
+  const programme = programmes.items[0];
   await page.goto("/operations");
-  await expect(page.getByRole("heading", { name: "Operations", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Andon" }).click();
   const andon = page.getByTestId("operations-andon");
-  await expect(andon.locator(".empty")).toContainText("No cord state read in this session");
+  await expect(andon.getByTestId("andon-scope")).toContainText("tenant (whole tenant)");
+  try {
+    await andon.getByLabel("Andon scope").selectOption("programme");
+    await andon.getByLabel("Andon scope id").fill(programme.id);
+    await andon.getByLabel("Reason").fill("e2e scoped cord");
+    await andon.getByRole("button", { name: "Pull the cord" }).click();
+    await expect(andon.getByTestId("andon-scope")).toContainText(`programme ${programme.id}`);
+    await expect(andon.getByTestId("andon-state")).toContainText("engaged");
+    await expect(andon.getByTestId("andon-history")).toContainText("andon.engaged");
+    await andon.getByRole("button", { name: "Release the cord" }).click();
+    await expect(andon.getByTestId("andon-state")).toContainText("released");
+    await expect(andon.getByTestId("andon-history")).toContainText("andon.released");
+  } finally {
+    await invoke(request, "andon.release", {
+      scope_kind: "programme",
+      scope_id: programme.id,
+    }).catch(() => undefined);
+  }
 });
 
 // The cluster read is a broker-dispatched toolkit operation (#958): a direct call is refused
@@ -170,4 +185,225 @@ test("a refused cluster read shows the server's own problem panel", async ({ pag
   await expect(panel).toContainText(
     "not permitted: ops.pods is a cluster operation dispatched through tools.call",
   );
+});
+
+// #1388 (U9) P3.1/P3.3 — the incident desk: the tenant queue lists across boards, the
+// published runbook set reads, the filters run inside the action, and a tenant whose role has
+// no `ops:read`/`processes:read` names the missing read instead of inventing a queue.
+test("the incident queue and the runbook set render", async ({ page, request }) => {
+  // The dev seed carries only the light card types; import the shipped catalogue once so the
+  // `incident` type exists (idempotent, and only when it is actually missing). Card types are
+  // their own table, read by `card_types.list` — not a `catalogues.*` kind.
+  const types = await invoke<{ items: { code: string }[] }>(request, "card_types.list", {
+    include_inactive: true,
+  });
+  if (!types.items.some((row) => row.code === "incident")) {
+    await invoke(request, "catalogues.import", {});
+  }
+
+  const title = `Incident desk ${Date.now()}`;
+  const board = await createBoardCard(request, title);
+  await invoke(request, "ops.incident", {
+    board_id: board.boardId,
+    list_id: board.active.id,
+    service: title,
+    severity: "sev2",
+  });
+
+  const runbookKey = `runbook.e2e.${Date.now()}`;
+  const procedure = await invoke<{ id: string }>(request, "procedures.create", {
+    key: runbookKey,
+    title: `Runbook ${title}`,
+    acceptance_criteria: ["the result is non-empty"],
+    inspection: { kind: "checker", rule: "non_empty" },
+    outputs: ["result"],
+  });
+  await invoke(request, "procedures.publish", { procedure_id: procedure.id });
+  await invoke(request, "runbooks.mark", { procedure_id: procedure.id, runbook: true });
+
+  await page.goto("/operations");
+  const queue = page.getByTestId("operations-incident-queue");
+  await expect(queue.getByTestId("incident-queue-table")).toContainText(title);
+  await expect(queue.getByTestId("incident-queue-table")).toContainText("sev2");
+  const runbooks = page.getByTestId("operations-runbooks");
+  await expect(runbooks.getByTestId("runbook-table")).toContainText(runbookKey);
+
+  // The filter is the action's own: a severity that matches nothing renders the empty
+  // sentence, not a blank table.
+  await queue.getByLabel("Incident severity filter").selectOption("sev4");
+  await expect(
+    queue.getByText("No incident matches this filter: the tenant's boards carry none."),
+  ).toBeVisible();
+});
+
+// The queue's own failure is a panel, not a blank screen, and it never takes its siblings with
+// it: the server's problem is rendered beside the healthy reads.
+test("a failed queue read shows its own panel", async ({ page }) => {
+  await page.route("**/api/actions/incidents.list/invocations", (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        title: "Internal Server Error",
+        status: 500,
+        detail: "the incident queue failed",
+      }),
+    }),
+  );
+  await page.goto("/operations");
+  const queue = page.getByTestId("operations-incident-queue");
+  await expect(queue.getByTestId("incident-queue-error")).toContainText(
+    "the incident queue failed",
+  );
+  await expect(page.getByTestId("operations-runbooks")).toBeVisible();
+});
+
+test("without ops:read the queue and the runbooks name the missing read", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter(
+      (entry: { name: string }) =>
+        !["incidents.list", "runbooks.list"].includes(entry.name),
+    );
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/operations");
+  await expect(page.getByTestId("incident-queue-gate")).toContainText(
+    "incidents.list is not in this role's manifest",
+  );
+  await expect(page.getByTestId("runbooks-gate")).toContainText(
+    "runbooks.list is not in this role's manifest",
+  );
+});
+
+// #1444 P3.1 — the three engine reads beside the cluster panel: the host's metrics (load,
+// memory, disk), the dependency tier's health and the whole stack. Every value on screen is the
+// action's own output, so each panel is asserted against the stubbed action result.
+// @verify=OPSM.P3.1
+test("the host metrics, the dependency health and the stack render", async ({ page }) => {
+  await page.route("**/api/actions/ops.host_metrics/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          host: "example",
+          mechanism: "ssh",
+          cpu: { load_1: 0.75, load_5: 0.5, load_15: 0.25, cores: 8 },
+          memory: { total_bytes: 17179869184, used_bytes: 8589934592 },
+          disk: {
+            mount: "/",
+            total_bytes: 107374182400,
+            used_bytes: 53687091200,
+            available_bytes: 53687091200,
+          },
+          captured_at_unix_ms: 1796601600000,
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/ops.dependency_health/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          tier: "platform",
+          checked_at: "2026-12-07T00:00:00Z",
+          dependencies: [
+            {
+              key: "estate-up",
+              kind: "http",
+              status: "up",
+              checked_at: "2026-12-07T00:00:00Z",
+            },
+            {
+              key: "estate-down",
+              kind: "http",
+              status: "down",
+              checked_at: "2026-12-07T00:00:00Z",
+              reason: "answered HTTP 503",
+            },
+          ],
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/ops.stack/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          tier: "platform",
+          checked_at: "2026-12-07T00:00:00Z",
+          app: { name: "conveyor", version: "0.1.0", status: "up" },
+          pods: {
+            state: "withheld",
+            reason:
+              "no cluster credential in this process; ops.pods is dispatched through tools.call under a run's binding (#958)",
+          },
+          dependencies: {
+            tier: "platform",
+            checked_at: "2026-12-07T00:00:00Z",
+            dependencies: [
+              {
+                key: "estate-up",
+                kind: "http",
+                status: "up",
+                checked_at: "2026-12-07T00:00:00Z",
+              },
+            ],
+          },
+        },
+      }),
+    }),
+  );
+
+  await page.goto("/operations");
+  await page.getByRole("tab", { name: "Cluster & host" }).click();
+  await page.getByLabel("Host").fill("example");
+
+  await page.getByRole("button", { name: "Read the metrics" }).click();
+  const metrics = page.getByTestId("operations-host-metrics");
+  await expect(metrics).toContainText("0.75");
+  await expect(metrics).toContainText(/Cores\s*8/);
+
+  await page.getByRole("button", { name: "Read the dependencies" }).click();
+  const dependencies = page.getByTestId("operations-dependencies");
+  await expect(dependencies).toContainText("estate-up");
+  await expect(dependencies).toContainText("estate-down");
+  await expect(dependencies).toContainText("answered HTTP 503");
+
+  await page.getByRole("button", { name: "Read the whole stack" }).click();
+  const stack = page.getByTestId("operations-stack");
+  await expect(stack).toContainText("conveyor");
+  await expect(stack).toContainText("0.1.0");
+  await expect(stack).toContainText("withheld");
+  await expect(stack).toContainText("no cluster credential in this process");
+});
+
+// #1444 P3.3 — a role whose manifest omits the three ops reads must be told which action is
+// missing, from the manifest itself, instead of an empty panel or a client-side guess.
+// @verify=OPSM.P3.3
+test("without the three ops reads the sections name the missing action", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter(
+      (entry: { name: string }) =>
+        !["ops.host_metrics", "ops.dependency_health", "ops.stack"].includes(entry.name),
+    );
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/operations");
+  await page.getByRole("tab", { name: "Cluster & host" }).click();
+  await expect(
+    page.getByText(/ops\.host_metrics is not in this role's manifest/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/ops\.dependency_health is not in this role's manifest/),
+  ).toBeVisible();
+  await expect(page.getByText(/ops\.stack is not in this role's manifest/)).toBeVisible();
 });

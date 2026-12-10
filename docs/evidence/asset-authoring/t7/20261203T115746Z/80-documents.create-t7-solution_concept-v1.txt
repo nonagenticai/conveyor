@@ -1,0 +1,3 @@
+# T7 — Operations solution concept — the render
+
+Action `documents.create` (image/svg+xml, 11382 bytes) of the published graph ee7dae8aaa41.

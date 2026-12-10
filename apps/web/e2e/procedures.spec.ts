@@ -32,7 +32,7 @@ const BPMN = `<?xml version="1.0" encoding="UTF-8"?>
 test("an unreviewed source cannot publish", async ({ page, request }) => {
   const stamp = Date.now();
   const key = `e2e-proc-${stamp}`;
-  const ingest = await invoke<{ procedure_id: string; process_id: string }>(
+  const ingest = await invoke<{ procedure_id: string; process_id?: string | null }>(
     request,
     "procedures.ingest_process",
     {
@@ -43,7 +43,9 @@ test("an unreviewed source cannot publish", async ({ page, request }) => {
     },
   );
   expect(ingest.procedure_id).toBeTruthy();
-  expect(ingest.process_id).toBeTruthy();
+  // The diagram's activities are human tasks: the SOP is the human contract and no process is
+  // derived (#1639). The publish refusal below is the SOP judge's.
+  expect(ingest.process_id ?? null).toBeNull();
 
   await page.goto("/procedures");
   await expect(page.getByRole("heading", { name: "Procedures" })).toBeVisible();
@@ -109,7 +111,7 @@ test("a PDDL step the parser rejects refuses and names the step", async ({ page,
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
-test("the workspace and the capability catalogue read the tenant's rows", async ({
+test("@verify=D1.procedure.1 the workspace and the capability catalogue read the tenant's rows", async ({
   page,
   request,
 }) => {

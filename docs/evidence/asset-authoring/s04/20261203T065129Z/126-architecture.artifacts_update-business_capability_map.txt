@@ -1,0 +1,3 @@
+# S04 — Action registry capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23ab5-9353-7108-a1a6-85a9a34ade2b, graph 97e03ea5b9aa.

@@ -1,0 +1,25 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T9",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t9-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T9 — TOGAF ADM capability solution concept",
+  "purpose": "The architecture capability at a glance: the typed artefact repository, the tailored profile, the phase gates, the four contract kinds, the compliance and waiver register, the Architecture Board, maturity and skills, the Phase-H change router and the Architecture console.",
+  "scope": "T9 — TOGAF ADM capability: the eleven §10.3 tables, the architecture.* action family, the phase and contract gates, and delivery compliance (docs/plans/T9-architecture-capability.md; the record's solution-concept row).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the SRO",
+    "the Architecture Board",
+    "the programme architect",
+    "the delivery projects (T1–T17)"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

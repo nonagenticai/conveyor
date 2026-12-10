@@ -1,0 +1,66 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T3",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "t3-archimate-a-psa-v1",
+  "title": "T3 — PM job solution concept (A / PSA)",
+  "description": "The PM job at a glance: the programme manager runs a request end to end through the project request, the charter, the WBS and its WSJF inputs, the scope baseline, the staffing plan, the gate record, the change request, the Phase-G review and the closure record, with an independent approver deciding every gate and a change request as the only path to a baseline change. Source: docs/SPEC_V2.md § 12; the record's current solution_concept entries 1-14 and business_capability_map entries 1-7.",
+  "elements": [
+    {"key": "ba-pm", "kind": "business_role", "name": "The programme manager (PM job)", "documentation": "Runs a request end to end through charter, WBS, baseline, staffing, gate routing and closure; cannot approve its own gate (docs/SPEC_V2.md § 12; the record's solution entries 1, 6)."},
+    {"key": "ba-approver", "kind": "business_actor", "name": "The independent approver", "documentation": "Decides each gate on the record the gate reads; the approver is never the requester (the record's solution entry 6)."},
+    {"key": "ba-phase-g", "kind": "business_role", "name": "The Phase-G reviewer", "documentation": "Reviews one compliance level against the live contract, kept distinct from the closure gate (the record's solution entry 8)."},
+    {"key": "bs-pm", "kind": "business_service", "name": "Project management (the PM job)", "documentation": "A request becomes a planned, baselined, staffed and closed project through the record's nine components and five ordered edges (the record's solution entries 1-14)."},
+    {"key": "bo-request", "kind": "business_object", "name": "The project request row", "documentation": "The record that names the unit, its dependencies T2 and P0, and its declared outputs project-brief and evidence (the record's solution entry 1)."},
+    {"key": "bo-charter", "kind": "business_object", "name": "The charter", "documentation": "The approved asset and its gate: it fixes the scope, mandate and date before execution, and the gate reads approved rather than assumed (the record's solution entry 2)."},
+    {"key": "bo-wbs", "kind": "business_object", "name": "The WBS and its WSJF inputs", "documentation": "One deliverable with the four typed WSJF inputs 8, 8, 5 and 3; the unit the demo credit and the acceptance evidence attach to (the record's solution entry 3)."},
+    {"key": "bo-baseline", "kind": "business_object", "name": "The scope baseline", "documentation": "The approved scope baseline, kind scope, taken 2026-11-26: one baseline frozen for the life of the scope, read by the gate and superseded only by a change (the record's solution entry 4)."},
+    {"key": "bo-staffing", "kind": "business_object", "name": "The staffing plan", "documentation": "A named owner per deliverable, recorded so the executor is accountable before the gate is routed (the record's solution entry 5)."},
+    {"key": "bo-gate", "kind": "business_object", "name": "The gate record", "documentation": "The approval record carrying requester and approver; it refuses a decision by the requester and names the approver on every gate (the record's solution entry 6)."},
+    {"key": "bo-change", "kind": "business_object", "name": "The change request", "documentation": "The only path to a baseline change: a requested and approved change supersedes the baseline and never edits the frozen row (the record's solution entries 7, 14)."},
+    {"key": "bo-phase-g", "kind": "business_object", "name": "The Phase-G review", "documentation": "One compliance level against the live contract, kept distinct from the closure gate so a level and a closure decision are two records rather than one claim (the record's solution entry 8)."},
+    {"key": "bo-closure", "kind": "business_object", "name": "The closure record and its outputs", "documentation": "The closure record and its declared outputs project-brief, evidence and closure-review, published before the project is closed (the record's solution entry 9)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-pm", "target": "ba-pm"},
+    {"key": "r-02", "kind": "serving", "source": "bs-pm", "target": "ba-approver"},
+    {"key": "r-03", "kind": "serving", "source": "bs-pm", "target": "ba-phase-g"},
+    {"key": "r-04", "kind": "assignment", "source": "ba-pm", "target": "bs-pm"},
+    {"key": "r-05", "kind": "flow", "source": "bo-request", "target": "bo-charter"},
+    {"key": "r-06", "kind": "flow", "source": "bo-charter", "target": "bo-wbs"},
+    {"key": "r-07", "kind": "flow", "source": "bo-wbs", "target": "bo-baseline"},
+    {"key": "r-08", "kind": "flow", "source": "bo-baseline", "target": "bo-gate"},
+    {"key": "r-09", "kind": "flow", "source": "bo-gate", "target": "bo-closure"},
+    {"key": "r-10", "kind": "flow", "source": "bo-change", "target": "bo-baseline"},
+    {"key": "r-11", "kind": "association", "source": "bo-phase-g", "target": "bo-gate"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "T3 — PM job solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-pm", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-approver", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-phase-g", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "bs-pm", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "bo-request", "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80}, "position": 4},
+        {"element": "bo-charter", "bounds": {"x": 1340, "y": 40, "w": 220, "h": 80}, "position": 5},
+        {"element": "bo-wbs", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "bo-baseline", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "bo-staffing", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 8},
+        {"element": "bo-gate", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 9},
+        {"element": "bo-change", "bounds": {"x": 1080, "y": 160, "w": 220, "h": 80}, "position": 10},
+        {"element": "bo-phase-g", "bounds": {"x": 1340, "y": 160, "w": 220, "h": 80}, "position": 11},
+        {"element": "bo-closure", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 12}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08", "r-09", "r-10", "r-11"
+      ]
+    }
+  ]
+}

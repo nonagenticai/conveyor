@@ -80,6 +80,107 @@ pub fn is_phase(code: &str) -> bool {
     phase_index(code).is_some()
 }
 
+/// The two typed outcomes a phase-H review may record: a change request or a kata candidate.
+pub const OUTCOME_KINDS: [&str; 2] = ["change", "kata"];
+
+/// One phase's closing rule, in the ADM's order.
+///
+/// The phase's *mandatory artefacts* come from the standard's `artifact_type.mandatory` rows and
+/// the tenant's adopted profile; the rule of what *closes* the phase is the standard's own, so it
+/// lives here with the rest of the vocabulary and the store reads it instead of naming G and H
+/// inline. A phase that carries neither flag closes on its approved mandatory set and the
+/// profile's live contract alone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PhaseRule {
+    /// The phase code; one row per `PHASES` entry, in order.
+    pub code: &'static str,
+    /// The phase closes on the design gate: the project's live delivery contract, its one
+    /// compliance review, and an active waiver when the verdict is `non_conformant` or
+    /// `irrelevant` (Phase G).
+    pub closes_on_design_gate: bool,
+    /// The phase closes on exactly one typed change-or-kata outcome recorded on the project's
+    /// live delivery contract (Phase H).
+    pub closes_on_typed_outcome: bool,
+}
+
+impl PhaseRule {
+    /// The typed outcomes this phase accepts; empty when the phase records none.
+    pub fn outcome_kinds(&self) -> &'static [&'static str] {
+        if self.closes_on_typed_outcome {
+            &OUTCOME_KINDS
+        } else {
+            &[]
+        }
+    }
+}
+
+/// The standard's closing rule for every phase, in the ADM's order: G is the one design gate and
+/// H the one improvement review.
+pub const PHASE_RULES: [PhaseRule; 9] = [
+    PhaseRule {
+        code: "preliminary",
+        closes_on_design_gate: false,
+        closes_on_typed_outcome: false,
+    },
+    PhaseRule {
+        code: "a",
+        closes_on_design_gate: false,
+        closes_on_typed_outcome: false,
+    },
+    PhaseRule {
+        code: "b",
+        closes_on_design_gate: false,
+        closes_on_typed_outcome: false,
+    },
+    PhaseRule {
+        code: "c",
+        closes_on_design_gate: false,
+        closes_on_typed_outcome: false,
+    },
+    PhaseRule {
+        code: "d",
+        closes_on_design_gate: false,
+        closes_on_typed_outcome: false,
+    },
+    PhaseRule {
+        code: "e",
+        closes_on_design_gate: false,
+        closes_on_typed_outcome: false,
+    },
+    PhaseRule {
+        code: "f",
+        closes_on_design_gate: false,
+        closes_on_typed_outcome: false,
+    },
+    PhaseRule {
+        code: "g",
+        closes_on_design_gate: true,
+        closes_on_typed_outcome: false,
+    },
+    PhaseRule {
+        code: "h",
+        closes_on_design_gate: false,
+        closes_on_typed_outcome: true,
+    },
+];
+
+/// The closing rule for `code`, or `None` when the code is not a phase.
+pub fn phase_rule(code: &str) -> Option<&'static PhaseRule> {
+    phase_index(code).map(|index| &PHASE_RULES[index])
+}
+
+/// The keys an outcome of `kind` may carry; `None` for a kind the standard does not define.
+///
+/// One outcome names one thing: a `change` names only its `change_id`, a `kata` names only its
+/// `kata_candidate_id` or its approved `deferral`. A key of the other kind is a second outcome.
+pub fn outcome_keys(kind: &str) -> Option<&'static [&'static str]> {
+    match kind {
+        "change" => Some(&["kind", "change_id"]),
+        "kata" => Some(&["kind", "kata_candidate_id", "deferral"]),
+        _ => None,
+    }
+}
+
 /// True when `value` is one of the three plateaus.
 pub fn is_plateau(value: &str) -> bool {
     PLATEAUS.contains(&value)
@@ -246,5 +347,55 @@ pub fn require_compliance_level(value: &str) -> Result<(), ArchitectureError> {
             what: "level",
             value: value.to_owned(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_phase_rules_are_one_row_per_phase_in_order() {
+        assert_eq!(PHASE_RULES.len(), PHASES.len());
+        for (rule, phase) in PHASE_RULES.iter().zip(PHASES) {
+            assert_eq!(rule.code, phase);
+            assert_eq!(phase_rule(phase), Some(rule), "phase {phase}");
+        }
+        assert_eq!(phase_rule("i"), None);
+    }
+
+    #[test]
+    fn only_g_is_the_design_gate_and_only_h_the_typed_outcome() {
+        let gates: Vec<&str> = PHASE_RULES
+            .iter()
+            .filter(|rule| rule.closes_on_design_gate)
+            .map(|rule| rule.code)
+            .collect();
+        assert_eq!(gates, ["g"]);
+        let outcomes: Vec<&str> = PHASE_RULES
+            .iter()
+            .filter(|rule| rule.closes_on_typed_outcome)
+            .map(|rule| rule.code)
+            .collect();
+        assert_eq!(outcomes, ["h"]);
+        assert_eq!(
+            phase_rule("h").expect("phase h").outcome_kinds(),
+            OUTCOME_KINDS.as_slice()
+        );
+        assert!(phase_rule("g").expect("phase g").outcome_kinds().is_empty());
+    }
+
+    #[test]
+    fn an_outcome_names_exactly_one_kind_and_only_its_keys() {
+        assert_eq!(
+            outcome_keys("change"),
+            Some(&["kind", "change_id"] as &[&str])
+        );
+        assert_eq!(
+            outcome_keys("kata"),
+            Some(&["kind", "kata_candidate_id", "deferral"] as &[&str])
+        );
+        assert_eq!(outcome_keys("change_and_kata"), None);
+        assert_eq!(outcome_keys(""), None);
     }
 }

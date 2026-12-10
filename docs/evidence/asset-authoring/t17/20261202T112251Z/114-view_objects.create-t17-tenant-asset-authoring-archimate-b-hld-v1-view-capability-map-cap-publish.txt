@@ -1,0 +1,3 @@
+# cap-publish on T17 — Business capability map
+
+Action `view_objects.create`.

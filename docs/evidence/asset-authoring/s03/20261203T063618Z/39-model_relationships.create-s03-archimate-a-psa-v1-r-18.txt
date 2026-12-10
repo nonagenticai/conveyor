@@ -1,0 +1,3 @@
+# Relationship r-18 (flow)
+
+Action `model_relationships.create` in model 01a23a9e-5d70-7d90-9bb0-1835fdfa7fef. Source docs/architecture/s03/models/a_psa.archimate.json.

@@ -1,4 +1,4 @@
-//! S13 — the shipped 280-process catalogue executes end to end.
+//! S13 — the shipped 284-process catalogue executes end to end.
 //!
 //! The store test proves the catalogue imports twice and publishes. This proves a process from
 //! it **runs**: `bug_analysis.READY` (an agent step judged by laya, then a computed `cards.move`)
@@ -38,6 +38,25 @@ async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
         .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
     (pg, running, seeded)
+}
+
+/// The seed carries the gate a converted BPMN gateway names (#1329): without it a converted
+/// process publication would refuse `UnknownGate`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_seed_carries_the_bpmn_gateway_gate() {
+    let (pg, _running, seeded) = fixture().await;
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue vocabulary");
+    let code: Option<String> = sqlx::query_scalar(
+        "SELECT code FROM catalogue_entry
+          WHERE tenant_id = $1 AND kind = 'gate' AND code = 'bpmn_gateway'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("the gate catalogue");
+    assert_eq!(code.as_deref(), Some("bpmn_gateway"));
 }
 
 /// The shipped capability vocabulary the catalogue's agents hang off (`migrate --seed`'s import).
@@ -274,10 +293,10 @@ async fn the_shipped_catalogue_runs_a_process_end_to_end() {
     let counts = conveyor_store::process_seed::apply_all(&pg.runtime, seeded.tenant)
         .await
         .expect("apply the shipped catalogue");
-    // 280 card-type processes (70 type files x four list stages) + the 56 named ones
+    // 284 card-type processes (71 type files x four list stages) + the 56 named ones
     // (52 `cap.*` — `cap.kanban_coach.handle_error.v2` is T4's — `ask_fr`, `kata.open`,
-    // `swebench-fix`, and #958's `procedure.author`). The manifest's 280 is the type catalogue.
-    assert_eq!(counts.processes, 336, "{counts:?}");
+    // `swebench-fix`, and #958's `procedure.author`). The manifest's 284 is the type catalogue.
+    assert_eq!(counts.processes, 340, "{counts:?}");
     assert_eq!(counts.maps, 3, "{counts:?}");
 
     let inference = inference_stub().await;

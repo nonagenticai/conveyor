@@ -1,0 +1,3 @@
+# The tool table
+
+Action `model_elements.create` (application_component) in model 01a23b7c-376e-7773-b3a8-f0185de3f774. Source docs/architecture/t13/models/a_psa.archimate.json.

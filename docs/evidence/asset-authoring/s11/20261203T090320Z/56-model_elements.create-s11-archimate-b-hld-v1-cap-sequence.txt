@@ -1,0 +1,3 @@
+# Executable step sequence
+
+Action `model_elements.create` (capability) in model 01a23b27-c81c-7bea-bbae-d3b943277526. Source docs/architecture/s11/models/b_hld.archimate.json.

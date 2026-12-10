@@ -1,0 +1,216 @@
+{
+  "unit": "conveyor#1921",
+  "tenant": "nonagentic",
+  "recorded_at": "2026-12-09T02:37:47Z",
+  "roles": [
+    {
+      "key": "architect",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "backend_engineer",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "bcm",
+      "status": "active",
+      "disposition": "governance-only"
+    },
+    {
+      "key": "board",
+      "status": "active",
+      "disposition": "governance-only"
+    },
+    {
+      "key": "data_engineer",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "frontend_engineer",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "incident_commander",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "kanban_coach",
+      "status": "active",
+      "disposition": "bound"
+    },
+    {
+      "key": "kata_facilitator",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "measurement_engineer",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "performance_engineer",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "platform_engineer",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "platform_operator",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "pm",
+      "status": "active",
+      "disposition": "bound"
+    },
+    {
+      "key": "portfolio_analyst",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "product_owner",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "programme_manager",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "qa_engineer",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "release_manager",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "reviewer",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "security_reviewer",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "sponsoring_group",
+      "status": "active",
+      "disposition": "governance-only"
+    },
+    {
+      "key": "sre",
+      "status": "active",
+      "disposition": "bound"
+    },
+    {
+      "key": "sro",
+      "status": "active",
+      "disposition": "governance-only"
+    },
+    {
+      "key": "tech_lead",
+      "status": "active",
+      "disposition": "standby"
+    },
+    {
+      "key": "technical_writer",
+      "status": "active",
+      "disposition": "standby"
+    }
+  ],
+  "bindings": [
+    {
+      "job_key": "backend_engineer",
+      "binding_id": "01a1db6b-ee4e-7467-a069-a50d20d8c08e",
+      "status": "retired",
+      "executor_kind": "procedure",
+      "capability_agent_id": null,
+      "meta_role": null
+    },
+    {
+      "job_key": "kanban_coach",
+      "binding_id": "01a249da-7e09-7846-a638-d3e86c76c648",
+      "status": "retired",
+      "executor_kind": "procedure",
+      "capability_agent_id": null,
+      "meta_role": "coach"
+    },
+    {
+      "job_key": "kanban_coach",
+      "binding_id": "01a249d8-ba1c-7c64-9794-65eec12b8b8c",
+      "status": "active",
+      "executor_kind": "procedure",
+      "capability_agent_id": null,
+      "meta_role": "coach"
+    },
+    {
+      "job_key": "pm",
+      "binding_id": "01a249d8-a7c0-7faa-b910-c7475a313adf",
+      "status": "active",
+      "executor_kind": "procedure",
+      "capability_agent_id": null,
+      "meta_role": "pm"
+    },
+    {
+      "job_key": "sre",
+      "binding_id": "01a258a5-67cd-7bcf-9475-14de3c9ba060",
+      "status": "active",
+      "executor_kind": "internal_agent",
+      "capability_agent_id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+      "meta_role": "ops"
+    },
+    {
+      "job_key": "sre",
+      "binding_id": "01a2589d-af69-7487-97f1-f6c73434776b",
+      "status": "retired",
+      "executor_kind": "internal_agent",
+      "capability_agent_id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+      "meta_role": "ops"
+    },
+    {
+      "job_key": "sre",
+      "binding_id": "01a249d8-cc0c-7edd-a03b-8f93485e5e3a",
+      "status": "retired",
+      "executor_kind": "internal_agent",
+      "capability_agent_id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+      "meta_role": "ops"
+    }
+  ],
+  "authorities": {
+    "coach": 167,
+    "ops": 167,
+    "pm": 167
+  },
+  "usage": [
+    {
+      "agent_id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+      "bound_job_bindings": 3,
+      "bound_tools": 1,
+      "cancelled": 0,
+      "failed": 1,
+      "key": "sre",
+      "last_run_at": "2026-12-09T02:33:56.117765Z",
+      "last_run_status": "succeeded",
+      "principal_subject": "agent:01a1cf6d-23af-7e0e-8b07-89c8f06bafb4:sre",
+      "running": 0,
+      "status": "active",
+      "succeeded": 1
+    }
+  ]
+}

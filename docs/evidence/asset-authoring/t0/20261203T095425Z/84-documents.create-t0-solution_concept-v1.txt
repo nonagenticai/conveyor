@@ -1,0 +1,3 @@
+# T0 — Model and contracts solution concept — the render
+
+Action `documents.create` (image/svg+xml, 11972 bytes) of the published graph 08883b98a206.

@@ -1,0 +1,3 @@
+# Validate T2 — Decision ladder capability map (B / HLD)
+
+Action `models.validate` for model 01a23ba4-b36a-756e-8671-68eaf04b61b2.

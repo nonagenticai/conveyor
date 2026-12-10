@@ -1,0 +1,3 @@
+# GEMBA-WALK — Principle derivation — the render
+
+Action `documents.create` (image/svg+xml, 10974 bytes) of the published graph 5dcc96fe7f21.

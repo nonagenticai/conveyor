@@ -8,9 +8,11 @@
 //! literal route and the fallback cannot diverge.
 //!
 //! The licence gate ([`RequireLicence`]) wraps the manifest and every invocation **except the
-//! andon cord's own two actions**: a blocked tenant may still learn who it is (`/api/me` is
-//! exempt) and may still stop or restart its own work — a stop control must not depend on the
-//! entitlement it may need to stop. Both andon actions stay authenticated and scope-checked.
+//! andon cord's own four actions** (the two writes and the two reads a client needs to show
+//! it): a blocked tenant may still learn who it is (`/api/me` is exempt) and may still stop or
+//! restart its own work — a stop control must not depend on the entitlement it may need to
+//! stop. All four stay authenticated and scope-checked: the reads are `andon:read`, the writes
+//! `andon:write`.
 
 use std::time::Instant;
 
@@ -109,7 +111,10 @@ impl FromRequestParts<AppState> for Invoiced {
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
         let name = parts.uri.path().split('/').nth(3).unwrap_or_default();
-        if matches!(name, "andon.engage" | "andon.release") {
+        if matches!(
+            name,
+            "andon.engage" | "andon.release" | "andon.state" | "andon.history"
+        ) {
             return Ok(Invoiced);
         }
         let caller = Caller::from_request_parts(parts, state).await?;
@@ -300,6 +305,7 @@ pub async fn invoke_http(
             prompt_version: None,
             prompt_sha256: None,
             correlation_id: Some(request_id.clone()),
+            benchmark_case_id: None,
         }),
     };
     // ── async submit (#579) ──────────────────────────────────────────────────────────────────
@@ -340,8 +346,14 @@ pub async fn invoke_http(
         let pool = state.pool.clone();
         let tenant = caller.tenant;
         let job = request.clone();
+        // #1317: the build the action reports is the one THIS process was started with.
+        let build = state.config.build_identity();
+        // #1480: the integration credentials the action resolves against, from the same Config.
+        let sources = state.config.integration_sources();
         tokio::spawn(async move {
-            let settled = conveyor_actions::invoke(&pool, registry(), tenant, job).await;
+            let settled =
+                conveyor_actions::invoke_with_build(&pool, registry(), tenant, job, build, sources)
+                    .await;
             let (outcome, status, body) = match settled {
                 Ok(outcome) => ("done", outcome.status as i32, outcome.body),
                 Err(error) => ("failed", error.status as i32, error.problem(None, None)),
@@ -376,7 +388,18 @@ pub async fn invoke_http(
     }
 
     let started = Instant::now();
-    match conveyor_actions::invoke(&state.pool, registry(), caller.tenant, request).await {
+    let build = state.config.build_identity();
+    let sources = state.config.integration_sources();
+    match conveyor_actions::invoke_with_build(
+        &state.pool,
+        registry(),
+        caller.tenant,
+        request,
+        build,
+        sources,
+    )
+    .await
+    {
         Ok(outcome) => {
             state
                 .metrics

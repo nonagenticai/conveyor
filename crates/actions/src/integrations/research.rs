@@ -6,19 +6,18 @@
 //! are static-path calls with no authentication, which is exactly what the external engine can
 //! dispatch.
 //!
-//! The **media** binary (`conveyor-research-media`) is deliberately **not** ported here, and the
-//! reason is recorded rather than hidden:
+//! The **media** binary (`conveyor-research-media`) is declared by
+//! [`crate::integrations::media_discovery`], not here, and the split is by destination rather than
+//! by preference: two binaries, two toolkits.
 //!
-//! * every `/api/*` route authenticates on `X-Tenant-Id` (`apps/research/src/media/tenant.rs`);
-//!   `HandlerRef::External` can send only `Authorization: Bearer`, it has no custom-header field,
-//!   so a call would be a `401` by construction;
-//! * `/api/downloads` answers `501` (no adapter is enabled) and the item/collection reads by id
-//!   are `GET /api/items/{id}` style, which the engine cannot express (a static path, no path
-//!   templating).
-//!
-//! Porting the media surface is therefore a follow-up unit on the engine's header contract or on
-//! the media service's auth, not a tool declaration this issue can make. The provenance seed
-//! records the five `media.*` rows as `DROP` with that measurement.
+//! What remains true of the media surface is *only* the path shape. The media service takes the
+//! licence bearer in `X-Tenant-Id` (or `Authorization`) since #688, which is exactly what the
+//! engine sends (`apps/research/src/media/tenant.rs:71-95`, `crates/actions/src/invoke.rs:2483-2501`),
+//! so the auth objection that once stood in this comment is no longer accurate. The by-id
+//! operations (`/api/items/{item_id}`, `/api/collections/{collection_id}`,
+//! `/api/score/report/{session_id}`) still cannot be declared: `HandlerRef` has no path templating
+//! and a GET carries no body. They stay provenance `DROP` until the service serves body-carrying
+//! POST reads (#1674).
 //!
 //! Every input is the app's own request body, closed at the top level: an unknown field is a
 //! `422` from the engine's schema validation before any call reaches the service. The app
@@ -98,7 +97,7 @@ const fn spec(
 #[derive(schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]
-struct ScrapeIn {
+pub(crate) struct ScrapeIn {
     /// The page to fetch.
     url: String,
     /// `playwright | scrapy | httpx | curl_cffi | auto`; the app defaults to `auto`.
@@ -163,7 +162,7 @@ struct ScrapeIn {
     auth_config: Option<serde_json::Value>,
 }
 
-fn scrape_input() -> Schema {
+pub(crate) fn scrape_input() -> Schema {
     schemars::schema_for!(ScrapeIn)
 }
 

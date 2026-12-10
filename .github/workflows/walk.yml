@@ -1,32 +1,17 @@
 # The Gemba Walk's browser verdict: the instrument, the wasm crate, and the Playwright suite
-# against the real server through the walk's dev origin. Path-filtered like web.yml, so a
-# docs-only or non-walk PR starts no browser job.
+# against the real server through the walk's dev origin.
+#
+# The required context is `walk-gate`: it passes immediately for a non-walk change and passes only
+# after the suite for a walk change. The paths filter alone could not be required (a required
+# context that never reports blocks merges), and without the gate a red walk suite merged unseen —
+# measured 2026-12-02, #1257/PR #1300. `classify` is the always-run decision; the `push` filter
+# stays path-scoped so a non-walk push to main starts nothing. The `merge_group` trigger is what
+# makes the gate report in the queue.
 name: walk
 
 on:
   pull_request:
-    paths:
-      - "apps/walk/**"
-      - "crates/walk-world/**"
-      # The census reads the route table and the action registry: a change to either without the
-      # walk job would let the parity claim drift unseen (measured 2026-11-29, #1024).
-      - "apps/web/src/app.rs"
-      - "crates/actions/**"
-      - "scripts/build-v2-coverage.py"
-      - "docs/evidence/walk-census.json"
-      - "crates/auth/**"
-      - "crates/api/src/web.rs"
-      - "crates/api/src/config.rs"
-      - "crates/api/src/lib.rs"
-      - "crates/api/tests/web_hosts.rs"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "Dockerfile"
-      - "scripts/build-walk-coverage.py"
-      - "scripts/ci/tests/walk_coverage.sh"
-      - "scripts/walk-local.sh"
-      - "docs/evidence/walk-*"
-      - ".github/workflows/walk.yml"
+  merge_group:
   push:
     branches: [main]
     paths:
@@ -35,22 +20,78 @@ on:
       - "apps/web/src/app.rs"
       - "crates/actions/**"
       - "scripts/build-v2-coverage.py"
-      - "docs/evidence/walk-census.json"
+      - "docs/evidence/walk-*"
+      - "scripts/build-walk-ref.sh"
       - "scripts/walk-local.sh"
       - ".github/workflows/walk.yml"
   workflow_dispatch:
 
 concurrency:
   group: walk-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Never cancel a merge-group run: the queue may rebuild the same PR ref, and a cancelled
+  # required check is worse than a late one (the same rule web.yml records).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'merge_group' }}
 
 permissions:
   contents: read
 
 jobs:
+  # The always-run decision the required `walk-gate` context reads: does this change touch the walk?
+  classify:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    # The same measured bound as web.yml: a fetch-depth: 0 clone of this repository is ~200 MB.
+    timeout-minutes: 10
+    outputs:
+      walk: ${{ steps.changed.outputs.walk }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_HEAD: ${{ github.sha }}
+          MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          MQ_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          echo "walk=false" >> "$GITHUB_OUTPUT"
+          case "$EVENT_NAME" in
+            pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
+            push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
+            merge_group)  diff_range="${MQ_BASE}..${MQ_HEAD}" ;;
+            workflow_dispatch) echo "walk=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            *)            exit 0 ;;
+          esac
+          # An unusable range (a first push, a malformed SHA, an all-zero `before`) is NOT a
+          # licence to skip the suite: classify the change as walk so the gate still waits for it.
+          if [ -z "$diff_range" ] || [[ "$diff_range" == ".."* ]] || [[ "$diff_range" =~ 0{40} ]]; then
+            echo "walk=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! changed="$(git diff --name-only "$diff_range")"; then
+            echo "the diff could not be read; treating the change as walk so the suite is the gate"
+            echo "walk=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Every path this workflow's filters cover, plus the subtrees whose change feeds the
+          # walk (the census reads the route table and the action registry — measured #1024).
+          # #1675 re-audit: proposal D (narrow the walk trigger to dependency-free changes) is
+          # reverted. A manifest/lock/Dockerfile change can alter the walk build, so it runs the
+          # suite; gate integrity beats the 49-minute cost. Do not re-narrow this line.
+          if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/ci/tests/walk_grounding\.sh$|scripts/ci/walk-grounding-check\.py$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
+            echo "walk=true" >> "$GITHUB_OUTPUT"
+          fi
+
   census:
     # The same public-repository gate as ci-public.yml: skipped, never red, while private.
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' }}
+    needs: classify
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -67,14 +108,78 @@ jobs:
       - name: The parity instrument and its failure modes
         run: |
           set -euo pipefail
-          python3 scripts/build-walk-coverage.py --check
+          python3 scripts/build-walk-coverage.py --check --game
           python3 scripts/build-walk-coverage.py --self-test
           bash scripts/ci/tests/walk_coverage.sh
+      - name: Every route is grounded in an executable scenario
+        # The census is this branch's population; the walk-live record is main's last measured
+        # one. Both runs are strict: a route in either with no scenario fails. The fetch is the
+        # walk job's recipe; this job only runs on the public repository.
+        run: |
+          set -euo pipefail
+          git fetch -q origin refs/heads/walk-live:refs/heads/walk-live
+          python3 -I scripts/ci/walk-grounding-check.py --routes --record docs/evidence/walk-census.json
+          python3 -I scripts/ci/walk-grounding-check.py --routes --record walk-live:docs/evidence/walk-coverage.json --allow-orphans
+          bash scripts/ci/tests/walk_grounding.sh
+
+  publish:
+    # The coverage is a build output of main, never a branch artefact: one writer, one rolling
+    # ref, no generated-data pull request (the publish-record.yml pattern, #1195). A branch that
+    # changes the census is judged by the P6 check; only main publishes.
+    if: ${{ !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    # walk is skipped whenever census is (classify.walk false), so this dependency is coherent:
+    # the publisher has no input on a push that cannot trigger the walk job.
+    needs: [census, walk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: walk-coverage
+          # By name, the artifact's contents extract directly into this path.
+          path: docs/evidence/
+      - name: the record must prove every registered route
+        # The walk job wrote this record from the suite's report. Refuse the report-less shape
+        # (verified 0) the publisher used to force-push. The guard's denominator and the
+        # `routes_registered` trap are documented in the script.
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/require-walk-verified.py docs/evidence/walk-coverage.json
+      - name: one atomic ref update, never a pull request
+        env:
+          GIT_AUTHOR_NAME: walk coverage publisher
+          GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
+          GIT_COMMITTER_NAME: walk coverage publisher
+          GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          commit=$(bash scripts/build-walk-ref.sh docs/evidence/walk-coverage.json "walk-live: from ${GITHUB_SHA}")
+          # A force-update of this one ref is atomic: a reader sees the old coverage or the new
+          # one, and a failed generation above never reaches this step, so the previous ref stands.
+          git push --force \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "$commit:refs/heads/walk-live"
 
   walk:
-    if: ${{ !github.event.repository.private }}
-    needs: census
+    if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' }}
+    # NOT `needs: census`: a failed dependency vetoes a job whose own `if` is true, so a census
+    # failure used to skip the suite and the gate reported "the walk suite did not pass
+    # (skipped)" for a suite that never ran (measured 2026-12-10, merge-group runs 48487520494
+    # and peers). The suite runs whenever classify says walk; `walk-gate` checks the census
+    # BEFORE judging the suite, so the census's own failure is what a reader sees.
+    needs: [classify]
     runs-on: ubuntu-latest
+    # NOT CI-RUNNABLE HERE: crates/walk-game/e2e/workstation.world.spec.ts is a full-profile
+    # interaction proof that times out on SwiftShader. Its evidence is a local GPU Chrome run,
+    # and CI wiring is blocked on a GPU Playwright host (owner infrastructure: a Tailnet-bridged
+    # Linux stack or mac host provisioning). Do not add a job that pretends to run it.
     timeout-minutes: 60
     env:
       APP_ENV: development
@@ -86,7 +191,7 @@ jobs:
       CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
       CONVEYOR_S3_BACKEND: memory
       CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
-      PG_IMAGE: postgres:18
+      PG_IMAGE: postgres:19
       REDIS_IMAGE: library/redis:8.10.1-alpine
       DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
       DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
@@ -126,7 +231,7 @@ jobs:
             --out-dir apps/walk/pkg --out-name walk_world \
             target/wasm32-unknown-unknown/release/walk_world.wasm
 
-      - name: start Postgres 18 and Redis
+      - name: start Postgres and Redis
         run: |
           set -euo pipefail
           docker run -d --rm --name walk-pg \
@@ -170,8 +275,8 @@ jobs:
           done
           curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready
           # The game host's own client id, through the same host the walk dev server forces.
-          curl -sf -H 'host: game.nonagentic.ai' http://127.0.0.1:8930/config.json \
-            | grep -q '"client_id":"conveyor-game"'
+          grep -q '"client_id":"conveyor-game"' < <(curl -sf -H 'host: game.nonagentic.ai' \
+            http://127.0.0.1:8930/config.json)
           # The boundary: /mcp is a real route and must be refused by the outer gate.
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
             -H 'host: game.nonagentic.ai' http://127.0.0.1:8930/mcp)
@@ -191,7 +296,19 @@ jobs:
           cd apps/walk
           PLAYWRIGHT_CHANNEL=chromium \
             DEV_AUTH_TOKEN=dev:alice \
+            E2E_PRESENCE_CLAIM=1 \
             npx playwright test
+
+      - name: the previous published coverage is the parity-lie baseline
+        # The coverage file is a build output on the walk-live ref (#1195), never a branch
+        # artefact. Feeding the last publish to the instrument preserves the parity-lie audit:
+        # a status the published record claims but this tree cannot substantiate is still a gap.
+        run: |
+          set -euo pipefail
+          if git fetch -q origin refs/heads/walk-live:refs/heads/walk-live 2>/dev/null; then
+            git show refs/heads/walk-live:docs/evidence/walk-coverage.json \
+              > docs/evidence/walk-coverage.json
+          fi
 
       - name: the instrument reads the suite's report at the P6 gate
         # A green suite is the browser proof; feeding its JSON report to the instrument is what
@@ -205,8 +322,48 @@ jobs:
           python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
             --report test-results/walk-report.json
 
+      - name: write the coverage record from the suite's report
+        # The report is what marks a passing route `verified`. A --write without it is the claim
+        # snapshot (verified 0), which is exactly the record the publish job used to force-push
+        # (run 47209893212). The publisher takes this record as its only input.
+        run: |
+          set -euo pipefail
+          cd apps/walk
+          python3 ../../scripts/build-walk-coverage.py --write \
+            --report test-results/walk-report.json
+
+      - name: upload the coverage record for the publisher
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walk-coverage
+          # A single file is stored at the artifact root as walk-coverage.json, so the publisher
+          # extracts it straight into docs/evidence/.
+          path: docs/evidence/walk-coverage.json
+          if-no-files-found: error
+          # A job re-run must replace the previous attempt's artifact, not fail on its name.
+          overwrite: true
+
       - name: server and dev-server logs on failure
         if: failure()
         run: |
           echo "=== conveyor serve"
           tail -n 200 /tmp/walk-serve.log || true
+
+  walk-gate:
+    needs: [classify, census, walk]
+    if: ${{ always() && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The decision is a script, not an inline block, so it is executable in a test:
+      # scripts/ci/tests/walk_gate_decision.sh runs it over every result combination.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: the suite is the gate only when the change can touch the walk
+        env:
+          CLASSIFY_RESULT: ${{ needs.classify.result }}
+          CLASSIFY_WALK: ${{ needs.classify.outputs.walk }}
+          CENSUS_RESULT: ${{ needs.census.result }}
+          WALK_RESULT: ${{ needs.walk.result }}
+        run: bash scripts/ci/walk-gate-decision.sh

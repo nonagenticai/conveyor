@@ -20,23 +20,43 @@ pub use sqlx;
 pub mod agent_surface;
 // ADR 0007 §5: the `analyse.*` family — the analysis library's invocable surface.
 pub mod analysis;
+// #1822 U4: timecoded annotations on run stages.
+pub mod annotations;
 // T9 (SPEC_V2 §8.1, §10.3, §10.4, D63): the TOGAF ADM action family.
 pub mod architecture;
 // T17 (#87, SPEC_V2 §5.7, §10.4): the tenant asset authoring family.
 pub mod authoring;
 // S17: the benchmark harness — suites, runs, cases.
 pub mod benchmark;
+// #1735 P3: the benchmark sandbox tools — read/edit/run_tests in the per-case session, dispatched
+// through the detached handler with no invocation transaction held.
+pub mod benchmark_sandbox;
+// #1721: the blog builtins — the dossier (`blog.dossier_*`, B04), the content contract
+// (`blog.manifest_parse`, `blog.vocabulary_load`, `blog.contract_check`, B09) and the review rung
+// (`blog.check`, `blog.claim_map`, …, B06/B10); B07 publish/retrieval live in `blog/*` submodules.
+pub mod blog;
 pub mod board;
+// #1714 (B02): commissioning — prove a BACKLOG row unclaimed and start it exactly once.
+pub mod blog_commission;
+pub mod blog_start;
 // T13 (SPEC_V2 §11.3): the tool broker — resolve, gate, validate, dispatch and ledger one call.
 pub mod broker;
+// #1317 (GEMBA-WALK U5): the running image's own build identity.
+pub mod build;
 // S15: the capability aggregate — `capabilities.*` and `capability_agents.*`.
 pub mod capability;
 // S06d: the connector standard — grants, compiled defaults, the machine floor and adapters.
 pub mod channel;
 pub mod coach;
+// T20 U4 (#1169, SPEC_V2 §4.7): the collaboration layer — structured requests, anchored
+// message threads and the three computed queues.
+pub mod collaboration;
 pub mod control;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
+// #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a
+// video, one media.produce_video job per slide.
+pub mod deck_animate;
 // #366: the spreadsheet toolkit — produce a .xlsx from a workbook, read one back.
 pub mod documents;
 pub mod eval;
@@ -55,6 +75,9 @@ pub mod ingest;
 pub mod integrations;
 pub mod invoke;
 pub mod invoke_stream;
+// #1480: the integration credentials a transport supplies to a compiled handler — the GitHub
+// read token the closure receipt resolves against.
+pub mod sources;
 
 // T5 (SPEC_V2 §6.3, §9.3–§9.4; issue #77): the kata — six Gets, the pre-registered
 // prediction and the held-out measurement, on an ordinary V2 binding.
@@ -71,8 +94,12 @@ pub mod development;
 pub mod knowledge;
 pub mod lock;
 pub mod mcp;
+// #1819 U1: `media.captions` — the ASR host's verbose_json mapped to a shot-local SRT/VTT export.
+mod captions;
 // #139 P3.1: the media group's toolkit — one action per capability kind, plus the probe.
 pub mod media;
+// #1802 P4: the narration mux — one ffmpeg job joining a stored video and its narration.
+pub mod media_mux;
 pub mod produce;
 // S15: work-package memory — remember (the only writing action) and recall.
 pub mod memory;
@@ -82,6 +109,8 @@ pub mod meetings;
 // versioned threshold configuration and the programme's MSP/governance metrics.
 pub mod metrics;
 pub mod model;
+// conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
+pub mod music;
 pub mod openapi;
 // T7 (#170): the cluster operations read family — `ops.pods|deployments|events|logs|flux_status|
 // ci_status`, served by the `conveyor-ops` client.
@@ -91,8 +120,12 @@ pub mod ops;
 pub mod organisation;
 // T20 U1 (#1130, SPEC_V2 §4.7): the position graph — seats, their chart and their refusals.
 pub mod portfolio;
+// T20 U2 (#1136, SPEC_V2 §4.7): the seat-authority actions over that graph.
+pub mod authority;
 pub mod positions;
+// T20 U3 (#1141, SPEC_V2 §4.7 D72): the RACI assignment surface over those seats.
 pub mod process;
+pub mod raci;
 // SPEC D28 / CONTRACT §21: the SOP (procedure) that judges a process step.
 pub mod pm;
 pub mod procedure;
@@ -114,9 +147,20 @@ pub mod rbac;
 pub mod registry;
 // S04 P1: one tenant-aware resolution model for compiled and approved imported actions.
 pub mod resolve;
+// T15 (#1821, W2V gap U3): the needs-review queue — request, inbox, dismiss and the
+// once-only 24-hour reminder over the `review_item` store.
+pub mod review;
+// SPEC_V2 §5.8 (conveyor#1693): the actions whose runner attempt may prove a `@verify` scenario.
+pub mod scenario_executor;
+// #1725 P6 (M5T): the per-tenant service endpoint registry — destination, source and the
+// write-only `<service>.token` credential.
+pub mod service_endpoint;
 // T1 (SPEC_V2 §5, §8.2, §8.3): the plan spine and the MSP rows.
 pub mod spec;
 pub mod spine;
+// #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.
+pub mod storyboard;
+pub mod storyboard_branches;
 // T13 (SPEC_V2 §11.10): the job object-storage adapter — tenant-prefixed, hashed, capped.
 pub mod storage;
 pub mod storage_actions;
@@ -128,6 +172,8 @@ pub mod tool_authoring;
 // T2 (SPEC_V2 §7): the decision ladder — `ladder.*` over `decision_policies.*`,
 // `refinements.*` and `laya_configs.*`.
 pub mod ladder;
+// #1693: `verify.command` — the second scenario executor, a non-browser argv command.
+pub mod verify;
 pub mod views;
 // #450 (SPEC_V2 §11.2): the worker and provider inventory — the durable queue and the host
 // registry, served where the retired `worker-management` external used to be read.
@@ -139,7 +185,7 @@ pub mod youtube;
 
 pub use invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, MAX_DEPTH, Precondition,
-    UsageContext, invoke,
+    UsageContext, invoke, invoke_with_build, invoke_with_timeout,
 };
 pub use registry::{
     ActionRegistration, Registry, RegistryError, assert_registry_consistent, registry,

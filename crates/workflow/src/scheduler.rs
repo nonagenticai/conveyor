@@ -19,7 +19,8 @@ use uuid::Uuid;
 
 use crate::definition::{Definition, Node, NodeKindTag};
 use crate::engine::{
-    Engine, EngineError, NodeOutcome, NodeStatus, RecordedStatus, RecordedStep, RunStatus, Step,
+    Engine, EngineError, NodeOutcome, NodeStatus, REFUSED_PREFIX, RecordedStatus, RecordedStep,
+    RunStatus, Step,
 };
 use crate::nodes::{self, NodeError};
 
@@ -84,14 +85,22 @@ pub struct NodeRequest {
     pub kind: NodeKindTag,
     /// 1 for the first attempt.
     pub attempt: u32,
+    /// The 1-based loop iteration this attempt belongs to, when the node is inside one.
+    pub iteration: Option<u32>,
     /// The registry action an `action` node invokes.
     pub action: Option<String>,
     /// The procedure key a `procedure` node starts.
     pub procedure_key: Option<String>,
     /// The catalogue gate code a `gate` node opens.
     pub gate_kind: Option<String>,
-    /// The resolved input.
+    /// The §5.8 scenario keys the node declares this attempt verifies; empty when it declares
+    /// none. Copied onto the attempt's `run_step.scenario_keys` (conveyor#1589).
+    pub scenario_keys: Vec<String>,
+    /// The resolved input, which the host passes to the action or procedure.
     pub input: Value,
+    /// What the attempt's `run_step.input` records: the resolved input, wrapped with the
+    /// iteration and item when the node is inside a loop body. Audit data; replay ignores it.
+    pub row_input: Value,
     /// `uuidv5(run_id:node_id:attempt)` (S13 §5.3).
     pub idempotency_key: String,
     /// The declared timeout, already checked against [`crate::definition::MAX_TIMEOUT_MS`].
@@ -106,6 +115,12 @@ pub enum HostStatus {
     /// The attempt failed; the engine decides retry/continue/fail from the node's policy.
     Failed {
         /// The S13 error class (`timeout`, the problem code, …).
+        error_class: String,
+    },
+    /// A typed refusal that no retry policy may override. The attempt is recorded failed and the
+    /// run ends; the node's `on_error` is not consulted (the procedure nesting limit).
+    Refused {
+        /// The refusal's named class (`workflow.nesting`).
         error_class: String,
     },
     /// Not finished yet (a procedure child is still running, or the action returned 5xx and the
@@ -138,6 +153,17 @@ impl HostResult {
     pub fn failed(error_class: impl Into<String>) -> Self {
         Self {
             status: HostStatus::Failed {
+                error_class: error_class.into(),
+            },
+            output: Value::Null,
+            duration_ms: 0,
+        }
+    }
+
+    /// A typed refusal: recorded failed, and no `on_error` policy may retry it.
+    pub fn refused(error_class: impl Into<String>) -> Self {
+        Self {
+            status: HostStatus::Refused {
                 error_class: error_class.into(),
             },
             output: Value::Null,
@@ -232,13 +258,19 @@ pub fn plan(
                 node: node_id.clone(),
                 attempt,
             })?;
-        return Ok(Plan::Poll(request(run_id, position, attempt, node, ctx)?));
+        let ctx = bound_ctx(ctx, engine);
+        return Ok(Plan::Poll(request(
+            run_id, position, attempt, node, &ctx, engine,
+        )?));
     }
 
     let advance = engine.advance(definition);
     if advance.status.is_terminal() {
         return Ok(Plan::Finished(advance.status));
     }
+    // Bind `loops.<id>.item`/`.outputs` after `advance`: the boundary that starts the next
+    // iteration and the boundary that collects the last output both move inside it.
+    let ctx = bound_ctx(ctx, engine);
     if advance.status == RunStatus::WaitingApproval {
         let Some(node_id) = engine.waiting_node().map(str::to_owned) else {
             return Err(DriveError::State {
@@ -255,7 +287,8 @@ pub fn plan(
             positions.next(),
             attempt,
             node,
-            ctx,
+            &ctx,
+            engine,
         )?));
     }
 
@@ -269,30 +302,36 @@ pub fn plan(
 
     match node.kind {
         NodeKindTag::Condition => {
-            let verdict = nodes::evaluate(node, ctx)?;
+            let verdict = nodes::evaluate(node, &ctx)?;
             engine.succeeded(
                 definition,
                 &step.node_id,
                 Some(NodeOutcome::Condition(verdict)),
             )?;
+            engine.recorded_output(&step.node_id, json!(verdict));
             Ok(Plan::Recorded(row(
-                &request(run_id, position, step.attempt, node, ctx)?,
+                &request(run_id, position, step.attempt, node, &ctx, engine)?,
                 RecordedStatus::Succeeded,
                 json!(verdict),
                 0,
             )))
         }
         NodeKindTag::Loop => {
-            let count = nodes::loop_items(node, ctx)?;
+            let items = nodes::loop_items(node, &ctx)?;
+            let count = u32::try_from(items.len()).unwrap_or(u32::MAX);
             engine.succeeded(
                 definition,
                 &step.node_id,
-                Some(NodeOutcome::LoopItems(count)),
+                Some(NodeOutcome::LoopItems(items.clone())),
             )?;
+            let output = json!({"items": count, "foreach": items});
+            // A nested loop's row output is the value its parent loop would collect, and replay
+            // records every succeeded row; record it here too so live and replay agree.
+            engine.recorded_output(&step.node_id, output.clone());
             Ok(Plan::Recorded(row(
-                &request(run_id, position, step.attempt, node, ctx)?,
+                &request(run_id, position, step.attempt, node, &ctx, engine)?,
                 RecordedStatus::Succeeded,
-                json!({"items": count}),
+                output,
                 0,
             )))
         }
@@ -304,9 +343,17 @@ pub fn plan(
             position,
             step.attempt,
             node,
-            ctx,
+            &ctx,
+            engine,
         )?)),
     }
+}
+
+/// The template context with the active loop bindings spliced in.
+fn bound_ctx(ctx: &TemplateCtx, engine: &Engine) -> TemplateCtx {
+    let mut bound = ctx.clone();
+    bound.loops = engine.loop_bindings();
+    bound
 }
 
 /// Report an executed (or polled) attempt's outcome to the engine, producing its row.
@@ -322,6 +369,12 @@ pub fn apply(
         }),
         HostStatus::Succeeded => {
             engine.succeeded(definition, &request.node_id, None)?;
+            // The engine needs the value a loop body's terminal node produced; the row carries
+            // the same value, so live and replay collect the same outputs.
+            engine.recorded_output(&request.node_id, result.output.clone());
+            // An `agent.run` step's output carries `prompt_sha256`/`model_ref`; `row` lifts that
+            // pair onto the row so the step is self-describing (§B08.7). Any other node's output
+            // has neither key, so its row keeps both null.
             Ok(row(
                 request,
                 RecordedStatus::Succeeded,
@@ -344,6 +397,19 @@ pub fn apply(
             // visible on the step that produced it, or the trace cannot explain the run.
             let mut recorded = row(request, status, result.output, result.duration_ms);
             recorded.error = Some(error_class);
+            Ok(recorded)
+        }
+        HostStatus::Refused { error_class } => {
+            // A refusal is not an attempt: no retry policy can schedule another one. The prefix
+            // lets `Engine::resume` replay it as the refusal it was, not as a retryable failure.
+            engine.refused(definition, &request.node_id, &error_class)?;
+            let mut recorded = row(
+                request,
+                RecordedStatus::Failed,
+                result.output,
+                result.duration_ms,
+            );
+            recorded.error = Some(format!("{REFUSED_PREFIX}{error_class}"));
             Ok(recorded)
         }
     }
@@ -387,11 +453,21 @@ fn request(
     attempt: u32,
     node: &Node,
     ctx: &TemplateCtx,
+    engine: &Engine,
 ) -> Result<NodeRequest, DriveError> {
     let input = match node.kind {
         NodeKindTag::Procedure => nodes::procedure_inputs(node, ctx)?,
         NodeKindTag::Action => nodes::input(node, ctx)?,
         _ => json!({}),
+    };
+    // A body node records the iteration and its item on the row (audit data; replay ignores
+    // `input`). The action still receives only the resolved input.
+    let (iteration, row_input) = match engine.loop_context(&node.id) {
+        Some((_, iteration, item)) => (
+            Some(iteration),
+            json!({"iteration": iteration, "item": item, "input": input.clone()}),
+        ),
+        None => (None, input.clone()),
     };
     Ok(NodeRequest {
         run_id,
@@ -399,10 +475,13 @@ fn request(
         node_id: node.id.clone(),
         kind: node.kind,
         attempt,
+        iteration,
         action: node.action.clone(),
         procedure_key: node.procedure_key.clone(),
         gate_kind: node.gate_kind.clone(),
+        scenario_keys: node.scenario_keys.clone(),
         input,
+        row_input,
         idempotency_key: nodes::idempotency_key(run_id, &node.id, attempt),
         timeout_ms: nodes::timeout_ms(node)?,
     })
@@ -414,14 +493,26 @@ fn row(
     output: Value,
     duration_ms: i32,
 ) -> RecordedStep {
+    // §B08.7: an agent step's output document carries the provenance pin the inference ledger
+    // saw; lift it onto the row. A non-agent output carries neither key, so both stay null.
+    let prompt_sha256 = output
+        .get("prompt_sha256")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    let model_ref = output
+        .get("model_ref")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
     RecordedStep {
         position: request.position,
         node_id: request.node_id.clone(),
         attempt: request.attempt,
         status,
-        input: request.input.clone(),
+        input: request.row_input.clone(),
         output,
         duration_ms,
         error: None,
+        prompt_sha256,
+        model_ref,
     }
 }

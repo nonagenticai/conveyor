@@ -10,10 +10,13 @@
 mod support;
 
 use axum::extract::{Query, State};
+use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The GraphQL answer for "no open pull requests".
 fn empty_queue() -> Value {
@@ -353,6 +356,125 @@ async fn a_merged_pull_is_found_beyond_the_oldest_open_issue() {
         .clone();
     assert_eq!(row["merged"], true, "the page-2 pull links it");
     assert_eq!(row["mergedAt"], "2026-09-03T00:00:00Z");
+}
+
+#[derive(Clone)]
+struct LinkedStub {
+    issue_last: usize,
+    pull_last: usize,
+    issue_hits: Arc<AtomicUsize>,
+    pull_hits: Arc<AtomicUsize>,
+}
+
+fn with_link(body: Value, last: usize) -> axum::response::Response {
+    let mut response = Json(body).into_response();
+    // The live shape: GitHub echoes the request's `per_page` ahead of `page`, so the first
+    // `page=` in the URL sits inside `per_page=`. A stub without it cannot see that trap.
+    let link = format!(
+        "<http://stub.invalid/repos/nonagenticai/conveyor/issues?state=all&per_page=100&page=2>; rel=\"next\", <http://stub.invalid/repos/nonagenticai/conveyor/issues?state=all&per_page=100&page={last}>; rel=\"last\""
+    );
+    response.headers_mut().insert(
+        axum::http::header::LINK,
+        axum::http::HeaderValue::from_str(&link).expect("link header"),
+    );
+    response
+}
+
+async fn linked_issues(
+    State(stub): State<LinkedStub>,
+    Query(query): Query<HashMap<String, String>>,
+) -> axum::response::Response {
+    stub.issue_hits.fetch_add(1, Ordering::Relaxed);
+    let page: usize = query
+        .get("page")
+        .and_then(|page| page.parse().ok())
+        .unwrap_or(1);
+    let batch: Vec<Value> = (0..100)
+        .map(|index| issue(page as u64 * 1000 + index as u64, "linked", "open"))
+        .collect();
+    with_link(json!(batch), stub.issue_last)
+}
+
+async fn linked_pulls(
+    State(stub): State<LinkedStub>,
+    Query(query): Query<HashMap<String, String>>,
+) -> axum::response::Response {
+    stub.pull_hits.fetch_add(1, Ordering::Relaxed);
+    let page: usize = query
+        .get("page")
+        .and_then(|page| page.parse().ok())
+        .unwrap_or(1);
+    let batch: Vec<Value> = (0..100)
+        .map(|index| {
+            let number = page as u64 * 1000 + index as u64;
+            json!({
+                "number": number,
+                "state": "closed",
+                "html_url": format!("https://example.test/pull/{number}"),
+                "merged_at": Value::Null,
+                "created_at": "2026-11-01T00:00:00Z",
+                "updated_at": "2026-11-01T00:00:00Z",
+                "body": "",
+                "head": {"ref": "issue/1-linked"},
+            })
+        })
+        .collect();
+    with_link(json!(batch), stub.pull_last)
+}
+
+async fn linked_graphql() -> Json<Value> {
+    Json(empty_queue())
+}
+
+/// #1145: `/issues` returns issues AND pull requests, so this repository has ~11 issue pages.
+/// The sweep follows the Link last page exactly; the budget covers 11 + 6 pages.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_link_header_bounds_the_sweep() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let stub = LinkedStub {
+        issue_last: 11,
+        pull_last: 6,
+        issue_hits: Arc::new(AtomicUsize::new(0)),
+        pull_hits: Arc::new(AtomicUsize::new(0)),
+    };
+    let app = Router::new()
+        .route("/repos/nonagenticai/conveyor/issues", get(linked_issues))
+        .route("/repos/nonagenticai/conveyor/pulls", get(linked_pulls))
+        .route("/graphql", post(linked_graphql))
+        .with_state(stub.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the stub");
+    let address = listener.local_addr().expect("stub address");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    let base = format!("http://{address}");
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let body: Value = signed_in_get(&running, "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(
+        body["issues"].as_array().expect("rows").len(),
+        1100,
+        "every issue page is collected"
+    );
+    assert_eq!(
+        stub.issue_hits.load(Ordering::Relaxed),
+        11,
+        "exactly the Link's pages are fetched, page 1 included"
+    );
+    assert_eq!(
+        stub.pull_hits.load(Ordering::Relaxed),
+        6,
+        "exactly the pull Link's pages are fetched"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

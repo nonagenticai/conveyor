@@ -1,0 +1,3 @@
+# Publish S06 — Solution concept (A / PSA)
+
+Action `models.publish` for model 01a232eb-f662-7e35-b50a-94bdb8c7e50e at If-Match 2 after validation bc3ccd094329.

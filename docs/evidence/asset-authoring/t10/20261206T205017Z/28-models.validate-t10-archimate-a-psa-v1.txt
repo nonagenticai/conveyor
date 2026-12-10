@@ -1,0 +1,3 @@
+# Validate T10 — SAFe cadence and MSP tranches solution concept (A / PSA)
+
+Action `models.validate` for model 01a23b61-8096-7a5b-98f0-ad468ad132c5.

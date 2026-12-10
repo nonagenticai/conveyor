@@ -42,6 +42,9 @@ pub const TRIAGE_CLASSES: [&str; 5] = [
 /// The closed remedy set (§6.2). `retry` is the SPEC_V2 spelling of the SOP's "rerun".
 pub const REMEDY_CLASSES: [&str; 6] = ["retry", "move", "repull", "block", "ask", "note"];
 
+/// The interruption states a queue filter may name (the migration's CHECK, verbatim).
+pub const INTERRUPTION_STATES: [&str; 4] = ["open", "remedied", "escalated", "closed"];
+
 /// One interruption, as stored.
 #[derive(Clone, Debug, Serialize)]
 pub struct CoachInterruption {
@@ -296,6 +299,34 @@ pub async fn get_interruption_tx(
     row.map(CoachInterruption::try_from).transpose()
 }
 
+/// One page of the coach queue, newest first, optionally filtered by state.
+pub async fn queue_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    state: Option<&str>,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<CoachInterruption>, CoachStoreError> {
+    let sql = format!(
+        "SELECT {COLUMNS}
+           FROM coach_interruption
+          WHERE tenant_id = $1
+            AND ($2::text IS NULL OR state = $2)
+            AND ($3::timestamptz IS NULL OR (created_at, id) < ($3, $4))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $5"
+    );
+    let rows: Vec<InterruptionRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(state)
+        .bind(cursor.map(|c| c.0))
+        .bind(cursor.map(|c| c.1))
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?;
+    rows.into_iter().map(CoachInterruption::try_from).collect()
+}
+
 /// Record the triage. Refuses a second triage on the same interruption.
 pub async fn record_triage_tx(
     conn: &mut PgConnection,
@@ -356,6 +387,36 @@ pub async fn get_remedy_tx(
             created_at,
         },
     ))
+}
+
+/// The remedies for one page of interruptions, keyed by the interruption they belong to.
+pub async fn list_remedies_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    interruption_ids: &[Uuid],
+) -> Result<Vec<CoachRemedy>, CoachStoreError> {
+    let rows: Vec<(Uuid, Uuid, String, serde_json::Value, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT id, interruption_id, remedy_class, detail, created_at
+           FROM coach_remedy
+          WHERE tenant_id = $1 AND interruption_id = ANY($2)
+          ORDER BY created_at",
+    )
+    .bind(tenant.as_uuid())
+    .bind(interruption_ids)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(
+            |(id, interruption_id, remedy_class, detail, created_at)| CoachRemedy {
+                id,
+                interruption_id,
+                remedy_class,
+                detail,
+                created_at,
+            },
+        )
+        .collect())
 }
 
 /// Insert the one remedy. `None` means one already exists (`uq_coach_remedy_one_per`).

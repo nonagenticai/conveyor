@@ -15,6 +15,10 @@
   overflow: auto;
   max-height: 520px;
 }
+/* #2065: the Delivery page is the chart; give its gantts room instead of 4–5 visible rows. */
+.gantt.gantt-tall .gantt-scroll {
+  max-height: 70vh;
+}
 .gantt-head,
 .gantt-row {
   display: grid;
@@ -755,5 +759,356 @@ a.kanban-open:hover {
 @media (max-width: 640px) {
   .std-group {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------- #2043 honest assessment */
+.gantt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 10px;
+  color: var(--muted);
+}
+.gantt-legend .lg::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 7px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-radius: 2px;
+}
+.gantt-legend .lg-done::before {
+  background: var(--accent);
+  opacity: 0.7;
+}
+.gantt-legend .lg-open::before {
+  border: 1px dashed var(--accent);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent-soft),
+    var(--accent-soft) 4px,
+    var(--panel) 4px,
+    var(--panel) 8px
+  );
+}
+.gantt-legend .lg-plan::before {
+  height: 0;
+  border: 0;
+  border-top: 2px dashed var(--faint);
+  border-radius: 0;
+}
+.gantt-legend .lg-now::before {
+  width: 3px;
+  background: var(--orange);
+}
+/* #2065: the governance markers on a track — authorisation, review decision, baseline taken. */
+.gantt-legend .lg-marker::before {
+  content: "◆";
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 10px;
+  vertical-align: middle;
+}
+.gantt-marker {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 1px solid var(--faint);
+  background: var(--panel);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.gantt-marker.m-auth {
+  background: var(--orange);
+  border-color: var(--orange);
+}
+.gantt-marker.m-review {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.gantt-marker.m-baseline {
+  width: 6px;
+  height: 6px;
+  background: var(--panel);
+  border-color: var(--faint);
+}
+/* A planned tranche has no activity: dotted, never a solid claim of work. */
+.gantt-actual.gantt-planned {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--faint),
+    var(--faint) 3px,
+    var(--panel) 3px,
+    var(--panel) 7px
+  );
+  border-style: dashed;
+  opacity: 0.8;
+}
+.gantt-state.planned {
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px dashed var(--faint);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+.gantt-warn {
+  font-size: 10px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+/* An in-flight bar is observed activity to the snapshot clock, not a plan: dashed and hatched,
+   distinct from the solid completed span. */
+.gantt-actual.gantt-open {
+  border-style: dashed;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent-soft),
+    var(--accent-soft) 5px,
+    var(--panel) 5px,
+    var(--panel) 10px
+  );
+}
+
+.assessment {
+  display: grid;
+  gap: 12px;
+}
+.assessment-empty strong {
+  display: block;
+  font-family: var(--mono);
+  letter-spacing: 0.06em;
+  color: #b91c1c;
+}
+.assessment-empty p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+/* #2065: the verdict is the first thing a reader meets — one measured sentence, then the tiles. */
+.assess-verdict {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--orange);
+  border-radius: 0 8px 8px 0;
+  background: var(--sunk);
+}
+.assess-verdict strong {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.assess-verdict span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.assess-verdict small {
+  font-size: 10px;
+  color: var(--faint);
+}
+.assess-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+.assess-tile {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 10px 12px;
+  display: grid;
+  gap: 3px;
+}
+.assess-tile.not-measured {
+  border-style: dashed;
+  background: var(--sunk);
+}
+.assess-label {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.assess-value {
+  font-family: var(--mono);
+  font-size: 24px;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.assess-tile.not-measured .assess-value {
+  font-size: 13px;
+  color: #b45309;
+}
+.assess-tile small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.assess-flags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.assess-flag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12px;
+}
+.assess-flag strong {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.assess-flag small {
+  color: var(--muted);
+  font-size: 10px;
+  margin-left: auto;
+}
+.assess-flag.bad {
+  border-left-color: #b91c1c;
+}
+.assess-flag.warn {
+  border-left-color: #b45309;
+}
+.assess-flag.ok {
+  border-left-color: #15803d;
+}
+.assess-flag.info {
+  border-left-color: var(--faint);
+}
+.assess-plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.assess-plan.bad {
+  border-color: #b45309;
+  background: color-mix(in srgb, #b45309 6%, var(--panel));
+}
+.assess-plan.ok {
+  border-color: #15803d;
+}
+.assess-plan strong {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.assess-plan span {
+  color: var(--muted);
+}
+.assess-provenance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  color: var(--muted);
+}
+.assess-provenance.bad {
+  border-top-color: #b91c1c;
+}
+.assess-provenance.warn {
+  border-top-color: #b45309;
+}
+.assess-provenance strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.assess-units summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 8px 0 4px;
+}
+.assess-tier {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.assess-tier.merged {
+  border-color: #15803d;
+}
+.assess-tier.closed_unproven {
+  border-color: #b45309;
+}
+.assess-tier.blocked {
+  border-color: #b91c1c;
+}
+.delivery-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.delivery-levels a {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  text-decoration: none;
+  color: var(--muted);
+}
+.delivery-levels a.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--panel);
+}
+.delivery-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 120px;
+  overflow: auto;
+  margin: 0 0 10px;
+}
+.delivery-picker a {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10px;
+  font-family: var(--mono);
+  text-decoration: none;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.delivery-picker a.on {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+@media (max-width: 640px) {
+  .assess-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+  .assess-flag small {
+    margin-left: 0;
+    flex-basis: 100%;
   }
 }

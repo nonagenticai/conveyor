@@ -1,0 +1,44 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S10",
+  "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
+  "order": 28,
+  "sources": [
+    "docs/plans/slices/S10-copilot-ag-ui.md § 1 — the objective",
+    "docs/plans/slices/S10-copilot-ag-ui.md § 3 — the scope (IN/OUT and the S12 UI declaration)",
+    "docs/plans/slices/S10-copilot-ag-ui.md § 5 — the deliverables (§5.2 the surface, §5.3 proposals, §5.4 conversations, §5.5 the MCP channel and model access, §5.6 the AG-UI wire contract)",
+    "docs/plans/slices/S10-copilot-ag-ui.md § 6 — the build order",
+    "the record's two approved diagram rows and their entries (12 + 6)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a conversation surface, not an actor-goal use-case set: § 3 declares the UI as data requirements for S12 (declaration only, no UI code) and lists the business use-case subject nowhere; its actors are stakeholders who decide or consume (the stakeholder_map row), and § 7's seven properties are acceptance scenarios, not use cases. The record's approved keys are ArchiMate diagrams.",
+      "sources": [
+        "docs/plans/slices/S10-copilot-ag-ui.md § 3 — the S12 UI declaration and the OUT list",
+        "docs/plans/slices/S10-copilot-ag-ui.md § 7 — the gate's properties a–g",
+        "the record's stakeholder_map row (six roles, no business_use_case or application_use_case)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: § 5.3's proposal is an S06 approval (the approval state machine is explicitly OUT at § 3), and § 5.4's turn runner is an application loop — model, validate, invoke or propose, repeat to the eight-round cap. The schedule entries are sweeps of application jobs. No approved process_flow row exists and none is owed.",
+      "sources": [
+        "docs/plans/slices/S10-copilot-ag-ui.md § 3 — the OUT list (the approval state machine is S06)",
+        "docs/plans/slices/S10-copilot-ag-ui.md § 5.4 — the turn runner and the reap sweep",
+        "the record's approved diagram rows (no process_flow)"
+      ]
+    }
+  }
+}

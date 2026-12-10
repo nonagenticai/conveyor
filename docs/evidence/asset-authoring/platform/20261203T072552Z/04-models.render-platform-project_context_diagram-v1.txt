@@ -1,0 +1,3 @@
+# Verify render PLATFORM — Project context diagram
+
+Action `models.render` as the verification probe.

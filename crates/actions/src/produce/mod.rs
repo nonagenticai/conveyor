@@ -1,0 +1,37 @@
+#![forbid(unsafe_code)]
+//! The production family's compose actions — the w2v production capabilities as conveyor actions
+//! (D2, D10; #1725 P7).
+//!
+//! | Action | What it is |
+//! |---|---|
+//! | [`script`] | `produce.script` — a storyline and a shot list bound to stable ids and a duration budget |
+//! | [`brief`] | `produce.brief` — the production brief a piece is made against |
+//! | [`storyboard`] | `produce.storyboard` — per-shot visual direction bound to the script's ids |
+//! | [`still`] | `produce.still` — a composed title card, slide or thumbnail rendered to PNG |
+//! | [`qc`] | `produce.qc` — judges produced media's measurements against the caller's requirements |
+//! | [`deliver`] | `produce.deliver` — assembles a delivery manifest from its active documents |
+//! | [`redesign`] | `produce.redesign` — a typed redesign proposal for a captured site |
+//! | [`walkthrough`] | `produce.walkthrough` — the detached one-run composer (#1802): record, compile, narrate/mux, upload |
+//!
+//! The four model-backed actions share [`compose`], the one transport in this family. That file is
+//! the only one here that speaks HTTP, and it is the one named in
+//! `crates/api/tests/externals_declared.rs`: speaking HTTP from a handler bypasses the engine's
+//! timeout, breaker, idempotency claim and audit row, so the exemption is a decision, not a detail.
+//! The pure half of every action lives in `conveyor-produce` and is tested without a model or a
+//! database.
+//!
+//! ## What the model is and is not trusted with
+//!
+//! Across the family the rule is the same: the model writes prose. It does not decide identity,
+//! order, duration or structure — those are decided locally and bound to the answer by id — and a
+//! missing or malformed answer is refused rather than repaired.
+
+mod brief;
+mod compose;
+mod deliver;
+mod qc;
+mod redesign;
+mod script;
+mod still;
+mod storyboard;
+mod walkthrough;

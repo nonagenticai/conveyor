@@ -1,0 +1,46 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T14",
+  "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+  "order": 41,
+  "sources": [
+    "docs/SPEC_V2.md §12 — the T14 'Estate toolkits' row: the import wave over the named live services, a probe and one live call per published toolkit, the scientific_processor scale receipt, the zero-use report and the outage-unbind drill; plus the ordering line 'T14 after T13'",
+    "the live register's row 41 — T14 Estate toolkits, closed, project 01a1d039-0d37-7896-adfb-fa7bd2279dfd, approved keys business_capability_map and solution_concept",
+    "docs/plans/04-TOOL-ESTATE-INVENTORY.md §1 — the group table and the rule that a group publishes separate toolkit catalogue entries; §2 — the sixteen deliverable blueprints as a project-type vocabulary, never services; §5 — the destination count",
+    "docs/plans/06-TOOL-PROVENANCE.md Method, Per-source summary, What the seed proves today and Gaps — the provenance and retirement method behind seed/tool_provenance.json and the executable gate crates/actions/tests/tool_provenance.rs (issue 558)",
+    "the record's approved diagram rows and their entries: solution_concept (14) and business_capability_map (8), with the stakeholder_map (10), driver_goal_objective (8), requirements_catalog (10), data_entity_catalog (13) and technology_standards (11) rows read as the design"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: the stakeholder_map row lists ten engagement roles for governance (decide, accountable, responsible, approve, consult, inform), the approved keys are the two ArchiMate diagrams, and 04-TOOL-ESTATE-INVENTORY.md §2 states that the sixteen blueprints are a project-type vocabulary, never services or use cases. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/SPEC_V2.md §12 — the T14 Estate toolkits row (an import wave and its gate clauses, not an actor-goal set)",
+        "the live register's row 41 — the approved keys are business_capability_map and solution_concept only",
+        "the record's stakeholder_map row (ten engagement roles, no business_use_case or application_use_case row)",
+        "docs/plans/04-TOOL-ESTATE-INVENTORY.md §2 — the sixteen blueprints are project types and procedure templates, not use cases"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: the import wave, probe, live call, scale controller, zero-use report and outage test are application components (the record's solution_concept entries), the gate's clauses are executed acceptance criteria, and 06-TOOL-PROVENANCE.md records a one-off measurement method and a test gate, not a process subject. No process_flow row is approved and none is owed.",
+      "sources": [
+        "docs/SPEC_V2.md §12 — the T14 row's probe, live call, scale receipt, zero-use report and outage drill are gate clauses, not a process model",
+        "the record's solution_concept row (nine components and six edges; no process) and business_capability_map row (eight capabilities; no process)",
+        "docs/plans/06-TOOL-PROVENANCE.md Method and 'What the seed proves today' — a one-off inventory method and an executable test gate",
+        "docs/plans/04-TOOL-ESTATE-INVENTORY.md §2 — deliverable blueprints map to project types and procedure templates, never to services or a modelled process"
+      ]
+    }
+  }
+}

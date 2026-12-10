@@ -1,0 +1,3 @@
+# c-07 on S04 — Action registry capability map
+
+Action `view_connections.create`.

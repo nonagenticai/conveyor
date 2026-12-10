@@ -1,10 +1,11 @@
 //! The kata union's benchmark instrument (SPEC_V2 §6.3, D-T5-2; finding F-T5-1, #526).
 //!
 //! A kata may pre-register an eval version OR a benchmark suite. A benchmark instrument's
-//! held-out guarantee is the suite's locked dataset (`seed_sha256` pinned at open); its
-//! measurement reads two COMPLETE runs of that suite — the candidate on the `conveyor` arm, the
-//! baseline on the `baseline` arm — and computes each side's resolved rate from the grader's
-//! counts. A run from another suite, a control arm, or an unfinished run refuses.
+//! held-out guarantee is the suite's locked dataset (`seed_sha256` pinned at open). Since S18's
+//! one-judge rule, its measurement consumes the improvement job's recorded exact-McNemar verdict
+//! — the candidate started with `baseline_run_id`, the job compared, and `kata.measure` records
+//! that same result. A candidate with no recorded verdict refuses; a recorded `inconclusive` is
+//! flat and never reverts; a run from another suite refuses.
 
 mod support;
 
@@ -22,6 +23,17 @@ fn text(value: &Value, field: &str) -> String {
         .unwrap_or_else(|| panic!("{field} is not a string in {value}"))
         .to_owned()
 }
+
+const IDS: [&str; 8] = [
+    "repo__a-1",
+    "repo__b-2",
+    "repo__c-3",
+    "repo__d-4",
+    "repo__e-5",
+    "repo__f-6",
+    "repo__g-7",
+    "repo__h-8",
+];
 
 fn instance(id: &str) -> store::benchmark::SeedInstance {
     store::benchmark::SeedInstance {
@@ -50,11 +62,7 @@ fn seed_document(slug: &str, seed_sha: &str) -> store::benchmark::SeedDocument {
         parser_version: "swebench-5.0.2".to_owned(),
         image_lock_sha256: "kata-lock".to_owned(),
         seed_sha256: seed_sha.to_owned(),
-        instances: vec![
-            instance("repo__a-1"),
-            instance("repo__b-2"),
-            instance("repo__c-3"),
-        ],
+        instances: IDS.iter().map(|id| instance(id)).collect(),
     }
 }
 
@@ -67,10 +75,7 @@ async fn graded_run(
     resolved: usize,
     agent: Uuid,
 ) -> Uuid {
-    let ids: Vec<String> = ["repo__a-1", "repo__b-2", "repo__c-3"]
-        .iter()
-        .map(|id| (*id).to_owned())
-        .collect();
+    let ids: Vec<String> = IDS.iter().map(|id| (*id).to_owned()).collect();
     let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scope the run");
@@ -127,47 +132,52 @@ async fn graded_run(
     run.id
 }
 
-#[tokio::test]
-async fn a_benchmark_instrument_opens_measures_and_closes() {
-    let pg = support::Pg::fresh().await;
-    let anchor = support::kata::kata_tenant(&pg).await;
-    let seeded = &anchor.seeded;
-    let seed_sha = "a".repeat(64);
-    let agent: Uuid = sqlx::query_scalar(
-        "SELECT id FROM capability_agent WHERE tenant_id = $1 ORDER BY created_at LIMIT 1",
-    )
-    .bind(seeded.tenant_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("the fixture's capability agent");
+/// Record the improvement job's verdict on the candidate, as the job's own writer does.
+async fn record_verdict(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    candidate: Uuid,
+    baseline: Uuid,
+    verdict: &str,
+    note: &str,
+) {
     let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
         .await
-        .expect("scope the suite");
-    let (suite, _) = store::benchmark::seed_suite_tx(
+        .expect("scope the verdict");
+    store::benchmark::set_improvement_tx(
         &mut tx,
         seeded.tenant,
-        &seed_document("kata-bench", &seed_sha),
+        candidate,
+        verdict,
+        baseline,
+        note,
     )
     .await
-    .expect("seed the suite");
-    tx.commit().await.expect("commit the suite");
-    let candidate = graded_run(&pg, seeded, suite.id, "conveyor", 2, agent).await;
-    let baseline = graded_run(&pg, seeded, suite.id, "baseline", 1, agent).await;
+    .expect("record the verdict");
+    tx.commit().await.expect("commit the verdict");
+}
 
-    let running = support::Running::start(&pg).await;
+/// Open a benchmark kata on `suite` and walk it to `proposed`; returns the kata id.
+async fn proposed_kata(
+    running: &support::Running,
+    anchor: &support::kata::Anchor,
+    suite: Uuid,
+    seed_sha: &str,
+    signature: &str,
+) -> String {
     let (status, opened) = running
         .invoke(
             "kata.open",
             anchor.token,
             json!({
                 "job_binding_id": anchor.binding_id,
-                "signature": "benchmark-instrument",
+                "signature": signature,
                 "title": "Benchmark instrument",
                 "target_surface": "prompt",
                 "target_ref": "prompt:parity",
                 "target_tenant_id": anchor.target_tenant_id,
                 "instrument_kind": "benchmark",
-                "instrument_id": suite.id,
+                "instrument_id": suite,
                 "instrument_version": "kata-rev",
                 "split": "test",
                 "split_sha256": seed_sha,
@@ -205,6 +215,60 @@ async fn a_benchmark_instrument_opens_measures_and_closes() {
             .await;
         assert_eq!(status, 200, "{action}: {body}");
     }
+    kata
+}
+
+/// The tenant's fixture capability agent, and a suite on which runs can be graded.
+async fn suite_and_agent(
+    pg: &support::Pg,
+    anchor: &support::kata::Anchor,
+    slug: &str,
+    seed_sha: &str,
+) -> (Uuid, Uuid) {
+    let agent: Uuid = sqlx::query_scalar(
+        "SELECT id FROM capability_agent WHERE tenant_id = $1 ORDER BY created_at LIMIT 1",
+    )
+    .bind(anchor.seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the fixture's capability agent");
+    let mut tx = store::begin_scoped(&pg.owner, anchor.seeded.tenant)
+        .await
+        .expect("scope the suite");
+    let (suite, _) = store::benchmark::seed_suite_tx(
+        &mut tx,
+        anchor.seeded.tenant,
+        &seed_document(slug, seed_sha),
+    )
+    .await
+    .expect("seed the suite");
+    tx.commit().await.expect("commit the suite");
+    (suite.id, agent)
+}
+
+/// @verify=S18U1.7 — a recorded keep becomes the kata's improved outcome via the exact comparison.
+#[tokio::test]
+async fn a_benchmark_instrument_measures_the_recorded_verdict_and_closes() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let seed_sha = "a".repeat(64);
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 8, agent).await;
+    let baseline = graded_run(&pg, &anchor.seeded, suite, "baseline", 0, agent).await;
+    // The improvement job compared 8-0 against the baseline: the exact two-sided p is 0.0078,
+    // so the recorded verdict is a keep.
+    record_verdict(
+        &pg,
+        &anchor.seeded,
+        candidate,
+        baseline,
+        "keep",
+        "p = 0.0078 with a positive delta (8 candidate-only vs 0)",
+    )
+    .await;
+
+    let running = support::Running::start(&pg).await;
+    let kata = proposed_kata(&running, &anchor, suite, &seed_sha, "benchmark-instrument").await;
 
     let (status, measured) = running
         .invoke(
@@ -222,9 +286,16 @@ async fn a_benchmark_instrument_opens_measures_and_closes() {
     assert_eq!(measurement["metric_key"], "resolved_rate", "{measured}");
     assert_eq!(measurement["split"], "test", "{measured}");
     assert_eq!(measurement["threshold"], 0.05, "{measured}");
+    // The verdict is the job's recorded one, and the measurement carries its exact comparison.
     assert_eq!(measurement["verdict"], "improved", "{measured}");
+    assert_eq!(measurement["improvement_verdict"], "keep", "{measured}");
+    assert_eq!(
+        measurement["comparison"]["comparable"],
+        json!(true),
+        "{measured}"
+    );
     assert!(
-        measurement["delta"].as_f64().unwrap_or_default() > 0.3,
+        measurement["delta"].as_f64().unwrap_or_default() > 0.9,
         "{measured}"
     );
     assert_eq!(output(&measured)["status"], "measured", "{measured}");
@@ -247,86 +318,24 @@ async fn a_benchmark_instrument_opens_measures_and_closes() {
 async fn a_benchmark_run_from_another_suite_is_refused() {
     let pg = support::Pg::fresh().await;
     let anchor = support::kata::kata_tenant(&pg).await;
-    let seeded = &anchor.seeded;
     let seed_sha = "a".repeat(64);
-    let agent: Uuid = sqlx::query_scalar(
-        "SELECT id FROM capability_agent WHERE tenant_id = $1 ORDER BY created_at LIMIT 1",
-    )
-    .bind(seeded.tenant_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("agent");
-    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let mut tx = store::begin_scoped(&pg.owner, anchor.seeded.tenant)
         .await
-        .expect("scope");
-    let (suite, _) = store::benchmark::seed_suite_tx(
-        &mut tx,
-        seeded.tenant,
-        &seed_document("kata-bench", &seed_sha),
-    )
-    .await
-    .expect("suite");
+        .expect("scope the other suite");
     let (other, _) = store::benchmark::seed_suite_tx(
         &mut tx,
-        seeded.tenant,
+        anchor.seeded.tenant,
         &seed_document("kata-other", &"b".repeat(64)),
     )
     .await
     .expect("other suite");
     tx.commit().await.expect("commit");
-    let candidate = graded_run(&pg, seeded, suite.id, "conveyor", 2, agent).await;
-    let foreign = graded_run(&pg, seeded, other.id, "baseline", 1, agent).await;
+    let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 8, agent).await;
+    let foreign = graded_run(&pg, &anchor.seeded, other.id, "baseline", 0, agent).await;
 
     let running = support::Running::start(&pg).await;
-    let (status, opened) = running
-        .invoke(
-            "kata.open",
-            anchor.token,
-            json!({
-                "job_binding_id": anchor.binding_id,
-                "signature": "benchmark-foreign-run",
-                "title": "Benchmark foreign run",
-                "target_surface": "prompt",
-                "target_ref": "prompt:parity",
-                "target_tenant_id": anchor.target_tenant_id,
-                "instrument_kind": "benchmark",
-                "instrument_id": suite.id,
-                "instrument_version": "kata-rev",
-                "split": "test",
-                "split_sha256": seed_sha,
-                "prediction": {"threshold": 0.05},
-                "threshold": 0.05,
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 201, "{opened}");
-    let kata = text(output(&opened), "id");
-    for (action, input) in [
-        (
-            "kata.observe",
-            json!({"kata_id": kata, "observation": "the rate is low"}),
-        ),
-        (
-            "kata.analyse",
-            json!({"kata_id": kata, "problem_statement": "the prompt omits the step"}),
-        ),
-        (
-            "kata.hypothesise",
-            json!({"kata_id": kata, "prediction": "the rewrite doubles the rate"}),
-        ),
-        (
-            "kata.propose",
-            json!({"kata_id": kata, "candidate_ref": "prompt:parity:v2"}),
-        ),
-    ] {
-        let (status, body) = running
-            .invoke(action, anchor.token, input, None, None, None)
-            .await;
-        assert_eq!(status, 200, "{action}: {body}");
-    }
+    let kata = proposed_kata(&running, &anchor, suite, &seed_sha, "benchmark-foreign-run").await;
     let (status, refused) = running
         .invoke(
             "kata.measure",
@@ -352,6 +361,94 @@ async fn a_benchmark_run_from_another_suite_is_refused() {
             .unwrap_or_default()
             .contains("another suite"),
         "the refusal names the mismatch: {refused}"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=S18U1.8 — a candidate with no recorded verdict is refused 409 benchmark_not_compared.
+#[tokio::test]
+async fn an_unjudged_candidate_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let seed_sha = "a".repeat(64);
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 8, agent).await;
+    let baseline = graded_run(&pg, &anchor.seeded, suite, "baseline", 0, agent).await;
+    // No verdict recorded: the job never compared this candidate.
+
+    let running = support::Running::start(&pg).await;
+    let kata = proposed_kata(&running, &anchor, suite, &seed_sha, "benchmark-unjudged").await;
+    let (status, refused) = running
+        .invoke(
+            "kata.measure",
+            anchor.token,
+            json!({"kata_id": kata, "candidate_run_id": candidate, "baseline_run_id": baseline}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "benchmark_not_compared", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("baseline_run_id"),
+        "the refusal names the way to judge it: {refused}"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=S18U1.9 — a recorded inconclusive is flat and never reverts the candidate.
+#[tokio::test]
+async fn an_inconclusive_verdict_is_flat_and_never_reverts() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let seed_sha = "a".repeat(64);
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 7, agent).await;
+    let baseline = graded_run(&pg, &anchor.seeded, suite, "baseline", 7, agent).await;
+    record_verdict(
+        &pg,
+        &anchor.seeded,
+        candidate,
+        baseline,
+        "inconclusive",
+        "p = 1.0000 is not below 0.05: the candidate has not moved the result",
+    )
+    .await;
+
+    let running = support::Running::start(&pg).await;
+    let kata = proposed_kata(
+        &running,
+        &anchor,
+        suite,
+        &seed_sha,
+        "benchmark-inconclusive",
+    )
+    .await;
+    let (status, measured) = running
+        .invoke(
+            "kata.measure",
+            anchor.token,
+            json!({"kata_id": kata, "candidate_run_id": candidate, "baseline_run_id": baseline}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{measured}");
+    assert_eq!(output(&measured)["status"], "measured");
+    assert_eq!(
+        output(&measured)["measurement"]["verdict"],
+        "flat",
+        "{measured}"
+    );
+    assert_eq!(
+        output(&measured)["revert"],
+        json!(null),
+        "an inconclusive result is not a regression: nothing is reverted"
     );
     running.shutdown().await;
 }

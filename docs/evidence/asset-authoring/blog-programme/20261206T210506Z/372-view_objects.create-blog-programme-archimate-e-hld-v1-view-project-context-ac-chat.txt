@@ -1,0 +1,3 @@
+# ac-chat on BLOG-PROGRAMME — Project context
+
+Action `view_objects.create`.

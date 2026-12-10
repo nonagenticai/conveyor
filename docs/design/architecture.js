@@ -10,6 +10,7 @@ window.ArchitecturePack = (function () {
     "Runtime",
     "Data & knowledge",
     "Improvement & delivery",
+    "Model record",
     "UI map",
   ];
   const E = (value) =>
@@ -422,6 +423,197 @@ window.ArchitecturePack = (function () {
   classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
   classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
   classDef ui fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    // BEGIN GENERATED: er-canonical (scripts/check-data-architecture.py --write)
+    "er-canonical": `%% BEGIN GENERATED: er-canonical (scripts/check-data-architecture.py --write)
+erDiagram
+    app_user {}
+    approval {}
+    approval_decision {}
+    architecture_artifact {}
+    artifact_type {}
+    benefit_profile {}
+    board {}
+    card {}
+    decision {}
+    development_project {}
+    document {}
+    kata {}
+    kata_revert {}
+    list {}
+    membership {}
+    model {}
+    procedure {}
+    process {}
+    process_step {}
+    programme {}
+    programme_tranche {}
+    project {}
+    project_register_item {}
+    run {}
+    tenant {}
+    tool {}
+    tool_call {}
+    wbs_node {}
+    app_user ||--o{ approval : "references"
+    card ||--o{ approval : "references"
+    project ||--o{ approval : "references"
+    run ||--o{ approval : "references"
+    app_user ||--o{ approval_decision : "references"
+    approval ||--o{ approval_decision : "references"
+    app_user ||--o{ architecture_artifact : "references"
+    artifact_type ||--o{ architecture_artifact : "references"
+    document ||--o{ architecture_artifact : "references"
+    project ||--o{ architecture_artifact : "references"
+    tenant ||--o{ architecture_artifact : "references"
+    tenant ||--o{ artifact_type : "references"
+    programme ||--o{ benefit_profile : "references"
+    project ||--o{ benefit_profile : "references"
+    project_register_item ||--o{ benefit_profile : "references"
+    tenant ||--o{ benefit_profile : "references"
+    project ||--o{ board : "references"
+    app_user ||--o{ card : "references"
+    board ||--o{ card : "references"
+    list ||--o{ card : "references"
+    wbs_node ||--o{ card : "references"
+    approval ||--o{ decision : "references"
+    card ||--o{ decision : "references"
+    project ||--o{ decision : "references"
+    run ||--o{ decision : "references"
+    tenant ||--o{ decision : "references"
+    app_user ||--o{ development_project : "references"
+    project ||--o{ development_project : "references"
+    tenant ||--o{ development_project : "references"
+    app_user ||--o{ document : "references"
+    card ||--o{ document : "references"
+    project ||--o{ document : "references"
+    procedure ||--o{ kata : "references"
+    project ||--o{ kata : "references"
+    tenant ||--o{ kata : "references"
+    kata ||--o{ kata_revert : "references"
+    procedure ||--o{ kata_revert : "references"
+    board ||--o{ list : "references"
+    app_user ||--o{ membership : "references"
+    tenant ||--o{ membership : "references"
+    project ||--o{ model : "references"
+    approval ||--o{ procedure : "references"
+    app_user ||--o{ process : "references"
+    approval ||--o{ process : "references"
+    procedure ||--o{ process_step : "references"
+    process ||--o{ process_step : "references"
+    tool ||--o{ process_step : "references"
+    app_user ||--o{ programme : "references"
+    programme ||--o{ programme_tranche : "references"
+    tenant ||--o{ programme_tranche : "references"
+    app_user ||--o{ project : "references"
+    programme ||--o{ project : "references"
+    programme_tranche ||--o{ project : "references"
+    programme ||--o{ project_register_item : "references"
+    project ||--o{ project_register_item : "references"
+    tenant ||--o{ project_register_item : "references"
+    card ||--o{ run : "references"
+    process ||--o{ run : "references"
+    process_step ||--o{ run : "references"
+    project ||--o{ run : "references"
+    tenant ||--o{ tool : "references"
+    card ||--o{ tool_call : "references"
+    run ||--o{ tool_call : "references"
+    tenant ||--o{ tool_call : "references"
+    tool ||--o{ tool_call : "references"
+    card ||--o{ wbs_node : "references"
+    project ||--o{ wbs_node : "references"
+    tenant ||--o{ wbs_node : "references"
+%% END GENERATED: er-canonical`,
+    // END GENERATED: er-canonical
+    "uml-model": `classDiagram
+  class Project {
+    +uuid id
+    +string key
+    +string status
+    +string phase_code
+    +string programme_stage
+  }
+  class Card {
+    +uuid id
+    +string title
+    +string lane
+    +string status
+  }
+  class Run {
+    +uuid id
+    +string state
+    +string binding_hash
+  }
+  class ArtifactType {
+    +string key
+    +string artifact_kind
+    +string phase_code
+    +string plateau
+  }
+  class ArchitectureArtifact {
+    +uuid id
+    +uuid artifact_type_id
+    +uuid document_id
+    +json meta
+  }
+  class BenefitProfile {
+    +string reference
+    +string baseline
+    +string target
+    +string measurement_method
+  }
+  class RegisterItem {
+    +string kind
+    +string title
+    +string severity
+    +string status
+  }
+  class Position {
+    +uuid id
+    +uuid parent_id
+    +uuid holder_user_id
+  }
+  Project "1" --> "*" Card : holds
+  Card "1" --> "*" Run : executes
+  Project "1" --> "*" ArchitectureArtifact : records
+  ArtifactType "1" --> "*" ArchitectureArtifact : types
+  Project "1" --> "*" BenefitProfile : owns
+  Project "1" --> "*" RegisterItem : registers
+  Project "1" --> "*" Position : seats`,
+    "bpmn-delivery": `flowchart LR
+  W["A unit of work is requested"]:::v1 --> B["Issue the unit brief"]:::v1
+  B --> R{"Definition of ready met?"}:::gate
+  R -- no --> RV["Revise the brief"]:::v1
+  RV --> B
+  R -- yes --> C["Run the four claim checks"]:::v1
+  C --> K{"Already claimed?"}:::gate
+  K -- yes --> J["Join the existing branch and PR"]:::v1
+  K -- no --> P["Push the signed claim"]:::v1
+  P --> I["Implement in the issue worktree"]:::v1
+  J --> I
+  I --> G["Run the local gate"]:::v1
+  G --> GG{"Local gate green?"}:::gate
+  GG -- no --> F["Fix locally"]:::v1
+  F --> G
+  GG -- yes --> PR["Open the one non-draft PR"]:::v1
+  PR --> CI["CI runs the PR gate"]:::v1
+  CI --> CIG{"CI green?"}:::gate
+  CIG -- no --> FB["Fix on the same branch"]:::v1
+  FB --> CI
+  CIG -- yes --> MQ["Enqueue the merge"]:::v1
+  MQ --> ML{"Merge landed?"}:::gate
+  ML -- no --> H["Record the blocker and hand off"]:::human
+  ML -- yes --> D["Deploy the merge"]:::v1
+  D --> DV{"Deployment valid?"}:::gate
+  DV -- no --> DR["Refuse the deployment and restore"]:::refused
+  DV -- yes --> LA["Prove the live acceptance"]:::v1
+  LA --> LAP{"Live acceptance passed?"}:::gate
+  LAP -- no --> RB["Roll back to the previous revision"]:::refused
+  LAP -- yes --> END(["Unit closed"]):::v2
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#f4f1f8,stroke:#b9acce,color:#1f2a24
+  classDef gate fill:#f7f4ea,stroke:#b9a77a,color:#1f2a24
+  classDef human fill:#ffffff,stroke:#b9a77a,stroke-dasharray:5 3,color:#1f2a24
+  classDef refused fill:#fdf1ee,stroke:#c98b7b,color:#1f2a24`,
   };
 
   const DIAGRAMS = {
@@ -476,6 +668,13 @@ window.ArchitecturePack = (function () {
         "Procedural knowledge (the procedure's steps) and domain knowledge (packs) are pinned per job. Hot memory lives in the conveyor; one digest per card lives in strata_rag. Tools are versioned and bound; every call is ledgered.",
       tall: true,
     },
+    "er-canonical": {
+      title: "Canonical data model",
+      spec: "§8.1, Phase C",
+      caption:
+        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 179-table catalogue is its source, never a hand-drawn sketch.",
+      tall: true,
+    },
     "knowledge-pipeline": {
       title: "Knowledge pipeline — source to pinned release",
       spec: "§5.6, §5.7, D47, D53",
@@ -507,12 +706,25 @@ window.ArchitecturePack = (function () {
         "Each destination is a view over one or more aggregates; V1 surfaces carry no ribbon, V2 previews never claim a write path. The table below covers every sidebar destination.",
       tall: true,
     },
+    "uml-model": {
+      title: "UML — the record's class spine",
+      spec: "§8.1, D63; UML 2.5.1",
+      caption:
+        "The record's classes and the multiplicities the migrations define: a project holds cards, a card executes runs, an artifact type types an architecture artifact, and a project owns benefits, registers and positions. A class model is a study figure; the typed UML row is the use-case artefact, because the standard carries no class type key yet (#2014).",
+    },
+    "bpmn-delivery": {
+      title: "BPMN — the delivery-unit lifecycle",
+      spec: "§5.6, §5.7; docs/plans/03-DELIVERY.md",
+      caption:
+        "The one process every unit follows: a ready brief, the four claim checks, one branch and one PR, the local gate then CI, the merge, the deploy and the live acceptance — with the handoff, the refused deploy and the rollback as named ends, never silently missing. Rendered from the published process_flow, not re-authored.",
+    },
   };
 
   /* ---------------------------------------------------------------- UI map fixtures */
   const UI_ROWS = [
     ["Programme control", "overview", "Portfolio read model · programme cadence", "§5.1, §8.2", "R"],
     ["Portfolio", "portfolio", "Computed portfolio · programme shared config · dependencies · WSJF · metering", "§5.1, §5.5, §8.2, D49", "P"],
+    ["Delivery", "delivery", "delivery unit · step · gate · closure · project_baseline · card/run evidence · programme_health · observed gantt", "§5.1–§5.8, §10.5.9, §12, D69", "R + P"],
     ["Programme definition", "programme", "Mandate · brief · business case · benefit_profile · benefit_link · programme_tranche · benefit_transition", "§8.3, D62", "P"],
     ["Architecture capability", "adm", "architecture_artifact (catalog | matrix | diagram) · artifact_type · adm_profile · architecture_contract · compliance review · waiver · governance_body · maturity · skills", "§8.1, D63", "P"],
     ["Projects", "projects", "Project · WBS node · work package (card)", "§5.1–§5.5", "R"],
@@ -709,7 +921,7 @@ window.ArchitecturePack = (function () {
         { id: "pods", kind: "technology_node", name: "conveyor pods · 3", sub: "one binary · liveness/readiness", x: 380, y: 210, w: 280, h: 76, status: "V1" },
         { id: "artifact", kind: "artifact", name: "image · sha-<sha>", sub: "promoted to :latest", x: 720, y: 210, w: 300, h: 76, status: "V1" },
         { id: "flux", kind: "technology_node", name: "Flux + registry", sub: "image digest → deployment", x: 60, y: 342, w: 240, h: 70, status: "V1" },
-        { id: "postgres", kind: "system_software", name: "Postgres 18", sub: "primary · 83+ tables", x: 380, y: 342, w: 240, h: 70, status: "V1" },
+        { id: "postgres", kind: "system_software", name: "Postgres 19", sub: "primary · 83+ tables", x: 380, y: 342, w: 240, h: 70, status: "V1" },
         { id: "minio", kind: "system_software", name: "MinIO", sub: "tenant/<id>/ prefix · SSE", x: 700, y: 342, w: 260, h: 70, status: "V1" },
         { id: "constraint", kind: "constraint", name: "No Redis · no new port · no external executor", sub: "the tool broker is in-process", x: 60, y: 448, w: 320, h: 64, status: "V1" },
         { id: "laya", kind: "technology_node", name: "laya on pgx :9210", sub: "System-1 bridge", x: 60, y: 576, w: 240, h: 64, status: "V2" },
@@ -999,6 +1211,118 @@ window.ArchitecturePack = (function () {
       ${panel("ArchiMate notation", "ArchiMate 3.2", archLegend())}
     </div>`;
 
+  // The seven artefact families of the record, on one surface. Read from the embedded
+  // snapshot (`data/snapshot.js`), so the page stays a static study: a family with no live row
+  // is named, never rendered as a blank panel, and a pack-less checkout shows the named absence.
+  const modelRecord = () => {
+    const S = (typeof window !== "undefined" && window.CONVEYOR_SNAPSHOT) || null;
+    const A = (S && S.architecture) || {};
+    const projects = (S && S.programme && S.programme.projects) || [];
+    const spec = projects.find((p) => p && p.key === "SPEC-V2");
+    const projectId = spec ? spec.id : null;
+    const typeById = {};
+    (A.standard || []).forEach((t) => {
+      typeById[t.id] = t;
+    });
+    const keyOf = (a) => (typeById[a.artifact_type_id] || {}).key || "";
+    const artifacts = (A.artifacts || []).filter((a) => projectId && a.project_id === projectId);
+    const docs = ((S && S.artefacts && S.artefacts.documents) || []).filter(
+      (d) => projectId && d.project_id === projectId,
+    );
+    // The snapshot writes every document row with kind "document"; the record's own kind is the
+    // category (user-stories, project-wbs, project-registers, …). Read the category first and keep
+    // kind as the fallback, or three families are named absent while the pack carries them.
+    const kindOf = (d) => d.category || d.kind;
+    const msp = (S && S.msp) || {};
+    const benefits = msp.benefit_profiles || [];
+    const risks = (msp.register_items || []).filter((r) => r && r.kind === "risk");
+    const artLink = (a) => {
+      const id = a.document_id || (a.meta && a.meta.document_id);
+      const label = a.title || (typeById[a.artifact_type_id] || {}).name || a.id;
+      return id
+        ? `<a href="docs/output-${E(id)}.html" target="_blank" rel="noopener">${E(label)}</a>`
+        : `${E(label)} <span class="muted">(no render)</span>`;
+    };
+    const docLink = (d) =>
+      `<a href="docs/output-${E(d.id)}.html" target="_blank" rel="noopener">${E(d.title || d.kind || d.id)}</a>`;
+    const UML_KEYS = ["business_use_case", "application_use_case"];
+    const archimate = artifacts.filter(
+      (a) => a.artifact_kind === "diagram" && !UML_KEYS.includes(keyOf(a)) && keyOf(a) !== "process_flow",
+    );
+    const uml = artifacts.filter((a) => UML_KEYS.includes(keyOf(a)));
+    const bpmn = artifacts.filter((a) => keyOf(a) === "process_flow");
+    const bdd = docs.filter((d) =>
+      ["user-stories", "acceptance-criteria", "definition-of-ready", "definition-of-done"].includes(
+        kindOf(d),
+      ),
+    );
+    const projectDocs = docs.filter((d) =>
+      ["project-brief", "project-wbs", "project-baseline", "project-registers", "change-control"].includes(
+        kindOf(d),
+      ),
+    );
+    const benefitRenders = artifacts.filter((a) => keyOf(a) === "benefits_diagram");
+    const familyRow = (name, what, items, empty) => {
+      const body = items.length
+        ? items.map((item) => `<li>${item}</li>`).join("")
+        : `<li class="muted">${E(empty)}</li>`;
+      return `<tr><td><strong>${E(name)}</strong><small class="muted">${E(what)}</small></td><td><span class="mono">${items.length}</span></td><td><ul class="arch-record-list">${body}</ul></td></tr>`;
+    };
+    if (!S) {
+      return `<div class="arch-stack">${panel(
+        "Model record",
+        "SPEC-V2 · seven families",
+        `<p class="arch-prose">The published pack is not embedded on this checkout, so the live rows cannot be listed. The committed design figures below still render.</p>`,
+      )}${panel("UML — the record's class spine", "UML 2.5.1", figure("uml-model"))}${panel(
+        "BPMN — the delivery-unit lifecycle",
+        "§5.6, 03-DELIVERY",
+        figure("bpmn-delivery"),
+      )}</div>`;
+    }
+    const rows = [
+      familyRow(
+        "ArchiMate",
+        "solution concept, capability map, benefits, context",
+        archimate.map(artLink),
+        "no ArchiMate row on this project in the pack",
+      ),
+      familyRow("UML", "business and application use cases", uml.map(artLink), "no UML row recorded yet"),
+      familyRow("BPMN", "process_flow", bpmn.map(artLink), "no process_flow row"),
+      familyRow("BDD", "user stories, acceptance, DoR, DoD", bdd.map(docLink), "no BDD document row"),
+      familyRow(
+        "Benefit",
+        "benefit profiles and the benefits diagram",
+        benefits
+          .slice(0, 6)
+          .map((b) => `${E(b.reference || b.id)} <span class="muted">${E(b.status || "")}</span>`)
+          .concat(benefitRenders.map(artLink)),
+        "no benefit profile in the pack",
+      ),
+      familyRow(
+        "Project",
+        "brief, WBS, baseline, registers",
+        projectDocs.map(docLink),
+        "no project document row",
+      ),
+      familyRow(
+        "Risk",
+        `register items (${risks.length} risk rows programme-wide)`,
+        docs.filter((d) => kindOf(d) === "project-registers").map(docLink),
+        "no project-registers document row",
+      ),
+    ].join("");
+    return `<div class="arch-stack">
+      ${panel(
+        "SPEC-V2 — the seven-family record",
+        `project ${E(spec ? spec.key : "SPEC-V2")} · ${E((A.generated_at || "").slice(0, 10) || "pack date unknown")}`,
+        `<p class="arch-prose">One row per artefact family. Each item links to its public page on the record; a family with no row is named, so a phase gate cannot point at a family the record never modelled. The BDD, benefit, project and risk rows are the record's own documents, not a second library.</p>
+        <div class="e-table-scroll"><table class="e-table arch-record"><thead><tr><th>Family</th><th>Rows</th><th>Artefacts and public pages</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+      )}
+      ${panel("UML — the record's class spine", "UML 2.5.1 (#2014 for a class type key)", figure("uml-model"))}
+      ${panel("BPMN — the delivery-unit lifecycle", "§5.6, 03-DELIVERY", figure("bpmn-delivery"))}
+    </div>`;
+  };
+
   const runtime = () =>
     `<div class="arch-stack">
       ${panel("Component and context", "§10.1, §10.6", figure("context"))}
@@ -1021,6 +1345,7 @@ window.ArchitecturePack = (function () {
       ${panel("Organisation and work spine", "§4.1–§4.5, §5.1, §10.3", figure("er-organisation-work"))}
       ${panel("Execution, decisions and evidence", "§7.1–§7.5, §10.3", figure("er-execution-decisions"))}
       ${panel("Knowledge, memory and tools", "§7.6, §11.1, §11.8", figure("er-knowledge-tools"))}
+      ${panel("Canonical data model", "§8.1, Phase C", figure("er-canonical"))}
       ${panel("Knowledge pipeline", "§5.6, §5.7, D47, D53", figure("knowledge-pipeline"))}
       ${panel("Memory and lesson lifecycle", "§7.6, D36", figure("memory-lifecycle"))}
       ${panel(
@@ -1082,7 +1407,9 @@ window.ArchitecturePack = (function () {
             ? dataKnowledge()
             : state.tab === "Improvement & delivery"
               ? improvement()
-              : uiMap();
+              : state.tab === "Model record"
+                ? modelRecord()
+                : uiMap();
     return `<div class="page enterprise arch-page">${api.header(
       "System architecture",
       "ArchiMate 3.2 high-level views and Mermaid low-level design of SPEC_V2 — and how every studio destination maps onto it.",

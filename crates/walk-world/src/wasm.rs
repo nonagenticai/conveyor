@@ -18,15 +18,34 @@ pub fn new_json(seed: u64, config_json: &str) -> Result<WalkWorld, String> {
 }
 
 pub fn advance_json(world: &mut WalkWorld, dt_ms: f64) {
-    world.advance(std::time::Duration::from_secs_f64(
-        (dt_ms / 1000.0).max(0.0),
-    ));
+    let dt = std::time::Duration::try_from_secs_f64((dt_ms / 1000.0).max(0.0))
+        .unwrap_or(crate::MAX_CATCH_UP);
+    world.advance(dt);
 }
 
 pub fn push_input_json(world: &mut WalkWorld, json: &str) -> Result<(), String> {
     let input: Input = serde_json::from_str(json).map_err(|error| error.to_string())?;
     world.push_input(input);
     Ok(())
+}
+
+pub fn push_andon_json(world: &mut WalkWorld, json: &str) -> Result<(), String> {
+    let state: crate::message::AndonStateIn =
+        serde_json::from_str(json).map_err(|error| error.to_string())?;
+    world.push_andon(state);
+    Ok(())
+}
+
+pub fn push_presence_json(world: &mut WalkWorld, json: &str) -> Result<(), String> {
+    let players: Vec<crate::resource::PresencePlayer> =
+        serde_json::from_str(json).map_err(|error| error.to_string())?;
+    world.push_presence(players);
+    Ok(())
+}
+
+/// The committed building graph, so the shell can put it in `WorldConfig.building`.
+pub fn building_json() -> &'static str {
+    crate::building::BuildingGraph::embedded_json()
 }
 
 pub fn push_snapshot_json(world: &mut WalkWorld, json: &str) -> Result<(), String> {
@@ -114,6 +133,19 @@ mod bindings {
 
         pub fn push_input(&mut self, json: &str) -> Result<(), JsValue> {
             push_input_json(&mut self.inner, json).map_err(|error| JsValue::from_str(&error))
+        }
+
+        pub fn push_andon(&mut self, json: &str) -> Result<(), JsValue> {
+            push_andon_json(&mut self.inner, json).map_err(|error| JsValue::from_str(&error))
+        }
+
+        pub fn push_presence(&mut self, json: &str) -> Result<(), JsValue> {
+            push_presence_json(&mut self.inner, json).map_err(|error| JsValue::from_str(&error))
+        }
+
+        /// The committed building map the shell puts in its `WorldConfig`.
+        pub fn building_json() -> String {
+            super::building_json().to_owned()
         }
 
         pub fn push_snapshot(&mut self, json: &str) -> Result<(), JsValue> {

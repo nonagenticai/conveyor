@@ -1,0 +1,3 @@
+# S19 — Business capability map — the render
+
+Action `documents.create` (image/svg+xml, 3630 bytes) of the published graph d827b1e07bcc.

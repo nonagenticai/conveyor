@@ -1,0 +1,3 @@
+# SPEC-V2 — Close gate
+
+Action `procedures.ingest_process` from processes/close_gate.bpmn (b708d9bfb962). The source lands as a governed sop_source asset.

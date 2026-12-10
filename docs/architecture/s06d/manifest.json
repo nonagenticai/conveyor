@@ -1,0 +1,43 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06d",
+  "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
+  "order": 24,
+  "sources": [
+    "docs/plans/slices/S06d-connector-standard.md § 1 — the objective",
+    "docs/plans/slices/S06d-connector-standard.md § 2 — what the standard is",
+    "docs/plans/slices/S06d-connector-standard.md § 3 — the decisions",
+    "the record's two approved diagram rows and their entries (8 + 5)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a connector standard — one registry entry per kind, one inbound route, one shared command grammar and one multicast dispatcher — not an actor-goal use-case set: the human session, the bot binding and the licence principal are entry identities on one route, and the record's approved keys are the two ArchiMate diagrams with no use-case row. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S06d-connector-standard.md § 1 — the objective",
+        "docs/plans/slices/S06d-connector-standard.md § 2 — the connector-kind, binding and inbound rows",
+        "the record's approved diagram keys business_capability_map and solution_concept (no business_use_case or application_use_case)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: inbound resolution, multicast dispatch and the first-response close are application components and one delivery state machine (pending|sent → expired), and § 3 records seven decisions, not a procedure. No approved process_flow exists and none is owed.",
+      "sources": [
+        "docs/plans/slices/S06d-connector-standard.md § 2 — the inbound, multicast and first-response rows",
+        "docs/plans/slices/S06d-connector-standard.md § 3 — the seven decisions",
+        "docs/plans/slices/S06d-connector-standard.md § 5 — the gate (a build runbook, not a process)"
+      ]
+    }
+  }
+}

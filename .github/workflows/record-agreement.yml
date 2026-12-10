@@ -1,0 +1,79 @@
+# The standards record has three carriers: the live route's DB `record_snapshot` (canonical),
+# the `record-live` export and the design pack. This check fails when the route serves a fallback
+# instead of the snapshot, the copies disagree on schema or summary total, or an export leads the
+# canonical record. A canonical lead is legitimate (#1776 P2).
+name: record-agreement
+
+on:
+  # #1928 P3.4: the exemption check and the agreement comparison fire when a design-pack publish
+  # completes, not only on the best-effort cron (GitHub drops this repo's `schedule` triggers for
+  # quiet branches). The checks are read-only on the default branch; no publish input is
+  # interpolated into a shell.
+  # zizmor: ignore[dangerous-triggers] — read-only checks on default-branch code; no run-derived input.
+  workflow_run:
+    workflows: ["design-pack-publish"]
+    types: [completed]
+  schedule:
+    - cron: '17 * * * *'
+  # The hourly tick stays as the quiet-day monitor; the workflow_run trigger above is the
+  # post-publish half (#1928).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: read
+
+jobs:
+  agreement:
+    # The live route and the public refs are a public-repository surface (#922). A workflow_run
+    # fires only for a successful publish (#1928 P3.4).
+    if: ${{ !github.event.repository.private && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # The freshness check's git_sha ancestry rule needs the record's commit in history.
+          fetch-depth: 0
+      - name: the check's own fixtures (temp files, no network)
+        run: bash scripts/ci/check-record-agreement.sh --self-test
+      - name: every coverage exemption names an open, dated slice (#1928 P3.3)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash scripts/ci/check-exemptions.sh
+      - name: the served record is fresh and its stamp is on main
+        run: |
+          # The record is event-driven, so a quiet hour is normal; the lag/agreement check below is the real signal.
+          set +e
+          bash scripts/ci/check-record-freshness.sh \
+            --url https://conveyor.nonagentic.ai/design/data/standards.json \
+            --base origin/main --max-age-minutes 1440
+          rc=$?
+          set -e
+          # #1929: a red names its cause. Exit 3 is a transfer failure (the ~12 MB record could
+          # not be fetched after every attempt); a record problem is exit 1; input trouble is 2.
+          case "$rc" in
+            0) ;;
+            3) echo "::error::transfer failure: the served record could not be fetched after every attempt — a transport problem, not a record divergence" >&2
+               exit 3 ;;
+            *) echo "::error::the served record failed the freshness check (exit $rc): a record problem, not a transfer failure" >&2
+               exit "$rc" ;;
+          esac
+      - name: the canonical route agrees with the record-live export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fallback="$(mktemp)"
+          # Read the export through the API, never the raw CDN. It is ~11.4 MiB, above the
+          # contents API's 1 MiB base64 ceiling (above it the response is `encoding: none` with
+          # empty content), so the raw media type is the API form that carries the whole file.
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/${GITHUB_REPOSITORY}/contents/docs/design/data/standards.json?ref=record-live" \
+            > "$fallback"
+          bash scripts/ci/check-record-agreement.sh \
+            --live-url https://conveyor.nonagentic.ai/design/data/standards.json \
+            --fallback-file "$fallback"

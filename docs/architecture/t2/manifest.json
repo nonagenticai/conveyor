@@ -1,0 +1,47 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T2",
+  "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+  "order": 45,
+  "sources": [
+    "docs/SPEC_V2.md § 12 — Delivery plan — V2 slices, the T2 row: the deliverables and the four acceptance statements",
+    "docs/SPEC_V2.md § 15.1 — V2 decisions D28–D69, decision D30: Rule → laya → generation → human",
+    "docs/SPEC_V2.md § 10.5 — UI additions, the Organisation destination row (decision-policy refinements and laya config; T0, T2)",
+    "docs/plans/00-INDEX.md — the introduction: T2 merged at 39363ba and active on the spine",
+    "the live register's row 45: the project id, the register order and the two approved diagram keys",
+    "the record's current approved rows and their entries: solution_concept 01a2278d-2974-74c7-ae4c-b0264f9f2895 (14 components, 5 edges) and business_capability_map 01a2278d-4e0e-7afc-ba40-0e946606670d (11 capability entries)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set. The approved rows are two ArchiMate diagrams; the solution entries are typed rows and write actions at L0, L1 and L3, and the stakeholder map records decide/approve/consult/inform engagement for nine roles rather than an actor-goal catalogue. No business_use_case or application_use_case row exists, so none is owed.",
+      "sources": [
+        "docs/SPEC_V2.md § 12 — the T2 row: no use-case set is named",
+        "the record's stakeholder_map row — nine roles with engagement values and no use-case entries",
+        "the record's solution_concept row — fourteen components and five edges, no actor-goal use case"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own. The ladder is four rungs recorded in typed rows with typed refusals: a human record needs an approved approval, and a generated draft is refused 409 draft_requires_gate until ladder.apply_draft; the approval it cites is T1's approval row, and 'below threshold escalates or refuses per policy' is one action's policy outcome, not a role-executed approval or escalation process. No approved process_flow exists and none is owed.",
+      "sources": [
+        "docs/SPEC_V2.md § 12 — the T2 row: a rule, a laya decision and a human decision produce the same audit shape; a generated draft cannot transition a card",
+        "docs/SPEC_V2.md § 15.1 — decision D30: options and policies are rows; applying a generated output is a gated action",
+        "the record's solution_concept entries — ladder.record, ladder.evaluate, ladder.apply_draft and the 409 draft_requires_gate refusal; the approval is T1's",
+        "docs/plans/03-DELIVERY.md — examined; it carries no T2-specific section and names no process",
+        "the live register's row 45 — the approved keys are business_capability_map and solution_concept, not process_flow"
+      ]
+    }
+  }
+}

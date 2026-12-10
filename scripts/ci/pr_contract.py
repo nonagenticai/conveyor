@@ -1,0 +1,819 @@
+#!/usr/bin/env python3
+"""The PR-body delivery contract — the unit's four artefacts, carried on its pull request.
+
+WHY THIS FILE EXISTS
+--------------------
+`scripts/ci/issue_contract.py` makes the unit ISSUE carry the story, the Gherkin acceptance, the
+INVEST Definition of Ready and the per-scenario Definition of Done. That proves the brief was
+ready; it does not prove the delivered pull request used it. Measured 2026-12-02 on the last five
+merged unit PRs: story 0/5, Gherkin 0/5, INVEST 1/5, DoD 2/5. The rule was self-attested in
+`issue-deliver`, which no required context reads. This check reads the PR body against the issue
+it closes, and the required `checks` context carries the verdict.
+
+THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract"; SPEC_V2 §5.8)
+-----------------------------------------------------------------------------
+- The PR body names its unit issue: `Closes #N`.
+- The body carries the issue's `## User story`, the issue's Gherkin scenarios (every issue
+  `@verify` id on a `Scenario:` with `Given`/`When`/`Then`), the six INVEST rows with evidence in
+  `## Definition of ready`, and a `## Definition of done` table with one row per issue `@verify`
+  id whose evidence cell is filled.
+- BINDING (#1475, #2054): every issue `@verify` id resolves to a test file that *tags* the
+  literal id (`@verify=<id>`), or to a cited, successful recorded run. A prose mention is not a
+  binding — that distinction is the unit's own audit finding (1,214 name-only tags).
+- CHANGE-SCOPED (#2054): the binding must come from the change. A unique binding inside the
+  files this pull request adds or modifies passes; a tie inside them fails; no binding inside
+  them passes only on a cited successful recorded run. Measured on PR #2050: an id whose only
+  tag was in an unrelated, unchanged e2e spec was certified, and the PR's own test carried no
+  tag at all, so the gate proved evidence that did not exist. When the changed set is not
+  supplied and cannot be derived from git, the whole-tree rule below applies and the report says
+  so — the CI job always supplies it.
+- A tree-wide tie (`ambiguous verify id <id>: N bindings`) is refused unless exactly one of the
+  bindings is in this change.
+- EVIDENCE (#1475): a DoD row is satisfied only by the parts in `EVIDENCE_RULES` — a filled
+  evidence cell, a command, a passing result and a SHA the PR carries (its head or any commit
+  on it, so a later push that does not change the tested code does not invalidate the evidence)
+  — wherever they sit in the row
+  (the template's Command/Result/SHA columns or one evidence cell). The report names each part
+  the row is missing; `to fill`, a placeholder or a bare word is refused. The audit measured the
+  old rule accepting any non-empty string (`dod_gaps`, pre-2026-12-04).
+- FORWARD-ONLY: a linked issue created before `CONTRACT_SINCE` (2026-12-02) is skipped with a
+  statement, never reddened retroactively. A PR naming no issue (a small fix) is not applicable.
+- Every missing artefact or key is named in the report, so one edit fixes the body.
+
+The issue-side definitions are `issue_contract.py`'s. This module adds only the PR-side rules and
+never forks the story, scenario or INVEST definitions.
+
+CLI (offline; the workflow fetches the bodies and passes the checked-out tree):
+    pr_contract.py --pr-body PATH --issue-body PATH --issue-created YYYY-MM-DD [--issue-number N]
+                   [--tree PATH] [--changed-files PATH] [--head-sha SHA] [--repo OWNER/NAME]
+                   [--runs PATH]
+Exit 0 pass or not applicable, 1 contract gaps (each named), 2 unreadable input.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Iterable
+
+# This module's own directory carries `issue_contract`. CI and the harnesses run from the repo
+# root, and an isolated (`-I`) interpreter does not put the script directory on `sys.path`; the
+# same pattern as `board.py`, so the contract runs under either invocation.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import issue_contract as contract
+
+# Owner direction 2026-12-02 (#1233): the PR carries the issue's four artefacts. Forward-only —
+# an issue created before this date is checked by nothing retroactively.
+CONTRACT_SINCE = dt.date(2026, 12, 2)
+
+# The unit issue a PR closes. The template puts `Closes #N` on the first line; the match is
+# case-insensitive and unanchored so a body that wraps it still links.
+CLOSES_RE = re.compile(r"\bCloses\s+#(\d+)\b", re.IGNORECASE)
+
+# The scenario section may be the PR template's `## Acceptance criteria` or the issue's
+# `## Parts and acceptance criteria`, copied verbatim.
+SCENARIO_SECTIONS = ("Acceptance criteria", "Parts and acceptance criteria")
+
+
+def linked_issue(pr_body: str) -> int | None:
+    """The issue number named by the PR body's closing reference, or None."""
+    match = CLOSES_RE.search(pr_body)
+    return int(match.group(1)) if match else None
+
+
+def _normalise_text(text: str) -> str:
+    """One comparison form for a story copied between two Markdown documents."""
+    text = text.replace("`", "").replace("*", "").replace("_", "")
+    text = re.sub(r"\s+", " ", text).strip()
+    return text.rstrip(" .;:")
+
+
+def _section_text(body: str, *names: str) -> str | None:
+    """The joined content of the first heading in `names` that the body carries.
+
+    The PR mode accepts a descriptive suffix (`Acceptance criteria (Gherkin)`); the issue
+    parser's exact mode is unchanged.
+    """
+    for name in names:
+        content = contract.section_lines(body, name, suffix=True)
+        if content is not None:
+            return "\n".join(content)
+    return None
+
+
+def _section_text_any_heading(body: str, name: str) -> str | None:
+    """The content under `name`, ended by the next heading of the same or a shallower level.
+
+    The PR side needs this stricter boundary: `## Scenario evidence` and `## Checks` are not
+    contract sections, and the DoD check must not read a later evidence table as its own. A DoD
+    row missing from the DoD table is not satisfied by a row in `## Scenario evidence`.
+    """
+    lines = body.splitlines()
+    wanted = name.strip().lower()
+    for index, line in enumerate(lines):
+        match = contract.SECTION_RE.match(line)
+        if not match or contract.canonical_heading(match.group(2)) != wanted:
+            continue
+        level = len(match.group(1))
+        content: list[str] = []
+        for following in lines[index + 1 :]:
+            next_match = contract.SECTION_RE.match(following)
+            if next_match and len(next_match.group(1)) <= level:
+                break
+            content.append(following)
+        return "\n".join(content)
+    return None
+
+
+def _story_section(body: str) -> str | None:
+    """The `## User story` block, ended by the next heading whatever its name.
+
+    `issue_contract.section_lines` ends a section only at a heading it knows; the PR template's
+    `## Acceptance criteria` is not one, so the story would otherwise swallow every scenario
+    below it. The story is one paragraph, so any same-or-shallower heading ends it.
+    """
+    lines = body.splitlines()
+    for index, line in enumerate(lines):
+        match = contract.SECTION_RE.match(line)
+        if not match or match.group(2).strip().lower() != "user story":
+            continue
+        level = len(match.group(1))
+        content: list[str] = []
+        for following in lines[index + 1 :]:
+            next_match = contract.SECTION_RE.match(following)
+            if next_match and len(next_match.group(1)) <= level:
+                break
+            content.append(following)
+        return "\n".join(content)
+    return None
+
+
+def story_gaps(pr_body: str, issue_body: str) -> list[str]:
+    """The PR's `## User story`: present, whole, and the issue's own story."""
+    section = _story_section(pr_body)
+    if section is None:
+        return ["`User story` section"]
+    text = " ".join(line.strip() for line in section.splitlines() if line.strip())
+    if not text:
+        return ["`User story` section is empty"]
+    gaps: list[str] = []
+    if not contract.STORY_RE.search(text):
+        gaps.append("a `User story` in `As a …, I want …, so that …` form")
+    issue_story = _story_section(issue_body) or ""
+    if issue_story and _normalise_text(text) != _normalise_text(issue_story):
+        gaps.append("the PR's `User story` does not match the issue's")
+    return gaps
+
+
+def _scenario_section_gaps(section: str) -> tuple[list[str], set[str]]:
+    """Per-scenario shape gaps and the `@verify` keys, over one Gherkin section.
+
+    The key is the nearest `@verify` tag above the `Scenario:` line — the shape both the issue
+    template and the PR template use — so a tag in another section cannot satisfy it.
+    """
+    headings = list(contract.SCENARIO_RE.finditer(section))
+    tags = list(contract.VERIFY_TAG_RE.finditer(section))
+    gaps: list[str] = []
+    keys: set[str] = set()
+    for index, match in enumerate(headings):
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(section)
+        key = ""
+        for tag in tags:
+            if tag.start() > match.start():
+                break
+            key = tag.group(1)
+        name = match.group(1).strip()
+        if key:
+            keys.add(key)
+        else:
+            gaps.append(f"a `@verify` tag on the scenario `{name}`")
+        segment = section[match.end() : end]
+        missing = [
+            keyword
+            for keyword in ("Given", "When", "Then")
+            if not re.search(
+                rf"^\s*{keyword}\b", segment, re.IGNORECASE | re.MULTILINE
+            )
+        ]
+        if missing:
+            gaps.append(f"the {'/'.join(missing)} step of `{name}`")
+    return gaps, keys
+
+
+def scenario_gaps(pr_body: str, issue_ids: list[str]) -> list[str]:
+    """The Gherkin section, well-formed, with one tagged scenario for every issue `@verify` id."""
+    section = _section_text(pr_body, *SCENARIO_SECTIONS)
+    if section is None:
+        return ["`Acceptance criteria` section with the issue's Gherkin scenarios"]
+    gaps, keys = _scenario_section_gaps(section)
+    for verify_id in issue_ids:
+        if verify_id not in keys:
+            gaps.append(f"a Gherkin scenario for `{verify_id}`")
+    return gaps
+
+
+def invest_gaps(pr_body: str) -> list[str]:
+    """The six INVEST rows, each with this unit's own evidence (the issue contract's rule)."""
+    if contract.section_lines(pr_body, "Definition of ready", suffix=True) is None:
+        return ["`Definition of ready` section with the six INVEST rows"]
+    return contract.invest_gaps(pr_body, suffix=True, table=True)
+
+
+def _evidence_index(header: list[str]) -> int:
+    """The evidence cell's column: a header naming `Evidence`, else the second column."""
+    return next(
+        (index for index, cell in enumerate(header) if "evidence" in cell.lower()), 1
+    )
+
+
+def _is_unfilled(value: str) -> bool:
+    """Whether a DoD cell is still empty or the template's placeholder."""
+    normalised = contract._normalise_evidence(value)
+    if not normalised or normalised in contract.UNDONE_DOD_CELLS:
+        return True
+    return bool(re.fullmatch(r"<[^>]*>", normalised)) or any(
+        token in normalised for token in ("<command>", "<sha>", "<result>")
+    )
+
+
+# ── #1475: the id binds a tagged test; the row carries a resolvable result ──────────────────
+
+# The repo's test vocabulary. A source file is not a binding; only a file the runner would
+# execute can carry the id of an executed test.
+TEST_FILE_RE = re.compile(
+    r"^(?:test_.*\.(?:py|sh|rs|ts|tsx|js|jsx|cjs)|.*_test\.(?:py|rs|ts|tsx|js|jsx|cjs)"
+    r"|.*\.(?:test|spec)\.(?:ts|tsx|js|jsx|cjs))$",
+    re.I,
+)
+# The design-pack's browser and console proofs are `check-*.cjs` scripts under
+# docs/design/scripts, executed by scripts/ci/design-pack.sh and the console workflow. They are
+# test scripts, not prose, so a tag in one is a binding (#1916 could not satisfy the contract
+# without this: its only proof is check-game-surfaces.cjs, and a `Recorded run:` needs an
+# overall-success run that cannot exist before `pr-contract` passes).
+DESIGN_PROOF_RE = re.compile(r"^docs/design/scripts/check-[^/]+\.cjs$", re.I)
+TEST_DIRS = frozenset({"tests", "test", "__tests__", "e2e"})
+# The interpreter and tool caches a test run leaves beside the source. A file inside one is a
+# copy or a compiled form of a source test, so a tag it carries is not a second binding.
+# Measured 2026-12-09 on the #1942 lane (PR #1973): after a run of
+# `scripts/proof/tests/test_proof_waivers.py`, its `tests/__pycache__/*.pyc` bound RENDERKEY.1
+# a second time and the local check reported "the tag appears in 2" — an ambiguity the clean
+# CI checkout cannot see (#1990).
+SKIP_DIRS = frozenset(
+    {
+        ".git",
+        "node_modules",
+        "target",
+        ".worktrees",
+        "dist",
+        "build",
+        "__pycache__",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        ".hypothesis",
+    }
+)
+MAX_TEST_BYTES = 1_000_000
+
+# A command a DoD row can name: a backticked span, or a cell that starts with a known runner.
+RUNNER_RE = re.compile(
+    r"^(?:\$ )?(?:bash|sh|python3?|cargo|node|npm|pnpm|yarn|bun|make|go|uv|just|deno)\b",
+    re.I,
+)
+# A passing result. `pass` also matches `passed`; `exit 0`, `green` and `success` are the others.
+SUCCESS_RE = re.compile(r"(?i)\b(?:exit\s*0|pass(?:ed)?|green|success(?:ful)?)\b|✅")
+# A cited recorded run: `Recorded run: <url|id>`. The run is the fallback for an id no test tags.
+RECORDED_RUN_RE = re.compile(r"(?im)^\s*[*_`]*Recorded run:\s*(\S+)")
+RUN_ID_RE = re.compile(r"(?:actions/runs/)?(\d{6,})")
+# A backticked span that only restates the table's header is not a command.
+PLACEHOLDER_SPANS = frozenset({"command", "test", "done", "result", "sha"})
+
+
+def is_test_path(relative: str) -> bool:
+    if DESIGN_PROOF_RE.match(relative):
+        return True
+    parts = relative.split("/")
+    if any(part in TEST_DIRS for part in parts[:-1]):
+        return True
+    return bool(TEST_FILE_RE.match(parts[-1]))
+
+
+def test_files(tree: Path) -> dict[str, str]:
+    """Every test file in the tree, relative path -> text.
+
+    Generated trees are pruned during the walk, not after it: CI passes the whole workspace and
+    `target/` alone is large enough that walking it would dominate the check.
+    """
+    found: dict[str, str] = {}
+    for root, dirs, names in os.walk(tree):
+        dirs[:] = sorted(part for part in dirs if part not in SKIP_DIRS)
+        for name in names:
+            path = Path(root, name)
+            relative = path.relative_to(tree).as_posix()
+            if not is_test_path(relative):
+                continue
+            try:
+                if path.stat().st_size > MAX_TEST_BYTES:
+                    continue
+                found[relative] = path.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+    return found
+
+
+def _design_proof_tags(text: str) -> list[str]:
+    """The ids a design proof *declares*: a tag on a comment line, never one inside a fixture
+    string. `check-console.cjs` carries `@verify=SPEC.1` in its own fixture data; counting that
+    as a tag would make SPEC.1 ambiguous with `crates/store/tests/snapshot_scope.rs` (#1930).
+    """
+    tags: list[str] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith(("//", "/*", "*")):
+            tags.extend(contract.VERIFY_TAG_RE.findall(stripped))
+    return tags
+
+
+def verify_bindings(tree: Path) -> dict[str, tuple[str, ...]]:
+    """Every `@verify` id a test *tags*, mapped to the file(s) carrying the tag.
+
+    The tag is the binding; a prose mention is not — that is the unit's own audit finding (1,214
+    tags were name-only because presence anywhere counted). The tag vocabulary is
+    `issue_contract.VERIFY_TAG_RE`'s, so the issue parser and this resolver cannot disagree.
+    A design proof (`check-*.cjs` under docs/design/scripts) binds only a tag it declares in a
+    comment — its fixture strings are data, not test declarations (#1930).
+    """
+    bindings: dict[str, set[str]] = {}
+    for relative, text in test_files(tree).items():
+        tags = (
+            _design_proof_tags(text)
+            if DESIGN_PROOF_RE.match(relative)
+            else contract.VERIFY_TAG_RE.findall(text)
+        )
+        for verify_id in tags:
+            bindings.setdefault(verify_id, set()).add(relative)
+    return {verify_id: tuple(sorted(paths)) for verify_id, paths in bindings.items()}
+
+
+def _live_run_conclusion(repo: str, run_id: str) -> str:
+    command = ["gh", "api", f"repos/{repo}/actions/runs/{run_id}", "--jq", ".conclusion"]
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    return result.stdout.strip() if result.returncode == 0 else "unresolved"
+
+
+def _recorded_runs(body: str, repo: str, runs: Path | None) -> list[tuple[str, str]]:
+    """The cited recorded runs and their conclusions (offline fixture, else the GitHub API)."""
+    fixture: Any = None
+    if runs is not None:
+        try:
+            fixture = json.loads(runs.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            fixture = {}
+    recorded: list[tuple[str, str]] = []
+    for citation in RECORDED_RUN_RE.findall(body):
+        match = RUN_ID_RE.search(citation)
+        if not match:
+            recorded.append((citation, "unresolved"))
+            continue
+        run_id = match.group(1)
+        if fixture is None:
+            conclusion = _live_run_conclusion(repo, run_id)
+        elif isinstance(fixture, dict):
+            conclusion = str(fixture.get(run_id, "unresolved"))
+        else:
+            conclusion = next(
+                (
+                    str(row.get("conclusion", "unresolved"))
+                    for row in fixture
+                    if isinstance(row, dict) and str(row.get("id")) == run_id
+                ),
+                "unresolved",
+            )
+        recorded.append((run_id, conclusion))
+    return recorded
+
+
+def _cited_run_state(pr_body: str, repo: str, runs: Path | None) -> tuple[bool, str]:
+    """Whether a cited recorded run succeeded, and the citation summary for a failure report."""
+    recorded = _recorded_runs(pr_body, repo, runs)
+    succeeded = any(conclusion == "success" for _, conclusion in recorded)
+    cited = ", ".join(f"{run_id} {conclusion}" for run_id, conclusion in recorded)
+    return succeeded, cited
+
+
+def verify_resolution_gaps(
+    issue_ids: list[str],
+    tree: Path,
+    pr_body: str,
+    repo: str,
+    runs: Path | None,
+    changed_files: frozenset[str] | None = None,
+) -> list[str]:
+    """Every issue `@verify` id binds one tagged test this change carries, or a recorded run.
+
+    With `changed_files`, the binding must come from the change (#2054): a unique binding inside
+    the changed files passes even when the id also appears elsewhere; a tie inside them is
+    refused; no binding inside them passes only on a cited successful recorded run — a lone tag
+    in a file this pull request does not touch is not evidence (PR #2050). Without the changed
+    set the whole-tree rule applies: an unbound id may fall back to a cited run, an ambiguous id
+    may not (the test that would execute is not identifiable, so no run can stand in for one).
+    """
+    if not issue_ids:
+        return []
+    bindings = verify_bindings(tree)
+    gaps: list[str] = []
+    if changed_files is None:
+        unbound = [verify_id for verify_id in issue_ids if not bindings.get(verify_id)]
+        ambiguous = [
+            (verify_id, bindings[verify_id])
+            for verify_id in issue_ids
+            if len(bindings.get(verify_id, ())) > 1
+        ]
+        if unbound:
+            succeeded, cited = _cited_run_state(pr_body, repo, runs)
+            if not succeeded:
+                if cited:
+                    gaps.extend(
+                        f"a successful recorded run for `{verify_id}` (cited runs: {cited})"
+                        for verify_id in unbound
+                    )
+                else:
+                    gaps.extend(
+                        f"a tagged test for `{verify_id}` in the PR tree"
+                        for verify_id in unbound
+                    )
+        for verify_id, paths in ambiguous:
+            gaps.append(
+                f"ambiguous verify id `{verify_id}`: {len(paths)} bindings "
+                f"({', '.join(paths[:3])})"
+            )
+        return gaps
+
+    unbound: list[str] = []
+    untouched: list[tuple[str, str]] = []
+    for verify_id in issue_ids:
+        bindings_here = bindings.get(verify_id, ())
+        inside = [path for path in bindings_here if path in changed_files]
+        if len(inside) == 1:
+            continue
+        if len(inside) > 1:
+            gaps.append(
+                f"one tagged test for `{verify_id}` among the files this pull request changes "
+                f"(the tag appears in {len(inside)}: {', '.join(inside[:3])})"
+            )
+            continue
+        if not bindings_here:
+            unbound.append(verify_id)
+            continue
+        if len(bindings_here) == 1:
+            untouched.append((verify_id, bindings_here[0]))
+            continue
+        gaps.append(
+            f"ambiguous verify id `{verify_id}`: {len(bindings_here)} bindings "
+            f"({', '.join(bindings_here[:3])})"
+        )
+    if unbound or untouched:
+        succeeded, cited = _cited_run_state(pr_body, repo, runs)
+        if not succeeded:
+            for verify_id in unbound:
+                if cited:
+                    gaps.append(
+                        f"a successful recorded run for `{verify_id}` (cited runs: {cited})"
+                    )
+                else:
+                    gaps.append(
+                        f"a tagged test for `{verify_id}` in a file this pull request changes"
+                    )
+            for verify_id, path in untouched:
+                gaps.append(
+                    f"`{verify_id}` is tagged only in `{path}`, which this pull request does "
+                    f"not change; tag it in a test this PR adds or changes, or cite a "
+                    f"successful recorded run"
+                )
+    return gaps
+
+
+@dataclass(frozen=True)
+class EvidenceRow:
+    """One Definition-of-done row as the evidence rules see it."""
+
+    cells: tuple[str, ...]
+    value: str
+    ref_shas: tuple[str, ...]
+
+    @property
+    def text(self) -> str:
+        return " | ".join(self.cells)
+
+
+def _names_command(row: EvidenceRow) -> bool:
+    for span in re.findall(r"`([^`\n]+)`", row.text):
+        inner = span.strip()
+        if not inner or re.fullmatch(r"<[^>]*>", inner):
+            continue
+        if inner.lower() in PLACEHOLDER_SPANS:
+            continue
+        return True
+    return any(RUNNER_RE.match(cell.strip()) for cell in row.cells if cell.strip())
+
+
+def _names_reference_sha(row: EvidenceRow) -> bool:
+    """Whether the row names any commit the PR carries: its head or any commit on it.
+
+    The evidence records *when* it was produced. A later push that does not change the tested
+    code — a merge of main, a body edit, a docs commit — must not invalidate it, and the strict
+    head rule was the single largest recurring red (measured 2026-12-07: 3 of 10 open PRs). The
+    reference set is the PR's own commits, so a foreign SHA still fails.
+    """
+    refs = tuple(ref.lower() for ref in row.ref_shas if ref)
+    if not refs:
+        return False
+    for token in re.findall(r"\b[0-9a-f]{7,40}\b", row.text, re.I):
+        token = token.lower()
+        if any(ref.startswith(token) or token.startswith(ref) for ref in refs):
+            return True
+    return False
+
+
+@dataclass(frozen=True)
+class EvidenceRule:
+    """One required part of a DoD evidence row; `gap` is what the report names when it fails."""
+
+    gap: str
+    holds: Callable[[EvidenceRow], bool]
+
+
+# The one rule table the DoD check reads. A row is satisfied only when every rule holds, and the
+# report names each missing part in this order. `filled` is first so `to fill` is named as such,
+# not as three deeper failures.
+EVIDENCE_RULES = (
+    EvidenceRule("a filled evidence cell", lambda row: not _is_unfilled(row.value)),
+    EvidenceRule("a command", _names_command),
+    EvidenceRule("a passing result", lambda row: bool(SUCCESS_RE.search(row.text))),
+    EvidenceRule("the PR head SHA or any commit on it", _names_reference_sha),
+)
+
+
+def evidence_gaps(row: EvidenceRow) -> list[str]:
+    """The evidence parts this DoD row is missing, in the rule table's order (empty = pass)."""
+    return [rule.gap for rule in EVIDENCE_RULES if not rule.holds(row)]
+
+
+def _join_gaps(gaps: list[str]) -> str:
+    if len(gaps) <= 1:
+        return "".join(gaps)
+    return f"{', '.join(gaps[:-1])} and {gaps[-1]}"
+
+
+def dod_gaps(
+    pr_body: str, issue_ids: list[str], ref_shas: tuple[str, ...] = ()
+) -> list[str]:
+    """One `## Definition of done` row per issue `@verify` id, its evidence resolvable."""
+    section = _section_text_any_heading(pr_body, "Definition of done")
+    if section is None:
+        return ["`Definition of done` section with one evidence row per scenario"]
+    # Per id, the smallest set of missing evidence parts across its rows (empty = satisfied):
+    # one satisfying row satisfies the id, and the report names what the best row still lacks.
+    found: dict[str, list[str]] = {}
+    header: list[str] | None = None
+    for line in section.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            header = None
+            continue
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if cells and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
+            continue
+        if header is None:
+            header = cells
+            continue
+        index = _evidence_index(header)
+        value = cells[index] if index < len(cells) else ""
+        missing = evidence_gaps(EvidenceRow(tuple(cells), value, ref_shas))
+        first = cells[0] if cells else ""
+        for verify_id in issue_ids:
+            if not contract._cell_names(first, verify_id):
+                continue
+            current = found.get(verify_id)
+            if current is None or len(missing) < len(current):
+                found[verify_id] = missing
+    gaps: list[str] = []
+    for verify_id in issue_ids:
+        if verify_id not in found:
+            gaps.append(f"a Definition-of-done row for `{verify_id}`")
+        elif found[verify_id]:
+            gaps.append(
+                f"{_join_gaps(found[verify_id])} in the "
+                f"Definition-of-done row for `{verify_id}`"
+            )
+    return gaps
+
+
+def contract_gaps(
+    pr_body: str,
+    issue_body: str,
+    tree: Path | None = None,
+    head_sha: str | None = None,
+    commit_shas: Iterable[str] = (),
+    repo: str = "nonagenticai/conveyor",
+    runs: Path | None = None,
+    changed_files: frozenset[str] | None = None,
+) -> list[str]:
+    """Every artefact or key the PR body owes the linked issue and does not carry."""
+    issue_ids = contract.scenario_verify_ids(issue_body)
+    gaps: list[str] = []
+    if not issue_ids:
+        gaps.append("Gherkin `@verify` ids on the linked issue to evidence")
+    gaps.extend(story_gaps(pr_body, issue_body))
+    gaps.extend(scenario_gaps(pr_body, issue_ids))
+    gaps.extend(invest_gaps(pr_body))
+    refs = tuple(dict.fromkeys(([head_sha] if head_sha else []) + list(commit_shas)))
+    gaps.extend(dod_gaps(pr_body, issue_ids, refs))
+    gaps.extend(
+        verify_resolution_gaps(
+            issue_ids, tree or Path("."), pr_body, repo, runs, changed_files
+        )
+    )
+    return gaps
+
+
+def changed_files_from_git(tree: Path) -> frozenset[str] | None:
+    """The files this branch changes against `origin/main`, or None when git cannot say.
+
+    The CI job passes the pull request's own file list (`--changed-files`); this is the local
+    half, so a session's gate run means what CI will mean. A fixture tree is not a repository
+    and a shallow CI checkout has no merge base: both return None, and the caller reports that
+    the whole-tree rule applies.
+    """
+    try:
+        base = subprocess.run(
+            ["git", "-C", str(tree), "merge-base", "origin/main", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        if base.returncode != 0 or not base.stdout.strip():
+            return None
+        diff = subprocess.run(
+            ["git", "-C", str(tree), "diff", "--name-only", f"{base.stdout.strip()}..HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if diff.returncode != 0:
+        return None
+    return frozenset(line.strip() for line in diff.stdout.splitlines() if line.strip())
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--pr-body", required=True, metavar="PATH", help="file holding the pull request body"
+    )
+    parser.add_argument(
+        "--issue-body", required=True, metavar="PATH", help="file holding the linked issue body"
+    )
+    parser.add_argument("--issue-number", type=int, help="the linked issue number, for the report")
+    parser.add_argument(
+        "--issue-created",
+        metavar="YYYY-MM-DD",
+        help="the linked issue's creation date (required when the PR names an issue)",
+    )
+    parser.add_argument(
+        "--since",
+        default=CONTRACT_SINCE.isoformat(),
+        metavar="YYYY-MM-DD",
+        help="the date the PR contract starts (default 2026-12-02; tests may pin it)",
+    )
+    parser.add_argument(
+        "--tree",
+        default=".",
+        metavar="PATH",
+        help="the checked-out PR tree every `@verify` id must bind a test in",
+    )
+    parser.add_argument(
+        "--changed-files",
+        metavar="PATH",
+        help="a file of the paths the pull request adds or modifies, one per line; a scenario's "
+        "tagged test must be one of them unless the body cites a successful recorded run "
+        "(#2054). Derived from git when absent and possible",
+    )
+    parser.add_argument(
+        "--head-sha",
+        metavar="SHA",
+        help="the PR head SHA the Definition-of-done evidence must name",
+    )
+    parser.add_argument(
+        "--commit-shas",
+        metavar="PATH",
+        help="a file of PR commit SHAs (one per line); a DoD row may name any of them, "
+        "so a later push does not invalidate evidence produced at an earlier commit",
+    )
+    parser.add_argument(
+        "--repo",
+        default="nonagenticai/conveyor",
+        metavar="OWNER/NAME",
+        help="the repository a cited recorded run resolves in",
+    )
+    parser.add_argument(
+        "--runs",
+        metavar="PATH",
+        help="offline recorded-run fixture: {run_id: conclusion} or [{id, conclusion}]",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        pr_body = Path(args.pr_body).read_text(encoding="utf-8")
+        issue_body = Path(args.issue_body).read_text(encoding="utf-8")
+        commit_shas = (
+            tuple(
+                line.strip()
+                for line in Path(args.commit_shas).read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            )
+            if args.commit_shas
+            else ()
+        )
+    except (OSError, UnicodeDecodeError) as error:
+        print(f"pr-contract: {error}", file=sys.stderr)
+        return 2
+
+    try:
+        since = dt.date.fromisoformat(args.since)
+        created = dt.date.fromisoformat(args.issue_created) if args.issue_created else None
+    except ValueError as error:
+        print(f"pr-contract: {error}", file=sys.stderr)
+        return 2
+
+    changed_files: frozenset[str] | None
+    if args.changed_files:
+        try:
+            changed_files = frozenset(
+                line.strip()
+                for line in Path(args.changed_files).read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            )
+        except (OSError, UnicodeDecodeError) as error:
+            print(f"pr-contract: {error}", file=sys.stderr)
+            return 2
+    else:
+        changed_files = changed_files_from_git(Path(args.tree))
+        if changed_files is None:
+            print(
+                "pr-contract: changed-file scope unavailable (no --changed-files and no git "
+                "merge base); the whole-tree binding rule applies",
+                file=sys.stderr,
+            )
+
+    linked = linked_issue(pr_body)
+    if args.issue_number is not None and linked is not None and linked != args.issue_number:
+        print(
+            "not carried — missing: the PR body closes "
+            f"#{linked}, not #{args.issue_number}"
+        )
+        return 1
+    number = args.issue_number if args.issue_number is not None else linked
+    if number is None:
+        print("the PR names no `Closes #N`: the PR contract covers unit work; not applicable")
+        return 0
+    if created is None:
+        print("pr-contract: --issue-created is required when the PR names an issue", file=sys.stderr)
+        return 2
+    issue = f"issue #{number}"
+    if created < since:
+        print(
+            f"{issue} was created {created.isoformat()}, before the PR contract "
+            f"({since.isoformat()}); skipped"
+        )
+        return 0
+    gaps = contract_gaps(
+        pr_body,
+        issue_body,
+        tree=Path(args.tree),
+        head_sha=args.head_sha,
+        commit_shas=commit_shas,
+        repo=args.repo,
+        runs=Path(args.runs) if args.runs else None,
+        changed_files=changed_files,
+    )
+    if gaps:
+        print(f"not carried — missing: {'; '.join(gaps)}")
+        return 1
+    print(f"the PR carries the delivery contract for {issue}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

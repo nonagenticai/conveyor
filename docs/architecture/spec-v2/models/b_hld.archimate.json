@@ -1,0 +1,114 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "spec-v2-organisational-operating-model-archimate-b-hld-v1",
+  "title": "SPEC-V2 — Business capability map (B / HLD)",
+  "description": "The operating model's four capabilities — the position catalogue and its releases, gated work execution, meta-jobs as ordinary jobs, and executable rigour — composed under one capability. Source: docs/SPEC_V2.md §4, §5, §6 and §8; the record's capability map row.",
+  "elements": [
+    {
+      "key": "cap-model",
+      "kind": "capability",
+      "name": "The organisational operating model",
+      "documentation": "SPEC V2: an organisation of configured positions, gated work and one record (§2, §4, §5)."
+    },
+    {
+      "key": "cap-catalogue",
+      "kind": "capability",
+      "name": "Position catalogue and releases",
+      "documentation": "Industry → department → job, with an immutable release compiled from layered knowledge and pinned by a binding (§4.1–§4.4)."
+    },
+    {
+      "key": "cap-work",
+      "kind": "capability",
+      "name": "Gated work execution",
+      "documentation": "Portfolio → programme → project → WBS → card → run → step, with one approval primitive, evidence and dual control (§5.1–§5.4)."
+    },
+    {
+      "key": "cap-meta",
+      "kind": "capability",
+      "name": "Meta-jobs as ordinary jobs",
+      "documentation": "PM, coach, kata, development project and operations are jobs in the same catalogue using the same card, run and approval primitives (§6)."
+    },
+    {
+      "key": "cap-rigour",
+      "kind": "capability",
+      "name": "Executable rigour",
+      "documentation": "TOGAF ADM, SAFe cadence, MSP benefits and PMP artefacts are rows, gates and evidence (D31, P6; §8)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "d-c1",
+      "kind": "composition",
+      "source": "cap-model",
+      "target": "cap-catalogue"
+    },
+    {
+      "key": "d-c2",
+      "kind": "composition",
+      "source": "cap-model",
+      "target": "cap-work"
+    },
+    {
+      "key": "d-c3",
+      "kind": "composition",
+      "source": "cap-model",
+      "target": "cap-meta"
+    },
+    {
+      "key": "d-c4",
+      "kind": "composition",
+      "source": "cap-model",
+      "target": "cap-rigour"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "SPEC-V2 — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-model",
+          "bounds": {"x": 40, "y": 40, "w": 260, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-catalogue",
+          "bounds": {"x": 40, "y": 180, "w": 260, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-work",
+          "bounds": {"x": 320, "y": 180, "w": 260, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "cap-meta",
+          "bounds": {"x": 600, "y": 180, "w": 260, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "cap-rigour",
+          "bounds": {"x": 880, "y": 180, "w": 260, "h": 80},
+          "position": 4
+        }
+      ],
+      "connections": [
+        "d-c1",
+        "d-c2",
+        "d-c3",
+        "d-c4"
+      ]
+    }
+  ]
+}

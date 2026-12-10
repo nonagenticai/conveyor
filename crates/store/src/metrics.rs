@@ -105,6 +105,7 @@ pub struct BenefitAtRisk {
 /// One tranche and its latest review decision.
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct TrancheRow {
+    pub id: Uuid,
     pub number: i32,
     pub state: String,
     pub decision: Option<String>,
@@ -331,7 +332,7 @@ pub async fn tranche_rows_tx(
     tenant: TenantId,
     programme_id: Uuid,
 ) -> Result<Vec<TrancheRow>, MetricsStoreError> {
-    let sql = "SELECT t.number, t.state, r.decision
+    let sql = "SELECT t.id, t.number, t.state, r.decision
                  FROM programme_tranche t
                  LEFT JOIN LATERAL (
                      SELECT decision
@@ -1267,6 +1268,51 @@ pub async fn lesson_promotion_counts_tx(
 
 // ── flow (P1.1) ─────────────────────────────────────────────────────────────────────────
 
+/// The card-population scope `metrics.flow` reads.
+///
+/// `project_id` filters the board's project directly. The three feature-scope filters walk the
+/// SAFe chain card → feature → tranche → programme; naming any of them excludes a card with no
+/// feature, because such a card is outside the chain by definition.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FlowFilter {
+    pub project_id: Option<Uuid>,
+    pub programme_id: Option<Uuid>,
+    pub tranche_id: Option<Uuid>,
+    pub team_id: Option<Uuid>,
+}
+
+impl FlowFilter {
+    fn feature_scoped(&self) -> bool {
+        self.programme_id.is_some() || self.tranche_id.is_some() || self.team_id.is_some()
+    }
+
+    /// The JOIN and WHERE fragments over the card alias `c`, with placeholders from `start`.
+    fn fragments(&self, start: usize) -> (String, String, Vec<Uuid>) {
+        let mut joins = String::new();
+        let mut wheres = String::new();
+        let mut binds: Vec<Uuid> = Vec::new();
+        if self.feature_scoped() {
+            joins.push_str(" JOIN feature f ON f.id = c.feature_id");
+        }
+        if self.programme_id.is_some() {
+            joins.push_str(" JOIN programme_tranche tr ON tr.id = f.tranche_id");
+        }
+        for (clause, value) in [
+            (" AND b.project_id = $", self.project_id),
+            (" AND f.tranche_id = $", self.tranche_id),
+            (" AND f.team_id = $", self.team_id),
+            (" AND tr.programme_id = $", self.programme_id),
+        ] {
+            if let Some(id) = value {
+                let at = start + binds.len();
+                wheres.push_str(&format!("{clause}{at}"));
+                binds.push(id);
+            }
+        }
+        (joins, wheres, binds)
+    }
+}
+
 /// The flow metrics, all read-time aggregates over `card`, `list` and the `card.moved` outbox.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FlowRow {
@@ -1281,49 +1327,40 @@ pub struct FlowRow {
 
 /// WIP is the cards in an `active` or `waiting` list now; the times are over the cards that moved
 /// into a `done` list inside the window, using their full event history for the earlier spans.
+/// Every named [`FlowFilter`] field narrows the card population; the unfiltered read keeps the
+/// plain board rows.
 pub async fn flow_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    project_id: Option<Uuid>,
+    filter: &FlowFilter,
     since: DateTime<Utc>,
     until: DateTime<Utc>,
 ) -> Result<FlowRow, MetricsStoreError> {
-    let wip_sql = if project_id.is_some() {
+    let (wip_join, wip_where, wip_binds) = filter.fragments(2);
+    let wip_sql = format!(
         "SELECT count(*)::bigint
            FROM card c
            JOIN board b ON b.id = c.board_id
-           JOIN list l ON l.id = c.list_id
+           JOIN list l ON l.id = c.list_id{wip_join}
           WHERE c.tenant_id = $1 AND c.archived_at IS NULL
-            AND l.kind IN ('active', 'waiting') AND b.project_id = $2"
-    } else {
-        "SELECT count(*)::bigint
-           FROM card c
-           JOIN board b ON b.id = c.board_id
-           JOIN list l ON l.id = c.list_id
-          WHERE c.tenant_id = $1 AND c.archived_at IS NULL
-            AND l.kind IN ('active', 'waiting')"
-    };
-    let mut wip_query =
-        sqlx::query_scalar::<_, i64>(AssertSqlSafe(wip_sql.to_owned())).bind(tenant.as_uuid());
-    if let Some(id) = project_id {
+            AND l.kind IN ('active', 'waiting'){wip_where}"
+    );
+    let mut wip_query = sqlx::query_scalar::<_, i64>(AssertSqlSafe(wip_sql)).bind(tenant.as_uuid());
+    for id in wip_binds {
         wip_query = wip_query.bind(id);
     }
     let wip: i64 = wip_query.fetch_one(&mut *conn).await?;
-    let done_filter = if project_id.is_some() {
-        " AND b.project_id = $4"
-    } else {
-        ""
-    };
+    let (flow_join, flow_where, flow_binds) = filter.fragments(4);
     let flow_sql = format!(
         "WITH done AS (
              SELECT e.aggregate_id AS card_id, min(e.created_at) AS done_at
                FROM event e
                JOIN list l ON l.id = (e.payload ->> 'to_list_id')::uuid
                JOIN card c ON c.id = e.aggregate_id
-               JOIN board b ON b.id = c.board_id
+               JOIN board b ON b.id = c.board_id{flow_join}
               WHERE e.tenant_id = $1 AND e.type = 'card.moved'
                 AND e.created_at >= $2 AND e.created_at < $3
-                AND l.kind = 'done'{done_filter}
+                AND l.kind = 'done'{flow_where}
               GROUP BY e.aggregate_id
          ), moves AS (
              SELECT e.aggregate_id AS card_id, e.created_at AS at, l.kind AS to_kind
@@ -1359,7 +1396,7 @@ pub async fn flow_tx(
         .bind(tenant.as_uuid())
         .bind(since)
         .bind(until);
-    if let Some(id) = project_id {
+    for id in flow_binds {
         flow_query = flow_query.bind(id);
     }
     let row = flow_query.fetch_one(&mut *conn).await?;
@@ -1382,4 +1419,329 @@ struct FlowAgg {
     queue_avg: Option<f64>,
     block_avg: Option<f64>,
     efficiency: Option<f64>,
+}
+
+// ── blog programme governance (B10, #1722) ───────────────────────────────────────────────
+
+/// One defect class's rework over a window: the checklist row named in a rejected approval's
+/// `meta`, the runs in the window (the denominator) and the distinct runs returned under that
+/// row (the numerator). The class is a read-time join over the recorded row, never a counter.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct ReworkClassTotals {
+    pub checklist_row: String,
+    pub total: i64,
+    pub rework: i64,
+}
+
+/// Rework grouped by the review checklist row the rejection names (`C1`…`C19`).
+///
+/// The `rework_totals_tx` terms grouped by defect class: `total` is every run in the window and
+/// `rework` is the distinct runs a rejected approval returned under that row. A run rejected on
+/// two rows appears in both classes; a rejection with free-text reasons and no `checklist_row`
+/// contributes to no class, which is why the class is recorded rather than inferred. Nothing is
+/// stored (D37): the grouping is a `GROUP BY` over the approval rows at read time.
+pub async fn rework_by_checklist_row_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    since: DateTime<Utc>,
+    until: DateTime<Utc>,
+) -> Result<Vec<ReworkClassTotals>, MetricsStoreError> {
+    let sql = "WITH window_runs AS (
+                   SELECT id
+                     FROM run
+                    WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3
+                      AND ($4::uuid IS NULL OR project_id = $4)
+               ), classed AS (
+                   SELECT DISTINCT a.run_id AS run_id, a.meta ->> 'checklist_row' AS checklist_row
+                     FROM approval a
+                     JOIN window_runs r ON r.id = a.run_id
+                    WHERE a.tenant_id = $1
+                      AND a.status = 'rejected'
+                      AND a.meta ->> 'checklist_row' ~ '^C([1-9]|1[0-9])$'
+               )
+               SELECT c.checklist_row,
+                      (SELECT count(*) FROM window_runs)::bigint AS total,
+                      count(DISTINCT c.run_id)::bigint AS rework
+                 FROM classed c
+                GROUP BY c.checklist_row
+                ORDER BY c.checklist_row";
+    Ok(
+        sqlx::query_as::<_, ReworkClassTotals>(AssertSqlSafe(sql.to_owned()))
+            .bind(tenant.as_uuid())
+            .bind(since)
+            .bind(until)
+            .bind(project_id)
+            .fetch_all(&mut *conn)
+            .await?,
+    )
+}
+
+/// The blog measures' scope. At least one id narrows the read to the blog programme/its tranche/
+/// the article project; an unscoped read is refused by the action (it is not a tenant-wide dump).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BlogMetricsFilter {
+    pub project_id: Option<Uuid>,
+    pub programme_id: Option<Uuid>,
+    pub tranche_id: Option<Uuid>,
+}
+
+/// The five programme-governance measures, every term derived from ledger rows at read time.
+#[derive(Debug, Clone)]
+pub struct BlogMetrics {
+    /// Average cycle time per article that reached done in the window, from `flow_tx`.
+    pub cycle_time_seconds: Option<f64>,
+    /// Articles that reached a `done` list in the window — the accepted-article grain.
+    pub articles_done: i64,
+    /// Rework grouped by the checklist row a rejection named, from `rework_totals_tx`'s terms.
+    pub rework_by_class: Vec<ReworkClassTotals>,
+    /// Inference + tool spend over the window, at the article project's grain. `None` when the
+    /// read is not project-scoped — an unmeasured figure is never reported as zero.
+    pub cost_usd: Option<f64>,
+    /// `cost_usd` ÷ accepted articles; `None` when either term has no evidence.
+    pub cost_per_accepted_article_usd: Option<f64>,
+    /// `refused / (decided + refused)` across the gates in the window.
+    pub gate_refusal_rate: Option<f64>,
+    /// Per-gate counts, the refusal rate's terms.
+    pub gates: Vec<GateCount>,
+    /// The blog tranche and its latest recorded review decision.
+    pub tranche: Option<TrancheRow>,
+    /// Cards that reached done in the window, scoped to the blog programme/tranche.
+    pub tranche_throughput: i64,
+    /// The pilot reads the measures as queries only until the trust threshold (n, window) is
+    /// set (B10 § Open questions 4); no cadence automation is permitted before then.
+    pub cadence_allowed: bool,
+}
+
+/// Compose the blog programme's five measures from the existing read models.
+///
+/// This is a read: it writes nothing and stores no roll-up (D37, SPEC_V2 §7.5). Cycle time and
+/// throughput are `flow_tx` over the blog card population; cost is `usage_by_level_tx` at the
+/// project grain over `inference_call` and `tool_call`; the refusal rate is `gate_counts_tx`'s
+/// terms; rework is [`rework_by_checklist_row_tx`]; the tranche row is `tranche_rows_tx`'s.
+pub async fn blog_metrics_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    filter: &BlogMetricsFilter,
+    since: DateTime<Utc>,
+    until: DateTime<Utc>,
+) -> Result<BlogMetrics, MetricsStoreError> {
+    let flow = flow_tx(
+        &mut *conn,
+        tenant,
+        &FlowFilter {
+            project_id: filter.project_id,
+            programme_id: filter.programme_id,
+            tranche_id: filter.tranche_id,
+            team_id: None,
+        },
+        since,
+        until,
+    )
+    .await?;
+    let rework_by_class =
+        rework_by_checklist_row_tx(&mut *conn, tenant, filter.project_id, since, until).await?;
+    let gates = gate_counts_tx(&mut *conn, tenant, since, until).await?;
+    let decided: i64 = gates.iter().map(|gate| gate.decided).sum();
+    let refused: i64 = gates.iter().map(|gate| gate.refused).sum();
+    let gate_refusal_rate = if decided + refused == 0 {
+        None
+    } else {
+        Some(refused as f64 / (decided + refused) as f64)
+    };
+    // Cost is only meaningful at a named project: a programme- or tranche-scoped read has no
+    // single usage bucket, and summing every project would charge the blog for unrelated work.
+    let cost_usd = match filter.project_id {
+        Some(project_id) => {
+            let usage = usage_by_level_tx(
+                &mut *conn,
+                tenant,
+                MeteringLevel::Project,
+                since,
+                until,
+                Some(project_id),
+            )
+            .await?;
+            Some(
+                usage
+                    .iter()
+                    .map(|row| row.cost_usd + row.tool_cost_usd)
+                    .sum::<f64>(),
+            )
+        }
+        None => None,
+    };
+    let articles_done = flow.throughput;
+    let cost_per_accepted_article_usd = match cost_usd {
+        Some(total) if articles_done > 0 => Some(total / articles_done as f64),
+        _ => None,
+    };
+    // The tranche row is the blog tranche when it is named; with one tranche in the programme the
+    // roll-up carries that row so the review decision sits beside the throughput.
+    let tranche = match filter.programme_id {
+        Some(programme_id) => {
+            let rows = tranche_rows_tx(&mut *conn, tenant, programme_id).await?;
+            match filter.tranche_id {
+                Some(tranche_id) => rows.into_iter().find(|row| row.id == tranche_id),
+                None if rows.len() == 1 => rows.into_iter().next(),
+                None => None,
+            }
+        }
+        None => None,
+    };
+    Ok(BlogMetrics {
+        cycle_time_seconds: flow.cycle_time_seconds,
+        articles_done,
+        rework_by_class,
+        cost_usd,
+        cost_per_accepted_article_usd,
+        gate_refusal_rate,
+        gates,
+        tranche,
+        tranche_throughput: flow.throughput,
+        // Open question 4 fixes the pilot default: the measures are queries only, and a scheduled
+        // review or automatic roll-up is refused until the metrics are adjudged trustworthy.
+        cadence_allowed: false,
+    })
+}
+
+// ── predictability (P7.1) ──────────────────────────────────────────────────────────────
+
+/// The PI-cadence scope `metrics.predictability` reads. Every named field narrows the set.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PredictabilityFilter {
+    pub programme_id: Option<Uuid>,
+    pub tranche_id: Option<Uuid>,
+    pub cadence_id: Option<Uuid>,
+}
+
+/// One team's objective totals in one PI. `measured_planned_value` is the attainment
+/// denominator: actual ÷ measured planned, null (never zero) when either side is absent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TeamObjectiveTotals {
+    pub team_id: Uuid,
+    pub team_key: String,
+    pub objective_count: i64,
+    pub measured_count: i64,
+    pub planned_value: i64,
+    pub measured_planned_value: i64,
+    pub actual_value: i64,
+}
+
+/// One PI cadence and the objective totals of its teams. A PI with no objectives keeps an empty
+/// team list; it is still returned, because its missing measurement is the finding.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PredictabilityRow {
+    pub cadence_id: Uuid,
+    pub period: String,
+    pub starts_on: Option<chrono::NaiveDate>,
+    pub ends_on: Option<chrono::NaiveDate>,
+    pub teams: Vec<TeamObjectiveTotals>,
+}
+
+/// The PI cadences in scope, each with its per-team objective totals, computed on read.
+///
+/// Planned value is summed over every objective; actual value and its denominator are summed
+/// over the measured ones only (`actual_value IS NOT NULL`). The ratio and its null rules are
+/// the action's: a store never returns a rate.
+pub async fn predictability_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    filter: &PredictabilityFilter,
+) -> Result<Vec<PredictabilityRow>, MetricsStoreError> {
+    let mut joins = String::new();
+    let mut wheres = String::new();
+    let mut binds: Vec<Uuid> = Vec::new();
+    if filter.programme_id.is_some() {
+        joins.push_str(" JOIN programme_tranche tr ON tr.id = c.tranche_id");
+    }
+    for (clause, value) in [
+        (" AND c.tranche_id = $", filter.tranche_id),
+        (" AND c.id = $", filter.cadence_id),
+        (" AND tr.programme_id = $", filter.programme_id),
+    ] {
+        if let Some(id) = value {
+            let at = 2 + binds.len();
+            wheres.push_str(&format!("{clause}{at}"));
+            binds.push(id);
+        }
+    }
+    let cadence_sql = format!(
+        "SELECT c.id, c.period, c.starts_on, c.ends_on
+           FROM programme_cadence c{joins}
+          WHERE c.tenant_id = $1 AND c.kind = 'pi'{wheres}
+          ORDER BY c.starts_on NULLS LAST, c.period, c.id"
+    );
+    let mut cadence_query = sqlx::query_as::<
+        _,
+        (
+            Uuid,
+            String,
+            Option<chrono::NaiveDate>,
+            Option<chrono::NaiveDate>,
+        ),
+    >(AssertSqlSafe(cadence_sql))
+    .bind(tenant.as_uuid());
+    for id in binds {
+        cadence_query = cadence_query.bind(id);
+    }
+    let cadences = cadence_query.fetch_all(&mut *conn).await?;
+    if cadences.is_empty() {
+        return Ok(Vec::new());
+    }
+    let ids: Vec<Uuid> = cadences.iter().map(|(id, ..)| *id).collect();
+    let totals = sqlx::query_as::<_, (Uuid, Uuid, String, i64, i64, i64, i64, i64)>(
+        "SELECT o.cadence_id, o.team_id, tm.key,
+                count(*)::bigint,
+                count(o.actual_value)::bigint,
+                COALESCE(sum(o.planned_value), 0)::bigint,
+                COALESCE(sum(o.planned_value) FILTER (WHERE o.actual_value IS NOT NULL), 0)::bigint,
+                COALESCE(sum(o.actual_value), 0)::bigint
+           FROM pi_objective o
+           JOIN team tm ON tm.id = o.team_id
+          WHERE o.tenant_id = $1 AND o.cadence_id = ANY($2)
+          GROUP BY o.cadence_id, o.team_id, tm.key
+          ORDER BY tm.key, o.team_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&ids)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut by_cadence: BTreeMap<Uuid, Vec<TeamObjectiveTotals>> = BTreeMap::new();
+    for (
+        cadence_id,
+        team_id,
+        team_key,
+        objective_count,
+        measured_count,
+        planned_value,
+        measured_planned_value,
+        actual_value,
+    ) in totals
+    {
+        by_cadence
+            .entry(cadence_id)
+            .or_default()
+            .push(TeamObjectiveTotals {
+                team_id,
+                team_key,
+                objective_count,
+                measured_count,
+                planned_value,
+                measured_planned_value,
+                actual_value,
+            });
+    }
+    Ok(cadences
+        .into_iter()
+        .map(
+            |(cadence_id, period, starts_on, ends_on)| PredictabilityRow {
+                cadence_id,
+                period,
+                starts_on,
+                ends_on,
+                teams: by_cadence.remove(&cadence_id).unwrap_or_default(),
+            },
+        )
+        .collect())
 }

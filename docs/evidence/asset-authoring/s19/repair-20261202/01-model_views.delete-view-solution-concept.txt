@@ -1,0 +1,3 @@
+# Delete the interrupted draft view
+
+Action `model_views.delete` on model_view/01a235b9-1555-7a1f-a627-c2a9ca096f41 at If-Match 1, under approval 01a235bd-cc23-76b0-9395-eb0015d25e79 (target model_view/01a235b9-1555-7a1f-a627-c2a9ca096f41, decided approved by the conveyor-approver seat). No artefact was superseded; the model was never validated or published.

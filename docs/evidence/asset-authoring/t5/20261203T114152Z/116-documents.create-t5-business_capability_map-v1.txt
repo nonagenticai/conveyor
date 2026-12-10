@@ -1,0 +1,3 @@
+# T5 — Kata capability map — the render
+
+Action `documents.create` (image/svg+xml, 2955 bytes) of the published graph 2070cc620967.
