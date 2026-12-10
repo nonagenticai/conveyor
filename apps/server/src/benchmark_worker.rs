@@ -189,6 +189,7 @@ pub async fn poll_with(
                         "no_attempt",
                         None,
                         None,
+                        "the producer attempt budget is spent",
                     )
                     .await
                     .map_err(store_failure)?;

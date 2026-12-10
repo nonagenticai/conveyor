@@ -146,6 +146,26 @@
       "spec": "§8.3",
       "standard": "MSP"
     },
+    "information-plan": {
+      "check": "generate-standards.py --check#information-plan",
+      "spec": "§8.3",
+      "standard": "MSP"
+    },
+    "communications-plan": {
+      "check": "generate-standards.py --check#communications-plan",
+      "spec": "§8.3",
+      "standard": "MSP"
+    },
+    "quality-plan": {
+      "check": "generate-standards.py --check#quality-plan",
+      "spec": "§8.3",
+      "standard": "MSP"
+    },
+    "resource-plan": {
+      "check": "generate-standards.py --check#resource-plan",
+      "spec": "§8.3",
+      "standard": "MSP"
+    },
     "inception-analysis": {
       "check": "generate-standards.py --check#inception-analysis",
       "spec": "§8.4",
