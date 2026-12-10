@@ -13,12 +13,15 @@
 //! The output and manifest are documents, so their bytes come from `documents.download` — the
 //! same read the documents screen and the Studio panes use — never a guessed file path.
 //!
-//! Caption export (design §7.1's RenderPanel row) is not drawn here:
-//! TODO(render-panel, §7.1 RenderPanel "caption export"): the editor has no caption-export
-//! pattern yet — the CaptionEditor names `media.export_captions` as planned — so a link would be
-//! a control that cannot succeed. When the editor gains a cue-export pattern, add an "Export
-//! captions" link beside the output list driving `media.export_captions {document_id,
-//! format:"srt"|"vtt"}` and its sidecar artefact.
+//! Caption export (design §7.1's RenderPanel row) is the SRT/VTT pair beside the output list:
+//! `media.export_captions` takes the caption cues and one format, and the job writes the
+//! `captions.srt|vtt` sidecar (§6.3). The cues come from the loaded `studio.timeline/1` body,
+//! projected to the action's closed inline shape — a sidecar carries text and timing, so the
+//! timeline's per-cue styling stays with burn-in. The export job is followed on the same
+//! `studio.render_status` read as the render (the Preview drives its segment job the same way),
+//! and the sidecar is fetched through the job's artefact route, the bearer-safe read the Studio
+//! panes share — never a guessed file path. A timeline with no caption cues keeps both formats
+//! disabled: no control that cannot succeed.
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -26,14 +29,20 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions, Problem};
 
-use super::super::artifact::{Downloaded, download_document, sleep_ms};
+use super::super::artifact::{
+    Artifact, Downloaded, RunArtifact, download_document, run_artifacts, sleep_ms,
+};
 use super::ctx::EditorCtx;
+use super::model::{captions, ordered_tracks, track_kind};
 
 /// The follow cadence: a final render is minutes, not the preview's frame-second.
 const RENDER_POLL_MS: i32 = 2_000;
 /// Follow a job for ten minutes, then stop and show the last state; the panel's "Check again"
 /// resumes without inventing a second render.
 const RENDER_MAX_POLLS: usize = 300;
+/// Follow a caption export for two minutes on the render cadence, then stop: a sidecar is a text
+/// transform, so a job still running after that is not one to keep polling.
+const CAPTION_MAX_POLLS: usize = 60;
 
 /// The action's own render states, plus the panel's no-job state. The strings below `Idle` are
 /// `studio.render_status`'s `state` values verbatim; the panel invents none.
@@ -81,8 +90,16 @@ struct RenderPanelState {
     polling: RwSignal<bool>,
     output_download: RwSignal<Option<Downloaded>>,
     manifest_download: RwSignal<Option<Downloaded>>,
+    /// Caption export (§7.1): the last export job, its format, and the job ledger's own state.
+    caption_job: RwSignal<Option<String>>,
+    caption_format: RwSignal<Option<&'static str>>,
+    caption_status: RwSignal<Option<String>>,
+    /// The `captions.srt|vtt` sidecar a succeeded job wrote, as the artefact route lists it.
+    caption_artifacts: RwSignal<Vec<RunArtifact>>,
     /// The follow loop's generation: bumping it stops the running loop (unmount or a new job).
     generation: StoredValue<u64>,
+    /// The caption follow's own generation, so the two follows never cancel each other.
+    caption_gen: StoredValue<u64>,
 }
 
 impl RenderPanelState {
@@ -101,14 +118,21 @@ impl RenderPanelState {
             polling: RwSignal::new(false),
             output_download: RwSignal::new(None),
             manifest_download: RwSignal::new(None),
+            caption_job: RwSignal::new(None),
+            caption_format: RwSignal::new(None),
+            caption_status: RwSignal::new(None),
+            caption_artifacts: RwSignal::new(Vec::new()),
             generation: StoredValue::new(0),
+            caption_gen: StoredValue::new(0),
         }
     }
 
-    /// Stop the mounted panel's follow loop. The next poll re-checks the generation and returns.
+    /// Stop the mounted panel's follow loops. The next poll re-checks the generation and returns.
     fn stop(self) {
         self.generation
             .set_value(self.generation.get_value().wrapping_add(1));
+        self.caption_gen
+            .set_value(self.caption_gen.get_value().wrapping_add(1));
         self.polling.set(false);
     }
 
@@ -415,6 +439,173 @@ impl RenderPanelState {
         });
     }
 
+    // ── caption export (§7.1 RenderPanel "caption export") ───────────────────────────────
+
+    /// `media.export_captions` for the loaded timeline's cues, as an SRT or WebVTT sidecar.
+    fn export_captions(self, format: &'static str) {
+        if self.busy.get_untracked() {
+            return;
+        }
+        if !self.ctx.app.has_action("media.export_captions") {
+            self.refusal.set(Some(
+                "media.export_captions is not in this role's manifest.".to_owned(),
+            ));
+            return;
+        }
+        let Some(timeline) = self.ctx.timeline.get_untracked() else {
+            self.refusal.set(Some(
+                "The timeline is not loaded; there are no cues to export.".to_owned(),
+            ));
+            return;
+        };
+        // The cues are sent inline from the body the editor shows: nothing is derived
+        // server-side from the saved document, so a queued edit is exported as displayed.
+        let cues = caption_cues(&timeline.body);
+        if cues.is_empty() {
+            self.refusal.set(Some(
+                "The timeline has no caption cues to export.".to_owned(),
+            ));
+            return;
+        }
+        let generation_now = self.caption_gen.get_value().wrapping_add(1);
+        self.caption_gen.set_value(generation_now);
+        self.busy.set(true);
+        self.refusal.set(None);
+        self.notice.set(None);
+        spawn_local(async move {
+            let answer = self
+                .ctx
+                .app
+                .client()
+                .invoke_problem(
+                    "media.export_captions",
+                    json!({ "cues": cues, "format": format }),
+                    InvokeOptions::default(),
+                )
+                .await;
+            self.busy.set(false);
+            match answer {
+                Ok(invocation) => {
+                    let output = invocation.output;
+                    let Some(job_id) = output
+                        .get("job_id")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                    else {
+                        self.refusal.set(Some(format!(
+                            "media.export_captions returned no job_id: {}",
+                            serde_json::to_string(&output).unwrap_or_default()
+                        )));
+                        return;
+                    };
+                    self.caption_format.set(Some(format));
+                    self.caption_job.set(Some(job_id.clone()));
+                    self.caption_status.set(Some("queued".to_owned()));
+                    self.caption_artifacts.set(Vec::new());
+                    self.notice.set(Some(format!(
+                        "Enqueued the {} caption export of timeline {} (job {job_id}).",
+                        format.to_ascii_uppercase(),
+                        timeline.document_id
+                    )));
+                    self.follow_caption(job_id, generation_now);
+                }
+                Err((error, problem)) => self.fail(error, problem),
+            }
+        });
+    }
+
+    /// `studio.render_status` every two seconds until the export is terminal, bounded at
+    /// [`CAPTION_MAX_POLLS`] — the same ledger read the render and the preview follow.
+    fn follow_caption(self, job_id: String, generation_now: u64) {
+        if !self.ctx.app.has_action("studio.render_status") {
+            self.caption_status.set(Some("enqueued".to_owned()));
+            self.notice.set(Some(format!(
+                "Caption export job {job_id} is enqueued; studio.render_status is not in this role's manifest, so the panel cannot follow it."
+            )));
+            return;
+        }
+        spawn_local(async move {
+            let mut last = "queued".to_owned();
+            for attempt in 0..CAPTION_MAX_POLLS {
+                if self.caption_gen.get_value() != generation_now {
+                    return;
+                }
+                let answer = self
+                    .ctx
+                    .app
+                    .invoke(
+                        "studio.render_status",
+                        json!({ "job_id": &job_id }),
+                        InvokeOptions::default(),
+                    )
+                    .await;
+                if self.caption_gen.get_value() != generation_now {
+                    return;
+                }
+                match answer {
+                    Ok(invocation) => {
+                        let output = invocation.output;
+                        let state = output
+                            .get("state")
+                            .and_then(Value::as_str)
+                            .unwrap_or("queued")
+                            .to_owned();
+                        self.caption_status.set(Some(state.clone()));
+                        if state == "succeeded" {
+                            self.collect_caption_sidecar(job_id.clone()).await;
+                            return;
+                        }
+                        if state == "failed" {
+                            let error = output
+                                .get("error")
+                                .and_then(Value::as_str)
+                                .unwrap_or("the executor failed");
+                            self.refusal
+                                .set(Some(format!("Caption export job {job_id} failed: {error}")));
+                            return;
+                        }
+                        last = state;
+                    }
+                    Err(error) => {
+                        self.refusal.set(Some(format!(
+                            "studio.render_status could not read caption export job {job_id}: {error}"
+                        )));
+                        return;
+                    }
+                }
+                if attempt + 1 < CAPTION_MAX_POLLS {
+                    sleep_ms(RENDER_POLL_MS).await;
+                }
+            }
+            self.notice.set(Some(format!(
+                "Caption export job {job_id} is still {last} after {CAPTION_MAX_POLLS} checks; the panel stopped following it."
+            )));
+        });
+    }
+
+    /// The succeeded export's `captions.srt|vtt` sidecar, through the job's artefact route.
+    async fn collect_caption_sidecar(self, job_id: String) {
+        match run_artifacts(&self.ctx.app, &job_id).await {
+            Ok(list) if list.is_empty() => self.refusal.set(Some(format!(
+                "Caption export job {job_id} succeeded with no sidecar artefact."
+            ))),
+            Ok(list) => {
+                self.caption_artifacts.set(list);
+                let format = self
+                    .caption_format
+                    .get_untracked()
+                    .unwrap_or("caption")
+                    .to_ascii_uppercase();
+                self.notice.set(Some(format!(
+                    "Caption export job {job_id} succeeded; the {format} sidecar is below."
+                )));
+            }
+            Err(error) => self.refusal.set(Some(format!(
+                "Caption export job {job_id} succeeded but its sidecar could not be read: {error}"
+            ))),
+        }
+    }
+
     /// The server's typed refusal, verbatim, with the remedy the panel owes the user.
     fn fail(self, error: ApiError, problem: Problem) {
         let hint = match problem.kind.as_deref() {
@@ -440,6 +631,13 @@ pub fn RenderPanel() -> impl IntoView {
     let status_available = ctx.app.has_action("studio.render_status");
     let finalize_available = ctx.app.has_action("studio.render_finalize");
     let download_available = ctx.app.has_action("documents.download");
+    let caption_available = ctx.app.has_action("media.export_captions");
+    let caption_count = move || {
+        ctx.timeline
+            .get()
+            .map(|timeline| caption_cues(&timeline.body).len())
+            .unwrap_or(0)
+    };
 
     view! {
         <section
@@ -552,9 +750,67 @@ pub fn RenderPanel() -> impl IntoView {
                     })}
                 </div>
             })}
-            <p class="planned-inline" data-testid="render-caption-export-todo" role="note">
-                "Caption export (design §7.1, the RenderPanel row) is not drawn yet: the editor has no cue-export pattern for media.export_captions. The caption table above is the real cue state."
-            </p>
+            <div
+                class="toolbar"
+                role="group"
+                aria-label="Caption export"
+                data-testid="render-caption-export"
+            >
+                <span class="muted">"Caption export"</span>
+                <button
+                    class="btn small"
+                    data-testid="render-caption-export-srt"
+                    disabled=move || {
+                        !caption_available || state.busy.get() || caption_count() == 0
+                    }
+                    on:click=move |_| state.export_captions("srt")
+                >
+                    "SRT"
+                </button>
+                <button
+                    class="btn small"
+                    data-testid="render-caption-export-vtt"
+                    disabled=move || {
+                        !caption_available || state.busy.get() || caption_count() == 0
+                    }
+                    on:click=move |_| state.export_captions("vtt")
+                >
+                    "VTT"
+                </button>
+                <span class="muted mono" data-testid="render-caption-cues">
+                    {move || match caption_count() {
+                        0 => "no caption cues".to_owned(),
+                        count => format!("{count} caption cue(s)"),
+                    }}
+                </span>
+            </div>
+            {(!caption_available).then(|| view! {
+                <p class="planned-inline" data-testid="render-caption-planned" role="note">
+                    <strong>"Caption export is planned."</strong>
+                    " "
+                    "media.export_captions is not in this role's manifest."
+                </p>
+            })}
+            {move || state.caption_job.get().map(|job_id| {
+                let status = state.caption_status.get().unwrap_or_else(|| "queued".to_owned());
+                let format = state.caption_format.get().unwrap_or("caption");
+                let artifacts = state.caption_artifacts.get();
+                view! {
+                    <div class="render-document" data-testid="render-caption-job">
+                        <span class="mono">
+                            {format!("{format} caption export job {job_id}")}
+                        </span>
+                        <span class="muted" data-testid="render-caption-state">{status}</span>
+                        {artifacts
+                            .into_iter()
+                            .map(|artifact| {
+                                let job_id = job_id.clone();
+                                view! { <Artifact job_id=job_id artifact=artifact/> }
+                            })
+                            .collect_view()}
+                    </div>
+                }
+            })}
             <p class="muted mono" data-testid="render-timeline-head">
                 {move || ctx.timeline.get().map(|state| {
                     format!("timeline {} v{}", state.document_id, state.version)
@@ -587,4 +843,45 @@ pub fn RenderPanel() -> impl IntoView {
             }}
         </section>
     }
+}
+
+/// The caption tracks' cues in `media.export_captions`' inline shape. The action's closed schema
+/// takes the cue id, timing, text and word timing; the timeline's cue additionally carries its
+/// styling, which a sidecar does not use (§6.3 keeps styling for burn-in). Document order is the
+/// timeline's own — the server validates each caption track's cues sorted.
+fn caption_cues(body: &Value) -> Vec<Value> {
+    let mut cues = Vec::new();
+    for (_, track) in ordered_tracks(body) {
+        if track_kind(&track) != "caption" {
+            continue;
+        }
+        for cue in captions(&track) {
+            let mut projected = json!({
+                "start_ticks": cue.get("start_ticks").and_then(Value::as_u64).unwrap_or(0),
+                "end_ticks": cue.get("end_ticks").and_then(Value::as_u64).unwrap_or(0),
+                "text": cue.get("text").and_then(Value::as_str).unwrap_or_default(),
+                "words": cue
+                    .get("words")
+                    .and_then(Value::as_array)
+                    .map(|words| {
+                        words
+                            .iter()
+                            .map(|word| {
+                                json!({
+                                    "text": word.get("text").and_then(Value::as_str).unwrap_or_default(),
+                                    "start_ticks": word.get("start_ticks").and_then(Value::as_u64).unwrap_or(0),
+                                    "end_ticks": word.get("end_ticks").and_then(Value::as_u64).unwrap_or(0),
+                                })
+                            })
+                            .collect::<Vec<Value>>()
+                    })
+                    .unwrap_or_default(),
+            });
+            if let Some(id) = cue.get("id").and_then(Value::as_str) {
+                projected["id"] = json!(id);
+            }
+            cues.push(projected);
+        }
+    }
+    cues
 }
