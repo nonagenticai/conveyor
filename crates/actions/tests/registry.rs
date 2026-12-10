@@ -7,6 +7,8 @@
 
 mod support;
 
+use std::collections::BTreeSet;
+
 use conveyor_actions::ActionKind;
 use conveyor_actions::openapi::operation_json;
 use conveyor_actions::registry::{assert_registry_consistent, registry};
@@ -1269,13 +1271,36 @@ fn hash_from_operation(operation: &Value) -> String {
 #[test]
 fn one_value_projects_three_identical_hashes() {
     let registry = registry();
-    let manifest = registry.manifest(Role::Admin);
+    // S4-D6: the manifest is role-filtered — an action a role cannot call is absent — so the
+    // sample set is every role, not the owner's alone. `studio.propose` declares the
+    // machine-only `studio:propose` scope (M5V §9.1: "never a tenant viewer"), so it appears on
+    // `Role::KataExecutor`'s manifest and nowhere else; a one-role sample would leave it
+    // unprojected and the property unproven for it.
+    let manifests: Vec<(Role, Vec<Value>)> = Role::ALL
+        .into_iter()
+        .map(|role| (role, registry.manifest(role)))
+        .collect();
     for spec in registry.iter() {
         let hash = spec.spec_hash();
-        let entry = manifest
+        for (role, manifest) in &manifests {
+            let present = manifest
+                .iter()
+                .any(|entry| entry["name"] == spec.name.as_ref());
+            assert_eq!(
+                present,
+                spec.permits(*role),
+                "{} must appear on exactly the roles that hold its scopes ({role:?})",
+                spec.name
+            );
+        }
+        let entry = manifests
             .iter()
-            .find(|entry| entry["name"] == spec.name.as_ref())
-            .unwrap_or_else(|| panic!("{} is not in the manifest", spec.name));
+            .find_map(|(_, manifest)| {
+                manifest
+                    .iter()
+                    .find(|entry| entry["name"] == spec.name.as_ref())
+            })
+            .unwrap_or_else(|| panic!("{} is not in any role's manifest", spec.name));
         assert_eq!(entry["spec_hash"], hash, "manifest hash for {}", spec.name);
 
         let operation = operation_json(spec);
@@ -1449,10 +1474,50 @@ async fn a_foreign_tenant_parent_id_resolves_to_404_never_to_a_write() {
     running.shutdown().await;
 }
 
+/// Seed a machine principal (`kind = service`) holding the synthetic tenant-admin role.
+///
+/// `members.set_role` refuses `kata_executor` to a human, so the row is written directly — the
+/// shape migration 0038 provisions for a connector's service account. This is the principal
+/// whose role surface carries the machine-only `studio.propose`.
+async fn seed_machine_executor(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    login: &str,
+) -> uuid::Uuid {
+    let subject = format!("dev:{login}");
+    let user_id: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name, kind)
+         VALUES ($1, $2, $3, 'service')
+         ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+         DO UPDATE SET kind = excluded.kind
+         RETURNING id",
+    )
+    .bind(&subject)
+    .bind(format!("{login}@dev.invalid"))
+    .bind(login)
+    .fetch_one(&pg.owner)
+    .await
+    .expect("insert the machine executor");
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the machine membership");
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'kata_executor')
+         ON CONFLICT (tenant_id, user_id) DO UPDATE SET role = excluded.role",
+    )
+    .bind(seeded.tenant_id)
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the machine executor's membership");
+    tx.commit().await.expect("commit the machine membership");
+    user_id
+}
+
 #[tokio::test]
 async fn the_manifest_is_role_filtered_and_answers_304_on_a_matching_etag() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
 
     let response = reqwest::Client::new()
@@ -1469,10 +1534,26 @@ async fn the_manifest_is_role_filtered_and_answers_304_on_a_matching_etag() {
         .map(str::to_owned)
         .expect("the manifest carries an ETag");
     let body: Value = response.json().await.expect("manifest JSON");
+    let owner: BTreeSet<String> = body["actions"]
+        .as_array()
+        .expect("actions[]")
+        .iter()
+        .map(|entry| entry["name"].as_str().expect("a manifest name").to_owned())
+        .collect();
+    // The owner's manifest is the admin role's exact surface — NOT every registered action.
+    // `studio.propose` declares the machine-only `studio:propose` scope (M5V §9.1: an AI job
+    // binding proposes, never a tenant viewer), so an owner who is a person must not see it.
+    let admin_surface: BTreeSet<String> = registry()
+        .permitted(Role::Admin)
+        .map(|spec| spec.name.to_string())
+        .collect();
     assert_eq!(
-        body["actions"].as_array().map(Vec::len),
-        Some(conveyor_actions::registry::registry().len()),
-        "an owner holds every scope, so the manifest lists every action"
+        owner, admin_surface,
+        "an admin's manifest is exactly the admin surface"
+    );
+    assert!(
+        !owner.contains("studio.propose"),
+        "studio:propose belongs to a machine binding, never a tenant viewer: {owner:?}"
     );
 
     let second = reqwest::Client::new()
@@ -1483,6 +1564,38 @@ async fn the_manifest_is_role_filtered_and_answers_304_on_a_matching_etag() {
         .await
         .expect("manifest 304");
     assert_eq!(second.status(), 304);
+
+    // The machine-scope door, positively: the synthetic tenant-admin's manifest carries
+    // `studio.propose`, and its surface is exactly the actions `KataExecutor` holds. A role
+    // predicate that hid the action, or a route that ignored the session's role, fails here as
+    // a concrete set mismatch rather than an unexplained absence.
+    seed_machine_executor(&pg, &seeded, "svc").await;
+    let response = reqwest::Client::new()
+        .get(format!("{}/api/actions", running.base()))
+        .bearer_auth("dev:svc")
+        .send()
+        .await
+        .expect("machine manifest");
+    assert_eq!(response.status(), 200);
+    let machine_body: Value = response.json().await.expect("machine manifest JSON");
+    let machine: BTreeSet<String> = machine_body["actions"]
+        .as_array()
+        .expect("actions[]")
+        .iter()
+        .map(|entry| entry["name"].as_str().expect("a manifest name").to_owned())
+        .collect();
+    let executor_surface: BTreeSet<String> = registry()
+        .permitted(Role::KataExecutor)
+        .map(|spec| spec.name.to_string())
+        .collect();
+    assert_eq!(
+        machine, executor_surface,
+        "the machine executor's manifest is exactly the KataExecutor surface"
+    );
+    assert!(
+        machine.contains("studio.propose"),
+        "studio.propose must be on the machine executor's manifest: {machine:?}"
+    );
 
     running.shutdown().await;
 }
