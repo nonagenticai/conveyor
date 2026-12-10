@@ -1,9 +1,15 @@
-//! The deck toolkit: one action that turns the deck model into an artefact (issue #161 P3).
+//! The deck toolkit: two actions that turn the deck model into an artefact (issues #161 P3 and
+//! #1802).
 //!
 //! A project reaches a deck through the broker, never through a library call. `decks.render`
 //! takes the [`conveyor_deck::Deck`] model and renders it to OOXML (`.pptx`), PDF, or a ZIP of
 //! one PNG per slide, and returns the artefact inline as base64 with its hash so a caller can
 //! verify what it received.
+//!
+//! `media.generate_deck` is the persisted path: it builds a [`conveyor_deck::Deck`] from a flat
+//! slide list and stores the `.pptx` through the documents surface's one byte writer, returning
+//! the document id. A deck that belongs on the walkthrough/publish chain is a document, not an
+//! invocation body; the inline form above stays for a caller that only wants the bytes.
 //!
 //! # Why the artefact rides inside the JSON document
 //!
@@ -35,12 +41,17 @@ use conveyor_deck::{Deck, DeckError};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
+use uuid::Uuid;
 
+use crate::documents::actions::{NewBytesDocument, create_from_bytes};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{FieldError, sha256_hex};
 
 /// The action's name, as the broker and the registry spell it.
 pub const DECKS_RENDER: &str = "decks.render";
+
+/// The persisted deck action's name, as the broker and the registry spell it.
+pub const GENERATE_DECK: &str = "media.generate_deck";
 
 /// The largest artefact this action will carry inline, in bytes.
 ///
@@ -256,6 +267,263 @@ fn resolve_base(raw: &str) -> Result<PathBuf, ActionError> {
         "must be `.`, a `./…` path, or an absolute directory inside the server's working \
          directory",
     ))
+}
+
+// ── the persisted path: `media.generate_deck` (#1802) ───────────────────────────────────────
+
+/// One slide of the persisted deck input.
+///
+/// The layout names one of `conveyor-deck`'s renderable layouts. `image` is deliberately not
+/// accepted: it needs an image path resolved against the server's filesystem, which this
+/// action's schema does not carry. `notes` on a slide whose layout is `title` or `bullets` is
+/// refused rather than dropped — the writer can only put speaker notes on a `notes` slide.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GenerateDeckSlide {
+    /// `title`, `bullets` (the default) or `notes`.
+    pub layout: Option<String>,
+    /// The slide title. Must not be empty.
+    pub title: String,
+    /// The bullet lines; used by the `bullets` layout and empty otherwise.
+    #[serde(default)]
+    pub bullets: Vec<String>,
+    /// The speaker notes, one paragraph per line; used by the `notes` layout.
+    pub notes: Option<String>,
+}
+
+/// The persisted deck input: a title, the slides in order, and where the document goes.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GenerateDeckIn {
+    /// The deck's title, carried by the [`conveyor_deck::Deck`] model.
+    pub title: String,
+    /// The slides in presentation order. At least one.
+    pub slides: Vec<GenerateDeckSlide>,
+    /// The requested theme. The writer emits one fixed `conveyor` theme, so only that name
+    /// (or `default`) is accepted; a theme the writer cannot apply is refused, never ignored.
+    pub theme: Option<String>,
+    /// The stored document's title. Defaults to the deck title.
+    pub name: Option<String>,
+}
+
+/// The persisted deck: the created document and what it holds.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GenerateDeckOut {
+    /// The tenant document the `.pptx` was stored as.
+    pub document_id: Uuid,
+    /// The document's MIME type — always the OOXML presentation type.
+    pub content_type: String,
+    /// How many slides the deck carries.
+    pub slide_count: usize,
+    /// The stored `.pptx` length, in bytes.
+    pub size_bytes: usize,
+}
+
+/// Build a deck from the input's slide list and store it as a tenant document.
+#[crate::action(
+    name = "media.generate_deck",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_generate_deck(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: GenerateDeckIn,
+) -> Result<GenerateDeckOut, ActionError> {
+    // Render first: nothing is written, and no object is stored, until the whole input
+    // validates and the package is in memory.
+    let bytes = render_pptx(&input)?;
+    let size_bytes = bytes.len();
+    let title = document_title(&input);
+    let (document, _version) = create_from_bytes(
+        tx,
+        &ctx.call(),
+        NewBytesDocument {
+            action: GENERATE_DECK,
+            title: &title,
+            content_type: PPTX_MEDIA_TYPE,
+            kind: "document",
+            project_id: None,
+            parent_document_id: None,
+            category: None,
+            unit: None,
+            meta: None,
+        },
+        bytes,
+    )
+    .await?;
+    let document_id = Uuid::parse_str(&document.id).map_err(|error| {
+        tracing::error!(%error, document = %document.id, "the stored deck's id is not a uuid");
+        ActionError::internal()
+    })?;
+    Ok(GenerateDeckOut {
+        document_id,
+        content_type: PPTX_MEDIA_TYPE.to_owned(),
+        slide_count: input.slides.len(),
+        size_bytes,
+    })
+}
+
+/// The handler's whole rendering half, split out so it can be exercised without a database.
+fn render_pptx(input: &GenerateDeckIn) -> Result<Vec<u8>, ActionError> {
+    check_theme(input.theme.as_deref())?;
+    let deck = deck_from(input)?;
+    // No slide carries an image, so the base is never read; `.` is the process working
+    // directory, the same base `decks.render` uses by default.
+    conveyor_deck::to_pptx_in(&deck, Path::new(".")).map_err(deck_refusal)
+}
+
+/// Map every input slide onto the model's layout that can carry it, refusing a field the
+/// chosen layout cannot represent.
+fn deck_from(input: &GenerateDeckIn) -> Result<Deck, ActionError> {
+    let mut slides = Vec::with_capacity(input.slides.len());
+    for (index, slide) in input.slides.iter().enumerate() {
+        slides.push(slide_from(index, slide)?);
+    }
+    Ok(Deck {
+        title: input.title.clone(),
+        slides,
+    })
+}
+
+/// One input slide → one [`conveyor_deck::Slide`].
+fn slide_from(
+    index: usize,
+    slide: &GenerateDeckSlide,
+) -> Result<conveyor_deck::Slide, ActionError> {
+    let at = format!("slides[{index}]");
+    if slide.title.trim().is_empty() {
+        return Err(invalid_field(
+            format!("{at}.title"),
+            "required",
+            "must not be empty",
+        ));
+    }
+    let layout = slide.layout.as_deref().unwrap_or("bullets").trim();
+    let extra =
+        |field: &str, detail: &str| invalid_field(format!("{at}.{field}"), "invalid_value", detail);
+    match layout {
+        "bullets" => {
+            if notes_content(slide).is_some() {
+                return Err(extra(
+                    "notes",
+                    "the `bullets` layout carries no speaker notes; use the `notes` layout",
+                ));
+            }
+            Ok(conveyor_deck::Slide::Bullets {
+                title: Some(slide.title.clone()),
+                bullets: slide.bullets.clone(),
+            })
+        }
+        "title" => {
+            if !slide.bullets.is_empty() {
+                return Err(extra("bullets", "the `title` layout carries no bullets"));
+            }
+            if notes_content(slide).is_some() {
+                return Err(extra(
+                    "notes",
+                    "the `title` layout carries no speaker notes; use the `notes` layout",
+                ));
+            }
+            Ok(conveyor_deck::Slide::Title {
+                title: slide.title.clone(),
+                subtitle: None,
+            })
+        }
+        "notes" => {
+            if !slide.bullets.is_empty() {
+                return Err(extra("bullets", "the `notes` layout carries no bullets"));
+            }
+            let notes = slide
+                .notes
+                .as_deref()
+                .map(|text| text.lines().map(str::to_owned).collect())
+                .unwrap_or_default();
+            Ok(conveyor_deck::Slide::Notes {
+                title: slide.title.clone(),
+                notes,
+            })
+        }
+        "image" => Err(invalid_field(
+            format!("{at}.layout"),
+            "unsupported",
+            "the `image` layout needs an image path, which this action does not carry; use \
+             `title`, `bullets` or `notes`",
+        )),
+        other => Err(invalid_field(
+            format!("{at}.layout"),
+            "unknown_layout",
+            format!("{other:?} is not a deck layout; use `title`, `bullets` or `notes`"),
+        )),
+    }
+}
+
+/// The notes, when the caller supplied any text.
+fn notes_content(slide: &GenerateDeckSlide) -> Option<&str> {
+    slide
+        .notes
+        .as_deref()
+        .filter(|notes| !notes.trim().is_empty())
+}
+
+/// `conveyor-deck` has no theme input; it always writes its fixed `conveyor` theme. A name
+/// that selects exactly that output is accepted (and changes nothing); any other name would
+/// promise a look the writer cannot produce, so it is a typed refusal — never a silent no-op.
+fn check_theme(theme: Option<&str>) -> Result<(), ActionError> {
+    let Some(theme) = theme else {
+        return Ok(());
+    };
+    let theme = theme.trim();
+    if matches!(theme, "conveyor" | "default") {
+        return Ok(());
+    }
+    Err(invalid_field(
+        "theme",
+        "unsupported",
+        format!(
+            "{theme:?} is not a theme this writer can apply; it emits one fixed `conveyor` \
+             theme, and a different theme is refused rather than ignored"
+        ),
+    ))
+}
+
+/// The stored document's title: the caller's `name`, else the deck's own title.
+fn document_title(input: &GenerateDeckIn) -> String {
+    let name = input.name.as_deref().map(str::trim).unwrap_or_default();
+    if !name.is_empty() {
+        return name.to_owned();
+    }
+    let title = input.title.trim();
+    if title.is_empty() {
+        "deck".to_owned()
+    } else {
+        title.to_owned()
+    }
+}
+
+/// Map the model's typed refusal onto the action's field vocabulary. The model's own slug is
+/// the field code, and its message already names the offending slide and field.
+fn deck_refusal(error: DeckError) -> ActionError {
+    let field = match &error {
+        DeckError::TextTooLong { location, .. } if location.starts_with("deck field") => "title",
+        _ => "slides",
+    };
+    invalid_field(field, error.code(), error.to_string())
+}
+
+/// One field-level `422`.
+fn invalid_field(field: impl Into<String>, code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: field.into(),
+        code: code.to_owned(),
+        detail: detail.into(),
+    }])
 }
 
 #[cfg(test)]

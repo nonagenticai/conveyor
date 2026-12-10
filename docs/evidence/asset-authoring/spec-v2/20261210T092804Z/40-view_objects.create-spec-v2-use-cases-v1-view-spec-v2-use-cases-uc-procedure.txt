@@ -1,0 +1,3 @@
+# uc-procedure on SPEC-V2 — Business use cases
+
+Action `view_objects.create`.

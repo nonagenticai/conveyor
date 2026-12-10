@@ -1,0 +1,381 @@
+//! `media.mux_video` — a stored video and its narration onto one deliverable.
+//!
+//! The reference compiler muxed narration inside its single compile request (`audio_url` per
+//! shot). This port refuses that branch **by name** in `compile.rs` (`narration_not_supported`)
+//! because the composer speaks the narration as its own registered action and hands the result
+//! here: tearing the mux out of compile keeps one voice in each job, so a narration failure never
+//! re-encodes the video and a mux failure never re-synthesises the voice. The kind is the
+//! `media.mux_video` job (#1802 P4).
+//!
+//! Inputs are files in the job's work directory (the runner downloads the declared documents to
+//! `inputs/<name>` first), so `video_url` and `audio_url` name paths inside
+//! [`Config::work_dir`], never URLs. The picture is stream-copied — it was already encoded by
+//! `media.compile_video`, and re-encoding it would only lose a generation — while the narration
+//! is encoded to AAC. `-shortest` makes the narration, not the picture, decide when the
+//! deliverable ends.
+//!
+//! ## The output
+//!
+//! The encoded file is written to `config.out_dir/<name>` (`name` defaults to `muxed.mp4`), and
+//! the result document names it with the hash of the bytes actually written:
+//!
+//! ```json
+//! {"status":"completed","output":"walkthrough-narrated.mp4","content_type":"video/mp4",
+//!  "bytes":1234,"sha256":"…"}
+//! ```
+
+use std::path::{Path, PathBuf};
+
+use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
+
+use crate::common::{CapabilityError, Config, process};
+
+/// The kind slug this module implements.
+pub const KIND: &str = "media.mux_video";
+
+/// The output file name when the request does not name one.
+const DEFAULT_NAME: &str = "muxed.mp4";
+
+/// Mux one stored video with its narration.
+pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityError> {
+    let plan = Plan::parse(params, &config.work_dir)?;
+
+    std::fs::create_dir_all(&config.work_dir).map_err(|error| {
+        CapabilityError::Failed(format!("cannot create {:?}: {error}", config.work_dir))
+    })?;
+    std::fs::create_dir_all(&config.out_dir).map_err(|error| {
+        CapabilityError::Failed(format!("cannot create {:?}: {error}", config.out_dir))
+    })?;
+
+    let output = config.out_dir.join(&plan.name);
+    let args = strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        &plan.video.display().to_string(),
+        "-i",
+        &plan.audio.display().to_string(),
+        // The picture comes from the first input and the narration from the second: the compiled
+        // video's own (silent) track is replaced, never mixed under the voice.
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "-shortest",
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4",
+        &output.display().to_string(),
+    ]);
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not mux the narration: {}",
+            finished.tail()
+        )));
+    }
+
+    let bytes = std::fs::read(&output).map_err(|error| {
+        CapabilityError::Failed(format!(
+            "ffmpeg reported success but wrote no video at {output:?}: {error}"
+        ))
+    })?;
+    if bytes.is_empty() {
+        return Err(CapabilityError::Failed(
+            "ffmpeg wrote an empty video".to_string(),
+        ));
+    }
+    Ok(json!({
+        "status": "completed",
+        "output": plan.name,
+        "content_type": "video/mp4",
+        "bytes": bytes.len() as u64,
+        "sha256": hex(&Sha256::digest(&bytes)),
+    }))
+}
+
+/// One parsed request.
+struct Plan {
+    video: PathBuf,
+    audio: PathBuf,
+    name: String,
+}
+
+impl Plan {
+    fn parse(params: &Value, work_dir: &Path) -> Result<Self, CapabilityError> {
+        let map = params
+            .as_object()
+            .ok_or_else(|| CapabilityError::Invalid("params must be a JSON object".to_string()))?;
+        for key in map.keys() {
+            match key.as_str() {
+                "video_url" | "audio_url" | "name" => {}
+                other => {
+                    return Err(CapabilityError::Invalid(format!(
+                        "unknown parameter {other:?}"
+                    )));
+                }
+            }
+        }
+
+        // The output name is validated before either input is resolved: a call that names a
+        // path is refused for that, not for a file the executor was never given.
+        let name = output_name(map)?;
+        let video = required_file(map, "video_url")?;
+        let audio = required_file(map, "audio_url")?;
+        Ok(Self {
+            video: process::resolve_input(work_dir, video)?,
+            audio: process::resolve_input(work_dir, audio)?,
+            name,
+        })
+    }
+}
+
+fn required_file<'a>(map: &'a Map<String, Value>, key: &str) -> Result<&'a str, CapabilityError> {
+    match map.get(key).filter(|value| !value.is_null()) {
+        None => Err(CapabilityError::Invalid(format!("{key}: Field required"))),
+        Some(value) => value
+            .as_str()
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| CapabilityError::Invalid(format!("{key}: must be a non-empty string"))),
+    }
+}
+
+fn output_name(map: &Map<String, Value>) -> Result<String, CapabilityError> {
+    let name = match map.get("name").filter(|value| !value.is_null()) {
+        None => DEFAULT_NAME,
+        Some(value) => value
+            .as_str()
+            .ok_or_else(|| CapabilityError::Invalid("name must be a string".to_string()))?,
+    };
+    if name.is_empty() || Path::new(name).file_name().and_then(|part| part.to_str()) != Some(name) {
+        return Err(CapabilityError::Invalid(
+            "name must be a bare file name, not a path".to_string(),
+        ));
+    }
+    Ok(name.to_string())
+}
+
+fn hex(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    bytes
+        .iter()
+        .fold(String::with_capacity(bytes.len() * 2), |mut out, byte| {
+            let _ = write!(out, "{byte:02x}");
+            out
+        })
+}
+
+fn strings(values: &[&str]) -> Vec<String> {
+    values.iter().map(|value| (*value).to_string()).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    /// A fresh work/out pair under the system temp directory, unique to one test invocation.
+    fn scratch(tag: &str) -> Config {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or_default();
+        let base = std::env::temp_dir().join(format!(
+            "conveyor-media-mux-{tag}-{}-{nanos}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(base.join("work/inputs")).expect("create the work directory");
+        std::fs::create_dir_all(base.join("out")).expect("create the out directory");
+        Config {
+            service: "conveyor-media-test".to_string(),
+            work_dir: base.join("work"),
+            out_dir: base.join("out"),
+        }
+    }
+
+    /// A one-second 320x180 colour clip, as `media.compile_video` would have produced.
+    async fn colour_clip(directory: &Path, name: &str) {
+        let output = directory.join(name);
+        let args = strings(&[
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=green:s=320x180:d=1:r=30",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            &output.display().to_string(),
+        ]);
+        let finished = process::run("ffmpeg", &args).await.expect("ffmpeg runs");
+        assert!(finished.ok(), "generating {name}: {}", finished.tail());
+    }
+
+    /// A half-second tone, as `produce.speech` would have stored.
+    async fn narration_wav(directory: &Path, name: &str) {
+        let output = directory.join(name);
+        let args = strings(&[
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=0.5",
+            &output.display().to_string(),
+        ]);
+        let finished = process::run("ffmpeg", &args).await.expect("ffmpeg runs");
+        assert!(finished.ok(), "generating {name}: {}", finished.tail());
+    }
+
+    /// The encoded file's real duration, read back with ffprobe.
+    async fn measured_duration(path: &Path) -> f64 {
+        let args = strings(&[
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            &path.display().to_string(),
+        ]);
+        let finished = process::run("ffprobe", &args).await.expect("ffprobe runs");
+        assert!(finished.ok(), "probing {path:?}: {}", finished.tail());
+        String::from_utf8_lossy(&finished.stdout)
+            .trim()
+            .parse()
+            .expect("ffprobe reports a duration")
+    }
+
+    /// `ffprobe`'s codec name for the first stream of `selector`, if the file has one.
+    async fn codec_of(path: &Path, selector: &str) -> Option<String> {
+        let args = strings(&[
+            "-v",
+            "error",
+            "-select_streams",
+            selector,
+            "-show_entries",
+            "stream=codec_name",
+            "-of",
+            "csv=p=0",
+            &path.display().to_string(),
+        ]);
+        let finished = process::run("ffprobe", &args).await.expect("ffprobe runs");
+        assert!(finished.ok(), "probing {path:?}: {}", finished.tail());
+        let codec = String::from_utf8_lossy(&finished.stdout).trim().to_owned();
+        (!codec.is_empty()).then_some(codec)
+    }
+
+    #[tokio::test]
+    async fn a_missing_video_is_refused() {
+        let error = mux(
+            &json!({"audio_url": "inputs/voice.wav"}),
+            &scratch("no-video"),
+        )
+        .await
+        .expect_err("video_url is required");
+        assert!(error.to_string().contains("video_url"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_missing_audio_is_refused() {
+        let error = mux(
+            &json!({"video_url": "inputs/film.mp4"}),
+            &scratch("no-audio"),
+        )
+        .await
+        .expect_err("audio_url is required");
+        assert!(error.to_string().contains("audio_url"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn an_unknown_parameter_is_refused() {
+        let error = mux(
+            &json!({
+                "video_url": "inputs/film.mp4",
+                "audio_url": "inputs/voice.wav",
+                "music": "bed.mp3"
+            }),
+            &scratch("unknown"),
+        )
+        .await
+        .expect_err("the schema is closed");
+        assert!(error.to_string().contains("unknown parameter"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_path_is_not_a_bare_output_name() {
+        let error = mux(
+            &json!({
+                "video_url": "inputs/film.mp4",
+                "audio_url": "inputs/voice.wav",
+                "name": "../escape.mp4"
+            }),
+            &scratch("path-name"),
+        )
+        .await
+        .expect_err("the output is a bare file name");
+        assert!(error.to_string().contains("bare file name"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_narration_track_is_muxed_onto_the_video() {
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            return;
+        }
+        let config = scratch("muxes");
+        let inputs = config.work_dir.join("inputs");
+        colour_clip(&inputs, "film.mp4").await;
+        narration_wav(&inputs, "voice.wav").await;
+
+        let result = mux(
+            &json!({
+                "video_url": "inputs/film.mp4",
+                "audio_url": "inputs/voice.wav",
+                "name": "narrated.mp4"
+            }),
+            &config,
+        )
+        .await
+        .expect("the narration muxes");
+
+        let output = config.out_dir.join("narrated.mp4");
+        assert!(output.is_file(), "the muxed file lands in out_dir");
+        assert_eq!(result["status"], json!("completed"));
+        assert_eq!(result["output"], json!("narrated.mp4"));
+        assert_eq!(result["content_type"], json!("video/mp4"));
+        assert!(result["bytes"].as_u64().expect("bytes is a number") > 0);
+
+        // The picture survives as an h264 stream (a stream copy, not a second encode) and the
+        // narration becomes the file's AAC audio track.
+        assert_eq!(codec_of(&output, "v:0").await.as_deref(), Some("h264"));
+        assert_eq!(codec_of(&output, "a:0").await.as_deref(), Some("aac"));
+
+        // `-shortest` ends the deliverable with the narration (0.5 s), not the picture (1 s).
+        let measured = measured_duration(&output).await;
+        assert!(
+            (measured - 0.5).abs() < 0.2,
+            "the mux is {measured}s, expected ~0.5s"
+        );
+    }
+}
