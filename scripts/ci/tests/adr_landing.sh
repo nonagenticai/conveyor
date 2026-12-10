@@ -16,9 +16,11 @@ digest() {
 
 expected() {
   cat <<'EOF'
-docs/decisions/0029-package-a-truth-surfaces.md 77f2e82291e105c02e405133711ee606f11ca01416994cc0eeeff2fcb9335993
-docs/decisions/0030-package-b-governance-contracts.md 413a3ab61d5787aef736dcd73f0fc133c8a205a18fa80e879f794bcbd4a7a638
+docs/decisions/0029-package-a-truth-surfaces.md eabdbbf89c3c2b5ad966e66c75c7081d96169bc2dd70c6764ce481fe1358f3a0
+docs/decisions/0030-package-b-governance-contracts.md 4527ab8e985fb004a8a8426e1dc2c70778074c91ba4979dd6dc51ec5e172021d
 docs/decisions/0031-package-a-bcm-and-homepage-gate.md 7e0a3326228fc9860c395c4897967b5236e05df9e6bd164e9178e167e7188989
+docs/decisions/0032-budget-binding.md 702ab33e37a0d3f096ab7b6c5239b26cf1b2c895dcd92ac40f99edeebb1fdc60
+docs/decisions/0033-seed-catalogue-decisions.md 1359a8d587d3ad0cfb7a1a40a402c0bda22a73b7d8c5537159296d97c3a546d2
 docs/reviews/2026-12-10-package-a-design-review.md 429827a70a6334dd0f30ae29c06226cdbeb69523751f3ed38290abd4dd3093a2
 docs/reviews/2026-12-10-package-b-design-review.md be436d8338d4fed5c5a886bdf5e59338c2d56f79f0f2c39622b2dec661863165
 EOF
