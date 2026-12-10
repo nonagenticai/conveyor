@@ -1516,8 +1516,8 @@ jobs:
             # ubuntu-24.04 shipped, so the renderer is deterministic across runners — the same
             # policy as the wasm-bindgen pin below.
             PANDOC_VERSION=3.7.0.2
-            curl -fsSL "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-1-amd64.deb" -o /tmp/pandoc.deb
-            sudo dpkg -i /tmp/pandoc.deb
+            curl -fsSL "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
+              | sudo tar -xz --strip-components=2 -C /usr/local/bin "pandoc-${PANDOC_VERSION}/bin/pandoc"
           fi
           bash scripts/ci/build-design-pack.sh
 
