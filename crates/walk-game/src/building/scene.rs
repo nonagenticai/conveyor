@@ -24,7 +24,7 @@ use crate::model::collision::{
 use crate::model::layout::map_floor;
 use crate::model::picking::{HoverTarget, Spot, highlighted_spot, tooltip_text};
 use crate::model::seating::{PlayerSeat, SEATED_DROP, SeatAssignment, SeatCandidate, seat_plan};
-use crate::model::simulation::{Press, Presses, WallClock, WorkCycle};
+use crate::model::simulation::{Press, Presses, WallClock};
 use crate::model::traversal::{
     LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT,
     STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, StairLinks, floor_base,
@@ -1505,19 +1505,19 @@ pub(crate) fn tick_wall_clock(mut clock: ResMut<WallClock>) {
 }
 
 /// Advance every colleague's work cycle against the floor's clock (#2147 G1970.P4.2): the
-/// decision is the model's — [`crate::model::seating::advance_paces`] flips each pace at the
-/// clock's boundaries — and this system only hands it the cycles the floor's figures carry.
+/// decision is the model's — `WorkCycle::tick` flips each pace at the clock's boundaries (the
+/// batch helper `advance_paces` stays in the model for the native suite) — and this system
+/// walks the floor's figures one at a time: a reborrow collected out of the query's iterator
+/// cannot outlive the item that yielded it.
 /// No renderer work: the pace is model state the native suite drives, and the keyed `hud.clock`
 /// line is the scenario's honest visible surface.
 pub(crate) fn advance_colleague_paces(
     clock: Res<WallClock>,
     mut figures: Query<&mut SeatedAgent, Without<Avatar>>,
 ) {
-    let mut paces: Vec<&mut WorkCycle> = figures
-        .iter_mut()
-        .map(|mut seated| &mut seated.assignment.pace)
-        .collect();
-    crate::model::seating::advance_paces(&mut paces, &clock);
+    for mut seated in figures.iter_mut() {
+        seated.assignment.pace.tick(&clock);
+    }
 }
 
 /// One zone carpet band on the floor finish, tagged with the zone it wears and its own undimmed
@@ -1782,8 +1782,8 @@ pub fn apply_selection_highlight(
     tiles: Query<(Entity, &SelectionTile)>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    mesh: Local<Option<Handle<Mesh>>>,
-    gold: Local<Option<Handle<StandardMaterial>>>,
+    mut mesh: Local<Option<Handle<Mesh>>>,
+    mut gold: Local<Option<Handle<StandardMaterial>>>,
 ) {
     // The active floor's spots and the roots they hang from, as one list.
     let mut spots: Vec<Spot> = Vec::new();
@@ -1902,7 +1902,7 @@ fn on_colleague_hover(
     }
 }
 
-fn on_hover_out(mut out: On<PointerOut>, mut hovered: ResMut<Hovered>) {
+fn on_hover_out(out: On<PointerOut>, mut hovered: ResMut<Hovered>) {
     if hovered.entity == Some(out.entity) {
         hovered.target = None;
         hovered.entity = None;
@@ -1934,14 +1934,15 @@ pub fn hover_tooltip(
     mut lines: Query<(Entity, &mut Node, &mut Text), With<TooltipLine>>,
 ) {
     let text = tooltip_text(hovered.target.as_ref());
+    let visible = !text.is_empty();
     match lines.iter_mut().next() {
         Some((_, mut node, mut line)) => {
             if line.0 != text {
                 line.0 = text;
             }
-            place_tooltip(&mut node, hovered.position, !text.is_empty());
+            place_tooltip(&mut node, hovered.position, visible);
         }
-        None if !text.is_empty() => {
+        None if visible => {
             let mut node = Node {
                 position_type: PositionType::Absolute,
                 ..default()
