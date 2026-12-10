@@ -143,7 +143,7 @@
     },
     "authoring.review": {
       "class": "write",
-      "target": "crates/actions/tests/tool_authoring.rs::a_destructive_tool_needs_a_named_approver"
+      "target": "crates/actions/tests/authoring.rs::a_reviewed_catalogue_publishes_with_its_decisions"
     },
     "authority.grant": {
       "class": "write",
@@ -465,6 +465,10 @@
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
     },
+    "decks.animate": {
+      "class": "spend",
+      "target": "crates/actions/tests/deck_animate.rs::one_invocation_renders_stores_and_assembles_every_slide"
+    },
     "decks.render": {
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
@@ -771,7 +775,7 @@
     },
     "kata.close": {
       "class": "write",
-      "target": "crates/actions/tests/kata_benchmark.rs::a_benchmark_instrument_measures_the_recorded_verdict_and_closes"
+      "target": "crates/actions/tests/kata_union.rs::a_kata_propagates_closes_and_lists"
     },
     "kata.hypothesise": {
       "class": "write",
@@ -779,7 +783,7 @@
     },
     "kata.measure": {
       "class": "write",
-      "target": "crates/actions/tests/kata_benchmark.rs::a_benchmark_instrument_measures_the_recorded_verdict_and_closes"
+      "target": "crates/actions/tests/kata_measure.rs::a_procedure_change_is_measured_on_the_held_out_split"
     },
     "kata.observe": {
       "class": "write",
@@ -923,7 +927,7 @@
     },
     "meetings.close": {
       "class": "write",
-      "target": "crates/api/tests/meetings_decision.rs::a_meeting_never_lowers_dual_control"
+      "target": "crates/api/tests/meetings_outcomes.rs::minutes_need_the_chair_and_match_the_rows"
     },
     "meetings.close_item": {
       "class": "write",
@@ -1229,6 +1233,10 @@
       "class": "spend",
       "target": "crates/actions/tests/analyse_actions.rs::the_site_family_executes_and_binds_the_model"
     },
+    "produce.run": {
+      "class": "write",
+      "target": "crates/actions/tests/produce_run.rs::a_blueprint_starts_a_run_whose_steps_follow_the_blueprint"
+    },
     "produce.script": {
       "class": "spend",
       "target": "crates/actions/tests/service_endpoint_engine.rs::the_tenant_row_wins_and_the_credential_order_holds"
@@ -1323,11 +1331,11 @@
     },
     "projects.charter": {
       "class": "write",
-      "target": "crates/actions/tests/proofs_attest.rs::attest_refuses_missing_issue_ref"
+      "target": "crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined"
     },
     "projects.close": {
       "class": "destructive",
-      "target": "apps/server/tests/organisation_loop.rs::development_project_deploy_and_live_verify"
+      "target": "crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http"
     },
     "projects.close_request": {
       "class": "write",
@@ -1479,7 +1487,7 @@
     },
     "runs.cancel": {
       "class": "write",
-      "target": "crates/actions/tests/eval_runs.rs::a_run_is_readable_and_cancel_is_terminal"
+      "target": "crates/actions/tests/runs_nudge.rs::stop_cancels_the_run_and_presence_reports_it_finished"
     },
     "runs.create": {
       "class": "write",
@@ -1495,7 +1503,7 @@
     },
     "runs.start": {
       "class": "write",
-      "target": "crates/actions/tests/eval_runs.rs::a_run_is_readable_and_cancel_is_terminal"
+      "target": "crates/actions/tests/presence.rs::presence_names_the_working_run_and_reports_the_queued_one_as_not_working"
     },
     "secrets.create": {
       "class": "write",

@@ -9,13 +9,6 @@
    "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
   },
   {
-   "test": "a_benchmark_instrument_measures_the_recorded_verdict_and_closes",
-   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
-   "run_id": "48587426050",
-   "status": "passed",
-   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
-  },
-  {
    "test": "a_benefit_link_accepts_a_node_in_its_programme",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -471,6 +464,13 @@
    "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
   },
   {
+   "test": "a_procedure_change_is_measured_on_the_held_out_split",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
+  },
+  {
    "test": "a_project_closes_only_after_the_closure_gate",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -577,6 +577,13 @@
   },
   {
    "test": "a_retro_close_writes_the_lesson_and_a_systemic_candidate",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
+  },
+  {
+   "test": "a_reviewed_catalogue_publishes_with_its_decisions",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
    "status": "passed",
@@ -1472,6 +1479,13 @@
    "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
   },
   {
+   "test": "one_invocation_renders_stores_and_assembles_every_slide",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
+  },
+  {
    "test": "one_key_two_posts_replay_and_write_one_invocation_and_one_row",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -1557,6 +1571,13 @@
   },
   {
    "test": "policy_publish_requires_review",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
+  },
+  {
+   "test": "presence_names_the_working_run_and_reports_the_queued_one_as_not_working",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
    "status": "passed",
@@ -1718,6 +1739,13 @@
   },
   {
    "test": "status_report_cites_live_baseline_and_gates",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
+  },
+  {
+   "test": "stop_cancels_the_run_and_presence_reports_it_finished",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
    "status": "passed",
