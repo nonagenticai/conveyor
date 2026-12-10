@@ -4,9 +4,10 @@
 //! A nested route under the existing `/studio/:tool` bench: the two-segment bench keeps its
 //! slugs (`/studio/voice`, …) and the editor takes three segments. The shell reads
 //! `studio.project_get` + `studio.timeline_get`, then renders MediaBin, Preview, the multi-track
-//! Timeline, ClipInspector, CaptionEditor, AudioMixer, History and the Proposals panel. It adds
-//! no action of its own: an action that does not exist (W3 caption transcription) is a planned
-//! state that names it, never a fixture row. The W3 media bin's import/list/generate actions are
+//! Timeline, ClipInspector, CaptionEditor, AudioMixer, History, the RenderPanel and the Proposals
+//! panel. The shell adds no action of its own: an action that does not exist (W3 caption
+//! transcription) is a planned state that names it, never a fixture row. The W3 media bin's
+//! import/list/generate actions are
 //! in the manifest and the bin renders their documents; the W6 preview action is live; the
 //! proposal panel (`proposals.rs`) requests `studio.propose` as a machine binding and decides
 //! through `studio.proposal_decide` as a person.
@@ -22,6 +23,7 @@ mod model;
 mod patch;
 mod preview;
 mod proposals;
+mod render_panel;
 mod timeline;
 
 use leptos::prelude::*;
@@ -41,6 +43,7 @@ use media_bin::MediaBin;
 use mixer::AudioMixer;
 use preview::Preview;
 use proposals::Proposals;
+use render_panel::RenderPanel;
 use timeline::Timeline;
 
 #[component]
@@ -210,6 +213,7 @@ pub fn StudioEditorScreen() -> impl IntoView {
                                 <CaptionEditor/>
                                 <AudioMixer/>
                                 <History/>
+                                <RenderPanel/>
                                 <Collaboration/>
                                 <Proposals/>
                             </div>
