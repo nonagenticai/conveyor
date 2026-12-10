@@ -723,6 +723,53 @@ async fn tools_retire_unbinds_a_zero_use_toolkit() {
     fixture.running.shutdown().await;
 }
 
+/// §7.5 — a budget refusal returns the SPEC's `budget_exceeded` code, not `tool_budget_exceeded`.
+// @verify=LIFE.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_budget_refusal_is_budget_exceeded() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new(
+        "inference",
+        "generate",
+        "completions.create",
+        "spend",
+        "spend",
+        json!({"type": "object", "properties": {}, "additionalProperties": false}),
+    )
+    .await;
+    // Zero budget: the run has spent 0 and its limit is 0, so the next spend is over budget.
+    {
+        let mut tx = begin_scoped(&fixture.pg.owner, fixture.tenant)
+            .await
+            .expect("a scoped write");
+        sqlx::query("UPDATE run SET inputs = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(fixture.tenant.as_uuid())
+            .bind(fixture.run_id)
+            .bind(json!({"limits": {"cost_budget_usd": 0.0}}))
+            .execute(&mut *tx)
+            .await
+            .expect("set the run's budget");
+        tx.commit().await.expect("commit the budget");
+    }
+    let before = fixture.stub.hits();
+
+    let (status, body) = fixture.call("inference.generate", json!({})).await;
+    assert_eq!(status, 429, "{body}");
+    let rendered = body.to_string();
+    assert!(rendered.contains("budget_exceeded"), "{body}");
+    assert!(
+        !rendered.contains("tool_budget_exceeded"),
+        "the refusal still carries the pre-§7.5 code: {body}"
+    );
+    assert_eq!(
+        fixture.stub.hits(),
+        before,
+        "the refusal happens before any destination call"
+    );
+
+    fixture.running.shutdown().await;
+}
+
 /// #1610: a live-only draft residue (a manifest #450 removed) retires with its owner decision, by
 /// its explicit version — the `toolkit_by_key_version` read and the draft → retired transition.
 // @verify=AGEST.3

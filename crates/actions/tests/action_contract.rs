@@ -125,3 +125,38 @@ async fn manifest_entry_names_effect_and_confirm() {
         "the manifest entry agrees with describe: {entry} vs {view}"
     );
 }
+
+/// `@verify=COACH.19` — the seed grant `coach.remedy` and the v2 process agree: the role text
+/// declares the coach may call `coach.remedy`, and the process's `allowed_actions` includes it.
+/// Neither record may carry the grant alone.
+#[test]
+fn seed_grant_coach_remedy_is_in_v2_allowed_actions() {
+    const KEY: &str = "cap.kanban_coach.handle_error.v2";
+
+    let role_agents: Value = serde_json::from_str(include_str!("../../../seed/role-agents.json"))
+        .expect("the embedded role declaration parses");
+    let role_text = role_agents["role_text"][KEY]
+        .as_str()
+        .expect("the coach's declared role text");
+    assert!(
+        role_text.contains("coach.remedy"),
+        "the seed grant names coach.remedy: {role_text}"
+    );
+
+    let catalogue =
+        conveyor_store::process_seed::catalogue().expect("the embedded catalogue validates");
+    let named = catalogue.named.as_ref().expect("named.yaml is embedded");
+    let agent = named
+        .agents
+        .iter()
+        .find(|agent| agent.key == KEY)
+        .expect("the coach v2 agent is embedded");
+    assert!(
+        agent
+            .allowed_actions
+            .iter()
+            .any(|action| action == "coach.remedy"),
+        "the v2 process's allowed_actions carries the seed grant: {:?}",
+        agent.allowed_actions
+    );
+}

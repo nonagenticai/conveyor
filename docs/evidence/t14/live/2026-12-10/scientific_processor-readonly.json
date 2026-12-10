@@ -1,0 +1,36 @@
+{
+  "command": "printf '<input>' | ssh -i \"$CONVEYOR_SSH_KEY\" -o ConnectTimeout=10 -T \"$CONVEYOR_HOST\" 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor exec -i -c conveyor deploy/conveyor -- conveyor admin action invoke --tenant nonagentic --name <action> --input /dev/stdin'",
+  "mode": "read-only",
+  "observed_at": "2026-12-10T21:01:30Z",
+  "published": true,
+  "result": "READ-ONLY: published row observed; publish/probe/call/scale remain unexecuted (NEEDS-LIVE)",
+  "toolkit": "scientific",
+  "toolkit_input": "scientific_processor",
+  "tools": [
+    {
+      "status": "published",
+      "tool": "confidence_interval",
+      "toolkit_version": 1
+    },
+    {
+      "status": "published",
+      "tool": "meta_analysis",
+      "toolkit_version": 1
+    },
+    {
+      "status": "published",
+      "tool": "translate",
+      "toolkit_version": 1
+    },
+    {
+      "status": "published",
+      "tool": "trend",
+      "toolkit_version": 1
+    },
+    {
+      "status": "published",
+      "tool": "verify",
+      "toolkit_version": 1
+    }
+  ]
+}

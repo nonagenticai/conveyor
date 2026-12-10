@@ -6,7 +6,7 @@
 //! 1. **resolve** the run's binding and the pinned tool version — missing is `409 tool_not_ready`
 //!    before any network call;
 //! 2. **check effect** against the binding's ceiling — `403 tool_effect_forbidden` — and, for a
-//!    `spend` tool, the run's spend budget — `429 tool_budget_exceeded` with zero network calls.
+//!    `spend` tool, the run's spend budget — `429 budget_exceeded` with zero network calls.
 //!    The budget is declared by the job release (`anatomy.limits.cost_budget_usd`), the binding's
 //!    `meta.limits` override or a lower `run.inputs.limits`; **a spend call with no declared
 //!    budget is refused**, never treated as unlimited (D45: spend calls need a budget);
@@ -88,7 +88,7 @@ fn field(field: &str, detail: impl Into<String>) -> FieldError {
 
 /// The SPEC's typed spend refusal (§11.3 step 2): nothing is dispatched, so nothing is charged.
 fn budget_exceeded(detail: String) -> ActionError {
-    ActionError::new(429, "tool_budget_exceeded", detail)
+    ActionError::new(429, "budget_exceeded", detail)
 }
 
 /// Refuse a `spend` call whose run has no budget or has already spent it.

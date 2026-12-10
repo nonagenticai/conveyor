@@ -701,6 +701,13 @@ mod tests {
                 // renumbered from 0162 above main's 0162_tenant_service_endpoint_settings.sql at the
                 // 2026-12-10 merge).
                 (163, "tenant service endpoint http carry".to_owned()),
+                // conveyor#2090 (LIFE.2): the transition's own typed baseline/post values,
+                // written from the measurement readings (0165_benefit_transition_typed_values.sql;
+                // 0164 is main's, adopted above this lane at the merge).
+                (165, "benefit transition typed values".to_owned()),
+                // conveyor#2090 (LIFE.12): the cadence that planned a WBS item, so a later PI
+                // does not re-select it (0166_wbs_node_planned_cadence.sql).
+                (166, "wbs node planned cadence".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -144,8 +144,10 @@ async fn thirty_two_racers_get_exactly_one_grant_and_the_fence_is_monotonic() {
 /// version its grant returned and renews with the fence, and a different user presenting that
 /// *current* version is refused — the version predicate cannot explain that refusal, only the
 /// live lease can.
+///
+/// @verify=COACH.10
 #[tokio::test]
-async fn thirty_two_users_race_one_card_and_exactly_one_wins() {
+async fn thirty_two_app_users_race_one_live_lease() {
     let db = support::TestDb::fresh().await;
     let seed = support::seed_tenant(&db.super_pool, "claim-users").await;
     let tenant = TenantId::from_uuid(seed.tenant).expect("non-nil");
