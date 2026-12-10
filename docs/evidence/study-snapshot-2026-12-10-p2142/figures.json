@@ -1,0 +1,205 @@
+{
+  "schema": "study-snapshot/v1",
+  "measured_at": "2026-12-10T22:06:57Z",
+  "command": "a scratch driver imported parse_snapshot()/figures() from scripts/ci/check-study-freshness.py over the served public snapshot fetched over HTTPS from https://conveyor.nonagentic.ai/design/data/snapshot.js at 2026-12-10T22:06:57Z, then wrote each of the four served projection files as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for the source hashes",
+  "transport": "the live public snapshot fetched over HTTPS from https://conveyor.nonagentic.ai/design/data/snapshot.js at 2026-12-10T22:06:57Z; served by the deployed image carrying CONVEYOR_GIT_SHA a2c2b72af481a41b06967e6f69a7be176d568863 (built 2026-12-10T16:54:17Z); the record's generated stamp is 2026-12-10T19:55:38.892775+00:00 and the served pack manifest is generated_at 2026-12-10T19:55:38.892775+00:00 / git_sha 75fd451eef46d0faada4bfe7b1e132bebd381c08 (migration 165, tools publish gate); the deployed tree's highest migration is 163; no database URL, host name or secret is recorded here",
+  "manifest": {
+    "generated_at": "2026-12-10T19:55:38.892775+00:00",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
+    "migration": {
+      "description": "tools publish gate",
+      "version": 165
+    },
+    "tenant": "nonagentic"
+  },
+  "source_files": {
+    "programme.json": "846b72a93c5f6d1a40542361989b02fec4a3813c56a7ab17e472aec0c2402734",
+    "msp.json": "a9d402344f4ea05e74d6b555ebcf6cf04c926ed92e7b26140ef93083f2ee65c3",
+    "architecture.json": "665a0fc591429655472d990c279a5bb343047caaf6eb830af1386d93ff81b346",
+    "artefacts.json": "92be80242a2616589f21aaa8c3efe543d4a3afb81c5ad4ed0efc543060a9f8a4"
+  },
+  "figures": {
+    "projects": {
+      "total": 57,
+      "status": {
+        "active": 5,
+        "archived": 1,
+        "closed": 49,
+        "draft": 1,
+        "paused": 1
+      },
+      "adm_phase": {
+        "A": 1,
+        "G": 48,
+        "Preliminary": 6,
+        "unset": 2
+      },
+      "programme_stage": {
+        "capability": 22,
+        "definition": 6,
+        "delivery": 26,
+        "unset": 3
+      },
+      "legacy_meta_plateau": {}
+    },
+    "tranches": {
+      "total": 17,
+      "numbers": [
+        0,
+        16
+      ],
+      "states": {
+        "closed": 14,
+        "planned": 3
+      },
+      "reviews": {
+        "total": 16,
+        "close": 1,
+        "continue": 13,
+        "pause": 1,
+        "stop": 1
+      }
+    },
+    "benefits": {
+      "profiles": 9,
+      "status": {
+        "active": 4,
+        "draft": 2,
+        "realized": 3
+      },
+      "links": 12,
+      "measurements": 22,
+      "transitions": 9,
+      "realisation": {
+        "baselined": 1,
+        "realised": 4,
+        "transitioned": 4
+      }
+    },
+    "contracts": {
+      "total": 269,
+      "live": 151,
+      "superseded": 118,
+      "kinds": {
+        "delivery_contract": 118,
+        "request_for_architecture": 5,
+        "statement_of_architecture_work": 105,
+        "statement_of_intent": 41
+      },
+      "compliance_reviews": 124,
+      "levels": {
+        "compliant": 91,
+        "conformant": 4,
+        "consistent": 26,
+        "non_conformant": 3
+      },
+      "live_without_compliance_review": 100,
+      "projects_with_live_contract": 53,
+      "projects_without_live_contract": 4,
+      "projects_without_live_contract_keys": [
+        "BLOG-PROGRAMME",
+        "M0",
+        "S06a",
+        "WEBSITE-PROSPECTS"
+      ]
+    },
+    "registers": {
+      "assumption": {
+        "accepted": 12,
+        "held": 49,
+        "met": 2,
+        "open": 52,
+        "satisfied": 3
+      },
+      "benefit": {
+        "accepted": 12,
+        "baselined": 8,
+        "claimed": 2,
+        "identified": 3,
+        "open": 93,
+        "planned": 1,
+        "realized": 4
+      },
+      "change": {
+        "accepted": 12,
+        "approved": 56,
+        "open": 1
+      },
+      "dependency": {
+        "accepted": 12,
+        "at-risk": 1,
+        "closed": 2,
+        "met": 10,
+        "open": 74,
+        "satisfied": 13
+      },
+      "issue": {
+        "accepted": 21,
+        "cancelled": 1,
+        "closed": 19,
+        "open": 93
+      },
+      "risk": {
+        "archived": 10,
+        "mitigated": 3,
+        "open": 141
+      }
+    },
+    "artefacts": {
+      "governed_assets": 289,
+      "documents": 1872,
+      "documents_published": 1872,
+      "strategies_approved": 8,
+      "realization_plans": [
+        {
+          "key": "benefits_realization_plan_programme_definition",
+          "status": "approved"
+        }
+      ],
+      "plans_approved": [
+        "benefits_realization_plan",
+        "communications_plan",
+        "information_plan",
+        "programme_plan",
+        "quality_plan",
+        "resource_plan"
+      ],
+      "plan_documents": {
+        "information-plan": 1,
+        "communications-plan": 1,
+        "quality-plan": 1,
+        "resource-plan": 1
+      }
+    },
+    "p0_definition_set": {
+      "declared_outputs": 36,
+      "published_outputs": 36,
+      "missing_outputs": [],
+      "closure_outputs": [
+        "evidence",
+        "closure-review"
+      ],
+      "closure_outputs_published": {
+        "evidence": true,
+        "closure-review": true
+      }
+    },
+    "streams": {
+      "streams": 5,
+      "cells": 85,
+      "tranches": 17,
+      "unassigned": 2
+    },
+    "iterations": {
+      "total": 165,
+      "focus_cells": 1760
+    },
+    "benefit_dependencies": {
+      "total": 4
+    },
+    "plan_bindings": {
+      "total": 9
+    }
+  },
+  "supplementary_live_reads": null
+}

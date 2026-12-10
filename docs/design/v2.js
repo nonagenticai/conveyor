@@ -949,36 +949,12 @@ window.installV2 = function (api, enterprise) {
     const rows = view
       ? D.trancheRows(deliveryMembers, view.artefacts, data.work ? data.work.progress : null)
       : l1.grouped || [...l1.programmes, ...l1.standalone];
-    // #2065: at the Delivery programme level a project row drills into the Delivery project level,
-    // and a schedule baseline the record took is a marker on that project's own track. The public
-    // Portfolio page keeps its existing links and no markers.
-    const baselineByProject = new Map();
-    if (options.delivery) {
-      list(data.msp ? data.msp.project_baselines : null)
-        .filter((row) => String(row.kind || "") === "schedule")
-        .forEach((row) => {
-          const at = Date.parse(row.taken_at || "");
-          if (!Number.isFinite(at)) return;
-          const markers = baselineByProject.get(row.project_id) || [];
-          markers.push({ at, kind: "baseline", label: "schedule baseline taken" });
-          baselineByProject.set(row.project_id, markers);
-        });
-    }
-    const linked = rows.map((row) =>
-      row.group
-        ? row
-        : {
-            ...row,
-            href:
-              row.kind === "programme"
-                ? `#portfolio/${row.id}`
-                : options.delivery
-                  ? `#delivery/project/${row.id}`
-                  : `#projects/${row.id}`,
-            markers: [...list(row.markers), ...(baselineByProject.get(row.id) || [])],
-            wording: options.delivery ? "record" : row.wording,
-          },
-    );
+    // #2065/#2144: the producer is pure and tested in delivery.js — the schedule-baseline marker,
+    // the Delivery drill-down and the record wording. The public Portfolio page keeps its links
+    // and no markers.
+    const linked = D.programmeTimelineRows(rows, data.msp, {
+      delivery: Boolean(options.delivery),
+    });
     const totals = D.summary(linked);
     const projects = [...index.values()];
     const projectFlight = projects.filter((row) => row.state !== "completed").length;
@@ -5871,7 +5847,9 @@ window.installV2 = function (api, enterprise) {
     const active = countStatus("active");
     const draft = countStatus("draft");
     const archived = countStatus("archived");
-    const planned = rows.filter((row) => row.planned).length;
+    const trancheRows = rows.filter((row) => row.id !== "tranche-unassigned");
+    const unassignedRow = rows.find((row) => row.id === "tranche-unassigned") || null;
+    const planned = trancheRows.filter((row) => row.planned).length;
     const warned = rows.filter((row) => list(row.warnings).length).length;
     const verifiedTier =
       assessment && assessment.tiers ? assessment.tiers.verified : null;
@@ -5880,11 +5858,15 @@ window.installV2 = function (api, enterprise) {
         ? "verified NOT MEASURED"
         : `${verifiedTier.count == null ? "?" : Number(verifiedTier.count)} verified`;
     const noPlan = !assessment || !assessment.plan || !assessment.plan.baseline;
-    const summary = `<div class="delivery-summary"><span><b>${rows.length}</b> tranches</span><span><b>${
-      rows.length - planned
-    }</b> closed</span><span><b>${planned}</b> planned</span><span><b>${
-      projects.length
-    }</b> projects</span><span><b>${closed}</b> closed</span>${
+    const summary = `<div class="delivery-summary"><span><b>${
+      trancheRows.length
+    }</b> tranches</span><span><b>${
+      trancheRows.length - planned
+    }</b> closed</span><span><b>${planned}</b> planned</span>${
+      unassignedRow
+        ? `<span><b>${unassignedRow.total}</b> unassigned</span>`
+        : ""
+    }<span><b>${projects.length}</b> projects</span><span><b>${closed}</b> closed</span>${
       active ? `<span><b>${active}</b> active</span>` : ""
     }${draft ? `<span><b>${draft}</b> draft</span>` : ""}${
       archived ? `<span><b>${archived}</b> archived</span>` : ""
@@ -5901,13 +5883,15 @@ window.installV2 = function (api, enterprise) {
         tall: true,
         emptyNote: "No tranche is published in the snapshot.",
       })}${note(
-        `One row per MSP tranche. The bar is the observed activity of the tranche's projects, open to the snapshot clock while a member is open; a planned tranche with no activity is drawn dotted from its creation to the snapshot clock. ◆ marks the recorded authorisation and review decision. ${
+        `One row per MSP tranche; a project the record leaves outside every tranche is drawn in the Unassigned row rather than silently dropped. The bar is the observed activity of the tranche's projects, open to the snapshot clock while a member is open; a planned tranche with no activity is drawn dotted from its creation to the snapshot clock. ◆ marks the recorded authorisation and review decision. ${
           noPlan
             ? "The record carries no planned dates, so no bar is a plan; "
             : ""
-        }a tranche declared closed while its projects are still active is named as the contradiction it is.`,
+        }a tranche declared closed while its projects are still active, and a reconciliation that disagrees with the live project set, are named as the contradictions they are.`,
       )}`,
-      `<span class="console-live">${rows.length} tranches</span>`,
+      `<span class="console-live">${trancheRows.length} tranches${
+        unassignedRow ? ` + ${unassignedRow.total} unassigned` : ""
+      }</span>`,
     );
   }
 
