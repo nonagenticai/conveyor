@@ -53,11 +53,19 @@ pub const DEV_TENANTS: [(&str, &str); 4] = [
 ];
 
 /// `(oidc_subject, email, display_name, tenant slug)` for the dev principals: the one member of
-/// each tenant, plus `dev:reviewer`, a second admin of `dev-a` so a gate one principal requested
-/// can be decided by another (SPEC_V2 §5.4's requester exclusion).
-pub const DEV_USERS: [(&str, &str, &str, &str); 3] = [
+/// each tenant, plus a second admin per tenant whose owner cannot decide their own gate
+/// (SPEC_V2 §5.4's requester exclusion): `dev:reviewer` in `dev-a` and `dev:kata-reviewer` in
+/// `kata`. `dev:reviewer` holds `dev-a` alone — a principal with two memberships must name one
+/// in `x-active-tenant`, and the shared `invoke` helper sends none.
+pub const DEV_USERS: [(&str, &str, &str, &str); 4] = [
     ("dev:alice", "alice@dev.invalid", "Alice", "dev-a"),
     ("dev:reviewer", "reviewer@dev.invalid", "Reviewer", "dev-a"),
+    (
+        "dev:kata-reviewer",
+        "kata-reviewer@dev.invalid",
+        "Kata Reviewer",
+        "kata",
+    ),
     ("dev:bob", "bob@dev.invalid", "Bob", "dev-b"),
 ];
 
@@ -73,11 +81,12 @@ pub const DEV_PLATFORM_TENANTS: [&str; 2] = ["kata", "execution"];
 ///
 /// `kata` belongs to [`DEV_PLATFORM_ADMIN`] alone, so every job and binding activation gate in
 /// it is undecidable — the requester cannot decide their own gate (SPEC_V2 §5.4) — and the
-/// improvement domain cannot run on a fresh database. `dev:reviewer` already decides the dev-a
-/// gates; this gives it the same admin role in `kata`, the same fixture extended to one more
-/// tenant. `execution` needs no second principal: it is the target a kata coaches, not a
-/// delivery tenant whose gates must be decided.
-pub const DEV_SECOND_MEMBERSHIPS: [(&str, &str); 1] = [("dev:reviewer", "kata")];
+/// improvement domain cannot run on a fresh database. `dev:kata-reviewer` already holds `kata`
+/// as its primary tenant ([`DEV_USERS`]); this adds the coached `execution` tenant, so the kata
+/// domain's reviewer is a genuine two-membership principal and the spec that names its tenant
+/// exercises the `x-active-tenant` path. `dev:reviewer` stays a single-tenant `dev-a` admin: it
+/// decides `dev-a` gates through the shared `invoke`, which sends no `x-active-tenant`.
+pub const DEV_SECOND_MEMBERSHIPS: [(&str, &str); 1] = [("dev:kata-reviewer", "execution")];
 
 /// Failures while seeding.
 #[derive(Debug, thiserror::Error)]
