@@ -937,8 +937,9 @@ async fn an_out_of_set_triage_or_remedy_is_refused() {
     assert_eq!(remedy_count(&pg, &seeded, interruption).await, 0);
 }
 
-/// `@verify=COACH.1` — the action side of the T4-AM-01 matrix: a refused cell is a typed
-/// refusal naming the cell, no remedy is written, and the class's default still proceeds.
+/// Action-side coverage for the same matrix cell as COACH.1 (not a second `@verify` binding):
+/// a refused cell is a typed refusal naming the cell, no remedy is written, and the class's
+/// default still proceeds.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_refused_matrix_cell_is_refused_by_the_action() {
     let (pg, running, seeded) = fixture().await;
