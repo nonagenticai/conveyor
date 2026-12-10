@@ -25,14 +25,39 @@ async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
     // that does not exist at all would be a 401 and would prove nothing about RLS.
     support::seed(&pg, "dev-b", "bob", "Bob").await;
     // The worked dev rows (`delivery`, `standard`, `feature`/`bug`) plus the full checked-in
-    // export, imported per tenant exactly as `--seed` does. `catalogue()` alone writes no
-    // `crm` project_type and no `crm_*` card types, so a test cannot create against them.
+    // export, imported per tenant exactly as `--seed --tenant <slug>` does. `catalogue()` alone
+    // writes no `crm` project_type and no `crm_*` card types, so a test cannot create against
+    // them. The tenant is named explicitly — the form every other call site in this repo uses
+    // (`Some("dev-a")`) — because the unfiltered call seeded nothing for these tenants and the
+    // omission surfaced only later, as a 422 on `projects.create` (PR #2055, run 48504828821).
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
-    conveyor_store::seed::seed_catalogue(&pg.runtime, None)
+    for slug in ["dev-a", "dev-b"] {
+        conveyor_store::seed::seed_catalogue(&pg.runtime, Some(slug))
+            .await
+            .expect("the full catalogue export");
+    }
+    // The import must be observable before the action reads it, so a fixture regression fails
+    // with this sentence instead of a 422 twenty lines later.
+    {
+        let tenant = conveyor_domain::TenantId::from_uuid(seeded.tenant_id).expect("tenant");
+        let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scoped tx");
+        let code = conveyor_domain::Code::parse("crm").expect("a valid code");
+        let entry = conveyor_store::catalogue::get_catalogue_entry_tx(
+            &mut tx,
+            tenant,
+            conveyor_domain::CatalogueKind::ProjectType,
+            &code,
+        )
         .await
-        .expect("the full catalogue export");
+        .expect("read the crm project type");
+        assert!(
+            entry.is_some_and(|entry| entry.is_active),
+            "the full export imports the `crm` project type for dev-a"
+        );
+        tx.rollback().await.expect("rollback");
+    }
     // Per-tenant, never the whole map: `clear_cache` is process-global and would drop a
     // concurrent test's warm entry (see `matrix::clear_cache_for`).
     matrix::clear_cache_for(seeded.tenant);
