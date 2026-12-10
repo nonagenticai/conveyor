@@ -173,8 +173,10 @@ use serde_json::{Value, json};
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
 /// family joins at the 2026-12-09 merge. The merged head:
-/// **841 actions, 804 internal + 37 external**.
-const EXPECTED: [&str; 858] = [
+/// **841 actions, 804 internal + 37 external**. **#1749 (M5V W3) adds three internal**:
+/// `studio.media_import|media_list|media_generate` — at this head 858 → **861**, internal
+/// 821 → **824**.
+const EXPECTED: [&str; 861] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -924,6 +926,9 @@ const EXPECTED: [&str; 858] = [
     "strategic_themes.get",
     "strategic_themes.list",
     "strategic_themes.update",
+    "studio.media_generate",
+    "studio.media_import",
+    "studio.media_list",
     "studio.project_create",
     "studio.project_get",
     "studio.timeline_apply",
@@ -1179,7 +1184,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
     // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
-    assert_eq!((internal, external), (821, 37));
+    // #1749 (M5V W3) adds three internal studio media actions: 821 -> 824 internal,
+    // 37 external; 858 -> 861 total.
+    assert_eq!((internal, external), (824, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

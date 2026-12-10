@@ -37,6 +37,10 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/invoke.rs": "engine",
     "crates/actions/src/produce/compose.rs": "declared transport: the production family's one model transport",
     "crates/actions/src/integrations/video.rs": "declared transport: the video submit/poll/result transport",
+    # M5V W3 (#1749): `studio.media_generate`'s image and narration legs and the URL-ingest fetch.
+    # The selector and the bin link are local legs beside the remote one, which no passthrough
+    # action can express; the video leg is `integrations/video.rs` itself.
+    "crates/actions/src/studio/providers.rs": "declared transport: studio media generation and URL ingest",
     # The captions composition (#1819): the ASR call is one leg beside the shot-window mapping,
     # the blank-text refusal and the stored export, which no `HandlerRef::External` passthrough
     # can express; the transport owns its own timeout and error mapping.

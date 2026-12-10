@@ -119,8 +119,14 @@ fn no_handler_calls_a_service_directly() {
     //     composition whose local half (the bounded poll, the stored clip) no passthrough can
     //     express. Same shape as `captions.rs`; the transport opens the tenant's sealed
     //     `licence.token`, owns its own timeout and maps the host's refusal itself. Added 2026-12-07.
+    //   * `providers.rs` — M5V W3's `studio.media_generate` and URL ingest (conveyor#1749). The
+    //     studio selects one of three existing capabilities, then has to link the stored document
+    //     into the project's media bin; a URL import is a bounded, address-checked GET. Both are
+    //     compositions no `HandlerRef::External` passthrough can express. The image and narration
+    //     legs own their timeouts and redact the credential from any logged body; the video leg is
+    //     `integrations/video.rs` itself. Added 2026-12-10.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 18] = [
+    const ALLOWED: [&str; 19] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -139,6 +145,7 @@ fn no_handler_calls_a_service_directly() {
         "registry.rs",
         "captions.rs",
         "video.rs",
+        "providers.rs",
     ];
 
     let mut offenders = Vec::new();
