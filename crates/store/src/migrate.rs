@@ -682,6 +682,9 @@ mod tests {
                 // millisecond timecode and the open -> applied | dismissed lifecycle
                 // (0159_run_annotation.sql; renumbered above main's 0157/0158 at the 2026-12-09 merge).
                 (159, "run annotation".to_owned()),
+                // conveyor#2030 (M5T CR-M5T-008): the closed provider settings a tenant
+                // registers with a service destination (0160_tenant_service_endpoint_settings.sql).
+                (160, "tenant service endpoint settings".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

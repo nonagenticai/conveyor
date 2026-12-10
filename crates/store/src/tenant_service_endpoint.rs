@@ -31,6 +31,9 @@ pub struct ServiceEndpoint {
     pub service: String,
     /// The base URL the engine appends the service path to.
     pub destination_url: String,
+    /// The closed provider settings registered with the destination; `None` means none
+    /// (conveyor#2030, 0160).
+    pub settings: Option<serde_json::Value>,
     /// The actor that last wrote the row, or `None` once that account is deleted.
     pub updated_by: Option<Uuid>,
     /// When the row was first registered.
@@ -59,13 +62,31 @@ pub async fn destination(
     Ok(destination)
 }
 
+/// The closed provider settings registered for `service`, or `None` when the tenant registered
+/// none. Like [`destination`], this never invents a default.
+pub async fn settings(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    service: &str,
+) -> Result<Option<serde_json::Value>, ServiceEndpointStoreError> {
+    let settings = sqlx::query_scalar::<_, serde_json::Value>(
+        "SELECT settings FROM tenant_service_endpoint
+          WHERE tenant_id = $1 AND service = $2 AND settings IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(service)
+    .fetch_optional(conn)
+    .await?;
+    Ok(settings)
+}
+
 /// Every destination the tenant has registered, in service-key order.
 pub async fn list(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<Vec<ServiceEndpoint>, ServiceEndpointStoreError> {
     let rows = sqlx::query_as::<_, ServiceEndpoint>(
-        "SELECT tenant_id, service, destination_url, updated_by, created_at, updated_at
+        "SELECT tenant_id, service, destination_url, settings, updated_by, created_at, updated_at
            FROM tenant_service_endpoint
           WHERE tenant_id = $1
           ORDER BY service",
@@ -76,26 +97,33 @@ pub async fn list(
     Ok(rows)
 }
 
-/// Register or replace one service destination.
+/// Register or replace one service destination, and optionally its provider settings.
+///
+/// `settings: None` leaves the stored settings untouched — the same contract the credential
+/// keeps — so a destination change does not silently drop the provider configuration
+/// (conveyor#2030).
 pub async fn set_destination(
     conn: &mut PgConnection,
     tenant: TenantId,
     service: &str,
     destination_url: &str,
+    settings: Option<&serde_json::Value>,
     updated_by: Uuid,
 ) -> Result<ServiceEndpoint, ServiceEndpointStoreError> {
     let row = sqlx::query_as::<_, ServiceEndpoint>(
-        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url, updated_by)
-         VALUES ($1, $2, $3, $4)
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url, settings, updated_by)
+         VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (tenant_id, service) DO UPDATE
             SET destination_url = excluded.destination_url,
+                settings = COALESCE(excluded.settings, tenant_service_endpoint.settings),
                 updated_by = excluded.updated_by,
                 updated_at = now()
-         RETURNING tenant_id, service, destination_url, updated_by, created_at, updated_at",
+         RETURNING tenant_id, service, destination_url, settings, updated_by, created_at, updated_at",
     )
     .bind(tenant.as_uuid())
     .bind(service)
     .bind(destination_url)
+    .bind(settings)
     .bind(updated_by)
     .fetch_one(conn)
     .await?;
