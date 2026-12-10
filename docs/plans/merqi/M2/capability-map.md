@@ -46,10 +46,10 @@ the row-level proof of this map; the map below is its readable form.
 
 | Family | Project types | Type rows | Stage rows | Total | Family proof (backlog) |
 |---|---|---|---|---|---|
-| video | `action_reel`, `audiobook`, `course`, `demo_video`, `generic`, `lesson`, `promo`, `showcase` | 8 | 100 | 108 | video family: eight project types prove record → edit → publish end to end |
-| audit | `cro_audit`, `growth_bundle`, `marketing_scorecard`, `seo_audit`, `website_review`, `audit_video` (conveyor-only) | 6 | 29 | 35 | audit family: five project types prove capture → assess → report end to end |
-| design | `web_design`, `web_design_v2` | 2 | 5 | 7 | design family: web_design and web_design_v2 prove redesign → document end to end |
-| app_review | `app_review` | 1 | 6 | 7 | app_review: the mobile-app review proves capture → assess → report on #1992's flow |
+| video | `action_reel`, `audiobook`, `course`, `demo_video`, `generic`, `lesson`, `promo`, `showcase` | 8 | 100 | 108 | #2118 — video family: eight project types prove record → edit → publish end to end |
+| audit | `cro_audit`, `growth_bundle`, `marketing_scorecard`, `seo_audit`, `website_review`, `audit_video` (conveyor-only) | 6 | 29 | 35 | #2119 — audit family: five project types prove capture → assess → report end to end |
+| design | `web_design`, `web_design_v2` | 2 | 5 | 7 | #2120 — design family: web_design and web_design_v2 prove redesign → document end to end |
+| app_review | `app_review` | 1 | 6 | 7 | #2121 — app_review: the mobile-app review proves capture → assess → report on #1992's flow |
 | **total** | | **17** | **140** | **157** | |
 
 Every one of the 16 w2v types appears once; `audit_video` is the conveyor-only addition recorded
@@ -96,15 +96,15 @@ destination, and the fabric-procedures unit owns their conversion.
 
 | Destination class | State at `main@2d21f4d61a` | Owning unit (backlog) |
 |---|---|---|
-| `analyse.*` actions (9) and media measurement | registered | analysis unit |
-| `media.*` executor kinds (19) | registered; 21 compile refusals + the produce refusals remain | compile/audio unit; browser unit; stills/video unit |
-| `produce.*` (9), `decks.*` (1) | registered | produce unit; decks unit |
-| `youtube.*` (10) | registered; the live leg is credential-gated | publish unit |
-| `storyboards.*`, `annotations.*`, `review.*` | registered; the branch screen is #2064 P7 | studio unit |
-| procedures/knowledge rows | **absent as rows**; the M1 targets are the design input | fabric-procedures unit |
-| run/scheduling over procedures | partially present (`runs.*`); the lifecycle mapping is designed in `orchestration-design.md` | fabric-run unit |
-| BYO GPU connections | 6 registrable; `vlm`/`ocr` absent; video has no platform service | connections unit |
-| artifact review surface (fabric-wide) | existing inbox/annotations/documents measured by `client-surface-map.md` | artifact-review unit |
+| `analyse.*` actions (9) and media measurement | registered | #2107 |
+| `media.*` executor kinds (19) | registered; 21 compile refusals + the produce refusals remain | #2108; #2109; #2110 |
+| `produce.*` (9), `decks.*` (1) | registered | #2114; #2111 |
+| `youtube.*` (10) | registered; the live leg is credential-gated | #2116 |
+| `storyboards.*`, `annotations.*`, `review.*` | registered; the branch screen is #2064 P7 | #2112 |
+| procedures/knowledge rows | **absent as rows**; the M1 targets are the design input | #2105 |
+| run/scheduling over procedures | partially present (`runs.*`); the lifecycle mapping is designed in `orchestration-design.md` | #2117 |
+| BYO GPU connections | 6 registrable; `vlm`/`ocr` absent; video has no platform service | #2106 |
+| artifact review surface (fabric-wide) | existing inbox/annotations/documents measured by `client-surface-map.md` | #2122 |
 | M5V studio (video editing) | W1–W2 and W5 on the lane; W3–W8 open | #1749 (existing) |
 
 ## 5. The check
