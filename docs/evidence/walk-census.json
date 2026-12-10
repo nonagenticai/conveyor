@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 852,
-    "attrs": 808,
-    "manual": 44
+    "actions": 857,
+    "attrs": 812,
+    "manual": 45
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "76ff934178b9ce24ff9006495a7592d5595acb95bab844bb92926f60b9aee7d8",
-    "actions_json_sha256": "ee1d0bcaf804393b860036b24b5da150b7fb5b8681547f95cb4edd6c6f7b868b",
+    "actions_sha256": "59a4fb6f62eed08d8527bfc08630108797311dbc5339daf1202f64bc9c8ba5fc",
+    "actions_json_sha256": "56a7abf4d6e27afcde50655ea22df923d7c705e43d6bde85282b1a034c37dafc",
     "scope_map_entries": 80
   },
   "routes": [
@@ -6666,6 +6666,21 @@
       "status": "absent"
     },
     {
+      "name": "media.generate_deck",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "media.generate_image",
       "source": "manual",
       "kind": "external",
@@ -6700,6 +6715,21 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 1200000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "media.mux_video",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
       "scopes": [
         "capabilities:write"
       ],
@@ -9437,6 +9467,19 @@
         "model:write"
       ],
       "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "produce.walkthrough",
+      "source": "manual",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "absent"
     },
     {
@@ -13275,6 +13318,21 @@
       "status": "absent"
     },
     {
+      "name": "youtube.consent_url",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "youtube.disconnect",
       "source": "attr",
       "kind": "internal",
@@ -13330,6 +13388,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "youtube.token_import",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"

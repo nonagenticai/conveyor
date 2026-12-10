@@ -98,6 +98,8 @@ pub mod mcp;
 mod captions;
 // #139 P3.1: the media group's toolkit — one action per capability kind, plus the probe.
 pub mod media;
+// #1802 P4: the narration mux — one ffmpeg job joining a stored video and its narration.
+pub mod media_mux;
 pub mod produce;
 // S15: work-package memory — remember (the only writing action) and recall.
 pub mod memory;

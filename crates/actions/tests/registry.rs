@@ -172,9 +172,11 @@ use serde_json::{Value, json};
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
-/// family joins at the 2026-12-09 merge. The merged head:
-/// **841 actions, 804 internal + 37 external**.
-const EXPECTED: [&str; 852] = [
+/// family joined at the 2026-12-09 merge.
+/// The merged head: **857 actions, 820 internal + 37 external** — main's 856
+/// (`fa258e3ec8`, 819 internal: 851 plus #1802's five) plus #1976's internal
+/// `decks.animate`.
+const EXPECTED: [&str; 857] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -580,9 +582,11 @@ const EXPECTED: [&str; 852] = [
     "media.captions",
     "media.compile_video",
     "media.concat_audio",
+    "media.generate_deck",
     "media.generate_image",
     "media.generate_svg",
     "media.generate_video",
+    "media.mux_video",
     "media.ocr",
     "media.probe_video",
     "media.produce_video",
@@ -765,6 +769,7 @@ const EXPECTED: [&str; 852] = [
     "produce.speech",
     "produce.still",
     "produce.storyboard",
+    "produce.walkthrough",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -1022,10 +1027,12 @@ const EXPECTED: [&str; 852] = [
     "youtube.client_get",
     "youtube.client_set",
     "youtube.connect",
+    "youtube.consent_url",
     "youtube.disconnect",
     "youtube.privacy",
     "youtube.retract",
     "youtube.status",
+    "youtube.token_import",
     "youtube.upload",
 ];
 
@@ -1173,8 +1180,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
-    assert_eq!((internal, external), (815, 37));
+    // joins at the 2026-12-09 merge: 804 internal + 37 external = 841.
+    // Main's 856 actions (819 internal + 37 external) plus #1976's internal `decks.animate`
+    // after the 2026-12-10 merge: 820 internal + 37 external = 857.
+    assert_eq!((internal, external), (820, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

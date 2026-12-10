@@ -1,0 +1,84 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "spec-v2-use-cases-v1",
+  "title": "SPEC-V2 — Business use cases",
+  "description": "The actors and goals the organisational operating model serves: the sponsoring group and the architecture board charter and judge, the delivery architect charters, contracts and delivers, the tenant admin publishes procedures, and the delivery job executes a unit under a gate.",
+  "elements": [
+    {"key": "actor-owner", "kind": "actor", "name": "Owner / sponsoring group", "documentation": "The account that authorises a tranche, charters a project and closes it."},
+    {"key": "actor-board", "kind": "actor", "name": "Architecture board", "documentation": "The body that approves a contract and judges an architecture gate."},
+    {"key": "actor-architect", "kind": "actor", "name": "Delivery architect", "documentation": "The role that writes the design, records the contract and runs the unit."},
+    {"key": "actor-admin", "kind": "actor", "name": "Tenant admin", "documentation": "The role that provisions the tenant and publishes a procedure."},
+    {"key": "actor-job", "kind": "actor", "name": "Delivery job (machine)", "documentation": "The executor that runs a claimed unit to a merge under its gate."},
+    {"key": "uc-charter", "kind": "use_case", "name": "Charter a governed project", "documentation": "Turn a request into a project with a charter, WBS and baseline."},
+    {"key": "uc-contract", "kind": "use_case", "name": "Record an architecture contract", "documentation": "Request, approve and record a statement of architecture work or intent."},
+    {"key": "uc-gate", "kind": "use_case", "name": "Approve a gate", "documentation": "A person decides a gate on its evidence; dual control where required."},
+    {"key": "uc-deliver", "kind": "use_case", "name": "Deliver a unit", "documentation": "Claim the issue, run the branch and PR, and merge on a green gate."},
+    {"key": "uc-benefit", "kind": "use_case", "name": "Measure a benefit", "documentation": "Record a baseline, an interim and a post measurement against a profile."},
+    {"key": "uc-tranche", "kind": "use_case", "name": "Review a tranche", "documentation": "Reconcile declared, authorised and delivered work at a tranche boundary."},
+    {"key": "uc-procedure", "kind": "use_case", "name": "Publish a procedure", "documentation": "Ingest a process, pass the human review gate and publish the procedure."}
+  ],
+  "relationships": [
+    {"key": "assoc-owner-charter", "kind": "association", "source": "actor-owner", "target": "uc-charter"},
+    {"key": "assoc-owner-tranche", "kind": "association", "source": "actor-owner", "target": "uc-tranche"},
+    {"key": "assoc-owner-benefit", "kind": "association", "source": "actor-owner", "target": "uc-benefit"},
+    {"key": "assoc-board-contract", "kind": "association", "source": "actor-board", "target": "uc-contract"},
+    {"key": "assoc-board-gate", "kind": "association", "source": "actor-board", "target": "uc-gate"},
+    {"key": "assoc-board-tranche", "kind": "association", "source": "actor-board", "target": "uc-tranche"},
+    {"key": "assoc-architect-charter", "kind": "association", "source": "actor-architect", "target": "uc-charter"},
+    {"key": "assoc-architect-contract", "kind": "association", "source": "actor-architect", "target": "uc-contract"},
+    {"key": "assoc-architect-deliver", "kind": "association", "source": "actor-architect", "target": "uc-deliver"},
+    {"key": "assoc-admin-procedure", "kind": "association", "source": "actor-admin", "target": "uc-procedure"},
+    {"key": "assoc-job-deliver", "kind": "association", "source": "actor-job", "target": "uc-deliver"},
+    {"key": "inc-deliver-gate", "kind": "include", "source": "uc-deliver", "target": "uc-gate"},
+    {"key": "inc-tranche-benefit", "kind": "include", "source": "uc-tranche", "target": "uc-benefit"},
+    {"key": "inc-procedure-gate", "kind": "include", "source": "uc-procedure", "target": "uc-gate"}
+  ],
+  "views": [
+    {
+      "key": "view-spec-v2-use-cases",
+      "kind": "uml_diagram",
+      "name": "SPEC-V2 — Business use cases",
+      "artifact_type_key": "business_use_case",
+      "meta": {
+        "viewpoint": "Use case",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "use_case"
+      },
+      "objects": [
+        {"element": "actor-owner", "bounds": {"x": 40, "y": 40, "w": 190, "h": 70}, "position": 0},
+        {"element": "actor-board", "bounds": {"x": 40, "y": 140, "w": 190, "h": 70}, "position": 1},
+        {"element": "actor-architect", "bounds": {"x": 40, "y": 240, "w": 190, "h": 70}, "position": 2},
+        {"element": "actor-admin", "bounds": {"x": 40, "y": 340, "w": 190, "h": 70}, "position": 3},
+        {"element": "actor-job", "bounds": {"x": 40, "y": 440, "w": 190, "h": 70}, "position": 4},
+        {"element": "uc-charter", "bounds": {"x": 400, "y": 40, "w": 300, "h": 70}, "position": 5},
+        {"element": "uc-contract", "bounds": {"x": 780, "y": 40, "w": 300, "h": 70}, "position": 6},
+        {"element": "uc-gate", "bounds": {"x": 400, "y": 140, "w": 300, "h": 70}, "position": 7},
+        {"element": "uc-deliver", "bounds": {"x": 780, "y": 140, "w": 300, "h": 70}, "position": 8},
+        {"element": "uc-benefit", "bounds": {"x": 400, "y": 240, "w": 300, "h": 70}, "position": 9},
+        {"element": "uc-tranche", "bounds": {"x": 780, "y": 240, "w": 300, "h": 70}, "position": 10},
+        {"element": "uc-procedure", "bounds": {"x": 400, "y": 340, "w": 300, "h": 70}, "position": 11}
+      ],
+      "connections": [
+        "assoc-owner-charter",
+        "assoc-owner-tranche",
+        "assoc-owner-benefit",
+        "assoc-board-contract",
+        "assoc-board-gate",
+        "assoc-board-tranche",
+        "assoc-architect-charter",
+        "assoc-architect-contract",
+        "assoc-architect-deliver",
+        "assoc-admin-procedure",
+        "assoc-job-deliver",
+        "inc-deliver-gate",
+        "inc-tranche-benefit",
+        "inc-procedure-gate"
+      ]
+    }
+  ]
+}

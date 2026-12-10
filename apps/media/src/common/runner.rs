@@ -207,6 +207,29 @@ pub async fn execute_with(
         }
     }
 
+    // The write-only session input (`media.record_browser`): declared in params rather than in
+    // `inputs`, because conveyor holds it as a sealed job secret, not a document. The byte route
+    // opens and deletes the secret as it serves it; this write is the only copy the pod keeps.
+    if let Some(file) = session_input(&instruction.params) {
+        let Some(path) = safe_file(&inputs_dir, file) else {
+            return session
+                .fail(
+                    instruction,
+                    started,
+                    info(
+                        ErrorClass::Input,
+                        "input_unsafe_name",
+                        format!("session input name {file:?} is not a plain file name"),
+                    ),
+                )
+                .await;
+        };
+        match session.fetch_secret(file, &path).await {
+            Ok(bytes) => input_bytes += bytes,
+            Err(error) => return session.fail(instruction, started, error).await,
+        }
+    }
+
     match (dispatch.call)(
         instruction.kind.clone(),
         instruction.params.clone(),
@@ -370,9 +393,11 @@ impl<'a> Session<'a> {
         })
     }
 
-    /// `GET /api/jobs/{id}/inputs/{name}` into `path`, after verifying the declared hash.
-    async fn fetch_input(&self, declared: &Input, path: &Path) -> Result<i64, ErrorInfo> {
-        let url = self.url(&["inputs", &declared.name])?;
+    /// `GET /api/jobs/{id}/inputs/{name}`, the bytes only. The caller owns verification: a
+    /// document input is checked against its declared hash, a job secret is not hashed (the route
+    /// deletes it as it serves, so a mismatch could not be retried anyway).
+    async fn fetch_bytes(&self, name: &str) -> Result<Vec<u8>, ErrorInfo> {
+        let url = self.url(&["inputs", name])?;
         let response = self
             .client
             .get(url)
@@ -391,8 +416,7 @@ impl<'a> Session<'a> {
                     ErrorClass::Input,
                     "input_unavailable",
                     format!(
-                        "conveyor holds no bytes for input {:?} (HTTP {})",
-                        declared.name,
+                        "conveyor holds no bytes for input {name:?} (HTTP {})",
                         response.status().as_u16()
                     ),
                 ),
@@ -408,10 +432,16 @@ impl<'a> Session<'a> {
                 ),
             });
         }
-        let bytes = response
+        response
             .bytes()
             .await
-            .map_err(|error| request_error("input_fetch_failed", &error))?;
+            .map(|bytes| bytes.to_vec())
+            .map_err(|error| request_error("input_fetch_failed", &error))
+    }
+
+    /// `GET /api/jobs/{id}/inputs/{name}` into `path`, after verifying the declared hash.
+    async fn fetch_input(&self, declared: &Input, path: &Path) -> Result<i64, ErrorInfo> {
+        let bytes = self.fetch_bytes(&declared.name).await?;
         let actual = hex(&Sha256::digest(&bytes));
         if actual != declared.sha256 {
             return Err(info(
@@ -423,6 +453,21 @@ impl<'a> Session<'a> {
                 ),
             ));
         }
+        std::fs::write(path, &bytes).map_err(|error| {
+            info(
+                ErrorClass::Permanent,
+                "work_dir_unavailable",
+                format!("cannot write {path:?}: {error}"),
+            )
+        })?;
+        Ok(bytes.len() as i64)
+    }
+
+    /// Materialise the write-only session input. The route opens the job secret and deletes it as
+    /// it serves, so this write is the transfer's last step and the work directory is the only
+    /// copy the pod holds.
+    async fn fetch_secret(&self, name: &str, path: &Path) -> Result<i64, ErrorInfo> {
+        let bytes = self.fetch_bytes(name).await?;
         std::fs::write(path, &bytes).map_err(|error| {
             info(
                 ErrorClass::Permanent,
@@ -709,6 +754,20 @@ fn safe_file(root: &Path, name: &str) -> Option<PathBuf> {
         .map(|file| root.join(file))
 }
 
+/// The work-directory file a request declares as its write-only session input.
+///
+/// The pair is the declaration: `media.record_browser` writes `session` (the `inputs/<name>` path
+/// the executor's capability reads) and `session_secret` (the sealed secret behind it) together,
+/// only when it sealed a payload. A params object carrying neither is an ordinary request.
+fn session_input(params: &Value) -> Option<&str> {
+    let file = params.get("session")?.as_str()?.strip_prefix("inputs/")?;
+    let secret = params.get("session_secret")?.as_str()?;
+    if file.is_empty() || secret.is_empty() {
+        return None;
+    }
+    Some(file)
+}
+
 fn elapsed_ms(started: DateTime<Utc>) -> i64 {
     (Utc::now() - started).num_milliseconds().max(0)
 }
@@ -747,6 +806,8 @@ mod tests {
     struct Stub {
         token: String,
         input: Vec<u8>,
+        /// The body served for the write-only session input.
+        session: Vec<u8>,
         hits: AtomicUsize,
         outputs: Mutex<Vec<(String, Vec<u8>)>>,
         results: Mutex<Vec<JsonValue>>,
@@ -777,16 +838,21 @@ mod tests {
     async fn stub_input(
         State(stub): State<Arc<Stub>>,
         headers: HeaderMap,
-        AxumPath((_id, _name)): AxumPath<(String, String)>,
+        AxumPath((_id, name)): AxumPath<(String, String)>,
     ) -> Response {
         stub.hits.fetch_add(1, Ordering::SeqCst);
         if !authorized(&headers, &stub.token) {
             return HttpStatus::FORBIDDEN.into_response();
         }
+        let body = if name.ends_with("session.storage-state.json") {
+            stub.session.clone()
+        } else {
+            stub.input.clone()
+        };
         (
             HttpStatus::OK,
             [(header::CONTENT_TYPE, "text/plain")],
-            Body::from(stub.input.clone()),
+            Body::from(body),
         )
             .into_response()
     }
@@ -997,6 +1063,45 @@ mod tests {
                 json!(hex(&Sha256::digest(b"rendered")))
             );
         }
+        server.abort();
+    }
+
+    /// The write-only session is a job secret, not a document input: `params.session` names the
+    /// work-directory file and `params.session_secret` declares the sealed row behind it. The
+    /// executor fetches it through the byte route and writes the file the capability reads; the
+    /// route deletes the row as it serves, so this file is the pod's only copy.
+    #[tokio::test]
+    async fn a_declared_session_secret_is_materialised_into_the_work_dir() {
+        let secret_body =
+            br#"{"cookies":[{"name":"session","value":"SECRET-1802"}],"origins":[]}"#.to_vec();
+        let mut stub = Stub::new(b"hello");
+        stub.session = secret_body.clone();
+        let stub = Arc::new(stub);
+        let (base, server) = start_stub(stub.clone()).await;
+        let config = config();
+        let mut instruction = instruction(&base, future_deadline(), hex(&Sha256::digest(b"hello")));
+        instruction.params = json!({
+            "html": "<p>hi</p>",
+            "session": "inputs/session.storage-state.json",
+            "session_secret": "media.session.test",
+        });
+
+        let result = execute_with(
+            &instruction,
+            &config,
+            table(renders),
+            "test-token",
+            Utc::now(),
+        )
+        .await;
+
+        assert_eq!(result.status, Status::Succeeded, "{:?}", result.error);
+        assert_eq!(
+            std::fs::read(config.work_dir.join("inputs/session.storage-state.json"))
+                .expect("the session file is materialised"),
+            secret_body,
+            "the executor writes the secret's bytes into the work directory"
+        );
         server.abort();
     }
 
