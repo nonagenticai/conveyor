@@ -542,7 +542,7 @@ mod tests {
         );
         // The estate's own media lives on private hosts.
         assert_eq!(address_refusal("10.1.2.3".parse().expect("v4")), None);
-        assert_eq!(address_refusal("100.81.177.99".parse().expect("v4")), None);
+        assert_eq!(address_refusal("172.16.5.9".parse().expect("v4")), None);
         assert_eq!(address_refusal("fd00::1".parse().expect("v6")), None);
     }
 
