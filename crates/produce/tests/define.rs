@@ -51,6 +51,7 @@ fn phase(id: &str, action: &str) -> Phase {
 }
 
 #[test]
+// @verify=PRB.5.4 conveyor#2064: every committed blueprint compiles to a definition publish accepts.
 fn every_committed_blueprint_compiles_and_publishes() {
     let names = conveyor_actions::registry().names();
     let loaded = manifest::load_all(&names).expect("the committed blueprints load");
