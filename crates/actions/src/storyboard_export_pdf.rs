@@ -67,14 +67,24 @@ pub(crate) fn render(
     title: &str,
     lines: &[super::storyboard_export::PanelLine],
 ) -> Result<Vec<u8>, String> {
+    let pages = pages(title, lines);
+    let refs: Vec<&[u8]> = pages.iter().map(|page| page.as_bytes()).collect();
+    pdf_from_svgs(&refs).map_err(|error| error.to_string())
+}
+
+/// The board's SVG pages — the layer the PDF is converted from.
+///
+/// Exposed to the crate's tests: a PDF carries its text as glyph outlines, so "every panel
+/// appears once" cannot be asserted from the PDF bytes; it is asserted here on the page layer
+/// that the one conversion consumes (conveyor#2188).
+pub(crate) fn pages(title: &str, lines: &[super::storyboard_export::PanelLine]) -> Vec<String> {
     if lines.is_empty() {
         let body = format!(
             r##"<text x="{:.2}" y="{:.2}" font-family="DejaVu Sans" font-size="14" fill="#555555" text-anchor="middle">This storyboard has no panels yet.</text>"##,
             PAGE_WIDTH / 2.0,
             PAGE_HEIGHT / 2.0
         );
-        let svg = page_svg(title, 1, &body);
-        return pdf_from_svgs(&[svg.as_bytes()]).map_err(|error| error.to_string());
+        return vec![page_svg(title, 1, &body)];
     }
 
     let total_pages = lines.len().div_ceil(CARDS_PER_PAGE);
@@ -90,9 +100,7 @@ pub(crate) fn render(
         }
         pages.push(page_svg(title, page_index + 1, &body));
     }
-
-    let refs: Vec<&[u8]> = pages.iter().map(|page| page.as_bytes()).collect();
-    pdf_from_svgs(&refs).map_err(|error| error.to_string())
+    pages
 }
 
 /// One page: the white A4 landscape field, the board title as a small header, the page body and
@@ -229,11 +237,11 @@ fn wrap(text: &str, per_line: usize, max_lines: usize) -> Vec<String> {
         lines.push(chars[start..end].iter().collect());
         start = end;
     }
-    if start < chars.len() {
-        if let Some(last) = lines.last_mut() {
-            let keep: String = last.chars().take(per_line.saturating_sub(3)).collect();
-            *last = format!("{keep}...");
-        }
+    if start < chars.len()
+        && let Some(last) = lines.last_mut()
+    {
+        let keep: String = last.chars().take(per_line.saturating_sub(3)).collect();
+        *last = format!("{keep}...");
     }
     lines
 }
@@ -313,5 +321,38 @@ mod tests {
     fn an_empty_board_still_renders_a_pdf() {
         let bytes = render("Boarding house", &[]).expect("an empty board renders");
         assert!(bytes.starts_with(b"%PDF-"), "not a PDF: {:?}", &bytes[..4]);
+    }
+
+    // @verify=SBE.1.3 conveyor#2188: every panel appears exactly once in the document and each
+    // frame well carries the named placeholder. Asserted on the SVG page layer the PDF is
+    // converted from, because a PDF's text is glyph outlines; two calls must be identical.
+    #[test]
+    fn every_panel_has_a_card_and_the_named_placeholder() {
+        let lines = vec![panel(0), panel(1), panel(2)];
+        let sheet = pages("Boarding house", &lines);
+        assert_eq!(sheet.len(), 1, "three panels fit one page");
+        let page = &sheet[0];
+        for line in &lines {
+            assert_eq!(
+                page.matches(&line.shot).count(),
+                1,
+                "{} appears once",
+                line.shot
+            );
+        }
+        assert_eq!(page.matches("no frame stored").count(), lines.len());
+        assert!(page.contains("&amp;"), "the ampersand is escaped");
+        assert!(!page.contains(" & "), "no raw ampersand survives");
+        assert_eq!(pages("Boarding house", &lines), sheet, "deterministic");
+    }
+
+    #[test]
+    fn twelve_panels_fill_one_page_and_thirteen_start_a_second() {
+        let twelve: Vec<_> = (0..12).map(panel).collect();
+        assert_eq!(pages("Boarding house", &twelve).len(), 1);
+        let thirteen: Vec<_> = (0..13).map(panel).collect();
+        let two = pages("Boarding house", &thirteen);
+        assert_eq!(two.len(), 2);
+        assert_eq!(two[1].matches("no frame stored").count(), 1);
     }
 }
