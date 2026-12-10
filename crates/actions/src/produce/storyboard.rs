@@ -211,6 +211,7 @@ async fn produce_storyboard(
             system: &system,
             user: &user,
             model: input.model.as_deref(),
+            max_tokens: None,
             timeout_ms: TIMEOUT_MS,
         },
     )

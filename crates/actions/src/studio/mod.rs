@@ -10,6 +10,9 @@
 //!
 //! Nothing here duplicates a store: the card is `store::card`, the timeline is
 //! `store::document` and its revision writer. W2 adds the operation patches, history,
-//! undo/redo and named versions; media is W3; the editor UI is W4.
+//! undo/redo and named versions; W7 adds [`proposal`] — an AI job binding proposes a typed
+//! patch as a `proposal` document and a person accepts or rejects it; media is W3; the editor
+//! UI is W4.
 pub mod project;
+pub mod proposal;
 pub mod timeline;
