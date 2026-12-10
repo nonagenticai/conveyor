@@ -1,0 +1,3 @@
+# Supersede T20 — Command structure solution concept
+
+Action `architecture.artifacts_supersede` at If-Match 3.

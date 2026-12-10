@@ -66,18 +66,25 @@ were created and approved in the record on 2026-12-07 (the `approve-*.md`, `arti
 `01a25031-00d1-7a2b-8ad4-4703fd7156c5` Stakeholder map;
 `01a25034-d3c5-7b7d-bd0e-b6331fd116b7` Business capability map;
 `01a25034-e2d0-7740-9f2e-85a75831a7a5` Data entity catalog;
-`01a25034-f203-76fa-bdaf-31380cda2858` Technology standards. All seven are status `approved`;
+`01a25034-f203-76fa-bdaf-31380cda2858` Technology standards. The record's later rework
+superseded the Solution concept and the Business capability map with their approved replacements
+`01a25c4c-6bc8-726a-97b5-b61a04d6fee3` Command structure solution concept and
+`01a25c4f-b1ca-7c89-9b89-19137b4afb59` Command structure capability map; those two and five of
+the originals above are the live approved set, while the two superseded rows are history. All
+seven originals were status `approved` at their creation;
 the Solution concept and Business capability map link the composed document
 `01a25037-b0b2-73e5-a452-c0f871c6a97f` (T20 — Architecture artifact (the typed TOGAF set)), and the
 rest publish through this file. The Architecture Board's sitting on 2026-12-07 remains the
 governance review, and this document claims no Board approval. The local pack is
 `docs/architecture/t20/` — the manifest, the A/PSA and B/HLD models and the two bindings; the
-model-artefacts apply names the register keys from the record. The apply's supersede is an issue
-boundary: `ensure_artefact` supersedes the approved rows (they carry no `authoring_key`), so the
-live backing requires re-approval by a distinct approver, and the model draws 25 objects against
-the Solution concept's 13 entries (the capability map 8 against 7). Plan §12's
-precondition — the live project row does not exist — is superseded by the live row
-`01a249bc-6380-7de8-bf09-8367397aa880`.
+model-artefacts apply names the register keys from the record. On 2026-12-09 that apply
+(conveyor#1987) superseded the two diagram rows and re-created them model-backed: the current
+approved heads are `01a25c4c-6bc8-726a-97b5-b61a04d6fee3` (T20 — Command structure solution
+concept) and `01a25c4f-b1ca-7c89-9b89-19137b4afb59` (T20 — Command structure capability map), each
+carrying its drawn-object entries (25 and 8) in place of the former 13 and 7 prose entries. The
+superseded rows and the intermediate versions remain in the record as history, not as current
+claims. Plan §12's precondition — the live project row does not exist — is superseded by the live
+row `01a249bc-6380-7de8-bf09-8367397aa880`.
 
 ## Aggregates, tables and actions
 

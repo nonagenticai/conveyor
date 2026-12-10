@@ -1,0 +1,56 @@
+# documents.compose — tranche-7-tranche-summary
+
+at: 2026-12-09T18:27:38.042403+00:00
+
+## input
+
+```json
+{
+ "body": "# Tranche summary \u2014 tranche-7\n\nState: closed; authorised: 2026-11-29T18:44:06.526209+00:00; review due: 2026-11-29T21:15:14.909798+00:00.\n\n## Decisions\n\n- Decision `01a22929-7e9d-79ec-b65f-dd69b6c681d5`: continue by conveyor-approver at 2026-11-29T21:15:14.909798+00:00; evidence keys: baselines, benefit_status, delegation_ref, detail, risk_register, snapshot_manifest_sha256, snapshot_migration, snapshot_sha\n\n## Reviews\n\n- Tranche reviews recorded: 1 (`01a22929-7e9d-79ec-b65f-dd69b6c681d5`).\n- Compliance reviews on this tranche's projects: 4 compliant, 2 consistent (`01a2420e-483b-759b-98d1-4f239422b004`, `01a2420e-1fbf-76f4-b25b-c0720e505efe`, `01a23fc5-d252-7e89-8361-6601d7248db4`, `01a2291a-0ac1-7df8-b98e-d1ae634e9c88`, `01a22912-e1b3-7dc5-a963-edd6118759fc`, `01a2290d-e824-78d5-852d-5a99e17bcaff`)\n\n## Metrics\n\n- Tranche reviews per tranche: 1 for tranche-7 (`01a22929-7e9d-79ec-b65f-dd69b6c681d5`); programme total 16 reviews for 17 tranches.\n- Non-conformant compliance reviews: 3 of 124 (`01a2028e-a1be-779d-a762-8d118fc2ec0b`, `01a20204-542b-77bb-846a-183671a18675`, `01a2005d-20eb-72af-a5de-4606c0b16008`).\n- Active architecture waivers: 0 (none).\n- Refusals (a decision other than continue or close): 0 (none).\n- Projects in this tranche: 0 active, 0 archived, 3 closed, 3 total; declared state closed.\n\n## Exceptions\n\n- No exception is recorded for this tranche.\n",
+ "category": "tranche-summary",
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "publishable": true,
+ "title": "Tranche summary \u2014 tranche-7 (retrospective, issue #1485)",
+ "unit": "tranche-7"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Tranche summary \u2014 tranche-7\n\nState: closed; authorised: 2026-11-29T18:44:06.526209+00:00; review due: 2026-11-29T21:15:14.909798+00:00.\n\n## Decisions\n\n- Decision `01a22929-7e9d-79ec-b65f-dd69b6c681d5`: continue by conveyor-approver at 2026-11-29T21:15:14.909798+00:00; evidence keys: baselines, benefit_status, delegation_ref, detail, risk_register, snapshot_manifest_sha256, snapshot_migration, snapshot_sha\n\n## Reviews\n\n- Tranche reviews recorded: 1 (`01a22929-7e9d-79ec-b65f-dd69b6c681d5`).\n- Compliance reviews on this tranche's projects: 4 compliant, 2 consistent (`01a2420e-483b-759b-98d1-4f239422b004`, `01a2420e-1fbf-76f4-b25b-c0720e505efe`, `01a23fc5-d252-7e89-8361-6601d7248db4`, `01a2291a-0ac1-7df8-b98e-d1ae634e9c88`, `01a22912-e1b3-7dc5-a963-edd6118759fc`, `01a2290d-e824-78d5-852d-5a99e17bcaff`)\n\n## Metrics\n\n- Tranche reviews per tranche: 1 for tranche-7 (`01a22929-7e9d-79ec-b65f-dd69b6c681d5`); programme total 16 reviews for 17 tranches.\n- Non-conformant compliance reviews: 3 of 124 (`01a2028e-a1be-779d-a762-8d118fc2ec0b`, `01a20204-542b-77bb-846a-183671a18675`, `01a2005d-20eb-72af-a5de-4606c0b16008`).\n- Active architecture waivers: 0 (none).\n- Refusals (a decision other than continue or close): 0 (none).\n- Projects in this tranche: 0 active, 0 archived, 3 closed, 3 total; declared state closed.\n\n## Exceptions\n\n- No exception is recorded for this tranche.\n",
+ "card_id": null,
+ "category": "tranche-summary",
+ "content_hash": "febeb507cee0db8e734aeaad1dde57fe571ee0814e34f9811e5e8e3b8f1dba1d",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-09T18:27:37.433528Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a25c0f-9fb2-721a-9579-ea46aa1aec91",
+ "kind": "document",
+ "meta": {
+  "category": "tranche-summary",
+  "content_type": "text/markdown",
+  "sha256": "febeb507cee0db8e734aeaad1dde57fe571ee0814e34f9811e5e8e3b8f1dba1d",
+  "size_bytes": 1386,
+  "unit": "tranche-7"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-09T18:27:37.433528Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1386,
+ "status": "active",
+ "title": "Tranche summary \u2014 tranche-7 (retrospective, issue #1485)",
+ "unit": "tranche-7",
+ "updated_at": "2026-12-09T18:27:37.433528Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

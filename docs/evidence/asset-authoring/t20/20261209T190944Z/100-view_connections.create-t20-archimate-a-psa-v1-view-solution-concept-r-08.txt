@@ -1,0 +1,3 @@
+# r-08 on T20 — Command structure solution concept
+
+Action `view_connections.create`.

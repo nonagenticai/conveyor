@@ -19,8 +19,9 @@ exemption is not an exemption: its zero is an in-scope zero, the gate exits 1, a
 names the exemption. The live record supplies `decision` (conveyor#1925, the recorded approvals)
 and `evidence` (conveyor#1928, the terminal runs); `epic` is the one bridge — GEMBA-WALK, the one
 project with a published epic, closed on 2026-12-09 and #1950 instances the absent-epic
-population. `project-dossier` and `tranche-summary` are declared `due: false` in the standard —
-their supply is #1982 — so they are out of scope and need no exemption.
+population. `project-dossier` and `tranche-summary` remain `due: false` in the volume standard, but
+they are part of the record's DECLARED_COVERED contract (#1982): a declared category at zero fails
+whether or not its template is scheduled in, unless an active, dated exemption names it.
 
 Output:
   * human (default): the seed/record totals, then `category: reason (owner)` for each exempt zero.
@@ -69,6 +70,13 @@ EXIT_INPUT = 2
 # (#1928's epic bridge, #1925's decision bridge) retired when their triggers landed.
 DEFAULT_EXEMPTIONS: dict[str, dict[str, str]] = {
 }
+
+# The five categories this workstream declares as the record's coverage contract (#1982). Each must
+# have a non-zero population or an active, dated exemption, whatever its template's mandatory/due
+# scheduling says: scheduling a category out of the volume standard must not make its zero
+# invisible. #1925 supplies decision, #1928 evidence and epic (with #1950's dated bridge), #1982
+# the dossiers and tranche summaries.
+DECLARED_COVERED = ("decision", "evidence", "epic", "project-dossier", "tranche-summary")
 
 
 class InputError(Exception):
@@ -232,6 +240,14 @@ def run(
 
     today = today or utc_today()
     scope, zero, exempt = evaluate(templates, counts, exemptions, today)
+    # #1982: a declared category's zero fails even when its template is scheduled out of the
+    # volume standard (mandatory:false / due:false); only an active, dated exemption covers it.
+    declared_zero = sorted(
+        category for category in DECLARED_COVERED
+        if category in templates and counts.get(category, 0) == 0 and category not in exempt
+    )
+    if declared_zero:
+        zero = sorted(set(zero) | set(declared_zero))
     inactive = [
         category for category in scope
         if counts.get(category, 0) == 0
@@ -425,6 +441,25 @@ def self_test() -> int:
         check("evidence is in scope and its zero fails without supply or exemption",
               code == EXIT_ZERO and "evidence" in out + err,
               f"exit {code}: {(out + err).strip()}")
+
+        # #1982 CHOICE.4: a declared category at zero fails even when its template is scheduled
+        # out of the volume standard; a supplied declared category passes.
+        declared_seed = tmp / "seed-declared.json"
+        declared_seed.write_text(json.dumps({"templates": {
+            "project-dossier": {"mandatory": False, "due": False, "subject_kind": "project"},
+        }}), encoding="utf-8")
+        zero_record = tmp / "record-declared-zero.json"
+        zero_record.write_text(json.dumps({"artefacts": []}), encoding="utf-8")
+        code, out, err = _invoke(["--seed", str(declared_seed), "--record", str(zero_record)])
+        check("a declared category at zero fails when scheduled out",
+              code == EXIT_ZERO and "project-dossier" in out + err,
+              f"exit {code}: {(out + err).strip()}")
+        one_record = tmp / "record-declared-one.json"
+        one_record.write_text(json.dumps({"artefacts": [{"category": "project-dossier"}]}),
+                              encoding="utf-8")
+        code, out, err = _invoke(["--seed", str(declared_seed), "--record", str(one_record)])
+        check("a supplied declared category passes", code == EXIT_OK,
+              f"exit {code}: {(out + err).strip()}")
         code, out, err = _invoke([
             "--seed", str(evidence_seed), "--record", str(record_path),
             "--exemptions", str(empty_path),
@@ -478,15 +513,19 @@ def self_test() -> int:
         check("the embedded baseline names no exemption",
               sorted(baseline) == [], json.dumps(baseline))
 
-        # conveyor#1925: the live seed is the truth this self-test must not misstate. Decision is
-        # in scope and covered by the record's card decisions; evidence is declared due:false
-        # until its own unit (#1928), so the live gate schedules it rather than exempting it.
+        # conveyor#1925 + #1982: the live seed is the truth this self-test must not misstate.
+        # Decision is covered by the record's card decisions (#1925) and evidence by the terminal
+        # runs (#1928); the declared dossiers and tranche summaries are mandatory and not
+        # scheduled out (#1982), so their zero can never be silently out of scope.
         live = load_seed(DEFAULT_SEED)
         check("the live seed keeps decision in scope",
               in_scope(live["decision"]), json.dumps(live.get("decision")))
         check("the live seed keeps evidence in scope",
               "due" not in live["evidence"] and in_scope(live["evidence"]),
               json.dumps(live.get("evidence")))
+        check("the live seed declares the five covered categories",
+              all(category in live for category in DECLARED_COVERED),
+              json.dumps(sorted(DECLARED_COVERED)))
 
     print(f"standards-coverage: self-test {'OK' if failures == 0 else f'FAILED ({failures})'}")
     return EXIT_OK if failures == 0 else EXIT_ZERO
