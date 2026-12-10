@@ -118,14 +118,16 @@ pub async fn master(
             "-c:v".to_string(),
             "copy".to_string(),
             "-af".to_string(),
+            // No `offset`: loudnorm's offset is the first pass's small `target_offset`, not a
+            // gain correction. Passing the measured-vs-target difference here made the dynamic
+            // normaliser reproduce the input (measured: a −35.85 LUFS film came back −35.85).
             format!(
                 "loudnorm=I={MASTER_LUFS}:TP={LIMITER_TRUE_PEAK_DB}:LRA=11:\
-                 measured_I={}:measured_LRA={}:measured_TP={}:measured_thresh={}:offset={}",
+                 measured_I={}:measured_LRA={}:measured_TP={}:measured_thresh={}",
                 measurement.integrated_lufs,
                 measurement.lra,
                 measurement.true_peak_db,
                 measurement.threshold,
-                measurement.integrated_lufs - MASTER_LUFS,
             ),
             "-c:a".to_string(),
             "aac".to_string(),
