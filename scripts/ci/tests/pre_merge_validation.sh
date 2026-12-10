@@ -82,7 +82,12 @@ chk_has "PRE.4 walk-world sources still classify" 'crates/walk-world/' "$walk"
 # agreement script and local imports. Each input must match a paths entry; an entry without a
 # wildcard must name a file in the tree. `**` spans path segments, `*` does not; matching is
 # anchored. Offline and deterministic, like the rest of this file.
+#
+# @verify=PUBTRIG.1 — every derived input matches a paths entry (the coverage assertion below).
+# @verify=PUBTRIG.2 — an uncovered input fails the check and is named.
+# @verify=PUBTRIG.3 — the nightly schedule entry is present.
 chk_has "PRE.5 the publisher push carries paths" '    paths:' "$publisher"
+chk_has "PRE.5 the publisher carries the nightly schedule" 'cron: "17 4 * * *"' "$publisher"
 chk_has "PRE.5 the manual dispatch is kept" 'workflow_dispatch:' "$publisher"
 chk_has "PRE.5 the one writer still leases" '--force-with-lease' "$publisher"
 
