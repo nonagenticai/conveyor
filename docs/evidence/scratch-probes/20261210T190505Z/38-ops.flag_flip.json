@@ -1,0 +1,18 @@
+{
+  "action": "ops.flag_flip",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": true,
+  "invoke": null,
+  "mode": "residual",
+  "note": null,
+  "proven": false,
+  "read_back": null,
+  "residual": "the prerequisite the scratch tenant lacks: even the dry-run path must assert the flag is not already on the observed Deployment, so it calls read_deployment (a cluster READ) before it short-circuits; the serve pod carries no service-account token by design (ops/mod.rs: conveyor-worker is the only pod that automounts one) \u2014 measured 503 action-service-unconfigured from the operator CLI",
+  "setup": [],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

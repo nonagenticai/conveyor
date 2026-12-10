@@ -1,0 +1,18 @@
+{
+  "action": "ops.mitigate",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": null,
+  "mode": "residual",
+  "note": null,
+  "proven": false,
+  "read_back": null,
+  "residual": "the prerequisite the scratch tenant lacks: a mitigation follows ops.triage on an incident card, and triage names a published runbook procedure the scratch tenant does not have; the wrapper also refuses a dry_run input (ops/incidents.rs: 'a mitigation executes the write; dry-run the verb instead'), so the inner verb's dry run cannot stand in",
+  "setup": [],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

@@ -1,0 +1,18 @@
+{
+  "action": "produce.brief",
+  "approval": "none",
+  "approval_id": null,
+  "class": "spend",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": null,
+  "mode": "residual",
+  "note": null,
+  "proven": false,
+  "read_back": null,
+  "residual": "the prerequisite the scratch tenant lacks: produce.brief's model leg (produce/compose.rs ask) sends the tenant's sealed `inference.token` when present and is anonymous otherwise; the router refuses an anonymous chat call \u2014 measured 502 \"inference answered 401\" with an explicit model (without one it answers 422 on the null model). The scratch tenant holds no inference.token to seal",
+  "setup": [],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

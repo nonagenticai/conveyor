@@ -1,0 +1,68 @@
+{
+  "action": "media.captions",
+  "approval": "none",
+  "approval_id": null,
+  "class": "spend",
+  "cleanup": [],
+  "dry_run": false,
+  "error": "the invocation failed",
+  "invoke": {
+    "error": "error: media.captions refused (503): tenant 01a26140-c077-7792-9a9f-5e71bf388c6a has no sealed \"licence.token\"; the licence-gated service refuses an unauthenticated call, so nothing was sent\ncommand terminated with exit code 1",
+    "ok": false,
+    "value": null
+  },
+  "mode": "live",
+  "note": "calls the ASR host and stores the caption export; the stored export is read back",
+  "proven": false,
+  "read_back": null,
+  "residual": null,
+  "setup": [
+    {
+      "action": "documents.create",
+      "input": {
+        "content_base64": "UklGRvQHAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YdAHAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==",
+        "content_type": "audio/wav",
+        "title": "scratch probe audio 20261210T190155Z"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "body": null,
+          "card_id": null,
+          "category": null,
+          "content_hash": "3d1ea52ab198b3b1f1c5bf485d2fc3781085b333b44fe61e5f7bb71ea0f8d2f9",
+          "content_type": "audio/wav",
+          "created_at": "2026-12-10T19:01:55.817465Z",
+          "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "created_by_name": "georgiedekker",
+          "external_ref": null,
+          "id": "01a26155-63f5-70b9-b1a6-eedd7e9635da",
+          "kind": "document",
+          "meta": {
+            "content_type": "audio/wav",
+            "size_bytes": 2044
+          },
+          "parent_document_id": null,
+          "project_id": null,
+          "publish_requested_at": null,
+          "publishable": false,
+          "published_at": null,
+          "published_by": null,
+          "published_by_name": null,
+          "size_bytes": 2044,
+          "status": "active",
+          "title": "scratch probe audio 20261210T190155Z",
+          "unit": null,
+          "updated_at": "2026-12-10T19:01:55.817465Z",
+          "updated_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "updated_by_name": "georgiedekker",
+          "version": 1
+        }
+      }
+    }
+  ],
+  "stamp": "20261210T190155Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

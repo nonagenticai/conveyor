@@ -1,0 +1,148 @@
+{
+  "action": "evals.retire",
+  "approval": "required",
+  "approval_decide": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T19:04:01.784004Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: evals.retire 20261210T190253Z",
+      "expires_at": null,
+      "gate": "evals.retire",
+      "id": "01a26157-5017-7dad-ac72-5d859022a9d3",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "id": "01a26157-4eb2-761e-b747-8f0bf79a2197"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "eval/01a26157-4eb2-761e-b747-8f0bf79a2197/retire",
+      "version": 2
+    }
+  },
+  "approval_id": "01a26157-5017-7dad-ac72-5d859022a9d3",
+  "approval_request": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-10T19:04:01.784004Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: evals.retire 20261210T190253Z",
+      "expires_at": null,
+      "gate": "evals.retire",
+      "id": "01a26157-5017-7dad-ac72-5d859022a9d3",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "id": "01a26157-4eb2-761e-b747-8f0bf79a2197"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "eval/01a26157-4eb2-761e-b747-8f0bf79a2197/retire",
+      "version": 1
+    }
+  },
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "created_at": "2026-12-10T19:04:01.453762Z",
+      "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "current_version_id": null,
+      "entry_action": "documents.get",
+      "id": "01a26157-4eb2-761e-b747-8f0bf79a2197",
+      "inputs_schema": {},
+      "model_ref": null,
+      "name": "scratch probe eval 20261210T190253Z",
+      "prompt_ref": null,
+      "purpose": "",
+      "status": "retired",
+      "subject_kind": "external",
+      "trace_source": "synthesized",
+      "updated_at": "2026-12-10T19:04:02.793948Z"
+    }
+  },
+  "mode": "live",
+  "note": null,
+  "proven": true,
+  "read_back": {
+    "detail": "status = 'retired'",
+    "observed": {
+      "action": "evals.get",
+      "error": null,
+      "input": {
+        "id": "01a26157-4eb2-761e-b747-8f0bf79a2197"
+      },
+      "ok": true,
+      "value": {
+        "created_at": "2026-12-10T19:04:01.453762Z",
+        "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+        "current_version_id": null,
+        "entry_action": "documents.get",
+        "id": "01a26157-4eb2-761e-b747-8f0bf79a2197",
+        "inputs_schema": {},
+        "model_ref": null,
+        "name": "scratch probe eval 20261210T190253Z",
+        "prompt_ref": null,
+        "purpose": "",
+        "status": "retired",
+        "subject_kind": "external",
+        "trace_source": "synthesized",
+        "updated_at": "2026-12-10T19:04:02.793948Z"
+      },
+      "value_at_path": "retired"
+    },
+    "proven": true
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "evals.create",
+      "input": {
+        "entry_action": "documents.get",
+        "name": "scratch probe eval 20261210T190253Z",
+        "subject_kind": "external"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "created_at": "2026-12-10T19:04:01.453762Z",
+          "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "current_version_id": null,
+          "entry_action": "documents.get",
+          "id": "01a26157-4eb2-761e-b747-8f0bf79a2197",
+          "inputs_schema": {},
+          "model_ref": null,
+          "name": "scratch probe eval 20261210T190253Z",
+          "prompt_ref": null,
+          "purpose": "",
+          "status": "draft",
+          "subject_kind": "external",
+          "trace_source": "synthesized",
+          "updated_at": "2026-12-10T19:04:01.453762Z"
+        }
+      }
+    }
+  ],
+  "stamp": "20261210T190253Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

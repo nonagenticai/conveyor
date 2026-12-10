@@ -1,0 +1,151 @@
+{
+  "action": "wbs.delete",
+  "approval": "required",
+  "approval_decide": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T19:05:28.951030Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: wbs.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "wbs.delete",
+      "id": "01a26158-a480-7cbf-84eb-8633c67a54f7",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26158-a34e-7229-b2d7-6e34cf36e2b8"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "wbs/01a26158-a34e-7229-b2d7-6e34cf36e2b8",
+      "version": 2
+    }
+  },
+  "approval_id": "01a26158-a480-7cbf-84eb-8633c67a54f7",
+  "approval_request": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-10T19:05:28.951030Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: wbs.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "wbs.delete",
+      "id": "01a26158-a480-7cbf-84eb-8633c67a54f7",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26158-a34e-7229-b2d7-6e34cf36e2b8"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "wbs/01a26158-a34e-7229-b2d7-6e34cf36e2b8",
+      "version": 1
+    }
+  },
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "error": null,
+    "ok": true,
+    "value": null
+  },
+  "mode": "live",
+  "note": null,
+  "proven": true,
+  "read_back": {
+    "detail": "the read answers not-found (the row is gone)",
+    "observed": {
+      "action": "wbs.get",
+      "error": "error: wbs.get refused (404): no such WBS node in this tenant\ncommand terminated with exit code 1",
+      "input": {
+        "id": "01a26158-a34e-7229-b2d7-6e34cf36e2b8"
+      },
+      "ok": false,
+      "value": null
+    },
+    "proven": true
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "projects.create",
+      "input": {
+        "description": "scratch probe fixture (#2084 P3)",
+        "title": "scratch probe wbs 20261210T190505Z"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "description": "scratch probe fixture (#2084 P3)",
+          "id": "01a26158-a12a-71d7-ab44-cc9769505a09",
+          "key": "SCRATCH-PROBE-WBS-20261210T19050",
+          "meta": {},
+          "name": "scratch probe wbs 20261210T190505Z",
+          "owner_user_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "phase_code": null,
+          "portfolio_id": "01a26140-c27a-765f-aa0b-38ce380f1471",
+          "programme_id": null,
+          "project_type_code": null,
+          "repo_url": null,
+          "status": "active",
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "wbs.create",
+      "input": {
+        "kind": "deliverable",
+        "project_id": "01a26158-a12a-71d7-ab44-cc9769505a09",
+        "title": "scratch probe deliverable"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "acceptance": [],
+          "body": "",
+          "business_value": 0,
+          "card_id": null,
+          "created_at": "2026-12-10T19:05:28.639628Z",
+          "evidence": [],
+          "id": "01a26158-a34e-7229-b2d7-6e34cf36e2b8",
+          "job_size": 1,
+          "kind": "deliverable",
+          "meta": {},
+          "parent_id": null,
+          "position": 1.0,
+          "project_id": "01a26158-a12a-71d7-ab44-cc9769505a09",
+          "risk_reduction": 0,
+          "status": "open",
+          "time_criticality": 0,
+          "title": "scratch probe deliverable",
+          "updated_at": "2026-12-10T19:05:28.639628Z",
+          "version": 1,
+          "wsjf": 0.0
+        }
+      }
+    }
+  ],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

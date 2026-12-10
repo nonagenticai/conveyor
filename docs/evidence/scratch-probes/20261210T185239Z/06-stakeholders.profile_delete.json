@@ -1,0 +1,45 @@
+{
+  "action": "stakeholders.profile_delete",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "action": "stakeholders.profile_delete",
+    "input": {
+      "_version": "${setup.1.version}",
+      "id": "${setup.1.id}"
+    }
+  },
+  "mode": "plan",
+  "note": null,
+  "proven": false,
+  "read_back": {
+    "action": "stakeholders.profile_list",
+    "expect": "id_absent",
+    "id": "${setup.1.id}",
+    "input": {
+      "programme_id": "${setup.0.id}"
+    }
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "programmes.create",
+      "input": {
+        "name": "scratch probe programme ${stamp}"
+      }
+    },
+    {
+      "action": "stakeholders.profile_create",
+      "input": {
+        "name": "scratch probe profile",
+        "programme_id": "${setup.0.id}"
+      }
+    }
+  ],
+  "stamp": "20261210T185239Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

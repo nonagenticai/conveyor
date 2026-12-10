@@ -1,0 +1,346 @@
+{
+  "action": "benefits.unlink",
+  "approval": "required",
+  "approval_decide": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T19:03:05.735993Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: benefits.unlink 20261210T190253Z",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a26156-7512-7e17-962c-3be28dce8157",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26156-73d6-70a9-938f-ad6c0c574906"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "benefit/01a26156-73d6-70a9-938f-ad6c0c574906/unlink",
+      "version": 2
+    }
+  },
+  "approval_id": "01a26156-7512-7e17-962c-3be28dce8157",
+  "approval_request": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-10T19:03:05.735993Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: benefits.unlink 20261210T190253Z",
+      "expires_at": null,
+      "gate": "benefits.unlink",
+      "id": "01a26156-7512-7e17-962c-3be28dce8157",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26156-73d6-70a9-938f-ad6c0c574906"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "benefit/01a26156-73d6-70a9-938f-ad6c0c574906/unlink",
+      "version": 1
+    }
+  },
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "error": null,
+    "ok": true,
+    "value": null
+  },
+  "mode": "live",
+  "note": "the organisation chain and the project/wbs node are prerequisites; the benefit edge is the row removed and read back",
+  "proven": true,
+  "read_back": {
+    "detail": "the id 01a26156-73d6-70a9-938f-ad6c0c574906 is absent from the read payload",
+    "observed": {
+      "action": "benefits.link_list",
+      "error": null,
+      "input": {
+        "programme_id": "01a26156-6e7b-7e44-8bed-6a9692773207"
+      },
+      "ok": true,
+      "value": {
+        "items": []
+      }
+    },
+    "observed_id_present": false,
+    "proven": true
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "industries.create",
+      "input": {
+        "key": "probe_unl_20261210t190253z",
+        "name": "Scratch probe industry unl 20261210T190253Z"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "created_at": "2026-12-10T19:03:03.050235Z",
+          "id": "01a26156-6a8e-79c6-886f-dc35d50dcc04",
+          "key": "probe_unl_20261210t190253z",
+          "meta": {},
+          "name": "Scratch probe industry unl 20261210T190253Z",
+          "status": "active",
+          "updated_at": "2026-12-10T19:03:03.050235Z",
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "departments.create",
+      "input": {
+        "industry_id": "01a26156-6a8e-79c6-886f-dc35d50dcc04",
+        "is_primary": true,
+        "name": "Scratch probe department unl 20261210T190253Z",
+        "ordinal": 1
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "created_at": "2026-12-10T19:03:03.358833Z",
+          "id": "01a26156-6bc6-7b47-aed8-d712d6268134",
+          "industry_id": "01a26156-6a8e-79c6-886f-dc35d50dcc04",
+          "is_primary": true,
+          "name": "Scratch probe department unl 20261210T190253Z",
+          "ordinal": 1,
+          "parent_id": null,
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "job_catalogue.create",
+      "input": {
+        "departments": [
+          {
+            "department_id": "01a26156-6bc6-7b47-aed8-d712d6268134",
+            "is_primary": true,
+            "ordinal": 1
+          }
+        ],
+        "family": "engineering",
+        "industry_id": "01a26156-6a8e-79c6-886f-dc35d50dcc04",
+        "job_key": "probe_unl_20261210t190253z",
+        "title": "Scratch probe benefit owner unl 20261210T190253Z"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "created_at": "2026-12-10T19:03:03.670665Z",
+          "definition": {},
+          "departments": [
+            {
+              "department_id": "01a26156-6bc6-7b47-aed8-d712d6268134",
+              "is_primary": true,
+              "name": "Scratch probe department unl 20261210T190253Z",
+              "ordinal": 1
+            }
+          ],
+          "family": "engineering",
+          "id": "01a26156-6cff-7af9-9b9b-cb20476c8412",
+          "industry_id": "01a26156-6a8e-79c6-886f-dc35d50dcc04",
+          "key": "probe_unl_20261210t190253z",
+          "meta": {},
+          "status": "draft",
+          "title": "Scratch probe benefit owner unl 20261210T190253Z",
+          "updated_at": "2026-12-10T19:03:03.670665Z",
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "programmes.create",
+      "input": {
+        "name": "scratch probe programme unl 20261210T190253Z"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "created_at": "2026-12-10T19:03:04.043393Z",
+          "id": "01a26156-6e7b-7e44-8bed-6a9692773207",
+          "name": "scratch probe programme unl 20261210T190253Z",
+          "owner_user_id": null,
+          "portfolio_id": "01a26140-c27a-765f-aa0b-38ce380f1471",
+          "shared_config": {},
+          "status": "active",
+          "updated_at": "2026-12-10T19:03:04.043393Z",
+          "value_stream_id": "01a2614c-fb0f-7d11-9af1-97d4bbbe3341",
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "benefits.create",
+      "input": {
+        "baseline": {
+          "measured_at": "2026-12-01",
+          "value": 14
+        },
+        "benefit_owner_job_id": "01a26156-6cff-7af9-9b9b-cb20476c8412",
+        "capabilities": [
+          "delivery"
+        ],
+        "description": "scratch probe benefit",
+        "measurement_method": "scratch probe measurement, weekly",
+        "operational_area": "delivery",
+        "programme_id": "01a26156-6e7b-7e44-8bed-6a9692773207",
+        "reference": "BP-20261210T190253Z",
+        "target": {
+          "value": 8
+        }
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "baseline": {
+            "measured_at": "2026-12-01",
+            "value": 14
+          },
+          "benefit_owner_job_id": "01a26156-6cff-7af9-9b9b-cb20476c8412",
+          "capabilities": [
+            "delivery"
+          ],
+          "category": "",
+          "change_ref": null,
+          "cost": {},
+          "description": "scratch probe benefit",
+          "financial_value": "",
+          "id": "01a26156-6fb0-7c3e-9ef1-3275332fd029",
+          "kpis": [],
+          "measurement_method": "scratch probe measurement, weekly",
+          "objectives": [],
+          "observable_outcome": "",
+          "operational_area": "delivery",
+          "owner_job_id": null,
+          "preconditions": [],
+          "programme_id": "01a26156-6e7b-7e44-8bed-6a9692773207",
+          "project_id": null,
+          "reference": "BP-20261210T190253Z",
+          "retired_reason": "",
+          "risks": [],
+          "status": "draft",
+          "target": {
+            "value": 8
+          },
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "projects.create",
+      "input": {
+        "description": "scratch probe fixture (#2084 P3)",
+        "programme_id": "01a26156-6e7b-7e44-8bed-6a9692773207",
+        "title": "scratch probe benefit project 20261210T190253Z"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "description": "scratch probe fixture (#2084 P3)",
+          "id": "01a26156-70fa-7ddc-8747-8b0ac035e5a2",
+          "key": "SCRATCH-PROBE-BENEFIT-PROJECT-20-2",
+          "meta": {},
+          "name": "scratch probe benefit project 20261210T190253Z",
+          "owner_user_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "phase_code": null,
+          "portfolio_id": "01a26140-c27a-765f-aa0b-38ce380f1471",
+          "programme_id": "01a26156-6e7b-7e44-8bed-6a9692773207",
+          "project_type_code": null,
+          "repo_url": null,
+          "status": "draft",
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "wbs.create",
+      "input": {
+        "kind": "deliverable",
+        "project_id": "01a26156-70fa-7ddc-8747-8b0ac035e5a2",
+        "title": "scratch probe benefit output"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "acceptance": [],
+          "body": "",
+          "business_value": 0,
+          "card_id": null,
+          "created_at": "2026-12-10T19:03:05.091564Z",
+          "evidence": [],
+          "id": "01a26156-7290-7ef1-a09f-673f0c311d07",
+          "job_size": 1,
+          "kind": "deliverable",
+          "meta": {},
+          "parent_id": null,
+          "position": 1.0,
+          "project_id": "01a26156-70fa-7ddc-8747-8b0ac035e5a2",
+          "risk_reduction": 0,
+          "status": "open",
+          "time_criticality": 0,
+          "title": "scratch probe benefit output",
+          "updated_at": "2026-12-10T19:03:05.091564Z",
+          "version": 1,
+          "wsjf": 0.0
+        }
+      }
+    },
+    {
+      "action": "benefits.link",
+      "input": {
+        "benefit_id": "01a26156-6fb0-7c3e-9ef1-3275332fd029",
+        "capability_ref": "probe-capability",
+        "operational_outcome": "probe-outcome",
+        "output_ref": "01a26156-7290-7ef1-a09f-673f0c311d07",
+        "programme_id": "01a26156-6e7b-7e44-8bed-6a9692773207",
+        "strategic_objective": "probe-objective"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "benefit_id": "01a26156-6fb0-7c3e-9ef1-3275332fd029",
+          "capability_ref": "probe-capability",
+          "id": "01a26156-73d6-70a9-938f-ad6c0c574906",
+          "kind": "benefit",
+          "operational_outcome": "probe-outcome",
+          "output_ref": "01a26156-7290-7ef1-a09f-673f0c311d07",
+          "programme_id": "01a26156-6e7b-7e44-8bed-6a9692773207",
+          "strategic_objective": "probe-objective",
+          "version": 1
+        }
+      }
+    }
+  ],
+  "stamp": "20261210T190253Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

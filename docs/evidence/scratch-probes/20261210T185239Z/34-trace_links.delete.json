@@ -1,0 +1,56 @@
+{
+  "action": "trace_links.delete",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "action": "trace_links.delete",
+    "input": {
+      "id": "${setup.2.id}"
+    }
+  },
+  "mode": "plan",
+  "note": null,
+  "proven": false,
+  "read_back": {
+    "action": "trace_links.list",
+    "expect": "id_absent",
+    "id": "${setup.2.id}",
+    "input": {
+      "from_id": "${setup.0.id}",
+      "from_type": "project"
+    }
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "projects.create",
+      "input": {
+        "description": "scratch probe fixture (#2084 P3)",
+        "title": "scratch probe trace ${stamp} one"
+      }
+    },
+    {
+      "action": "projects.create",
+      "input": {
+        "description": "scratch probe fixture (#2084 P3)",
+        "title": "scratch probe trace ${stamp} two"
+      }
+    },
+    {
+      "action": "trace_links.create",
+      "input": {
+        "from_id": "${setup.0.id}",
+        "from_type": "project",
+        "kind": "traces",
+        "to_id": "${setup.1.id}",
+        "to_type": "project"
+      }
+    }
+  ],
+  "stamp": "20261210T185239Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

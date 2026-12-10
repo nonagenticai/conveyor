@@ -1,0 +1,360 @@
+{
+  "action": "tasks.delete",
+  "approval": "required",
+  "approval_decide": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T19:01:51.296880Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: tasks.delete 20261210T190129Z",
+      "expires_at": null,
+      "gate": "tasks.delete",
+      "id": "01a26155-524d-723a-82e7-5c2217073ae9",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26155-50f6-7997-9eb7-0d74db058b3c"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "task/01a26155-50f6-7997-9eb7-0d74db058b3c",
+      "version": 2
+    }
+  },
+  "approval_id": "01a26155-524d-723a-82e7-5c2217073ae9",
+  "approval_request": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-10T19:01:51.296880Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: tasks.delete 20261210T190129Z",
+      "expires_at": null,
+      "gate": "tasks.delete",
+      "id": "01a26155-524d-723a-82e7-5c2217073ae9",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26155-50f6-7997-9eb7-0d74db058b3c"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "task/01a26155-50f6-7997-9eb7-0d74db058b3c",
+      "version": 1
+    }
+  },
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "error": null,
+    "ok": true,
+    "value": null
+  },
+  "mode": "live",
+  "note": null,
+  "proven": true,
+  "read_back": {
+    "detail": "the id 01a26155-50f6-7997-9eb7-0d74db058b3c is absent from the read payload",
+    "observed": {
+      "action": "cards.get",
+      "error": null,
+      "input": {
+        "id": "01a26155-4ddd-728a-b325-79388e1830fd"
+      },
+      "ok": true,
+      "value": {
+        "card": {
+          "archived_at": null,
+          "assignee_id": null,
+          "board_id": "01a26155-48af-7168-b171-30788f74aea6",
+          "card_type_code": "development_chore",
+          "created_at": "2026-12-10T19:01:50.151457Z",
+          "description": "",
+          "due_at": null,
+          "due_done_at": null,
+          "feature_id": null,
+          "id": "01a26155-4ddd-728a-b325-79388e1830fd",
+          "job_binding_id": null,
+          "list_changed_at": "2026-12-10T19:01:50.151457Z",
+          "list_id": "01a26155-48b5-7a2a-a390-c3fda87c8f69",
+          "meta": {},
+          "name": "scratch probe card",
+          "parent_card_id": null,
+          "position": 2048.0,
+          "prev_list_id": null,
+          "updated_at": "2026-12-10T19:01:50.151457Z",
+          "version": 1
+        },
+        "comments": [],
+        "custom_field_values": [],
+        "labels": [],
+        "task_lists": [
+          {
+            "card_id": "01a26155-4ddd-728a-b325-79388e1830fd",
+            "created_at": "2026-12-10T19:01:50.508113Z",
+            "hide_completed": false,
+            "id": "01a26155-4f46-7a4c-9a5c-77bd2335cae0",
+            "name": "scratch probe checklist",
+            "position": 1024.0,
+            "show_on_front": false,
+            "tasks": [],
+            "updated_at": "2026-12-10T19:01:50.508113Z",
+            "version": 1
+          }
+        ]
+      }
+    },
+    "observed_id_present": false,
+    "proven": true
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "projects.create",
+      "input": {
+        "description": "scratch probe fixture (#2084 P3)",
+        "title": "scratch probe task 20261210T190129Z"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "description": "scratch probe fixture (#2084 P3)",
+          "id": "01a26155-48a3-701e-bfaf-b6c37fdc30e2",
+          "key": "SCRATCH-PROBE-TASK-20261210T1901",
+          "meta": {},
+          "name": "scratch probe task 20261210T190129Z",
+          "owner_user_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "phase_code": null,
+          "portfolio_id": "01a26140-c27a-765f-aa0b-38ce380f1471",
+          "programme_id": null,
+          "project_type_code": null,
+          "repo_url": null,
+          "status": "active",
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "projects.get",
+      "input": {
+        "id": "01a26155-48a3-701e-bfaf-b6c37fdc30e2"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "boards": [
+            {
+              "id": "01a26155-48af-7168-b171-30788f74aea6",
+              "name": "Board",
+              "project_id": "01a26155-48a3-701e-bfaf-b6c37fdc30e2",
+              "version": 1
+            }
+          ],
+          "project": {
+            "description": "scratch probe fixture (#2084 P3)",
+            "id": "01a26155-48a3-701e-bfaf-b6c37fdc30e2",
+            "key": "SCRATCH-PROBE-TASK-20261210T1901",
+            "meta": {},
+            "name": "scratch probe task 20261210T190129Z",
+            "owner_user_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+            "phase_code": null,
+            "portfolio_id": "01a26140-c27a-765f-aa0b-38ce380f1471",
+            "programme_id": null,
+            "project_type_code": null,
+            "repo_url": null,
+            "status": "active",
+            "version": 1
+          }
+        }
+      }
+    },
+    {
+      "action": "boards.get",
+      "input": {
+        "id": "01a26155-48af-7168-b171-30788f74aea6"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "board": {
+            "id": "01a26155-48af-7168-b171-30788f74aea6",
+            "name": "Board",
+            "project_id": "01a26155-48a3-701e-bfaf-b6c37fdc30e2",
+            "version": 1
+          },
+          "fields": [],
+          "labels": [],
+          "lists": [
+            {
+              "card_count": 1,
+              "list": {
+                "board_id": "01a26155-48af-7168-b171-30788f74aea6",
+                "color": null,
+                "id": "01a26155-48b5-7a2a-a390-c3fda87c8f69",
+                "kind": "intake",
+                "name": "Intake",
+                "position": 1024.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26155-48af-7168-b171-30788f74aea6",
+                "color": null,
+                "id": "01a26155-48b9-7244-82f2-a16c23f8568d",
+                "kind": "active",
+                "name": "Active",
+                "position": 2048.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26155-48af-7168-b171-30788f74aea6",
+                "color": null,
+                "id": "01a26155-48bc-7f32-a698-6f33192ded3a",
+                "kind": "waiting",
+                "name": "Waiting",
+                "position": 3072.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26155-48af-7168-b171-30788f74aea6",
+                "color": null,
+                "id": "01a26155-48c0-7125-ac2e-43a9edb3c161",
+                "kind": "done",
+                "name": "Done",
+                "position": 4096.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26155-48af-7168-b171-30788f74aea6",
+                "color": null,
+                "id": "01a26155-48c3-71b3-bdad-d9c05af88d0d",
+                "kind": "archive",
+                "name": "Archive",
+                "position": 5120.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            }
+          ],
+          "members": []
+        }
+      }
+    },
+    {
+      "action": "cards.create",
+      "input": {
+        "board_id": "01a26155-48af-7168-b171-30788f74aea6",
+        "card_type_code": "development_chore",
+        "list_id": "01a26155-48b5-7a2a-a390-c3fda87c8f69",
+        "name": "scratch probe card"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "archived_at": null,
+          "assignee_id": null,
+          "board_id": "01a26155-48af-7168-b171-30788f74aea6",
+          "card_type_code": "development_chore",
+          "created_at": "2026-12-10T19:01:50.151457Z",
+          "description": "",
+          "due_at": null,
+          "due_done_at": null,
+          "feature_id": null,
+          "id": "01a26155-4ddd-728a-b325-79388e1830fd",
+          "job_binding_id": null,
+          "list_changed_at": "2026-12-10T19:01:50.151457Z",
+          "list_id": "01a26155-48b5-7a2a-a390-c3fda87c8f69",
+          "meta": {},
+          "name": "scratch probe card",
+          "parent_card_id": null,
+          "position": 2048.0,
+          "prev_list_id": null,
+          "updated_at": "2026-12-10T19:01:50.151457Z",
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "task_lists.create",
+      "input": {
+        "card_id": "01a26155-4ddd-728a-b325-79388e1830fd",
+        "name": "scratch probe checklist"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "card_id": "01a26155-4ddd-728a-b325-79388e1830fd",
+          "created_at": "2026-12-10T19:01:50.508113Z",
+          "hide_completed": false,
+          "id": "01a26155-4f46-7a4c-9a5c-77bd2335cae0",
+          "name": "scratch probe checklist",
+          "position": 1024.0,
+          "show_on_front": false,
+          "tasks": [],
+          "updated_at": "2026-12-10T19:01:50.508113Z",
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "tasks.create",
+      "input": {
+        "name": "scratch probe task",
+        "task_list_id": "01a26155-4f46-7a4c-9a5c-77bd2335cae0"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "created_at": "2026-12-10T19:01:50.941349Z",
+          "done": false,
+          "id": "01a26155-50f6-7997-9eb7-0d74db058b3c",
+          "name": "scratch probe task",
+          "position": 1024.0,
+          "task_list_id": "01a26155-4f46-7a4c-9a5c-77bd2335cae0",
+          "updated_at": "2026-12-10T19:01:50.941349Z",
+          "version": 1
+        }
+      }
+    }
+  ],
+  "stamp": "20261210T190129Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

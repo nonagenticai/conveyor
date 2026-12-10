@@ -1,0 +1,40 @@
+{
+  "action": "channels.unbind",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "action": "channels.unbind",
+    "input": {
+      "channel_kind": "web",
+      "route_key": "scratch-probe-${stamp}",
+      "tenant_id": "${tenant_id}"
+    }
+  },
+  "mode": "plan",
+  "note": null,
+  "proven": false,
+  "read_back": {
+    "action": "channels.list",
+    "expect": "id_absent",
+    "id": "${setup.0.id}",
+    "input": {}
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "channels.bind",
+      "input": {
+        "channel_kind": "web",
+        "config": {},
+        "route_key": "scratch-probe-${stamp}",
+        "tenant_id": "${tenant_id}"
+      }
+    }
+  ],
+  "stamp": "20261210T185239Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

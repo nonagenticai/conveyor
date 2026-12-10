@@ -1,0 +1,31 @@
+{
+  "action": "cadences.delete",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "error": "setup step 0 (programmes.create) failed",
+  "invoke": null,
+  "mode": "live",
+  "note": null,
+  "proven": false,
+  "read_back": null,
+  "residual": null,
+  "setup": [
+    {
+      "action": "programmes.create",
+      "input": {
+        "name": "scratch probe programme 20261210T185853Z"
+      },
+      "reply": {
+        "error": "error: programmes.create refused (409): \"programmes.create\" would create a duplicate row in this tenant\ncommand terminated with exit code 1",
+        "ok": false,
+        "value": null
+      }
+    }
+  ],
+  "stamp": "20261210T185853Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

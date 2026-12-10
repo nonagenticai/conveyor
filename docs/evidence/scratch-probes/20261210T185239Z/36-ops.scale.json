@@ -1,0 +1,28 @@
+{
+  "action": "ops.scale",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": true,
+  "invoke": {
+    "action": "ops.scale",
+    "input": {
+      "deployment": "conveyor",
+      "dry_run": true,
+      "namespace": "conveyor",
+      "replicas": 3
+    }
+  },
+  "mode": "plan",
+  "note": "dry run only: no cluster write and no cluster call",
+  "proven": false,
+  "read_back": {
+    "expect": "dry_run_ack"
+  },
+  "residual": null,
+  "setup": [],
+  "stamp": "20261210T185239Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

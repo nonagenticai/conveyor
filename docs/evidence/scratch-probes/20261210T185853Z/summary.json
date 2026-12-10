@@ -1,0 +1,98 @@
+{
+  "actions": [
+    "benefits.delete",
+    "benefits.unlink",
+    "cadences.delete",
+    "project_dependencies.delete",
+    "registers.delete"
+  ],
+  "count": 5,
+  "delegation": {
+    "create": {
+      "error": null,
+      "ok": true,
+      "value": {
+        "body": null,
+        "card_id": null,
+        "category": "decision",
+        "content_hash": "7528230a5ae4003bdcec676d482710147260231dc004367f0427a59441778acb",
+        "content_type": "text/markdown",
+        "created_at": "2026-12-10T18:58:53.383195Z",
+        "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+        "created_by_name": "georgiedekker",
+        "external_ref": null,
+        "id": "01a26152-9b56-7713-8d93-4bc9c42e0ba9",
+        "kind": "document",
+        "meta": {
+          "category": "decision",
+          "content_type": "text/markdown",
+          "probe": "conveyor#2084",
+          "size_bytes": 738,
+          "stamp": "20261210T185853Z"
+        },
+        "parent_document_id": null,
+        "project_id": null,
+        "publish_requested_at": null,
+        "publishable": false,
+        "published_at": null,
+        "published_by": null,
+        "published_by_name": null,
+        "size_bytes": 738,
+        "status": "active",
+        "title": "Scratch tenant rule delegation (conveyor#2084) 20261210T185853Z",
+        "unit": null,
+        "updated_at": "2026-12-10T18:58:53.383195Z",
+        "updated_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+        "updated_by_name": "georgiedekker",
+        "version": 1
+      }
+    },
+    "document_id": "01a26152-9b56-7713-8d93-4bc9c42e0ba9",
+    "publish": {
+      "error": null,
+      "ok": true,
+      "value": {
+        "body": null,
+        "card_id": null,
+        "category": "decision",
+        "content_hash": "7528230a5ae4003bdcec676d482710147260231dc004367f0427a59441778acb",
+        "content_type": "text/markdown",
+        "created_at": "2026-12-10T18:58:53.383195Z",
+        "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+        "created_by_name": "georgiedekker",
+        "external_ref": null,
+        "id": "01a26152-9b56-7713-8d93-4bc9c42e0ba9",
+        "kind": "document",
+        "meta": {
+          "category": "decision",
+          "content_type": "text/markdown",
+          "probe": "conveyor#2084",
+          "size_bytes": 738,
+          "stamp": "20261210T185853Z"
+        },
+        "parent_document_id": null,
+        "project_id": null,
+        "publish_requested_at": null,
+        "publishable": true,
+        "published_at": "2026-12-10T18:58:54.039103Z",
+        "published_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+        "published_by_name": "georgiedekker",
+        "size_bytes": 738,
+        "status": "active",
+        "title": "Scratch tenant rule delegation (conveyor#2084) 20261210T185853Z",
+        "unit": null,
+        "updated_at": "2026-12-10T18:58:54.039103Z",
+        "updated_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+        "updated_by_name": "georgiedekker",
+        "version": 1
+      }
+    }
+  },
+  "failed": 2,
+  "mode": "live",
+  "proven": 3,
+  "residual": 0,
+  "stamp": "20261210T185853Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

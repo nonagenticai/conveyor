@@ -1,0 +1,45 @@
+{
+  "action": "stakeholders.delete",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "action": "stakeholders.delete",
+    "input": {
+      "_version": "${setup.1.version}",
+      "id": "${setup.1.id}"
+    }
+  },
+  "mode": "plan",
+  "note": null,
+  "proven": false,
+  "read_back": {
+    "action": "stakeholders.get",
+    "expect": "absent",
+    "input": {
+      "id": "${setup.1.id}"
+    }
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "projects.create",
+      "input": {
+        "description": "scratch probe fixture (#2084 P3)",
+        "title": "scratch probe stakeholder ${stamp}"
+      }
+    },
+    {
+      "action": "stakeholders.create",
+      "input": {
+        "name": "scratch probe stakeholder",
+        "project_id": "${setup.0.id}"
+      }
+    }
+  ],
+  "stamp": "20261210T185239Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

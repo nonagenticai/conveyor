@@ -1,0 +1,183 @@
+{
+  "action": "custom_fields.clear_value",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "error": "setup step 3 (cards.create) failed",
+  "invoke": null,
+  "mode": "live",
+  "note": null,
+  "proven": false,
+  "read_back": null,
+  "residual": null,
+  "setup": [
+    {
+      "action": "projects.create",
+      "input": {
+        "description": "scratch probe fixture (#2084 P3)",
+        "title": "scratch probe clear 20261210T185930Z"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "description": "scratch probe fixture (#2084 P3)",
+          "id": "01a26153-ad7d-7833-91d9-9dd5c7aadb67",
+          "key": "SCRATCH-PROBE-CLEAR-20261210T185",
+          "meta": {},
+          "name": "scratch probe clear 20261210T185930Z",
+          "owner_user_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "phase_code": null,
+          "portfolio_id": "01a26140-c27a-765f-aa0b-38ce380f1471",
+          "programme_id": null,
+          "project_type_code": null,
+          "repo_url": null,
+          "status": "active",
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "projects.get",
+      "input": {
+        "id": "01a26153-ad7d-7833-91d9-9dd5c7aadb67"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "boards": [
+            {
+              "id": "01a26153-ad88-76f0-a513-89fad05d2271",
+              "name": "Board",
+              "project_id": "01a26153-ad7d-7833-91d9-9dd5c7aadb67",
+              "version": 1
+            }
+          ],
+          "project": {
+            "description": "scratch probe fixture (#2084 P3)",
+            "id": "01a26153-ad7d-7833-91d9-9dd5c7aadb67",
+            "key": "SCRATCH-PROBE-CLEAR-20261210T185",
+            "meta": {},
+            "name": "scratch probe clear 20261210T185930Z",
+            "owner_user_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+            "phase_code": null,
+            "portfolio_id": "01a26140-c27a-765f-aa0b-38ce380f1471",
+            "programme_id": null,
+            "project_type_code": null,
+            "repo_url": null,
+            "status": "active",
+            "version": 1
+          }
+        }
+      }
+    },
+    {
+      "action": "boards.get",
+      "input": {
+        "id": "01a26153-ad88-76f0-a513-89fad05d2271"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "board": {
+            "id": "01a26153-ad88-76f0-a513-89fad05d2271",
+            "name": "Board",
+            "project_id": "01a26153-ad7d-7833-91d9-9dd5c7aadb67",
+            "version": 1
+          },
+          "fields": [],
+          "labels": [],
+          "lists": [
+            {
+              "card_count": 1,
+              "list": {
+                "board_id": "01a26153-ad88-76f0-a513-89fad05d2271",
+                "color": null,
+                "id": "01a26153-ad90-78cf-b2a9-13ca44adc7b8",
+                "kind": "intake",
+                "name": "Intake",
+                "position": 1024.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26153-ad88-76f0-a513-89fad05d2271",
+                "color": null,
+                "id": "01a26153-ad94-708a-91ab-37e6505aa857",
+                "kind": "active",
+                "name": "Active",
+                "position": 2048.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26153-ad88-76f0-a513-89fad05d2271",
+                "color": null,
+                "id": "01a26153-ad96-7fa3-a926-887e58f7a6aa",
+                "kind": "waiting",
+                "name": "Waiting",
+                "position": 3072.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26153-ad88-76f0-a513-89fad05d2271",
+                "color": null,
+                "id": "01a26153-ad9a-723c-8a78-ff0fa2365815",
+                "kind": "done",
+                "name": "Done",
+                "position": 4096.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26153-ad88-76f0-a513-89fad05d2271",
+                "color": null,
+                "id": "01a26153-ad9d-7689-abbb-9f9903dbb0a8",
+                "kind": "archive",
+                "name": "Archive",
+                "position": 5120.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            }
+          ],
+          "members": []
+        }
+      }
+    },
+    {
+      "action": "cards.create",
+      "input": {
+        "board_id": "01a26153-ad88-76f0-a513-89fad05d2271",
+        "card_type_code": "feature",
+        "list_id": "01a26153-ad90-78cf-b2a9-13ca44adc7b8",
+        "name": "scratch probe card"
+      },
+      "reply": {
+        "error": "error: cards.create refused (422): the input does not match the action schema [card_type_code: no card type with this code exists in this tenant (invalid_value)]\ncommand terminated with exit code 1",
+        "ok": false,
+        "value": null
+      }
+    }
+  ],
+  "stamp": "20261210T185930Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

@@ -1,0 +1,30 @@
+{
+  "action": "produce.brief",
+  "approval": "none",
+  "approval_id": null,
+  "class": "spend",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "action": "produce.brief",
+    "input": {
+      "topic": "a scratch probe topic for #2084"
+    }
+  },
+  "mode": "plan",
+  "note": "one model call; the answer is the effect, so the invoke reply is the read-back",
+  "proven": false,
+  "read_back": {
+    "expect": "invoke_output",
+    "fields": [
+      "title",
+      "objective",
+      "audience"
+    ]
+  },
+  "residual": null,
+  "setup": [],
+  "stamp": "20261210T185239Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

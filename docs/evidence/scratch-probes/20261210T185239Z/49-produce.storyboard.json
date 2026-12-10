@@ -1,0 +1,35 @@
+{
+  "action": "produce.storyboard",
+  "approval": "none",
+  "approval_id": null,
+  "class": "spend",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "action": "produce.storyboard",
+    "input": {
+      "brief": "a scratch probe storyboard for #2084",
+      "shots": [
+        {
+          "description": "a probe frame",
+          "duration_ms": 1000,
+          "id": "s1"
+        }
+      ]
+    }
+  },
+  "mode": "plan",
+  "note": "one model call; the answer is the effect",
+  "proven": false,
+  "read_back": {
+    "expect": "invoke_output",
+    "fields": [
+      "frames"
+    ]
+  },
+  "residual": null,
+  "setup": [],
+  "stamp": "20261210T185239Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

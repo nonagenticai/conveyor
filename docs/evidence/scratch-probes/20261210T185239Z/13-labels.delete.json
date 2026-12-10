@@ -1,0 +1,59 @@
+{
+  "action": "labels.delete",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "action": "labels.delete",
+    "input": {
+      "_version": "${setup.3.version}",
+      "id": "${setup.3.id}"
+    }
+  },
+  "mode": "plan",
+  "note": null,
+  "proven": false,
+  "read_back": {
+    "action": "boards.get",
+    "expect": "id_absent",
+    "id": "${setup.3.id}",
+    "input": {
+      "id": "${setup.1.boards[0].id}"
+    }
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "projects.create",
+      "input": {
+        "description": "scratch probe fixture (#2084 P3)",
+        "title": "scratch probe label ${stamp}"
+      }
+    },
+    {
+      "action": "projects.get",
+      "input": {
+        "id": "${setup.0.id}"
+      }
+    },
+    {
+      "action": "boards.get",
+      "input": {
+        "id": "${setup.1.boards[0].id}"
+      }
+    },
+    {
+      "action": "labels.create",
+      "input": {
+        "board_id": "${setup.1.boards[0].id}",
+        "color": "#123456",
+        "name": "scratch probe label"
+      }
+    }
+  ],
+  "stamp": "20261210T185239Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

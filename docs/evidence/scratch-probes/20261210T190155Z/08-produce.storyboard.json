@@ -1,0 +1,23 @@
+{
+  "action": "produce.storyboard",
+  "approval": "none",
+  "approval_id": null,
+  "class": "spend",
+  "cleanup": [],
+  "dry_run": false,
+  "error": "the invocation failed",
+  "invoke": {
+    "error": "error: produce.storyboard refused (502): inference answered 422\ncommand terminated with exit code 1",
+    "ok": false,
+    "value": null
+  },
+  "mode": "live",
+  "note": "one model call; the answer is the effect",
+  "proven": false,
+  "read_back": null,
+  "residual": null,
+  "setup": [],
+  "stamp": "20261210T190155Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

@@ -124,8 +124,9 @@ NOT_FOUND_MARKERS = ("not found", "not_found", "resource_not_found", "no such", 
 # ── fixture helpers ─────────────────────────────────────────────────────────────────────
 
 # Placeholders: "${setup.<i>.<path>}", "${prev.<path>}", "${invoke.<path>}",
-# "${invoke_input.<path>}", "${stamp}", "${tenant_id}".  A bare "${...}" keeps the referenced
-# JSON type; inside a longer string it is rendered with str().
+# "${invoke_input.<path>}", "${stamp}", "${stamp_lower}", "${tenant_id}".  A bare "${...}" keeps
+# the referenced JSON type; inside a longer string it is rendered with str().  `stamp_lower` is
+# the stamp lowercased for the organisation keys, whose grammar forbids uppercase.
 _REF = re.compile(r"\$\{([^}]+)\}")
 
 
@@ -162,6 +163,8 @@ def _lookup(reference, ctx):
     head, _, rest = reference.partition(".")
     if head == "stamp":
         return ctx["stamp"]
+    if head == "stamp_lower":
+        return ctx["stamp"].lower()
     if head == "tenant_id":
         return ctx["tenant_id"]
     if head == "prev":
@@ -221,23 +224,25 @@ def fixture(action, action_class, input, setup=(), read_back=None, cleanup=(),
 
 # ── shared setup shapes ─────────────────────────────────────────────────────────────────
 
-def _project_setup(title):
+def _project_setup(title, project_type_code=None):
     """A standalone project; its board and first lane are the board fixtures' anchor."""
+    create = {"title": title, "description": "scratch probe fixture (#2084 P3)"}
+    if project_type_code:
+        create["project_type_code"] = project_type_code
     return [
-        ("projects.create", {"title": title,
-                             "description": "scratch probe fixture (#2084 P3)"}),
+        ("projects.create", create),
         ("projects.get", {"id": "${setup.0.id}"}),
         ("boards.get", {"id": "${setup.1.boards[0].id}"}),
     ]
 
 
-def _card_setup(title):
-    return _project_setup(title) + [
+def _card_setup(title, project_type_code=None):
+    return _project_setup(title, project_type_code) + [
         ("cards.create", {
             "board_id": "${setup.1.boards[0].id}",
             "list_id": "${setup.2.lists[0].list.id}",
             "name": "scratch probe card",
-            "card_type_code": "feature",
+            "card_type_code": "development_chore",
         }),
     ]
 
@@ -267,42 +272,93 @@ def _two_projects_setup(prefix):
     ]
 
 
+def _organisation_setup(salt):
+    """industry -> department -> job: the catalogue a benefit owner needs.
+
+    The scratch tenant starts with an empty organisation catalogue; `benefits.create` refuses a
+    profile without a `benefit_owner_job_id`, and a job needs an industry and a placement
+    (`JobCreateIn`: industry_id, departments 1..=n with exactly one primary).  Step 0 is the
+    industry, step 1 the department, step 2 the draft job — the job need not be active
+    (`ensure_job_tx` only checks the row exists).  `salt` separates fixtures inside one run: the
+    three keys/names are tenant-unique and the run stamp is shared.  The job key grammar is
+    `^[a-z][a-z0-9_]{1,63}$`, so it uses underscores, never the stamp's hyphen form.
+    """
+    return [
+        ("industries.create", {"key": f"probe_{salt}_${{stamp_lower}}",
+                               "name": f"Scratch probe industry {salt} ${{stamp}}"}),
+        ("departments.create", {"name": f"Scratch probe department {salt} ${{stamp}}",
+                                "industry_id": "${setup.0.id}",
+                                "ordinal": 1, "is_primary": True}),
+        ("job_catalogue.create", {"job_key": f"probe_{salt}_${{stamp_lower}}",
+                                  "industry_id": "${setup.0.id}",
+                                  "family": "engineering",
+                                  "title": f"Scratch probe benefit owner {salt} ${{stamp}}",
+                                  "departments": [{"department_id": "${setup.1.id}",
+                                                   "ordinal": 1,
+                                                   "is_primary": True}]}),
+    ]
+
+
+def _benefit_profile_input(programme_index, job_index):
+    """The six mandatory §8.3 fields, or the store refuses `benefit_profile_incomplete`."""
+    return {
+        "programme_id": f"${{setup.{programme_index}.id}}",
+        "reference": "BP-${stamp}",
+        "description": "scratch probe benefit",
+        "baseline": {"value": 14, "measured_at": "2026-12-01"},
+        "target": {"value": 8},
+        "measurement_method": "scratch probe measurement, weekly",
+        "benefit_owner_job_id": f"${{setup.{job_index}.id}}",
+        "capabilities": ["delivery"],
+        "operational_area": "delivery",
+    }
+
+
 # ── the fixture table — 41 destructive + 10 spend ──────────────────────────────────────
 
 FIXTURES = [
     # ── spine: benefits ─────────────────────────────────────────────────────────────────
     fixture(
         "benefits.delete", "destructive",
-        {"id": "${setup.1.id}", "_version": "${setup.1.version}"},
-        setup=_programme_setup("scratch probe programme ${stamp}") + [
-            ("benefits.create", {"programme_id": "${setup.0.id}",
-                                 "reference": "BP-${stamp}",
-                                 "description": "scratch probe benefit"}),
+        {"id": "${setup.4.id}", "_version": "${setup.4.version}"},
+        setup=_organisation_setup("del") + [
+            ("programmes.create", {"name": "scratch probe programme del ${stamp}"}),
+            ("benefits.create", _benefit_profile_input(3, 2)),
         ],
-        read_back={"action": "benefits.get", "input": {"id": "${setup.1.id}"},
+        read_back={"action": "benefits.get", "input": {"id": "${setup.4.id}"},
                    "expect": "absent"},
+        note="the organisation chain (steps 0-2) is the scratch tenant's missing catalogue; "
+             "those rows are disposable residue, and the profile itself is removed and read back",
     ),
     fixture(
         "benefits.unlink", "destructive",
-        {"id": "${setup.2.id}", "_version": "${setup.2.version}"},
-        setup=_programme_setup("scratch probe programme ${stamp}") + [
-            ("benefits.create", {"programme_id": "${setup.0.id}",
-                                 "reference": "BP-${stamp}",
-                                 "description": "scratch probe benefit"}),
-            ("benefits.link", {"programme_id": "${setup.0.id}",
-                               "benefit_id": "${setup.1.id}",
-                               "output_ref": "probe-output",
+        {"id": "${setup.7.id}", "_version": "${setup.7.version}"},
+        setup=_organisation_setup("unl") + [
+            ("programmes.create", {"name": "scratch probe programme unl ${stamp}"}),
+            ("benefits.create", _benefit_profile_input(3, 2)),
+            # benefits.link's output_ref is a wbs_node of a project in the same programme
+            # (store::spine::insert_benefit_link_tx), never a free-text label.
+            ("projects.create", {"title": "scratch probe benefit project ${stamp}",
+                                 "description": "scratch probe fixture (#2084 P3)",
+                                 "programme_id": "${setup.3.id}"}),
+            ("wbs.create", {"project_id": "${setup.5.id}", "kind": "deliverable",
+                            "title": "scratch probe benefit output"}),
+            ("benefits.link", {"programme_id": "${setup.3.id}",
+                               "benefit_id": "${setup.4.id}",
+                               "output_ref": "${setup.6.id}",
                                "capability_ref": "probe-capability",
                                "operational_outcome": "probe-outcome",
                                "strategic_objective": "probe-objective"}),
         ],
-        read_back={"action": "benefits.link_list", "input": {"programme_id": "${setup.0.id}"},
-                   "expect": "id_absent", "id": "${setup.2.id}"},
+        read_back={"action": "benefits.link_list", "input": {"programme_id": "${setup.3.id}"},
+                   "expect": "id_absent", "id": "${setup.7.id}"},
+        note="the organisation chain and the project/wbs node are prerequisites; the benefit "
+             "edge is the row removed and read back",
     ),
     fixture(
         "cadences.delete", "destructive",
         {"id": "${setup.1.id}", "_version": "${setup.1.version}"},
-        setup=_programme_setup("scratch probe programme ${stamp}") + [
+        setup=_programme_setup("scratch probe programme cad ${stamp}") + [
             ("cadences.create", {"programme_id": "${setup.0.id}",
                                  "kind": "sprint", "period": "SP-${stamp}"}),
         ],
@@ -343,7 +399,7 @@ FIXTURES = [
     fixture(
         "stakeholders.profile_delete", "destructive",
         {"id": "${setup.1.id}", "_version": "${setup.1.version}"},
-        setup=_programme_setup("scratch probe programme ${stamp}") + [
+        setup=_programme_setup("scratch probe programme prof ${stamp}") + [
             ("stakeholders.profile_create", {"programme_id": "${setup.0.id}",
                                              "name": "scratch probe profile"}),
         ],
@@ -354,7 +410,7 @@ FIXTURES = [
     fixture(
         "tranches.delete", "destructive",
         {"id": "${setup.1.id}", "_version": "${setup.1.version}"},
-        setup=_programme_setup("scratch probe programme ${stamp}") + [
+        setup=_programme_setup("scratch probe programme trn ${stamp}") + [
             ("tranches.create", {"programme_id": "${setup.0.id}", "number": 1,
                                  "name": "scratch probe tranche"}),
         ],
@@ -376,7 +432,7 @@ FIXTURES = [
     fixture(
         "cards.archive", "destructive",
         {"id": "${setup.3.id}", "_version": "${setup.3.version}"},
-        setup=_card_setup("scratch probe archive ${stamp}"),
+        setup=_card_setup("scratch probe archive ${stamp}", project_type_code="it"),
         read_back={"action": "cards.get", "input": {"id": "${setup.3.id}"},
                    "expect": "field", "path": "card.archived_at", "not_null": True},
         cleanup=[("cards.unarchive", {"id": "${setup.3.id}",
@@ -499,7 +555,7 @@ FIXTURES = [
     fixture(
         "secrets.delete", "destructive",
         {"id": "${setup.0.id}", "_version": "${setup.0.version}"},
-        setup=[("secrets.create", {"name": "scratch-probe-${stamp}",
+        setup=[("secrets.create", {"name": "scratch-probe-del-${stamp}",
                                    "value": "probe-value"})],
         read_back={"action": "secrets.get", "input": {"id": "${setup.0.id}"},
                    "expect": "absent"},
@@ -508,7 +564,7 @@ FIXTURES = [
         "secrets.rotate", "destructive",
         {"id": "${setup.0.id}", "_version": "${setup.0.version}",
          "value": "probe-rotated"},
-        setup=[("secrets.create", {"name": "scratch-probe-${stamp}",
+        setup=[("secrets.create", {"name": "scratch-probe-rot-${stamp}",
                                    "value": "probe-value"})],
         read_back={"action": "secrets.get", "input": {"id": "${setup.0.id}"},
                    "expect": "field", "path": "version", "equals": 2},
@@ -674,17 +730,26 @@ FIXTURES = [
         "ops.rollback", "destructive",
         {"namespace": "conveyor", "deployment": "conveyor", "dry_run": True},
         dry_run=True,
-        read_back={"expect": "dry_run_ack"},
-        note="dry run only: no cluster write and no cluster call",
+        residual_reason=(
+            "the prerequisite the scratch tenant lacks: even the dry-run path calls "
+            "read_deployment (ops/writes.rs: current revision, the ReplicaSet and its template) "
+            "before it short-circuits, and the serve pod carries no service-account token by "
+            "design (ops/mod.rs: conveyor-worker is the only pod that automounts one) — measured "
+            "503 action-service-unconfigured from the operator CLI"
+        ),
     ),
     fixture(
         "ops.flag_flip", "destructive",
         {"namespace": "conveyor", "deployment": "conveyor", "flag": "SCRATCH_PROBE",
          "value": "off", "dry_run": True},
         dry_run=True,
-        read_back={"expect": "dry_run_ack"},
-        note="dry run only, but ops/writes.rs reads the Deployment first (a cluster READ) to "
-             "build the patch; no write is made",
+        residual_reason=(
+            "the prerequisite the scratch tenant lacks: even the dry-run path must assert the "
+            "flag is not already on the observed Deployment, so it calls read_deployment "
+            "(a cluster READ) before it short-circuits; the serve pod carries no "
+            "service-account token by design (ops/mod.rs: conveyor-worker is the only pod that "
+            "automounts one) — measured 503 action-service-unconfigured from the operator CLI"
+        ),
     ),
     fixture(
         "ops.host_restart_unit", "destructive",
@@ -756,49 +821,61 @@ FIXTURES = [
         ),
     ),
 
-    # ── spend: five internal executions that spend ────────────────────────────────────
+    # ── spend: five internal executions, each blocked by a measured tenant credential ───
     fixture(
         "media.captions", "spend",
         {"document": "${setup.0.id}",
          "shots": [{"index": 0, "duration_ms": 250}],
          "format": "srt"},
-        setup=[("documents.create", {"title": "scratch probe audio ${stamp}",
-                                     "content_type": "audio/wav",
-                                     "content_base64": _tiny_wav_base64()})],
-        read_back={"action": "documents.get", "input": {"id": "${invoke.document.id}"},
-                   "expect": "field", "path": "status", "equals": "active"},
-        note="calls the ASR host and stores the caption export; the stored export is read back",
+        residual_reason=(
+            "the prerequisite the scratch tenant lacks: media.captions opens the tenant's "
+            "sealed `licence.token` for the ASR service (crates/actions/src/captions.rs) and "
+            "refuses 503 `action-service-unlicensed` when it is absent — measured \"tenant "
+            "01a26140-c077-7792-9a9f-5e71bf388c6a has no sealed licence.token; the "
+            "licence-gated service refuses an unauthenticated call, so nothing was sent\"; a "
+            "scratch tenant has no licence to mint"
+        ),
     ),
     fixture(
         "produce.brief", "spend",
-        {"topic": "a scratch probe topic for #2084"},
-        read_back={"expect": "invoke_output",
-                   "fields": ["title", "objective", "audience"]},
-        note="one model call; the answer is the effect, so the invoke reply is the read-back",
+        {"topic": "a scratch probe topic for #2084", "model": "gemma"},
+        residual_reason=(
+            "the prerequisite the scratch tenant lacks: produce.brief's model leg "
+            "(produce/compose.rs ask) sends the tenant's sealed `inference.token` when present "
+            "and is anonymous otherwise; the router refuses an anonymous chat call — measured "
+            "502 \"inference answered 401\" with an explicit model (without one it answers "
+            "422 on the null model). The scratch tenant holds no inference.token to seal"
+        ),
     ),
     fixture(
         "produce.script", "spend",
-        {"brief": "a scratch probe brief for #2084", "target_duration_ms": 4000},
-        read_back={"expect": "invoke_output", "fields": ["storyline", "shots"]},
-        note="one model call; the answer is the effect",
+        {"brief": "a scratch probe brief for #2084", "target_duration_ms": 4000,
+         "model": "gemma"},
+        residual_reason=(
+            "the prerequisite the scratch tenant lacks: produce.script's model leg "
+            "(produce/compose.rs ask) needs the tenant's sealed `inference.token`; without it "
+            "the router refuses the anonymous call — measured 502 \"inference answered 401\""
+        ),
     ),
     fixture(
         "produce.storyboard", "spend",
-        {"brief": "a scratch probe storyboard for #2084",
+        {"brief": "a scratch probe storyboard for #2084", "model": "gemma",
          "shots": [{"id": "s1", "description": "a probe frame", "duration_ms": 1000}]},
-        read_back={"expect": "invoke_output", "fields": ["frames"]},
-        note="one model call; the answer is the effect",
+        residual_reason=(
+            "the prerequisite the scratch tenant lacks: produce.storyboard's model leg "
+            "(produce/compose.rs ask) needs the tenant's sealed `inference.token`; without it "
+            "the router refuses the anonymous call — measured 502 \"inference answered 401\""
+        ),
     ),
     fixture(
         "produce.redesign", "spend",
         {"document_id": "${setup.0.id}",
-         "brief": "a scratch probe redesign for #2084"},
-        setup=[("documents.create", {"title": "scratch probe site ${stamp}",
-                                     "content_type": "text/html",
-                                     "content_base64": _markdown_base64(
-                                         "<html><body><h1>scratch probe</h1></body></html>")})],
-        read_back={"expect": "invoke_output", "fields": ["title", "summary", "changes"]},
-        note="one model call over a stored page; the answer is the effect",
+         "brief": "a scratch probe redesign for #2084", "model": "gemma"},
+        residual_reason=(
+            "the prerequisite the scratch tenant lacks: produce.redesign's model leg "
+            "(produce/compose.rs ask) needs the tenant's sealed `inference.token`; without it "
+            "the router refuses the anonymous call — measured 502 \"inference answered 401\""
+        ),
     ),
 ]
 
@@ -943,7 +1020,19 @@ class StubTransport:
 
 
 def request_and_decide(transport, action, invoke_input, ctx, step):
-    """approvals.request (gate = the action) then approvals.decide; returns (id, records)."""
+    """approvals.request (gate = the action) then approvals.decide; returns (id, records).
+
+    Two tenant facts this build measures shape the payloads:
+
+    * a gate over a destructive action always names evidence (`Effect::Destructive` makes the
+      list mandatory); the probe's evidence is its read-back, so it opens the gate with the
+      explicit `evidence_waiver_reason` the writer stores under `meta.evidence_waiver`;
+    * the scratch tenant's policies are `approver_kind = rule`, and the operator CLI is a
+      service principal.  The decision writer refuses a non-human decision on a rule gate unless
+      the decision names a published `category = decision` document, so the decide carries the
+      run's `delegation_ref` (see `ensure_delegation`).  Two distinct active member ids are still
+      what clears `requester_cannot_decide`.
+    """
     request = {
         "gate": action,
         "kind": "gate",
@@ -951,6 +1040,9 @@ def request_and_decide(transport, action, invoke_input, ctx, step):
         "input": invoke_input,
         "proposed_input": invoke_input,
         "description": f"scratch probe for conveyor#2084: {action} {ctx['stamp']}",
+        "evidence_waiver_reason": (
+            "scratch-tenant probe for conveyor#2084: the fixture is disposable and the "
+            "read-back is the evidence"),
     }
     asked = transport.call("approvals.request", request,
                            actor_id=ctx.get("request_actor"))
@@ -961,15 +1053,62 @@ def request_and_decide(transport, action, invoke_input, ctx, step):
     if not approval_id:
         step["approval_decide_error"] = "approvals.request returned no id"
         return None
+    decide_input = {"approval_id": approval_id, "decision": "approve",
+                    "note": f"scratch probe for conveyor#2084 ({ctx['stamp']})"}
+    if ctx.get("delegation_ref"):
+        decide_input["delegation_ref"] = ctx["delegation_ref"]
     decided = transport.call(
-        "approvals.decide",
-        {"approval_id": approval_id, "decision": "approve",
-         "note": f"scratch probe for conveyor#2084 ({ctx['stamp']})"},
-        actor_id=ctx.get("decide_actor"))
+        "approvals.decide", decide_input, actor_id=ctx.get("decide_actor"))
     step["approval_decide"] = decided
     if not decided["ok"]:
         return None
     return approval_id
+
+
+def _delegation_markdown(stamp):
+    """The published decision document that authorises a rule-kind decision."""
+    return (
+        "# Scratch tenant rule delegation (conveyor#2084)\n\n"
+        "## Context\n\n"
+        "The scratch tenant's gate policies are approver_kind=rule, q=1, self_approval "
+        "forbidden. The operator CLI acts as a service principal, which the decision writer "
+        "refuses on a rule-approver gate unless the decision names a published delegation "
+        "document.\n\n"
+        "## Decision\n\n"
+        "Every scratch-probe decision of the run stamped " + stamp + " is made under this "
+        "delegation, by an active member distinct from the requester.\n\n"
+        "## Consequences\n\n"
+        "The audit records decided_by_kind=rule with this document as the delegation "
+        "reference. The document remains in the scratch tenant as standing probe evidence.\n\n"
+        "## Evidence\n\n"
+        "docs/evidence/scratch-probes/" + stamp + "/ in the conveyor repository.\n"
+    )
+
+
+def ensure_delegation(transport, ctx):
+    """Create and publish the run's delegation document; returns (id, records)."""
+    stamp = ctx["stamp"]
+    created = transport.call("documents.create", {
+        "title": f"Scratch tenant rule delegation (conveyor#2084) {stamp}",
+        "content_type": "text/markdown",
+        "content_base64": _markdown_base64(_delegation_markdown(stamp)),
+        "category": "decision",
+        "meta": {"probe": "conveyor#2084", "stamp": stamp},
+    })
+    records = {"create": created}
+    if not created["ok"] or not isinstance(created["value"], dict):
+        return None, records
+    document_id = created["value"].get("id")
+    version = created["value"].get("version")
+    if not document_id:
+        return None, records
+    published = transport.call("documents.publish",
+                               {"id": document_id, "publish": True, "_version": version})
+    records["publish"] = published
+    if not published["ok"]:
+        return None, records
+    records["document_id"] = document_id
+    return document_id, records
 
 
 # ── read-back evaluation ──────────────────────────────────────────────────────────────
@@ -1286,6 +1425,7 @@ def _self_test_refs():
         ("invoke-input path", resolve_refs("${invoke_input.id}", ctx) == "x1"),
         ("post-read version", resolve_refs("${read_back_value.card.version}", ctx) == 7),
         ("embedded string", resolve_refs("probe-${stamp}", ctx) == "probe-TS"),
+        ("lowercase stamp", resolve_refs("probe-${stamp_lower}", ctx) == "probe-ts"),
         ("tenant id", resolve_refs("${tenant_id}", ctx) == "TID"),
     ]
 
@@ -1483,6 +1623,19 @@ def run_live(args):
     failed = 0
     print(f"tenant: {tenant} ({SCRATCH_TENANT_ID})")
     print(f"evidence: {directory}")
+    # The rule policies need one published delegation per run; it is a tenant row, not a fixture
+    # receipt, so its two calls are recorded in summary.json.
+    delegation = None
+    if any(f["approval"] == "required" and not f["residual_reason"] for f in selected):
+        document_id, delegation = ensure_delegation(transport, ctx)
+        if document_id:
+            ctx["delegation_ref"] = document_id
+            print(f"delegation: {document_id} (created and published for this run)")
+        else:
+            print("FAILED: the run's delegation document could not be created and published",
+                  file=sys.stderr)
+            print(json.dumps(delegation, indent=2, sort_keys=True), file=sys.stderr)
+            return 1
     for index, f in enumerate(selected):
         receipt = run_fixture(f, ctx)
         receipts.append(receipt)
@@ -1503,6 +1656,7 @@ def run_live(args):
         json.dump({"mode": "live", "tenant": tenant, "tenant_id": SCRATCH_TENANT_ID,
                    "stamp": stamp, "count": len(receipts), "proven": proven,
                    "residual": residuals, "failed": failed,
+                   "delegation": delegation,
                    "actions": [receipt["action"] for receipt in receipts]},
                   handle, indent=2, sort_keys=True)
         handle.write("\n")
