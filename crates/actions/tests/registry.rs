@@ -176,7 +176,7 @@ use serde_json::{Value, json};
 /// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
 /// `youtube.token_import`) make 856; #2030 adds the internal `service_endpoint.test` and #1976
 /// adds the internal `decks.animate`. The merged head: **858 actions, 821 internal + 37 external**.
-const EXPECTED: [&str; 860] = [
+const EXPECTED: [&str; 861] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -923,6 +923,7 @@ const EXPECTED: [&str; 860] = [
     "storyboards.branches",
     "storyboards.create",
     "storyboards.diff",
+    "storyboards.export",
     "storyboards.fork",
     "storyboards.get",
     "storyboards.list",
@@ -1189,7 +1190,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test and
     // #1976 adds the internal decks.animate at the 2026-12-10 merge.
     // Merged head: 821 internal + 37 external = 858.
-    assert_eq!((internal, external), (823, 37));
+    // #2188 adds the internal `storyboards.export` read: 823 -> 824 internal; external stays 37;
+    // total 860 -> 861.
+    assert_eq!((internal, external), (824, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

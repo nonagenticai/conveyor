@@ -161,6 +161,10 @@ pub mod spine;
 // #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.
 pub mod storyboard;
 pub mod storyboard_branches;
+// conveyor#2188: `storyboards.export` — one board rendered as CSV, EDL, FCPXML or PDF. The PDF
+// renderer is its own module so the layout can evolve without touching the format contracts.
+pub mod storyboard_export;
+pub(crate) mod storyboard_export_pdf;
 // T13 (SPEC_V2 §11.10): the job object-storage adapter — tenant-prefixed, hashed, capped.
 pub mod storage;
 pub mod storage_actions;
