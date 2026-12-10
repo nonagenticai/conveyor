@@ -24,9 +24,15 @@ async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
     // A second tenant, so "another tenant's row does not exist" is provable: a principal
     // that does not exist at all would be a 401 and would prove nothing about RLS.
     support::seed(&pg, "dev-b", "bob", "Bob").await;
+    // The worked dev rows (`delivery`, `standard`, `feature`/`bug`) plus the full checked-in
+    // export, imported per tenant exactly as `--seed` does. `catalogue()` alone writes no
+    // `crm` project_type and no `crm_*` card types, so a test cannot create against them.
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
+    conveyor_store::seed::seed_catalogue(&pg.runtime, None)
+        .await
+        .expect("the full catalogue export");
     // Per-tenant, never the whole map: `clear_cache` is process-global and would drop a
     // concurrent test's warm entry (see `matrix::clear_cache_for`).
     matrix::clear_cache_for(seeded.tenant);
