@@ -181,16 +181,14 @@ async fn a_blueprint_starts_a_run_whose_steps_follow_the_blueprint() {
     );
     assert_eq!(definition["edges"].as_array().expect("edges").len(), 3);
 
-    // The run row names that workflow and one tick is queued.
-    let queued: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM job
-          WHERE payload->>'run_id' = $1 AND status IN ('pending', 'running')",
-    )
-    .bind(&id_of(run, "id"))
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("count jobs");
-    assert_eq!(queued, 1, "one live tick per run");
+    // The run row names that workflow and exactly one tick was enqueued for it. Counting the job
+    // row (not its status) is race-free: the executor may already have claimed it.
+    let queued: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE payload->>'run_id' = $1")
+        .bind(id_of(run, "id"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count jobs");
+    assert_eq!(queued, 1, "one tick per run");
 
     let rows: i64 =
         sqlx::query_scalar("SELECT count(*) FROM workflow WHERE key = 'produce.course'")
