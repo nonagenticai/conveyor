@@ -3,8 +3,8 @@
 //! Two source defects let a 2xx body contradict its own declared output schema: the tenant
 //! tier's `dependencies` list was skipped when empty although the schema marks it required, and
 //! the media-discovery passthrough declared an object for a service that answers a JSON array.
-//! These integration tests are the PR's `@verify` bindings for the two source-level assertions;
-//! the live re-probe of the served deployment is separate and deployment-gated.
+//! These integration tests are the PR's `@verify` bindings for the source-level assertions; the
+//! live four-row re-probe of the served deployment is separate and deployment-gated.
 //!
 //! `cargo test -p conveyor-actions --test schema_contract`.
 
@@ -48,4 +48,62 @@ fn the_passthrough_schema_admits_a_list() {
         json!({}),
         "an empty schema admits the array the media service returns; `type: object` does not"
     );
+}
+
+/// @verify=SCH.3 — no declared output schema contradicts the document the action returns. The
+/// live four-row read sweep is deployment-gated; this asserts its invariant against the same
+/// registry the served document is built from: both ops reads declare `dependencies` required
+/// (so the tenant tier's empty list must still be serialised — SCH.1) and both media
+/// passthroughs declare a schema that admits a top-level array (SCH.2).
+#[test]
+fn no_declared_schema_contradicts_the_document_it_returns() {
+    let registry = registry();
+    for name in ["ops.dependency_health", "ops.stack"] {
+        let schema = registry
+            .get(name)
+            .unwrap_or_else(|| panic!("{name} is registered"))
+            .output_schema();
+        let required = schema["required"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{name}'s output schema is an object: {schema}"));
+        assert!(
+            required.iter().any(|member| member == "dependencies"),
+            "{name} declares `dependencies` required, so the document must always carry it: {schema}"
+        );
+    }
+    for name in ["media_discovery.collections", "media_discovery.sources"] {
+        assert_eq!(
+            registry
+                .get(name)
+                .unwrap_or_else(|| panic!("{name} is registered"))
+                .output_schema(),
+            json!({}),
+            "{name} must admit the array the service returns"
+        );
+    }
+}
+
+/// @verify=SCH.4 — the lock matches the served document. The lock is one sha256 per
+/// `$ref`-resolved operation, written by `--print-openapi --write-lock`; this rebuilds the
+/// served document from the same router and registry the binary folds, and runs the check
+/// `--check-lock` runs. The four operations whose schemas moved must be present in the
+/// regenerated lock.
+#[test]
+fn the_lock_matches_the_served_document() {
+    let document = conveyor_api::openapi();
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../served-spec.lock.json");
+    let lock = conveyor_actions::lock::check(&document, &path).expect(
+        "served-spec.lock.json must match the served document: run `--print-openapi --write-lock`",
+    );
+    for operation in [
+        "POST /api/actions/ops.dependency_health/invocations",
+        "POST /api/actions/ops.stack/invocations",
+        "POST /api/actions/media_discovery.collections/invocations",
+        "POST /api/actions/media_discovery.sources/invocations",
+    ] {
+        assert!(
+            lock.operations.contains_key(operation),
+            "the lock must carry the operation whose schema moved: {operation}"
+        );
+    }
 }
