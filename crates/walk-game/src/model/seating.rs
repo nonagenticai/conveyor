@@ -16,6 +16,7 @@ use bevy_ecs::resource::Resource;
 use bevy_math::Vec2;
 
 use super::collision::{COLLEAGUE_RADIUS, CollisionMap};
+use super::simulation::{WallClock, WorkCycle};
 
 /// The chair's offset from the station body: `spawn_chair` puts the task chair here, and the
 /// seat is the chair.
@@ -66,6 +67,10 @@ pub struct SeatAssignment {
     pub start_after: f32,
     /// The current phase.
     pub phase: SeatingPhase,
+    /// The colleague's work pace: the shift's working/idle cycle, advanced against the floor's
+    /// clock by [`advance_paces`] (#2147 G1970.P4.2). A freshly planted colleague starts out
+    /// working, like every [`WorkCycle`].
+    pub pace: WorkCycle,
     /// The assignment's own clock, advanced by [`SeatAssignment::advance`].
     age: f32,
 }
@@ -78,6 +83,7 @@ impl SeatAssignment {
             seat,
             start_after,
             phase: SeatingPhase::Assigned,
+            pace: WorkCycle::default(),
             age: 0.0,
         }
     }
@@ -136,6 +142,23 @@ impl SeatAssignment {
     pub fn seated(&self) -> bool {
         self.phase == SeatingPhase::Seated
     }
+}
+
+/// Advance every colleague's work cycle against the floor's clock, flipping each pace at the
+/// boundaries the clock has reached. Returns how many cycles flipped on this call.
+///
+/// The decision is the model's — plain cycles and the floor's clock, no ECS and no renderer —
+/// and the cycles arrive as mutable references so the caller decides which figures they belong
+/// to (the wasm scene hands over the colleagues it spawned). The native tests drive the exact
+/// boundary steps (#2147 G1970.P4.2).
+pub fn advance_paces<'a>(cycles: &mut [&'a mut WorkCycle], clock: &WallClock) -> usize {
+    let mut flipped = 0;
+    for cycle in cycles.iter_mut() {
+        if cycle.tick(clock) {
+            flipped += 1;
+        }
+    }
+    flipped
 }
 
 /// The player's own place in the seat machine (#2147 G1970.P2.1), the same shape as a
@@ -576,5 +599,40 @@ mod tests {
             "the wall holds the colleague at its face, position = {position:?}"
         );
         assert_eq!(position.x, 0.0);
+    }
+
+    /// The colleague paces ride the floor's clock: every cycle flips at the model's own
+    /// boundaries — `WORK_FOR` in, `IDLE_FOR` after — and the clock the flips are measured
+    /// against advances by exactly one [`STEP`] per tick, so the test cannot drift from the
+    /// model's arithmetic (#2147 G1970.P4.2).
+    #[test]
+    fn the_colleague_paces_flip_at_the_clocks_work_and_idle_boundaries() {
+        use crate::model::simulation::{Pace, STEP};
+        let mut clock = WallClock::default();
+        let mut cycles = vec![WorkCycle::new(), WorkCycle::new()];
+        assert_eq!(cycles[0].pace(), Pace::Working);
+        assert_eq!(cycles[1].pace(), Pace::Working);
+
+        // Both boundary steps are computed from STEP, never written down: the first flip is
+        // the tick that carries the clock to WORK_FOR, the second IDLE_FOR further on.
+        let first = WorkCycle::WORK_FOR.as_nanos().div_ceil(STEP.as_nanos()) as usize;
+        let second = first + WorkCycle::IDLE_FOR.as_nanos().div_ceil(STEP.as_nanos()) as usize;
+        let mut flips: Vec<(usize, Pace)> = Vec::new();
+        for index in 1..=(second + 10) {
+            clock.tick();
+            let mut paces: Vec<&mut WorkCycle> = cycles.iter_mut().collect();
+            let flipped = advance_paces(&mut paces, &clock);
+            if flipped > 0 {
+                // The cycles share the floor's clock, so they flip on the same step.
+                assert_eq!(flipped, 2, "the cycles flip together");
+                flips.push((index, cycles[0].pace()));
+            }
+            // The clock the paces flip against is the floor's own: one STEP per tick, to the
+            // nanosecond — the fact the boundary steps above are computed from.
+            assert_eq!(clock.elapsed(), STEP * index as u32);
+        }
+        assert_eq!(flips, vec![(first, Pace::Idle), (second, Pace::Working)]);
+        assert_eq!(first, 1200);
+        assert_eq!(second, 1500);
     }
 }

@@ -26,7 +26,7 @@ use crate::model::picking::{HoverTarget, Spot, highlighted_spot, tooltip_text};
 use crate::model::seating::{
     PlayerSeat, PlayerSeatPhase, SEATED_DROP, SeatAssignment, SeatCandidate, seat_plan,
 };
-use crate::model::simulation::{Press, Presses};
+use crate::model::simulation::{Press, Presses, WallClock, WorkCycle};
 use crate::model::traversal::{
     LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT,
     STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, StairLinks, floor_base,
@@ -1496,6 +1496,30 @@ pub(crate) fn update_seating(
         seated.drop += (target - seated.drop) * blend;
         transform.translation.y = -seated.drop;
     }
+}
+
+/// The floor's wall clock: one fixed step per simulation tick (#2147 G1970.P4.2). The clock
+/// accumulates only through the fixed loop — a stalled frame adds nothing it did not simulate —
+/// and the HUD's keyed `hud.clock` line reads it, so the floor's time is one fact the whole
+/// game shares, rendered game and native replay alike.
+pub(crate) fn tick_wall_clock(mut clock: ResMut<WallClock>) {
+    clock.tick();
+}
+
+/// Advance every colleague's work cycle against the floor's clock (#2147 G1970.P4.2): the
+/// decision is the model's — [`crate::model::seating::advance_paces`] flips each pace at the
+/// clock's boundaries — and this system only hands it the cycles the floor's figures carry.
+/// No renderer work: the pace is model state the native suite drives, and the keyed `hud.clock`
+/// line is the scenario's honest visible surface.
+pub(crate) fn advance_colleague_paces(
+    clock: Res<WallClock>,
+    mut figures: Query<&mut SeatedAgent, Without<Avatar>>,
+) {
+    let mut paces: Vec<&mut WorkCycle> = figures
+        .iter_mut()
+        .map(|seated| &mut seated.assignment.pace)
+        .collect();
+    crate::model::seating::advance_paces(&mut paces, &clock);
 }
 
 /// One zone carpet band on the floor finish, tagged with the zone it wears and its own undimmed

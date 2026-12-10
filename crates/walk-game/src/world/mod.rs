@@ -25,7 +25,7 @@ use bevy::prelude::*;
 use crate::building::materials::Art;
 use crate::model::building::Building;
 use crate::model::collision::CollisionMap;
-use crate::model::simulation::{MAX_FRAME_DELTA, PhysicalArrival, Presses, STEP};
+use crate::model::simulation::{MAX_FRAME_DELTA, PhysicalArrival, Presses, STEP, WallClock};
 
 /// The loaded building, shared by the scene, the sheet and the state bridge.
 #[derive(Resource)]
@@ -203,6 +203,10 @@ impl Plugin for WorldPlugin {
             .init_resource::<input::InspectRequests>()
             .init_resource::<Presses>()
             .init_resource::<PhysicalArrival>()
+            // The floor's wall clock (#2147 G1970.P4.2): the simulated time accumulated across
+            // the fixed ticks, ticked by `scene::tick_wall_clock` and read by the colleagues'
+            // work cycles and the HUD's `hud.clock` line.
+            .init_resource::<WallClock>()
             .init_resource::<WorldPrompt>()
             .init_resource::<character::CharacterWalk>()
             .init_resource::<character::CharacterStatus>()
@@ -229,7 +233,16 @@ impl Plugin for WorldPlugin {
             )
             .add_systems(
                 FixedUpdate,
-                (input::move_avatar, input::apply_presses, travel::tick_lift).chain(),
+                (
+                    input::move_avatar,
+                    input::apply_presses,
+                    travel::tick_lift,
+                    // The floor's clock ticks once per fixed step, and every colleague's work
+                    // cycle advances against it right after (#2147 G1970.P4.2).
+                    scene::tick_wall_clock,
+                    scene::advance_colleague_paces,
+                )
+                    .chain(),
             )
             .add_systems(
                 Update,
