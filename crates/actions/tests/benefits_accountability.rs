@@ -672,9 +672,11 @@ async fn an_owner_is_typed_and_a_tranche_baseline_is_approved() {
     assert_eq!(refused.status, 404, "{refused:?}");
 
     // Both typed principals are accepted and read back.
-    let created = call(&fx, "benefits.create", benefit_input(&fx, owner, bcm))
+    let (status, body) = call_raw(&fx, "benefits.create", benefit_input(&fx, owner, bcm))
         .await
         .expect("typed owners are accepted");
+    assert_eq!(status, 201, "{body}");
+    let created = body["output"].clone();
     assert_eq!(created["owner_job_id"], owner.to_string(), "{created}");
     assert_eq!(
         created["benefit_owner_job_id"],
@@ -705,13 +707,15 @@ async fn an_owner_is_typed_and_a_tranche_baseline_is_approved() {
     .fetch_one(&fx.pg.super_pool)
     .await
     .expect("approved programme baseline");
-    let tranche = call(
+    let (status, body) = call_raw(
         &fx,
         "tranches.create",
         json!({"programme_id": fx.programme, "number": 0}),
     )
     .await
     .expect("tranches.create");
+    assert_eq!(status, 201, "{body}");
+    let tranche = body["output"].clone();
     let tranche_id = tranche["id"].as_str().expect("the tranche id").to_owned();
     let version = tranche["version"].as_i64().expect("the tranche version");
 
