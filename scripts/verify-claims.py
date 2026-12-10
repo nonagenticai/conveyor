@@ -911,7 +911,40 @@ EXTRA_FIELDS = {
 # of its generic placeholder, so the action is proven rather than recorded as a fixture gap.
 LITERALS = {
     ("actions.describe", "name"): "actions.list",
+    # A discovery read needs a real work identifier, not the generic placeholder: the service
+    # answers 422 to "verify-claims" (measured 2026-12-10). Any spelling it parses proves the
+    # route, so one DOI stands in for every identifier kind.
+    ("discovery.paper", "id"): "doi:10.1038/nature12373",
+    ("discovery.references", "id"): "doi:10.1038/nature12373",
+    ("discovery.citations", "id"): "doi:10.1038/nature12373",
 }
+
+# An object field whose value must be a real document, not `{}`: laya answers 422 to an empty
+# `questions` map (measured 2026-12-10). The documented System-1 request carries one score
+# question over the two levels the ladder parses (crates/actions/src/ladder/laya.rs,
+# crates/actions/src/process/judge.rs).
+STRUCTURED_LITERALS = {
+    ("laya.classify", "questions"): {
+        "decision": {
+            "type": "score",
+            "instructions": "probe",
+            "criteria": ["rejected", "accepted"],
+        }
+    },
+    ("laya.judge", "questions"): {
+        "decision": {
+            "type": "score",
+            "instructions": "probe",
+            "criteria": ["rejected", "accepted"],
+        }
+    },
+}
+
+
+def _is_url_field(field: str) -> bool:
+    """A string field that must carry a URL, not the generic placeholder (measured 2026-12-10:
+    the scraper answered 400 to "verify-claims")."""
+    return field in ("url", "uri") or field.endswith("_url")
 
 
 def synth_input(schema, root, action: str, values: dict, resolve) -> tuple[dict, str]:
@@ -955,6 +988,8 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
     schema = resolve_ref(schema, root)
     if not isinstance(schema, dict):
         return None, f"input fixture absent ({field}: no schema)"
+    if (action, field) in STRUCTURED_LITERALS:
+        return STRUCTURED_LITERALS[(action, field)], ""
     if "anyOf" in schema or "oneOf" in schema:
         for branch in schema.get("anyOf") or schema.get("oneOf"):
             value, missing = synth_field(branch, root, action, field, values, resolve)
@@ -975,7 +1010,11 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
         values[field] = value
         return value, ""
     if kind == "string":
-        return LITERALS.get((action, field), "verify-claims"), ""
+        if (action, field) in LITERALS:
+            return LITERALS[(action, field)], ""
+        if _is_url_field(field):
+            return "https://example.com", ""
+        return "verify-claims", ""
     if kind == "integer":
         return 1, ""
     if kind == "number":
@@ -983,6 +1022,17 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
     if kind == "boolean":
         return False, ""
     if kind == "array":
+        # An array of numbers is a sample the service can read; an array of objects/refs stays
+        # empty because the probe cannot invent one (measured 2026-12-10: scientific_stats
+        # values answered 422 to []).
+        items = schema.get("items") or {}
+        item_kind = items.get("type") if isinstance(items, dict) else None
+        if isinstance(item_kind, list):
+            item_kind = next((item for item in item_kind if item != "null"), None)
+        if item_kind == "number":
+            return [1.0], ""
+        if item_kind == "integer":
+            return [1], ""
         return [], ""
     if kind == "object":
         return {}, ""
