@@ -25,7 +25,7 @@ review_date: 2027-01-15
 | M5B | Content analysis — QC, performance, research | 15 | M2 | `produce.qc`, `analyse.*`/`webscraper.*` wiring, the analysis procedures and their documents | its first unit is opened |
 | M5C | Website review and redesign | 15 | M2 | The review report and the redesign specification/mockup as documents; no live site change | its first unit is opened |
 | M6 | Native CRM cards and the confirmed autonomy-governance gap | 15 | M1, M2 | The native card model carries the used CRM facts; a confirmed governance gap is closed or dispositioned; no Twenty/growth runtime; retires if no gap | its first unit is opened |
-| M7 | w2v service retirement | 16 | M5A, M5B, M5C | The remaining v1 w2v services retired with parity evidence; video/render retirement deferred (D7); the old applications untouched (D4) | its first unit is opened |
+| M7 | w2v service retirement | 16 | M5A, M5B, M5C | The remaining v1 w2v services retired with parity evidence; video/render retirement deferred until the capability exists (D10); the old applications untouched (D4) | its first unit is opened |
 
 **Registration staging.** M0 (issue #1513) and M5T (issue #1725) are seed rows today. M5T registers
 now because D10 (2026-12-06) authorises its definition/SAFe unit; its delivery is the one `M5T`
@@ -67,8 +67,8 @@ decommission of the old applications.
   marketing site work.
 - M6 takes only a confirmed autonomy-governance gap; if none is confirmed it retires and its card
   work stays in M3/M4.
-- M7 waits for M5A–M5C and the retirement parity evidence; video/render retirement is deferred
-  (D7), and it does not touch the old applications.
+- M7 waits for M5A–M5C and the retirement parity evidence; video/render retirement is deferred until
+  the capability exists (D10), and it does not touch the old applications.
 
 ## 5. Risks affecting delivery
 
@@ -78,7 +78,7 @@ decommission of the old applications.
 | The old apps stay in service and drift | the programme | input-only posture (D4); no dependency; flows measured on their own |
 | The autonomy surface is assumed, not measured | M2, M6 | the coverage note records covered/partial/absent; design only a confirmed gap |
 | Production gap is underestimated | M5A, M5B, M4 | the blueprint manifest already exists; the gap is `produce.still`, `produce.qc` and the unresolved phases, split across M5A/M5B |
-| Video/render is assumed in scope | M5T, M5A, M7 | D7 excludes render; D10 allows video only through a tenant-registered external provider, and the live leg stays blocked until one is designated |
+| Video/render is assumed in scope | M5T, M5A, M7 | render is deferred (`produce.render` to M5V #1749 under CR-M5T-004); D10 puts video in v1 through a tenant-registered external provider, and the live leg stays blocked until one is designated |
 | Platform exposure and licences are assumed | M5T, M5A–M5C | `/tts/` and `/asr/` forward rules and the conveyor-tenant licence are M5T prerequisites; their absence is recorded, never worked around |
 | Autonomous spend runs away | M5A–M5C | D9 gives each programme a budget; the server refuses or routes to a person before the spend |
 | Licensing/metering inherited wrongly | M2–M4 | gates designed in the contract, not copied from policy defaults |

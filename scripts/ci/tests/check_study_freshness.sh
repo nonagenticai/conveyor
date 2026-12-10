@@ -58,6 +58,10 @@ cat > "$TMP/snapshot.json" <<'EOF'
       {"project_id": "p0", "category": "vision", "published_at": "2026-12-01T00:00:00Z"},
       {"project_id": "p0", "category": "blueprint", "published_at": "2026-12-01T00:00:00Z"},
       {"project_id": "p0", "category": "evidence", "published_at": "2026-12-01T00:00:00Z"},
+      {"project_id": "p0", "category": "information-plan", "published_at": "2026-12-02T00:00:00Z"},
+      {"project_id": "p0", "category": "communications-plan", "published_at": "2026-12-02T00:00:00Z"},
+      {"project_id": "p0", "category": "quality-plan", "published_at": "2026-12-02T00:00:00Z"},
+      {"project_id": "p0", "category": "resource-plan", "published_at": "2026-12-02T00:00:00Z"},
       {"project_id": "p1", "category": "vision", "published_at": null}
     ]
   }
@@ -85,10 +89,12 @@ cat > "$EVIDENCE/figures.json" <<'EOF'
                   "projects_with_live_contract": 1, "projects_without_live_contract": 1,
                   "projects_without_live_contract_keys": ["P0"]},
     "registers": {"risk": {"mitigated": 1, "open": 1}},
-    "artefacts": {"governed_assets": 2, "documents": 4, "documents_published": 3,
+    "artefacts": {"governed_assets": 2, "documents": 8, "documents_published": 7,
                   "strategies_approved": 1,
                   "realization_plans": [{"key": "benefits_realization_plan_x", "status": "approved"}],
-                  "plans_approved": ["benefits_realization_plan"]},
+                  "plans_approved": ["benefits_realization_plan"],
+                  "plan_documents": {"communications-plan": 1, "information-plan": 1,
+                                     "quality-plan": 1, "resource-plan": 1}},
     "p0_definition_set": {"declared_outputs": 2, "published_outputs": 2, "missing_outputs": [],
                           "closure_outputs": ["evidence"],
                           "closure_outputs_published": {"evidence": true}},

@@ -50,6 +50,29 @@ AGENT_REQUIRED = ("name", "description", "tools")
 # Every bounded worker must be able to say it should be split; the rest of its vocabulary is its
 # own (a scout answers CLAIMABLE/RESUME/COLLIDED, an auditor yes/no).
 AGENT_BOUNCE_BACK = "NEEDS-SPLIT"
+# The route to an agent, not the mention of it. A card is dispatched only when a LOADED step says
+# `dispatch <name>`; an index row is a promise, and #2048 measured three installed agents with
+# zero dispatches while their names sat in a table. The token is compared against the installed
+# set, so the heading "dispatch the one that answers the question" names nothing.
+AGENT_DISPATCH = re.compile(r"\bdispatch\s+`?([a-z][a-z0-9-]+)`?", re.I)
+# The one number that must not be restated in prose (#2048): the active-lane cap lives in
+# `scripts/ci/wip.py` and is enforced by `block-over-cap-lane.py`. Two of the three highest-load
+# delivery skills said four while the code enforced eight, so a session at 5-7 lanes was told to
+# stop claiming.
+LANE_CAP_DEF = re.compile(r"^LANE_CAP\s*=\s*(\d+)", re.M)
+LANE_CAP_PHRASE = re.compile(
+    r"\b(?:at\s+most|at|below|under|of)\s+"
+    r"(two|three|four|five|six|seven|eight|nine|ten|\d+)\s+"
+    r"(?:active\s+)?lanes?\b",
+    re.I,
+)
+NUMBER_WORDS = {
+    "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+}
+# The shape the catalog had missed: a no-op edit is not a failed one, and re-issuing it is the
+# loop. Pinned by `check_refusal_catalog`.
+NOOP_EDIT = "No changes to make: old_string and new_string are exactly the same"
 
 # A backticked dotted name is an action reference. The registry filter keeps prose and crate
 # names out: only names the action sources define are checked.
@@ -329,6 +352,85 @@ def check_agents(agents_dir: Path) -> list[str]:
     return failures
 
 
+def check_agent_routing(
+    agents_dir: Path, skills_dir: Path, claude_md: Path
+) -> list[str]:
+    """Every installed agent must be reachable from a loaded step (#2048).
+
+    Existence is not reachability: three agents shipped named only in an index table and were
+    dispatched zero times in 72 sessions. The route is a `dispatch <name>` instruction in
+    `CLAUDE.md` or in any skill body -- the text a session is actually holding when the work
+    arrives.
+    """
+    installed = {path.stem for path in agents_dir.glob("*.md")}
+    if not installed:
+        return []
+    named: set[str] = set()
+    sources = [claude_md, *sorted(skills_dir.glob("*/SKILL.md"))]
+    for path in sources:
+        if not path.is_file():
+            continue
+        named |= {
+            token.lower()
+            for token in AGENT_DISPATCH.findall(path.read_text(encoding="utf-8"))
+            if token.lower() in installed
+        }
+    return [
+        f"{name}: installed agent is named by no `dispatch {name}` step in CLAUDE.md or a "
+        "skill body -- an index row is not a route"
+        for name in sorted(installed - named)
+    ]
+
+
+def check_lane_cap(skills_dir: Path, claude_md: Path, root: Path) -> list[str]:
+    """A skill or `CLAUDE.md` may not state an active-lane cap the code does not enforce (#2048).
+
+    Reading the constant out of `scripts/ci/wip.py` keeps the pin on the source, not on a copy:
+    the defect was exactly a copy that drifted.
+    """
+    wip = root / "scripts" / "ci" / "wip.py"
+    if not wip.is_file():
+        return []
+    match = LANE_CAP_DEF.search(wip.read_text(encoding="utf-8"))
+    if not match:
+        return [f"{wip}: no `LANE_CAP = <n>` to pin the prose against"]
+    cap = int(match.group(1))
+    failures: list[str] = []
+    sources = [claude_md, *sorted(skills_dir.glob("*/SKILL.md"))]
+    for path in sources:
+        if not path.is_file():
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for token in LANE_CAP_PHRASE.findall(line):
+                stated = NUMBER_WORDS.get(token.lower())
+                stated = int(token) if stated is None and token.isdigit() else stated
+                if stated is not None and stated != cap:
+                    failures.append(
+                        f"{path.name}:{lineno}: states a cap of {token} active lanes but "
+                        f"`scripts/ci/wip.py` sets LANE_CAP = {cap}"
+                    )
+    return failures
+
+
+def check_refusal_catalog(skills_dir: Path, root: Path) -> list[str]:
+    """Every repo guard's deny message names the catalog, and the catalog covers the no-op edit.
+
+    A refusal whose text stops at "denied" costs the session the next turn; the measured fix is a
+    message that hands back the sanctioned route, and one catalog that carries every shape
+    (#2048: 780 refusals, `conveyor-refusals` loaded zero times).
+    """
+    failures: list[str] = []
+    catalog = skills_dir / "conveyor-refusals" / "SKILL.md"
+    if catalog.is_file() and NOOP_EDIT not in catalog.read_text(encoding="utf-8"):
+        failures.append(f"conveyor-refusals: the catalog has no row for `{NOOP_EDIT}`")
+    for path in sorted((root / ".claude" / "hooks").glob("block-*.py")):
+        if "conveyor-refusals" not in path.read_text(encoding="utf-8"):
+            failures.append(
+                f"{path.name}: the deny message does not name the `conveyor-refusals` skill"
+            )
+    return failures
+
+
 def check_set(
     skills_dir: Path,
     *,
@@ -351,6 +453,9 @@ def check_set(
     failures += check_roles(skills_dir, claude_md)
     failures += check_agents(agents_dir)
     failures += check_agent_table(agents_dir, claude_md)
+    failures += check_agent_routing(agents_dir, skills_dir, claude_md)
+    failures += check_lane_cap(skills_dir, claude_md, root)
+    failures += check_refusal_catalog(skills_dir, root)
     return failures, warnings
 
 
@@ -441,6 +546,8 @@ def self_test() -> int:
             (root / ".claude" / "agents" / f"{name}.md").write_text(body, encoding="utf-8")
         (root / "scripts").mkdir(parents=True, exist_ok=True)
         (root / "scripts" / "real.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+        (root / "scripts" / "ci").mkdir(parents=True, exist_ok=True)
+        (root / "scripts" / "ci" / "wip.py").write_text("LANE_CAP = 8\n", encoding="utf-8")
         index = roles if roles is not None else "".join(f"| work | `{name}` |\n" for name in skills)
         agent_index = agents_index if agents_index is not None else "".join(
             f"| question | `{name}` |\n" for name in (agents or {})
@@ -521,7 +628,7 @@ def self_test() -> int:
             "---\nname: worker\ndescription: one line\ntools: Bash\n---\n\n"
             "## Verdicts\n\nReturn `DONE`, `BLOCKED` or `NEEDS-SPLIT`.\n"
         )
-        root = tree({"alpha": "Do the work."}, agents={"worker": good_agent})
+        root = tree({"alpha": "Dispatch `worker`. Do the work."}, agents={"worker": good_agent})
         assert not run(root), run(root)
         passed += 1
         root = tree(
@@ -551,11 +658,40 @@ def self_test() -> int:
         assert any("names `ghost`, which is not an installed agent" in f for f in found), found
         passed += 1
         root = tree(
-            {"alpha": "Do the work."},
+            {"alpha": "Dispatch `worker`. Do the work."},
             agents={"worker": good_agent},
             agents_index="| question | `worker` |\n",
         )
         assert not run(root), run(root)
+        passed += 1
+
+        # An installed agent must be reachable from a loaded step, not only from an index row
+        # (#2048): the index above lists `worker` and this tree still fails.
+        root = tree({"alpha": "Do the work."}, agents={"worker": good_agent})
+        assert any("dispatch worker" in finding for finding in run(root)), run(root)
+        passed += 1
+
+        # The active-lane cap must be the code's, not a number restated in prose.
+        root = tree({"alpha": "At four active lanes a new claim is refused."})
+        assert any("LANE_CAP = 8" in finding for finding in run(root)), run(root)
+        passed += 1
+        root = tree({"alpha": "At most eight active lanes may be claimed."})
+        assert not run(root), run(root)
+        passed += 1
+
+        # The refusal catalog is the route every repo guard names, and it covers the no-op edit.
+        catalog_body = " ".join(CONTENT_RULES.get("conveyor-refusals", ())) + (
+            " No changes to make: old_string and new_string are exactly the same."
+        )
+        root = tree({"conveyor-refusals": catalog_body})
+        (root / ".claude" / "hooks").mkdir(parents=True, exist_ok=True)
+        (root / ".claude" / "hooks" / "block-alpha.py").write_text(
+            "# Full catalog: the `conveyor-refusals` skill.\n", encoding="utf-8"
+        )
+        assert not run(root), run(root)
+        passed += 1
+        (root / ".claude" / "hooks" / "block-beta.py").write_text("# nothing\n", encoding="utf-8")
+        assert any("block-beta.py" in finding for finding in run(root)), run(root)
         passed += 1
 
         # A relative link that does not resolve fails.

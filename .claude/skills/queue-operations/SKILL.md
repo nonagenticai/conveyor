@@ -14,7 +14,12 @@ never reported, and a `code_scanning` rule with no analysis on the head. Both lo
 python3 scripts/ci/pr_state.py <pr>                 # human report
 python3 scripts/ci/pr_state.py <pr> --json          # machine output
 python3 scripts/ci/pr_state.py <pr> --gate          # exit 1 when a blocker is named
+python3 scripts/ci/pr_state.py <pr> --wait 600      # one bounded wait: 0 clean, 1 terminal, 124 deadline
 ```
+
+`--wait` is the whole of a session's CI supervision: it re-checks while every blocker is
+`PENDING`/`ABSENT`, prints one report, and stops at the 10-minute cap. Never wrap it in a shell
+loop; never add `gh run watch` beside it.
 
 It is read-only (GET calls only) and fetches the ruleset — never hard-code the required set:
 `gh api repos/nonagenticai/conveyor/rulesets` (ruleset **27178695**, `main`). It prints state,
