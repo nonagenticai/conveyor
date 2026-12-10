@@ -483,7 +483,7 @@ async fn programme_meta_places_a_project() {
         )
         .await;
     assert_eq!(status, 200, "{programme_body}");
-    let portfolio = text(&output(&programme_body), "portfolio_id");
+    let portfolio = text(output(&programme_body), "portfolio_id");
 
     let (status, body) = running
         .invoke(
