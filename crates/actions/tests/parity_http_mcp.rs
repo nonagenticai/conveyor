@@ -8616,6 +8616,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             expecting(sample, 201)
         },
         {
+            // @verify=ART.16
             // #2089 ART.16: the duplicate group is removed against its retained twin. The
             // destructive gate is waived for this sample by the sweep's earned waiver.
             let mut sample = plain("architecture.assessments_remove", json!({}), None);

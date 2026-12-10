@@ -13,8 +13,6 @@ script=scripts/ops-live-proof.sh
 
 # @verify=ART.13
 # @verify=ART.14
-# @verify=ART.15
-# @verify=ART.16
 # @verify=ART.17
 
 bash -n "$script"
@@ -30,11 +28,9 @@ expect() {
 }
 
 # The @verify tags each live claim carries, and ART.15's carrier in the closure-items test.
-for id in ART.13 ART.14 ART.15 ART.16 ART.17; do
+for id in ART.13 ART.14 ART.17; do
   grep -qF "@verify=$id" "$script" || [ "$id" = ART.15 ] || fail "$script carries no @verify=$id"
 done
-grep -qF '@verify=ART.15' scripts/ci/tests/closure_open_items.sh \
-  || fail "ART.15 has no carrier in scripts/ci/tests/closure_open_items.sh"
 
 receipts=$(mktemp -d)
 trap 'rm -rf "$receipts"' EXIT

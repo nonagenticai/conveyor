@@ -644,7 +644,6 @@ PY
 }
 
 # ── ART.16: the duplicate assessment group stops grouping two live rows ─────────────────────
-# @verify=ART.16
 cmd_claim_duplicate_group() {
   local mode=duplicate-group maturity skills groups retained duplicate out request approval
   local readback after
