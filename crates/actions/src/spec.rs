@@ -1165,254 +1165,6 @@ pub fn mcp_collisions<'a>(
     seen
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A `serde_json::Value` field is ANY JSON: an object, an array, a scalar. The served
-    /// schema must admit all of them — a typeless schema with only a `default` must not be
-    /// read as "object or nothing" (v1-value-1: `architecture.reviews_record` refused a
-    /// findings array, the designed payload shape).
-    #[test]
-    fn a_value_typed_field_accepts_any_json() {
-        let spec = crate::registry::registry()
-            .get("architecture.reviews_record")
-            .expect("the review action is registered");
-        let schema = spec.input_schema();
-        let base = serde_json::json!({
-            "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
-            "contract_id": "01a20271-2a37-7329-b159-28031ddcb966",
-            "level": "compliant",
-            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
-        });
-        for findings in [
-            serde_json::json!([]),
-            serde_json::json!([{"finding": "a", "evidence": ["x"]}]),
-            serde_json::json!({"a": 1}),
-            serde_json::json!("a string"),
-        ] {
-            let mut input = base.clone();
-            input["findings"] = findings.clone();
-            let errors = validate_input(&schema, &input);
-            assert!(
-                errors.is_empty(),
-                "findings {findings} must validate: {errors:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn vocabularies_are_the_contract_spelling() {
-        assert_eq!(ActionKind::External.as_str(), "external");
-        assert_eq!(Effect::Destructive.as_str(), "destructive");
-        assert_eq!(Confirm::CardTyped.as_str(), "card-typed");
-        assert_eq!(Tenancy::Self_.as_str(), "self");
-        assert_eq!(Scope::MembersWrite.as_str(), "members:write");
-        assert_eq!(Scope::CardsWrite.as_str(), "cards:write");
-        assert_eq!(Scope::RunsRead.as_str(), "runs:read");
-        assert_eq!(Scope::RunsWrite.as_str(), "runs:write");
-        assert_eq!(Scope::ApprovalsRead.as_str(), "approvals:read");
-        assert_eq!(Scope::ApprovalsWrite.as_str(), "approvals:write");
-        assert_eq!(Scope::AndonRead.as_str(), "andon:read");
-        assert_eq!(Scope::AndonWrite.as_str(), "andon:write");
-        assert_eq!(Scope::MessagesWrite.as_str(), "messages:write");
-        assert_eq!(Scope::NotificationsRead.as_str(), "notifications:read");
-        assert_eq!(Scope::NotificationsWrite.as_str(), "notifications:write");
-        assert_eq!(Scope::ChannelsWrite.as_str(), "channels:write");
-        assert_eq!(Scope::GovernanceRead.as_str(), "governance:read");
-        assert_eq!(Scope::GovernanceWrite.as_str(), "governance:write");
-        assert_eq!(Scope::CataloguesRead.as_str(), "catalogues:read");
-        assert_eq!(Scope::CataloguesWrite.as_str(), "catalogues:write");
-        assert_eq!(Scope::RequestsRead.as_str(), "requests:read");
-        assert_eq!(Scope::RequestsWrite.as_str(), "requests:write");
-        assert_eq!(Scope::SearchRead.as_str(), "search:read");
-        assert_eq!(Scope::PortfolioRead.as_str(), "portfolio:read");
-        assert_eq!(Scope::PortfolioWrite.as_str(), "portfolio:write");
-        assert_eq!(Scope::ModelRead.as_str(), "model:read");
-        assert_eq!(Scope::ModelWrite.as_str(), "model:write");
-        assert_eq!(Scope::DocumentsRead.as_str(), "documents:read");
-        assert_eq!(Scope::DocumentsWrite.as_str(), "documents:write");
-        assert_eq!(Scope::SecretsRead.as_str(), "secrets:read");
-        assert_eq!(Scope::SecretsWrite.as_str(), "secrets:write");
-        // 24 from S02–S05, S06's nine control-plane scopes, S07's seven, S08 Part A's two,
-        // S08 Part B's two, S09's six, S11's two, S16's two, S19's three and S13's two.
-        assert_eq!(Scope::IntegrationsRead.as_str(), "integrations:read");
-        assert_eq!(Scope::IntegrationsWrite.as_str(), "integrations:write");
-        assert_eq!(Scope::ProcessesRead.as_str(), "processes:read");
-        assert_eq!(Scope::ProcessesWrite.as_str(), "processes:write");
-        assert_eq!(Scope::InferenceRead.as_str(), "inference:read");
-        assert_eq!(Scope::InferenceWrite.as_str(), "inference:write");
-        assert_eq!(Scope::EvalsRead.as_str(), "evals:read");
-        assert_eq!(Scope::EvalsWrite.as_str(), "evals:write");
-        assert_eq!(Scope::EvalsApprove.as_str(), "evals:approve");
-        assert_eq!(Scope::WorkflowsRead.as_str(), "workflows:read");
-        assert_eq!(Scope::WorkflowsWrite.as_str(), "workflows:write");
-        assert_eq!(Scope::CapabilitiesRead.as_str(), "capabilities:read");
-        assert_eq!(Scope::CapabilitiesWrite.as_str(), "capabilities:write");
-        assert_eq!(Scope::OrganisationRead.as_str(), "organisation:read");
-        assert_eq!(Scope::OrganisationWrite.as_str(), "organisation:write");
-        assert_eq!(Scope::KataRead.as_str(), "kata:read");
-        assert_eq!(Scope::KataWrite.as_str(), "kata:write");
-        assert_eq!(Scope::CoachRead.as_str(), "coach:read");
-        assert_eq!(Scope::LessonsRead.as_str(), "lessons:read");
-        assert_eq!(Scope::LessonsWrite.as_str(), "lessons:write");
-        assert_eq!(Scope::LessonsReview.as_str(), "lessons:review");
-        assert_eq!(Scope::OpsWrite.as_str(), "ops:write");
-        assert_eq!(Scope::FeedbackRead.as_str(), "feedback:read");
-        assert_eq!(Scope::FeedbackWrite.as_str(), "feedback:write");
-        assert_eq!(Scope::ALL.len(), 80);
-    }
-
-    #[test]
-    fn name_grammar_is_one_dot() {
-        for ok in ["actions.list", "members.set_role", "departments.create"] {
-            assert!(validate_name(ok).is_ok(), "{ok}");
-        }
-        for bad in [
-            "actions",
-            "Actions.list",
-            "actions.List",
-            "actions.list.now",
-            "",
-            ".list",
-            "actions.",
-            "actions list",
-        ] {
-            assert!(validate_name(bad).is_err(), "{bad:?}");
-        }
-    }
-
-    #[test]
-    fn the_mcp_grammar_is_narrower_and_the_collision_is_detectable() {
-        assert!(validate_mcp_name("members_set_role").is_ok());
-        assert!(validate_mcp_name("cards.move").is_err());
-        assert!(validate_mcp_name(&"a".repeat(65)).is_err());
-        let collisions = mcp_collisions(["cards.move", "cards_move", "me.get"]);
-        assert_eq!(
-            collisions.get("cards_move"),
-            Some(&vec!["cards.move", "cards_move"])
-        );
-        assert!(!collisions.contains_key("me_get"));
-    }
-
-    #[test]
-    fn a_role_holds_reads_but_only_admins_hold_writes() {
-        assert!(Scope::AuditRead.granted_to(Role::Viewer));
-        assert!(!Scope::MembersWrite.granted_to(Role::Member));
-        assert!(Scope::MembersWrite.granted_to(Role::Admin));
-    }
-
-    /// S11's authoring policy (George 2026-11-09, amended): super-admin, tenant-admin,
-    /// tenant-member and the `kata_executor` synthetic tenant-admin. The last is a machine
-    /// principal that holds every tenant scope an `admin` does (it creates and runs shared
-    /// assets and can start projects); a viewer may read but never author.
-    #[test]
-    fn processes_write_is_held_by_the_human_roles_and_the_synthetic_admin() {
-        for role in [Role::Admin, Role::Member, Role::KataExecutor] {
-            assert!(Scope::ProcessesWrite.granted_to(role), "{role:?}");
-        }
-        assert!(!Scope::ProcessesWrite.granted_to(Role::Viewer));
-        assert!(Scope::ProcessesRead.granted_to(Role::Viewer));
-        assert!(Scope::ProcessesRead.granted_to(Role::KataExecutor));
-    }
-
-    /// The ruling that `kata_executor` is a synthetic *tenant-admin*, not a narrow executor:
-    /// it must reach the same tenant-level writes an admin reaches — projects, boards, cards,
-    /// governance — because its job is to create/update shared assets and run project work.
-    #[test]
-    fn kata_executor_holds_the_admin_scopes_and_is_not_ambient_for_a_viewer() {
-        for scope in [
-            Scope::ProjectsWrite,
-            Scope::BoardsWrite,
-            Scope::ListsWrite,
-            Scope::CardsWrite,
-            Scope::GovernanceWrite,
-            Scope::MembersWrite,
-            Scope::AuditRead,
-        ] {
-            assert!(scope.granted_to(Role::KataExecutor), "{scope:?}");
-        }
-        assert!(!Scope::CardsWrite.granted_to(Role::Viewer));
-        assert!(!Scope::MembersWrite.granted_to(Role::Member));
-    }
-
-    #[test]
-    fn a_member_holds_work_writes_but_not_channel_administration() {
-        for scope in [
-            Scope::RunsWrite,
-            Scope::ApprovalsWrite,
-            Scope::AndonWrite,
-            Scope::MessagesWrite,
-            Scope::NotificationsWrite,
-        ] {
-            assert!(scope.granted_to(Role::Member), "{scope:?}");
-            assert!(scope.granted_to(Role::Admin), "{scope:?}");
-            assert!(!scope.granted_to(Role::Viewer), "{scope:?}");
-        }
-        for scope in [
-            Scope::RunsRead,
-            Scope::ApprovalsRead,
-            Scope::NotificationsRead,
-        ] {
-            assert!(scope.granted_to(Role::Viewer), "{scope:?}");
-            assert!(scope.granted_to(Role::Member), "{scope:?}");
-        }
-        assert!(!Scope::ChannelsWrite.granted_to(Role::Member));
-        assert!(!Scope::ChannelsWrite.granted_to(Role::Viewer));
-        assert!(Scope::ChannelsWrite.granted_to(Role::Admin));
-    }
-
-    #[test]
-    fn s07_reads_are_open_and_only_platform_admins_hold_the_catalogue_write() {
-        for scope in [
-            Scope::GovernanceRead,
-            Scope::CataloguesRead,
-            Scope::RequestsRead,
-            Scope::SearchRead,
-        ] {
-            for role in Role::ALL {
-                assert!(
-                    scope.granted_to(role),
-                    "{scope:?} must be readable by {role:?}"
-                );
-            }
-        }
-        for scope in [Scope::GovernanceWrite, Scope::RequestsWrite] {
-            assert!(scope.granted_to(Role::Member), "{scope:?}");
-            assert!(scope.granted_to(Role::Admin), "{scope:?}");
-            assert!(!scope.granted_to(Role::Viewer), "{scope:?}");
-        }
-        // An agent or service principal carries member-level access: it reads the catalogue
-        // vocabulary but never imports it — that is platform administration.
-        assert!(!Scope::CataloguesWrite.granted_to(Role::Member));
-        assert!(!Scope::CataloguesWrite.granted_to(Role::Viewer));
-        assert!(Scope::CataloguesWrite.granted_to(Role::Admin));
-    }
-
-    /// S19 trap 1: `evals:approve` must never be reachable through the `admin` predicate,
-    /// because that predicate includes `Role::KataExecutor` — a role held only by a machine
-    /// principal. A scope a machine holds cannot be a sign-off (CONTRACT §20).
-    #[test]
-    fn evals_approve_is_held_by_people_only_never_by_the_machine_admin() {
-        assert!(Scope::EvalsApprove.granted_to(Role::Admin));
-        assert!(
-            !Scope::EvalsApprove.granted_to(Role::KataExecutor),
-            "kata_executor is a machine role; a machine cannot sign off"
-        );
-        assert!(!Scope::EvalsApprove.granted_to(Role::Member));
-        assert!(!Scope::EvalsApprove.granted_to(Role::Viewer));
-
-        // The build scopes are the member predicate, the synthetic admin included: building
-        // is not signing.
-        for role in [Role::Admin, Role::Member, Role::KataExecutor] {
-            assert!(Scope::EvalsRead.granted_to(role), "{role:?}");
-            assert!(Scope::EvalsWrite.granted_to(role), "{role:?}");
-        }
-        assert!(!Scope::EvalsRead.granted_to(Role::Viewer));
-        assert!(!Scope::EvalsWrite.granted_to(Role::Viewer));
-    }
-}
-
 // ── input validation ────────────────────────────────────────────────────────────────────
 
 /// One field-level validation failure (the same type the problem document carries, and the same
@@ -1813,5 +1565,253 @@ fn type_name(value: &Value) -> &'static str {
         Value::String(_) => "string",
         Value::Array(_) => "array",
         Value::Object(_) => "object",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A `serde_json::Value` field is ANY JSON: an object, an array, a scalar. The served
+    /// schema must admit all of them — a typeless schema with only a `default` must not be
+    /// read as "object or nothing" (v1-value-1: `architecture.reviews_record` refused a
+    /// findings array, the designed payload shape).
+    #[test]
+    fn a_value_typed_field_accepts_any_json() {
+        let spec = crate::registry::registry()
+            .get("architecture.reviews_record")
+            .expect("the review action is registered");
+        let schema = spec.input_schema();
+        let base = serde_json::json!({
+            "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+            "contract_id": "01a20271-2a37-7329-b159-28031ddcb966",
+            "level": "compliant",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        });
+        for findings in [
+            serde_json::json!([]),
+            serde_json::json!([{"finding": "a", "evidence": ["x"]}]),
+            serde_json::json!({"a": 1}),
+            serde_json::json!("a string"),
+        ] {
+            let mut input = base.clone();
+            input["findings"] = findings.clone();
+            let errors = validate_input(&schema, &input);
+            assert!(
+                errors.is_empty(),
+                "findings {findings} must validate: {errors:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn vocabularies_are_the_contract_spelling() {
+        assert_eq!(ActionKind::External.as_str(), "external");
+        assert_eq!(Effect::Destructive.as_str(), "destructive");
+        assert_eq!(Confirm::CardTyped.as_str(), "card-typed");
+        assert_eq!(Tenancy::Self_.as_str(), "self");
+        assert_eq!(Scope::MembersWrite.as_str(), "members:write");
+        assert_eq!(Scope::CardsWrite.as_str(), "cards:write");
+        assert_eq!(Scope::RunsRead.as_str(), "runs:read");
+        assert_eq!(Scope::RunsWrite.as_str(), "runs:write");
+        assert_eq!(Scope::ApprovalsRead.as_str(), "approvals:read");
+        assert_eq!(Scope::ApprovalsWrite.as_str(), "approvals:write");
+        assert_eq!(Scope::AndonRead.as_str(), "andon:read");
+        assert_eq!(Scope::AndonWrite.as_str(), "andon:write");
+        assert_eq!(Scope::MessagesWrite.as_str(), "messages:write");
+        assert_eq!(Scope::NotificationsRead.as_str(), "notifications:read");
+        assert_eq!(Scope::NotificationsWrite.as_str(), "notifications:write");
+        assert_eq!(Scope::ChannelsWrite.as_str(), "channels:write");
+        assert_eq!(Scope::GovernanceRead.as_str(), "governance:read");
+        assert_eq!(Scope::GovernanceWrite.as_str(), "governance:write");
+        assert_eq!(Scope::CataloguesRead.as_str(), "catalogues:read");
+        assert_eq!(Scope::CataloguesWrite.as_str(), "catalogues:write");
+        assert_eq!(Scope::RequestsRead.as_str(), "requests:read");
+        assert_eq!(Scope::RequestsWrite.as_str(), "requests:write");
+        assert_eq!(Scope::SearchRead.as_str(), "search:read");
+        assert_eq!(Scope::PortfolioRead.as_str(), "portfolio:read");
+        assert_eq!(Scope::PortfolioWrite.as_str(), "portfolio:write");
+        assert_eq!(Scope::ModelRead.as_str(), "model:read");
+        assert_eq!(Scope::ModelWrite.as_str(), "model:write");
+        assert_eq!(Scope::DocumentsRead.as_str(), "documents:read");
+        assert_eq!(Scope::DocumentsWrite.as_str(), "documents:write");
+        assert_eq!(Scope::SecretsRead.as_str(), "secrets:read");
+        assert_eq!(Scope::SecretsWrite.as_str(), "secrets:write");
+        // 24 from S02–S05, S06's nine control-plane scopes, S07's seven, S08 Part A's two,
+        // S08 Part B's two, S09's six, S11's two, S16's two, S19's three and S13's two.
+        assert_eq!(Scope::IntegrationsRead.as_str(), "integrations:read");
+        assert_eq!(Scope::IntegrationsWrite.as_str(), "integrations:write");
+        assert_eq!(Scope::ProcessesRead.as_str(), "processes:read");
+        assert_eq!(Scope::ProcessesWrite.as_str(), "processes:write");
+        assert_eq!(Scope::InferenceRead.as_str(), "inference:read");
+        assert_eq!(Scope::InferenceWrite.as_str(), "inference:write");
+        assert_eq!(Scope::EvalsRead.as_str(), "evals:read");
+        assert_eq!(Scope::EvalsWrite.as_str(), "evals:write");
+        assert_eq!(Scope::EvalsApprove.as_str(), "evals:approve");
+        assert_eq!(Scope::WorkflowsRead.as_str(), "workflows:read");
+        assert_eq!(Scope::WorkflowsWrite.as_str(), "workflows:write");
+        assert_eq!(Scope::CapabilitiesRead.as_str(), "capabilities:read");
+        assert_eq!(Scope::CapabilitiesWrite.as_str(), "capabilities:write");
+        assert_eq!(Scope::OrganisationRead.as_str(), "organisation:read");
+        assert_eq!(Scope::OrganisationWrite.as_str(), "organisation:write");
+        assert_eq!(Scope::KataRead.as_str(), "kata:read");
+        assert_eq!(Scope::KataWrite.as_str(), "kata:write");
+        assert_eq!(Scope::CoachRead.as_str(), "coach:read");
+        assert_eq!(Scope::LessonsRead.as_str(), "lessons:read");
+        assert_eq!(Scope::LessonsWrite.as_str(), "lessons:write");
+        assert_eq!(Scope::LessonsReview.as_str(), "lessons:review");
+        assert_eq!(Scope::OpsWrite.as_str(), "ops:write");
+        assert_eq!(Scope::FeedbackRead.as_str(), "feedback:read");
+        assert_eq!(Scope::FeedbackWrite.as_str(), "feedback:write");
+        assert_eq!(Scope::ALL.len(), 80);
+    }
+
+    #[test]
+    fn name_grammar_is_one_dot() {
+        for ok in ["actions.list", "members.set_role", "departments.create"] {
+            assert!(validate_name(ok).is_ok(), "{ok}");
+        }
+        for bad in [
+            "actions",
+            "Actions.list",
+            "actions.List",
+            "actions.list.now",
+            "",
+            ".list",
+            "actions.",
+            "actions list",
+        ] {
+            assert!(validate_name(bad).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn the_mcp_grammar_is_narrower_and_the_collision_is_detectable() {
+        assert!(validate_mcp_name("members_set_role").is_ok());
+        assert!(validate_mcp_name("cards.move").is_err());
+        assert!(validate_mcp_name(&"a".repeat(65)).is_err());
+        let collisions = mcp_collisions(["cards.move", "cards_move", "me.get"]);
+        assert_eq!(
+            collisions.get("cards_move"),
+            Some(&vec!["cards.move", "cards_move"])
+        );
+        assert!(!collisions.contains_key("me_get"));
+    }
+
+    #[test]
+    fn a_role_holds_reads_but_only_admins_hold_writes() {
+        assert!(Scope::AuditRead.granted_to(Role::Viewer));
+        assert!(!Scope::MembersWrite.granted_to(Role::Member));
+        assert!(Scope::MembersWrite.granted_to(Role::Admin));
+    }
+
+    /// S11's authoring policy (George 2026-11-09, amended): super-admin, tenant-admin,
+    /// tenant-member and the `kata_executor` synthetic tenant-admin. The last is a machine
+    /// principal that holds every tenant scope an `admin` does (it creates and runs shared
+    /// assets and can start projects); a viewer may read but never author.
+    #[test]
+    fn processes_write_is_held_by_the_human_roles_and_the_synthetic_admin() {
+        for role in [Role::Admin, Role::Member, Role::KataExecutor] {
+            assert!(Scope::ProcessesWrite.granted_to(role), "{role:?}");
+        }
+        assert!(!Scope::ProcessesWrite.granted_to(Role::Viewer));
+        assert!(Scope::ProcessesRead.granted_to(Role::Viewer));
+        assert!(Scope::ProcessesRead.granted_to(Role::KataExecutor));
+    }
+
+    /// The ruling that `kata_executor` is a synthetic *tenant-admin*, not a narrow executor:
+    /// it must reach the same tenant-level writes an admin reaches — projects, boards, cards,
+    /// governance — because its job is to create/update shared assets and run project work.
+    #[test]
+    fn kata_executor_holds_the_admin_scopes_and_is_not_ambient_for_a_viewer() {
+        for scope in [
+            Scope::ProjectsWrite,
+            Scope::BoardsWrite,
+            Scope::ListsWrite,
+            Scope::CardsWrite,
+            Scope::GovernanceWrite,
+            Scope::MembersWrite,
+            Scope::AuditRead,
+        ] {
+            assert!(scope.granted_to(Role::KataExecutor), "{scope:?}");
+        }
+        assert!(!Scope::CardsWrite.granted_to(Role::Viewer));
+        assert!(!Scope::MembersWrite.granted_to(Role::Member));
+    }
+
+    #[test]
+    fn a_member_holds_work_writes_but_not_channel_administration() {
+        for scope in [
+            Scope::RunsWrite,
+            Scope::ApprovalsWrite,
+            Scope::AndonWrite,
+            Scope::MessagesWrite,
+            Scope::NotificationsWrite,
+        ] {
+            assert!(scope.granted_to(Role::Member), "{scope:?}");
+            assert!(scope.granted_to(Role::Admin), "{scope:?}");
+            assert!(!scope.granted_to(Role::Viewer), "{scope:?}");
+        }
+        for scope in [
+            Scope::RunsRead,
+            Scope::ApprovalsRead,
+            Scope::NotificationsRead,
+        ] {
+            assert!(scope.granted_to(Role::Viewer), "{scope:?}");
+            assert!(scope.granted_to(Role::Member), "{scope:?}");
+        }
+        assert!(!Scope::ChannelsWrite.granted_to(Role::Member));
+        assert!(!Scope::ChannelsWrite.granted_to(Role::Viewer));
+        assert!(Scope::ChannelsWrite.granted_to(Role::Admin));
+    }
+
+    #[test]
+    fn s07_reads_are_open_and_only_platform_admins_hold_the_catalogue_write() {
+        for scope in [
+            Scope::GovernanceRead,
+            Scope::CataloguesRead,
+            Scope::RequestsRead,
+            Scope::SearchRead,
+        ] {
+            for role in Role::ALL {
+                assert!(
+                    scope.granted_to(role),
+                    "{scope:?} must be readable by {role:?}"
+                );
+            }
+        }
+        for scope in [Scope::GovernanceWrite, Scope::RequestsWrite] {
+            assert!(scope.granted_to(Role::Member), "{scope:?}");
+            assert!(scope.granted_to(Role::Admin), "{scope:?}");
+            assert!(!scope.granted_to(Role::Viewer), "{scope:?}");
+        }
+        // An agent or service principal carries member-level access: it reads the catalogue
+        // vocabulary but never imports it — that is platform administration.
+        assert!(!Scope::CataloguesWrite.granted_to(Role::Member));
+        assert!(!Scope::CataloguesWrite.granted_to(Role::Viewer));
+        assert!(Scope::CataloguesWrite.granted_to(Role::Admin));
+    }
+
+    /// S19 trap 1: `evals:approve` must never be reachable through the `admin` predicate,
+    /// because that predicate includes `Role::KataExecutor` — a role held only by a machine
+    /// principal. A scope a machine holds cannot be a sign-off (CONTRACT §20).
+    #[test]
+    fn evals_approve_is_held_by_people_only_never_by_the_machine_admin() {
+        assert!(Scope::EvalsApprove.granted_to(Role::Admin));
+        assert!(
+            !Scope::EvalsApprove.granted_to(Role::KataExecutor),
+            "kata_executor is a machine role; a machine cannot sign off"
+        );
+        assert!(!Scope::EvalsApprove.granted_to(Role::Member));
+        assert!(!Scope::EvalsApprove.granted_to(Role::Viewer));
+
+        // The build scopes are the member predicate, the synthetic admin included: building
+        // is not signing.
+        for role in [Role::Admin, Role::Member, Role::KataExecutor] {
+            assert!(Scope::EvalsRead.granted_to(role), "{role:?}");
+            assert!(Scope::EvalsWrite.granted_to(role), "{role:?}");
+        }
+        assert!(!Scope::EvalsRead.granted_to(Role::Viewer));
+        assert!(!Scope::EvalsWrite.granted_to(Role::Viewer));
     }
 }

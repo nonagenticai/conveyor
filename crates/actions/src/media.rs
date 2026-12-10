@@ -1683,6 +1683,129 @@ async fn media_run_gherkin(
 }
 
 #[cfg(test)]
+mod declared {
+    use super::*;
+    use serde_json::json;
+
+    /// The kinds that write exactly one artefact, and the ones that write none.
+    ///
+    /// This table is the decision, so a new kind cannot arrive without someone choosing a side:
+    /// `declared_outputs` returns an empty set for anything unlisted, and an artefact that is
+    /// written but not declared is silently discarded by the executor.
+    const ONE_ARTEFACT: [&str; 5] = [
+        RENDER_HTML,
+        COMPILE_VIDEO,
+        PRODUCE_VIDEO,
+        RECORD_BROWSER,
+        RUN_GHERKIN,
+    ];
+
+    #[test]
+    fn every_kind_is_accounted_for() {
+        for kind in KINDS {
+            let outputs = declared_outputs(kind, &json!({}));
+            let expected = usize::from(ONE_ARTEFACT.contains(&kind));
+            assert_eq!(outputs.len(), expected, "{kind} declares {outputs:?}");
+        }
+    }
+
+    #[test]
+    fn render_names_the_file_the_executor_writes() {
+        // browser/render.rs:78 — `format!("{name}.{format}")`.
+        let default = declared_outputs(RENDER_HTML, &json!({}));
+        assert_eq!(default.len(), 1);
+        assert_eq!(default[0].name, "render.pdf");
+        assert_eq!(default[0].content_type, "application/pdf");
+
+        let png = declared_outputs(RENDER_HTML, &json!({"name": "poster", "format": "png"}));
+        assert_eq!(png[0].name, "poster.png");
+        assert_eq!(png[0].content_type, "image/png");
+    }
+
+    #[test]
+    fn run_gherkin_names_the_report_the_executor_writes() {
+        let declared = declared_outputs(RUN_GHERKIN, &json!({}));
+        assert_eq!(declared.len(), 1);
+        assert_eq!(declared[0].name, "report.json");
+        assert_eq!(declared[0].content_type, "application/json");
+    }
+
+    #[test]
+    fn compile_names_the_file_the_executor_writes() {
+        // ffmpeg/compile.rs:92 — `DEFAULT_NAME = "compile.mp4"`, the param verbatim otherwise.
+        assert_eq!(
+            declared_outputs(COMPILE_VIDEO, &json!({}))[0].name,
+            "compile.mp4"
+        );
+        assert_eq!(
+            declared_outputs(COMPILE_VIDEO, &json!({"name": "film.mp4"}))[0].name,
+            "film.mp4"
+        );
+    }
+
+    #[test]
+    fn produce_and_record_name_the_files_their_executors_write() {
+        // browser/produce.rs:1892 reads `params.name`, which ProduceVideoIn never emits.
+        assert_eq!(
+            declared_outputs(PRODUCE_VIDEO, &json!({"part_id": "p1"}))[0].name,
+            "produce.mp4"
+        );
+        // browser/record.rs:182 — `{base}.mp4`, base = `part_id` else `recording`.
+        assert_eq!(
+            declared_outputs(RECORD_BROWSER, &json!({}))[0].name,
+            "recording.mp4"
+        );
+        assert_eq!(
+            declared_outputs(RECORD_BROWSER, &json!({"part_id": "anim001"}))[0].name,
+            "anim001.mp4"
+        );
+        assert_eq!(
+            declared_outputs(RECORD_BROWSER, &json!({"part_id": "anim001.mp4"}))[0].name,
+            "anim001.mp4",
+            "an already-suffixed stem is not doubled"
+        );
+    }
+
+    #[test]
+    fn the_kinds_that_write_no_artefact_declare_none() {
+        // Their answer IS the result document, or their name is not expressible as one route
+        // segment (`thumbnail`/`concat_audio` write under `{namespace}/`) — see the comment on
+        // `declared_outputs`. Either way the empty set is deliberate.
+        for kind in [
+            PROBE_VIDEO,
+            ANALYZE_VIDEO,
+            ANALYZE_AUDIO,
+            OCR,
+            THUMBNAIL,
+            CONCAT_AUDIO,
+        ] {
+            assert!(
+                declared_outputs(kind, &json!({})).is_empty(),
+                "{kind} must declare no artefact"
+            );
+        }
+    }
+
+    #[test]
+    fn a_document_map_never_leaks_into_params() {
+        // `documents` is read by the action and sent as `runner/v1` inputs; the executor receives
+        // it as a downloaded file, so echoing the ids back into `params` would be a second,
+        // unchecked source of truth.
+        let input: RenderHtmlIn = serde_json::from_value(json!({
+            "html": "<p>x</p>",
+            "documents": {"page.html": Uuid::new_v4()},
+        }))
+        .expect("the map is accepted");
+        assert!(input.documents.is_some());
+        let params = input.params().expect("params");
+        assert!(
+            params.get("documents").is_none(),
+            "params must not carry the document map: {params}"
+        );
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::spec::Effect;
@@ -1875,128 +1998,5 @@ mod tests {
             psm: Some(4),
         };
         assert!(psm.params().is_err(), "an unserved psm is refused");
-    }
-}
-
-#[cfg(test)]
-mod declared {
-    use super::*;
-    use serde_json::json;
-
-    /// The kinds that write exactly one artefact, and the ones that write none.
-    ///
-    /// This table is the decision, so a new kind cannot arrive without someone choosing a side:
-    /// `declared_outputs` returns an empty set for anything unlisted, and an artefact that is
-    /// written but not declared is silently discarded by the executor.
-    const ONE_ARTEFACT: [&str; 5] = [
-        RENDER_HTML,
-        COMPILE_VIDEO,
-        PRODUCE_VIDEO,
-        RECORD_BROWSER,
-        RUN_GHERKIN,
-    ];
-
-    #[test]
-    fn every_kind_is_accounted_for() {
-        for kind in KINDS {
-            let outputs = declared_outputs(kind, &json!({}));
-            let expected = usize::from(ONE_ARTEFACT.contains(&kind));
-            assert_eq!(outputs.len(), expected, "{kind} declares {outputs:?}");
-        }
-    }
-
-    #[test]
-    fn render_names_the_file_the_executor_writes() {
-        // browser/render.rs:78 — `format!("{name}.{format}")`.
-        let default = declared_outputs(RENDER_HTML, &json!({}));
-        assert_eq!(default.len(), 1);
-        assert_eq!(default[0].name, "render.pdf");
-        assert_eq!(default[0].content_type, "application/pdf");
-
-        let png = declared_outputs(RENDER_HTML, &json!({"name": "poster", "format": "png"}));
-        assert_eq!(png[0].name, "poster.png");
-        assert_eq!(png[0].content_type, "image/png");
-    }
-
-    #[test]
-    fn run_gherkin_names_the_report_the_executor_writes() {
-        let declared = declared_outputs(RUN_GHERKIN, &json!({}));
-        assert_eq!(declared.len(), 1);
-        assert_eq!(declared[0].name, "report.json");
-        assert_eq!(declared[0].content_type, "application/json");
-    }
-
-    #[test]
-    fn compile_names_the_file_the_executor_writes() {
-        // ffmpeg/compile.rs:92 — `DEFAULT_NAME = "compile.mp4"`, the param verbatim otherwise.
-        assert_eq!(
-            declared_outputs(COMPILE_VIDEO, &json!({}))[0].name,
-            "compile.mp4"
-        );
-        assert_eq!(
-            declared_outputs(COMPILE_VIDEO, &json!({"name": "film.mp4"}))[0].name,
-            "film.mp4"
-        );
-    }
-
-    #[test]
-    fn produce_and_record_name_the_files_their_executors_write() {
-        // browser/produce.rs:1892 reads `params.name`, which ProduceVideoIn never emits.
-        assert_eq!(
-            declared_outputs(PRODUCE_VIDEO, &json!({"part_id": "p1"}))[0].name,
-            "produce.mp4"
-        );
-        // browser/record.rs:182 — `{base}.mp4`, base = `part_id` else `recording`.
-        assert_eq!(
-            declared_outputs(RECORD_BROWSER, &json!({}))[0].name,
-            "recording.mp4"
-        );
-        assert_eq!(
-            declared_outputs(RECORD_BROWSER, &json!({"part_id": "anim001"}))[0].name,
-            "anim001.mp4"
-        );
-        assert_eq!(
-            declared_outputs(RECORD_BROWSER, &json!({"part_id": "anim001.mp4"}))[0].name,
-            "anim001.mp4",
-            "an already-suffixed stem is not doubled"
-        );
-    }
-
-    #[test]
-    fn the_kinds_that_write_no_artefact_declare_none() {
-        // Their answer IS the result document, or their name is not expressible as one route
-        // segment (`thumbnail`/`concat_audio` write under `{namespace}/`) — see the comment on
-        // `declared_outputs`. Either way the empty set is deliberate.
-        for kind in [
-            PROBE_VIDEO,
-            ANALYZE_VIDEO,
-            ANALYZE_AUDIO,
-            OCR,
-            THUMBNAIL,
-            CONCAT_AUDIO,
-        ] {
-            assert!(
-                declared_outputs(kind, &json!({})).is_empty(),
-                "{kind} must declare no artefact"
-            );
-        }
-    }
-
-    #[test]
-    fn a_document_map_never_leaks_into_params() {
-        // `documents` is read by the action and sent as `runner/v1` inputs; the executor receives
-        // it as a downloaded file, so echoing the ids back into `params` would be a second,
-        // unchecked source of truth.
-        let input: RenderHtmlIn = serde_json::from_value(json!({
-            "html": "<p>x</p>",
-            "documents": {"page.html": Uuid::new_v4()},
-        }))
-        .expect("the map is accepted");
-        assert!(input.documents.is_some());
-        let params = input.params().expect("params");
-        assert!(
-            params.get("documents").is_none(),
-            "params must not carry the document map: {params}"
-        );
     }
 }
