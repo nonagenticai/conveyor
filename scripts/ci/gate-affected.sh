@@ -556,9 +556,14 @@ echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
 echo "check 5: cargo metadata --locked"; cargo metadata --locked --format-version 1 >/dev/null || failed=1
 echo "check 5: migration ledger"; python3 scripts/check-migration-ledger.py --check || failed=1
 # The CI speed budgets and platform evidence (#2097): the same ledger and gate-text check the
-# full gate runs, so a stale or unmeasured row cannot ride into a PR.
-echo "check 5: perf budgets + platform evidence"; python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json || failed=1
-echo "check 5: gate text"; bash scripts/ci/tests/gate_text.sh || failed=1
+# full gate runs, so a stale or unmeasured row cannot ride into a PR. Skipped in a fixture or
+# sandbox tree that does not carry the checker (`--self-test`, the selection fixtures).
+if [ -f scripts/ci/perf-budgets.py ]; then
+  echo "check 5: perf budgets + platform evidence"; python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json || failed=1
+  echo "check 5: gate text"; bash scripts/ci/tests/gate_text.sh || failed=1
+else
+  echo "check 5: perf budgets + gate text — skipped (no scripts/ci/perf-budgets.py)"
+fi
 # The skill/agent set is source (#2017): a diff under `.claude/skills|agents` must pass the skill
 # contract check, or a skill could drift silently — the checker used to be wired to nothing, and
 # its first wired run found an installed skill with no Roles row.
