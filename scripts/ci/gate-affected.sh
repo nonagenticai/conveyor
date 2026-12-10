@@ -268,6 +268,11 @@ else
 fi
 [ -n "$TARGET" ] && [ ! -d "$TARGET" ] && echo "COLD: $TARGET does not exist; the first compile may exceed 5 minutes"
 
+# Bound the machine-wide slot wait and make an exhausted queue an outcome, not a red gate (#2032).
+# `cargo-guard` waits CARGO_GUARD_TIMEOUT seconds (default 3600) and dies with exit 1, the same
+# code a compile failure can use -- so the log line, not the status, is the discriminator.
+export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
+
 failed=0
 
 # ── 0b. invalidate the crates whose SOURCES this diff changes ────────────────────────────────
@@ -288,6 +293,11 @@ run_guarded() {
     tail -3 "$log"; rm -f "$log"; return 0
   fi
   cat "$log"
+  if grep -q 'cargo-guard: no build slot freed within' "$log"; then
+    echo "GATE BUSY: both build slots held; waited ${CARGO_GUARD_TIMEOUT}s" >&2
+    rm -f "$log"
+    exit 75
+  fi
   parts="$(stale_parts < "$log")"
   crate="$(printf '%s\n' "$parts" | awk '{print $1}')"
   sym="$(printf '%s\n' "$parts" | awk '{print $2}')"
@@ -343,7 +353,11 @@ run_package_tests() {
 }
 
 # ── 1. clippy on the crates the diff affects ─────────────────────────────────────────────────
-if [ -n "$CHANGED" ]; then
+# A diff with no Rust surface compiles nothing (#2032): measured 2026-12-10, a `.claude/`-only
+# lane selected 31 packages and spent 11+ minutes in clippy while holding one of the two slots.
+# `scripts/ci/` stays a GLOBAL_PREFIX inside affected.py for *selection*; it just no longer
+# drags a compile when the diff changes no Rust, manifest or build input.
+if [ -n "$RUST_SURFACE" ]; then
   PKGS="$(bash scripts/ci/affected.sh --base "$BASE" --head "$HEAD" 2>/dev/null || true)"
   if [ -n "$PKGS" ]; then
     if [ -x "$GUARD" ]; then
@@ -358,7 +372,11 @@ if [ -n "$CHANGED" ]; then
     echo "check 1: no Rust package is affected"
   fi
 else
-  echo "check 1: skipped (empty diff)"
+  if [ -n "$CHANGED" ]; then
+    echo "check 1: skipped — the diff changes no Rust source, manifest or build input (RUST_SURFACE empty)"
+  else
+    echo "check 1: skipped (empty diff)"
+  fi
 fi
 
 # ── 2. a changed constant's old value still expected by a test ───────────────────────────────
@@ -454,6 +472,18 @@ fi
 # DCO 1.1, locally, over the same range and flag as ci-public.yml's `dco` job — a required
 # context. Measured 2026-12-10: conveyor#2022 was unmergeable because its claim marker commit had
 # no trailer, and nothing said so until a runner had fired (#2017).
+# The repository's own guards are source too (#2032): a hook change must pass the fixtures that
+# drive it. Skipped in a sandbox that does not carry `.claude/` (the selection fixtures).
+if [ -f .claude/hooks/tests/test-guards.py ]; then
+  echo "check 5: guard fixtures"
+  guard_log="$(mktemp "${TMPDIR:-/tmp}/guard-fixtures.XXXXXX")"
+  if ! python3 .claude/hooks/tests/test-guards.py >"$guard_log" 2>&1; then
+    cat "$guard_log"; failed=1
+  fi
+  rm -f "$guard_log"
+else
+  echo "check 5: guard fixtures — skipped (no .claude/hooks)"
+fi
 echo "check 5: signoff"; bash scripts/ci/check-signoff.sh "$BASE" "$HEAD" || failed=1
 echo "check 5: signoff (fixtures)"; bash scripts/ci/tests/signoff.sh || failed=1
 echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1

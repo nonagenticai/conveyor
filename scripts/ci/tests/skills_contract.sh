@@ -64,6 +64,10 @@ base="$(git -C "$tmp/repo" rev-parse HEAD)"
 echo "body" > "$tmp/repo/.claude/agents/worker.md"
 git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -qm agent
 if (cd "$tmp/repo" && bash scripts/skill_diff.sh "$base" HEAD); then ok "@verify=SK3 an agents diff is a skill diff"; else bad "@verify=SK3 agents diff"; fi
+base="$(git -C "$tmp/repo" rev-parse HEAD)"
+echo "# index" > "$tmp/repo/CLAUDE.md"
+git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -qm claude-md
+if (cd "$tmp/repo" && bash scripts/skill_diff.sh "$base" HEAD); then ok "@verify=SK3 a CLAUDE.md index diff is a skill diff"; else bad "@verify=SK3 CLAUDE.md index diff"; fi
 if grep -q 'scripts/ci/skill_diff.sh' scripts/ci/gate-affected.sh \
    && grep -A3 'skill_diff.sh' scripts/ci/gate-affected.sh | grep -q 'check-skills.py --check || failed=1'; then
   ok "@verify=SK3 gate-affected.sh runs the check and fails the gate on it"
@@ -74,7 +78,9 @@ fi
 # SK4 — every measured refusal string has a remedy row, and the new skills are indexed.
 missing=""
 for s in 'bare cargo test compiles locally' 'threw the exit code away' 'sleep N followed by' \
-         'was MERGED from' 'is already pushed' 'human_only_gate'; do
+         'was MERGED from' 'is already pushed' 'human_only_gate' \
+         'block-session-thrash' 'GATE BUSY' 'replace_all is false' 'isInMergeQueue' \
+         'invalid command code' 'modified since read'; do
   grep -qF -- "$s" .claude/skills/conveyor-refusals/SKILL.md || missing="$missing [$s]"
 done
 if [ -z "$missing" ]; then ok "@verify=SK4 every measured refusal string has a row"; else bad "@verify=SK4 missing$missing"; fi
