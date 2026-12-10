@@ -141,7 +141,7 @@ pub struct AgentRecord {
     pub params: Value,
     /// The actions the executor may invoke.
     pub allowed_actions: Vec<String>,
-    /// The loop's iteration ceiling (`1..=20`).
+    /// The loop's iteration ceiling (`1..=32`).
     pub max_iterations: i32,
     /// The loop's wall-clock ceiling (`1..=1200`; widened by `0114`).
     pub timeout_secs: i32,
