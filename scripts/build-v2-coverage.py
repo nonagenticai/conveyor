@@ -94,9 +94,22 @@ def migration_text() -> str:
 
 
 def action_names() -> list[str]:
+    """Every registered action name, from both registration forms the crate uses.
+
+    `#[crate::action(name = "...")]` is the common form; a hand-written spec struct registers
+    `name: Cow::Borrowed("...")` instead (analyse.inspect, produce.speech, media.generate_image,
+    media.transcribe, media.generate_svg, laya.judge and the fixtures/benchmark actions). A
+    scanner that reads only the attribute undercounts the registry and marks a delivered action
+    missing (measured 2026-12-10: analyse.inspect flipped actions:analysis exists -> extend).
+    """
     names = []
     for path in sorted(ACTIONS.rglob("*.rs")):
-        names.extend(re.findall(r'name = "([a-z][\w]*\.[\w*.]+)"', path.read_text()))
+        names.extend(
+            re.findall(
+                r'name(?:\s*=\s*"|:\s*Cow::Borrowed\(")([a-z][\w]*\.[\w*.]+)"',
+                path.read_text(),
+            )
+        )
     return sorted(set(names))
 
 
