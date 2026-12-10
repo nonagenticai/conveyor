@@ -22,7 +22,8 @@ use bevy::prelude::*;
 use bevy::text::EditableText;
 use bevy::ui::GlobalZIndex;
 use bevy::ui_widgets::{Activate, ValueChange};
-use serde_json::Value;
+use serde_json::{Value, json};
+use wasm_bindgen_futures::spawn_local;
 
 use crate::destinations::screens::{self, ScreenSpec};
 use crate::destinations::state::{self, ArtefactsStatus, DescribeStatus, ReadStatus};
@@ -32,6 +33,7 @@ use crate::ui::render::focus::UiKey;
 use crate::ui::render::style::{self, TextRole};
 use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
 use crate::ui::render::widgets::form::{self, FormSpec, Forms};
+use crate::ui::render::widgets::input::{self, InputSpec};
 use crate::ui::render::widgets::list::{self, ListRowSpec, ListSpec};
 use crate::ui::render::widgets::table::{self, TableColumn, TableRowSpec, TableSpec};
 use crate::ui::tokens::Tokens;
@@ -811,6 +813,9 @@ fn spawn_storyboard_detail(commands: &mut Commands, root: Entity, tokens: &Token
                 );
                 let _ = table;
             }
+            // The review's write controls (conveyor#1904): approve, move, save and audition,
+            // drawn only for the actions this principal's manifest grants.
+            spawn_storyboard_writes(commands, root, tokens, &board, &panels);
         }
     }
 }
@@ -1222,12 +1227,14 @@ pub fn paint_outcomes(
     let console = state::console_state().and_then(|form| form.outcome);
     let artefact = state::download_outcome();
     let board = state::board_action_state().and_then(|action| action.form.outcome);
+    let storyboard = state::with(|state| state.storyboard_outcome.clone());
     for (key, mut text, mut colour, mut node) in &mut lines {
         let value = match key.0.as_str() {
             "dest.write.outcome" => write.clone(),
             "dest.console.outcome" => console.clone(),
             "dest.artefact.outcome" => artefact.clone(),
             "dest.board.outcome" => board.clone(),
+            "storyboard-write-error" => storyboard.clone(),
             _ => continue,
         };
         let value = value.unwrap_or_default();
@@ -1557,6 +1564,415 @@ fn spawn_artefacts(commands: &mut Commands, root: Entity, tokens: &Tokens) {
     spawn_outcome_line(commands, section, tokens, "dest.artefact.outcome");
 }
 
+// ── the storyboard review's write controls (conveyor#1904) ──────────────────────────────────
+
+/// The review controls: approve one panel, move it up/down through the board, and edit or
+/// audition a panel's voice-over. Every control is drawn only when the manifest grants its
+/// action; a submit goes through the platform bridge. The typed text/seconds/speed live in the
+/// `EditableText` controls (as the board form's do) and are read when the button fires, so a
+/// refusal never rebuilds the panel and never clears them. The one outcome line is
+/// `storyboard-write-error`: the server's sentence verbatim on a refusal, a short line otherwise.
+fn spawn_storyboard_writes(
+    commands: &mut Commands,
+    root: Entity,
+    tokens: &Tokens,
+    board: &Value,
+    panels: &[(String, &Value)],
+) {
+    let board_id = board
+        .get("id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if board_id.is_empty() || panels.is_empty() {
+        return;
+    }
+    let approve = runtime::granted("storyboards.approve");
+    let reorder = runtime::granted("storyboards.reorder");
+    let save = runtime::granted("vo_lines.set");
+    let audition = runtime::granted("produce.speech");
+    if !(approve || reorder || save || audition) {
+        return;
+    }
+    // The board's panels as `storyboards.reorder`'s compare-and-swap pairs, in read order.
+    let order: Vec<(String, i64)> = panels
+        .iter()
+        .filter_map(|(_, panel)| {
+            let id = panel.get("id").and_then(Value::as_str)?.to_string();
+            let lock = panel
+                .get("lock_version")
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
+            Some((id, lock))
+        })
+        .collect();
+    let last = panels.len().saturating_sub(1);
+
+    let section = commands
+        .spawn((
+            UiKey::new("dest.storyboards.writes"),
+            Node {
+                width: Val::Percent(100.0),
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(tokens.space[1]),
+                ..default()
+            },
+        ))
+        .id();
+    commands.entity(root).add_child(section);
+    style::spawn_line(
+        commands,
+        section,
+        tokens,
+        TextRole::Label,
+        "Review controls",
+    );
+    spawn_outcome_line(commands, section, tokens, "storyboard-write-error");
+
+    for (index, (_, panel)) in panels.iter().enumerate() {
+        let Some(panel_id) = panel.get("id").and_then(Value::as_str).map(str::to_string) else {
+            continue;
+        };
+        if panel_id.is_empty() {
+            continue;
+        }
+        let voice_pack = first_voice_pack(panel);
+        let block = commands
+            .spawn((
+                UiKey::new(format!("dest.storyboards.panel.{index}")),
+                Node {
+                    width: Val::Percent(100.0),
+                    flex_direction: FlexDirection::Column,
+                    row_gap: Val::Px(tokens.space[1]),
+                    padding: UiRect::axes(Val::Px(tokens.space[1]), Val::Px(tokens.space[0])),
+                    border_radius: BorderRadius::all(Val::Px(6.0)),
+                    ..default()
+                },
+                BackgroundColor(style::color(tokens.field)),
+            ))
+            .id();
+        commands.entity(section).add_child(block);
+        style::spawn_line(
+            commands,
+            block,
+            tokens,
+            TextRole::Hint,
+            format!(
+                "Panel {index} · {}",
+                screens::cell(panel, "action_description")
+            ),
+        );
+
+        let controls = commands.spawn(style::row_node(tokens)).id();
+        commands.entity(block).add_child(controls);
+        if approve {
+            let button = button::spawn_button(
+                commands,
+                controls,
+                tokens,
+                &ButtonSpec {
+                    key: format!("panel-{index}-approve"),
+                    label: "Approve".to_string(),
+                    kind: ButtonKind::Default,
+                },
+            );
+            let board = board_id.clone();
+            let panel = panel_id.clone();
+            commands.entity(button).observe(move |_: On<Activate>| {
+                storyboard_approve(board.clone(), panel.clone());
+            });
+        }
+        if reorder {
+            let up = button::spawn_button(
+                commands,
+                controls,
+                tokens,
+                &ButtonSpec {
+                    key: format!("panel-{index}-up"),
+                    label: "Move up".to_string(),
+                    kind: ButtonKind::Ghost,
+                },
+            );
+            let up_board = board_id.clone();
+            let up_order = order.clone();
+            commands.entity(up).observe(move |_: On<Activate>| {
+                if index > 0 {
+                    storyboard_reorder(up_board.clone(), up_order.clone(), index, index - 1);
+                }
+            });
+            let down = button::spawn_button(
+                commands,
+                controls,
+                tokens,
+                &ButtonSpec {
+                    key: format!("panel-{index}-down"),
+                    label: "Move down".to_string(),
+                    kind: ButtonKind::Ghost,
+                },
+            );
+            let down_board = board_id.clone();
+            let down_order = order.clone();
+            commands.entity(down).observe(move |_: On<Activate>| {
+                if index < last {
+                    storyboard_reorder(down_board.clone(), down_order.clone(), index, index + 1);
+                }
+            });
+        }
+
+        // The voice-over fields: the values the save/audition read at click time. All are
+        // single-line controls (the e2e selects-then-types), so the typed text is the whole value.
+        // They are seeded from the panel's saved line: an editor that opens empty beside a line
+        // the read just delivered invites the reviewer to overwrite it with a fragment, and a
+        // save then stores the fragment. The last written line is the one the editor shows.
+        let saved_line = panel
+            .get("vo_lines")
+            .and_then(Value::as_array)
+            .and_then(|lines| lines.last());
+        let number = |v: Option<&Value>| match v.and_then(Value::as_f64) {
+            Some(n) => format!("{n}"),
+            None => String::new(),
+        };
+        let saved_text = saved_line
+            .and_then(|l| l.get("text"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let saved_seconds = number(saved_line.and_then(|l| l.get("seconds")));
+        let saved_speed = number(saved_line.and_then(|l| l.get("speed")));
+        let mut text_control = None;
+        if save || audition {
+            let (_, control) = input::spawn_input(
+                commands,
+                block,
+                tokens,
+                &InputSpec {
+                    key: format!("vo-{index}-text"),
+                    label: "Voice-over text".to_string(),
+                    hint: String::new(),
+                    initial: saved_text,
+                    multiline: false,
+                },
+            );
+            text_control = Some(control);
+        }
+        let mut seconds_control = None;
+        let mut speed_control = None;
+        if save {
+            let (_, control) = input::spawn_input(
+                commands,
+                block,
+                tokens,
+                &InputSpec {
+                    key: format!("vo-{index}-seconds"),
+                    label: "Seconds".to_string(),
+                    hint: String::new(),
+                    initial: saved_seconds,
+                    multiline: false,
+                },
+            );
+            seconds_control = Some(control);
+            let (_, control) = input::spawn_input(
+                commands,
+                block,
+                tokens,
+                &InputSpec {
+                    key: format!("vo-{index}-speed"),
+                    label: "Speed (0.5–2.0)".to_string(),
+                    hint: String::new(),
+                    initial: saved_speed,
+                    multiline: false,
+                },
+            );
+            speed_control = Some(control);
+        }
+
+        let actions = commands.spawn(style::row_node(tokens)).id();
+        commands.entity(block).add_child(actions);
+        if save {
+            let button = button::spawn_button(
+                commands,
+                actions,
+                tokens,
+                &ButtonSpec {
+                    key: format!("vo-{index}-save"),
+                    label: "Save".to_string(),
+                    kind: ButtonKind::Primary,
+                },
+            );
+            let panel = panel_id.clone();
+            let voice_pack = voice_pack.clone();
+            commands.entity(button).observe(
+                move |_: On<Activate>, inputs: Query<&EditableText>| {
+                    let read = |entity: Option<Entity>| {
+                        entity
+                            .and_then(|entity| inputs.get(entity).ok())
+                            .map(|text| text.value().to_string())
+                            .unwrap_or_default()
+                    };
+                    storyboard_save(
+                        panel.clone(),
+                        read(text_control),
+                        read(seconds_control),
+                        read(speed_control),
+                        voice_pack.clone(),
+                    );
+                },
+            );
+        }
+        if audition {
+            let button = button::spawn_button(
+                commands,
+                actions,
+                tokens,
+                &ButtonSpec {
+                    key: format!("vo-{index}-audition"),
+                    label: "Audition".to_string(),
+                    kind: ButtonKind::Ghost,
+                },
+            );
+            commands.entity(button).observe(
+                move |_: On<Activate>, inputs: Query<&EditableText>| {
+                    let typed = text_control
+                        .and_then(|entity| inputs.get(entity).ok())
+                        .map(|text| text.value().to_string())
+                        .unwrap_or_default();
+                    storyboard_audition(typed);
+                },
+            );
+        }
+    }
+}
+
+/// The panel's first voice-over line's voice pack, when it has one (the save reuses it).
+fn first_voice_pack(panel: &Value) -> Option<String> {
+    panel
+        .get("vo_lines")
+        .and_then(Value::as_array)
+        .and_then(|lines| lines.first())
+        .and_then(|line| line.get("voice_pack"))
+        .and_then(Value::as_str)
+        .map(str::to_string)
+}
+
+/// Records the review's outcome; `paint_outcomes` paints it in place each frame.
+fn set_storyboard_outcome(outcome: Option<String>) {
+    state::with(|state| state.storyboard_outcome = outcome);
+}
+
+/// Sends one review action through the platform bridge. A success (and a stale `412`, whose
+/// lock the panel no longer holds) refreshes the read; a refusal is kept verbatim.
+fn run_storyboard_action(action: &'static str, input: Value, success: String, refresh: bool) {
+    set_storyboard_outcome(None);
+    spawn_local(async move {
+        match runtime::invoke_action(action, input, None, None).await {
+            Ok(_) => {
+                state::with(|state| {
+                    state.writes += 1;
+                    state.storyboard_outcome = Some(success);
+                });
+                if refresh {
+                    state::refetch();
+                }
+            }
+            Err(problem) => {
+                let stale = problem.status == 412;
+                let message = problem.text();
+                state::with(|state| state.storyboard_outcome = Some(message));
+                if stale {
+                    state::refetch();
+                }
+            }
+        }
+    });
+}
+
+/// Approves one panel of the draft (`storyboards.approve {id, panel_id}`).
+fn storyboard_approve(board_id: String, panel_id: String) {
+    let input = json!({ "id": board_id, "panel_id": panel_id });
+    run_storyboard_action(
+        "storyboards.approve",
+        input,
+        "storyboards.approve succeeded".to_string(),
+        true,
+    );
+}
+
+/// Reorders the board by swapping two adjacent panels and keeping every other panel in place.
+fn storyboard_reorder(board_id: String, order: Vec<(String, i64)>, from: usize, to: usize) {
+    if from >= order.len() || to >= order.len() {
+        return;
+    }
+    let mut order = order;
+    order.swap(from, to);
+    let panels: Vec<Value> = order
+        .iter()
+        .map(|(id, lock_version)| json!({ "id": id, "lock_version": lock_version }))
+        .collect();
+    let input = json!({ "id": board_id, "panels": panels });
+    run_storyboard_action(
+        "storyboards.reorder",
+        input,
+        "storyboards.reorder succeeded".to_string(),
+        true,
+    );
+}
+
+/// Saves one panel's voice-over line. The text is sent exactly as typed (never trimmed or
+/// normalised); seconds and speed are parsed as numbers; the voice pack is the panel's existing
+/// first line's, or null when the panel has none.
+fn storyboard_save(
+    panel_id: String,
+    text: String,
+    seconds_raw: String,
+    speed_raw: String,
+    voice_pack: Option<String>,
+) {
+    let Some(seconds) = parse_number(&seconds_raw) else {
+        set_storyboard_outcome(Some("seconds must be a number".to_string()));
+        return;
+    };
+    let speed = match speed_raw.trim() {
+        "" => None,
+        raw => match raw.parse::<f64>() {
+            Ok(value) => Some(value),
+            Err(_) => {
+                set_storyboard_outcome(Some("speed must be a number".to_string()));
+                return;
+            }
+        },
+    };
+    let line = json!({
+        "text": text,
+        "seconds": seconds,
+        "voice_pack": voice_pack,
+        "speed": speed,
+    });
+    let input = json!({ "panel_id": panel_id, "lines": [line] });
+    run_storyboard_action(
+        "vo_lines.set",
+        input,
+        "vo_lines.set succeeded".to_string(),
+        true,
+    );
+}
+
+/// Auditions a line through `produce.speech` with only the first 240 characters: it never calls
+/// `vo_lines.set`, so an audition writes no row.
+fn storyboard_audition(text: String) {
+    let preview: String = text.chars().take(240).collect();
+    let input = json!({ "text": preview });
+    run_storyboard_action(
+        "produce.speech",
+        input,
+        "produce.speech succeeded".to_string(),
+        false,
+    );
+}
+
+/// Parses a typed numeric field (an empty or non-numeric string is `None`).
+fn parse_number(raw: &str) -> Option<f64> {
+    raw.trim().parse::<f64>().ok()
+}
 #[cfg(test)]
 mod tests {
     use super::*;
