@@ -248,12 +248,13 @@ def main() -> int:
 
     # ---- over-cap lane guard ---------------------------------------------------------------
     # The WIP cap at branch creation (#1926; owner direction 2026-12-07, set at eight lanes on
-    # 2026-12-08, #2008). The count is pinned through WIP_LANE_COUNT -- the hook's documented
-    # test/emergency path -- so no case touches GitHub, and the override log is a temp file.
-    # @verify=CAP8.1 the module boundary: scripts/ci/wip.py LANE_CAP = 8, self-test 7/8/9
-    # @verify=CAP8.2 the contract states the decided cap: docs/plans/03-DELIVERY.md says eight
+    # 2026-12-08, raised to twenty on 2026-12-10, #2008/#2066). The count is pinned through
+    # WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches GitHub,
+    # and the override log is a temp file.
+    # @verify=CAP8.1 the module boundary: the fixtures derive from `scripts/ci/wip.py` LANE_CAP
+    # @verify=CAP8.2 the contract states the decided cap: docs/plans/03-DELIVERY.md names it
     #   (bound here; proven by the doc greps in the PR)
-    # @verify=CAP8.3 the hook boundary: seven lanes admitted, eight refused, override admitted
+    # @verify=CAP8.3 the hook boundary: cap-1 lanes admitted, cap refused, override admitted
     # @verify=CAP8.4 a lane on a closed issue is residue, named in the deny, never counted
     def lane_decide(command, count, log=None):
         saved = {key: os.environ.get(key) for key in ("WIP_LANE_COUNT", "WIP_OVERRIDE_LOG")}
@@ -270,25 +271,26 @@ def main() -> int:
                 else:
                     os.environ[key] = value
 
+    cap = lane_guard.LANE_CAP
     lane_cases = [
-        ("lane-7-switch-allow", "git switch -c issue/1927-next", 7, True),
-        ("lane-7-checkout-allow", "git checkout -b issue/1927-next", 7, True),
-        ("lane-7-attached-allow", "git switch -cissue/1927-next", 7, True),
-        ("lane-8-switch-deny", "git switch -c issue/1927-next", 8, False),
-        ("lane-8-checkout-deny", "git checkout -b issue/1927-next", 8, False),
+        (f"lane-{cap - 1}-switch-allow", "git switch -c issue/1927-next", cap - 1, True),
+        (f"lane-{cap - 1}-checkout-allow", "git checkout -b issue/1927-next", cap - 1, True),
+        (f"lane-{cap - 1}-attached-allow", "git switch -cissue/1927-next", cap - 1, True),
+        (f"lane-{cap}-switch-deny", "git switch -c issue/1927-next", cap, False),
+        (f"lane-{cap}-checkout-deny", "git checkout -b issue/1927-next", cap, False),
         (
-            "lane-8-worktree-deny",
+            f"lane-{cap}-worktree-deny",
             "git worktree add -b issue/1927-next .worktrees/issue-1927",
-            8,
+            cap,
             False,
         ),
-        ("lane-8-bash-c-deny", "bash -c 'git switch -c issue/1927-next'", 8, False),
-        ("lane-8-rescue-allow", "git switch -c rescue/dead-lane", 8, True),
-        ("lane-8-automation-allow", "git checkout -b automation/refresh", 8, True),
+        (f"lane-{cap}-bash-c-deny", "bash -c 'git switch -c issue/1927-next'", cap, False),
+        (f"lane-{cap}-rescue-allow", "git switch -c rescue/dead-lane", cap, True),
+        (f"lane-{cap}-automation-allow", "git checkout -b automation/refresh", cap, True),
         (
-            "lane-8-heredoc-allow",
+            f"lane-{cap}-heredoc-allow",
             "cat > /tmp/doc.md <<'EOF'\ngit switch -c issue/1927-next\nEOF",
-            8,
+            cap,
             True,
         ),
     ]
@@ -336,8 +338,8 @@ def main() -> int:
         override_log = fh.name
     try:
         ok, reason = lane_decide(
-            'WIP_OVERRIDE="drain to 8 by 2026-12-10" git switch -c issue/1927-next',
-            8,
+            'WIP_OVERRIDE="drain to the cap by 2026-12-10" git switch -c issue/1927-next',
+            cap,
             log=override_log,
         )
         try:
@@ -349,11 +351,11 @@ def main() -> int:
             ok
             and len(entries) == 1
             and entries[0].get("lane") == "issue/1927-next"
-            and entries[0].get("count") == 8
-            and "drain to 8" in entries[0].get("reason", "")
+            and entries[0].get("count") == cap
+            and "drain to the cap" in entries[0].get("reason", "")
             and bool(entries[0].get("cwd"))
         )
-        print(f"{'PASS' if override_ok else 'FAIL':4} {'lane-8-override-allow':34} "
+        print(f"{'PASS' if override_ok else 'FAIL':4} {f'lane-{cap}-override-allow':34} "
               f"allowed={ok} log_lines={len(entries)}")
         if not override_ok:
             failures += 1

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """PreToolUse hook: refuse a NEW `issue/<n>-*` branch at the owner's WIP cap.
 
-WHY: the eight-lane WIP cap (`scripts/ci/wip.py`, `LANE_CAP`; owner decision 2026-12-08) is
-consulted only by `board.py --claim-check`, which sessions do not run. Measured 2026-12-08:
-24-26 active lanes against the cap of 4 then in force. This hook puts the cap where every
-session passes: the moment a lane is made -- `git checkout -b`, `git switch -c`,
-`git worktree add -b` -- so an over-cap claim is refused unless it carries an audited reason.
+WHY: the WIP cap (`scripts/ci/wip.py`, `LANE_CAP`; owner decisions 2026-12-07, 2026-12-08 and
+2026-12-10, now twenty lanes) is consulted only by `board.py --claim-check`, which sessions do not
+run. Measured 2026-12-08: 24-26 active lanes against the cap of 4 then in force. This hook puts
+the cap where every session passes: the moment a lane is made -- `git checkout -b`,
+`git switch -c`, `git worktree add -b` -- so an over-cap claim is refused unless it carries an
+audited reason.
 
 This is NOT the PR-creation admission cap the owner removed on 2026-12-01 (see the
 `block-unissued-pr.py` header): it gates the claim (a new `issue/*` lane), not the PR.
@@ -51,7 +52,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "scripts", "ci"))
 try:
     from wip import LANE_CAP
 except Exception:  # pragma: no cover - the repo always ships wip.py
-    LANE_CAP = 8
+    LANE_CAP = 20
 
 
 def allow() -> NoReturn:
