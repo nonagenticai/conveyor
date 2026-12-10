@@ -701,12 +701,14 @@ mod tests {
                 // renumbered from 0162 above main's 0162_tenant_service_endpoint_settings.sql at the
                 // 2026-12-10 merge).
                 (163, "tenant service endpoint http carry".to_owned()),
+                // conveyor#2042 P1: the turn ceiling is the estate's 32
+                // (0164_capability_max_iterations_32.sql; 0161-0163 are on main).
+                (164, "capability max iterations 32".to_owned()),
                 // #1979 R09: the typed evidence ledger — blog_claim, blog_artefact,
                 // blog_open_question, blog_article_evidence and blog_review, each tenant-RLS'd
-                // with a dossier identity in its unique key (0164_blog_evidence.sql; renumbered
-                // from 0163 above main's 0163_tenant_service_endpoint_http_carry at the
-                // 2026-12-10 merge).
-                (164, "blog evidence".to_owned()),
+                // with a dossier identity in its unique key (0165_blog_evidence.sql; renumbered
+                // from 0164 above main's 0164 at the 2026-12-10 merge).
+                (165, "blog evidence".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

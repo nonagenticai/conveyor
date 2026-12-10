@@ -180,7 +180,7 @@ use serde_json::{Value, json};
 /// adds 7 internal** (`blog.claims_query|cores_compose|split_refuse|research_plan|
 /// research_compose|review_plan|review_converge`); **#1976 adds the internal `decks.animate`**.
 /// The merged head: **865 actions, 828 internal + 37 external**.
-const EXPECTED: [&str; 865] = [
+const EXPECTED: [&str; 867] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -772,10 +772,12 @@ const EXPECTED: [&str; 865] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.blueprints",
     "produce.brief",
     "produce.deliver",
     "produce.qc",
     "produce.redesign",
+    "produce.run",
     "produce.script",
     "produce.speech",
     "produce.still",
@@ -1048,6 +1050,8 @@ const EXPECTED: [&str; 865] = [
     "youtube.upload",
 ];
 
+// @verify=PRB.4.1 conveyor#2064: the registry is exactly the declared set, and the grounding
+// self-test proves the action map grounds every served action.
 // @verify=endpoint-registry-mirror
 // @verify=DECKMOTION.8
 #[test]
@@ -1197,8 +1201,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1953/#1802 add nine internal actions (storyboards.fork|branches|diff|merge,
     // produce.walkthrough, media.mux_video|generate_deck, youtube.consent_url|token_import);
     // #1979 (R09) adds seven internal blog actions; #1976 adds the internal decks.animate.
-    // Merged head: 828 internal + 37 external = 865.
-    assert_eq!((internal, external), (828, 37));
+    // The 2026-12-10 merge of main adds #2050's router surface, #2063's crm actions, #2064's
+    // produce.blueprints and the media/reviews actions: merged head 830 internal + 37 external.
+    // Merged head: 830 internal + 37 external = 867.
+    assert_eq!((internal, external), (830, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

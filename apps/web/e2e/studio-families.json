@@ -134,19 +134,20 @@
     {
       "family": "Storyboard branches and three-way merge (root/sibling)",
       "register": "\u00a72 gap 7",
-      "owner": "U5",
-      "note": "extends #1804; the unit is still an unowned seed"
+      "owner": "#2064",
+      "note": "the actions are #1953; the screen is #2064 P7 on the storyboard screen (not a studio pane)"
     },
     {
       "family": "App-review flow (mobile capture, assess, report)",
       "register": "\u00a72 gap 8",
-      "owner": "U6",
+      "owner": "#1992",
       "note": "composes analyse.* and produce.* (#1725); no device-level inspector"
     },
     {
       "family": "Course assembly executor",
       "register": "\u00a72 gap 9",
-      "owner": "#1725"
+      "pane": "/studio/blueprints",
+      "note": "produce.run compiles a blueprint into a published workflow and starts a run (#2064 P5); the pane is P6"
     },
     {
       "family": "Generated-video live leg",

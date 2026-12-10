@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-10",
-    "git_sha": "77425977512a8acf279991b475740898179c9181",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 865,
-    "attrs": 820,
+    "actions": 867,
+    "attrs": 822,
     "manual": 45
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "da059a82a0e6985873047825a6ad30b54317be6024c0672a01410444ec20f47b",
-    "actions_json_sha256": "2fc7cd4fe65709d719432c1b2cf1be5d77179c6ba5be2cf839fa5b116e8c58e2",
+    "actions_sha256": "d4fd21e6528a6156e94be14fd77b24c0a1f7746cc1a33c1a20fa0651e0374d4b",
+    "actions_json_sha256": "d4eee6073581ee2e952169b7023e2659e2a0e996be706cd19ee1175e93f177eb",
     "scope_map_entries": 80
   },
   "routes": [
@@ -9456,6 +9456,21 @@
       "status": "absent"
     },
     {
+      "name": "produce.blueprints",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "produce.brief",
       "source": "attr",
       "kind": "internal",
@@ -9512,6 +9527,21 @@
       "timeout_ms": 120000,
       "scopes": [
         "model:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "produce.run",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "workflows:write"
       ],
       "metadata_complete": true,
       "status": "absent"
