@@ -1534,10 +1534,20 @@ fn on_colleague_click(
     if let Ok(avatar) = avatar.single()
         && let Ok((figure, position)) = figures.get(click.entity)
         && figure.level == active.level
-        && avatar.translation.xz().distance(position.translation.xz()) <= COLLEAGUE_CONTEXT_RANGE
     {
-        selection.room = None;
-        prompt.begin_colleague(click.entity, figure);
+        if avatar.translation.xz().distance(position.translation.xz()) <= COLLEAGUE_CONTEXT_RANGE {
+            selection.room = None;
+            prompt.begin_colleague(click.entity, figure);
+        } else {
+            // A click on a colleague beyond conversation range says why, exactly as the
+            // out-of-range device click does (#1970 P3.3): the room is selected and the
+            // remedy stated, instead of the click being swallowed in silence. A far device
+            // point can be covered by the room's own figure, and that click cannot act
+            // either — saying why is what the player needs from both.
+            selection.room = Some(figure.room.clone());
+            prompt.clear_dialogue();
+            prompt.dialogue = "Walk closer to talk to them.".to_string();
+        }
     }
     click.propagate(false);
 }

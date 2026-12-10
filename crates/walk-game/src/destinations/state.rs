@@ -215,6 +215,19 @@ pub fn open_spec() -> Option<ScreenSpec> {
 }
 
 /// One read block's current state.
+/// Whether every read on the open screen has left the in-flight state. The panel's content is
+/// laid out only then, so the ScrollArea's offset is a real offset and not a clamp against an
+/// empty table — a rebuild that lands mid-load would preserve the clamp, not the player's
+/// scroll.
+pub fn reads_settled() -> bool {
+    with(|state| {
+        !state
+            .reads
+            .iter()
+            .any(|read| matches!(read, ReadStatus::Loading))
+    })
+}
+
 pub fn read_status(index: usize) -> ReadStatus {
     with(|state| state.reads.get(index).cloned().unwrap_or(ReadStatus::Idle))
 }

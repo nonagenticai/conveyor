@@ -137,11 +137,20 @@ pub(in crate::destinations) fn sync(
     if !stale {
         return;
     }
+    // A refetch while the panel stands: rebuilding now would despawn the laid-out panel and
+    // spawn it against an empty table, whose ScrollArea clamps the player's scroll to zero for
+    // the load's duration — the rebuild that lands when the reads settle would then preserve
+    // the clamp instead of the place (measured: the identity line returned to the top after
+    // Refresh). Wait for the reads and rebuild once. The first open and a different screen
+    // still rebuild at once: the loading panel is theirs to draw.
+    let path = state::open_path();
+    if !existing.is_empty() && !state::reads_settled() && preserved.keeps(path.as_deref()) {
+        return;
+    }
     *last = (revision, manifest, open);
     // The player's place, read before the panel is torn down. A rebuild onto a different
     // instance is a different screen and keeps nothing; onto the same one it keeps the scroll
     // and the typed values.
-    let path = state::open_path();
     let mut next = Preserved::default();
     // The path is recorded even when nothing is kept. A screen opened for the first time has
     // nothing to preserve, but if its path is not written here the next rebuild compares an

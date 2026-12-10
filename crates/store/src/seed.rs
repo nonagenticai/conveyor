@@ -1263,8 +1263,8 @@ const GAME_SEATS: [(&str, &str, &str); 71] = [
 /// seats are told apart only by their `job_id` — each agent's seat *is* the agent's job
 /// (`PositionCreateIn` §4.2). The fixture therefore seeds one industry, then the 71
 /// `job_catalogue` rows (job_key = the room slug normalised to the catalogue's format),
-/// then the 71 seats that reference them. The seats stay vacant — the agents are the
-/// building's staff, not app users, and a holder would be invented.
+/// then the 71 seats that reference them, staffed by the dev user: a vacant seat refuses
+/// messages by design, and the colleague threads post to these seats.
 ///
 /// Idempotent: fixed ids and `ON CONFLICT DO NOTHING`; a second `--dev-seed` changes nothing.
 async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
@@ -1272,6 +1272,11 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
         .fetch_optional(pool)
         .await?
         .ok_or(SeedError::Missing("tenant", "dev-a"))?;
+
+    // The tenant tables are row-level-security scoped to `app.current_tenant`: the writes run
+    // in one scoped transaction, the way every other seed function does. Written straight at
+    // the pool they fail the policy (measured: s07_seed red with 42501 on meeting_type).
+    let mut tx = begin_scoped(pool, TenantId::from_uuid(tenant_id)?).await?;
 
     // The board lane's "Convene" action names this key; a tenant without the type could
     // only schedule with a full policy, which a game form cannot type.
@@ -1283,7 +1288,7 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
          ON CONFLICT (tenant_id, key, version) DO NOTHING",
     )
     .bind(tenant_id)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
     // Every job belongs to an industry; the game's roster is the tenant's internal operations.
@@ -1295,7 +1300,7 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
          ON CONFLICT (id) DO NOTHING",
     )
     .bind(tenant_id)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
     // The seats are staffed by the dev user so the message flow works end to end: a vacant
@@ -1306,7 +1311,7 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
     // clause converges an existing dev database onto the staffed seat on a re-run.
     let holder: Uuid =
         sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:alice'")
-            .fetch_optional(pool)
+            .fetch_optional(&mut *tx)
             .await?
             .ok_or(SeedError::Missing("app_user", "dev:alice"))?;
 
@@ -1329,7 +1334,7 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
         .bind(tenant_id)
         .bind(job_key)
         .bind(agent)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
 
         let id = format!("0195f4e1-0000-7000-8000-{:012x}", n + 1);
@@ -1348,9 +1353,10 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
         .bind(role)
         .bind(job_id)
         .bind(holder)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
     }
+    tx.commit().await?;
     Ok(())
 }
 
