@@ -488,5 +488,11 @@ test("@verify=PRB.7.2 a conflicting merge shows the typed refusal", async ({ pag
   await expect(notice).toBeVisible({ timeout: 30_000 });
   await expect(notice).toContainText(/conflict/i);
   await expect(notice).not.toContainText("Merged.");
+  // Only the server's 409 envelope carries the conflicting panel; the fallback copy is
+  // "conflict: the merge was refused", so these two assertions prove the record path.
+  await expect(notice).not.toContainText("the merge was refused");
+  // Scene and panel positions are 0-based in the store (`insert_scene_set_tx`), so the
+  // fixture's single panel conflicts at scene 0 panel 0.
+  await expect(notice).toContainText("scene 0 panel 0");
   await expect(page.getByTestId("storyboard-branch-merge-result")).toBeHidden();
 });

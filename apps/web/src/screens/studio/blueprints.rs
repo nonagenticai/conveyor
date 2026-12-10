@@ -19,14 +19,22 @@ use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned};
 use crate::state::AppCtx;
 
-/// One phase, as `produce.blueprints` returns it. `params` is deliberately not carried: the pane
-/// shows the phase's action and takes the caller's input, and a committed `{}` renders nothing.
+/// One phase, as `produce.blueprints` returns it.
 #[derive(Clone, Debug, Default, Deserialize)]
 struct PhaseOut {
     #[serde(default)]
     id: String,
     #[serde(default)]
     action: String,
+    /// The phase's committed params. An empty object means the caller supplies its input; a
+    /// non-empty one is what the phase runs, and the action refuses a caller input for it.
+    #[serde(default)]
+    params: Value,
+}
+
+/// Whether the caller must supply this phase's input.
+fn needs_input(phase: &PhaseOut) -> bool {
+    matches!(&phase.params, Value::Object(map) if map.is_empty())
 }
 
 /// One deliverable blueprint.
@@ -56,11 +64,15 @@ fn catalogue_from(output: Value) -> Result<Catalogue, ApiError> {
         .map_err(|error| ApiError::Network(format!("produce.blueprints: {error}")))
 }
 
-/// The pre-filled input object: one `{}` per phase, keyed by the phase's id.
+/// The pre-filled input object: one `{}` per phase the caller must supply. A phase with committed
+/// params is left out — the action refuses a caller input for it, so pre-filling one would make
+/// the form's own default a guaranteed 422.
 fn example_inputs(blueprint: &BlueprintOut) -> String {
     let mut inputs = BTreeMap::new();
     for phase in &blueprint.phases {
-        inputs.insert(phase.id.clone(), json!({}));
+        if needs_input(phase) {
+            inputs.insert(phase.id.clone(), json!({}));
+        }
     }
     serde_json::to_string_pretty(&inputs).unwrap_or_else(|_| "{}".to_owned())
 }

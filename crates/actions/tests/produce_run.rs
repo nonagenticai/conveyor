@@ -198,6 +198,86 @@ async fn a_blueprint_starts_a_run_whose_steps_follow_the_blueprint() {
     assert_eq!(rows, 1, "one published workflow: {workflow_id}");
 }
 
+/// A draft at the key but no published row: the find-or-create branch publishes the next version
+/// (a reuse would run the unpublished draft; a collision would have `create_draft_tx` fail).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_draft_at_the_key_is_published_as_the_next_version() {
+    let (pg, _seeded, running) = fixture().await;
+    let project_id = project(&running, "Produce draft").await;
+
+    // The caller's own draft occupies v1. `produce.run` must not reuse an unpublished row.
+    let (status, body) = running
+        .invoke(
+            "workflows.create",
+            "dev:alice",
+            json!({
+                "key": "produce.course",
+                "title": "A hand-written draft",
+                "definition": {"schema": 1, "nodes": [
+                    {"id": "outline", "kind": "action", "action": "produce.script",
+                     "input_template": {}}
+                ], "edges": []},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["version"], 1, "the draft is v1: {body}");
+
+    let (status, body) = running
+        .invoke(
+            "produce.run",
+            "dev:alice",
+            json!({
+                "blueprint": "course",
+                "project_id": project_id,
+                "phases": course_phases(),
+            }),
+            None,
+            None,
+            Some("rid-prn-draft"),
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let run = output(&body);
+    assert_eq!(run["status"], "running", "{run}");
+    assert_eq!(run["project_id"].as_str(), Some(project_id.as_str()));
+
+    let (workflow_id, key, wf_status, definition) = run_workflow(&pg, &id_of(run, "id")).await;
+    assert_eq!(key, "produce.course");
+    assert_eq!(wf_status, "published", "the run names the published row");
+    let version: i64 = sqlx::query_scalar("SELECT version FROM workflow WHERE id = $1")
+        .bind(workflow_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the published version");
+    assert_eq!(version, 2, "the draft held v1, so the published row is v2");
+    let ids: Vec<&str> = definition["nodes"]
+        .as_array()
+        .expect("nodes")
+        .iter()
+        .map(|node| node["id"].as_str().expect("node id"))
+        .collect();
+    assert_eq!(
+        ids,
+        ["outline", "per_lesson_compilation", "stitch", "thumbnail"]
+    );
+
+    let rows: Vec<(i64, String)> = sqlx::query_as(
+        "SELECT version, status FROM workflow WHERE key = 'produce.course' ORDER BY version",
+    )
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the versions of the key");
+    assert_eq!(
+        rows,
+        vec![(1, "draft".to_owned()), (2, "published".to_owned())],
+        "the caller's draft stays at v1; the run's row is the published v2"
+    );
+}
+
 /// PRB.5.2 — a second run reuses the published workflow; no version 2 appears.
 // @verify=PRB.5.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
