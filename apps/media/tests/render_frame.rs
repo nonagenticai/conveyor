@@ -43,6 +43,11 @@ async fn run(args: Vec<String>) {
 }
 
 /// A one-colour clip of `seconds`, no audio, at the project shape.
+///
+/// Colour names are ffmpeg's X11 table: `lime` is the pure primary (0,255,0) the cases assert,
+/// while ffmpeg's `green` is X11's half-intensity (0,128,0). Name the pure primary explicitly:
+/// the fixture must contain the colour the assertions declare, or the ΔE00 check measures the
+/// fixture's own choice instead of the preview's fidelity.
 async fn colour_clip(
     directory: &Path,
     name: &str,
@@ -153,7 +158,7 @@ async fn two_clips_and_an_overlay_compose_within_the_declared_tolerance() {
     }
     let config = scratch("compose");
     colour_clip(&config.work_dir, "red.mp4", "red", 640, 360, 30, 1.0).await;
-    colour_clip(&config.work_dir, "green.mp4", "green", 640, 360, 30, 1.0).await;
+    colour_clip(&config.work_dir, "green.mp4", "lime", 640, 360, 30, 1.0).await;
     colour_clip(&config.work_dir, "blue.mp4", "blue", 640, 360, 30, 1.0).await;
 
     let settings = Settings {
@@ -263,7 +268,7 @@ async fn the_cut_moves_the_base_picture_at_the_frame_boundary() {
     }
     let config = scratch("cut");
     colour_clip(&config.work_dir, "red.mp4", "red", 320, 180, 30, 1.0).await;
-    colour_clip(&config.work_dir, "green.mp4", "green", 320, 180, 30, 1.0).await;
+    colour_clip(&config.work_dir, "green.mp4", "lime", 320, 180, 30, 1.0).await;
     let settings = Settings {
         width: 320,
         height: 180,

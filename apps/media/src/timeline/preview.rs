@@ -52,8 +52,10 @@ pub fn frame_ticks(settings: &Settings) -> u64 {
 
 /// The window a preview request composes: `window_ticks` centred on `at_ticks`, aligned to frame
 /// boundaries and widened by the declared ±1 frame tolerance, so the composed window always
-/// contains a frame at the requested time. The end is clamped to `duration_ticks` when the
-/// timeline has one; a window that would start at or after the end is refused.
+/// contains a frame at the requested time. The end is clamped to `duration_ticks` plus the
+/// tolerance frame. The action layer refuses a request at or past the end with `422
+/// preview_empty` (`crates/actions/src/studio/render.rs::preview_window`); this window agrees: a
+/// timeline with no duration has no picture, and neither does an instant at or past its end.
 pub fn preview_window(
     at_ticks: u64,
     window_ticks: Option<u64>,
@@ -70,23 +72,25 @@ pub fn preview_window(
             "window_ticks {requested} exceeds the scrubbing cap {MAX_WINDOW_TICKS}; a longer range is a preview timeline render"
         )));
     }
+    // The action layer's refusal, mirrored here: an empty timeline has no picture, and neither
+    // does an instant at or past its end. The request instant decides — a window that merely
+    // starts one tolerance frame before the end is still a picture at the requested time.
+    if duration_ticks == 0 {
+        return Err(invalid("the timeline has no picture at this time"));
+    }
+    if at_ticks >= duration_ticks {
+        return Err(invalid(format!(
+            "at_ticks {at_ticks} is at or past the timeline's end ({duration_ticks})"
+        )));
+    }
     // Align the requested instant down to its frame, centre the window on that frame, then add
     // one tolerance frame on each side (no lower bound below zero).
     let centre = at_ticks - at_ticks % frame;
     let half = requested / 2;
     let aligned = centre.saturating_sub(half - half % frame);
     let start = aligned.saturating_sub(frame * FRAME_TOLERANCE);
-    let end = aligned + requested + frame * FRAME_TOLERANCE;
-    if duration_ticks > 0 && start >= duration_ticks {
-        return Err(invalid(format!(
-            "at_ticks {at_ticks} is at or past the timeline's end ({duration_ticks})"
-        )));
-    }
-    let end = if duration_ticks > 0 {
-        end.min(duration_ticks.saturating_add(frame * FRAME_TOLERANCE))
-    } else {
-        end
-    };
+    let end = (aligned + requested + frame * FRAME_TOLERANCE)
+        .min(duration_ticks.saturating_add(frame * FRAME_TOLERANCE));
     if end <= start {
         return Err(invalid("the preview window is empty"));
     }
