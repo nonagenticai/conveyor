@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-09",
-    "git_sha": "87e1531e0d18241a6dff53e0cfd9b966b3898c11",
+    "date": "2026-12-10",
+    "git_sha": "1f6a173f3ca5b4b20e4a9c05cf9c2282c8ab2bfe",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 845,
-    "attrs": 802,
+    "actions": 850,
+    "attrs": 807,
     "manual": 43
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "cbb0c087539ddd873adbe7816006ec552b921e33e226abaefad37681de8869a6",
-    "actions_json_sha256": "e2198d53abae2cc45e400543eedc81efe4080903016f446b0fc5963d6b9d2815",
+    "actions_sha256": "6cdedd020add166b5bae90d6ae82cf70f637faf81838d25733be6edc408cef88",
+    "actions_json_sha256": "211a8a2eb5e250c9870ff3eb7cb8feaa4724c603c32d87785c7371289af4ff94",
     "scope_map_entries": 80
   },
   "routes": [
@@ -867,6 +867,81 @@
       "timeout_ms": 30000,
       "scopes": [
         "andon:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "annotations.apply",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "annotations.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "annotations.dismiss",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "annotations.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "annotations.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"

@@ -3611,6 +3611,25 @@
       ]
     },
     {
+      "table": "run_annotation",
+      "context": "work",
+      "created_in": "0159_run_annotation.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run_step",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "run_nudge",
       "context": "work",
       "created_in": "0128_run_nudge.sql",

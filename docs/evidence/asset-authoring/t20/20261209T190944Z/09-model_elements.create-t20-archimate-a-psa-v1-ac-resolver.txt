@@ -1,0 +1,3 @@
+# The authority resolver at precheck
+
+Action `model_elements.create` (application_component) in model 01a25c36-4cb5-7548-a923-56142bd3e806. Source docs/architecture/t20/models/a_psa.archimate.json.

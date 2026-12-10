@@ -59,8 +59,10 @@ extern crate self as conveyor_store;
 
 pub mod actions;
 pub mod andon;
-// W2V gap U6 (#1992): the app-review persistence — a captured mobile-app screen bound to one
-// store document, and the running → complete analysis review that scores it.
+// #1822 U4: timecoded annotations on run stages.
+pub mod annotations;
+// W2V gap U6 (#1992): the app-review persistence — a captured screen bound to one document and
+// the running → complete review that scores it.
 pub mod app_review;
 pub mod approval;
 pub mod async_invocation;

@@ -930,46 +930,26 @@
       "sources": {
         "Context": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ],
         "Decision": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ],
         "Consequences": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ],
         "Evidence": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ]
       },
@@ -6262,10 +6242,9 @@
       "standard": "Delivery",
       "level": "project",
       "subject_kind": "project",
-      "mandatory": false,
+      "mandatory": true,
       "spec": "§8.1",
       "document_category": "project-dossier",
-      "due": false,
       "sources": {
         "Why": [
           {
@@ -6329,10 +6308,9 @@
       "standard": "Delivery",
       "level": "programme",
       "subject_kind": "tranche",
-      "mandatory": false,
+      "mandatory": true,
       "spec": "§8.1",
       "document_category": "tranche-summary",
-      "due": false,
       "sources": {
         "Decisions": [
           {

@@ -20,8 +20,9 @@ pub use sqlx;
 pub mod agent_surface;
 // ADR 0007 §5: the `analyse.*` family — the analysis library's invocable surface.
 pub mod analysis;
-// conveyor#1992 (W2V gap U6): the app-review capture → critique → report family over
-// `app_capture`/`app_review`.
+// #1822 U4: timecoded annotations on run stages.
+pub mod annotations;
+// W2V gap U6 (#1992): the app-review capture → critique → report family over app_capture/app_review.
 pub mod app_review;
 // T9 (SPEC_V2 §8.1, §10.3, §10.4, D63): the TOGAF ADM action family.
 pub mod architecture;
