@@ -602,11 +602,17 @@ class FakeClient:
     def __init__(self) -> None:
         self.assets: dict[str, dict[str, Any]] = {}
         self.documents: dict[str, dict[str, Any]] = {}
+        self.bytes: dict[str, str] = {}
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self._next = 0
 
     def add_document(self, doc_id: str, title: str, category: str, body: str) -> None:
         self.documents[doc_id] = {"id": doc_id, "title": title, "category": category, "body": body}
+
+    def add_byte_document(self, doc_id: str, title: str, category: str, body: str) -> None:
+        """A byte-backed source: `documents.get` returns no body; the text is the stored object."""
+        self.documents[doc_id] = {"id": doc_id, "title": title, "category": category, "body": None}
+        self.bytes[doc_id] = base64.b64encode(body.encode("utf-8")).decode("ascii")
 
     def add_asset(self, **row: Any) -> None:
         self.assets[row["id"]] = row
@@ -618,6 +624,17 @@ class FakeClient:
             if document is None:
                 raise SeedError(f"no document {payload['id']}")
             return dict(document)
+        if name == "documents.download":
+            payload_bytes = self.bytes.get(payload["id"])
+            if payload_bytes is None:
+                raise SeedError(f"no document bytes {payload['id']}")
+            return {
+                "id": payload["id"],
+                "content_type": "text/markdown",
+                "content_base64": payload_bytes,
+                "content_hash": "0" * 64,
+                "byte_len": 0,
+            }
         if name == "governed_assets.get":
             row = self.assets.get(payload["id"])
             if row is None:
@@ -701,6 +718,15 @@ def self_test() -> int:
                            "## Resource plan", "## Programme plan"))
             )
             client.add_document(entry["source"], entry["source_title"], entry.get("category", ""), body)
+        # One source is byte-backed, so the `documents.download` fallback is exercised offline:
+        # deleting the fallback leaves an empty body and the section slice refuses.
+        plan_source = "01a25c33-715a-72ea-87f7-f5330bbae5bc"
+        client.add_byte_document(
+            plan_source,
+            client.documents[plan_source]["title"],
+            client.documents[plan_source]["category"],
+            client.documents[plan_source]["body"],
+        )
         for carried in CARRIED:
             client.add_asset(
                 id=carried["id"], key=carried["key"], kind="adr", status="approved",
@@ -723,6 +749,7 @@ def self_test() -> int:
     # 2. A full apply, then a second apply is a no-op (idempotency).
     client = fixture()
     documents, carried_rows, p0_assets = read_sources(client)
+    assert any(name == "documents.download" for name, _ in client.calls), "the byte-backed source fallback"
     steps = build_plan(documents, carried_rows, p0_assets)
     assert sum(1 for step in steps if step.action == "create") == 20, "first run creates 20"
     assert sum(1 for step in steps if step.action == "archive") == 5, "first run archives 5"
@@ -740,7 +767,7 @@ def self_test() -> int:
         steps = build_plan(documents, carried_rows, p0_assets)
         second = apply_plan(client, steps, documents, carried_rows, Receipts(Path(directory) / "run2"))
         assert second == {"created": 0, "advanced": 0, "archived": 0, "unchanged": 25}, second
-        assert all(name in {"documents.get", "governed_assets.get", "governed_assets.list"}
+        assert all(name in {"documents.get", "documents.download", "governed_assets.get", "governed_assets.list"}
                    for name, _ in client.calls[calls_after_first:]), "second run writes nothing"
 
         # 3. The receipts exist for every write of the first run and the journal is append-only.
