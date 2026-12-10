@@ -56,8 +56,8 @@ test("@verify=D2.project.1 a created project and its board are listed", async ({
 
   // 3. A lifetime verb's real refusal. `projects.activate` accepts only draft or paused, and
   // this project is already active. The helper throws with the server's problem body, so the
-  // sentence asserted here is the server's own, not the client's paraphrase.
+  // status AND the sentence asserted here are the server's own, not the client's paraphrase.
   await expect(
     invoke(request, "projects.activate", { id: created.id }),
-  ).rejects.toThrow(/only a draft or paused project can be activated/);
+  ).rejects.toThrow(/409[^\n]*only a draft or paused project can be activated/);
 });

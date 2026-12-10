@@ -12,9 +12,10 @@ import { createBoardCard, getJson, invoke } from "../helpers";
 // The latter imports the full catalogue — `coach` is a card type in `seed/catalogue.json` — and
 // installs `cap.kanban_coach.handle_error.v2` (seed/processes/named.yaml), which `coach.interrupt`
 // starts. `kata`/`execution` carry only the worked rows, so a coach card cannot be created there.
-// Alice is `dev-a`'s sole member, so the shared `invoke` resolves the tenant without the header
-// the multi-tenant `fr-test` would need (`crates/auth/src/authn.rs`). The screen read-back selects
-// `dev-a` explicitly because `app.rs` only sets the client's `x-active-tenant` on a change event.
+// Alice is a `dev-a` member and the seed's gate decider is its second admin (`dev:reviewer`), so
+// the shared `invoke` resolves the tenant without the header a multi-tenant principal (`fr-test`)
+// would need (`crates/auth/src/authn.rs`). The screen read-back selects `dev-a` explicitly because
+// `app.rs` only sets the client's `x-active-tenant` on a change event.
 
 type MeOut = { memberships: { slug: string; tenant_id: string }[] };
 type InterruptOut = {
