@@ -11,42 +11,28 @@ unit issue is the work package**. The same standard governs a `delivery` card th
 `work_package_spec`. The global `bdd-delivery` skill defaults the standard for any development
 work; this file is the canonical overlay that binds it to the conveyor's gates.
 
-## 1. The user story — one per unit
+## 1. The standard, and the four ways conveyor binds it
 
-`As a <role>, I want <capability>, so that <value>.`
+The standard itself is the global `bdd-delivery` skill: one `As a <role>, I want <capability>, so
+that <value>` story per unit; Gherkin `Feature`/`Scenario`/`Given`/`When`/`Then`; the six INVEST
+rows; a Definition of Done with one row per scenario. The authority is `docs/SPEC_V2.md` §5.8
+(D69), instantiated here by `docs/plans/03-DELIVERY.md` § "Issue content contract" and
+`.github/ISSUE_TEMPLATE/unit.md`. Read the global skill for the full form; this file is the overlay
+that binds it to the conveyor's gates, and it differs in exactly four ways:
 
-- Exactly one per unit, all three clauses non-blank. A missing clause is not ready.
-- The role is a live actor (a user, a job binding, a seat, an external party).
-- The value is the observable benefit or the named gap the work removes — never a restatement of
-  the implementation.
-- The parts of the unit are not each a story; they are the scenarios that prove this one story.
-
-## 2. The acceptance criteria are Gherkin
-
-```gherkin
-Feature: <the story's capability>
-
-  @verify=P1.1
-  Scenario: the observable outcome
-    Given the state
-    When the action
-    Then the outcome
-    And another observable fact
-```
-
-- `Feature` once, one or more `Scenario`s, `Given`/`When`/`Then` (plus `And`/`But`).
-- Every scenario carries a `@verify=<id>` tag on the line above the `Scenario:`. A tag cannot
-  contain a space: the id is a short space-free name (the scenario-name slug, or the test's name).
-- The command stays on the issue body's `Verify:` line immediately after the block — an exact
-  command or `path::test`. The tag names; the line verifies. A scenario with neither is a draft.
-- `Scenario Outline` is expanded when parsed, so each example is a scenario.
-- The scenario key is the `@verify` id; it is stable for the unit's life, and renaming it
-  invalidates any evidence that named the old key.
-- In an issue body, **each `### P` part carries its own block** — its own `Feature:` and its
-  scenarios — followed by that part's `Verify:` lines, one per scenario.
+1. **One `Feature:` block per `### P` part**, not one for the whole body. Each part carries its own
+   `Scenario:`s, then its `Verify:` lines — one per scenario, an exact command or `path::test`.
+2. **The `@verify` id is a stable, space-free key** on the line above its `Scenario:`, and it must
+   be unique across the repository's harnesses, not just inside the issue: a generic `P1.1` recurs
+   and the PR contract's one-test-per-id binding cannot resolve it. Use a namespaced token that
+   names the unit (`prwait.1`, `agentroute.2`).
+3. **The INVEST rows carry the unit's own evidence**, not the template's restatement; the gate
+   refuses a row that restates it.
+4. **The DoD is derived, never authored**: one row per scenario key with command → result → sha at
+   the PR head. A per-part table, a prose checklist or a green CI check is not the DoD.
 
 ```gherkin
-@verify=P1.1
+@verify=bddshape.1
 Scenario: a body without the story is not ready
   Given a unit body with no `## User story`
   When the claim gate reads it
@@ -55,34 +41,7 @@ Scenario: a body without the story is not ready
 
 Verify: `bash scripts/ci/tests/issue_dor.sh`
 
-## 3. Definition of Ready — the six INVEST criteria, with evidence
-
-A unit is pulled only when each criterion carries **the unit's own evidence**, not the template's
-restatement:
-
-| Criterion | The evidence |
-|---|---|
-| **Independent** | no `blocked-by`; the unit lands without another unit's files |
-| **Negotiable** | the outcome is fixed; the implementation approach is settled at delivery |
-| **Valuable** | the story's `so that` names a benefit or a named gap |
-| **Estimable** | the baseline and every file are named |
-| **Small** | one unit, one branch, one PR |
-| **Testable** | every scenario carries `@verify` and a `Verify:` line |
-
-A missing criterion is not "negotiable": it is not ready. The application refuses with
-`422 work_package_dor_unmet`; the issue gate is §5.
-
-## 4. Definition of Done — derived, one row per scenario
-
-| Scenario | Evidence at completion | Verify: |
-|---|---|---|
-| `@verify=P1.1` | the command's result and the sha | the exact command |
-
-The DoD is derived, never authored: one row per scenario key, filled with the command, its result
-and the sha at the PR head. A per-part table, a prose checklist or a green CI check is not the DoD.
-A waiver is a recorded approval with a reason — it is counted and never edits a scenario.
-
-## 5. The gates in this repository
+## 2. The gates in this repository
 
 ```bash
 python3 scripts/ci/board.py --repo <owner/name> --contract N   # the full issue body, on edit
@@ -112,7 +71,7 @@ before `gh pr create`; the required context runs it again.
   or a `Verify:` carries real evidence — and whether every command passes at the PR head — stays
   the author's and the reviewer's check.
 
-## 6. Where the standard runs
+## 3. Where the standard runs
 
 | Where | What |
 |---|---|

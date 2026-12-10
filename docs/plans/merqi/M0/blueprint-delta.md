@@ -26,14 +26,20 @@ actions and procedures over the existing primitives:
 | Multi-channel engagement | channels, messages, procedures, schedules | campaign and sequence state |
 | Lead qualification and handover | typed cards and linked contact/company cards, runs, approvals, eval instruments | lead records and the handover procedure |
 | Demo, pricing, proposal, contract | cards, documents, approvals, templates | sales procedure and document templates |
-| Content creation (text, stills, audio) | `produce.*` (except render), `media.*`, `decks.*`, documents | blueprint-driven creation procedures; the documents hold the artefacts (M5A) |
-| Content analysis (QC, performance, research) | `produce.qc`, `analyse.*`, `webscraper.*`, runs | analysis procedures; the documents hold findings and evidence (M5B) |
+| Content creation (text, stills, audio, video) | the M5T tool estate: `produce.script`/`produce.speech`, `produce.still`, `media.*`, `decks.*`, documents; `produce.render` deferred to M5V (#1749) | blueprint-driven creation procedures; the documents hold the artefacts (M5A); M5V edits and renders video |
+| Content analysis (QC, performance, research) | the M5T tool estate: `produce.qc`, `analyse.*`, `webscraper.*`, runs | analysis procedures; the documents hold findings and evidence (M5B) |
 | Website review and redesign | the website-family blueprints, `analyse.site`, `analyse.app`, `media.render_html` | review report and redesign specification/mockup as documents; no live change (M5C) |
 | Metering and licensing | licences, billing, inference usage | per-tenant gates on paid actions |
 
 The action names, the tables and the RLS policies are M2's architecture output, produced as typed
 artefacts. This pack deliberately does not invent them; it fixes the **primitives to reuse** so M2
 does not build a second board, a second approval store or a second document store.
+
+The M5T tool estate resolves every service through the **per-tenant service endpoint registry** —
+tenant row → deployment environment → `unconfigured` — with credentials sealed per tenant per
+service and write-only (D10). **Video is a tenant-registered external provider**: no local video
+service is deployed or claimed; `media.generate_video` is the M5T video tool, and `produce.render`
+is deferred to the M5V video-editing-studio project (#1749) under CR-M5T-004.
 
 ## 2. The two clients
 

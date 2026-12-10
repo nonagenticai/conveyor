@@ -272,7 +272,8 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 "Claim an issue and work in a worktree:\n"
                 "  git worktree add -b issue/<n>-<slug> .worktrees/issue-<n> origin/main\n"
                 "  cd .worktrees/issue-<n> && git commit ...\n\n"
-                "Protocol: docs/plans/03-DELIVERY.md § Claim."
+                "Protocol: docs/plans/03-DELIVERY.md § Claim.\n"
+                "Full catalog: the `conveyor-refusals` skill."
             )
     return True, "no shared-root commit found"
 

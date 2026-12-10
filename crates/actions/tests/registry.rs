@@ -168,10 +168,15 @@ use serde_json::{Value, json};
 /// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
 /// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
 /// `media.captions`): 782 → **790**, internal 746 → **754**.
-/// The merged head: **856 actions, 819 internal + 37 external** — main's 851
-/// (`fa258e3ec8`) plus #1802's five internal actions (`produce.walkthrough`,
-/// `produce.speech`, `media.mux_video`, `media.generate_deck`, `youtube.token_import`).
-const EXPECTED: [&str; 856] = [
+/// **#1725 (M5T) adds 14 internal**: `service_endpoint.get|set|list|delete`,
+/// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
+/// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
+/// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
+/// family joined at the 2026-12-09 merge. Main's 851 at `fa258e3ec8` plus #1802's five internal
+/// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
+/// `youtube.token_import`) make 856, and #2030 adds the internal `service_endpoint.test`.
+/// The merged head: **857 actions, 820 internal + 37 external**.
+const EXPECTED: [&str; 857] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -897,6 +902,7 @@ const EXPECTED: [&str; 856] = [
     "service_endpoint.get",
     "service_endpoint.list",
     "service_endpoint.set",
+    "service_endpoint.test",
     "sheets.export",
     "sheets.import",
     "stakeholders.create",
@@ -1168,8 +1174,15 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
-    // Main's 851 actions (814 internal + 37 external) plus #1802's five internal actions.
-    assert_eq!((internal, external), (819, 37));
+    // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
+    // 36 external; 782 -> 790 total.
+    // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
+    // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
+    // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
+    // joined at the 2026-12-09 merge. Main's 851 actions (814 internal + 37 external) plus
+    // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test at
+    // the 2026-12-10 merge. Merged head: 820 internal + 37 external = 857.
+    assert_eq!((internal, external), (820, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

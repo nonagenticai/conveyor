@@ -40,14 +40,17 @@ std = json.loads(open("seed/output-standard.json", encoding="utf-8").read())
 for cat in ("information-plan", "communications-plan", "quality-plan", "resource-plan"):
     assert cat in std["categories"], f"{cat} missing from categories"
     template = std["templates"][cat]
-    assert template["mandatory"] is True and template.get("due") is False, cat
+    # #2033: the four categories are in scope (their due:false is gone, as the seed's
+    # convention omits `due` on every in-scope template); the population is gated by
+    # standards_coverage.py, not scheduled out.
+    assert template["mandatory"] is True and template.get("due") is not False, cat
     assert template["standard"] == "MSP" and template["level"] == "programme", cat
     assert template["document_authored"] is True, cat
     assert template["document_category"] == cat, cat
     for heading in template["required"]:
         assert f"## {heading}" in template["skeleton"], (cat, heading)
     assert template["verifier"].endswith(f"--check-category {cat}"), cat
-print("A1.1 pass — four plan categories, mandatory MSP templates")
+print("A1.1 pass — four plan categories, mandatory MSP templates, in scope")
 PY
 
 # A1.2 — the coverage register and the zero-gate.

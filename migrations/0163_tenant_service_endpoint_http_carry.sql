@@ -1,5 +1,6 @@
--- 0162_tenant_service_endpoint_http_carry.sql — conveyor#1991, carried as its own migration
--- (conveyor#2070).
+-- 0163_tenant_service_endpoint_http_carry.sql — conveyor#1991, carried as its own migration
+-- (conveyor#2070; renumbered from 0162 above main's 0162_tenant_service_endpoint_settings.sql at
+-- the 2026-12-10 merge).
 --
 -- 0157 builds `tenant_service_endpoint` with a strict `^https://` CHECK on the destination, so a
 -- record that already holds a plain-http row aborts the copy. The estate's inference router IS

@@ -207,7 +207,7 @@ if [ "$MODE" = "self-test" ]; then
     "$(printf 'R100\tmigrations/0157_tenant_service_endpoint.sql\tmigrations/old/0157.sql\n' | edited_migrations)" \
     "migrations/0157_tenant_service_endpoint.sql"
   check "an added migration passes" \
-    "$(printf 'A\tmigrations/0162_tenant_service_endpoint_http_carry.sql\n' | edited_migrations)" ""
+    "$(printf 'A\tmigrations/0163_tenant_service_endpoint_http_carry.sql\n' | edited_migrations)" ""
   check "a copy that leaves the original intact passes" \
     "$(printf 'C100\tmigrations/0157_tenant_service_endpoint.sql\tmigrations/0163_copy.sql\n' | edited_migrations)" ""
   check "a non-migration edit is not a migration edit" \
