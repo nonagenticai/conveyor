@@ -419,6 +419,41 @@ def proven(proofs: dict[str, dict], row_id: str, claimed: str) -> tuple[str, str
     return "unproven", f"not proven live: {reason}", verdict or "NONE"
 
 
+DISPOSITION_REASON = re.compile(r'output: "(.*?)"; gate: (.*)', re.S)
+
+
+def zero_measured_disposition(
+    claim: dict | None, open_units: list[int]
+) -> tuple[str, str]:
+    """The explicit disposition a project that measures nothing owes (#2167 P3).
+
+    A project with open work is behavioural and names its unit; a project whose plan declares
+    no executable acceptance is document-only and names the governed output and gate the claim
+    ledger recorded; anything else is unproven and says so. No zero-measured project is left
+    `built` on a document's assertion.
+    """
+    if open_units:
+        units = ", ".join(f"#{number}" for number in open_units)
+        return (
+            "planned",
+            f"behavioural; open unit {units}; no tables, actions or modules measured",
+        )
+    claim = claim or {}
+    match = DISPOSITION_REASON.search(claim.get("reason") or "")
+    if claim.get("verdict") == "HONEST-EMPTY" and match:
+        gate = match.group(2).strip().rstrip(".")
+        return (
+            "unproven",
+            f'document-only; output: "{match.group(1)}"; gate: {gate}; '
+            "no tables, actions or modules measured",
+        )
+    return (
+        "unproven",
+        "no disposition recorded; no tables, actions or modules measured; add a behavioural "
+        "unit or a document-only output and gate",
+    )
+
+
 def screens(root: pathlib.Path, proofs: dict[str, dict] | None = None) -> tuple[list[dict], list[dict]]:
     proofs = proofs or {}
     text = read(root / "docs" / "design" / "v2.js")
@@ -842,6 +877,24 @@ def build(root: pathlib.Path) -> dict:
         if row["status"] == "built":
             row["status"], row["gap"], row["proof"] = proven(proofs, f"project:{row['key']}", "built")
 
+    # A project that measures no tables, actions or modules does not earn `built` from a
+    # committed document: it carries the disposition the record supports (#2167 P3) —
+    # behavioural with its open unit, document-only with the output and gate its plan declares,
+    # or archived. `standing` and `archived` rows already name their disposition in the gap.
+    for row in rows:
+        if any(total for _, total in row["measured"].values()):
+            continue
+        if row["status"] in ("archived", "standing"):
+            continue
+        open_units = [
+            number
+            for number in row["units"]["numbers"]
+            if (registry.get(number) or {}).get("state") == "OPEN"
+        ]
+        row["status"], row["gap"] = zero_measured_disposition(
+            proofs.get(f"project:{row['key']}"), open_units
+        )
+
     page_rows, invoked = screens(root, proofs)
     action_names = {item["name"] for item in invoked}
     summary_projects = {
@@ -897,7 +950,19 @@ def self_test() -> None:
 
     orphan = units({"key": "T98", "meta": {"issues": [1]}}, registry)
     assert orphan["numbers"] == [1] and orphan["open"] == 0, orphan
-    print("build-coverage: self-test OK — the seed+label union, and the orphan control")
+
+    claim = {"verdict": "HONEST-EMPTY", "reason": 'empty; output: "The output"; gate: signed off'}
+    status, gap = zero_measured_disposition(claim, [])
+    assert status == "unproven" and gap.startswith("document-only"), gap
+    assert '"The output"' in gap and "signed off" in gap, gap
+    status, gap = zero_measured_disposition(claim, [1725])
+    assert status == "planned" and "behavioural" in gap and "#1725" in gap, gap
+    status, gap = zero_measured_disposition({"verdict": "UNPROVEN"}, [])
+    assert status == "unproven" and gap.startswith("no disposition recorded"), gap
+    print(
+        "build-coverage: self-test OK — the seed+label union, the orphan control, "
+        "the zero-measured disposition"
+    )
 
 
 def main() -> None:
