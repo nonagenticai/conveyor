@@ -378,7 +378,15 @@ old system being switched off.
 
 1. Does a map node carry the process's live status from the runs, or does the UI derive it per card? **Default:**
    derive per card; one `process_maps.get` plus the existing run reads.
+   **Decision (2026-12-10) — D-CAT-1:** the default is adopted. A map node carries no live status and no
+   second status store exists; the UI derives it per card from `process_maps.get` plus the existing run reads.
 2. Laya's request shape for the SOP criteria is not in a local wire schema (the TypeSafe AI node is installed, the
    schema is not in this repo). The first live call pins it; until then the stub fixes the conveyor side.
+   **Decision (2026-12-10) — D-CAT-2:** the conveyor-side request is the `laya.invoke` action envelope
+   (`{"action":"laya.invoke","output":{...}}`). The provider wire shape is pinned only by the first live call,
+   whose receipt under `docs/evidence/seed-workflows/` records the request and response shape; that check
+   (`scripts/ci/tests/seed_workflows.sh --laya`) exits 2 without `CONVEYOR_SESSION` and never claims a run.
 3. Does a tenant-authored process need its own map node, or can it be reached from a capability node? **Default:**
    both; a map node refs a process or a capability.
+   **Decision (2026-12-10) — D-CAT-3:** the default is adopted. A `process_map` node refs a process or a
+   capability; a tenant-authored process needs no dedicated node.

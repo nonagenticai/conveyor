@@ -175,9 +175,19 @@ test "$(Q "select count(*) from run_step where run_id='$RUN' and status='succeed
 
 Green when three `run_step` rows are `succeeded` with non-empty `input`/`output`, the run is `succeeded`, one `approval` exists. Negatives:
 
-- unresolved variable: `{{run.inputs.nope}}` returns **422** `procedure.template_unresolved` with a problem+json `type` — not `""`, not 500.
-- unknown action: `{"action":"cards.nope"}` makes `procedures.publish` return 422 `procedure.action_unknown`; no run, no `run_step`.
+- unresolved variable: `{{run.inputs.nope}}` returns **422** `process.template_unresolved` with a problem+json `type` — not `""`, not 500.
+- unknown action: `{"action":"cards.nope"}` makes `procedures.publish` return 422 `process.action_unknown`; no run, no `run_step`.
 - retry: step 2 failing once (`on_error=retry`) leaves position 1 = 1 row, position 2 = 2 rows, `action_invocation` for `cards.claim` = 1.
+
+**Decision (2026-12-10) — D-PROC-2 (the §7 two-process gate).** The gate is the live acceptance for both
+halves of the process model — the process sequence and its SOP — and it is **not executed at this
+baseline**. It is tracked as risk `S11-R1` (`docs/evidence/register-1483-apply.jsonl:36`: "the plan's §7
+two-process gate is the live acceptance and is not executed by this pack"), whose recorded response is to
+run this block against `dev-a` at the tranche-6 review (`review_at` 2026-12-11) and retain the run id plus
+the three succeeded `run_step` rows. No execution receipt exists yet; `check_seed_workflows.py
+--procedure-defaults` refuses until a receipt naming its path and exit 0 is recorded here. The refusal
+slugs above now match the tree (`process.template_unresolved`, `process.action_unknown`), which is the
+static half this decision closes.
 
 ## 8. Traps
 
@@ -254,3 +264,15 @@ role" decision in §8; the board-level `board_membership.role` vocabulary is unc
 2. Procedure-level input schema? **Default:** no; S04 validates each step's input.
 3. Default `max_attempts`? **Default:** 1 — a single attempt; the cap is 10 (§5.1).
 4. Per-step PATCH? **Default:** no; whole-list replace on a draft.
+
+**Decisions (2026-12-10).**
+
+5. Default procedure seed? **Decision (2026-12-10) — D-PROC-1:** zero, under George's 2026-11-09
+   decision. `migrate --seed` writes no procedures, `seed/procedures.json` is absent, and the count is 0 by
+   decision — not a build gap. The derivation path is §5.6; it stays a follow-up data task.
+6. S15 executor-scoping arm (D22, CONTRACT §17)? **Decision (2026-12-10) — D-PROC-3:** unresolved by
+   design and owned by S15; S11 adds no executor scope and no S11 behaviour changes. The arm stays open as
+   `S11-R3`; `kata_executor` remains the synthetic fifth role recorded in CCR 5.
+7. Tranche 6 authorisation? **Decision (2026-12-10) — D-PROC-4:** carried by the standing delegation and
+   the tranche review, not by a tranche-approval row. This records where the authorisation lives; it creates
+   no approval row and claims no signature.

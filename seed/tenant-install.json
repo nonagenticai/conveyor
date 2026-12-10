@@ -4,6 +4,8 @@
   "schedules": [
     { "kind": "run.reap", "cron": "* * * * *", "enabled": true, "payload": {} },
     { "kind": "runner.reap", "cron": "*/15 * * * *", "enabled": true, "payload": {} },
-    { "kind": "validation.prune", "cron": "35 3 * * *", "enabled": true, "payload": {} }
+    { "kind": "validation.prune", "cron": "35 3 * * *", "enabled": true, "payload": {} },
+    { "kind": "inference_call.prune", "cron": "40 3 * * *", "enabled": true, "payload": {} },
+    { "kind": "prompt_audit.prune", "cron": "45 3 * * *", "enabled": true, "payload": {} }
   ]
 }

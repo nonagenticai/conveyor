@@ -1,0 +1,20 @@
+{
+  "recorded_at": "20261210T192317Z",
+  "command": "python3 tools/seed-benchmark/reproduce.py --byte-compare",
+  "mode": "json-locks-only",
+  "byte_compare": false,
+  "reason": "the pinned parquet is absent from the tree (S17 named gap v1-s17-1)",
+  "decision": "docs/decisions/0033-seed-catalogue-decisions.md D-SEED-1",
+  "artifacts": [
+    {
+      "path": "seed/benchmark/images-verified50-v1.lock.json",
+      "sha256": "793d71fe33e8073e026c4d178c2b7b61710abeed0d62a3d4d0fbcd082d8f27aa",
+      "images": 50
+    },
+    {
+      "path": "seed/benchmark/verified50-v1.json",
+      "sha256": "5fbc47bf4cad2adb0f597d11d714164c9734a8c26c83e43b67002ff22231b41a",
+      "entries": 9
+    }
+  ]
+}
