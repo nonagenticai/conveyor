@@ -15,6 +15,10 @@
   overflow: auto;
   max-height: 520px;
 }
+/* #2065: the Delivery page is the chart; give its gantts room instead of 4–5 visible rows. */
+.gantt.gantt-tall .gantt-scroll {
+  max-height: 70vh;
+}
 .gantt-head,
 .gantt-row {
   display: grid;
@@ -802,6 +806,68 @@ a.kanban-open:hover {
   width: 3px;
   background: var(--orange);
 }
+/* #2065: the governance markers on a track — authorisation, review decision, baseline taken. */
+.gantt-legend .lg-marker::before {
+  content: "◆";
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 10px;
+  vertical-align: middle;
+}
+.gantt-marker {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 1px solid var(--faint);
+  background: var(--panel);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.gantt-marker.m-auth {
+  background: var(--orange);
+  border-color: var(--orange);
+}
+.gantt-marker.m-review {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.gantt-marker.m-baseline {
+  width: 6px;
+  height: 6px;
+  background: var(--panel);
+  border-color: var(--faint);
+}
+/* A planned tranche has no activity: dotted, never a solid claim of work. */
+.gantt-actual.gantt-planned {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--faint),
+    var(--faint) 3px,
+    var(--panel) 3px,
+    var(--panel) 7px
+  );
+  border-style: dashed;
+  opacity: 0.8;
+}
+.gantt-state.planned {
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px dashed var(--faint);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+.gantt-warn {
+  font-size: 10px;
+  font-weight: 600;
+  color: #b91c1c;
+}
 /* An in-flight bar is observed activity to the snapshot clock, not a plan: dashed and hatched,
    distinct from the solid completed span. */
 .gantt-actual.gantt-open {
@@ -829,6 +895,27 @@ a.kanban-open:hover {
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 12px;
+}
+/* #2065: the verdict is the first thing a reader meets — one measured sentence, then the tiles. */
+.assess-verdict {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--orange);
+  border-radius: 0 8px 8px 0;
+  background: var(--sunk);
+}
+.assess-verdict strong {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.assess-verdict span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.assess-verdict small {
+  font-size: 10px;
+  color: var(--faint);
 }
 .assess-tiles {
   display: grid;

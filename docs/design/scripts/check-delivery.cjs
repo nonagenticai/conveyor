@@ -416,6 +416,307 @@ if (D.ganttTable(ganttRows).includes("activity observed")) {
   bad("the table view still calls an open row in progress");
 }
 
+// #2065 @verify=DELIVVIEW.1 the portfolio level is the tranche chain: one row per tranche, its
+// authorisation/review markers, and the contradiction of a "closed" tranche with active projects.
+const pinnedClock = Date.parse("2026-12-10T08:00:00Z");
+const trancheIndex = new Map([
+  [
+    "p-0",
+    {
+      id: "p-0",
+      tranche: 0,
+      state: "completed",
+      start: Date.parse("2026-11-13T00:00:00Z"),
+      end: Date.parse("2026-11-18T00:00:00Z"),
+    },
+  ],
+  [
+    "p-3a",
+    {
+      id: "p-3a",
+      tranche: 3,
+      state: "in_progress",
+      start: Date.parse("2026-11-20T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+  [
+    "p-3b",
+    {
+      id: "p-3b",
+      tranche: 3,
+      state: "completed",
+      start: Date.parse("2026-11-21T00:00:00Z"),
+      end: Date.parse("2026-11-28T00:00:00Z"),
+    },
+  ],
+]);
+const trancheMspFixture = {
+  tranches: [
+    {
+      number: 0,
+      state: "closed",
+      created_at: "2026-11-17T00:00:00Z",
+      authorised_at: null,
+      review_at: "2026-11-17T00:00:00Z",
+    },
+    {
+      number: 3,
+      state: "closed",
+      created_at: "2026-11-17T00:00:00Z",
+      authorised_at: "2026-11-22T00:00:00Z",
+      review_at: "2026-11-28T00:00:00Z",
+    },
+    {
+      number: 14,
+      state: "planned",
+      created_at: "2026-12-06T00:00:00Z",
+      authorised_at: null,
+      review_at: null,
+    },
+  ],
+  tranche_reconciliation: [
+    {
+      number: 0,
+      declared_state: "closed",
+      flags: [],
+      projects: { total: 1, closed: 1, active: 0, archived: 0 },
+      review: { decided_at: "2026-11-18T00:00:00Z", decision: "continue" },
+    },
+    {
+      number: 3,
+      declared_state: "closed",
+      flags: [],
+      projects: { total: 2, closed: 1, active: 1, archived: 0 },
+      review: { decided_at: "2026-11-28T00:00:00Z", decision: "continue" },
+    },
+    {
+      number: 14,
+      declared_state: "planned",
+      flags: ["review_missing"],
+      projects: { total: 1, closed: 0, active: 1, archived: 0 },
+      review: null,
+    },
+  ],
+};
+const trancheTimeline = D.trancheTimelineRows(
+  {},
+  trancheMspFixture,
+  trancheIndex,
+  pinnedClock,
+);
+if (trancheTimeline.length === 3) {
+  ok("DELIVVIEW.1 one row is drawn per tranche");
+} else {
+  bad(`DELIVVIEW.1 drew ${trancheTimeline.length} tranche rows, expected 3`);
+}
+const tranche3 = trancheTimeline.find((row) => row.id === "tranche-3");
+const trancheWarnings = ((tranche3 && tranche3.warnings) || []).join(" | ");
+if (
+  tranche3 &&
+  tranche3.warnings.includes("1 active project in a tranche declared closed") &&
+  tranche3.markers.some((marker) => marker.kind === "auth") &&
+  tranche3.markers.some((marker) => marker.kind === "review")
+) {
+  ok("DELIVVIEW.1 a closed tranche with active projects carries the warning and its markers");
+} else {
+  bad(`DELIVVIEW.1 the contradiction/markers are missing: ${trancheWarnings}`);
+}
+const plannedTranche = trancheTimeline.find((row) => row.id === "tranche-14");
+if (
+  plannedTranche &&
+  plannedTranche.planned === true &&
+  plannedTranche.state === "planned" &&
+  plannedTranche.end === pinnedClock
+) {
+  ok("DELIVVIEW.1 a planned tranche with no activity ends at the snapshot clock");
+} else {
+  bad("DELIVVIEW.1 a planned tranche is not drawn as planned to the snapshot clock");
+}
+const trancheHtml = D.gantt(trancheTimeline, { clock: pinnedClock });
+if (
+  trancheHtml.includes("gantt-marker m-auth") &&
+  trancheHtml.includes("gantt-marker m-review") &&
+  trancheHtml.includes("gantt-planned") &&
+  trancheHtml.includes("gantt-warn") &&
+  !/class="gantt-plan"/.test(trancheHtml)
+) {
+  ok("DELIVVIEW.1 the tranche gantt carries markers and a planned bar, and no baseline plan bar");
+} else {
+  bad("DELIVVIEW.1 the tranche gantt is missing a marker, the planned class or invented a plan bar");
+}
+
+// @verify=DELIVVIEW.2 the programme level keeps one row per project, adds the schedule baseline
+// marker and drills into the Delivery project level.
+const programmeRow = {
+  id: "proj-1",
+  key: "P1",
+  name: "Project one",
+  tranche: 3,
+  state: "completed",
+  status: "closed",
+  start: Date.parse("2026-11-20T00:00:00Z"),
+  end: Date.parse("2026-11-28T00:00:00Z"),
+  markers: [{ at: Date.parse("2026-11-22T00:00:00Z"), kind: "baseline", label: "schedule baseline taken" }],
+  wording: "record",
+  href: "#delivery/project/proj-1",
+};
+const programmeHtml = D.gantt([programmeRow], { clock: pinnedClock });
+if (
+  programmeHtml.includes("gantt-marker m-baseline") &&
+  programmeHtml.includes("#delivery/project/proj-1") &&
+  programmeHtml.includes("closed in record")
+) {
+  ok("DELIVVIEW.2 a project row carries its baseline marker, drill-down and record wording");
+} else {
+  bad("DELIVVIEW.2 a project row is missing its baseline marker, drill-down or record wording");
+}
+
+// @verify=DELIVVIEW.3 the project level draws WBS deliverables and root-card activity, never an
+// invented date and never the empty work-package read model.
+const projectWorkFixture = {
+  boards: [{ id: "b-1", project_id: "proj-1" }],
+  lists: [
+    { id: "l-done", name: "Done", kind: "done" },
+    { id: "l-active", name: "Active", kind: "active" },
+  ],
+  cards: [
+    {
+      id: "c-done",
+      board_id: "b-1",
+      name: "root done",
+      list_id: "l-done",
+      created_at: "2026-11-20T00:00:00Z",
+      list_changed_at: "2026-11-25T00:00:00Z",
+      updated_at: "2026-11-25T00:00:00Z",
+      archived_at: "2026-11-25T00:00:00Z",
+    },
+    {
+      id: "c-open",
+      board_id: "b-1",
+      name: "root open",
+      list_id: "l-active",
+      created_at: "2026-12-01T00:00:00Z",
+      list_changed_at: "2026-12-02T00:00:00Z",
+      updated_at: "2026-12-02T00:00:00Z",
+      archived_at: null,
+    },
+    {
+      id: "c-child",
+      board_id: "b-1",
+      parent_card_id: "c-open",
+      name: "child",
+      list_id: "l-active",
+      created_at: "2026-12-01T00:00:00Z",
+      updated_at: "2026-12-02T00:00:00Z",
+    },
+  ],
+};
+const projectMspFixture = {
+  wbs_nodes: [
+    {
+      id: "w-accepted",
+      project_id: "proj-1",
+      title: "Accepted deliverable",
+      kind: "deliverable",
+      status: "accepted",
+      created_at: "2026-11-21T00:00:00Z",
+      updated_at: "2026-11-21T01:00:00Z",
+      evidence: ["docs/evidence/a.md", "docs/evidence/b.md"],
+    },
+    {
+      id: "w-open",
+      project_id: "proj-1",
+      title: "Open deliverable",
+      kind: "work_package",
+      status: "open",
+      created_at: "2026-11-22T00:00:00Z",
+      updated_at: "2026-11-22T00:00:00Z",
+      evidence: [],
+    },
+    {
+      id: "w-undated",
+      project_id: "proj-1",
+      title: "Undated deliverable",
+      kind: "phase",
+      status: "open",
+      created_at: null,
+      updated_at: null,
+      evidence: [],
+    },
+  ],
+};
+const projectRowsFixture = D.projectDeliveryRows(
+  projectMspFixture,
+  projectWorkFixture,
+  { id: "proj-1", key: "P1" },
+  pinnedClock,
+);
+const wbsRows = projectRowsFixture.filter((row) => row.kind === "wbs");
+const cardRows = projectRowsFixture.filter((row) => row.kind === "card");
+const acceptedRow = wbsRows.find((row) => row.id === "wbs-w-accepted");
+const openRow = wbsRows.find((row) => row.id === "wbs-w-open");
+const undatedRow = wbsRows.find((row) => row.id === "wbs-w-undated");
+if (
+  wbsRows.length === 3 &&
+  cardRows.length === 2 &&
+  acceptedRow &&
+  acceptedRow.state === "completed" &&
+  openRow &&
+  openRow.end === pinnedClock &&
+  undatedRow &&
+  undatedRow.start == null &&
+  !cardRows.some((row) => row.id === "card-c-child")
+) {
+  ok("DELIVVIEW.3 WBS and root-card rows render; an undated node invents no date");
+} else {
+  bad("DELIVVIEW.3 the project rows are missing, or a child card/undated node is wrong");
+}
+const projectHtml = D.gantt(projectRowsFixture, { clock: pinnedClock });
+if (
+  projectHtml.includes("Deliverables · WBS") &&
+  projectHtml.includes("Work · card activity") &&
+  projectHtml.includes("no dated activity") &&
+  projectHtml.includes("closed in record") &&
+  !/class="gantt-plan"/.test(projectHtml)
+) {
+  ok("DELIVVIEW.3 the project gantt labels scope and work, states an undated node and no plan bar");
+} else {
+  bad("DELIVVIEW.3 the project gantt is missing its scope/work labels or invented a plan bar");
+}
+
+// @verify=DELIVVIEW.4 the verdict is the measured sentence above the tiles.
+const verdictWanted = [
+  "892 closed unit issues",
+  "113 of 120 sampled link a merged PR",
+  "7 unproven",
+  "0 verified (NOT MEASURED",
+  "No planned dates exist: 0 of 44",
+  "Open work: 17 active",
+];
+const verdictMissing = verdictWanted.filter((needle) => !assessmentHtml.includes(needle));
+if (!verdictMissing.length) {
+  ok("DELIVVIEW.4 the verdict states the closed, merged, unproven, verified and plan facts");
+} else {
+  bad(`DELIVVIEW.4 the verdict is missing: ${verdictMissing.join(", ")}`);
+}
+
+// @verify=DELIVVIEW.5 one clock: the line, the legend and the open row all use the snapshot clock.
+if (
+  trancheHtml.includes("snapshot clock · 10 Dec 2026") &&
+  trancheHtml.includes("title=\"snapshot clock · 10 Dec 2026\"") &&
+  programmeHtml.includes("closed in the record — not a verified delivery")
+) {
+  ok("DELIVVIEW.5 the gantt line and legend use the snapshot clock and name record closure");
+} else {
+  bad("DELIVVIEW.5 the gantt line or legend does not use the snapshot clock");
+}
+
+// @verify=DELIVVIEW.6 the served page is deployment-gated: this offline suite cannot reach the
+// network. The post-merge probe is
+//   curl -s -o /dev/null -w '%{http_code}' https://conveyor.nonagentic.ai/design/studio.html
+// and the three levels are re-checked in the browser once the serving deploy carries the merge.
+
 if (failures.length) {
   console.log(`\ncheck-delivery: FAILED (${failures.length})`);
   process.exit(1);
