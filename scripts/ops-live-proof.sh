@@ -257,21 +257,32 @@ print(value.get(sys.argv[1], "") if isinstance(value, dict) else "")
 ' "$2"
 }
 
-# Read the approval record through the operator wrapper; print "<status>\t<decided actor>".
+# Read the approval record through the operator's list; print "<status>\t<decided actor>".
+# The deployed CLI has no `approvals.get` (measured 2026-12-10), so the list is filtered by id.
 gate_state() {
-  printf '{"id":"%s"}' "$1" | "$CTL" approvals.get 2>/dev/null | python3 -I -c '
+  printf '{}' | invoke_read approvals.list 2>/dev/null | python3 -I -c '
 import json
 import sys
 
+target = sys.argv[1]
+raw = sys.stdin.read()
+start = raw.find("{")
+if start < 0:
+    sys.exit(0)
 try:
-    record = json.load(sys.stdin)
+    document = json.loads(raw[start:])
 except Exception:
     sys.exit(0)
-record = record.get("approval", record)
-decisions = record.get("decisions") or []
-actor = decisions[-1].get("approver", "") if decisions else (record.get("decided_by") or "")
-print("%s\t%s" % (record.get("status", ""), actor))
-' 2>/dev/null || true
+if isinstance(document.get("output"), dict):
+    document = document["output"]
+items = document.get("items") or []
+row = next((item for item in items if item.get("id") == target), None)
+if row is None:
+    sys.exit(0)
+decisions = row.get("decisions") or []
+actor = decisions[-1].get("approver", "") if decisions else (row.get("decided_by") or "")
+print("%s\t%s" % (row.get("status", ""), actor))
+' "$1"
 }
 
 # A write claim runs only under an approval a human has already decided. Print the decided actor.
@@ -531,6 +542,7 @@ print(json.dumps(rows[0]) if rows else "")
   pf1_id=$(json_field "$pf1" id)
   pf1_version=$(json_field "$pf1" version)
   local pf1_project; pf1_project=$(json_field "$pf1" project_id)
+  case "$pf1_project" in ""|None|null) pf1_project="";; esac
   docs=$(must_invoke documents.list '{"category":"architecture-principles","publishable":true}') || exit 1
   document_id=$(printf '%s' "$docs" | python3 -I -c '
 import json
