@@ -227,6 +227,8 @@ async fn merge(running: &support::Running, branch_id: &str, target_id: &str) -> 
         .await
 }
 
+/// @verify=SBB.1.1 — a fork creates a hidden child branch linked to its parent.
+/// @verify=SBB.1.2 — editing the fork does not change the root.
 #[tokio::test]
 async fn fork_is_hidden_and_independent() {
     let pg = support::Pg::fresh().await;
@@ -276,6 +278,8 @@ async fn fork_is_hidden_and_independent() {
     );
 }
 
+/// @verify=SBB.2.1 — the diff names added, changed and removed panels, and the differing sibling.
+/// @verify=SBB.2.2 — a branch with no edits reports a clean diff.
 #[tokio::test]
 async fn three_way_diff() {
     let pg = support::Pg::fresh().await;
@@ -338,6 +342,8 @@ async fn three_way_diff() {
     assert_eq!(against_sibling["clean"], false);
 }
 
+/// @verify=SBB.3.1 — a clean branch merges into the root and the merge is recorded.
+/// @verify=SBB.3.2 — a sibling merge applies only the branch delta.
 #[tokio::test]
 async fn merge_root_and_sibling() {
     let pg = support::Pg::fresh().await;
@@ -425,6 +431,7 @@ async fn merge_root_and_sibling() {
     let _ = branch_b_id;
 }
 
+/// @verify=SBB.3.3 — a panel edited differently on both sides refuses the merge and is named.
 #[tokio::test]
 async fn merge_conflict() {
     let pg = support::Pg::fresh().await;
