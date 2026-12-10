@@ -1,0 +1,162 @@
+#![forbid(unsafe_code)]
+//! Compile a blueprint's ordered phases into a workflow definition (conveyor#2064, P5).
+//!
+//! A blueprint is an ordered phase list whose phases name registered actions (plan 04 §2). The
+//! executor that makes it runnable is the workflow engine the repository already has: `S13` runs
+//! ordered `action` nodes with gates, retries, idempotency and a crash-safe trace. This module is
+//! the pure half of the bridge — it never reads a database, a registry or a clock, so the shape it
+//! produces is testable without either.
+//!
+//! **One definition per blueprint, not one per call.** A phase whose committed `params` are empty
+//! carries the template `{{ run.inputs.phases.<id> }}`; the caller's input for that phase travels
+//! as a run input, so repeating the same blueprint reuses the published workflow instead of
+//! churning a version per input set. A phase whose committed `params` are non-empty carries them
+//! verbatim, and a caller key for that phase is refused rather than silently ignored: the
+//! manifest is the one source of truth for what a phase says.
+//!
+//! Only serial `action` nodes are emitted. There are no conditions, loops, predicates or output
+//! threading — a blueprint is an ordering, not a control-flow language, and the engine's richer
+//! kinds are not invented here.
+
+use std::collections::BTreeMap;
+
+use conveyor_workflow::definition::{Definition, Edge, Node, NodeKindTag, SCHEMA_VERSION};
+use serde_json::{Value, json};
+
+use crate::manifest::{Blueprint, Phase};
+
+/// Why a blueprint could not be compiled.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum DefineError {
+    /// A blueprint with no phases cannot be a run.
+    #[error("blueprint `{blueprint}` has no phases")]
+    NoPhases { blueprint: String },
+
+    /// A phase id cannot be a workflow node id or a template path segment.
+    #[error("blueprint `{blueprint}` phase `{phase}` is not a usable node id")]
+    UnsafePhaseId { blueprint: String, phase: String },
+
+    /// A phase carries no committed params and the caller supplied no input for it.
+    #[error("blueprint `{blueprint}` phase `{phase}` needs an input; none was supplied")]
+    PhaseInputMissing { blueprint: String, phase: String },
+
+    /// The caller supplied an input for a phase the blueprint does not have.
+    #[error("blueprint `{blueprint}` has no phase `{phase}` to accept an input")]
+    PhaseInputUnknown { blueprint: String, phase: String },
+
+    /// The caller supplied an input for a phase whose committed params already say what it runs.
+    #[error(
+        "blueprint `{blueprint}` phase `{phase}` takes its committed params; a caller input is refused"
+    )]
+    PhaseInputNotAccepted { blueprint: String, phase: String },
+}
+
+/// Whether a phase id is safe as both a workflow node id and a `{{ }}` path segment.
+///
+/// `validate_publish` refuses a node id over 64 characters, blank, or carrying a space or control
+/// character. The template resolver splits a path on `.`, so a dot would address the wrong value;
+/// braces would open a second template. All of these are committed-data defects and are named here.
+fn safe_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.chars().count() <= 64
+        && id
+            .chars()
+            .all(|c| !c.is_control() && c != ' ' && c != '.' && c != '{' && c != '}')
+}
+
+/// The template that resolves to the caller's input for this phase.
+fn phase_template(phase: &str) -> Value {
+    Value::String(format!("{{{{ run.inputs.phases.{phase} }}}}"))
+}
+
+/// Whether a phase's committed params say nothing about its input.
+fn params_empty(phase: &Phase) -> bool {
+    matches!(&phase.params, Value::Object(map) if map.is_empty())
+}
+
+/// Compile one blueprint into the workflow definition its runs start from.
+///
+/// `phases` is the caller's per-phase input map. Every empty-param phase needs one entry; a key
+/// that names no phase, or names a phase with committed params, is refused by name.
+pub fn build(
+    blueprint: &Blueprint,
+    phases: &BTreeMap<String, Value>,
+) -> Result<Definition, DefineError> {
+    if blueprint.phases.is_empty() {
+        return Err(DefineError::NoPhases {
+            blueprint: blueprint.key.clone(),
+        });
+    }
+
+    for id in phases.keys() {
+        if !blueprint.phases.iter().any(|phase| &phase.id == id) {
+            return Err(DefineError::PhaseInputUnknown {
+                blueprint: blueprint.key.clone(),
+                phase: id.clone(),
+            });
+        }
+    }
+
+    let mut nodes = Vec::with_capacity(blueprint.phases.len());
+    for phase in &blueprint.phases {
+        if !safe_id(&phase.id) {
+            return Err(DefineError::UnsafePhaseId {
+                blueprint: blueprint.key.clone(),
+                phase: phase.id.clone(),
+            });
+        }
+        let input_template = if params_empty(phase) {
+            if !phases.contains_key(&phase.id) {
+                return Err(DefineError::PhaseInputMissing {
+                    blueprint: blueprint.key.clone(),
+                    phase: phase.id.clone(),
+                });
+            }
+            phase_template(&phase.id)
+        } else {
+            if phases.contains_key(&phase.id) {
+                return Err(DefineError::PhaseInputNotAccepted {
+                    blueprint: blueprint.key.clone(),
+                    phase: phase.id.clone(),
+                });
+            }
+            phase.params.clone()
+        };
+        nodes.push(Node {
+            id: phase.id.clone(),
+            kind: NodeKindTag::Action,
+            action: Some(phase.action.clone()),
+            input_template: Some(input_template),
+            on_error: None,
+            max_attempts: None,
+            timeout_ms: None,
+            procedure_key: None,
+            inputs: None,
+            predicate: None,
+            items: None,
+            max_iterations: None,
+            gate_kind: None,
+            scenario_keys: Vec::new(),
+        });
+    }
+
+    let edges = nodes
+        .windows(2)
+        .map(|pair| Edge {
+            from: pair[0].id.clone(),
+            to: pair[1].id.clone(),
+            when: None,
+        })
+        .collect();
+
+    Ok(Definition {
+        schema: SCHEMA_VERSION,
+        nodes,
+        edges,
+    })
+}
+
+/// The run inputs the definition's templates read: the caller's per-phase map under `phases`.
+pub fn run_inputs(phases: &BTreeMap<String, Value>) -> Value {
+    json!({ "phases": phases })
+}

@@ -166,6 +166,12 @@ const PANES = [
     root: "studio-reviews",
     planned: "Reviews is planned",
   },
+  {
+    slug: "blueprints",
+    label: "Blueprints",
+    root: "studio-blueprints",
+    planned: "Blueprints are not in this role's manifest",
+  },
 ] as const;
 
 const STATE = /^(granted|not in this role's manifest)$/;
@@ -198,7 +204,7 @@ test("@verify=studio-families-2 the sweep fails on an unassigned family", () => 
   ).toContain(unassigned.family);
 });
 
-test("@verify=studio-shell-1 the overview lists all eight panes, their grant state and the tab bar", async ({ page }) => {
+test("@verify=studio-shell-1 the overview lists every pane, their grant state and the tab bar", async ({ page }) => {
   await page.goto("/studio");
   await expect(page.getByRole("heading", { name: "Content studio" })).toBeVisible();
 
@@ -525,8 +531,8 @@ test("an unknown studio pane is a named planned state", async ({ page }) => {
     "an unknown slug names the pane it could not find",
   ).toBeVisible();
   await expect(
-    page.getByText(/voice, transcribe, captions, music, record, design, decks, video and reviews/),
-    "the planned detail names the nine panes that do exist",
+    page.getByText(/voice, transcribe, captions, music, record, design, decks, video, reviews and blueprints/),
+    "the planned detail names the panes that do exist",
   ).toBeVisible();
 
   for (const { slug, root } of PANES) {
@@ -888,4 +894,47 @@ test("the music pane registers and attaches a track", async ({ page, request }) 
   await expect(attached).toContainText(run.id.slice(0, 8));
   await expect(attached).toContainText(title);
   await expect(attached).toContainText(attestation);
+});
+
+// @verify=PRB.6.1 conveyor#2064: the console's Studio carries the blueprint catalogue pane, and
+// the pane lists the sixteen committed blueprints with their phases.
+test("@verify=PRB.6.1 the overview carries the Blueprints pane and it lists the sixteen blueprints", async ({
+  page,
+}) => {
+  await page.goto("/studio");
+  await expect(page.getByTestId("studio-tab-blueprints")).toBeVisible();
+
+  await page.goto("/studio/blueprints");
+  const pane = page.getByTestId("studio-blueprints");
+  await expect(
+    pane,
+    "produce.blueprints must be granted to dev:alice; the pane shows only its planned state",
+  ).toBeVisible();
+  await expect(pane.locator("article")).toHaveCount(16);
+  await expect(page.getByTestId("studio-blueprints-row-course")).toContainText("produce.script");
+  await expect(page.getByTestId("studio-blueprints-row-course")).toContainText("media.thumbnail");
+});
+
+// @verify=PRB.6.2 conveyor#2064: the pane starts a run from a blueprint and links to its detail.
+test("@verify=PRB.6.2 the blueprints pane starts a course run and links to its detail", async ({
+  page,
+  request,
+}) => {
+  const project = await invoke<{ id: string }>(request, "projects.create", {
+    title: unique("e2e blueprints"),
+  });
+
+  await page.goto("/studio/blueprints");
+  await page.getByTestId("studio-blueprints-project").fill(project.id);
+  await expect(
+    page.getByTestId("studio-blueprints-input-course"),
+    "the pane pre-fills one input per phase",
+  ).toHaveValue(/"outline"/);
+
+  await page.getByTestId("studio-blueprints-start-course").click();
+  const started = page.getByTestId("studio-blueprints-run");
+  await expect(started, "the pane reports the started run").toContainText("Run started", {
+    timeout: 30_000,
+  });
+  await expect(started.locator("a")).toHaveAttribute("href", /\/runs\//);
 });
