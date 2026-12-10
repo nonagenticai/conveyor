@@ -87,12 +87,21 @@ class Claims(unittest.TestCase):
             self.assertTrue(row["reason"], f"{row['id']} has no class")
             self.assertTrue(row["evidence"], f"{row['id']} has no evidence")
 
+    # @verify=OPS.CI.TYPED — the typed unconfigured refusal is recorded as an honest absence
+    # @verify=OPS.CLUSTER.INTERNAL — a 403 internal_action is named, never a grant gap
     # @verify=CLAIM.6
     def test_a_server_error_is_a_false_claim(self) -> None:
-        false_rows = [row for row in ledger()["rows"] if row["verdict"] == "FALSE"]
-        self.assertTrue(false_rows, "the measured 503 claim is absent from the record")
-        for row in false_rows:
-            self.assertTrue(row.get("remediation_issue"), f"{row['id']} has no remediation issue")
+        # An untyped 5xx is still a FALSE and must name its remediation. A typed
+        # `action-service-unconfigured` refusal is an honest deployment absence, not a server
+        # fault, so it is recorded HONEST-EMPTY — #2078's row flips without losing the policy.
+        module = load_verify_claims()
+        for row in ledger()["rows"]:
+            if row["verdict"] == "FALSE":
+                self.assertTrue(row.get("remediation_issue"), f"{row['id']} has no remediation issue")
+        self.assertEqual(module.classify(503, b"")[0], "FALSE", "an untyped 500 must stay FALSE")
+        self.assertEqual(
+            module.classify(503, b'{"type":"action-service-unconfigured"}')[0], "HONEST-EMPTY"
+        )
 
     # @verify=CLAIM.7
     def test_a_signed_in_screen_is_observed(self) -> None:

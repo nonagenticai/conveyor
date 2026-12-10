@@ -711,6 +711,21 @@ impl ActionError {
         )
     }
 
+    /// `503` when the platform's CI credential is not configured.
+    ///
+    /// The same `action-service-unconfigured` family as an unset base URL — the action is
+    /// served, but this deployment carries no `CONVEYOR_CI_TOKEN`, so the GitHub read cannot
+    /// run. The detail names the variable: the generic "no base URL" wording is untrue here,
+    /// because `ops.ci_status` reads GitHub directly and never opens a service base URL.
+    pub fn ci_unconfigured() -> Self {
+        Self::new(
+            503,
+            "action-service-unconfigured",
+            "the platform's CONVEYOR_CI_TOKEN is not configured for this deployment; \
+             ops.ci_status reads GitHub Actions with it, so nothing was sent",
+        )
+    }
+
     /// `403` when a licence-gated destination did not admit the tenant's sealed licence.
     ///
     /// The destinations answer 401 (`token_not_found`), 402 (`license_<state>`) or 503
