@@ -1,0 +1,387 @@
+{
+  "base": "https://conveyor.nonagentic.ai",
+  "username": "conveyor-approver",
+  "signed_in": true,
+  "probed_at": "2026-12-10T13:04:50.787Z",
+  "screens": [
+    {
+      "key": "adm",
+      "api_calls": 3,
+      "api_ok": 3,
+      "api_statuses": [
+        200,
+        200,
+        200
+      ],
+      "rows": 1,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/adm.png"
+    },
+    {
+      "key": "agents",
+      "api_calls": 2,
+      "api_ok": 2,
+      "api_statuses": [
+        200,
+        200
+      ],
+      "rows": 0,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/agents.png"
+    },
+    {
+      "key": "architecture",
+      "api_calls": 12,
+      "api_ok": 12,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 0,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/architecture.png"
+    },
+    {
+      "key": "authoring",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 0,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/authoring.png"
+    },
+    {
+      "key": "constraints",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 0,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/constraints.png"
+    },
+    {
+      "key": "contribute",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 4,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/contribute.png"
+    },
+    {
+      "key": "control",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 4,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/control.png"
+    },
+    {
+      "key": "delivery",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 0,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/delivery.png"
+    },
+    {
+      "key": "documents",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 0,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/documents.png"
+    },
+    {
+      "key": "execution",
+      "api_calls": 1,
+      "api_ok": 1,
+      "api_statuses": [
+        200
+      ],
+      "rows": 51,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/execution.png"
+    },
+    {
+      "key": "improve",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 3,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/improve.png"
+    },
+    {
+      "key": "improvement",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 5,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/improvement.png"
+    },
+    {
+      "key": "jobs",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 27,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/jobs.png"
+    },
+    {
+      "key": "jobtypes",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 0,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/jobtypes.png"
+    },
+    {
+      "key": "knowledge",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 8,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/knowledge.png"
+    },
+    {
+      "key": "meetings",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 8,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/meetings.png"
+    },
+    {
+      "key": "metering",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 12,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/metering.png"
+    },
+    {
+      "key": "operations",
+      "api_calls": 1,
+      "api_ok": 1,
+      "api_statuses": [
+        200
+      ],
+      "rows": 5,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/operations.png"
+    },
+    {
+      "key": "organisation",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 10,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/organisation.png"
+    },
+    {
+      "key": "outputs",
+      "api_calls": 2,
+      "api_ok": 2,
+      "api_statuses": [
+        200,
+        200
+      ],
+      "rows": 54,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/outputs.png"
+    },
+    {
+      "key": "overview",
+      "api_calls": 2,
+      "api_ok": 2,
+      "api_statuses": [
+        200,
+        200
+      ],
+      "rows": 56,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/overview.png"
+    },
+    {
+      "key": "plan",
+      "api_calls": 2,
+      "api_ok": 2,
+      "api_statuses": [
+        200,
+        200
+      ],
+      "rows": 0,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/plan.png"
+    },
+    {
+      "key": "portfolio",
+      "api_calls": 2,
+      "api_ok": 2,
+      "api_statuses": [
+        200,
+        200
+      ],
+      "rows": 157,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/portfolio.png"
+    },
+    {
+      "key": "procedures",
+      "api_calls": 2,
+      "api_ok": 2,
+      "api_statuses": [
+        200,
+        200
+      ],
+      "rows": 102,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/procedures.png"
+    },
+    {
+      "key": "programme",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 102,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/programme.png"
+    },
+    {
+      "key": "projects",
+      "api_calls": 2,
+      "api_ok": 2,
+      "api_statuses": [
+        200,
+        200
+      ],
+      "rows": 88,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/projects.png"
+    },
+    {
+      "key": "standards",
+      "api_calls": 5,
+      "api_ok": 5,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 2268,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/standards.png"
+    },
+    {
+      "key": "toolkits",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 11,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/toolkits.png"
+    },
+    {
+      "key": "tools",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 0,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/tools.png"
+    },
+    {
+      "key": "validation",
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
+      "rows": 0,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/validation.png"
+    }
+  ],
+  "errors": []
+}

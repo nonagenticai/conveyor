@@ -174,9 +174,9 @@ use serde_json::{Value, json};
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
 /// family joined at the 2026-12-09 merge. Main's 851 at `fa258e3ec8` plus #1802's five internal
 /// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
-/// `youtube.token_import`) make 856, and #2030 adds the internal `service_endpoint.test`.
-/// The merged head: **857 actions, 820 internal + 37 external**.
-const EXPECTED: [&str; 859] = [
+/// `youtube.token_import`) make 856; #2030 adds the internal `service_endpoint.test` and #1976
+/// adds the internal `decks.animate`. The merged head: **858 actions, 821 internal + 37 external**.
+const EXPECTED: [&str; 860] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -402,6 +402,7 @@ const EXPECTED: [&str; 859] = [
     "decisions.list",
     "decisions.transition",
     "decisions.update",
+    "decks.animate",
     "decks.render",
     "departments.create",
     "departments.list",
@@ -1038,9 +1039,8 @@ const EXPECTED: [&str; 859] = [
     "youtube.upload",
 ];
 
-// @verify=PRB.4.1 conveyor#2064: the registry is exactly the declared set, and the grounding
-// self-test proves the action map grounds every served action.
 // @verify=endpoint-registry-mirror
+// @verify=DECKMOTION.8
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -1184,9 +1184,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
     // joined at the 2026-12-09 merge. Main's 851 actions (814 internal + 37 external) plus
-    // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test at
-    // the 2026-12-10 merge. Merged head: 820 internal + 37 external = 857.
-    assert_eq!((internal, external), (822, 37));
+    // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test and
+    // #1976 adds the internal decks.animate at the 2026-12-10 merge.
+    // Merged head: 821 internal + 37 external = 858.
+    assert_eq!((internal, external), (823, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
