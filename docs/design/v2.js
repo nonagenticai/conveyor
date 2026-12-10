@@ -206,6 +206,7 @@ window.installV2 = function (api, enterprise) {
     loadingAll: false,
     adm: consoleAdmState(),
     proc: null,
+    meetings: { items: [], loaded: false, loading: false, error: null, detail: {}, detailLoading: null },
   };
   const consoleIssueUrl = (number) =>
     `https://github.com/nonagenticai/conveyor/issues/${encodeURIComponent(number)}`;
@@ -345,6 +346,38 @@ window.installV2 = function (api, enterprise) {
     return [...cs.projects].sort(
       (a, b) => consoleRank(a.key) - consoleRank(b.key) || String(a.key).localeCompare(String(b.key)),
     );
+  }
+
+  // #2165: the meetings destination reads the tenant's own rows. `meetings.list` fills the room
+  // list; selecting a row reads `meetings.get` for its agenda, attendance, positions and
+  // instruments. There is no fixture behind this page — an empty tenant is an honest empty state.
+  async function consoleLoadMeetings() {
+    if (!consoleOn() || cs.meetings.loading || cs.meetings.loaded) return;
+    cs.meetings.loading = true;
+    cs.meetings.error = null;
+    try {
+      const page = await C.action("meetings.list", { limit: 50 });
+      cs.meetings.items = list(page.items);
+      cs.meetings.loaded = true;
+    } catch (error) {
+      cs.meetings.error = error;
+    } finally {
+      cs.meetings.loading = false;
+      render();
+    }
+  }
+
+  async function consoleLoadMeeting(id) {
+    if (!consoleOn() || !id || cs.meetings.detail[id] || cs.meetings.detailLoading === id) return;
+    cs.meetings.detailLoading = id;
+    try {
+      cs.meetings.detail[id] = await C.action("meetings.get", { meeting_id: id });
+    } catch (error) {
+      cs.meetings.detail[id] = { error };
+    } finally {
+      cs.meetings.detailLoading = null;
+      render();
+    }
   }
 
   function consoleSelected() {
@@ -2094,6 +2127,12 @@ window.installV2 = function (api, enterprise) {
           consoleOn() ? "API · no snapshot" : liveSrc
         }</span></div>`
       : ribbon(scope, false);
+  // A destination that renders a published snapshot, not the live record, says so where a reader
+  // and the screen probe can both see it. `data-source="snapshot"` is the machine-readable mark;
+  // the words are what a person reads. The claim-screens probe records this as the screen's
+  // declared source in place of an exercised control.
+  const snapshotStatement = (scope) =>
+    `<div class="v2-ribbon" role="note" data-source="snapshot"><strong>PUBLISHED SNAPSHOT</strong><span>${scope}</span><span class="v2-src">published at build · not a live API read</span></div>`;
   const runTone = (status) =>
     status === "succeeded"
       ? "green"
@@ -7034,7 +7073,9 @@ window.installV2 = function (api, enterprise) {
       "The programme measured against its own plans: every project's status with evidence, its tranche, its units and its gap; every screen's real-versus-proposed state.",
       `${route("Portfolio", "portfolio", "", "projects")}${route("Plan & WBS", "plan", "", "board")}`,
       "PLAN",
-    )}<div class="v2-ribbon live" role="note"><strong>MEASURED</strong><span>Every status is derived from the slice frontmatter, the migrations, the compiled registry dump and this pack; <span class="mono">check-coverage.cjs</span> is the gate.</span><span class="v2-src">docs/design/data/coverage.json</span></div>${summary}${tabs(["Programme", "Screens", "Actions"], tab, "validation")}${content}</div>`;
+    )}${snapshotStatement(
+      "Every status is derived from the slice frontmatter, the migrations, the compiled registry dump and this pack, published as <span class='mono'>docs/design/data/coverage.json</span>; <span class='mono'>check-coverage.cjs</span> is the gate.",
+    )}${summary}${tabs(["Programme", "Screens", "Actions"], tab, "validation")}${content}</div>`;
   }
 
   /* ------------------------------------------------------------------ Plan */
@@ -8587,7 +8628,7 @@ window.installV2 = function (api, enterprise) {
         `<tr class="${i.id === inc.id ? "selected" : ""}"><td><button class="e-project-link" data-v2="incident" data-id="${i.id}"><span><strong>${E(i.id)} · ${E(i.service)}</strong><small>${E(i.symptom)}</small></span></button></td><td>${B(i.severity, i.severity === "sev1" ? "bad" : "amber")}</td><td>${E(i.detected)}</td><td>${E(i.resolved || "—")}</td><td>${B(i.state, i.state === "Closed" ? "green" : "amber")}</td></tr>`
       ).join("");
       content =
-        `<div class="v2-split"><div>${panel("Incidents", `${table(["Incident", "Severity", "Detected", "Resolved", "State"], [rows])}`, button("Open an incident card", "gate", "", "small", "plus"))}</div><div>${panel(E(inc.id) + " · " + E(inc.service), `${kv([["Severity", `${B(inc.severity, inc.severity === "sev1" ? "bad" : "amber")} · laya confidence 0.86`], ["Detected", E(inc.detected)], ["Mitigated", E(inc.mitigated)], ["Resolved", E(inc.resolved)], ["State", B(inc.state, "amber")], ["Symptom", E(inc.symptom)], ["Runbook", `<span class="mono">${E(inc.runbook)}</span>`], ["Evidence", "run RUN-158 · logs · read-back checks"]])}${note("Severity and runbook selection are laya decisions over the configured option sets; below threshold escalates to on-call. A person can also open an incident.")}${route("Open the runbook", "operations", "small", "run")}`)}</div></div>`;
+        `<div class="v2-split"><div>${panel("Incidents", `${table(["Incident", "Severity", "Detected", "Resolved", "State"], [rows])}`)}</div><div>${panel(E(inc.id) + " · " + E(inc.service), `${kv([["Severity", `${B(inc.severity, inc.severity === "sev1" ? "bad" : "amber")} · laya confidence 0.86`], ["Detected", E(inc.detected)], ["Mitigated", E(inc.mitigated)], ["Resolved", E(inc.resolved)], ["State", B(inc.state, "amber")], ["Symptom", E(inc.symptom)], ["Runbook", `<span class="mono">${E(inc.runbook)}</span>`], ["Evidence", "run RUN-158 · logs · read-back checks"]])}${note("Severity and runbook selection are laya decisions over the configured option sets; below threshold escalates to on-call. A person can also open an incident.")}${route("Open the runbook", "operations", "small", "run")}`)}</div></div>`;
     } else if (tab === "On-call") {
       content =
         panel("On-call and escalation", `${flow([["Alert", "detect"], ["Laya triage", "severity + runbook"], ["On-call", "human"], ["Break-glass", "tenant-configured"], ["Post-hoc review", "mandatory"]])}${kv([["Default autonomy", "human approval"], ["Break-glass", "incident commander · tenant-configured · post-hoc review"], ["Escalation", "card → parent WBS → PM → programme; coach can escalate to a human"], ["Pages", "still a human decision"]] )}${note("The full write set ships in v1; autonomy is configuration, not a reduced feature. A destructive action without the tenant's configured approvals is refused.")}`) +
@@ -8597,7 +8638,7 @@ window.installV2 = function (api, enterprise) {
         `<tr class="${r.id === rb.id ? "selected" : ""}"><td><button class="e-project-link" data-v2="runbook" data-id="${r.id}"><span><strong>${E(r.id)}</strong><small>${E(r.name)}</small></span></button></td><td>${E(r.read)}</td><td>${E(r.write)}</td><td>${B(r.gate, "amber")}</td></tr>`
       ).join("");
       content =
-        `<div class="v2-split"><div>${panel("Runbooks", `${table(["Runbook", "Read", "Write", "Gate"], [rows])}`, button("Dry-run the selected runbook", "dry-run", "", "small", "replay"))}</div><div>${panel(E(rb.name), `${kv([["Read verbs", E(rb.read)], ["Write verb", E(rb.write)], ["Effect class", "destructive"], ["Gate", E(rb.gate)], ["Service account", "namespace-scoped · never cluster-admin"], ["Audit", "one tool_call row + one audit event"]])}${button("Request the destructive write", "destructive", "", "small", "shield")}${button("Execute without approval", "blocked", 'data-msg="403 ops:write required · dry-run + dual-control approval + read-back"', "small", "close")}${v.review === "dry-run" ? note("<strong>Dry-run passed</strong> · read-back checks declared. The write still needs the tenant's configured approvals.", "ok") : ""}`)}</div></div>`;
+        `<div class="v2-split"><div>${panel("Runbooks", `${table(["Runbook", "Read", "Write", "Gate"], [rows])}`, button("Dry-run the selected runbook", "dry-run", "", "small", "replay"))}</div><div>${panel(E(rb.name), `${kv([["Read verbs", E(rb.read)], ["Write verb", E(rb.write)], ["Effect class", "destructive"], ["Gate", E(rb.gate)], ["Service account", "namespace-scoped · never cluster-admin"], ["Audit", "one tool_call row + one audit event"]])}${v.review === "dry-run" ? note("<strong>Dry-run passed</strong> · read-back checks declared. The write still needs the tenant's configured approvals.", "ok") : ""}`)}</div></div>`;
     } else if (tab === "Read & write") {
       content =
         panel("Kubernetes and git verbs", `${table(["Verb", "Effect class", "Gate"], [["pods · deployments · events · logs · metrics · Flux status · git/CI status", "read", "none · audit only"], ["rollout restart", "destructive", "dry-run + dual control + read-back"], ["scale", "destructive", "dry-run + dual control + read-back"], ["rollback", "destructive", "dry-run + dual control + read-back"], ["feature-flag flip", "destructive", "dry-run + dual control + read-back"], ["PR / branch / merge", "write | destructive", "job authority · merge gate"]] .map((r) => `<tr><td>${E(r[0])}</td><td>${effects(r[1].split(" | "))}</td><td>${E(r[2])}</td></tr>`))}${note("The ops connector uses a namespace-scoped service account, never cluster-admin. The action registry declares every verb; the tool version carries the effect class, not the HTTP method.")}`, B("read-first", "green"));
@@ -8873,9 +8914,8 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       "Start with design feedback, review the proposal, or take an accepted unit of work; a small fix can go straight to a pull request. Claims and code live on GitHub.",
       `${route("Projects", "projects", "", "projects")}`,
       "PORTFOLIO & PLAN",
-    )}${consoleRibbon(
-      "Issue status is a published snapshot, not a live claim lock. Verify the issue, branch and PR on GitHub before starting; this page writes nothing.",
-      registry.length > 0,
+    )}${snapshotStatement(
+      "Issue status, labels and readiness are a published snapshot fetched at build, not a live claim lock. Verify the issue, branch and PR on GitHub before starting; this page writes nothing.",
     )}${summary}${startHere}${
       panels.join("") ||
       note(
@@ -8884,141 +8924,131 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     }${protocol}</div>`;
   }
 
-  // T19: the decision forum. A meeting is a card, never a chat; the record is rows — agenda,
-  // attendance, positions and the linked approval's decision rows. This page is the design
-  // study's reference for the real `/meetings` destination (SPEC_V2 §6.8, D66).
+  // T19 / #2165: the decision forum, read live. A meeting is a card, never a chat; the rows are
+  // the tenant's own — `meetings.list` for the room, `meetings.get` for a selected meeting's
+  // agenda, seats, positions and instruments. No fixture stands in: an empty tenant is empty.
   function meetingsPage() {
-    const agenda = [
-      ["1", "approval", "The tranche-4 exit review", "baselines, benefit status", "sponsoring group", "decision"],
-      ["2", "register_item", "Risk: the only Postgres standby", "the register row, the last restore", "operations, architecture", "action"],
-      ["3", "asset", "Waiver: the T9 contract is unapproved", "the waiver, the compliance review", "architecture", "commitment"],
-      ["4", "cadence", "PI planning: the next increment", "the backlog by WSJF, capacity", "programme, engineering", "information"],
-    ];
-    const seats = [
-      ["chair", "governance_body · Architecture Board", "accepted"],
-      ["member", "job_binding · Enterprise architect", "accepted"],
-      ["member", "app_user · Head of operations", "accepted"],
-      ["observer", "job_binding · Audit", "tentative"],
-    ];
-    const positions = [
-      ["Enterprise architect", "approve", "The evidence is complete; the dissent is the standby risk."],
-      ["Head of operations", "approve_with_conditions", "Condition: the restore drill is booked before exit."],
-      ["Audit (observer)", "request_evidence", "Recorded, never counted."],
-    ];
+    const signed = consoleOn();
+    if (signed && !cs.meetings.loaded && !cs.meetings.loading && !cs.meetings.error) {
+      consoleLoadMeetings();
+    }
+    const meetings = signed ? cs.meetings.items : [];
+    const selectedId =
+      v.meeting && meetings.some((m) => m.id === v.meeting)
+        ? v.meeting
+        : (meetings[0] && meetings[0].id) || null;
+    if (signed && selectedId && !cs.meetings.detail[selectedId]) consoleLoadMeeting(selectedId);
+    const detail = selectedId ? cs.meetings.detail[selectedId] : null;
+    const val = (value) => (value == null ? "—" : value);
+
+    const listPanel = !signed
+      ? note(
+          "Sign in to read this tenant's meetings. This destination calls <span class='mono'>meetings.list</span> and <span class='mono'>meetings.get</span>; the design study renders no fixture here.",
+          "ok",
+        )
+      : cs.meetings.error
+        ? note(
+            `The tenant's meetings could not be read: ${E(
+              (cs.meetings.error && cs.meetings.error.message) || cs.meetings.error,
+            )}.`,
+            "bad",
+          )
+        : !cs.meetings.loaded
+          ? note("Reading this tenant's meetings…")
+          : meetings.length
+            ? panel(
+                "The room",
+                table(
+                  ["Meeting", "Forum", "Rule", "Status", "Opens", "Decision window"],
+                  meetings.map(
+                    (m) =>
+                      `<tr class="${m.id === selectedId ? "selected" : ""}"><td><button type="button" class="btn small" data-v2="meeting" data-id="${E(m.id)}">${E(m.card_name)}</button></td><td>${E(m.meeting_type_name)} <small>v${E(m.meeting_type_version)}</small></td><td>${E(m.decision_rule)}</td><td>${B(m.status, m.status === "closed" ? "green" : m.status === "live" ? "amber" : "")}</td><td><small>${E(short(m.opens_at, 19) || "—")}</small></td><td><small>${E(short(m.decision_window_end, 19) || "—")}</small></td></tr>`,
+                  ),
+                ),
+                B(`${meetings.length} meeting${meetings.length === 1 ? "" : "s"}`, "green"),
+              )
+            : note(
+                "No meetings in this tenant. A meeting is scheduled from a card; when one exists its rows come from <span class='mono'>meetings.list</span>.",
+                "ok",
+              );
+
+    const detailPanel = !detail
+      ? ""
+      : detail.error
+        ? note(
+            `The selected meeting could not be read: ${E(
+              (detail.error && detail.error.message) || detail.error,
+            )}.`,
+            "bad",
+          )
+        : (() => {
+            const m = detail.meeting || {};
+            const t = detail.meeting_type || {};
+            const i = detail.instruments || {};
+            const agendaRows = list(detail.agenda).map(
+              (a) =>
+                `<tr><td class="mono">${E(a.sequence)}</td><td>${E(a.resolved_kind)} <small class="mono">${E(short(a.resolved_id, 8))}</small></td><td><small>${list(a.participating_departments).length} dept</small></td><td>${a.outcome ? B(a.outcome, "green") : B("open", "amber")}</td><td><small>${E(short(a.closed_at, 19) || "—")}</small></td></tr>`,
+            );
+            const seatRows = list(detail.attendance).map(
+              (s) =>
+                `<tr><td>${E(s.seat)}</td><td>${E(s.participant_kind)} <small class="mono">${E(short(s.participant_id, 8))}</small></td><td>${B(s.invitation_state, s.invitation_state === "accepted" ? "green" : "amber")}</td><td>${E(s.response_state)}</td></tr>`,
+            );
+            const positionRows = list(detail.positions).map(
+              (p) =>
+                `<tr><td>${E(p.participant_kind)} <small class="mono">${E(short(p.participant_id, 8))}</small></td><td>${B(p.stance, p.stance === "approve" || p.stance === "approve_with_conditions" ? "green" : p.stance === "reject" ? "bad" : "amber")}</td><td><small>${E(p.rationale)}</small></td></tr>`,
+            );
+            return `<div class="grid two">${panel(
+              "The room · agenda",
+              agendaRows.length
+                ? table(["#", "Resolved", "Departments", "Outcome", "Closed"], agendaRows)
+                : note("This meeting has no agenda item yet."),
+            )}${panel(
+              "Seats",
+              seatRows.length
+                ? table(["Seat", "Participant", "Invited", "Response"], seatRows)
+                : note("No seat has been invited yet."),
+            )}</div><div class="grid two">${panel(
+              "Positions — the live rows",
+              positionRows.length
+                ? table(["Participant", "Stance", "Rationale"], positionRows)
+                : note("No position has been recorded yet."),
+            )}${panel(
+              "The outcome arithmetic",
+              kv([
+                ["Decisions", E(val(i.decisions))],
+                ["Agenda items", E(val(i.items))],
+                ["Open items", E(val(i.open_items))],
+                ["Decision latency (s)", E(val(i.decision_latency_seconds))],
+                ["Agenda conversion", E(val(i.agenda_conversion))],
+                ["Quorum-miss rate", E(val(i.quorum_miss_rate))],
+                ["Commitment slippage", E(val(i.commitment_slippage))],
+                ["Action closure", E(val(i.action_closure))],
+                ["Participant hours", E(val(i.participant_hours))],
+                ["Person-hours / decision", E(val(i.person_hours_per_decision))],
+                ["Decisions / meeting", E(val(i.decisions_per_meeting))],
+              ]),
+            )}</div>${panel(
+              "Policy · " + E(t.name || t.key || m.meeting_type || "meeting type"),
+              kv([
+                ["Key", `<span class="mono">${E(t.key || t.name || "—")}</span>`],
+                ["Version", E(val(t.version == null ? m.meeting_type_version : t.version))],
+                ["Decision rule", E(t.decision_rule || m.decision_rule || "—")],
+                ["Quorum", E(val(t.quorum))],
+                ["Evidence minimum", E(val(t.evidence_minimum))],
+                ["Allowed outcomes", E(list(t.allowed_outcomes).join(" · ") || "—")],
+                ["Purpose", E(t.purpose || "—")],
+              ]),
+            )}`;
+          })();
+
     return `<div class="page enterprise">${heading(
       "Meetings",
-      "The decision forum: agenda items resolve existing approvals, seats record typed positions, and the outcome is arithmetic over both.",
+      "The decision forum, read from this tenant: agenda items resolve existing approvals, seats record typed positions, and the outcome is arithmetic over both.",
       route("Portfolio", "portfolio", "", "layers"),
       "PORTFOLIO &amp; PLAN",
     )}${note(
       "A meeting is a card, never a chat. Its DoD is every agenda item closed with an outcome and the minutes published. The LLM drafts the pre-read and the minutes; it never selects an item, decides, infers a position or marks attendance.",
-    )}<div class="grid two">${panel(
-      "The room",
-      table(
-        ["#", "Resolved", "Item", "Evidence", "Departments", "Outcome"],
-        agenda.map(
-          (row) =>
-            `<tr>${row.map((cell, i) => `<td>${i === 0 ? `<span class="mono">${E(cell)}</span>` : E(cell)}</td>`).join("")}</tr>`,
-        ),
-      ),
-    )}${panel(
-      "Seats",
-      table(
-        ["Seat", "Participant", "Response"],
-        seats.map(
-          (row) =>
-            `<tr><td>${E(row[0])}</td><td>${E(row[1])}</td><td>${E(row[2])}</td></tr>`,
-        ),
-      ),
-    )}</div><div class="grid two">${panel(
-      "Positions — the live rows",
-      table(
-        ["Participant", "Stance", "Rationale"],
-        positions.map(
-          (row) =>
-            `<tr><td>${E(row[0])}</td><td>${E(row[1])}</td><td>${E(row[2])}</td></tr>`,
-        ),
-      ) +
-        note(
-          "One live position per participant per item; a changed stance supersedes the old row. An observer's position is kept and never counted. Every qualifying seat becomes one <span class='mono'>approval_decision</span> row with <span class='mono'>via='meeting'</span>.",
-        ),
-    )}${panel(
-      "The outcome arithmetic",
-      flow([
-        ["Quorum &amp; required departments", "missing · inquorate"],
-        ["The meeting's rule", "unanimous · majority · chair"],
-        ["The approval's policy", "dual control · evidence · P4"],
-        ["The stricter result wins", "rows, dissent and minutes"],
-      ]) + kv([
-        ["Agenda conversion", "75% — three of four items decided"],
-        ["Quorum-miss rate", "0% — every required department seated"],
-        ["Decision latency", "36 minutes from open to the first decision"],
-        ["Commitment slippage", "0 — the condition is due before exit"],
-        ["Action closure", "one action card, open"],
-        ["Person-hours per decision", "1.5 — four seats × 1.2 h ÷ 3 decisions"],
-        ["Decisions per meeting", "3"],
-      ]),
-    )}</div>${panel(
-      "The framework forums",
-      table(
-        ["Framework", "Procedure", "Convener", "Agenda sources", "Rule"],
-        [
-          ["MSP", "programme board", "sponsoring group / SRO", "register, benefit-at-risk, tranche decisions", "chair"],
-          ["MSP", "tranche review", "sponsoring group", "baselines, benefit status, risk register", "unanimous or chair"],
-          ["TOGAF", "Architecture Board sitting", "governance_body", "contracts, compliance, waivers, change requests", "majority"],
-          ["SAFe", "PI planning", "programme manager", "backlog by WSJF, capacity", "majority"],
-          ["SAFe", "inspect &amp; adapt", "coach", "retro findings, lessons, kata candidates", "majority"],
-        ].map(
-          (row) =>
-            `<tr>${row.map((cell) => `<td>${E(cell)}</td>`).join("")}</tr>`,
-        ),
-      ) +
-        note(
-          "The same <span class='mono'>meeting_type</span> mechanism serves all three frameworks. A forum whose instances produce no decision over a cadence cycle is flagged and retired.",
-        ),
-    )}<div class="grid two">${panel(
-      "Forum policies",
-      table(
-        ["Key", "Version", "Decision rule", "Quorum", "Evidence minimum", "Status"],
-        [
-          ["architecture_board", "v3", "majority", "4", "2", "active"],
-          ["programme_board", "v2", "chair", "3", "1", "active"],
-          ["pi_planning", "v1", "majority", "3", "0", "active"],
-        ].map(
-          (row) =>
-            `<tr>${row.map((cell) => `<td>${E(cell)}</td>`).join("")}</tr>`,
-        ),
-      ) +
-        note(
-          "A policy change is a new version through the authoring route; in-flight meetings keep the version they pinned.",
-        ),
-    )}${panel(
-      "Board sitting",
-      kv([
-        ["Policy", "architecture_board · v3 — majority, quorum 4"],
-        ["Linked approval", "APR-014 — the T9 contract is unapproved"],
-        ["Subject", "the T9 interface contract, contract version 2"],
-        ["Seats", "chair · enterprise architect · head of operations · audit (observer)"],
-      ]) +
-        note(
-          "Every qualifying seat writes one <span class='mono'>approval_decision</span> with <span class='mono'>via='meeting'</span>; an observer's position is kept and never counted.",
-        ),
-    )}</div>${panel(
-      "Cadence",
-      table(
-        ["Cadence row", "Meeting type", "Next occurrence", "Materialises"],
-        [
-          ["Architecture Board — monthly", "architecture_board v3", "2026-12-03 14:00 UTC", "one meeting"],
-          ["PI planning — quarterly", "pi_planning v1", "2026-12-07 09:00 UTC", "one meeting"],
-        ].map(
-          (row) =>
-            `<tr>${row.map((cell) => `<td>${E(cell)}</td>`).join("")}</tr>`,
-        ),
-      ) +
-        note(
-          "A cadence row names its <span class='mono'>meeting_type</span>; <span class='mono'>cadences.materialise</span> materialises exactly one meeting for that occurrence.",
-        ),
-    )}</div>`;
+    )}${listPanel}${detailPanel}</div>`;
   }
 
   /* ------------------------------------------------------------------ standards
@@ -9345,8 +9375,12 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     // The architecture map is a design-study destination, not a V2 aggregate: it
     // draws the spec and the destination map. Its markup lives in architecture.js.
     architecture: () => window.ArchitecturePack.page(api),
-    // The tracked Markdown (spec, plans, evidence, decisions) rendered at build time.
-    documents: () => window.DocsPack.page(api),
+    // The tracked Markdown (spec, plans, evidence, decisions) rendered at build time. It reads no
+    // live API: it is a published snapshot, and says so (#2165).
+    documents: () =>
+      snapshotStatement(
+        "The tracked Markdown (spec, plans, evidence, decisions) is rendered and published at build; this destination reads no live API.",
+      ) + window.DocsPack.page(api),
     // #1568: the build's live queue, WIP, claims, holds and terminal check states, measured by
     // the design-pack publish into docs/control.json. Public: the owner reads it signed out.
     control: () => window.ControlPack.page(api),
@@ -9559,6 +9593,11 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
           cs.runsLoaded = false;
           consoleLoadRuns();
         }
+        break;
+      case "meeting":
+        // #2165: selecting a row reads that meeting's detail; the page loads it on render.
+        v.meeting = d.id;
+        render();
         break;
       case "approval-approve":
         consoleApprovalDecide(d.id, "approve");
@@ -9876,9 +9915,6 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         render();
         toast("Dry-run passed · read-back checks declared; approval still required");
         break;
-      case "destructive":
-        toast("Approval requested · dry-run + dual control + audit event; the write is not executed");
-        break;
       case "postmortem":
         toast("Postmortem gate opened · blameless and evidence-linked");
         break;
@@ -10097,12 +10133,6 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
             ? "Andon released by George · person · Web"
             : "Andon cord pulled · new starts refused; record kept",
         );
-        break;
-      case "gate":
-        toast("Human gate recorded · decided_by_kind = person · via Web");
-        break;
-      case "blocked":
-        toast(d.msg || "Refused by the local design fixture");
         break;
       case "msp-programme-edit":
         mspDialog("programme", "Edit programme", msp().programme || {}, mspSource());
