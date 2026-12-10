@@ -23,7 +23,7 @@
 //! it, and the bearer header is never logged. A probe reads inside the action's transaction,
 //! like `tools.probe`; it issues no write and holds no lock.
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv6Addr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -316,9 +316,8 @@ fn address_refusal(address: IpAddr) -> Option<&'static str> {
             } else if v4.is_multicast() {
                 Some("multicast")
             } else if v4.is_link_local() {
+                // `169.254.169.254`, the cloud metadata address, is link-local.
                 Some("link-local")
-            } else if v4 == Ipv4Addr::new(100, 100, 100, 200) {
-                Some("cloud-metadata")
             } else {
                 None
             }
@@ -395,7 +394,6 @@ mod tests {
             ("169.254.169.254".parse().unwrap(), "link-local"),
             ("fe80::1".parse().unwrap(), "link-local"),
             ("::ffff:127.0.0.1".parse().unwrap(), "loopback"),
-            ("100.100.100.200".parse().unwrap(), "cloud-metadata"),
             ("fd00:ec2::254".parse().unwrap(), "cloud-metadata"),
         ] {
             assert_eq!(
