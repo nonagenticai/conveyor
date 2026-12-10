@@ -464,6 +464,10 @@ def http(
         return answer(error.code, error.read(), error.headers)
     except urllib.error.URLError as error:
         return answer(0, str(error.reason).encode())
+    except (TimeoutError, OSError) as error:
+        # A slow read (render, export) can outlive the socket timeout; it is a transport
+        # failure of this probe, never a finding about the action.
+        return answer(0, f"transport: {error}".encode())
 
 
 def classify(status: int, payload: bytes) -> tuple[str, str]:
@@ -473,12 +477,20 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
     if status == 401:
         return "UNPROVEN", "bearer refused (401)"
     if status == 403:
+        # Two different refusals arrive as 403. `internal_action` is the dispatch boundary,
+        # not a grant gap: the action is real and broker-only.
+        if problem_type(payload) == "internal_action":
+            return "UNPROVEN", "broker-only internal action (403 internal_action)"
         return "UNPROVEN", "grant gap (403)"
     if status in (400, 422):
         return "UNPROVEN", f"schema gate only ({status})"
     if status == 404:
         return "FALSE", "served in the manifest but the route is 404"
     if status >= 500:
+        # A typed unconfigured refusal is an honest absence of a deployment credential, not a
+        # server fault: the action is served, the refusal names what is missing.
+        if problem_type(payload) == "action-service-unconfigured":
+            return "HONEST-EMPTY", f"typed not configured ({status} action-service-unconfigured)"
         return "FALSE", f"server error ({status})"
     if status == 200:
         try:
@@ -492,6 +504,18 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
             return "HONEST-EMPTY", f"200 with {len(data)} keys"
         return "HONEST-EMPTY", "200"
     return "UNPROVEN", f"unclassified status {status}"
+
+
+def problem_type(payload: bytes) -> str:
+    """The RFC 9457 problem `type` a refused invocation carries, or `""` for any other body."""
+    try:
+        document = json.loads(payload)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return ""
+    if not isinstance(document, dict):
+        return ""
+    marker = document.get("type")
+    return marker if isinstance(marker, str) else ""
 
 
 def envelope(payload: bytes) -> dict | None:
@@ -649,6 +673,12 @@ EXTRA_FIELDS = {
     "architecture.board_get": ("id",),
 }
 
+# A required string field whose value must name a real row: the probe uses a known one instead
+# of its generic placeholder, so the action is proven rather than recorded as a fixture gap.
+LITERALS = {
+    ("actions.describe", "name"): "actions.list",
+}
+
 
 def synth_input(schema, root, action: str, values: dict, resolve) -> tuple[dict, str]:
     """Build an input whose required fields are synthesised from the action's own schema.
@@ -711,7 +741,7 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
         values[field] = value
         return value, ""
     if kind == "string":
-        return "verify-claims", ""
+        return LITERALS.get((action, field), "verify-claims"), ""
     if kind == "integer":
         return 1, ""
     if kind == "number":
@@ -909,6 +939,7 @@ def probe_actions(
             f"{base}/api/actions/{name}/invocations",
             token,
             {"input": input_body},
+            timeout=30,
             tenant=tenant,
             headers=True,
         )
@@ -933,18 +964,41 @@ def probe_actions(
             return row, "PROVEN", (
                 "2xx with an output that satisfies the action's schema"
             ), detail, body
+        marker = problem_type(body)
         if code == 0:
             verdict, reason = "UNPROVEN", "transport failure"
         elif code == 401:
             verdict, reason = "UNPROVEN", "bearer refused (401)"
         elif code == 403:
-            verdict, reason = "UNPROVEN", "grant gap (403)"
+            if marker == "internal_action":
+                # The dispatch boundary, not a grant gap: the action is broker-only.
+                verdict, reason = "UNPROVEN", "broker-only internal action (403 internal_action)"
+            else:
+                verdict, reason = "UNPROVEN", "grant gap (403)"
         elif code in (400, 422):
             verdict, reason = "UNPROVEN", f"input rejected ({code}): {problem_reason(body)}"
         elif code == 404:
-            verdict, reason = "FALSE", "served in the manifest but the route is 404"
+            # Two different 404s: a missing route answers with no problem body, while a handler
+            # that cannot find the synthesised resource answers an RFC 9457 problem. The second
+            # is a fixture gap, not a broken action (measured 2026-12-10: actions.describe 404s
+            # for the probe's synthetic name and the old classifier called it a false claim).
+            if problem_type(body):
+                verdict, reason = "UNPROVEN", (
+                    "input fixture absent (resource not found): the action answered 404 to the "
+                    f"synthesised input ({problem_reason(body)})"
+                )
+            else:
+                verdict, reason = "FALSE", "served in the manifest but the route is 404"
         elif code >= 500:
-            verdict, reason = "FALSE", f"server error ({code})"
+            if marker == "action-service-unconfigured":
+                # A typed absence of a deployment credential or base URL: the action is served,
+                # the refusal names what is missing, and no call was made. Honest absence, not a
+                # server fault (measured 2026-12-10: billing.rollup, ops.ci_status).
+                verdict, reason = "HONEST-EMPTY", (
+                    f"typed not configured ({code} action-service-unconfigured)"
+                )
+            else:
+                verdict, reason = "FALSE", f"server error ({code})"
         else:
             verdict, reason = "UNPROVEN", f"unclassified status {code}"
         return row, verdict, reason, detail, body
@@ -1340,6 +1394,16 @@ def self_test() -> None:
     assert classify(403, b"") == ("UNPROVEN", "grant gap (403)")
     assert classify(500, b"")[0] == "FALSE"
     assert classify(404, b"")[0] == "FALSE"
+    assert problem_type(b'{"type":"resource_not_found"}') == "resource_not_found"
+    assert problem_type(b"not json") == ""
+    assert classify(503, b'{"type":"action-service-unconfigured"}')[0] == "HONEST-EMPTY"
+    assert classify(503, b"")[0] == "FALSE"
+    assert classify(403, b'{"type":"internal_action"}')[0] == "UNPROVEN"
+    literal, missing = synth_field(
+        {"type": "string"}, {"type": "string"}, "actions.describe", "name", {},
+        lambda action, field, values: (None, f"no fixture ({field})"),
+    )
+    assert literal == "actions.list" and missing == "", (literal, missing)
     assert classify(0, b"")[0] == "UNPROVEN"
     assert classify(200, b'{"data": []}')[0] == "HONEST-EMPTY"
     assert classify(200, b'{"data": [1, 2]}')[1] == "200 with 2 rows"
@@ -1543,6 +1607,8 @@ def main() -> None:
     parser.add_argument("--verified-by", default="", help="with --record: who observed it")
     parser.add_argument("--reason", default="", help="with --record: the observation")
     parser.add_argument("--remediation", help="with --record: the unit that fixes a FALSE")
+    parser.add_argument("--remediate", metavar="ID", help="link a FALSE row to its remediation issue")
+    parser.add_argument("--issue", help="with --remediate: the issue number or #N")
     parser.add_argument("--actions", action="store_true", help="probe the served read actions")
     parser.add_argument(
         "--domain",
@@ -1580,6 +1646,12 @@ def main() -> None:
     parser.add_argument("--base-url", default=LIVE)
     parser.add_argument("--token-file", type=pathlib.Path)
     parser.add_argument(
+        "--workers",
+        type=int,
+        default=6,
+        help="with --actions: concurrent probes; a 300 s bearer needs them",
+    )
+    parser.add_argument(
         "--tenant", default="nonagentic", help="X-Active-Tenant for a token holding several memberships"
     )
     parser.add_argument("--outputs-file", type=pathlib.Path, help="an offline outputs index")
@@ -1606,6 +1678,19 @@ def main() -> None:
         return
 
     ledger = load_ledger()
+
+    if args.remediate:
+        if not args.issue:
+            raise SystemExit("--remediate needs --issue #N")
+        row = next((item for item in ledger["rows"] if item["id"] == args.remediate), None)
+        if row is None:
+            raise SystemExit(f"--remediate {args.remediate}: no such claim in the ledger")
+        if row["verdict"] != "FALSE":
+            raise SystemExit(f"--remediate {args.remediate}: only a FALSE row needs a remediation unit")
+        row["remediation_issue"] = args.issue if args.issue.startswith("#") else f"#{args.issue}"
+        write_ledger(ledger)
+        print(f"claims: {row['id']} -> remediation {row['remediation_issue']}")
+        return
 
     if args.record:
         if not args.verdict:
@@ -1636,7 +1721,7 @@ def main() -> None:
             spec_document = json.loads(read(args.openapi))
         failures = probe_actions(
             ledger, bearer(args.token_file), args.base_url, args.limit, args.tenant,
-            domain=args.domain, spec_document=spec_document,
+            workers=args.workers, domain=args.domain, spec_document=spec_document,
         )
         write_ledger(ledger)
         scope = f" in {args.domain}" if args.domain else ""
