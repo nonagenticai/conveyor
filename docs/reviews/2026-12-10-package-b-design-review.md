@@ -1,7 +1,7 @@
 # Package B design review — 2026-12-10
 
 Status: accepted · Review date: 2026-12-10 · Unit: conveyor#2124 (P0 slice of work package B) ·
-Decision record: `docs/decisions/deferred/0030-package-b-governance-contracts.md` (deferred: the ADR lands with #2139) ·
+Decision record: `docs/decisions/0030-package-b-governance-contracts.md` ·
 Absorbs: #2089, #2090, #2091, #2092.
 
 This is the design review P0 requires: each absorbed subject's design is cited at its exact

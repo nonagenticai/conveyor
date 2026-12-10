@@ -701,6 +701,9 @@ mod tests {
                 // renumbered from 0162 above main's 0162_tenant_service_endpoint_settings.sql at the
                 // 2026-12-10 merge).
                 (163, "tenant service endpoint http carry".to_owned()),
+                // conveyor#2042 P1: the turn ceiling is the estate's 32
+                // (0164_capability_max_iterations_32.sql; 0161-0163 are on main).
+                (164, "capability max iterations 32".to_owned()),
                 // conveyor#2090 (LIFE.2): the transition's own typed baseline/post values,
                 // written from the measurement readings (0165_benefit_transition_typed_values.sql;
                 // 0164 is main's, adopted above this lane at the merge).

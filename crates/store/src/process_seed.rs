@@ -122,7 +122,7 @@ pub struct AgentSpec {
     /// The steps the executor may invoke.
     #[serde(default)]
     pub allowed_actions: Vec<String>,
-    /// The loop's iteration ceiling (the database allows `1..=20`).
+    /// The loop's iteration ceiling (the database allows `1..=32`).
     #[serde(default = "default_max_iterations")]
     pub max_iterations: i32,
     /// The loop's wall-clock ceiling (the database allows `1..=1200`).
