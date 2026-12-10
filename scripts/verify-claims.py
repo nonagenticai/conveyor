@@ -25,6 +25,10 @@ A Tier-A action probe proves reach, never behaviour: `422` and `403` are recorde
 `200` with no rows is `HONEST-EMPTY`, and only a round trip on the scratch tenant (`--record` with
 its evidence) earns `PROVEN`. Nothing here guesses what a row would say.
 
+A project claim names the acceptance its own plan declares: the executable `Verify:` command or
+test target beside the plan path. A project whose plan declares none is `HONEST-EMPTY` with its
+output and gate; the ledger never manufactures a probe on the project's behalf.
+
     python3 -I scripts/verify-claims.py --build
     python3 -I scripts/verify-claims.py --check
     python3 -I scripts/verify-claims.py --record screen:portfolio --verdict PROVEN \
@@ -136,25 +140,149 @@ def screen_claims(root: pathlib.Path) -> list[dict]:
     ]
 
 
+# --------------------------------------------------------------------------- plan acceptance
+
+GATE_LINE = re.compile(r"\*\*Gate[^*]*?:\*\*\s*(.+)$", re.M)
+VERIFY_LINE = re.compile(r"(?:\*\*)?`?Verify:`?(?:\*\*)?\s*(.*)$")
+EMBEDDED_COMMAND = re.compile(r"^[A-Z][A-Z0-9_]*=\S+ \S+")
+TEST_TARGET = re.compile(
+    r"(?:^|/)(?:tests?|e2e)/\S+\.(?:rs|py|ts|js)$|\.(?:spec|test)\.(?:ts|js)$|_test\.py$"
+)
+RUNNERS = (
+    "cargo ",
+    "python3 ",
+    "python ",
+    "node ",
+    "npx ",
+    "npm ",
+    "pnpm ",
+    "bash ",
+    "sh ",
+    "make ",
+    "uv ",
+    "pytest ",
+    "test ",
+    "./",
+    "scripts/",
+)
+
+
+def plan_section(text: str, fragment: str) -> str | None:
+    """The fragment's section of a plan, or None when the plan has no such heading."""
+    if not fragment:
+        return text
+
+    def slugify(title: str) -> str:
+        return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+
+    slug = slugify(fragment)
+    lines = text.splitlines()
+    start = level = None
+    for index, line in enumerate(lines):
+        heading = re.match(r"^(#{1,6})\s+(.*)$", line)
+        if not heading:
+            continue
+        title = slugify(heading.group(2))
+        if start is None:
+            if title == slug or title.startswith(slug + "-"):
+                start, level = index, len(heading.group(1))
+        elif len(heading.group(1)) <= level:
+            return "\n".join(lines[start:index])
+    return None if start is None else "\n".join(lines[start:])
+
+
+def executable_target(span: str) -> bool:
+    """A span after `Verify:` is acceptance when it names a runner or a test target."""
+    span = span.strip()
+    if not span or "\n" in span:
+        return False
+    if span.startswith(RUNNERS) or EMBEDDED_COMMAND.match(span):
+        return True
+    return bool(TEST_TARGET.search(span))
+
+
+def verify_targets(text: str) -> list[str]:
+    """Every executable acceptance the plan declares on a `Verify:` line, in plan order."""
+    targets: list[str] = []
+    for line in text.splitlines():
+        match = VERIFY_LINE.search(line)
+        if not match:
+            continue
+        rest = match.group(1)
+        spans = re.findall(r"`([^`]+)`", rest) or [rest]
+        for span in spans:
+            if executable_target(span) and span.strip() not in targets:
+                targets.append(span.strip())
+    return targets
+
+
+def gate_of(text: str, key: str) -> str:
+    """The gate the plan, or its table row for this project, declares."""
+    row = re.search(rf"^\|\s*\*\*{re.escape(key)}\*\*\s*\|(.+?)\|\s*$", text, re.M)
+    if row:
+        cells = [cell.strip() for cell in row.group(1).split("|") if cell.strip()]
+        if cells:
+            return cells[-1]
+    match = GATE_LINE.search(text)
+    return match.group(1).strip() if match else "none declared"
+
+
+def plan_acceptance(text: str, plan: str, key: str, output: str) -> dict:
+    """The plan's declared acceptance: its executable targets, or the honest absence reason."""
+    _, _, fragment = plan.partition("#")
+    scoped = plan_section(text, fragment) if fragment else text
+    if scoped is None:
+        return {
+            "targets": [],
+            "reason": f"the plan {plan} has no section #{fragment}; output: \"{output}\"; "
+            "gate: none readable",
+        }
+    targets = verify_targets(scoped)
+    if targets:
+        return {"targets": targets, "reason": None}
+    gate = gate_of(scoped, key)
+    return {
+        "targets": [],
+        "reason": f"the plan {plan} declares no executable Verify command; output: \"{output}\"; "
+        f"gate: {gate}",
+    }
+
+
 def project_claims(root: pathlib.Path) -> list[dict]:
+    """Each project's claim names its own plan's acceptance — never a generic probe."""
     seed = json.loads(read(root / "seed" / "programme.json"))
     rows = []
     for project in seed.get("projects", []):
         key = project.get("key")
         if not key:
             continue
-        rows.append(
-            {
-                "id": f"project:{key}",
-                "kind": "project",
-                "subject": key,
-                "title": project.get("name", key),
-                "source": "seed/programme.json",
-                "claim": f"the project {key} is delivered to its acceptance row",
-                "probe": "the project's SPEC_V2 section-12 acceptance command or test at the "
-                "deployed build",
-            }
-        )
+        title = project.get("name", key)
+        plan = (project.get("meta") or {}).get("plan", "")
+        row = {
+            "id": f"project:{key}",
+            "kind": "project",
+            "subject": key,
+            "title": title,
+            "source": "seed/programme.json",
+            "plan": plan,
+            "claim": f"the project {key} is delivered to its acceptance row",
+        }
+        if not plan:
+            row["probe"] = "no plan declared in seed/programme.json meta.plan"
+            row["honest_empty"] = f"no plan declared; output: \"{title}\"; gate: none readable"
+        elif not (root / plan.partition("#")[0]).exists():
+            row["probe"] = f"no executable acceptance: the plan {plan} is missing"
+            row["honest_empty"] = (
+                f"the plan {plan} is missing; output: \"{title}\"; gate: none readable"
+            )
+        else:
+            acceptance = plan_acceptance(read(root / plan.partition("#")[0]), plan, key, title)
+            if acceptance["targets"]:
+                row["probe"] = f"{'; '.join(acceptance['targets'])} (declared in {plan})"
+            else:
+                row["probe"] = f"no executable acceptance in {plan}"
+                row["honest_empty"] = acceptance["reason"]
+        rows.append(row)
     return sorted(rows, key=lambda row: row["id"])
 
 
@@ -308,9 +436,15 @@ def build(root: pathlib.Path, index: dict | None, coverage: pathlib.Path | None)
             existing = {}
     rows = []
     for claim in claims:
+        honest = claim.get("honest_empty")
+        claim = {key: value for key, value in claim.items() if key != "honest_empty"}
         row = existing.get(claim["id"])
         if row is None:
-            rows.append(blank_row(claim, statuses.get(claim["id"], "unrecorded")))
+            fresh = blank_row(claim, statuses.get(claim["id"], "unrecorded"))
+            if honest:
+                fresh["verdict"] = "HONEST-EMPTY"
+                fresh["reason"] = honest
+            rows.append(fresh)
             continue
         # Keep the observation; refresh the claim's own description so a moved page or a renamed
         # action cannot hide behind a stale row.
@@ -324,6 +458,11 @@ def build(root: pathlib.Path, index: dict | None, coverage: pathlib.Path | None)
                 "remediation_issue",
             )
         }
+        # A structurally empty claim is honest even when its previous row was a placeholder: there
+        # is no probe to keep, so the plan's absence of acceptance is the record.
+        if honest and kept["verdict"] in ("UNPROVEN", "MISSING") and not kept["evidence"]:
+            kept["verdict"] = "HONEST-EMPTY"
+            kept["reason"] = honest
         rows.append(
             {
                 **claim,
@@ -871,6 +1010,24 @@ def self_test() -> None:
 
     missing = require_claims({"rows": [{"id": "screen:a"}]}, [{"id": "screen:a"}, {"id": "screen:b"}])
     assert missing == ["screen:b: claim source is not in the ledger"], missing
+
+    command = "cargo test -p conveyor-api --test meetings_authoring a_case"
+    assert verify_targets(f"  `Verify:` `{command}`\n") == [command]
+    assert verify_targets("Verify: `crates/actions/tests/registry.rs` (to update)\n") == [
+        "crates/actions/tests/registry.rs"
+    ]
+    assert verify_targets("each with a BDD `Verify:`; dependencies as in §8\n") == []
+    assert verify_targets("| Acceptance | a BDD scenario with a `Verify:` command |\n") == []
+    assert verify_targets("`Verify:` the read-back under `docs/evidence/t19f/`\n") == []
+    section = "## 12. Delivery plan\n| **T0** | slice | the gate |\n## 13. Next\n"
+    assert plan_section(section, "12") == "## 12. Delivery plan\n| **T0** | slice | the gate |"
+    assert plan_section(section, "99") is None
+    assert gate_of("| **T0** | slice | the gate |\n", "T0") == "the gate"
+    assert gate_of("**Gate (SPEC §8 S2):** login works.\n", "S02") == "login works."
+    absent = plan_acceptance(
+        "## 1. Objective\n**Gate (SPEC §8 S2):** login works.\n", "plan.md", "S02", "Skeleton"
+    )
+    assert absent["targets"] == [] and "login works" in absent["reason"] and "Skeleton" in absent["reason"]
 
     assert classify(422, b"") == ("UNPROVEN", "schema gate only (422)")
     assert classify(403, b"") == ("UNPROVEN", "grant gap (403)")

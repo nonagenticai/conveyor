@@ -167,5 +167,33 @@ class Claims(unittest.TestCase):
         self.assertIn("scripts/verify-claims.py --check", pack)
 
 
+class ProjectAcceptance(unittest.TestCase):
+    """#2167 P1 — a project's claim names its own plan's acceptance, or is honest.
+
+    @verify=PROJ.1 and @verify=PROJ.2
+    """
+
+    # @verify=PROJ.1
+    def test_a_behavioural_project_carries_its_plans_command(self) -> None:
+        rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "project"}
+        row = rows["T19F"]
+        self.assertTrue(row["plan"].endswith("docs/plans/T19F-meeting-bindings.md"), row["plan"])
+        self.assertIn("cargo test -p conveyor-api --test meetings_authoring", row["probe"])
+        self.assertIn("docs/plans/T19F-meeting-bindings.md", row["probe"])
+
+    # @verify=PROJ.2
+    def test_a_document_only_project_is_honest(self) -> None:
+        rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "project"}
+        for key in ("S00", "S01"):
+            row = rows[key]
+            self.assertEqual(row["verdict"], "HONEST-EMPTY", key)
+            self.assertIn("output:", row["reason"], key)
+            self.assertIn("gate:", row["reason"], key)
+        for row in rows.values():
+            self.assertNotIn(
+                "SPEC_V2 section-12", row["probe"], f"{row['id']} keeps a manufactured probe"
+            )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
