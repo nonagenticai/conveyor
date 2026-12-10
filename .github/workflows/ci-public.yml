@@ -1744,8 +1744,17 @@ jobs:
     # at 10:29:49Z and the dispatched republish 48532771944 at ~11:12Z, so the service images for
     # those commits were never built. A per-sha group gives every push its own, so no push can end
     # another's publish.
+    #
+    # ⛔ THE GROUP IS ALSO PER SERVICE, and #2086's per-sha group alone was not enough: GitHub
+    # keeps at most ONE running plus ONE pending job per concurrency group, and this job is a
+    # matrix, so every entry shares one group and each entry that entered cancelled the one
+    # already queued for it. Measured the same day on two main pushes, 48597711712 and
+    # 48572140768: five of seven service images were cancelled ~1 s after creation and never
+    # built; only two ran, strictly serialised with a 10 s hand-off; and the run's `cancelled`
+    # conclusion is the aggregation of those never-started jobs. `cancel-in-progress: false`
+    # protects the running job, never a pending one. The row key is what makes it per service.
     concurrency:
-      group: publish-${{ github.ref }}-${{ github.sha }}
+      group: publish-${{ github.ref }}-${{ github.sha }}-${{ matrix.package }}
       cancel-in-progress: false
     # One cold Rust build per matrix entry; the server `image` job above allows 60.
     timeout-minutes: 45
