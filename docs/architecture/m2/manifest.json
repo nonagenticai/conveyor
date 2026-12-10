@@ -1,0 +1,33 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "M2",
+  "project_id": "01a260f9-567f-7bf9-a803-d62df315f434",
+  "sources": [
+    "docs/plans/merqi/M0/briefs/M2-target-architecture.md — the outcome: one live architecture contract and its typed TOGAF ADM A–F artefacts for the capability, with no implementation",
+    "docs/plans/merqi/M0/decisions/D6-design-first-delivery.md — the design is validated and decided before an implementation unit is claimed",
+    "the live record's M2 diagram keys: solution_concept (approved) and the drafted business_capability_map, application_communication and process_application_realization — all ArchiMate"
+  ],
+  "models": [],
+  "artefacts": [],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The M2 design's record carries a driver/goal/objective catalog, a requirements catalog, a stakeholder matrix and an ArchiMate solution concept, capability map, application communication view and process/application realization view. It names no actor-goal use-case set, so no business_use_case or application_use_case diagram is owed.",
+      "sources": [
+        "docs/plans/merqi/M0/briefs/M2-target-architecture.md — the outcome and boundary: one capability design, no implementation; it names no use-case model",
+        "the live record's M2 diagram keys (no business_use_case or application_use_case among them; every typed diagram key is ArchiMate)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The process-shaped artefact the design records is the ArchiMate process/application realization view of the fabric's automated run path, not a role-executed business process with its own flow; no process_flow row is approved or named, so no BPMN process diagram is owed.",
+      "sources": [
+        "docs/plans/merqi/M0/briefs/M2-target-architecture.md — the capability design, not a procedure or a business process",
+        "the live record's M2 diagram keys (no process_flow among them; the process/application realization row is ArchiMate)"
+      ]
+    }
+  }
+}
