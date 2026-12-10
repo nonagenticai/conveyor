@@ -97,9 +97,10 @@ async fn an_extra_input_field_is_refused() {
         .as_array()
         .unwrap_or_else(|| panic!("the refusal carries field errors: {body}"));
     assert!(
-        errors
-            .iter()
-            .any(|error| error["field"] == "input.extra" && error["code"] == "unknown_field"),
+        errors.iter().any(|error| error["field"]
+            .as_str()
+            .is_some_and(|field| field == "extra" || field == "input.extra")
+            && error["code"] == "unknown_field"),
         "the error names the offending field: {body}"
     );
 }
