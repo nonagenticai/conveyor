@@ -167,3 +167,79 @@ async fn an_unmet_exit_set_blocks_the_review() {
     assert_eq!(status, 200, "{reviewed}");
     assert_eq!(output(&reviewed)["state"], "closed");
 }
+
+/// LIFE.4 (#2166, #2090 P1.4): the PMP closure reads the schedule and cost baselines after the
+/// scope baseline, so a plan that froze only scope cannot close and the refusal names the baseline
+/// that is missing.
+///
+/// @verify=LIFE.4
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pmp_closure_reads_every_baseline() {
+    let (pg, running, seeded) = fixture().await;
+    let (project, _) =
+        support::close::closable_project_with_delegation(&pg, &running, &seeded).await;
+    let project_id: Uuid = project.parse().expect("the project uuid");
+    let reviewer = support::reviewer_id(&pg).await;
+
+    // Scope alone is not the plan: with no schedule baseline the close names schedule.
+    sqlx::query(
+        "DELETE FROM project_baseline
+          WHERE tenant_id = $1 AND project_id = $2 AND kind IN ('schedule', 'cost')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("remove the schedule and cost baselines");
+    let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{refused}");
+    assert!(
+        refused
+            .to_string()
+            .contains("closure_schedule_baseline_missing"),
+        "the closure reads the schedule baseline, not only scope: {refused}"
+    );
+
+    // A schedule baseline back: the cost baseline is still read and its absence named.
+    sqlx::query(
+        "INSERT INTO project_baseline
+             (tenant_id, project_id, kind, snapshot, taken_by, approved_by)
+         VALUES ($1, $2, 'schedule', '{}'::jsonb, $3, $4)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .bind(seeded.user_id)
+    .bind(reviewer)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert an approved schedule baseline");
+    let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{refused}");
+    assert!(
+        refused
+            .to_string()
+            .contains("closure_cost_baseline_missing"),
+        "the closure reads the cost baseline too: {refused}"
+    );
+
+    // Every baseline present: the closure proceeds and the project closes.
+    sqlx::query(
+        "INSERT INTO project_baseline
+             (tenant_id, project_id, kind, snapshot, taken_by, approved_by)
+         VALUES ($1, $2, 'cost', '{}'::jsonb, $3, $4)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .bind(seeded.user_id)
+    .bind(reviewer)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert an approved cost baseline");
+    let (status, closed) = support::close::close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{closed}");
+    assert_eq!(
+        support::close::project_status(&running, &project).await,
+        "closed",
+        "the complete plan closes"
+    );
+}

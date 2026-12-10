@@ -14,7 +14,9 @@ use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::spine::PlanError;
 use conveyor_store::begin_scoped;
-use conveyor_store::spine::{self, NewBenefitMeasurement, PlanStoreError, TransitionPatch};
+use conveyor_store::spine::{
+    self, BenefitPatch, NewBenefitMeasurement, PlanStoreError, TransitionPatch,
+};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -291,6 +293,45 @@ async fn a_missing_baseline_cannot_claim_realization() {
             .await
             .expect("count transitions");
     assert_eq!(rows, 0, "no realization row is written");
+}
+
+/// LIFE.1 (#2166, #2090 P1.1): a `status='realized'` edit is the same claim as the transition, so
+/// it is refused on a benefit whose baseline was never measured. The status is not a second
+/// realization path beside `upsert_transition_tx`.
+///
+/// @verify=LIFE.1
+#[tokio::test]
+async fn benefits_update_cannot_set_realized() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let refused = spine::update_benefit_tx(
+        &mut tx,
+        f.tenant,
+        f.benefit,
+        1,
+        &BenefitPatch {
+            status: Some("realized".to_owned()),
+            ..BenefitPatch::default()
+        },
+        None,
+    )
+    .await;
+    tx.rollback().await.expect("rollback");
+    assert!(
+        matches!(
+            refused,
+            Err(PlanStoreError::Illegal(PlanError::BenefitBaselineMissing))
+        ),
+        "a presence-only realized update is refused exactly as the transition refuses it: \
+         {refused:?}"
+    );
+    let status: String = sqlx::query_scalar("SELECT status FROM benefit_profile WHERE id = $1")
+        .bind(f.benefit)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("read the benefit");
+    assert_eq!(status, "active", "the refusal wrote no realized status");
 }
 
 #[tokio::test]

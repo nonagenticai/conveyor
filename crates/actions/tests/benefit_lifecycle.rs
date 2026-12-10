@@ -1169,3 +1169,101 @@ async fn a_complete_baseline_changes_only_through_a_change() {
         "the protected baseline is unchanged: {profile}"
     );
 }
+
+/// LIFE.2 (#2166, #2090 P1.2): a baseline or post reading is a typed number and a unit. Prose with
+/// no value, or a placeholder unit, is refused and writes nothing; the typed readings are stored
+/// as values.
+///
+/// @verify=LIFE.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_measurement_requires_typed_baseline_and_post() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Typed measurement").await;
+    let owner = owner_job(&pg, &seeded).await;
+    let (benefit, _) =
+        create_benefit(&running, &programme, None, "BEN-TYPED", "draft", owner).await;
+
+    // A baseline described only in prose carries no value: a slot is not a measurement.
+    let (status, refused) = running
+        .invoke(
+            "benefits.measure",
+            TOKEN,
+            json!({
+                "benefit_id": benefit,
+                "kind": "baseline",
+                "unit": "hours",
+                "method": "as described in the deck",
+                "measured_at": "2026-11-01T00:00:00Z",
+                "evidence": {"ref": "deck"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert!(
+        refused.to_string().contains("benefit_measurement_invalid"),
+        "a value-less baseline is not a measurement: {refused}"
+    );
+
+    // A placeholder unit names nothing, whatever the value.
+    let (status, refused) = running
+        .invoke(
+            "benefits.measure",
+            TOKEN,
+            json!({
+                "benefit_id": benefit,
+                "kind": "post",
+                "actual_value": 9.0,
+                "unit": "-",
+                "method": "median of the weekly run timestamps",
+                "measured_at": "2026-11-02T00:00:00Z",
+                "evidence": {"ref": "post-reading"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert!(
+        refused.to_string().contains("benefit_measurement_invalid"),
+        "a placeholder unit names nothing: {refused}"
+    );
+
+    let written: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM benefit_measurement WHERE tenant_id = $1 AND benefit_id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&benefit)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the refused readings");
+    assert_eq!(written, 0, "a refused reading writes no row");
+
+    // The typed baseline and post values are accepted and stored as numbers.
+    let (status, body) =
+        measure(&running, &benefit, "baseline", "2026-11-01T00:00:00Z", None).await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["actual_value"], 14.0, "{body}");
+    let (status, body) = measure(&running, &benefit, "post", "2026-11-02T00:00:00Z", None).await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["actual_value"], 9.0, "{body}");
+
+    let stored: Vec<(String, f64)> = sqlx::query_as(
+        "SELECT kind, actual_value::float8 FROM benefit_measurement
+          WHERE tenant_id = $1 AND benefit_id = $2::uuid AND kind IN ('baseline', 'post')
+          ORDER BY measured_at",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&benefit)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the stored readings");
+    assert_eq!(
+        stored,
+        vec![("baseline".to_owned(), 14.0), ("post".to_owned(), 9.0)],
+        "the readings carry typed values, not free text"
+    );
+}

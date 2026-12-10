@@ -574,3 +574,234 @@ async fn several_roots_that_agree_resolve_once() {
     assert_eq!(out["via"], "chain", "{out}");
     assert_eq!(out["depth"], 1, "the shallowest route wins: {out}");
 }
+
+/// The real action surface with an `If-Match` version (a write that replaces a row).
+async fn call_at(
+    fx: &Fixture,
+    action: &str,
+    input: Value,
+    version: i64,
+) -> Result<(u16, Value), conveyor_actions::ActionError> {
+    conveyor_actions::invoke(
+        &fx.pg.runtime,
+        conveyor_actions::registry(),
+        fx.seeded.tenant,
+        conveyor_actions::InvokeRequest {
+            credential_alias: None,
+            action: action.to_owned(),
+            input,
+            precondition: Some(conveyor_actions::Precondition::Version(version)),
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: fx.seeded.user_id,
+            actor_kind: "user".to_owned(),
+            role: Role::Admin,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Role,
+            request_id: Some(format!("rid-{action}")),
+            trace_id: None,
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None,
+        },
+    )
+    .await
+    .map(|outcome| (outcome.status, outcome.body))
+}
+
+/// A complete benefit profile that names both job principals.
+fn benefit_input(fx: &Fixture, owner: Uuid, bcm: Uuid) -> Value {
+    json!({
+        "programme_id": fx.programme,
+        "reference": "BEN-OWNED",
+        "description": "An owned benefit",
+        "baseline": {"value": 14, "measured_at": "2026-11-01"},
+        "target": {"value": 8},
+        "measurement_method": "card and run timestamps, weekly",
+        "owner_job_id": owner,
+        "benefit_owner_job_id": bcm,
+        "capabilities": ["delivery"],
+        "operational_area": "delivery",
+        "status": "draft",
+    })
+}
+
+/// LIFE.3 (#2166, #2090 P1.3): the owner fields are typed principals — ids that resolve to
+/// `job_catalogue` rows — and a tranche's baseline pointer is refused unless the baseline is an
+/// approved management, governance or boundary baseline of the same programme.
+///
+/// @verify=LIFE.3
+#[tokio::test(flavor = "multi_thread")]
+async fn an_owner_is_typed_and_a_tranche_baseline_is_approved() {
+    let fx = fixture().await;
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name) VALUES ($1, 'accountability', 'Software')
+         RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("industry");
+    let bcm: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, title)
+         VALUES ($1, 'bcm', $2, 'Benefit owner') RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(industry)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("bcm job");
+    let owner: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, title)
+         VALUES ($1, 'accountable_manager', $2, 'Accountable manager') RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(industry)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("owner job");
+
+    // Free text is not a principal: an id that names no job row is refused.
+    let refused = call_raw(
+        &fx,
+        "benefits.create",
+        benefit_input(&fx, Uuid::now_v7(), bcm),
+    )
+    .await
+    .expect_err("an owner that names no job is refused");
+    assert_eq!(refused.status, 404, "{refused:?}");
+
+    // Both typed principals are accepted and read back.
+    let created = call(&fx, "benefits.create", benefit_input(&fx, owner, bcm))
+        .await
+        .expect("typed owners are accepted");
+    assert_eq!(created["owner_job_id"], owner.to_string(), "{created}");
+    assert_eq!(
+        created["benefit_owner_job_id"],
+        bcm.to_string(),
+        "{created}"
+    );
+
+    // The tranche baseline: an unapproved baseline is refused and nothing is written.
+    let unapproved: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_baseline (tenant_id, programme_id, kind, snapshot, taken_by)
+         VALUES ($1, $2, 'management', '{}'::jsonb, $3) RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(fx.programme)
+    .bind(fx.user)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("unapproved programme baseline");
+    let approved: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_baseline
+             (tenant_id, programme_id, kind, snapshot, taken_by, approved_by)
+         VALUES ($1, $2, 'management', '{}'::jsonb, $3, $4) RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(fx.programme)
+    .bind(fx.user)
+    .bind(fx.reviewer)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("approved programme baseline");
+    let tranche = call(
+        &fx,
+        "tranches.create",
+        json!({"programme_id": fx.programme, "number": 0}),
+    )
+    .await
+    .expect("tranches.create");
+    let tranche_id = tranche["id"].as_str().expect("the tranche id").to_owned();
+    let version = tranche["version"].as_i64().expect("the tranche version");
+
+    let refused = call_at(
+        &fx,
+        "tranches.update",
+        json!({"id": tranche_id, "baseline_ref": unapproved}),
+        version,
+    )
+    .await
+    .expect_err("an unapproved baseline is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.code == "tranche_baseline_not_approved"),
+        "{refused:?}"
+    );
+    let listed = call(&fx, "tranches.list", json!({"programme_id": fx.programme}))
+        .await
+        .expect("tranches.list");
+    assert!(
+        listed["items"][0]["baseline_ref"].is_null(),
+        "the refusal wrote no baseline pointer: {listed}"
+    );
+
+    // An approved baseline of the programme is accepted with the approved change that moves it;
+    // the pointer is non-null afterwards.
+    let project_baseline: Uuid = sqlx::query_scalar(
+        "INSERT INTO project_baseline
+             (tenant_id, project_id, kind, snapshot, taken_by, approved_by)
+         VALUES ($1, $2, 'scope', '{}'::jsonb, $3, $4) RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(fx.project)
+    .bind(fx.user)
+    .bind(fx.reviewer)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("project scope baseline");
+    let change: Uuid = sqlx::query_scalar(
+        "INSERT INTO project_register_item
+             (tenant_id, project_id, kind, code, title, impact, baseline_ref, meta)
+         VALUES ($1, $2, 'change', 'CHG-1', 'Set the tranche baseline', 3, $3,
+                 '{\"impact\": {\"scope\": \"the tranche baseline is set\"}}'::jsonb)
+         RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(fx.project)
+    .bind(project_baseline)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("change register row");
+    let approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval
+             (tenant_id, project_id, gate, kind, required_decisions, status, requested_by, meta)
+         VALUES ($1, $2, 'change', 'pm', 1, 'approved', $3, $4) RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(fx.project)
+    .bind(fx.user)
+    .bind(json!({"change_id": change.to_string()}))
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("approved change gate");
+    sqlx::query(
+        "INSERT INTO approval_decision
+             (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+         VALUES ($1, $2, $3, 'approve', 'human')",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(approval)
+    .bind(fx.reviewer)
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("the change decision");
+
+    let (status, body) = call_at(
+        &fx,
+        "tranches.update",
+        json!({"id": tranche_id, "baseline_ref": approved, "change_ref": change}),
+        version,
+    )
+    .await
+    .expect("an approved baseline is accepted");
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["output"]["baseline_ref"],
+        approved.to_string(),
+        "the tranche carries the approved baseline: {body}"
+    );
+}
