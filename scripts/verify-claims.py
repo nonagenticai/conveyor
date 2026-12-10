@@ -1,0 +1,730 @@
+#!/usr/bin/env python3
+"""The claim ledger — every delivered claim carries a live probe, or is downgraded.
+
+The programme publishes a delivery verdict for three kinds of thing: a studio destination
+("live"), a project ("built") and a governance output (a closure review that says the work is
+done). Until this ledger existed, those verdicts were earned by the existence of a file:
+`scripts/build-coverage.py` defaults a page with no `ribbon()` call to `live`, and a project is
+`built` when its plan is committed. The owner's 2026-12-10 direction is the opposite rule: a
+verdict is earned by observed behaviour, and a claim without a probe is `UNPROVEN`.
+
+This script is the record and the gate:
+
+  * `--build` enumerates every claim into `docs/evidence/claims.json` (schema `claims/v1`) and
+    keeps an existing row's verdict and evidence when the claim is unchanged;
+  * `--check` refuses a claim with no row, a `PROVEN` with no evidence, a `FALSE` with no
+    remediation unit, and (with `--staleness`) a proof older than its window;
+  * `--record` writes one agent's observation: the verdict, the evidence file and who observed it;
+  * `--summary` prints the truth table by kind and verdict;
+  * `--actions --live` runs the Tier-A reachability sweep against the deployed API;
+  * `--outputs --live` reads the published output index and probes the governance pages;
+  * `--screens` emits one job card per screen claim for a browser agent;
+  * `--self-test` runs the pure rules on fixtures (no file, no network).
+
+A Tier-A action probe proves reach, never behaviour: `422` and `403` are recorded as not proven,
+`200` with no rows is `HONEST-EMPTY`, and only a round trip on the scratch tenant (`--record` with
+its evidence) earns `PROVEN`. Nothing here guesses what a row would say.
+
+    python3 -I scripts/verify-claims.py --build
+    python3 -I scripts/verify-claims.py --check
+    python3 -I scripts/verify-claims.py --record screen:portfolio --verdict PROVEN \
+        --evidence /tmp/portfolio.json --verified-by browser-tester
+    python3 -I scripts/verify-claims.py --actions --live --token-file /tmp/t.token
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import importlib.util
+import json
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+LEDGER = ROOT / "docs" / "evidence" / "claims.json"
+SEED = ROOT / "seed" / "programme.json"
+ACTIONS_DUMP = ROOT / "docs" / "design" / "data" / "actions.json"
+V2_JS = ROOT / "docs" / "design" / "v2.js"
+COVERAGE_RECORD = ROOT / "docs" / "design" / "data" / "coverage.json"
+OUTPUTS_INDEX = ROOT / "docs" / "design" / "docs" / "outputs.js"
+LIVE = "https://conveyor.nonagentic.ai"
+
+SCHEMA = "claims/v1"
+VERDICTS = ("PROVEN", "HONEST-EMPTY", "UNPROVEN", "FALSE", "MISSING")
+KINDS = ("screen", "project", "action", "output", "output-category", "instrument")
+# The categories that assert a capability was delivered. The rest are supporting documents and
+# are sampled per category rather than probed one by one.
+GOVERNANCE = (
+    "closure-review",
+    "compliance-review",
+    "tranche-review",
+    "statement-of-architecture-work",
+    "decision",
+    "evidence",
+)
+EVIDENCE_WINDOW_DAYS = 30
+SKELETON = "The record the section derives from, or an explicit absence."
+SHA256 = re.compile(r"^[0-9a-f]{64}$")
+
+
+class ClaimError(Exception):
+    """A ledger rule was broken; the message names the row and the rule."""
+
+
+def read(path: pathlib.Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def iso_now() -> str:
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+
+
+def sha256_file(path: pathlib.Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+# --------------------------------------------------------------------------- claim sources
+
+
+def load_build_coverage(root: pathlib.Path):
+    """The page map used by the coverage instrument, imported rather than copied.
+
+    `scripts/build-coverage.py` is the one parser for `docs/design/v2.js`; a second copy of the
+    regexes would drift from it. The module is loaded by path because the file name carries a
+    hyphen.
+    """
+    path = root / "scripts" / "build-coverage.py"
+    spec = importlib.util.spec_from_file_location("build_coverage", path)
+    if spec is None or spec.loader is None:  # pragma: no cover - defensive
+        raise ClaimError(f"cannot import {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def screen_claims(root: pathlib.Path) -> list[dict]:
+    module = load_build_coverage(root)
+    text = read(root / "docs" / "design" / "v2.js")
+    pages = module.page_map(text)
+    titles = module.titles_map(text)
+    return [
+        {
+            "id": f"screen:{key}",
+            "kind": "screen",
+            "subject": key,
+            "title": titles.get(key, key),
+            "source": "docs/design/v2.js",
+            "claim": f"the destination {key} is a working surface",
+            "probe": "browser: signed-in load; rows come from the API and every control invokes "
+            "its manifest action",
+        }
+        for key in sorted(pages)
+    ]
+
+
+def project_claims(root: pathlib.Path) -> list[dict]:
+    seed = json.loads(read(root / "seed" / "programme.json"))
+    rows = []
+    for project in seed.get("projects", []):
+        key = project.get("key")
+        if not key:
+            continue
+        rows.append(
+            {
+                "id": f"project:{key}",
+                "kind": "project",
+                "subject": key,
+                "title": project.get("name", key),
+                "source": "seed/programme.json",
+                "claim": f"the project {key} is delivered to its acceptance row",
+                "probe": "the project's SPEC_V2 section-12 acceptance command or test at the "
+                "deployed build",
+            }
+        )
+    return sorted(rows, key=lambda row: row["id"])
+
+
+def action_claims(root: pathlib.Path) -> list[dict]:
+    dump = json.loads(read(root / "docs" / "design" / "data" / "actions.json"))
+    names = dump.get("actions", [])
+    return [
+        {
+            "id": f"action:{name}",
+            "kind": "action",
+            "subject": name,
+            "title": name,
+            "source": "docs/design/data/actions.json",
+            "claim": f"the action {name} is served and does what its schema says",
+            "probe": f"invoke POST /api/actions/{name}/invocations with a valid input and read "
+            "the result back",
+        }
+        for name in sorted(names)
+    ]
+
+
+def parse_outputs(text: str) -> dict | None:
+    """Parse `window.CONVEYOR_OUTPUTS = {…};`, or None when the file is the placeholder."""
+    code = re.sub(r"^\s*//.*$", "", text, flags=re.M)
+    marker = "window.CONVEYOR_OUTPUTS"
+    at = code.rfind(marker)
+    if at == -1:
+        return None
+    equals = code.find("=", at)
+    if equals == -1:
+        return None
+    body = code[equals + 1 :]
+    end = body.rfind(";")
+    if end != -1:
+        body = body[:end]
+    return json.loads(body.strip())
+
+
+def html_text(page: str) -> str:
+    page = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", page, flags=re.S)
+    page = re.sub(r"<[^>]+>", " ", page)
+    page = page.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+    return re.sub(r"\s+", " ", page).strip()
+
+
+def output_claims(index: dict) -> list[dict]:
+    """One row per governance output; one row per category for the supporting documents."""
+    rows: list[dict] = []
+    groups: dict[str, list[dict]] = {}
+    for item in index.get("outputs", []):
+        category = item.get("category") or "uncategorised"
+        if category in GOVERNANCE:
+            rows.append(
+                {
+                    "id": f"output:{item['id']}",
+                    "kind": "output",
+                    "subject": item["id"],
+                    "title": item.get("title") or item["id"],
+                    "category": category,
+                    "source": "published outputs index",
+                    "claim": f"the {category} '{item.get('title')}' is true of the live record",
+                    "probe": "read the page fact by fact against the live record and map each "
+                    "acceptance row to a PROVEN action or screen claim",
+                }
+            )
+        else:
+            groups.setdefault(category, []).append(item)
+    for category in sorted(groups):
+        items = groups[category]
+        rows.append(
+            {
+                "id": f"output-category:{category}",
+                "kind": "output-category",
+                "subject": category,
+                "title": f"{len(items)} {category} outputs",
+                "category": category,
+                "source": "published outputs index",
+                "claim": f"every {category} output is substantive and its provenance is recorded",
+                "probe": "a stratified sample per category: page served, provenance recorded, "
+                "no template skeleton",
+            }
+        )
+    return sorted(rows, key=lambda row: row["id"])
+
+
+def claimed_statuses(root: pathlib.Path, coverage: pathlib.Path | None) -> dict[str, str]:
+    path = coverage or COVERAGE_RECORD
+    if not path.exists():
+        return {}
+    try:
+        record = json.loads(read(path))
+    except json.JSONDecodeError:
+        return {}
+    statuses: dict[str, str] = {}
+    for screen in record.get("screens", []):
+        statuses[f"screen:{screen.get('key')}"] = screen.get("status", "unrecorded")
+    for project in record.get("projects", []):
+        statuses[f"project:{project.get('key')}"] = project.get("status", "unrecorded")
+    return statuses
+
+
+# --------------------------------------------------------------------------- the ledger
+
+
+def blank_row(claim: dict, claimed: str) -> dict:
+    return {
+        **claim,
+        "claimed_status": claimed,
+        "verdict": "UNPROVEN",
+        "reason": "no probe recorded",
+        "evidence": None,
+        "verified_by": None,
+        "remediation_issue": None,
+    }
+
+
+def build(root: pathlib.Path, index: dict | None, coverage: pathlib.Path | None) -> dict:
+    statuses = claimed_statuses(root, coverage)
+    claims = (
+        screen_claims(root)
+        + project_claims(root)
+        + action_claims(root)
+        + (output_claims(index) if index else [])
+    )
+    existing: dict[str, dict] = {}
+    if LEDGER.exists():
+        try:
+            ledger = json.loads(read(LEDGER))
+            existing = {row["id"]: row for row in ledger.get("rows", [])}
+        except (json.JSONDecodeError, KeyError):
+            existing = {}
+    rows = []
+    for claim in claims:
+        row = existing.get(claim["id"])
+        if row is None:
+            rows.append(blank_row(claim, statuses.get(claim["id"], "unrecorded")))
+            continue
+        # Keep the observation; refresh the claim's own description so a moved page or a renamed
+        # action cannot hide behind a stale row.
+        kept = {
+            key: row.get(key)
+            for key in (
+                "verdict",
+                "reason",
+                "evidence",
+                "verified_by",
+                "remediation_issue",
+            )
+        }
+        rows.append(
+            {
+                **claim,
+                "claimed_status": statuses.get(claim["id"], row.get("claimed_status", "unrecorded")),
+                **kept,
+            }
+        )
+    return {
+        "version": 1,
+        "schema": SCHEMA,
+        "evidence_window_days": EVIDENCE_WINDOW_DAYS,
+        "rows": rows,
+    }
+
+
+def check_rows(ledger: dict, *, staleness: bool, now: dt.datetime | None = None) -> list[str]:
+    """Every rule the ledger must satisfy. Pure, so the self-test drives it with fixtures."""
+    failures: list[str] = []
+    if ledger.get("schema") != SCHEMA:
+        failures.append(f"schema is {ledger.get('schema')!r}, expected {SCHEMA!r}")
+    window = int(ledger.get("evidence_window_days", EVIDENCE_WINDOW_DAYS))
+    now = now or dt.datetime.now(dt.timezone.utc)
+    seen: set[str] = set()
+    for row in ledger.get("rows", []):
+        row_id = row.get("id", "<no id>")
+        if row_id in seen:
+            failures.append(f"{row_id}: duplicate row")
+        seen.add(row_id)
+        if row.get("kind") not in KINDS:
+            failures.append(f"{row_id}: unknown kind {row.get('kind')!r}")
+        verdict = row.get("verdict")
+        if verdict not in VERDICTS:
+            failures.append(f"{row_id}: unknown verdict {verdict!r}")
+            continue
+        evidence = row.get("evidence") or {}
+        if verdict == "PROVEN":
+            digest = evidence.get("sha256", "")
+            if not SHA256.match(digest):
+                failures.append(f"{row_id}: PROVEN without a sha256 evidence hash")
+            if not row.get("verified_by"):
+                failures.append(f"{row_id}: PROVEN without a verifier")
+            recorded = evidence.get("recorded_at")
+            try:
+                at = dt.datetime.fromisoformat(recorded)
+                if at.tzinfo is None:
+                    at = at.replace(tzinfo=dt.timezone.utc)
+            except (TypeError, ValueError):
+                failures.append(f"{row_id}: PROVEN without a recorded_at timestamp")
+                continue
+            if staleness and (now - at).days > window:
+                failures.append(
+                    f"{row_id}: PROVEN is { (now - at).days } days old (window {window}); re-probe"
+                )
+        if verdict == "FALSE" and not row.get("remediation_issue"):
+            failures.append(f"{row_id}: FALSE without a remediation issue")
+        if verdict in ("UNPROVEN", "HONEST-EMPTY") and not row.get("reason"):
+            failures.append(f"{row_id}: {verdict} without a reason")
+    return failures
+
+
+def require_claims(ledger: dict, claims: list[dict]) -> list[str]:
+    have = {row.get("id") for row in ledger.get("rows", [])}
+    return [
+        f"{claim['id']}: claim source is not in the ledger" for claim in claims if claim["id"] not in have
+    ]
+
+
+# --------------------------------------------------------------------------- live probes
+
+
+def bearer(path: pathlib.Path) -> str:
+    """`conveyor auth token --out` writes JSON; the bare file is not the bearer."""
+    raw = read(path).strip()
+    try:
+        return json.loads(raw)["token"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return raw
+
+
+def http(method: str, url: str, token: str, body: dict | None = None, timeout: int = 15):
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(url, data=data, method=method)
+    request.add_header("Authorization", f"Bearer {token}")
+    if data is not None:
+        request.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read()
+    except urllib.error.URLError as error:
+        return 0, str(error.reason).encode()
+
+
+def classify(status: int, payload: bytes) -> tuple[str, str]:
+    """The Tier-A class of one invocation. A class, never a behaviour claim."""
+    if status == 0:
+        return "UNPROVEN", "transport failure"
+    if status == 401:
+        return "UNPROVEN", "bearer refused (401)"
+    if status == 403:
+        return "UNPROVEN", "grant gap (403)"
+    if status in (400, 422):
+        return "UNPROVEN", f"schema gate only ({status})"
+    if status == 404:
+        return "FALSE", "served in the manifest but the route is 404"
+    if status >= 500:
+        return "FALSE", f"server error ({status})"
+    if status == 200:
+        try:
+            document = json.loads(payload)
+        except json.JSONDecodeError:
+            return "HONEST-EMPTY", "200 with a non-JSON body"
+        data = document.get("data", document) if isinstance(document, dict) else document
+        if isinstance(data, list):
+            return ("HONEST-EMPTY" if not data else "HONEST-EMPTY"), f"200 with {len(data)} rows"
+        if isinstance(data, dict):
+            return "HONEST-EMPTY", f"200 with {len(data)} keys"
+        return "HONEST-EMPTY", "200"
+    return "UNPROVEN", f"unclassified status {status}"
+
+
+def probe_actions(ledger: dict, token: str, base: str, limit: int | None) -> int:
+    rows = [row for row in ledger["rows"] if row["kind"] == "action"]
+    if limit is not None:
+        rows = rows[:limit]
+    failures = 0
+    for row in rows:
+        status, payload = http(
+            "POST", f"{base}/api/actions/{row['subject']}/invocations", token, {"input": {}}
+        )
+        verdict, reason = classify(status, payload)
+        row["verdict"] = verdict
+        row["reason"] = reason
+        row["verified_by"] = "verify-claims --actions (Tier A)"
+        row["evidence"] = {
+            "probe_id": "tier-a",
+            "recorded_at": iso_now(),
+            "detail": {"status": status, "class": reason},
+        }
+        if verdict == "FALSE":
+            failures += 1
+    return failures
+
+
+def fetch(url: str) -> tuple[int, bytes]:
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read()
+    except urllib.error.URLError:
+        return 0, b""
+
+
+def probe_outputs(ledger: dict, base: str, limit: int | None) -> tuple[int, dict]:
+    status, payload = fetch(f"{base}/design/docs/outputs.js")
+    if status != 200:
+        raise ClaimError(f"outputs index {base}/design/docs/outputs.js answered {status}")
+    index = parse_outputs(payload.decode("utf-8", "replace"))
+    if index is None:
+        raise ClaimError("the live outputs index is the placeholder")
+    by_id = {item["id"]: item for item in index.get("outputs", [])}
+    rows = [row for row in ledger["rows"] if row["kind"] == "output"]
+    if limit is not None:
+        rows = rows[:limit]
+    failures = 0
+    for row in rows:
+        item = by_id.get(row["subject"])
+        if item is None:
+            row["verdict"] = "MISSING"
+            row["reason"] = "the live index does not publish this output"
+            row["evidence"] = {"probe_id": "outputs-live", "recorded_at": iso_now()}
+            failures += 1
+            continue
+        page_status, page = fetch(f"{base}/design/{item['path']}")
+        text = html_text(page.decode("utf-8", "replace"))
+        gate = (item.get("provenance") or {}).get("gate")
+        author = item.get("author")
+        skeleton = SKELETON in text
+        detail = {
+            "status": page_status,
+            "gate": gate,
+            "commit": (item.get("provenance") or {}).get("commit"),
+            "author": author,
+            "skeleton": skeleton,
+            "bytes": len(page),
+            "sha256": hashlib.sha256(page).hexdigest(),
+        }
+        row["evidence"] = {"probe_id": "outputs-live", "recorded_at": iso_now(), "detail": detail}
+        row["verified_by"] = "verify-claims --outputs"
+        if page_status != 200:
+            row["verdict"] = "MISSING" if page_status == 404 else "FALSE"
+            row["reason"] = f"the page answered {page_status}"
+            failures += 1
+        elif gate is None:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = (
+                "published with no recorded gate"
+                + ("; a template skeleton is present" if skeleton else "")
+            )
+        elif skeleton:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = "the page still carries the template skeleton sentence"
+        else:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = "gate recorded; the assertion is not yet mapped to a PROVEN claim"
+    return failures, {"outputs": len(index.get("outputs", [])), "probed": len(rows)}
+
+
+# --------------------------------------------------------------------------- recording
+
+
+def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | None,
+           verified_by: str, reason: str, remediation: str | None) -> dict:
+    row = next((item for item in ledger["rows"] if item["id"] == subject), None)
+    if row is None:
+        raise ClaimError(f"{subject}: no such claim in the ledger")
+    if verdict not in VERDICTS:
+        raise ClaimError(f"{subject}: unknown verdict {verdict!r}")
+    if evidence is not None and not evidence.exists():
+        raise ClaimError(f"{subject}: evidence file {evidence} does not exist")
+    row["verdict"] = verdict
+    row["reason"] = reason
+    row["verified_by"] = verified_by
+    row["remediation_issue"] = remediation
+    row["evidence"] = {
+        "probe_id": subject,
+        "sha256": sha256_file(evidence) if evidence is not None else None,
+        "recorded_at": iso_now(),
+        "file": str(evidence) if evidence is not None else None,
+    }
+    return row
+
+
+# --------------------------------------------------------------------------- fixture rules
+
+
+def self_test() -> None:
+    """The ledger rules on fixtures: no files, no network, no clock."""
+    now = dt.datetime(2026, 12, 10, tzinfo=dt.timezone.utc)
+    good = {
+        "id": "screen:a",
+        "kind": "screen",
+        "verdict": "PROVEN",
+        "verified_by": "browser-tester",
+        "evidence": {"sha256": "0" * 64, "recorded_at": "2026-12-09T10:00:00+00:00"},
+        "reason": "",
+    }
+    ledger = {"schema": SCHEMA, "evidence_window_days": 30, "rows": [good]}
+    assert check_rows(ledger, staleness=True, now=now) == [], check_rows(ledger, staleness=True, now=now)
+
+    bare = {**good, "evidence": None}
+    assert any("sha256" in failure for failure in check_rows({"schema": SCHEMA, "rows": [bare]}, staleness=False, now=now))
+
+    no_verifier = {**good, "verified_by": ""}
+    assert any("verifier" in failure for failure in check_rows({"schema": SCHEMA, "rows": [no_verifier]}, staleness=False, now=now))
+
+    false_row = {"id": "action:x", "kind": "action", "verdict": "FALSE", "reason": "500"}
+    assert any("remediation" in failure for failure in check_rows({"schema": SCHEMA, "rows": [false_row]}, staleness=False, now=now))
+    false_row["remediation_issue"] = "#1"
+    assert check_rows({"schema": SCHEMA, "rows": [false_row]}, staleness=False, now=now) == []
+
+    unknown = {"id": "screen:b", "kind": "screen", "verdict": "MAYBE"}
+    assert any("unknown verdict" in failure for failure in check_rows({"schema": SCHEMA, "rows": [unknown]}, staleness=False, now=now))
+
+    stale = {**good, "evidence": {"sha256": "0" * 64, "recorded_at": "2026-11-01T10:00:00+00:00"}}
+    assert any("re-probe" in failure for failure in check_rows({"schema": SCHEMA, "rows": [stale]}, staleness=True, now=now))
+    assert check_rows({"schema": SCHEMA, "rows": [stale]}, staleness=False, now=now) == []
+
+    missing = require_claims({"rows": [{"id": "screen:a"}]}, [{"id": "screen:a"}, {"id": "screen:b"}])
+    assert missing == ["screen:b: claim source is not in the ledger"], missing
+
+    assert classify(422, b"") == ("UNPROVEN", "schema gate only (422)")
+    assert classify(403, b"") == ("UNPROVEN", "grant gap (403)")
+    assert classify(500, b"")[0] == "FALSE"
+    assert classify(404, b"")[0] == "FALSE"
+    assert classify(0, b"")[0] == "UNPROVEN"
+    assert classify(200, b'{"data": []}')[0] == "HONEST-EMPTY"
+    assert classify(200, b'{"data": [1, 2]}')[1] == "200 with 2 rows"
+
+    index = parse_outputs('window.CONVEYOR_OUTPUTS = {"outputs":[{"id":"1","category":"closure-review"}]};')
+    assert index["outputs"][0]["id"] == "1", index
+    assert parse_outputs("// placeholder\n") is None
+    print("verify-claims: self-test OK — verdict rules, staleness, evidence and the Tier-A classes")
+
+
+# --------------------------------------------------------------------------- CLI
+
+
+def load_ledger() -> dict:
+    if not LEDGER.exists():
+        raise ClaimError(f"{LEDGER.relative_to(ROOT)} does not exist; run --build first")
+    return json.loads(read(LEDGER))
+
+
+def write_ledger(ledger: dict) -> None:
+    """One row per line: two agents recording different claims never conflict in a merge."""
+    rows = sorted(ledger["rows"], key=lambda row: row["id"])
+    header = {
+        key: ledger[key]
+        for key in ("version", "schema", "evidence_window_days")
+        if key in ledger
+    }
+    lines = ["{"]
+    for key, value in header.items():
+        lines.append(f"  {json.dumps(key)}: {json.dumps(value)},")
+    lines.append('  "rows": [')
+    for index, row in enumerate(rows):
+        suffix = "," if index < len(rows) - 1 else ""
+        lines.append(f"    {json.dumps(row, sort_keys=True, separators=(',', ':'))}{suffix}")
+    lines.append("  ]")
+    lines.append("}")
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    LEDGER.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--build", action="store_true", help="enumerate the claims into the ledger")
+    parser.add_argument("--check", action="store_true", help="refuse a broken or unproven ledger")
+    parser.add_argument("--staleness", action="store_true", help="with --check: refuse an old proof")
+    parser.add_argument("--summary", action="store_true", help="print the truth table")
+    parser.add_argument("--record", metavar="ID", help="write one agent observation")
+    parser.add_argument("--verdict", choices=VERDICTS, help="with --record")
+    parser.add_argument("--evidence", type=pathlib.Path, help="with --record: the evidence file")
+    parser.add_argument("--verified-by", default="", help="with --record: who observed it")
+    parser.add_argument("--reason", default="", help="with --record: the observation")
+    parser.add_argument("--remediation", help="with --record: the unit that fixes a FALSE")
+    parser.add_argument("--actions", action="store_true", help="Tier-A sweep over the served actions")
+    parser.add_argument("--outputs", action="store_true", help="probe the published governance outputs")
+    parser.add_argument("--screens", action="store_true", help="emit one browser card per screen claim")
+    parser.add_argument("--live", action="store_true", help="probe the deployed site")
+    parser.add_argument("--base-url", default=LIVE)
+    parser.add_argument("--token-file", type=pathlib.Path)
+    parser.add_argument("--outputs-file", type=pathlib.Path, help="an offline outputs index")
+    parser.add_argument("--limit", type=int, help="cap the rows a live probe touches")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+
+    if args.self_test:
+        self_test()
+        return
+
+    if args.build:
+        index = None
+        if args.outputs_file and args.outputs_file.exists():
+            index = parse_outputs(read(args.outputs_file))
+        elif OUTPUTS_INDEX.exists():
+            index = parse_outputs(read(OUTPUTS_INDEX))
+        ledger = build(ROOT, index, COVERAGE_RECORD if COVERAGE_RECORD.exists() else None)
+        write_ledger(ledger)
+        counts: dict[str, int] = {}
+        for row in ledger["rows"]:
+            counts[row["verdict"]] = counts.get(row["verdict"], 0) + 1
+        print(f"claims: {len(ledger['rows'])} rows {counts} -> {LEDGER.relative_to(ROOT)}")
+        return
+
+    ledger = load_ledger()
+
+    if args.record:
+        if not args.verdict:
+            raise SystemExit("--record needs --verdict")
+        row = record(
+            ledger,
+            args.record,
+            args.verdict,
+            args.evidence,
+            args.verified_by,
+            args.reason,
+            args.remediation,
+        )
+        write_ledger(ledger)
+        print(f"claims: {row['id']} = {row['verdict']} ({row['reason'] or 'no reason'})")
+        return
+
+    if args.actions and args.live:
+        if not args.token_file or not args.token_file.exists():
+            raise SystemExit("--actions --live needs --token-file with the machine bearer")
+        failures = probe_actions(ledger, bearer(args.token_file), args.base_url, args.limit)
+        write_ledger(ledger)
+        print(f"claims: Tier-A sweep wrote {sum(1 for r in ledger['rows'] if r['kind']=='action')} action rows; {failures} FALSE")
+        return
+
+    if args.outputs and args.live:
+        failures, detail = probe_outputs(ledger, args.base_url, args.limit)
+        write_ledger(ledger)
+        print(f"claims: outputs probe {detail}; {failures} failures")
+        return
+
+    if args.screens:
+        for row in ledger["rows"]:
+            if row["kind"] != "screen":
+                continue
+            print(f"{row['id']:24} {row['title']:24} verdict={row['verdict']}")
+            print(f"  probe: {row['probe']}")
+        return
+
+    if args.check:
+        failures = check_rows(ledger, staleness=args.staleness)
+        claims = screen_claims(ROOT) + project_claims(ROOT) + action_claims(ROOT)
+        failures += require_claims(ledger, claims)
+        if failures:
+            for failure in failures:
+                print(f"claims: FAIL {failure}", file=sys.stderr)
+            sys.exit(1)
+        print(f"claims: {len(ledger['rows'])} rows; every source claim has a row and every verdict its evidence")
+        return
+
+    if args.summary:
+        table: dict[str, dict[str, int]] = {}
+        for row in ledger["rows"]:
+            kind = row["kind"]
+            table.setdefault(kind, {verdict: 0 for verdict in VERDICTS})
+            table[kind][row["verdict"]] += 1
+        print("kind".ljust(18) + "".join(verdict.ljust(14) for verdict in VERDICTS))
+        for kind in sorted(table):
+            print(kind.ljust(18) + "".join(str(table[kind][v]).ljust(14) for v in VERDICTS))
+        return
+
+    parser.print_help()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except ClaimError as error:
+        print(f"claims: {error}", file=sys.stderr)
+        sys.exit(1)
