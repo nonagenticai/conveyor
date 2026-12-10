@@ -754,6 +754,8 @@
     "studio.media_list",
     "studio.project_create",
     "studio.project_get",
+    "studio.proposal_decide",
+    "studio.propose",
     "studio.timeline_apply",
     "studio.timeline_create",
     "studio.timeline_get",

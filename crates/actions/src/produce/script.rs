@@ -218,6 +218,7 @@ async fn ask_the_model(
             system: &system,
             user: &user,
             model,
+            max_tokens: None,
             timeout_ms: TIMEOUT_MS,
         },
     )

@@ -1472,6 +1472,43 @@ fn locked_track_changed(pre: &Value, post: &Value) -> Option<String> {
     None
 }
 
+/// The track whose `locked` flag a post-image changes, matched by its stable id. §8.3 forbids a
+/// **proposal** from locking or unlocking a track; the human apply path does not call this.
+fn locked_flag_changed(pre: &Value, post: &Value) -> Option<String> {
+    let pre_tracks = pre.get("tracks")?.as_array()?;
+    let post_tracks = post.get("tracks").and_then(Value::as_array)?;
+    for track in pre_tracks {
+        let id = track.get("id").and_then(Value::as_str).unwrap_or_default();
+        let was = track
+            .get("locked")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let now = post_tracks
+            .iter()
+            .find(|candidate| candidate.get("id").and_then(Value::as_str) == Some(id))
+            .and_then(|candidate| candidate.get("locked").and_then(Value::as_bool))
+            .unwrap_or(false);
+        if was != now {
+            return Some(id.to_owned());
+        }
+    }
+    // A newly added track that arrives already locked is the same act.
+    for track in post_tracks {
+        let id = track.get("id").and_then(Value::as_str).unwrap_or_default();
+        let known = pre_tracks
+            .iter()
+            .any(|candidate| candidate.get("id").and_then(Value::as_str) == Some(id));
+        let locked = track
+            .get("locked")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        if !known && locked {
+            return Some(id.to_owned());
+        }
+    }
+    None
+}
+
 /// The clip id a patch's post-image renames (§4.6): with every track present in both the pre-
 /// and post-image matched by its own id, a base clip id must either still exist in the result
 /// track or have been taken out by an explicit `remove`/`move` source. A broad replace —
@@ -1575,7 +1612,7 @@ fn conflict_paths(op: &TimelinePatchOp, base: Option<&Value>, head: &Value) -> V
 
 /// The `studio.conflict/1` body a stale version carries (§4.7): base and head versions, the
 /// submitted operations and the per-path base/head/incoming values.
-fn version_conflict(
+pub(crate) fn version_conflict(
     document_id: Uuid,
     base_version: u64,
     head_version: u64,
@@ -1606,6 +1643,79 @@ fn version_mismatch(conflict: Value) -> ActionError {
     );
     error.current = Some(conflict);
     error
+}
+
+/// Validate a proposal's operation patch against the head body (§8.2): the same closed RFC 6902
+/// subset, id stability, lock, schema and structural rules as an apply, refused with the
+/// proposal's own `422 proposal_invalid` code. The media-resolvable half is async and lives in
+/// [`validate_media_tx`]; the caller runs it on the returned body before writing.
+pub(crate) fn proposal_candidate(
+    head_value: &Value,
+    patch: &[TimelinePatchOp],
+    document_id: Uuid,
+) -> Result<TimelineBody, ActionError> {
+    let refuse = |detail: String| ActionError::new(422, "proposal_invalid", detail);
+    if patch.is_empty() {
+        return Err(refuse(
+            "the proposal carries at least one operation".to_owned(),
+        ));
+    }
+    if patch.len() > MAX_PATCH_OPS {
+        return Err(refuse(format!(
+            "one proposal carries at most {MAX_PATCH_OPS} operations"
+        )));
+    }
+    let patch_value = serde_json::to_value(patch).map_err(|_| ActionError::internal())?;
+    let patch_size = canonical_json(&patch_value).len();
+    if patch_size > MAX_PATCH_BYTES {
+        return Err(refuse(format!(
+            "the canonical patch is {patch_size} bytes; the cap is {MAX_PATCH_BYTES}"
+        )));
+    }
+    for op in patch.iter().filter(|op| op.mutates()) {
+        for path in std::iter::once(op.path()).chain(op.from()) {
+            if targets_element_id(path) {
+                return Err(refuse(format!(
+                    "the path {path:?} targets a clip or cue id; an id is stable and a proposal may not rename it"
+                )));
+            }
+            if let Some(track) = locked_track_at(head_value, path) {
+                return Err(refuse(format!(
+                    "the track {track} is locked; unlock it before its clips change"
+                )));
+            }
+        }
+    }
+    let mut candidate = head_value.clone();
+    let removed_ids =
+        apply_patch(&mut candidate, patch).map_err(|failure| refuse(failure.detail))?;
+    // §8.3: a proposal cannot lock a track (a person may; the human apply path keeps its unlock
+    // affordance). Compared over the post-image by stable id, so a broad replace that rewrites a
+    // track is refused like a direct path edit.
+    if let Some(track) = locked_flag_changed(head_value, &candidate) {
+        return Err(refuse(format!(
+            "the track {track:?} would change its locked flag; a proposal cannot lock or unlock a track"
+        )));
+    }
+    if let Some(track) = locked_track_changed(head_value, &candidate) {
+        return Err(refuse(format!(
+            "the track {track} is locked; unlock it before its clips change"
+        )));
+    }
+    if let Some((track, clip_id)) = renamed_clip_id(head_value, &candidate, &removed_ids) {
+        return Err(refuse(format!(
+            "the clip id {clip_id:?} disappears from the track {track} without an explicit remove; an id is stable and a proposal may not rename it"
+        )));
+    }
+    let mut body = serde_json::from_value::<TimelineBody>(candidate).map_err(|error| {
+        tracing::warn!(%error, %document_id, "studio.propose: the proposed body is out of schema");
+        refuse(format!(
+            "the proposed body does not match studio.timeline/1: {error}"
+        ))
+    })?;
+    derive_duration(&mut body).map_err(refuse)?;
+    body.validate().map_err(refuse)?;
+    Ok(body)
 }
 
 /// The derived duration floor (§4.1): the maximum clip/cue end, rounded up to a whole frame.
@@ -1669,6 +1779,29 @@ pub(crate) fn body_value_of(record: &DocumentRecord, action: &str) -> Result<Val
     })
 }
 
+/// A timeline revision's stored body, when the seq exists; used to diff a proposal against the
+/// version its proposer read.
+pub(crate) async fn revision_body_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    document_id: Uuid,
+    seq: u64,
+) -> Result<Option<Value>, ActionError> {
+    let Ok(seq) = i32::try_from(seq) else {
+        return Ok(None);
+    };
+    let revision = store::document::get_revision_tx(&mut *tx, ctx.tenant, document_id, seq)
+        .await
+        .map_err(|error| crate::documents::document_error(error, "studio.proposal_decide"))?;
+    Ok(revision.and_then(|revision| {
+        revision
+            .content
+            .get("body")
+            .and_then(Value::as_str)
+            .and_then(|text| serde_json::from_str::<Value>(text).ok())
+    }))
+}
+
 /// The typed body of a timeline value, refusing a body outside `studio.timeline/1`.
 fn typed_body(value: Value, document: Uuid, action: &str) -> Result<TimelineBody, ActionError> {
     serde_json::from_value(value).map_err(|error| {
@@ -1689,7 +1822,7 @@ fn validate_structural(body: &TimelineBody) -> Result<(), ActionError> {
 
 /// The media-resolvable half of §4.6: every clip's media document is active in this tenant and
 /// its `content_hash` equals the clip's `media_hash`.
-async fn validate_media_tx(
+pub(crate) async fn validate_media_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     body: &TimelineBody,
@@ -1735,7 +1868,10 @@ async fn validate_media_tx(
 }
 
 /// The timeline's named versions out of `meta.studio.named_versions` (§4.7).
-fn named_versions_of(meta: &Value, document: Uuid) -> Result<Vec<NamedVersion>, ActionError> {
+pub(crate) fn named_versions_of(
+    meta: &Value,
+    document: Uuid,
+) -> Result<Vec<NamedVersion>, ActionError> {
     meta.pointer("/studio/named_versions")
         .cloned()
         .map(serde_json::from_value::<Vec<NamedVersion>>)
@@ -1749,7 +1885,7 @@ fn named_versions_of(meta: &Value, document: Uuid) -> Result<Vec<NamedVersion>, 
 
 /// Rebuild `meta.studio`, preserving the other members (`last_render`, future keys), with the
 /// given named versions and operation record.
-fn studio_meta(
+pub(crate) fn studio_meta(
     meta: &Value,
     named_versions: &[NamedVersion],
     last_operation: Value,
@@ -1773,7 +1909,7 @@ fn studio_meta(
 }
 
 /// The expected-version input as a [`Version`], refusing `0`.
-fn expected_version_of(input: u64) -> Result<Version, ActionError> {
+pub(crate) fn expected_version_of(input: u64) -> Result<Version, ActionError> {
     Version::new(input).map_err(|_| {
         invalid(
             "expected_version",
@@ -1786,7 +1922,7 @@ fn expected_version_of(input: u64) -> Result<Version, ActionError> {
 /// Write one new timeline version through the document revision writer, mapping a race to the
 /// typed conflict.
 #[allow(clippy::too_many_arguments)]
-async fn write_timeline_version_tx(
+pub(crate) async fn write_timeline_version_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     record: &DocumentRecord,
@@ -1808,6 +1944,7 @@ async fn write_timeline_version_tx(
         publishable: None,
         category: None,
         unit: None,
+        status: None,
         updated_by: Some(ctx.actor_id),
     };
     match store::document::update_document_revisioned_tx(
@@ -1890,6 +2027,20 @@ async fn studio_timeline_apply(
     input: TimelineApplyIn,
 ) -> Result<HandlerOutput<TimelineApplyOut>, ActionError> {
     let action = "studio.timeline_apply";
+    // §8.3: the timeline is a person's edit. A job binding holds `studio:propose` (never
+    // `studio:write` by default), and the handler refuses a machine principal too, so a tenant
+    // policy that widened the write scope still cannot let an AI actor self-apply.
+    if ctx.actor_kind != "user" {
+        return Err(ActionError::new(
+            403,
+            "timeline_apply_requires_human",
+            format!(
+                "studio.timeline_apply: the timeline is a person's edit, not a {} principal's; \
+                 an AI actor proposes through studio.propose",
+                ctx.actor_kind
+            ),
+        ));
+    }
     if input.patch.is_empty() {
         return Err(invalid(
             "patch",

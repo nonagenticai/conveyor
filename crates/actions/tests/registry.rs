@@ -175,9 +175,10 @@ use serde_json::{Value, json};
 /// family joins at the 2026-12-09 merge. The merged head:
 /// **841 actions, 804 internal + 37 external**; **#1749 (M5V W3) adds three internal**
 /// `studio.media_import|media_list|media_generate`, **W6 adds two internal**
-/// `studio.preview_render|render_status` and **W8 adds two internal**
-/// `studio.presence_report|presence_list` — at this head 858 → **865**, internal 821 → **828**.
-const EXPECTED: [&str; 865] = [
+/// `studio.preview_render|render_status`, **W8 adds two internal**
+/// `studio.presence_report|presence_list` and **W7 adds two internal**
+/// `studio.propose|proposal_decide` — at this head 858 → **867**, internal 821 → **830**.
+const EXPECTED: [&str; 867] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -935,6 +936,8 @@ const EXPECTED: [&str; 865] = [
     "studio.preview_render",
     "studio.project_create",
     "studio.project_get",
+    "studio.proposal_decide",
+    "studio.propose",
     "studio.render_status",
     "studio.timeline_apply",
     "studio.timeline_create",
@@ -1189,9 +1192,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
     // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
-    // #1749 (M5V W3) adds three internal studio media actions, W6 two preview actions and W8
-    // two presence reads: 821 -> 828 internal, 37 external; 858 -> 865 total.
-    assert_eq!((internal, external), (828, 37));
+    // #1749 (M5V W3) adds three internal studio media actions, W6 two preview actions, W8
+    // two presence reads and W7 two proposal actions: 821 -> 830 internal, 37 external;
+    // 858 -> 867 total.
+    assert_eq!((internal, external), (830, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

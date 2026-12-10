@@ -378,3 +378,100 @@ test("@verify=studio-editor-a11y-1 the timeline exposes grid semantics and its c
   await page.keyboard.press("Space");
   await expect(page.getByTestId("editor-preview-play")).toHaveText("Play");
 });
+
+test("@verify=studio-editor-proposals-1 the proposal panel previews a diff, accepts as a human revision and rejects without one", async ({
+  page,
+  request,
+}) => {
+  const project = await videoProject(request, unique("e2e editor proposals"));
+  const asset = await media(request);
+  await addClip(request, project, 0, clip("clip_e2e_proposal", asset.id, asset.hash));
+  const loaded = await timeline(request, project);
+
+  /** A `proposal` document, written through the real compose action (AI = the proposer field). */
+  const composeProposal = async (baseVersion: number, volume: number) => {
+    const body = {
+      schema: "studio.proposal/1",
+      timeline: {
+        document_id: project.timelineId,
+        base_version: baseVersion,
+        base_hash: "0".repeat(64),
+      },
+      proposer: { binding_id: "e2e-ai-binding", actor_kind: "agent" },
+      intent: "drop the opening gain",
+      patch: [{ op: "replace", path: "/tracks/0/clips/0/volume", value: volume }],
+      rationale: "The line lands on the beat; the A-roll drops 6 dB under it.",
+      affected_range: { start_ticks: 0, end_ticks: 90_000 },
+      created_at: new Date().toISOString(),
+    };
+    return invoke<{ id: string }>(request, "documents.compose", {
+      title: unique("e2e proposal"),
+      card_id: project.cardId,
+      body: JSON.stringify(body),
+      meta: {
+        studio: {
+          role: "proposal",
+          schema: "studio.proposal/1",
+          timeline_document_id: project.timelineId,
+          base_version: baseVersion,
+          decision: null,
+        },
+      },
+    });
+  };
+
+  const first = await composeProposal(loaded.version, 0.25);
+  await openEditor(page, project);
+
+  // studio.propose is a machine scope: a person's session sees the request form disabled and
+  // the note that names the AI binding, never a control that would 403.
+  await expect(page.getByTestId("editor-proposals-machine-note")).toBeVisible();
+  await expect(page.getByTestId("editor-proposal-request")).toBeDisabled();
+
+  const row = page.locator(`[data-proposal-id="${first.id}"]`);
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("pending");
+
+  // Preview returns the exact diff and writes nothing.
+  await row.getByTestId("editor-proposal-preview").click();
+  await expect(page.getByTestId("editor-proposal-diff")).toBeVisible();
+  const diffRow = page.getByTestId("editor-proposal-diff-row").first();
+  await expect(diffRow).toContainText("/tracks/0/clips/0/volume");
+  await expect(diffRow).toContainText("0.25");
+  expect((await timeline(request, project)).version, "a preview writes no revision").toBe(
+    loaded.version,
+  );
+
+  // Accept is one normal revision attributed to the human decision.
+  await row.getByTestId("editor-proposal-accept").click();
+  await expect
+    .poll(
+      async () => {
+        const current = await timeline(request, project);
+        return {
+          volume: current.body.tracks[0].clips[0].volume as number,
+          version: current.version,
+        };
+      },
+      { timeout: 20_000 },
+    )
+    .toEqual({ volume: 0.25, version: loaded.version + 1 });
+  await expect(page.getByTestId("editor-history-row").first()).toContainText(
+    "accept proposal",
+  );
+  await expect(row).toContainText("accepted");
+
+  // Reject writes no timeline revision.
+  const accepted = await timeline(request, project);
+  const second = await composeProposal(accepted.version, 1.0);
+  await page.getByTestId("editor-proposals-refresh").click();
+  const secondRow = page.locator(`[data-proposal-id="${second.id}"]`);
+  await expect(secondRow).toBeVisible();
+  await secondRow.getByTestId("editor-proposal-reject").click();
+  await expect(secondRow).toContainText("rejected");
+  expect(
+    (await timeline(request, project)).version,
+    "a rejection writes no timeline revision",
+  ).toBe(accepted.version);
+  expect((await timeline(request, project)).body.tracks[0].clips[0].volume).toBe(0.25);
+});

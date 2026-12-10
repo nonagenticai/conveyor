@@ -26,7 +26,7 @@
 //! missing or malformed answer is refused rather than repaired.
 
 mod brief;
-mod compose;
+pub(crate) mod compose;
 mod deliver;
 mod qc;
 mod redesign;
