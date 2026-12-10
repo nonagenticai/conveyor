@@ -27,6 +27,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = os.path.dirname(HERE)
@@ -63,6 +64,12 @@ pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
 unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
 thrash_guard = load("block_session_thrash", "block-session-thrash.py")
+
+# The override audit path is read at import; point it at a temp file so a test never writes to
+# ~/.claude/gate-override-audit.log.
+OVERRIDE_AUDIT_DIR = tempfile.mkdtemp(prefix="gate-override-")
+os.environ["GATE_OVERRIDE_AUDIT_LOG"] = os.path.join(OVERRIDE_AUDIT_DIR, "audit.log")
+gate_pr_guard = load("block_ungated_pr", "block-ungated-pr.py")
 
 def linked_worktree() -> tuple[str, bool]:
     """(path, created_by_us). Prefer an existing linked worktree; create one only if absent."""
@@ -475,6 +482,151 @@ def main() -> int:
 
         shutil.rmtree(thrash_state, ignore_errors=True)
 
+    # ---- ungated-PR gate guard --------------------------------------------------------------
+    # The stamp is `<full HEAD sha> <epoch>` in the worktree's git dir; `gate-affected.sh` writes
+    # it on a pass. The guard owns only a checkout whose common git dir is THIS repo's, so a
+    # temp repo elsewhere is not owned (it fails open) and the fixture must be a linked worktree
+    # of this repo. We always create a fresh one: `linked_worktree()` may lend another session's
+    # live worktree, and writing a stamp into its git dir would corrupt that session's gate.
+    # Current/older SHAs are the repo's own HEAD and HEAD~1, so no commit object is added.
+    # @verify=gatepr.1 no stamp denies and names the sanctioned gate script
+    # @verify=gatepr.2 a stamp naming HEAD with a fresh epoch is admitted
+    # @verify=gatepr.3 a stamp naming another commit denies and names both SHAs
+    # @verify=gatepr.4 a stamp older than the TTL denies and names its age
+    # @verify=gatepr.5 a reasoned GATE_OVERRIDE is admitted and one audit line names it
+    # @verify=gatepr.7 merge, another repo, an unbalanced quote and a plain echo all fail open
+    def fresh_worktree() -> str:
+        path = tempfile.mkdtemp(prefix="gate-pr-")
+        os.rmdir(path)  # `worktree add` wants an absent target
+        subprocess.run(
+            ["git", "-C", SHARED_ROOT, "worktree", "add", "--detach", "--no-checkout", path, "HEAD"],
+            check=True,
+            capture_output=True,
+        )
+        return path
+
+    def worktree_git_dir(path: str) -> str:
+        return subprocess.run(
+            ["git", "-C", path, "rev-parse", "--absolute-git-dir"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    def stamp(git_dir: str, sha: str, epoch: int) -> None:
+        with open(os.path.join(git_dir, "conveyor-gate-ok"), "w", encoding="utf-8") as fh:
+            fh.write(f"{sha} {epoch}\n")
+
+    def gate_check(tag: str, ok: bool, detail: str = "") -> None:
+        nonlocal failures
+        verdict = "PASS" if ok else "FAIL"
+        if not ok:
+            failures += 1
+        print(f"{verdict:4} {tag:34} {detail}")
+
+    pr_create = "gh pr create --fill"
+    now = int(time.time())
+    gate_wt = fresh_worktree()
+    try:
+        git_dir = worktree_git_dir(gate_wt)
+
+        def rev_parse(rev: str) -> str:
+            return subprocess.run(
+                ["git", "-C", gate_wt, "rev-parse", rev],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+
+        head, older = rev_parse("HEAD"), rev_parse("HEAD~1")
+
+        ok, reason = gate_pr_guard.decide(pr_create, gate_wt)
+        gate_check(
+            "gatepr.1-no-stamp-deny",
+            not ok and "bash scripts/ci/gate-affected.sh" in reason,
+            f"allowed={ok} {reason.splitlines()[0]}",
+        )
+
+        stamp(git_dir, head, now)
+        ok, reason = gate_pr_guard.decide(pr_create, gate_wt)
+        # decide() reports success with a generic reason; the allow is the evidence, since the
+        # same fixture denied in gatepr.1 with no stamp.
+        gate_check("gatepr.2-fresh-head-allow", ok, f"allowed={ok}")
+
+        stamp(git_dir, older, now)
+        ok, reason = gate_pr_guard.decide(pr_create, gate_wt)
+        gate_check(
+            "gatepr.3-other-commit-deny",
+            not ok and older[:12] in reason and head[:12] in reason,
+            f"allowed={ok} stamped={older[:12]} head={head[:12]}",
+        )
+
+        stamp(git_dir, head, now - 3600)
+        ok, reason = gate_pr_guard.decide(pr_create, gate_wt)
+        gate_check(
+            "gatepr.4-stale-stamp-deny",
+            not ok and "stale" in reason and "60 minutes" in reason,
+            f"allowed={ok} {reason.splitlines()[0]}",
+        )
+
+        # GATE_OVERRIDE is matched before any parsing or repo lookup; the audit line names it.
+        try:
+            with open(gate_pr_guard.AUDIT_LOG, encoding="utf-8") as fh:
+                before = sum(1 for line in fh if line.strip())
+        except OSError:
+            before = 0
+        ok, reason = gate_pr_guard.decide(
+            'GATE_OVERRIDE="a deliberate reason" ' + pr_create, gate_wt
+        )
+        try:
+            with open(gate_pr_guard.AUDIT_LOG, encoding="utf-8") as fh:
+                lines = [line for line in fh if line.strip()]
+        except OSError:
+            lines = []
+        gate_check(
+            "gatepr.5-override-allow",
+            ok and len(lines) == before + 1 and "a deliberate reason" in lines[-1],
+            f"allowed={ok} log_lines={len(lines)}",
+        )
+
+        merge_ok, _ = gate_pr_guard.decide("gh pr merge 1", gate_wt)
+        other_ok, _ = gate_pr_guard.decide("gh pr create -R other/repo --fill", gate_wt)
+        quote_ok, _ = gate_pr_guard.decide('gh pr create --body "unterminated', gate_wt)
+        echo_ok, _ = gate_pr_guard.decide("echo hi", gate_wt)
+        gate_check("gatepr.7a-merge-allow", merge_ok, f"allowed={merge_ok}")
+        gate_check("gatepr.7b-other-repo-allow", other_ok, f"allowed={other_ok}")
+        gate_check("gatepr.7c-unbalanced-quote-allow", quote_ok, f"allowed={quote_ok}")
+        gate_check("gatepr.7d-plain-echo-allow", echo_ok, f"allowed={echo_ok}")
+
+        # gatepr.7e — the measured bypass shapes: a global flag before the subcommand, a command
+        # substitution, wrapper flags, and a `-R` create from outside a repo. With no stamp each
+        # must deny; the help form must still fail open.
+        os.remove(os.path.join(git_dir, "conveyor-gate-ok"))
+        for command in (
+            "gh -R nonagenticai/conveyor pr create --fill",
+            "url=$(gh pr create --fill)",
+            "env -i gh pr create --fill",
+            "timeout 10 gh pr create --fill",
+            "nice -n 5 gh pr create --fill",
+            "sudo -E gh pr create --fill",
+            "xargs gh pr create --fill",
+            "cd /tmp && gh pr create -R nonagenticai/conveyor --fill",
+        ):
+            ok, _ = gate_pr_guard.decide(command, gate_wt)
+            gate_check("gatepr.7e-bypass-deny", not ok, f"allowed={ok} {command[:48]}")
+        help_ok, _ = gate_pr_guard.decide("echo '$(gh pr create --help)'", gate_wt)
+        gate_check("gatepr.7f-help-allow", help_ok, f"allowed={help_ok}")
+    finally:
+        import shutil
+
+        subprocess.run(
+            ["git", "-C", SHARED_ROOT, "worktree", "remove", "--force", gate_wt],
+            check=False,
+            capture_output=True,
+        )
+        shutil.rmtree(gate_wt, ignore_errors=True)
+        shutil.rmtree(OVERRIDE_AUDIT_DIR, ignore_errors=True)
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
@@ -485,19 +637,26 @@ def main() -> int:
     pr_hook = any("block-unissued-pr.py" in (hook.get("command") or "") for hook in hooks)
     root_hook = any("block-shared-root-commit.py" in (hook.get("command") or "") for hook in hooks)
     thrash_hook = any("block-session-thrash.py" in (hook.get("command") or "") for hook in hooks)
+    ungated_hook = any("block-ungated-pr.py" in (hook.get("command") or "") for hook in hooks)
     # Membership, not a count: a new guard must be registered, and the retired lane-cap must not
     # be, without the next hook having to edit a magic number here.
     registered = (
-        root_hook and pr_hook and wip_hook and sob_hook and thrash_hook and not lane_cap_hook
+        root_hook
+        and pr_hook
+        and wip_hook
+        and sob_hook
+        and thrash_hook
+        and ungated_hook
+        and not lane_cap_hook
     )
     print(f"{'PASS' if registered else 'FAIL':4} {'settings-registration':34} "
           f"root={root_hook} pr={pr_hook} wip-lane={wip_hook} signoff={sob_hook} "
-          f"thrash={thrash_hook} lane-cap={lane_cap_hook}")
+          f"thrash={thrash_hook} ungated={ungated_hook} lane-cap={lane_cap_hook}")
     if not registered:
         failures += 1
 
-    total = len(cases) + len(lane_cases) + 11  # pings above: deny, override, unknown, cap-surface,
-    # settings, cap-fallback, cap-documents, +4 thrash
+    total = len(cases) + len(lane_cases) + 29  # pings above: deny, override, unknown, cap-surface,
+    # settings, cap-fallback, cap-documents, +4 thrash, +18 ungated-PR (gatepr.1-5, 7a-d, 7e-f)
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
