@@ -373,12 +373,13 @@ impl Default for Speed {
 }
 
 impl Speed {
-    /// The source ticks one timeline tick advances; `None` for a zero speed.
+    /// The source ticks one timeline span advances; `None` for a zero speed or an overflow.
     pub fn source_per_timeline(&self, timeline_ticks: u64) -> Option<u64> {
         if self.num == 0 {
             return None;
         }
-        Some(timeline_ticks * u64::from(self.den) / u64::from(self.num))
+        let ticks = u128::from(timeline_ticks) * u128::from(self.den) / u128::from(self.num);
+        u64::try_from(ticks).ok()
     }
 }
 
