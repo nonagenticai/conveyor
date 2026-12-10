@@ -109,6 +109,10 @@ DATA=(
   # #1993: a failing web run uploads its Playwright evidence — the failure condition, the pin,
   # the path and the empty-directory rule are asserted on the workflow itself.
   "bash scripts/ci/tests/web_trace_upload.sh"
+  # #2096: the record-freshness instrument — the plan/register sweep, the live-output
+  # reconciliation, the required outputs, the registry and seed snapshots, the S11 references and
+  # the carried hygiene items. Every mode has refused its stale self-test fixture first.
+  "bash scripts/ci/tests/record_freshness.sh"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.

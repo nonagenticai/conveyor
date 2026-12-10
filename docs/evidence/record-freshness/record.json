@@ -1,0 +1,31 @@
+{
+  "schema": "record-freshness/v1",
+  "recorded_at": "2026-12-10",
+  "issue": 2096,
+  "items": [
+    {
+      "id": "bcm-operating",
+      "carried_item": "the unstaffed BCM named by the tranche-0 review (review 1, 2026-11-18)",
+      "disposition": "the benefits-manager seat operates the programme's benefit transitions; the 2026-12-06 realisation receipt records the seat's live post-measurement rows, so the tranche-0 unstaffed gap has a recorded disposition",
+      "evidence": "docs/evidence/benefits/realisations-2026-12-06.md",
+      "markers": ["01a249cd-0435-7016-ad99-84499813a5f0"]
+    },
+    {
+      "id": "homepage-mirror",
+      "carried_item": "the homepage design-pack mirror",
+      "disposition": "a separate gated make verify + PR in the homepage repository, owned by programme-manager",
+      "evidence": "docs/plans/T19/closure-review.md",
+      "markers": ["make verify", "PR in the homepage repository"]
+    }
+  ],
+  "metrics": {
+    "pack_hit_rate": {
+      "status": "unavailable",
+      "reason": "the T8 knowledge ledgers (decision, inference_call, lesson) do not exist yet; the rate is recorded unavailable rather than blank until T8 lands"
+    },
+    "lesson_promotion_rate": {
+      "status": "unavailable",
+      "reason": "the T8 lesson ledger does not exist yet; the rate is recorded unavailable rather than blank until T8 lands"
+    }
+  }
+}

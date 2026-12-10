@@ -88,7 +88,7 @@ Syntax `{{` _path_ `}}`, optional spaces. A whole-string reference substitutes t
 
 **A mutating step carries its precondition as the reserved member `_version`** — `"{\"id\":\"{{card.id}}\",\"_version\":\"{{card.version}}\"}"` — which the executor strips before schema validation and passes as the invocation's `If-Match` (CONTRACT §6). The action itself gains no `version` input: a stale value is a `412` to the step, handled by `on_error`.
 
-One resolver: `crates/domain/src/template.rs::resolve(&Value, &TemplateCtx) -> Result<Value, TemplateError>`, once per step inside the step transaction. Missing root, unknown path, out-of-range index, illegal interpolation, or `steps.<n> >= position` is a **refusal** — 422 `procedure.template_unresolved` with the JSON pointer in `errors[]`, never an empty string. A path existing with value `null` resolves to `null` (absent ≠ null). The result is validated against the action's schema and persisted as `run_step.input`.
+One resolver: `crates/domain/src/template.rs::resolve(&Value, &TemplateCtx) -> Result<Value, TemplateError>`, once per step inside the step transaction. Missing root, unknown path, out-of-range index, illegal interpolation, or `steps.<n> >= position` is a **refusal** — 422 `process.template_unresolved` with the JSON pointer in `errors[]`, never an empty string. A path existing with value `null` resolves to `null` (absent ≠ null). The result is validated against the action's schema and persisted as `run_step.input`.
 
 ### 5.5 Execution
 
@@ -175,7 +175,7 @@ test "$(Q "select count(*) from run_step where run_id='$RUN' and status='succeed
 
 Green when three `run_step` rows are `succeeded` with non-empty `input`/`output`, the run is `succeeded`, one `approval` exists. Negatives:
 
-- unresolved variable: `{{run.inputs.nope}}` returns **422** `procedure.template_unresolved` with a problem+json `type` — not `""`, not 500.
+- unresolved variable: `{{run.inputs.nope}}` returns **422** `process.template_unresolved` with a problem+json `type` — not `""`, not 500.
 - unknown action: `{"action":"cards.nope"}` makes `procedures.publish` return 422 `procedure.action_unknown`; no run, no `run_step`.
 - retry: step 2 failing once (`on_error=retry`) leaves position 1 = 1 row, position 2 = 2 rows, `action_invocation` for `cards.claim` = 1.
 

@@ -1,0 +1,8 @@
+{
+  "schema": "output-narrowing/v1",
+  "recorded_at": "2026-12-10",
+  "issue": 2096,
+  "publish_lag_since": "2026-12-04T07:18:51Z",
+  "reason": "the served output index is published by the factory; outputs published after the committed design-pack-live snapshot (2026-12-04T07:18:51Z) have no committed page until the factory's next publish carries them. A live output older than the snapshot without a page is a real 404 and is refused, not narrowed.",
+  "narrowed": {}
+}
