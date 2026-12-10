@@ -861,3 +861,21 @@ second laya client; a second prompt compiler; UI; PDDL storage; a job-driven eva
 **Acceptance.** The issue #697 P1–P5 scenarios at the PR head; `--check-lock` exit 0; the rework
 audit clears `v1-p77-1`, `v1-p77-2` and `v1-w1a-2`; the receipts are
 `docs/evidence/S21-EXECUTION.md` and `docs/evidence/T0-RELEASE-LAYERS.md`.
+
+## Gate
+
+The S21 slice verdict — step 11 closes the level (P1 an accepted draft is applied, P2 no model call
+without compiled text and a hash, P3 the recipe ceiling is authorable, P4 the release compiles its
+knowledge layers, P5 the live proof) — is reproduced by one command:
+
+```sh
+bash scripts/ci/tests/licence_gated_proofs.sh
+```
+
+The command asserts the four evidence receipts exist (`S21-EXECUTION.md`, `S21-RUN.md`,
+`S21-HANDOFF.md`, `T0-RELEASE-LAYERS.md`), that this `## Gate` section carries exactly one command,
+and that the `v1-p66-1` lane-refusal clause is exercised: the marker the clause names is
+`card_unassigned` — a delivery card entering an active lane with no `job_binding_id` is refused
+`422 card_unassigned` (`crates/actions/tests/card_handoff.rs`). The S21 delivery card must carry
+this marker; the live card query that reads it back is the operator's (`NEEDS-LIVE` in the gate's
+output until a bearer is supplied).
