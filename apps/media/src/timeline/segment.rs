@@ -357,7 +357,7 @@ pub async fn render_one(
     }
     let bytes = std::fs::metadata(output)
         .map_err(|error| failed(format!("segment {} wrote no file: {error}", segment.index)))?;
-    if bytes.is_empty() {
+    if bytes.len() == 0 {
         return Err(failed(format!(
             "segment {} wrote an empty file",
             segment.index

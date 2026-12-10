@@ -59,7 +59,7 @@ pub async fn join(
     }
     let bytes = std::fs::metadata(output)
         .map_err(|error| failed(format!("the join wrote no file at {output:?}: {error}")))?;
-    if bytes.is_empty() {
+    if bytes.len() == 0 {
         return Err(failed("the join wrote an empty film"));
     }
     Ok(())
