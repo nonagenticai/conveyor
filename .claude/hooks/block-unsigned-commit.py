@@ -282,7 +282,8 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 "context, so an unsigned commit makes the PR unmergeable (measured: "
                 "conveyor#2022's claim marker).\n"
                 "Fix: add `--signoff` (or `-s`), or write through "
-                "`~/.claude/scripts/commit-with-retry.sh \"<msg>\"`, which signs off by default."
+                "`~/.claude/scripts/commit-with-retry.sh \"<msg>\"`, which signs off by default.\n"
+                "Full catalog: the `conveyor-refusals` skill."
             )
         return True, "commit carries a signoff trailer"
     return True, "no unsigned git commit found"

@@ -726,6 +726,7 @@
     "service_endpoint.get",
     "service_endpoint.list",
     "service_endpoint.set",
+    "service_endpoint.test",
     "sheets.export",
     "sheets.import",
     "stakeholders.create",

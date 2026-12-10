@@ -172,11 +172,11 @@ use serde_json::{Value, json};
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
-/// family joined at the 2026-12-09 merge.
-/// The merged head: **857 actions, 820 internal + 37 external** — main's 856
-/// (`fa258e3ec8`, 819 internal: 851 plus #1802's five) plus #1976's internal
-/// `decks.animate`.
-const EXPECTED: [&str; 857] = [
+/// family joined at the 2026-12-09 merge. Main's 851 at `fa258e3ec8` plus #1802's five internal
+/// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
+/// `youtube.token_import`) make 856; #2030 adds the internal `service_endpoint.test` and #1976
+/// adds the internal `decks.animate`. The merged head: **858 actions, 821 internal + 37 external**.
+const EXPECTED: [&str; 858] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -903,6 +903,7 @@ const EXPECTED: [&str; 857] = [
     "service_endpoint.get",
     "service_endpoint.list",
     "service_endpoint.set",
+    "service_endpoint.test",
     "sheets.export",
     "sheets.import",
     "stakeholders.create",
@@ -1180,10 +1181,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joins at the 2026-12-09 merge: 804 internal + 37 external = 841.
-    // Main's 856 actions (819 internal + 37 external) plus #1976's internal `decks.animate`
-    // after the 2026-12-10 merge: 820 internal + 37 external = 857.
-    assert_eq!((internal, external), (820, 37));
+    // joined at the 2026-12-09 merge. Main's 851 actions (814 internal + 37 external) plus
+    // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test and
+    // #1976 adds the internal decks.animate at the 2026-12-10 merge.
+    // Merged head: 821 internal + 37 external = 858.
+    assert_eq!((internal, external), (821, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

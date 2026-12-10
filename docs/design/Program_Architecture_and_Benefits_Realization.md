@@ -139,17 +139,16 @@ silent fork.
 ## 5. The buildout under its own capability — measured 2026-12-10
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from a fresh, read-only snapshot of the live programme at **2026-12-10T03:39Z**, produced by the
-deployed engine (migration 159, git sha `1f6a173f`; the record's generated stamp is
-2026-12-09T19:29Z). The command, the image and binary digests and the sha256 of the four source
-projections are committed in `docs/evidence/study-snapshot-2026-12-10/figures.json`; no
-count below is typed from memory. #2019 measured the same 1,861-document record in parallel
-at 04:00Z; the two measures agree. This is the re-measure on 2026-12-10, answering the
+from a fresh, read-only snapshot of the live programme at **2026-12-10T08:28Z**, produced by the
+deployed engine (the deployed tree's highest migration is 160; git sha `7ece7f87`; the record's
+generated stamp is 2026-12-10T08:25Z). The command, the transport and the sha256 of the four
+source projections are committed in `docs/evidence/study-snapshot-2026-12-10-p2033/figures.json`;
+no count below is typed from memory. This is the re-measure on 2026-12-10, answering the
 daily freshness check (#1708): #1977 put the five guide-paired plans and their source document on
 the record (against the 15:12Z measure, documents moved 1,785→1,859, governed assets 277→283 and
-approved plan assets 1→6), and the 19:29Z republish then published two rendered T20 architecture
-artefacts — against the 19:17Z measure, documents moved 1,859→1,861 and every other cited figure
-is unchanged.
+approved plan assets 1→6), the 19:29Z republish then published two rendered T20 architecture
+artefacts (documents 1,859→1,861), and #2033 published the four categorised plan documents against
+the four standard categories (documents 1,861→1,865; no other cited figure moved).
 
 - **The programme carries 56 projects**: 49 closed, 5 active, 1 archived and 1 draft
   (`BLOG-PROGRAMME`, registered 2026-12-06). 48 are declared at ADM phase G and 6 at Preliminary;
@@ -158,7 +157,7 @@ is unchanged.
   `project.programme_stage` — delivery 26, capability 22, definition 6, and those two projects
   unset; the 0142 repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
-  `closure-review` closure outputs. 1,861 of 1,861 documents are published.
+  `closure-review` closure outputs. 1,865 of 1,865 documents are published.
 - **The 17 live tranches (numbers 0–16) are 14 closed and 3 planned.** Sixteen tranche reviews
   record 13 `continue`, 1 `pause`, 1 `stop` and the terminal `close`. The committed seed carries
   the same 17 tranches and 54 projects; the record now carries 56 (the seed plus `BLOG-PROGRAMME`
@@ -182,7 +181,11 @@ is unchanged.
   `programme_plan_programme_definition`) — alongside the eight approved strategy assets (the seven
   governance strategies and the benefits strategy). The 0136 binding table is live; the
   realization plan carries **9** plan↔profile bindings, and the approval gate is forward-only — it
-  refuses a **new** approval, never backfills history.
+  refuses a **new** approval, never backfills history. The four guide-paired plan documents carry
+  their standard categories — `information-plan`, `communications-plan`, `quality-plan`,
+  `resource-plan` — one published document each (`artefacts.plan_documents`), and the four
+  categories are in scope for the coverage gate (86 categories, **76** in scope), so the plan
+  population is gated, not merely audited.
 - **Streams, iterations and benefit dependencies are measured, not assumed.** The stream × tranche
   matrix (0140) reports **5 streams, 85 cells, 17 tranches and 1 unassigned project**
   (`CONVEYOR-1921-SRE-GRANT-PROBE`); the architecture iterations (0141) carry **165** rows with
@@ -201,9 +204,11 @@ assurance fields, #1591 the plan kinds, the plan↔profile binding and the benef
 #1592 the streams and the stream × tranche matrix, and #1593 the programme-stage field and the
 iteration focus matrix. #1594 was the first re-measure; #1637, the #1708 first-run re-measure,
 #1755 (after #1710's projections) and #1829 followed; #1946 was the 15:12Z re-measure after the
-register repair (#1943) and the 2026-12-09 landings; #2019 is the evening's parallel measure; #1977 is this one, re-measured on 2026-12-10
-after the five guide-paired plan assets and their source document went live, with the mapping
-below.
+register repair (#1943) and the 2026-12-09 landings; #2019 was the evening's parallel measure;
+#1977 was the 2026-12-10 re-measure after the five guide-paired plan assets and their source
+document went live, and #2033 is this one, re-measured after the four categorised plan documents
+went live (documents 1,861→1,865) and their four categories joined the in-scope set, with the
+mapping below.
 
 ### 5.1 Decision forums — where MSP, TOGAF and SAFe meet
 
@@ -322,8 +327,9 @@ make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-10/` — the measured figures behind §5, the command,
-  the deployed image and binary digests, and the sha256 of the source projections.
+- `docs/evidence/study-snapshot-2026-12-10-p2033/` — the measured figures behind §5, the command,
+  the transport and the sha256 of the source projections (the prior measure is
+  `docs/evidence/study-snapshot-2026-12-10/`).
 - The units that built the layer: #216 (the rigour layer), #81/T9 (the ADM capability), #82/T10
   (tranches and benefits), #84/T11 (metrics, metering and maturity), #302 (closure gate), #303
   (retirement path), and the deepening units #1590–#1594.
