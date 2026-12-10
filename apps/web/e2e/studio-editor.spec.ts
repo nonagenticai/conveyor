@@ -146,7 +146,7 @@ async function openEditor(page: Page, project: Project): Promise<void> {
   await expect(page.getByTestId("editor-timeline")).toBeVisible();
 }
 
-test("@verify=M5V.2 the editor renders the timeline document, saves an inspector edit and undoes it", async ({
+test("M5V.2 the editor renders the timeline document, saves an inspector edit and undoes it", async ({
   page,
   request,
 }) => {
@@ -217,7 +217,7 @@ test("@verify=M5V.2 the editor renders the timeline document, saves an inspector
   await expect(page.getByRole("heading", { name: "Content studio" })).toBeVisible();
 });
 
-test("@verify=M5V.3 the preview panel requests the composed frame through studio.preview_render", async ({
+test("M5V.3 the preview panel requests the composed frame through studio.preview_render", async ({
   page,
   request,
 }) => {
