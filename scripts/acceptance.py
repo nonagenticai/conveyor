@@ -289,7 +289,10 @@ def missing_required_tests(output: str, required: list[str]) -> list[str] | None
         return None
     missing: list[str] = []
     for needle in required:
-        matched = [spec for spec in specs if needle in spec["title"]]
+        # The id must not be a prefix of a longer one: `@verify=D1.agent.1` is not proved by
+        # `@verify=D1.agent.10` (measured by a validator on #2073, 2026-12-10).
+        pattern = re.compile(re.escape(needle) + r"(?!\d)")
+        matched = [spec for spec in specs if pattern.search(spec["title"])]
         if not any(spec["ok"] and spec["proven"] for spec in matched):
             missing.append(needle)
     return missing
@@ -409,6 +412,11 @@ def self_test() -> int:
         missing_required_tests(report(spec("@verify=D1.memory.1 a remembered fact is recalled")),
                                ["@verify=D1.procedure.1"]) == ["@verify=D1.procedure.1"],
         "a declared id with no spec is refused, never silently counted",
+    )
+    expect(
+        missing_required_tests(report(spec("@verify=D1.agent.10 ten agents are listed")),
+                               ["@verify=D1.agent.1"]) == ["@verify=D1.agent.1"],
+        "a longer id does not prove the shorter id it starts with",
     )
     expect(
         missing_required_tests(report(spec("@verify=D1.process.1 a process is authored", ok=False,
