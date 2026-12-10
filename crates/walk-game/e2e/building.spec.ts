@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { t } from "./timeouts";
 
@@ -9,7 +10,22 @@ import { t } from "./timeouts";
 // from the model. The expected tables below are the mock's `makeState()` room seed and its
 // `F`/`zones` tables (crates/walk-game/data/building.json), fixed as the reference.
 
-type Station = { room: string; kind: string; label: string; zone: string; colour: string };
+type Station = {
+  room: string;
+  kind: string;
+  label: string;
+  zone: string;
+  colour: string;
+  destination: string | null;
+  device: boolean;
+};
+const building = JSON.parse(readFileSync(new URL("../data/building.json", import.meta.url), "utf8")) as {
+  rooms: { id: string; level: number; agent: string; role: string }[];
+};
+const catalog = JSON.parse(readFileSync(new URL("../data/screens.json", import.meta.url), "utf8")) as {
+  screens: { path: string }[];
+};
+const paths = new Set(catalog.screens.map((screen) => screen.path));
 type Inventory = {
   floor: number;
   code: string;
@@ -21,6 +37,7 @@ type Inventory = {
   fixtures: Record<string, boolean>;
   /** The figures the renderer spawned on the floor (one per station, #1379). */
   figures: number;
+  people: { room: string; name: string; role: string }[];
 };
 
 /** The read-only surface the host page exposes; world.spec.ts owns its full declaration. */
@@ -118,6 +135,11 @@ test("P3.1 every level's stations and fixtures are rendered and labelled", async
     // #1379: every station has its figure, and the inventory counts the figures the renderer
     // actually spawned (not a plan restated).
     expect(inventory.figures).toBe(total);
+    const roster = building.rooms.filter((room) => room.level === level).map((room) => [
+      room.id, { name: room.agent, role: room.role },
+    ]);
+    expect(Object.fromEntries(inventory.people.map(({ room, name, role }) => [room, { name, role }])))
+      .toEqual(Object.fromEntries(roster));
 
     const rooms = new Set(inventory.stations.map((station) => station.room));
     expect(rooms.size).toBe(total);
@@ -125,6 +147,8 @@ test("P3.1 every level's stations and fixtures are rendered and labelled", async
       expect(station.label.length).toBeGreaterThan(0);
       expect(station.room.length).toBeGreaterThan(0);
       expect(["desk", "board", "council", "server"]).toContain(station.kind);
+      expect(station.device, `${station.room} rendered a workstation target`).toBe(true);
+      expect(paths.has(station.destination ?? ""), `${station.room} has a catalog destination`).toBe(true);
     }
 
     // The lift and the stairs stand on every floor; the andon cord only below the top

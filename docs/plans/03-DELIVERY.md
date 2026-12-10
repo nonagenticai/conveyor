@@ -261,12 +261,16 @@ Claiming (unclaimed case):
 ```bash
 git fetch origin
 git worktree add -b issue/N-<slug> .worktrees/issue-N origin/main
-git commit --allow-empty -m "claim: conveyor#N <slug> (nonce $(uuidgen))"
+git commit --allow-empty --signoff -m "claim: conveyor#N <slug> (nonce $(uuidgen))"
 git push -u origin issue/N-<slug>
 git ls-remote --heads origin refs/heads/issue/N-<slug>   # MUST equal git rev-parse HEAD
 gh issue edit N --add-label status:claimed --remove-label status:ready
 gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 ```
+
+`--signoff` is required, not stylistic: the `dco` job in `ci-public.yml` checks every non-merge
+commit in the PR for a `Signed-off-by:` trailer, and it is a required context. An unsigned claim
+marker reds the whole PR (measured on conveyor#2022).
 
 Write the `## Claim` block in the same operation — it is the machine-readable half of the claim:
 

@@ -21,7 +21,7 @@ use crate::building::scene;
 use crate::model::collision::{AVATAR_RADIUS, CollisionMap};
 use crate::model::sky::SUN_EULER;
 use crate::model::traversal::{
-    LIFT_DOOR, LIFT_X, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, stairwell,
+    LIFT_DOOR, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, stairwell,
 };
 
 use super::{
@@ -186,7 +186,7 @@ pub(crate) fn setup(
         boom_transform(avatar_start, &boom),
     ));
 
-    scene::spawn_stair_flights(&mut commands, meshes.as_mut(), &art);
+    scene::spawn_stair_flights(&mut commands, meshes.as_mut(), &art, &building.0.stairs);
     spawn_floor(
         &mut commands,
         &mut meshes,
@@ -320,13 +320,18 @@ pub(super) fn apply_floor_change(
             if !(STAIR_LEFT - 0.6..=STAIR_RIGHT + 0.6).contains(&p.x) {
                 return None;
             }
-            if (p.z - STAIR_TOP).abs() < 1.40 && active.level + 1 < levels {
-                Some(active.level + 1)
-            } else if (p.z - STAIR_BOTTOM).abs() < 1.40 && active.level > 0 {
-                Some(active.level - 1)
+            let mouth = if (p.z - STAIR_TOP).abs() < 1.40 {
+                Mouth::Upper
+            } else if (p.z - STAIR_BOTTOM).abs() < 1.40 {
+                Mouth::Lower
             } else {
-                None
-            }
+                return None;
+            };
+            building
+                .0
+                .stairs
+                .flight(active.level, mouth)
+                .map(|flight| flight.other(active.level))
         })
         .or_else(|| {
             (travel.lift.phase == LiftPhase::Riding

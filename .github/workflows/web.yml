@@ -126,7 +126,7 @@ jobs:
           rustup show
           rustc --version
 
-      - name: start Postgres 18 and Redis
+      - name: start Postgres 19 and Redis
         run: |
           set -euo pipefail
           # Same measured flags as the checks job: --shm-size=1g because Postgres parallel
@@ -221,6 +221,12 @@ jobs:
         # (capability agents, 280 processes, the Py2Rust map). It is tenant content and never
         # rides --seed; dev-b stays empty for the empty-tenant assertions.
         run: ./target/debug/conveyor migrate --process-catalogue --tenant dev-a
+
+      - name: install the improvement tenant's measuring vocabulary
+        # conveyor#1981: the kata domain proof opens a kata against the shipped benchmark
+        # suite, so the tenant that owns katas must carry the production vocabulary. `--seed`
+        # is the catalogue + benchmark import; dev-a and dev-b above are unchanged.
+        run: ./target/debug/conveyor migrate --seed --tenant kata
 
       - name: start serve, worker and the provider double
         run: |

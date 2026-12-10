@@ -48,6 +48,14 @@ const controlFixture = (() => {
       over_cap: true,
       failing_pull_requests: 1,
       cancelled_only_pull_requests: 1,
+      // #2029: a PR-less claim whose tip is a week old; the page names it, and an undateable
+      // claim is badged "age unknown", never counted fresh.
+      stale_claims: {
+        count: 1,
+        items: [
+          { issue: 1568, ref: "issue/1568-control-page", last_commit_at: at, age_days: 8 },
+        ],
+      },
     },
     check_counts: { failure: 1, cancelled: 1, "in-progress": 1, skipped: 0, success: 4, unknown: 0 },
     pull_requests: [
@@ -93,6 +101,10 @@ const controlFixture = (() => {
       branches: [
         { ref: "issue/1568-control-page", head_sha: sha("c"), issue: 1568 },
         { ref: "issue/900-real-red", head_sha: sha("a"), issue: 900 },
+      ],
+      // #2029: the stale reading the page badges beside the claim.
+      stale: [
+        { issue: 1568, ref: "issue/1568-control-page", last_commit_at: at, age_days: 8 },
       ],
     },
     merge_queue: {
@@ -1013,6 +1025,7 @@ const controlStaleFixture = {
       "units are grouped by status",
     );
     check(controlText.includes("issue/1568-control-page"), "claim branches name their heads");
+    check(controlText.includes("stale 8 d"), "the claims table badges the stale claim with its age");
     check(
       controlText.includes("AWAITING_CHECKS") && controlText.includes("#1552"),
       "merge-queue entries are shown",
@@ -1034,6 +1047,10 @@ const controlStaleFixture = {
     check(
       wipPanelText.includes("6 active lanes") && wipPanelText.includes("over by 2"),
       "the WIP panel names the over-cap state",
+    );
+    check(
+      wipPanelText.includes("Stale claims (7 d, no PR)"),
+      "the WIP panel names the stale-claim row",
     );
     const coveragePanelText = await page.locator("#control-coverage").innerText();
     check(
