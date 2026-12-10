@@ -21,6 +21,13 @@
 #   scripts/ops-live-proof.sh assert      # read the card meta back
 #   scripts/ops-live-proof.sh cleanup     # delete the fixture Deployment
 #
+# The T9 live claims (conveyor#2089 ART.13/14/16/17):
+#   scripts/ops-live-proof.sh --claim architecture-reads   # the three reads and the snapshot section
+#   scripts/ops-live-proof.sh --claim phase-advance        # one live ADM phase advance
+#   scripts/ops-live-proof.sh --claim pf1                  # PF-1 superseded onto the principles page
+#   scripts/ops-live-proof.sh --claim duplicate-group      # the duplicate assessment group removed
+#   add --plan to print the planned calls and exit 0 without invoking (CI uses this).
+#
 # State (ids) is kept in a state file so the steps can run in separate invocations around the
 # human decision.
 set -uo pipefail
@@ -32,10 +39,16 @@ DEPLOYMENT=${DEPLOYMENT:-ops-proof}
 STATE=${STATE:-/tmp/ops-live-proof.state}
 # The host and key are the operator's, from the environment — never committed (the public repo
 # refuses internal hostnames and tailnet addresses; the same values live in the conveyor-api skill).
-: "${CONVEYOR_SSH_KEY:?export CONVEYOR_SSH_KEY (the operator key; see the conveyor-api skill)}"
-: "${CONVEYOR_HOST:?export CONVEYOR_HOST (user@host; see the conveyor-api skill)}"
+# They are checked by `require_transport` so `--plan` can run offline: a plan invokes nothing.
+CONVEYOR_SSH_KEY=${CONVEYOR_SSH_KEY:-}
+CONVEYOR_HOST=${CONVEYOR_HOST:-}
 KUBECTL_SSH=(ssh -i "$CONVEYOR_SSH_KEY" -o ConnectTimeout=10 "$CONVEYOR_HOST")
 KUBECTL=(sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl)
+
+require_transport() {
+  : "${CONVEYOR_SSH_KEY:?export CONVEYOR_SSH_KEY (the operator key; see the conveyor-api skill)}"
+  : "${CONVEYOR_HOST:?export CONVEYOR_HOST (user@host; see the conveyor-api skill)}"
+}
 
 say() { printf '%s\n' "$*"; }
 die() { say "FAILED: $*" >&2; exit 1; }
@@ -59,6 +72,682 @@ board() {
   if [ -z "${BOARD_ID:-}" ]; then
     die "BOARD_ID is unset (export BOARD_ID=<uuid> LIST_ID=<uuid> RUNBOOK_ID=<uuid>)"
   fi
+}
+
+# ── the T9 live claims (conveyor#2089 ART.13/14/16/17) ───────────────────────────────────────
+# One claim = one receipt under docs/evidence/t9-live/. A read claim invokes and asserts; a write
+# claim NEVER writes without OPS_CLAIM_APPROVAL_ID: it requests the gate, prints its id and stops
+# so a designated approver decides. `--plan` prints the same calls and exits 0 without invoking.
+
+SNAPSHOT_URL=${CONVEYOR_PUBLIC_URL:-https://conveyor.nonagentic.ai}
+RECEIPT_DIR=${RECEIPT_DIR:-docs/evidence/t9-live}
+CLAIM_APPROVAL=${OPS_CLAIM_APPROVAL_ID:-}
+DUPLICATE_GROUP=01a1f2ca-fdf6-7698-b685-e1e94dd454be
+# The assessment lifecycle action the duplicate-group claim names. It is bound to the action the
+# unit adds; a deployed image without it refuses loudly at invoke time, never silently.
+ASSESSMENT_ACTION=${OPS_CLAIM_ASSESSMENT_ACTION:-architecture.assessments_remove}
+
+# The read form of the operator CLI: the same engine as every other call, no gate named.
+invoke_read() {
+  ssh -i "$CONVEYOR_SSH_KEY" "$CONVEYOR_HOST" \
+    sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n "${CONVEYOR_NAMESPACE:-conveyor}" \
+    exec -i "${CONVEYOR_DEPLOY:-deploy/conveyor}" -- \
+    conveyor admin action invoke --tenant "$TENANT" --name "$1" --input /dev/stdin
+}
+
+invoke_action() { printf '%s' "$2" | invoke_read "$1"; }
+
+claim_init() {
+  CLAIM_MODE="$1"
+  CLAIM_TMP=$(mktemp -d)
+  CALLS="$CLAIM_TMP/calls.jsonl"
+  : > "$CALLS"
+  trap 'rm -rf "$CLAIM_TMP"' EXIT
+  mkdir -p "$RECEIPT_DIR"
+  local stamp; stamp=$(date -u +%Y%m%dT%H%M%SZ)
+  RECEIPT="$RECEIPT_DIR/$1-$stamp.json"
+  [ -e "$RECEIPT" ] && RECEIPT="$RECEIPT_DIR/$1-$stamp-$$.json"
+}
+
+# Append one action+input+output to the receipt's call list. Inputs and outputs are parsed when
+# they are JSON and kept as text otherwise, so a refusal is recorded, never thrown away.
+record_call() {
+  [ -n "${CALLS:-}" ] || return 0
+  python3 -I - "$CALLS" "$1" "$2" "$3" "$4" <<'PY'
+import json
+import sys
+
+path, action, approval, raw_input, raw_output = sys.argv[1:6]
+
+
+def load(text):
+    try:
+        return json.loads(text)
+    except Exception:
+        return text
+
+
+entry = {"action": action, "input": load(raw_input)}
+if approval:
+    entry["approval_id"] = approval
+entry["output"] = load(raw_output)
+with open(path, "a", encoding="utf-8") as handle:
+    handle.write(json.dumps(entry, sort_keys=True) + "\n")
+PY
+}
+
+# Invoke a read; record it; refuse on a non-zero exit with the engine's own words.
+must_invoke() {
+  local action="$1" input="$2" out err msg
+  err=$(mktemp)
+  if out=$(invoke_action "$action" "$input" 2>"$err"); then
+    rm -f "$err"
+    record_call "$action" "" "$input" "$out"
+    printf '%s' "$out"
+    return 0
+  fi
+  msg=$(cat "$err"; printf '\n%s' "$out"); rm -f "$err"
+  ( record_call "$action" "" "$input" \
+      "$(python3 -I -c 'import json,sys; print(json.dumps({"error": sys.stdin.read()}))' <<<"$msg")" )
+  fail_run "$action refused: $msg"
+}
+
+# Invoke a write under the approved gate; record it; refuse on a non-zero exit.
+must_gated() {
+  local action="$1" approval="$2" input="$3" out err msg
+  err=$(mktemp)
+  if out=$(invoke_gated "$action" "$approval" "$input" 2>"$err"); then
+    rm -f "$err"
+    record_call "$action" "$approval" "$input" "$out"
+    printf '%s' "$out"
+    return 0
+  fi
+  msg=$(cat "$err"; printf '\n%s' "$out"); rm -f "$err"
+  record_call "$action" "$approval" "$input" \
+    "$(python3 -I -c 'import json,sys; print(json.dumps({"error": sys.stdin.read()}))' <<<"$msg")"
+  fail_run "$action refused: $msg"
+}
+
+fail_run() {
+  local message="$1" readback="${CLAIM_TMP:-/tmp}/failed-readback.json"
+  python3 -I -c 'import json,sys; json.dump({"error": sys.argv[1]}, open(sys.argv[2], "w"))' \
+    "$message" "$readback" 2>/dev/null || true
+  write_receipt "${CLAIM_MODE:-claim}" "$readback" "${CLAIM_APPROVAL_USED:-}" \
+    "${CLAIM_ACTOR:-}" failed >/dev/null 2>&1 || true
+  die "$message"
+}
+
+# The one receipt: mode, tenant, timestamp, every call, the read-back and (write modes) the
+# approval and its decided actor.
+write_receipt() {
+  local mode="$1" readback="$2" approval="$3" actor="$4" status="$5"
+  [ -n "${RECEIPT:-}" ] || return 1
+  python3 -I - "${CALLS:-/dev/null}" "$mode" "$TENANT" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    "$readback" "$approval" "$actor" "$status" "$RECEIPT" <<'PY'
+import json
+import os
+import sys
+
+calls_path, mode, tenant, stamp, readback_path, approval, actor, status, out = sys.argv[1:10]
+calls = []
+if os.path.exists(calls_path):
+    with open(calls_path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if line:
+                calls.append(json.loads(line))
+readback = None
+if readback_path and os.path.exists(readback_path):
+    with open(readback_path, encoding="utf-8") as handle:
+        readback = json.load(handle)
+document = {
+    "mode": mode,
+    "tenant": tenant,
+    "timestamp": stamp,
+    "status": status,
+    "actions": calls,
+    "read_back": readback,
+}
+if mode in ("phase-advance", "pf1", "duplicate-group"):
+    document["approval"] = {"id": approval or None, "decided_actor": actor or None}
+with open(out, "w", encoding="utf-8") as handle:
+    json.dump(document, handle, indent=2, sort_keys=True)
+    handle.write("\n")
+print(out)
+PY
+}
+
+# The public snapshot: /design/data/snapshot.js wraps one JSON object in `window.CONVEYOR_SNAPSHOT =`.
+# CONVEYOR_SNAPSHOT_FILE reads a saved copy instead (offline rehearsals); the live claim uses curl.
+fetch_snapshot() {
+  local raw
+  if [ -n "${CONVEYOR_SNAPSHOT_FILE:-}" ]; then
+    raw="$CONVEYOR_SNAPSHOT_FILE"
+  else
+    command -v curl >/dev/null 2>&1 || return 1
+    raw=$(mktemp)
+    if ! curl -fsS --max-time 30 "$SNAPSHOT_URL/design/data/snapshot.js" -o "$raw"; then
+      rm -f "$raw"
+      return 1
+    fi
+  fi
+  python3 -I - "$raw" <<'PY'
+import json
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+start = text.find("{")
+end = text.rfind("}")
+if start < 0 or end < start:
+    sys.exit("the snapshot carries no JSON object")
+json.dump(json.loads(text[start:end + 1]), sys.stdout)
+PY
+  [ "$raw" = "${CONVEYOR_SNAPSHOT_FILE:-}" ] || rm -f "$raw"
+}
+
+json_field() {
+  printf '%s' "$1" | python3 -I -c '
+import json
+import sys
+
+value = json.load(sys.stdin)
+if isinstance(value, dict) and isinstance(value.get("output"), dict):
+    value = value["output"]
+print(value.get(sys.argv[1], "") if isinstance(value, dict) else "")
+' "$2"
+}
+
+# Read the approval record through the operator wrapper; print "<status>\t<decided actor>".
+gate_state() {
+  printf '{"id":"%s"}' "$1" | "$CTL" approvals.get 2>/dev/null | python3 -I -c '
+import json
+import sys
+
+try:
+    record = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+record = record.get("approval", record)
+decisions = record.get("decisions") or []
+actor = decisions[-1].get("approver", "") if decisions else (record.get("decided_by") or "")
+print("%s\t%s" % (record.get("status", ""), actor))
+' 2>/dev/null || true
+}
+
+# A write claim runs only under an approval a human has already decided. Print the decided actor.
+require_approved_gate() {
+  local id="$1" state status actor
+  state=$(gate_state "$id")
+  IFS=$'\t' read -r status actor <<<"$state"
+  [ "$status" = approved ] || fail_run \
+    "approval $id is '${status:-unreadable}', not approved — a designated approver must decide it"
+  printf '%s' "${actor:-}"
+}
+
+# The open ADM phase node of a project, from the live WBS read (meta.phase_code is the phase).
+open_phase() {
+  printf '%s' "$1" | python3 -I -c '
+import json
+import sys
+
+try:
+    document = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+items = document.get("items") or []
+nodes = [
+    node for node in items
+    if node.get("kind") == "phase"
+    and node.get("status") == "open"
+    and (node.get("meta") or {}).get("phase_code") in "abcdefg"
+]
+nodes.sort(key=lambda node: (node.get("meta") or {}).get("phase_code", ""))
+if nodes:
+    print((nodes[0].get("meta") or {}).get("phase_code", ""))
+'
+}
+
+# Choose an architecture project whose current phase is below H. The candidates come from the
+# live snapshot (a project that declares meta.adm_phase); the open phase comes from wbs.list, the
+# same node the gate reads. Never a hardcoded uuid; OPS_CLAIM_PROJECT_ID/PHASE may name the target.
+choose_phase_target() {
+  local snapshot="$1" key id wbs phase
+  if [ -n "${OPS_CLAIM_PROJECT_ID:-}" ] && [ -n "${OPS_CLAIM_PHASE:-}" ]; then
+    wbs=$(must_invoke wbs.list "{\"project_id\":\"$OPS_CLAIM_PROJECT_ID\"}") || return 1
+    printf '%s\t%s\t%s\n' "${OPS_CLAIM_PROJECT_KEY:-$OPS_CLAIM_PROJECT_ID}" \
+      "$OPS_CLAIM_PROJECT_ID" "$OPS_CLAIM_PHASE"
+    return 0
+  fi
+  while IFS=$'\t' read -r key id _declared; do
+    [ -n "$id" ] || continue
+    wbs=$(must_invoke wbs.list "{\"project_id\":\"$id\"}") || return 1
+    phase=$(open_phase "$wbs")
+    if [ -n "$phase" ]; then
+      printf '%s\t%s\t%s\n' "$key" "$id" "$phase"
+      return 0
+    fi
+  done < <(python3 -I - "$snapshot" <<'PY'
+import json
+import sys
+
+snapshot = json.load(open(sys.argv[1], encoding="utf-8"))
+projects = (snapshot.get("programme") or {}).get("projects") or []
+candidates = []
+for project in projects:
+    meta = project.get("meta") or {}
+    declared = meta.get("adm_phase") or project.get("phase_code")
+    if not declared or declared == "h":
+        continue
+    candidates.append((project.get("key") or "", project.get("id") or "", declared))
+candidates.sort()
+for key, project_id, declared in candidates[:50]:
+    print("%s\t%s\t%s" % (key, project_id, declared))
+PY
+  )
+  return 1
+}
+
+# ── ART.17: the three architecture reads and the live snapshot's architecture section ────────
+# @verify=ART.17
+cmd_claim_architecture_reads() {
+  local mode=architecture-reads profile skills maturity snapshot readback
+  if [ "${PLAN:-0}" = 1 ]; then
+    say "PLAN: architecture.profile_get {\"key\":null}"
+    say "PLAN: architecture.skills_list {}"
+    say "PLAN: architecture.maturity_list {}"
+    say "PLAN: GET $SNAPSHOT_URL/design/data/snapshot.js and assert .architecture exists"
+    say "PLAN: write $RECEIPT_DIR/$mode-<UTC timestamp>.json"
+    return 0
+  fi
+  require_transport
+  claim_init "$mode"
+  profile=$(must_invoke architecture.profile_get '{}') || exit 1
+  skills=$(must_invoke architecture.skills_list '{}') || exit 1
+  maturity=$(must_invoke architecture.maturity_list '{}') || exit 1
+  snapshot="$CLAIM_TMP/snapshot.json"
+  fetch_snapshot > "$snapshot" || fail_run "cannot read the live snapshot at $SNAPSHOT_URL"
+  printf '%s' "$profile" > "$CLAIM_TMP/profile.json"
+  printf '%s' "$skills" > "$CLAIM_TMP/skills.json"
+  printf '%s' "$maturity" > "$CLAIM_TMP/maturity.json"
+  readback="$CLAIM_TMP/readback.json"
+  python3 -I - "$snapshot" "$CLAIM_TMP/profile.json" "$CLAIM_TMP/skills.json" \
+    "$CLAIM_TMP/maturity.json" "$readback" <<'PY' || fail_run "the snapshot or a read did not answer"
+import json
+import sys
+
+snapshot_path, profile_path, skills_path, maturity_path, out = sys.argv[1:6]
+snapshot = json.load(open(snapshot_path, encoding="utf-8"))
+architecture = snapshot.get("architecture")
+if not isinstance(architecture, dict):
+    sys.exit("the live snapshot carries no architecture section")
+profile = json.load(open(profile_path, encoding="utf-8"))
+skills = json.load(open(skills_path, encoding="utf-8"))
+maturity = json.load(open(maturity_path, encoding="utf-8"))
+if not isinstance(profile.get("standard"), list):
+    sys.exit("architecture.profile_get answered without the artefact standard")
+if not isinstance(skills.get("items"), list):
+    sys.exit("architecture.skills_list answered without items")
+if not isinstance(maturity.get("items"), list):
+    sys.exit("architecture.maturity_list answered without items")
+document = {
+    "snapshot": {
+        "git_sha": snapshot.get("git_sha"),
+        "generated_at": snapshot.get("generated_at"),
+        "architecture_keys": sorted(architecture),
+        "skills_groups": len(skills.get("items") or []),
+        "maturity_groups": len(maturity.get("items") or []),
+    },
+    "profile_get": profile,
+    "skills_list": skills,
+    "maturity_list": maturity,
+}
+with open(out, "w", encoding="utf-8") as handle:
+    json.dump(document, handle, indent=2, sort_keys=True)
+print("ASSERT OK: the snapshot carries architecture{%s}; the three reads answered"
+      % ",".join(sorted(architecture)))
+PY
+  write_receipt "$mode" "$readback" "" "" ok >/dev/null
+  say "== $mode: receipt $RECEIPT"
+}
+
+# ── ART.13: one live ADM phase advance, recorded ─────────────────────────────────────────────
+# @verify=ART.13
+cmd_claim_phase_advance() {
+  local mode=phase-advance snapshot chosen project_key project_id phase input out readback
+  if [ "${PLAN:-0}" = 1 ]; then
+    say "PLAN: read the live snapshot ($SNAPSHOT_URL/design/data/snapshot.js) and choose an architecture project whose current phase < h"
+    say "PLAN: read wbs.list {\"project_id\":<chosen>} for the open kind=phase node (meta.phase_code)"
+    say "PLAN: approvals.request {gate:architecture.phases_advance,project_id:<chosen>,proposed_input:{phase_code:<open>}} when OPS_CLAIM_APPROVAL_ID is unset"
+    say "PLAN: architecture.phases_advance {\"project_id\":<chosen>,\"phase_code\":<open>} via the approved gate"
+    say "PLAN: read back the action's closed_phase/next_phase and a fresh snapshot phase_progress"
+    say "PLAN: write $RECEIPT_DIR/$mode-<UTC timestamp>.json"
+    return 0
+  fi
+  require_transport
+  claim_init "$mode"
+  snapshot="$CLAIM_TMP/snapshot.json"
+  fetch_snapshot > "$snapshot" || fail_run "cannot read the live snapshot at $SNAPSHOT_URL"
+  chosen=$(choose_phase_target "$snapshot") || fail_run \
+    "no architecture project has an open ADM phase below H (set OPS_CLAIM_PROJECT_ID and OPS_CLAIM_PHASE)"
+  IFS=$'\t' read -r project_key project_id phase <<<"$chosen"
+  say "== chosen project $project_key ($project_id) at open phase $phase (< h)"
+  input=$(python3 -I -c '
+import json
+import sys
+
+print(json.dumps({"project_id": sys.argv[1], "phase_code": sys.argv[2]}))
+' "$project_id" "$phase")
+  if [ -z "$CLAIM_APPROVAL" ]; then
+    local request
+    request=$(python3 -I -c '
+import json
+import sys
+
+project_id, phase = sys.argv[1:3]
+print(json.dumps({
+    "gate": "architecture.phases_advance",
+    "kind": "architecture",
+    "project_id": project_id,
+    "description": "Advance %s from open phase %s after its gate resolves the approved artefacts and the live contract" % (project_id, phase),
+    "proposed_input": {"project_id": project_id, "phase_code": phase},
+}))
+' "$project_id" "$phase")
+    out=$(must_invoke approvals.request "$request") || exit 1
+    local approval; approval=$(json_field "$out" id)
+    printf '{"chosen":{"project_id":"%s","phase_code":"%s"}}' "$project_id" "$phase" > "$CLAIM_TMP/readback.json"
+    write_receipt "$mode" "$CLAIM_TMP/readback.json" "$approval" "" awaiting-approval >/dev/null
+    say "== approval $approval requested — a designated approver decides it"
+    say "APPROVAL_ID=$approval"
+    say "== then re-run: OPS_CLAIM_APPROVAL_ID=$approval $0 --claim $mode"
+    return 0
+  fi
+  CLAIM_APPROVAL_USED="$CLAIM_APPROVAL"
+  CLAIM_ACTOR=$(require_approved_gate "$CLAIM_APPROVAL") || exit 1
+  out=$(must_gated architecture.phases_advance "$CLAIM_APPROVAL" "$input") || exit 1
+  printf '%s' "$out" > "$CLAIM_TMP/advance.json"
+  snapshot="$CLAIM_TMP/snapshot-after.json"
+  fetch_snapshot > "$snapshot" 2>/dev/null || say "WARNING: no post-write snapshot; the action output is the read-back"
+  readback="$CLAIM_TMP/readback.json"
+  python3 -I - "$CLAIM_TMP/advance.json" "$snapshot" "$project_key" "$phase" "$readback" <<'PY' || fail_run "the advance did not read back"
+import json
+import os
+import sys
+
+advance_path, snapshot_path, project_key, phase, out = sys.argv[1:6]
+advance = json.load(open(advance_path, encoding="utf-8"))
+closed = advance.get("closed_phase")
+if closed != phase:
+    sys.exit("the action closed %r, not the selected phase %r" % (closed, phase))
+document = {"project": project_key, "advanced": advance}
+if os.path.exists(snapshot_path):
+    try:
+        snapshot = json.load(open(snapshot_path, encoding="utf-8"))
+        progress = (snapshot.get("architecture") or {}).get("phase_progress") or []
+        row = next((item for item in progress if item.get("project") == project_key), None)
+        document["phase_progress"] = row
+    except Exception as error:  # a lagging snapshot is recorded, never invented
+        document["phase_progress_error"] = str(error)
+with open(out, "w", encoding="utf-8") as handle:
+    json.dump(document, handle, indent=2, sort_keys=True)
+print("ASSERT OK: %s closed phase %s -> %s" % (project_key, closed, advance.get("next_phase")))
+PY
+  write_receipt "$mode" "$readback" "$CLAIM_APPROVAL" "$CLAIM_ACTOR" ok >/dev/null
+  say "== $mode: receipt $RECEIPT"
+}
+
+# ── ART.14: PF-1 superseded onto the published principles page ───────────────────────────────
+# @verify=ART.14
+cmd_claim_pf1() {
+  local mode=pf1 snapshot search pf1 pf1_id pf1_version docs document_id boards board_id
+  local out readback new new_id new_version input updated board_input
+  if [ "${PLAN:-0}" = 1 ]; then
+    say "PLAN: read architecture.repository_search {\"query\":\"PF-1\"} for the principles_catalog artefact"
+    say "PLAN: read documents.list {\"category\":\"architecture-principles\",\"publishable\":true} for the published principles page document id"
+    say "PLAN: read architecture.board_list {\"kind\":\"architecture_board\"} for the active board"
+    say "PLAN: approvals.request {gate:architecture.artifacts_supersede,project_id:<artefact project>} when OPS_CLAIM_APPROVAL_ID is unset"
+    say "PLAN: architecture.artifacts_supersede {\"id\":<PF-1>,\"_version\":<version>} via the approved gate"
+    say "PLAN: architecture.artifacts_update {\"id\":<new draft>,\"document_id\":<principles page>,\"_version\":<version>}"
+    say "PLAN: architecture.artifacts_approve {\"id\":<new draft>,\"_version\":<version>}"
+    say "PLAN: architecture.board_decide {\"body_id\":<board>,\"decision\":\"approved\",\"subject_kind\":\"artifact\",\"subject_id\":<new draft>}"
+    say "PLAN: read back architecture.artifacts_get {\"id\":<new draft>} and assert document_id is the principles page"
+    say "PLAN: write $RECEIPT_DIR/$mode-<UTC timestamp>.json"
+    return 0
+  fi
+  require_transport
+  claim_init "$mode"
+  search=$(must_invoke architecture.repository_search '{"query":"PF-1"}') || exit 1
+  pf1=$(printf '%s' "$search" | python3 -I -c '
+import json
+import sys
+
+document = json.load(sys.stdin)
+rows = document.get("items") or []
+rows = [row for row in rows if "PF-1" in (row.get("title") or "")
+        or row.get("artifact_kind") == "principles_catalog"]
+rows.sort(key=lambda row: (0 if "PF-1" in (row.get("title") or "") else 1, row.get("id", "")))
+print(json.dumps(rows[0]) if rows else "")
+')
+  [ -n "$pf1" ] || fail_run "PF-1 is not in the live architecture repository"
+  pf1_id=$(json_field "$pf1" id)
+  pf1_version=$(json_field "$pf1" version)
+  local pf1_project; pf1_project=$(json_field "$pf1" project_id)
+  docs=$(must_invoke documents.list '{"category":"architecture-principles","publishable":true}') || exit 1
+  document_id=$(printf '%s' "$docs" | python3 -I -c '
+import json
+import sys
+
+document = json.load(sys.stdin)
+rows = [row for row in (document.get("items") or []) if row.get("published_at")]
+rows.sort(key=lambda row: (row.get("published_at") or "", row.get("id") or ""), reverse=True)
+print(rows[0]["id"] if rows else "")
+' )
+  [ -n "$document_id" ] || fail_run "no published architecture-principles page is in the live record"
+  [ -n "${OPS_CLAIM_PRINCIPLES_DOCUMENT_ID:-}" ] && document_id="$OPS_CLAIM_PRINCIPLES_DOCUMENT_ID"
+  boards=$(must_invoke architecture.board_list '{"kind":"architecture_board"}') || exit 1
+  board_id=$(printf '%s' "$boards" | python3 -I -c '
+import json
+import sys
+
+document = json.load(sys.stdin)
+rows = [row for row in (document.get("items") or []) if row.get("status") == "active"]
+rows.sort(key=lambda row: (0 if row.get("key") == "conveyor-architecture-board" else 1, row.get("key") or ""))
+print(rows[0]["id"] if rows else "")
+' )
+  [ -n "$board_id" ] || fail_run "no active architecture board can approve PF-1"
+  say "== PF-1 artefact $pf1_id (v$pf1_version); principles page $document_id; board $board_id"
+  if [ -z "$CLAIM_APPROVAL" ]; then
+    local request approval
+    request=$(python3 -I -c '
+import json
+import sys
+
+project_id, artifact, version = sys.argv[1:4]
+print(json.dumps({
+    "gate": "architecture.artifacts_supersede",
+    "kind": "architecture",
+    **({"project_id": project_id} if project_id else {"target": "architecture_artifact/%s" % artifact}),
+    "description": "Supersede PF-1 (v%s) onto the published principles page and record the fresh board approval" % version,
+    "proposed_input": {"id": artifact, "_version": int(version)},
+}))
+' "$pf1_project" "$pf1_id" "$pf1_version")
+    out=$(must_invoke approvals.request "$request") || exit 1
+    approval=$(json_field "$out" id)
+    python3 -I -c 'import json,sys; json.dump({"pf1":sys.argv[1],"document_id":sys.argv[2],"board_id":sys.argv[3]}, open(sys.argv[4],"w"))' \
+      "$pf1_id" "$document_id" "$board_id" "$CLAIM_TMP/readback.json"
+    write_receipt "$mode" "$CLAIM_TMP/readback.json" "$approval" "" awaiting-approval >/dev/null
+    say "== approval $approval requested — a designated approver decides it"
+    say "APPROVAL_ID=$approval"
+    say "== then re-run: OPS_CLAIM_APPROVAL_ID=$approval $0 --claim $mode"
+    return 0
+  fi
+  CLAIM_APPROVAL_USED="$CLAIM_APPROVAL"
+  CLAIM_ACTOR=$(require_approved_gate "$CLAIM_APPROVAL") || exit 1
+  input=$(python3 -I -c 'import json,sys; print(json.dumps({"id":sys.argv[1],"_version":int(sys.argv[2])}))' \
+    "$pf1_id" "$pf1_version")
+  new=$(must_gated architecture.artifacts_supersede "$CLAIM_APPROVAL" "$input") || exit 1
+  new_id=$(json_field "$new" id)
+  new_version=$(json_field "$new" version)
+  updated=$(must_gated architecture.artifacts_update "$CLAIM_APPROVAL" \
+    "$(python3 -I -c 'import json,sys; print(json.dumps({"id":sys.argv[1],"document_id":sys.argv[2],"_version":int(sys.argv[3])}))' \
+      "$new_id" "$document_id" "$new_version")") || exit 1
+  new_version=$(json_field "$updated" version)
+  say "== new draft $new_id bound to $document_id"
+  must_gated architecture.artifacts_approve "$CLAIM_APPROVAL" \
+    "$(python3 -I -c 'import json,sys; print(json.dumps({"id":sys.argv[1],"_version":int(sys.argv[2])}))' \
+      "$new_id" "$new_version")" >/dev/null
+  board_input=$(python3 -I -c '
+import json
+import sys
+
+body, artifact, document, previous = sys.argv[1:5]
+print(json.dumps({
+    "body_id": body,
+    "decision": "approved",
+    "subject_kind": "artifact",
+    "subject_id": artifact,
+    "evidence": {"artifact_id": artifact, "document_id": document, "supersedes_id": previous},
+}))
+' "$board_id" "$new_id" "$document_id" "$pf1_id")
+  must_gated architecture.board_decide "$CLAIM_APPROVAL" "$board_input" >/dev/null
+  out=$(must_invoke architecture.artifacts_get "{\"id\":\"$new_id\"}") || exit 1
+  readback="$CLAIM_TMP/readback.json"
+  printf '%s' "$out" > "$CLAIM_TMP/artifact.json"
+  python3 -I - "$CLAIM_TMP/artifact.json" "$document_id" "$pf1_id" "$new_id" "$readback" <<'PY' || fail_run "PF-1 did not read back on the principles page"
+import json
+import sys
+
+artifact_path, document_id, previous, new_id, out = sys.argv[1:6]
+artifact = json.load(open(artifact_path, encoding="utf-8"))
+if artifact.get("document_id") != document_id:
+    sys.exit("document_id is %r, not the principles page %r" % (artifact.get("document_id"), document_id))
+if artifact.get("supersedes_id") != previous:
+    sys.exit("the new row does not supersede PF-1 %s" % previous)
+document = {"artifact": artifact, "principles_document_id": document_id}
+with open(out, "w", encoding="utf-8") as handle:
+    json.dump(document, handle, indent=2, sort_keys=True)
+print("ASSERT OK: %s is superseded by %s, document_id %s" % (previous, new_id, document_id))
+PY
+  write_receipt "$mode" "$readback" "$CLAIM_APPROVAL" "$CLAIM_ACTOR" ok >/dev/null
+  say "== $mode: receipt $RECEIPT"
+}
+
+# ── ART.16: the duplicate assessment group stops grouping two live rows ─────────────────────
+# @verify=ART.16
+cmd_claim_duplicate_group() {
+  local mode=duplicate-group maturity skills groups retained duplicate out request approval
+  local readback after
+  if [ "${PLAN:-0}" = 1 ]; then
+    say "PLAN: read architecture.maturity_list {} and architecture.skills_list {} to locate the group $DUPLICATE_GROUP and its identical twin"
+    say "PLAN: approvals.request {gate:$ASSESSMENT_ACTION,target:architecture_skill_assessment/$DUPLICATE_GROUP} when OPS_CLAIM_APPROVAL_ID is unset"
+    say "PLAN: $ASSESSMENT_ACTION {\"assessment_id\":<duplicate>,\"reason\":\"duplicate of <retained>\"} via the approved gate"
+    say "PLAN: read back architecture.maturity_list {}: the retained group stays, the group no longer groups two live rows"
+    say "PLAN: write $RECEIPT_DIR/$mode-<UTC timestamp>.json"
+    return 0
+  fi
+  require_transport
+  claim_init "$mode"
+  maturity=$(must_invoke architecture.maturity_list '{}') || exit 1
+  skills=$(must_invoke architecture.skills_list '{}') || exit 1
+  printf '%s' "$maturity" > "$CLAIM_TMP/maturity.json"
+  groups=$(python3 -I - "$CLAIM_TMP/maturity.json" "$DUPLICATE_GROUP" <<'PY'
+import json
+import sys
+
+document = json.load(open(sys.argv[1], encoding="utf-8"))
+target = sys.argv[2]
+groups = {row.get("assessment_id"): row for row in (document.get("items") or [])}
+
+
+def signature(row):
+    return (row.get("stage"), tuple(sorted((d.get("key"), d.get("score")) for d in row.get("dimensions") or [])))
+
+
+if target not in groups:
+    sys.exit("the named group %s is not in the live maturity read" % target)
+mine = signature(groups[target])
+twins = [key for key, row in groups.items() if key != target and signature(row) == mine]
+if not twins:
+    # The measured live state (2026-12-10): the group has no identical twin, so the duplicate
+    # does not reproduce. The receipt records that fact; no mutation is performed on a row that
+    # has nothing to supersede.
+    print("NOTREPRO\t%s" % target)
+    raise SystemExit(0)
+if len(twins) != 1:
+    sys.exit("the named group has %d identical twins in the live read, not one" % len(twins))
+print("%s\t%s" % (twins[0], target))
+PY
+) || fail_run "the duplicate assessment group cannot be located"
+  if [ "${groups%%$'\t'*}" = "NOTREPRO" ]; then
+    printf '%s' "$maturity" > "$CLAIM_TMP/readback.json"
+    write_receipt "$mode" "$CLAIM_TMP/readback.json" "" "" not-reproducing
+    say "== $mode: the group does not reproduce (one live assessment); receipt $RECEIPT"
+    return 0
+  fi
+  IFS=$'\t' read -r retained duplicate <<<"$groups"
+  say "== duplicate group $duplicate is identical to retained group $retained"
+  if [ -z "$CLAIM_APPROVAL" ]; then
+    request=$(python3 -I -c '
+import json
+import sys
+
+action, duplicate, retained = sys.argv[1:4]
+print(json.dumps({
+    "gate": action,
+    "kind": "architecture",
+    "target": "architecture_skill_assessment/%s" % duplicate,
+    "description": "Supersede the duplicate assessment group %s against its identical retained group %s" % (duplicate, retained),
+    "proposed_input": {"assessment_id": duplicate, "reason": "duplicate of %s" % retained},
+}))
+' "$ASSESSMENT_ACTION" "$duplicate" "$retained")
+    out=$(must_invoke approvals.request "$request") || exit 1
+    approval=$(json_field "$out" id)
+    python3 -I -c 'import json,sys; json.dump({"duplicate":sys.argv[1],"retained":sys.argv[2]}, open(sys.argv[3],"w"))' \
+      "$duplicate" "$retained" "$CLAIM_TMP/readback.json"
+    write_receipt "$mode" "$CLAIM_TMP/readback.json" "$approval" "" awaiting-approval >/dev/null
+    say "== approval $approval requested — a designated approver decides it"
+    say "APPROVAL_ID=$approval"
+    say "== then re-run: OPS_CLAIM_APPROVAL_ID=$approval $0 --claim $mode"
+    return 0
+  fi
+  CLAIM_APPROVAL_USED="$CLAIM_APPROVAL"
+  CLAIM_ACTOR=$(require_approved_gate "$CLAIM_APPROVAL") || exit 1
+  request=$(python3 -I -c '
+import json
+import sys
+
+duplicate, retained = sys.argv[1:3]
+print(json.dumps({
+    "assessment_id": duplicate,
+    "reason": "duplicate of %s (T9 closure item 4)" % retained,
+}))
+' "$duplicate" "$retained")
+  must_gated "$ASSESSMENT_ACTION" "$CLAIM_APPROVAL" "$request" >/dev/null
+  after=$(must_invoke architecture.maturity_list '{}') || exit 1
+  printf '%s' "$after" > "$CLAIM_TMP/maturity-after.json"
+  readback="$CLAIM_TMP/readback.json"
+  python3 -I - "$CLAIM_TMP/maturity-after.json" "$duplicate" "$retained" "$readback" <<'PY' || fail_run "the duplicate group still groups two live rows"
+import json
+import sys
+
+document = json.load(open(sys.argv[1], encoding="utf-8"))
+duplicate, retained, out = sys.argv[2:5]
+rows = {row.get("assessment_id"): row for row in (document.get("items") or [])}
+if retained not in rows:
+    sys.exit("the retained group %s is gone" % retained)
+live_twin = rows.get(duplicate)
+document = {
+    "retained": rows[retained],
+    "duplicate_after": live_twin,
+    "duplicate_still_live": bool(live_twin and live_twin.get("dimensions")),
+}
+with open(out, "w", encoding="utf-8") as handle:
+    json.dump(document, handle, indent=2, sort_keys=True)
+if live_twin and live_twin.get("dimensions"):
+    sys.exit("the group still groups two live rows: %s and %s" % (retained, duplicate))
+print("ASSERT OK: %s retained; %s no longer a live group" % (retained, duplicate))
+PY
+  write_receipt "$mode" "$readback" "$CLAIM_APPROVAL" "$CLAIM_ACTOR" ok >/dev/null
+  say "== $mode: receipt $RECEIPT"
 }
 
 cmd_inject() {
@@ -226,15 +915,35 @@ cmd_cleanup() {
   say "== fixture removed"
 }
 
+# `--plan` is a global flag: print the planned calls and exit 0 without invoking anything. It is
+# stripped before dispatch so every existing single-mode invocation is unchanged.
+PLAN=0
+claim_args=()
+for arg in "$@"; do
+  case "$arg" in
+    --plan) PLAN=1;;
+    *) claim_args+=("$arg");;
+  esac
+done
+if [ "${#claim_args[@]}" -gt 0 ]; then set -- "${claim_args[@]}"; else set --; fi
+
 case "${1:-}" in
-  inject) cmd_inject;;
-  open) cmd_open;;
-  triage) cmd_triage;;
-  request) cmd_request;;
-  wait) cmd_wait;;
-  mitigate) cmd_mitigate;;
-  resolve) cmd_resolve;;
-  assert) cmd_assert;;
-  cleanup) cmd_cleanup;;
-  *) die "usage: $0 {inject|open|triage|request|wait|mitigate|resolve|assert|cleanup}";;
+  --claim)
+    case "${2:-}" in
+      architecture-reads) cmd_claim_architecture_reads;;
+      phase-advance) cmd_claim_phase_advance;;
+      pf1) cmd_claim_pf1;;
+      duplicate-group) cmd_claim_duplicate_group;;
+      *) die "usage: $0 --claim {architecture-reads|phase-advance|pf1|duplicate-group} [--plan]";;
+    esac;;
+  inject) require_transport; cmd_inject;;
+  open) require_transport; cmd_open;;
+  triage) require_transport; cmd_triage;;
+  request) require_transport; cmd_request;;
+  wait) require_transport; cmd_wait;;
+  mitigate) require_transport; cmd_mitigate;;
+  resolve) require_transport; cmd_resolve;;
+  assert) require_transport; cmd_assert;;
+  cleanup) require_transport; cmd_cleanup;;
+  *) die "usage: $0 {inject|open|triage|request|wait|mitigate|resolve|assert|cleanup|--claim <claim>} [--plan]";;
 esac

@@ -39,6 +39,7 @@
     "architecture.artifacts_retire",
     "architecture.artifacts_supersede",
     "architecture.artifacts_update",
+    "architecture.assessments_remove",
     "architecture.board_decide",
     "architecture.board_get",
     "architecture.board_list",

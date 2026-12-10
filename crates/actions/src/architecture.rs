@@ -3207,6 +3207,58 @@ pub struct MaturityPlanOut {
     pub node_ids: Vec<String>,
 }
 
+/// `architecture.assessments_remove` — remove a duplicate maturity group (#2089 ART.16).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AssessmentRemoveIn {
+    /// The duplicate assessment group.
+    pub assessment_id: Uuid,
+    /// Why the group is the duplicate.
+    #[serde(default)]
+    pub reason: String,
+}
+
+/// The group removed and the identical group retained.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AssessmentRemoveOut {
+    /// The removed assessment group.
+    pub removed: String,
+    /// The retained group the removal was proved against.
+    pub retained: String,
+    /// Why.
+    pub reason: String,
+}
+
+#[crate::action(
+    name = "architecture.assessments_remove",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "destructive",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_assessments_remove(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AssessmentRemoveIn,
+) -> Result<HandlerOutput<AssessmentRemoveOut>, ActionError> {
+    let retained = store::architecture::remove_duplicate_assessment_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.assessment_id,
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::ok(AssessmentRemoveOut {
+        removed: input.assessment_id.to_string(),
+        retained: retained.to_string(),
+        reason: input.reason,
+    }))
+}
+
 #[crate::action(
     name = "architecture.maturity_plan",
     version = 1,

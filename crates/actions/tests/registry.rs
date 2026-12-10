@@ -175,8 +175,8 @@ use serde_json::{Value, json};
 /// family joined at the 2026-12-09 merge. Main's 851 at `fa258e3ec8` plus #1802's five internal
 /// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
 /// `youtube.token_import`) make 856; #2030 adds the internal `service_endpoint.test` and #1976
-/// adds the internal `decks.animate`. The merged head: **859 actions, 822 internal + 37 external**.
-const EXPECTED: [&str; 859] = [
+/// adds the internal `decks.animate`. The merged head: **860 actions, 823 internal + 37 external**.
+const EXPECTED: [&str; 860] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -216,6 +216,7 @@ const EXPECTED: [&str; 859] = [
     "architecture.artifacts_retire",
     "architecture.artifacts_supersede",
     "architecture.artifacts_update",
+    "architecture.assessments_remove",
     "architecture.board_decide",
     "architecture.board_get",
     "architecture.board_list",
@@ -1185,8 +1186,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // joined at the 2026-12-09 merge. Main's 851 actions (814 internal + 37 external) plus
     // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test and
     // #1976 adds the internal decks.animate at the 2026-12-10 merge.
-    // Merged head: 821 internal + 37 external = 858; #2089 adds the internal artifact-type create (822 = 859).
-    assert_eq!((internal, external), (822, 37));
+    // Merged head: 821 internal + 37 external = 858; #2089 adds the internal artifact-type create and the internal destructive assessments_remove (823 = 860).
+    assert_eq!((internal, external), (823, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

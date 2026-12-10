@@ -2520,6 +2520,43 @@ async fn seed_arch_type(pg: &support::Pg, ctx: &Ctx, key: &str) -> Uuid {
     .await
 }
 
+/// Two identical maturity assessment groups for the `assessments_remove` sample (#2089 ART.16).
+async fn seed_arch_duplicate_maturity(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
+    let duplicate = Uuid::now_v7();
+    let retained = Uuid::now_v7();
+    let dimensions = [
+        ("architecture_process", 2),
+        ("architecture_development", 1),
+        ("business_linkage", 1),
+        ("senior_management", 1),
+        ("operating_unit_participation", 1),
+        ("architecture_communication", 1),
+        ("it_security", 1),
+        ("architecture_governance", 1),
+        ("investment_strategy", 1),
+    ];
+    scoped(pg, ctx, async move |conn| {
+        for group in [duplicate, retained] {
+            for (dimension, score) in dimensions {
+                sqlx::query(
+                    "INSERT INTO architecture_maturity
+                         (tenant_id, assessment_id, stage, dimension, score)
+                     VALUES ($1, $2, 'parity', $3, $4)",
+                )
+                .bind(ctx.tenant.as_uuid())
+                .bind(group)
+                .bind(dimension)
+                .bind(score)
+                .execute(&mut *conn)
+                .await
+                .expect("seed a maturity dimension");
+            }
+        }
+    })
+    .await;
+    (duplicate, retained)
+}
+
 /// One governance body row per round (the key is unique, so two rounds never share a row).
 async fn seed_arch_board(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     scoped(pg, ctx, async move |conn| {
@@ -4421,6 +4458,12 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let to = seed_arch_artifact(pg, ctx, Some(project), None).await;
             ctx.push("architecture.artifacts_link", from);
             ctx.push("architecture.artifacts_link", to);
+        }
+        "architecture.assessments_remove" => {
+            // Two identical groups per round; the sample removes the duplicate and keeps the twin.
+            let (duplicate, retained) = seed_arch_duplicate_maturity(pg, ctx).await;
+            ctx.push("architecture.assessments_remove.duplicate", duplicate);
+            ctx.push("architecture.assessments_remove.retained", retained);
         }
         "architecture.board_get" | "architecture.board_decide" => {
             let body = seed_arch_board(pg, ctx).await;
@@ -8571,6 +8614,19 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 })
             });
             expecting(sample, 201)
+        },
+        {
+            // #2089 ART.16: the duplicate group is removed against its retained twin. The
+            // destructive gate is waived for this sample by the sweep's earned waiver.
+            let mut sample = plain("architecture.assessments_remove", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "assessment_id": ctx.pop("architecture.assessments_remove.duplicate"),
+                    "reason": "parity: duplicate of the retained group",
+                })
+            });
+            expecting(sample, 200)
         },
         {
             let mut sample = on_prepared("architecture.artifacts_update", Some("\"1\""));

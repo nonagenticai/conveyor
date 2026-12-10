@@ -3879,6 +3879,79 @@ pub async fn assess_skills_tx(
 }
 
 /// List the maturity rows, newest assessment first; optionally one group or one stage.
+/// Remove one maturity assessment group when an identical group is retained (#2089 ART.16).
+///
+/// The duplicate is removed only when another group carries the same stage and the same
+/// dimension scores — the retained group. A group with no identical twin is the only copy, and
+/// the removal is refused rather than deleting evidence.
+pub async fn remove_duplicate_assessment_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    assessment_id: Uuid,
+) -> Result<Uuid, ArchitectureStoreError> {
+    let target: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT dimension, score FROM architecture_maturity
+          WHERE tenant_id = $1 AND assessment_id = $2 ORDER BY dimension",
+    )
+    .bind(tenant.as_uuid())
+    .bind(assessment_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    if target.is_empty() {
+        return Err(ArchitectureStoreError::NotFound("maturity assessment"));
+    }
+    let stage: String = sqlx::query_scalar(
+        "SELECT stage FROM architecture_maturity
+          WHERE tenant_id = $1 AND assessment_id = $2 LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(assessment_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let rows: Vec<(Uuid, String, i32)> = sqlx::query_as(
+        "SELECT assessment_id, dimension, score FROM architecture_maturity
+          WHERE tenant_id = $1 AND assessment_id <> $2 ORDER BY assessment_id, dimension",
+    )
+    .bind(tenant.as_uuid())
+    .bind(assessment_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut groups: std::collections::BTreeMap<Uuid, Vec<(String, i32)>> =
+        std::collections::BTreeMap::new();
+    for (id, dimension, score) in rows {
+        groups.entry(id).or_default().push((dimension, score));
+    }
+    let retained = groups
+        .into_iter()
+        .find(|(_, dimensions)| dimensions == &target)
+        .map(|(id, _)| id)
+        .ok_or(ArchitectureStoreError::Conflict {
+            what: "maturity assessment",
+            why: "no identical retained group exists; refusing to remove the only copy",
+        })?;
+    // Same stage, or the signatures are not the same assessment.
+    let retained_stage: String = sqlx::query_scalar(
+        "SELECT stage FROM architecture_maturity
+          WHERE tenant_id = $1 AND assessment_id = $2 LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(retained)
+    .fetch_one(&mut *conn)
+    .await?;
+    if retained_stage != stage {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "maturity assessment",
+            why: "no identical retained group exists; refusing to remove the only copy",
+        });
+    }
+    sqlx::query("DELETE FROM architecture_maturity WHERE tenant_id = $1 AND assessment_id = $2")
+        .bind(tenant.as_uuid())
+        .bind(assessment_id)
+        .execute(&mut *conn)
+        .await?;
+    Ok(retained)
+}
+
 pub async fn list_maturity_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
