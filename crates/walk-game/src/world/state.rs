@@ -10,6 +10,7 @@ use bevy::prelude::*;
 use serde::Serialize;
 
 use crate::bridge;
+use crate::building::scene::{FigureMarker, WorkstationDevice};
 
 use super::{
     ActiveFloor, Avatar, Boom, BuildingData, FloorRoot, LookStats, RoomId, Selection, WorldPrompt,
@@ -101,6 +102,9 @@ struct Snapshot<'a> {
     first_person: bool,
     prompt: &'a str,
     dialogue: &'a str,
+    speaking_room: Option<&'a str>,
+    colleagues: BTreeMap<&'a str, [f32; 2]>,
+    devices: BTreeMap<&'a str, [f32; 2]>,
     camera: [f32; 3],
     /// The boom's orbit angle: the direction WASD's forward points.
     yaw: f32,
@@ -150,7 +154,11 @@ pub(super) fn publish(
     roots: Query<&FloorRoot>,
     sheet: Query<(), With<SheetRoot>>,
     camera: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
-    rooms: Query<(&RoomId, &GlobalTransform, &ChildOf)>,
+    (rooms, figures, devices): (
+        Query<(&RoomId, &GlobalTransform, &ChildOf)>,
+        Query<(&FigureMarker, &GlobalTransform)>,
+        Query<(&WorkstationDevice, &GlobalTransform, &ChildOf)>,
+    ),
     mut frame: Local<u64>,
 ) {
     *frame = frame.wrapping_add(1);
@@ -201,6 +209,31 @@ pub(super) fn publish(
         }
     }
 
+    let project = |transform: &GlobalTransform, local_position: Vec3| {
+        camera
+            .world_to_viewport(camera_transform, transform.transform_point(local_position))
+            .ok()
+            .map(|point| point.to_array())
+    };
+    let colleagues = figures
+        .iter()
+        .filter(|(figure, _)| figure.level == active.level)
+        .filter_map(|(figure, transform)| {
+            project(transform, Vec3::new(0.0, 1.2, 0.0)).map(|point| (figure.room.as_str(), point))
+        })
+        .collect();
+    let devices = devices
+        .iter()
+        .filter(|(_, _, parent)| {
+            roots
+                .get(parent.parent())
+                .is_ok_and(|root| root.level == active.level)
+        })
+        .filter_map(|(device, transform, _)| {
+            project(transform, device.probe).map(|point| (device.room.as_str(), point))
+        })
+        .collect();
+
     let camera_position = camera_transform.translation();
     let snapshot = Snapshot {
         floor: active.level,
@@ -222,6 +255,12 @@ pub(super) fn publish(
         first_person: boom.first_person,
         prompt: &prompt.hint,
         dialogue: &prompt.dialogue,
+        speaking_room: prompt
+            .speaking
+            .and_then(|entity| figures.get(entity).ok())
+            .map(|(figure, _)| figure.room.as_str()),
+        colleagues,
+        devices,
         camera: [camera_position.x, camera_position.y, camera_position.z],
         yaw: boom.yaw,
         selected: selection.room.as_deref(),

@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-10",
-    "git_sha": "7ece7f87463ecc20eb91fbc6e875881e0b9d3d9e",
+    "git_sha": "fa258e3ec8e2b9297722e0b6bc664091deed2ce6",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 847,
-    "attrs": 804,
+    "actions": 851,
+    "attrs": 808,
     "manual": 43
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "1a801a022a06c5027d6c4f1a43cb220b353dccdc34238a5b8fab02037527cc54",
-    "actions_json_sha256": "d5afca013c2c22d87ecb8743fe46a550e4d76b6f8898737436ff7a294b83c794",
+    "actions_sha256": "d1742366eb122a98133e3048db6b2483975266c9b9f8f6b473d202d0d82a778e",
+    "actions_json_sha256": "37cbf821995afe76fef15fbeb51c2774977c9429528a07289ddeacdeac8490b5",
     "scope_map_entries": 80
   },
   "routes": [
@@ -11622,7 +11622,52 @@
       "status": "absent"
     },
     {
+      "name": "storyboards.branches",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "storyboards.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.diff",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.fork",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
@@ -11662,6 +11707,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.merge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"

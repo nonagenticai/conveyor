@@ -1,4 +1,4 @@
--- 0161_tools_publish_gate.sql — carry a tenant's publication policy to `tools.publish` (#1811).
+-- 0162_tools_publish_gate.sql — carry a tenant's publication policy to `tools.publish` (#1811).
 --
 -- SPEC_V2 §11.6 and T15 D1 name the publication action and its approval gate `tools.publish`.
 -- The implementation registered and read `tool_authoring.publish` instead, so a tenant's

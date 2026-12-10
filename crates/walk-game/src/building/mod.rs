@@ -13,6 +13,7 @@ pub mod inventory;
 pub mod materials;
 #[cfg(target_arch = "wasm32")]
 pub mod scene;
+pub mod workstations;
 
 /// The top storey. This crate's floor indices are top-down: 0 is S2, which has no Change
 /// Management side and therefore no andon cord (SPEC §4.1, ECS §3).
@@ -78,7 +79,9 @@ impl StationKind {
 pub struct Station {
     pub room: String,
     pub label: String,
+    pub agent: String,
     pub role: String,
+    pub task: String,
     pub kind: StationKind,
     pub zone: String,
     /// The zone's accent colour (`#rrggbb`), the station's material tint.
@@ -129,7 +132,9 @@ pub fn plan_floor(building: &Building, level: u32) -> Option<FloorPlan> {
         stations.push(Station {
             room: room.id.clone(),
             label: room.label.clone(),
+            agent: room.agent.clone(),
             role: room.role.clone(),
+            task: room.task.clone(),
             kind,
             zone: room.zone.clone(),
             colour,
