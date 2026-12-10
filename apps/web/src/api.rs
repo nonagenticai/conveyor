@@ -282,6 +282,29 @@ impl Client {
         })
     }
 
+    /// `POST /api/actions/{name}/invocations`, keeping a non-2xx envelope.
+    ///
+    /// `invoke` turns any non-2xx into a `Problem`, which is right for a refusal and wrong for a
+    /// handler that answers a non-2xx with a structured body: `storyboards.merge` returns `409`
+    /// **with the merge record** (status `conflicted` and its conflicting panels) so the caller
+    /// can show what conflicted. This method returns the status and the envelope whatever it is;
+    /// only a transport or parse failure is an error.
+    pub async fn invoke_with_status(
+        &self,
+        name: &str,
+        input: Value,
+    ) -> Result<(u16, Value), ApiError> {
+        let body = serde_json::json!({ "input": input }).to_string();
+        let headers = [("content-type", "application/json".to_owned())];
+        let path = format!("/api/actions/{name}/invocations");
+        let raw = self.send("POST", &path, Some(body), &headers).await?;
+        if raw.text.trim().is_empty() {
+            return Ok((raw.status, Value::Null));
+        }
+        let envelope: Value = parse_json(&raw.text)?;
+        Ok((raw.status, envelope))
+    }
+
     /// `GET path` as raw bytes and their content type.
     ///
     /// The run-artefact route serves bytes, not JSON, and it is fenced by the same credential as
