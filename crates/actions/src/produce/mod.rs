@@ -13,6 +13,7 @@
 //! | [`redesign`] | `produce.redesign` — a typed redesign proposal for a captured site |
 //! | [`walkthrough`] | `produce.walkthrough` — the detached one-run composer (#1802): record, compile, narrate/mux, upload |
 //! | [`blueprint`] | `produce.blueprints` — the sixteen committed production blueprints, served for a client (#2064) |
+//! | [`run`] | `produce.run` — compile a committed blueprint into a published workflow and start a run (#2064) |
 //!
 //! The four model-backed actions share [`compose`], the one transport in this family. That file is
 //! the only one here that speaks HTTP, and it is the one named in
@@ -33,6 +34,7 @@ mod compose;
 mod deliver;
 mod qc;
 mod redesign;
+mod run;
 mod script;
 mod still;
 mod storyboard;

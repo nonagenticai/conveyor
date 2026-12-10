@@ -171,9 +171,9 @@ use serde_json::{Value, json};
 /// The merged head: **856 actions, 819 internal + 37 external** — main's 851
 /// (`fa258e3ec8`) plus #1802's five internal actions (`produce.walkthrough`,
 /// `produce.speech`, `media.mux_video`, `media.generate_deck`, `youtube.token_import`).
-/// #2064 adds one internal read, `produce.blueprints`: **857 actions, 820 internal + 37
-/// external**.
-const EXPECTED: [&str; 857] = [
+/// #2064 adds one internal read, `produce.blueprints`, and one internal write, `produce.run`:
+/// **858 actions, 821 internal + 37 external**.
+const EXPECTED: [&str; 858] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -762,6 +762,7 @@ const EXPECTED: [&str; 857] = [
     "produce.deliver",
     "produce.qc",
     "produce.redesign",
+    "produce.run",
     "produce.script",
     "produce.speech",
     "produce.still",
@@ -1174,8 +1175,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
     // Main's 851 actions (814 internal + 37 external) plus #1802's five internal actions, plus
-    // #2064's `produce.blueprints` (internal, read): 819 -> 820; external stays 37.
-    assert_eq!((internal, external), (820, 37));
+    // #2064's `produce.blueprints` and `produce.run` (internal): 819 -> 821; external stays 37.
+    assert_eq!((internal, external), (821, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

@@ -3043,6 +3043,8 @@ name = "conveyor-produce"
 version = "0.1.0"
 dependencies = [
  "conveyor-actions",
+ "conveyor-domain",
+ "conveyor-workflow",
  "serde",
  "serde_json",
  "sha2 0.11.1",
