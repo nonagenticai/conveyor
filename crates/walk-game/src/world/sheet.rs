@@ -8,7 +8,8 @@ use bevy::prelude::*;
 use bevy::ui::GlobalZIndex;
 use bevy::ui_widgets::Activate;
 
-use crate::destinations::{plugin::PendingDestination, screens};
+use crate::building::workstations;
+use crate::destinations::{plugin::PendingStationDestination, screens};
 use crate::model::building::{Building, Room, hex_to_srgb};
 use crate::ui::render::{
     Theme,
@@ -108,18 +109,13 @@ fn spawn_sheet(commands: &mut Commands, building: &Building, room: &Room, theme:
             if !room.dept.is_empty() {
                 line(parent, 12.0, muted(), format!("Department · {}", room.dept));
             }
-            line(
-                parent,
-                11.0,
-                muted(),
-                "Click another desk to inspect · Esc closes",
-            );
+            line(parent, 11.0, muted(), "Esc closes the work sheet");
         })
         .id();
-    if room.kind == "desk"
+    if let Some(path) = workstations::destination(&room.id)
         && let Some(screen) = screens::load()
             .into_iter()
-            .find(|screen| screen.level == Some(room.level) && !screen.path.contains(':'))
+            .find(|screen| screen.path == path)
     {
         let open = button::spawn_button(
             commands,
@@ -131,10 +127,9 @@ fn spawn_sheet(commands: &mut Commands, building: &Building, room: &Room, theme:
                 kind: ButtonKind::Primary,
             },
         );
-        let path = screen.path;
         commands.entity(open).insert(AutoFocus).observe(
-            move |_: On<Activate>, mut pending: ResMut<PendingDestination>| {
-                pending.0 = Some(path.clone());
+            move |_: On<Activate>, mut pending: ResMut<PendingStationDestination>| {
+                pending.0 = Some(path.to_owned());
             },
         );
     }

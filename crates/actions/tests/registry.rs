@@ -173,10 +173,8 @@ use serde_json::{Value, json};
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
 /// family joins at the 2026-12-09 merge. The merged head:
-/// **841 actions, 804 internal + 37 external**. **#2030 adds 1 internal**:
-/// `service_endpoint.test`, the tenant's live probe of a registered connection (the M5T
-/// CR-M5T-008 lane). The merged head: **848 actions, 811 internal + 37 external**.
-const EXPECTED: [&str; 848] = [
+/// **841 actions, 804 internal + 37 external**.
+const EXPECTED: [&str; 852] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -914,9 +912,13 @@ const EXPECTED: [&str; 848] = [
     "storage.get",
     "storage.put",
     "storyboards.approve",
+    "storyboards.branches",
     "storyboards.create",
+    "storyboards.diff",
+    "storyboards.fork",
     "storyboards.get",
     "storyboards.list",
+    "storyboards.merge",
     "storyboards.reorder",
     "storyboards.restore",
     "storyboards.update",
@@ -1171,7 +1173,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
     // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
-    assert_eq!((internal, external), (811, 37));
+    assert_eq!((internal, external), (815, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

@@ -20,6 +20,13 @@ pub enum ServiceEndpointStoreError {
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
+    /// A destination this layer will not write: a tenant destination is never plaintext.
+    ///
+    /// The table's own check accepts `http` because the record the registry inherited holds an
+    /// in-cluster plain-http row (#1991); this guard is the write rule that keeps every NEW
+    /// destination https-only, so the widened constraint never becomes a widened surface.
+    #[error("a service destination must be an https URL with no whitespace")]
+    InvalidDestination,
 }
 
 /// One registered destination: the row behind a (tenant, service) pair.
@@ -110,6 +117,16 @@ pub async fn set_destination(
     settings: Option<&serde_json::Value>,
     updated_by: Uuid,
 ) -> Result<ServiceEndpoint, ServiceEndpointStoreError> {
+    // The table's check admits `http` for the row the migration carries over; a write must not
+    // use that door, so the https rule lives here as well as at the action layer.
+    let trimmed = destination_url.trim();
+    if trimmed != destination_url
+        || !trimmed.starts_with("https://")
+        || trimmed["https://".len()..].trim().is_empty()
+        || trimmed.chars().any(char::is_whitespace)
+    {
+        return Err(ServiceEndpointStoreError::InvalidDestination);
+    }
     let row = sqlx::query_as::<_, ServiceEndpoint>(
         "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url, settings, updated_by)
          VALUES ($1, $2, $3, $4, $5)

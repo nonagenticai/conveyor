@@ -69,8 +69,9 @@ API), give every interactive node a `UiKey`, and return the entities the caller 
 | `confirm` | `ConfirmSpec { key, title, body, confirm, require_approval, success }`, `open(..)`; `APPROVAL_REQUIRED` is the JS shell's refusal verbatim |
 
 Shared: `UiKey(String)` on every focusable node (`ui/render/focus.rs`), `Theme`, `UiConfig`,
-`KeyboardCapture` (the world's input systems read it: true while a modal is open or a text field
-has focus).
+`KeyboardCapture { blocked, typing }` — the world's input systems read `blocked` (a modal is open
+or a text field has focus); the shortcut keys read `typing` (a text field has focus), so a bracket
+typed into a field is that field's character and not a zoom step (#1970 P4.3).
 
 ## The shell (`src/shell/`)
 

@@ -686,10 +686,15 @@ mod tests {
                 // (0160_benchmark_case_note.sql; renumbered from 0159 above main's
                 // 0159_run_annotation.sql at the 2026-12-10 merge).
                 (160, "benchmark case note".to_owned()),
+                // conveyor#1953 U5: storyboard branches — the hidden child project columns, the
+                // branch link (root, base, head) and the recorded three-way merge
+                // (0161_storyboard_branch.sql; renumbered above main's 0160_benchmark_case_note.sql
+                // at the 2026-12-10 merge).
+                (161, "storyboard branch".to_owned()),
                 // conveyor#2030 (M5T CR-M5T-008): the closed provider settings a tenant
-                // registers with a service destination (0161_tenant_service_endpoint_settings.sql;
-                // renumbered from 0160 above main's 0160_benchmark_case_note.sql at the merge).
-                (161, "tenant service endpoint settings".to_owned()),
+                // registers with a service destination (0162_tenant_service_endpoint_settings.sql;
+                // renumbered from 0161 above main's 0161_storyboard_branch.sql at the merge).
+                (162, "tenant service endpoint settings".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

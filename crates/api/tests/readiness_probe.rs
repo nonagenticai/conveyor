@@ -161,3 +161,18 @@ async fn a_panicking_sweep_releases_the_refresh_slot() {
         "a panicked sweep must not wedge the slot forever"
     );
 }
+
+/// @verify=readyfp.6
+#[test]
+fn a_registry_change_runs_one_sweep_across_concurrent_probes() {
+    // An approval burst changes the fingerprint once and then presents the probe with many
+    // concurrent requests; before this unit each of them ran its own full sweep (#2024).
+    let cache = std::sync::Arc::new(ReadinessCache::new());
+
+    let winners = (0..8).filter(|_| cache.begin_refresh()).count();
+
+    assert_eq!(
+        winners, 1,
+        "exactly one probe sweeps a change; the rest answer the last result"
+    );
+}

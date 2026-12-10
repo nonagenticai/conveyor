@@ -1,4 +1,4 @@
--- 0161_tenant_service_endpoint_settings.sql — conveyor#2030 (M5T CR-M5T-008): provider presets.
+-- 0162_tenant_service_endpoint_settings.sql — conveyor#2030 (M5T CR-M5T-008): provider presets.
 --
 -- ADDITIVE. The registration's per-service settings (the provider's `model`, `voice`, ...) ride
 -- the destination row as one closed JSON object; every existing row is carried with a NULL

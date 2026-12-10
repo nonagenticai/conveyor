@@ -206,7 +206,10 @@ async fn the_registry_is_tenant_isolated_under_force_rls() {
     assert_eq!(count, 1, "the forged write left no row behind");
 }
 
-/// @verify=P6.3 — the schema checks refuse a non-https URL and a non-key service.
+/// @verify=P6.3 — a write refuses a plaintext destination, and the key check refuses `LLM`.
+///
+/// The https rule is the store's guard, not the table's check: the check admits `http` for the
+/// row migration 0157 copies out of the record (#1991), so the write path carries the rule.
 #[tokio::test]
 async fn the_schema_checks_reject_an_http_url_and_a_non_key_service() {
     let db = support::TestDb::fresh().await;
@@ -248,6 +251,39 @@ async fn the_schema_checks_reject_an_http_url_and_a_non_key_service() {
         "service keys are lowercase snake_case; llm is normalised before the store"
     );
     tx.rollback().await.expect("roll back the bad-key write");
+}
+
+/// @verify=mig157.1 — the table carries the legacy plain-http destination the record holds.
+///
+/// This is the migration's copy replayed at its destination: `0157` inserts the live
+/// `tenant_inference_endpoint` row verbatim, and that row is plain-http in-cluster. A check that
+/// refused it aborted the migration on the live record and crashlooped the deploy's `migrate`
+/// init container (#1991). The shape rule still refuses a destination with no scheme at all.
+#[tokio::test]
+async fn the_registry_accepts_the_legacy_plain_http_destination() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "service-endpoint-legacy").await;
+
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
+         VALUES ($1, 'inference', 'http://inference-router.inference-router.svc.cluster.local:8150')",
+    )
+    .bind(seed.tenant)
+    .execute(&db.super_pool)
+    .await
+    .expect("the migration's copy of the live inference row must be accepted");
+
+    let unschemed = sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
+         VALUES ($1, 'tts', 'inference-router:8150')",
+    )
+    .bind(seed.tenant)
+    .execute(&db.super_pool)
+    .await;
+    assert!(
+        unschemed.is_err(),
+        "a destination without a scheme is not a destination"
+    );
 }
 
 /// @verify=P6.4 — 0144 copies the inference row; 0145 removes the view and the retired table.

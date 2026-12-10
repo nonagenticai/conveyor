@@ -93,7 +93,8 @@
               "label": "Updated",
               "key": "updated_at"
             }
-          ]
+          ],
+          "row_route": "/portfolio/:programme_id"
         }
       ],
       "write": {
@@ -233,7 +234,8 @@
               "label": "Head revision",
               "key": "head_revision"
             }
-          ]
+          ],
+          "row_route": "/design/models/:model_id"
         }
       ]
     },
@@ -362,6 +364,16 @@
               "action": "lists.update",
               "label": "Rename",
               "if_match_key": "version"
+            },
+            {
+              "action": "meetings.schedule",
+              "label": "Convene meeting",
+              "prefill_from_row": [["list_id", "id"]],
+              "autofill": [
+                ["convener_kind", "app_user"],
+                ["convener_id", "$principal"],
+                ["meeting_type_key", "decision_review"]
+              ]
             }
           ],
           "empty_lane": "No card in this lane.",
@@ -633,7 +645,8 @@
               "label": "Attempt",
               "key": "attempt"
             }
-          ]
+          ],
+          "row_route": "/runs/:run_id"
         },
         {
           "action": "approvals.list",
@@ -843,7 +856,8 @@
               "label": "Version",
               "key": "version"
             }
-          ]
+          ],
+          "row_route": "/design/models/:model_id"
         }
       ],
       "write": {
@@ -1277,7 +1291,8 @@
               "label": "Executor",
               "key": "executor_kind"
             }
-          ]
+          ],
+          "row_route": "/runs/:run_id"
         },
         {
           "action": "runs.get",
@@ -1793,7 +1808,7 @@
     {
       "path": "/meetings",
       "title": "Meetings",
-      "lede": "The meetings and the forum policies they schedule from.",
+      "lede": "Choose a meeting to view its agenda, attendance, and messages.",
       "level": 3,
       "reads": [
         {
@@ -2358,7 +2373,8 @@
               "label": "Updated",
               "key": "updated_at"
             }
-          ]
+          ],
+          "row_route": "/portfolio/:programme_id"
         }
       ],
       "write": {
@@ -2516,7 +2532,8 @@
               "label": "Version",
               "key": "version"
             }
-          ]
+          ],
+          "row_route": "/portfolio/:programme_id"
         }
       ]
     },
@@ -2593,7 +2610,8 @@
               "label": "Created",
               "key": "created_at"
             }
-          ]
+          ],
+          "row_route": "/runs/:run_id"
         }
       ]
     },

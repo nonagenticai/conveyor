@@ -31,6 +31,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      # The stale-claim reading lists the open pull request heads (#2029).
+      pull-requests: read
       # The one write: the review card itself (#1944).
       issues: write
     steps:
@@ -39,8 +41,15 @@ jobs:
           persist-credentials: false
       - name: the published register pack
         run: bash scripts/ci/fetch-design-pack.sh
+      # A fresh claims-only reading, so the card names the live stale claims and the gate never
+      # judges a reading older than its own threshold (#2029).
+      - name: a fresh control reading of the claims
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 -I scripts/ci/control_snapshot.py --claims-only --out "$RUNNER_TEMP/control.json"
       - name: one review card for the due cohort
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python3 -I scripts/ci/pmo-review.py --data docs/design/data --repo "$GITHUB_REPOSITORY" --horizon-days 7 --apply
+        run: python3 -I scripts/ci/pmo-review.py --data docs/design/data --repo "$GITHUB_REPOSITORY" --horizon-days 7 --control "$RUNNER_TEMP/control.json" --apply --gate
