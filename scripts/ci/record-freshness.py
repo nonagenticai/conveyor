@@ -12,6 +12,9 @@ Usage:
   python3 scripts/ci/record-freshness.py --check-plans [--sweep]
   python3 scripts/ci/record-freshness.py --check-references
   python3 scripts/ci/record-freshness.py --check-hygiene
+  python3 scripts/ci/record-freshness.py --reconcile-outputs [--require-output NAME ...]
+  python3 scripts/ci/record-freshness.py --require-output 'T0 project brief'
+  python3 scripts/ci/record-freshness.py --check-generated --check-seeds
 """
 
 from __future__ import annotations
@@ -293,6 +296,29 @@ def _closure_items(root: Path) -> list[str]:
 
 
 DECISION_0031 = "docs/decisions/0031-package-a-bcm-and-homepage-gate.md"
+# The package A decision records landed under `deferred/` until the ADR unit promotes them, so a
+# lookup resolves either location and still refuses when the record is absent from both.
+DECISION_0031_DEFERRED = "docs/decisions/deferred/0031-package-a-bcm-and-homepage-gate.md"
+DECISION_0031_LABEL = f"{DECISION_0031} (or {DECISION_0031_DEFERRED})"
+
+# The published index and the output pack. `documents.json` (or its `documents.js` twin) is the
+# live docs index; `outputs.js` is the published-output index the console writes.
+PACK_ROOT = "docs/design"
+PACK_DOCS = "docs/design/docs"
+DOCUMENTS_JSON = "docs/design/docs/documents.json"
+DOCUMENTS_JS = "docs/design/docs/documents.js"
+OUTPUTS_JS = "docs/design/docs/outputs.js"
+
+# Committed Markdown that is deliberately not a published output page: the design app's own
+# sources and generated data, the deferred ADR directory (a deferred record publishes when it is
+# promoted, not before), and the generated conformance register.
+UNPUBLISHED_EXEMPT_PREFIXES = (
+    "docs/design/",
+    "docs/decisions/deferred/",
+)
+UNPUBLISHED_EXEMPT_FILES = (
+    "docs/evidence/conformance-gap-register.md",
+)
 # The study's snapshot-primary markers, mirrored in docs/design/scripts/check-docs.cjs (#2096):
 # v2.js binds the app-served snapshot and consults it before the fixture study.
 STUDY_PRIMARY_MARKERS = (
@@ -323,9 +349,328 @@ def _study_reads_snapshot_primary(root: Path) -> tuple[bool, str]:
     return True, ""
 
 
+def _decision_0031_path(root: Path) -> Path | None:
+    for rel in (DECISION_0031, DECISION_0031_DEFERRED):
+        path = root / rel
+        if path.is_file():
+            return path
+    return None
+
+
 def _decision_0031(root: Path) -> str | None:
-    path = root / DECISION_0031
-    return _read_text(path) if path.is_file() else None
+    path = _decision_0031_path(root)
+    return _read_text(path) if path else None
+
+
+def _js_assignment(path: Path, marker: str) -> object:
+    """Parse `marker = {json};`, ignoring // comments; None when the value is null/absent."""
+    code = re.sub(r"(?m)^\s*//.*$", "", _read_text(path))
+    at = code.rfind(marker)
+    if at == -1:
+        return None
+    equals = code.find("=", at)
+    if equals == -1:
+        raise Drift(f"{path}: no assignment after {marker}")
+    body = code[equals + 1 :]
+    end = body.rfind(";")
+    if end != -1:
+        body = body[:end]
+    body = body.strip()
+    if not body or body == "null":
+        return None
+    try:
+        return json.loads(body)
+    except json.JSONDecodeError as exc:
+        raise Drift(f"{path}: does not parse ({exc})") from exc
+
+
+def _documents_index(root: Path) -> tuple[list[dict[str, object]], str]:
+    """The live docs index: `documents.json` when present, else its `documents.js` twin."""
+    json_path = root / DOCUMENTS_JSON
+    if json_path.is_file():
+        data = _read_json(json_path)
+        source = _rel(root, json_path)
+    else:
+        js_path = root / DOCUMENTS_JS
+        if not js_path.is_file():
+            raise Drift(
+                f"documents index unreadable: neither {DOCUMENTS_JSON} nor {DOCUMENTS_JS} exists"
+            )
+        data = _js_assignment(js_path, "window.CONVEYOR_DOCUMENTS")
+        source = _rel(root, js_path)
+    documents = data.get("documents") if isinstance(data, dict) else None
+    if not isinstance(documents, list):
+        raise Drift(f"{source}: no documents array")
+    return [entry for entry in documents if isinstance(entry, dict)], source
+
+
+def _resolve_published(root: Path, value: str | None) -> Path | None:
+    """Resolve a published path against the pack root first, then the repository root."""
+    if not value:
+        return None
+    for base in (root / PACK_ROOT, root):
+        candidate = base / value
+        if candidate.exists():
+            return candidate
+    return root / PACK_ROOT / value
+
+
+def _committed_markdown(root: Path) -> list[Path]:
+    docs = root / "docs"
+    return sorted(docs.rglob("*.md")) if docs.is_dir() else []
+
+
+def _outputs_index_errors(root: Path) -> list[str]:
+    """The committed `output-*.html` pages and the published-output index agree (FRESH.3)."""
+    page_dir = root / PACK_DOCS
+    pages = sorted(path.name for path in page_dir.glob("output-*.html")) if page_dir.is_dir() else []
+    index_path = root / OUTPUTS_JS
+    if not index_path.is_file():
+        if not pages:
+            return []
+        return [f"{OUTPUTS_JS}: missing while {len(pages)} published page(s) are committed"]
+    index = _js_assignment(index_path, "window.CONVEYOR_OUTPUTS")
+    if index is None:
+        if not pages:
+            return []
+        return [
+            f"{OUTPUTS_JS}: has no CONVEYOR_OUTPUTS assignment while {len(pages)} "
+            "published page(s) are committed"
+        ]
+    entries = index.get("outputs") if isinstance(index, dict) else None
+    if not isinstance(entries, list):
+        return [f"{OUTPUTS_JS}: has no outputs array"]
+    errors: list[str] = []
+    named: set[str] = set()
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("path"), str) or not entry["path"]:
+            errors.append(f"{OUTPUTS_JS}: an outputs entry has no path")
+            continue
+        resolved = root / PACK_ROOT / entry["path"]
+        named.add(resolved.name)
+        if not resolved.exists():
+            errors.append(f"{OUTPUTS_JS}: a live output has no page: {entry['path']} is not committed")
+    for name in pages:
+        if name not in named:
+            errors.append(f"{PACK_DOCS}/{name}: a committed page has no live output in {OUTPUTS_JS}")
+    return errors
+
+
+def _outputs_index(root: Path) -> tuple[list[dict[str, object]], str]:
+    """The published-output index the console writes: `outputs.js` (`CONVEYOR_OUTPUTS`)."""
+    path = root / OUTPUTS_JS
+    if not path.is_file():
+        raise Drift(f"published-output index unreadable: {OUTPUTS_JS} does not exist")
+    data = _js_assignment(path, "window.CONVEYOR_OUTPUTS")
+    outputs = data.get("outputs") if isinstance(data, dict) else None
+    if not isinstance(outputs, list):
+        raise Drift(f"{_rel(root, path)}: no outputs array")
+    return [entry for entry in outputs if isinstance(entry, dict)], _rel(root, path)
+
+
+def _normalise_category(value: object) -> str:
+    """`project brief`, `project_brief` and `project-brief` are the same category."""
+    return re.sub(r"[\s_]+", "-", str(value or "").strip().lower())
+
+
+def _required_output_errors(
+    root: Path, names: list[str], documents: list[dict[str, object]], source: str
+) -> list[str]:
+    """Each required output (`<project key> <category>`) resolves to a committed published page.
+
+    A requirement names a category and a project key. The category must match exactly, the key
+    must sit on a word boundary in the document's title or project key (`T0` never matches
+    `T01`), and the entry must be published (`published_at`). One published match is enough: an
+    unpublished duplicate in the docs index neither satisfies nor blocks it.
+    """
+    if not names:
+        return []
+    outputs, outputs_source = _outputs_index(root)
+    errors: list[str] = []
+    for name in names:
+        parts = name.split()
+        if len(parts) < 2:
+            errors.append(
+                f"--require-output '{name}': name a project key and a category, e.g. 'T0 project brief'"
+            )
+            continue
+        key, category = parts[0], " ".join(parts[1:])
+        key_pattern = re.compile(rf"(?<![A-Za-z0-9]){re.escape(key)}(?![A-Za-z0-9])", re.IGNORECASE)
+        wanted = _normalise_category(category)
+        found: dict[str, object] | None = None
+        for entry in outputs:
+            if _normalise_category(entry.get("category")) != wanted:
+                continue
+            if not entry.get("published_at"):
+                continue
+            provenance = entry.get("provenance")
+            status = str(provenance.get("status") or "") if isinstance(provenance, dict) else ""
+            if status and status.lower() != "active":
+                continue
+            title = str(entry.get("title") or "")
+            project_key = str(entry.get("project_key") or "")
+            if not (key_pattern.search(title) or key_pattern.search(project_key)):
+                continue
+            found = entry
+            break
+        if found is None:
+            errors.append(
+                f"--require-output '{name}': no published document in {outputs_source} or {source} "
+                f"carries '{key} {category}'"
+            )
+            continue
+        target = str(found.get("path") or "")
+        resolved = _resolve_published(root, target)
+        if resolved is None or not resolved.exists():
+            errors.append(
+                f"--require-output '{name}': {found.get('title')!r} names "
+                f"'{target}' which is not committed in the tree (a 404)"
+            )
+            continue
+        rel_source = found.get("source")
+        if rel_source and not (root / str(rel_source)).exists():
+            errors.append(
+                f"--require-output '{name}': {found.get('title')!r} names source "
+                f"'{rel_source}' which is not committed in the tree (a 404)"
+            )
+    return errors
+
+
+def check_reconcile_outputs(root: Path, required: list[str]) -> list[str]:
+    """The live index and the committed pages agree, both directions (FRESH.3, FRESH.4)."""
+    documents, source = _documents_index(root)
+    errors: list[str] = []
+    published: set[str] = set()
+    for entry in documents:
+        rel_source = entry.get("source")
+        if rel_source:
+            published.add(str(rel_source))
+            if not (root / str(rel_source)).exists():
+                errors.append(
+                    f"{source}: a live output has no page: {entry.get('title')!r} names source "
+                    f"'{rel_source}' which is not committed in the tree"
+                )
+        path = entry.get("path")
+        resolved = _resolve_published(root, str(path) if path else None)
+        if path and (resolved is None or not resolved.exists()):
+            errors.append(
+                f"{source}: a live output has no page: {entry.get('title')!r} names "
+                f"'{path}' which is not committed in the tree"
+            )
+    for page in _committed_markdown(root):
+        rel = _rel(root, page)
+        if rel in published or rel in UNPUBLISHED_EXEMPT_FILES:
+            continue
+        if any(rel.startswith(prefix) for prefix in UNPUBLISHED_EXEMPT_PREFIXES):
+            continue
+        errors.append(f"{rel}: a committed page has no live output in {source}")
+    errors.extend(_outputs_index_errors(root))
+    errors.extend(_required_output_errors(root, required, documents, source))
+    return errors
+
+
+def check_generated(root: Path, warnings: list[str] | None = None) -> list[str]:
+    """The generated registry snapshot matches the tree (FRESH.5, first clause).
+
+    The snapshot/tree match is fatal for the documents index and for a seed-carried project's
+    pages. A key the frozen seed never carried (a live-only project) is membership drift: it is a
+    named warning, because the bootstrap seed stops being regenerated (#782 P4) and FRESH.5 makes
+    a status disagreement, not a new live project, the refusal.
+    """
+    warnings = warnings if warnings is not None else []
+    register_path = root / "docs/design/data/register.json"
+    live_path = root / "docs/design/data/programme.json"
+    seed_path = root / "seed/programme.json"
+    register = _read_json(register_path)
+    live = _read_json(live_path)
+    if not isinstance(register, dict) or not register.get("generated_at"):
+        raise Drift(f"{_rel(root, register_path)}: the registry snapshot carries no generated_at")
+    if not isinstance(live, dict) or not live.get("generated_at"):
+        raise Drift(f"{_rel(root, live_path)}: the live snapshot carries no generated_at")
+
+    seed = _read_json(seed_path) if seed_path.is_file() else {}
+    seed_keys: set[str] = set()
+    for project in (seed.get("projects") if isinstance(seed, dict) else None) or []:
+        if isinstance(project, dict) and project.get("key"):
+            seed_keys.add(str(project["key"]))
+
+    errors: list[str] = []
+    register_keys: set[str] = set()
+    for project in register.get("projects") or []:
+        if not isinstance(project, dict):
+            continue
+        key = str(project["key"]) if project.get("key") else ""
+        if key:
+            register_keys.add(key)
+        for document in project.get("documents") or []:
+            if not isinstance(document, dict) or not document.get("path"):
+                continue
+            resolved = _resolve_published(root, str(document["path"]))
+            if resolved is None or not resolved.exists():
+                message = (
+                    f"{_rel(root, register_path)}: the registry snapshot lags the tree: "
+                    f"{key} names '{document['path']}' which is not committed"
+                )
+                # A seed-carried project's page is the snapshot/tree match (fatal); a live-only
+                # project the frozen seed never carried is membership drift (a named warning).
+                (errors if key in seed_keys else warnings).append(message)
+
+    documents, source = _documents_index(root)
+    for entry in documents:
+        path = entry.get("path")
+        resolved = _resolve_published(root, str(path) if path else None)
+        if path and (resolved is None or not resolved.exists()):
+            errors.append(f"{source}: names '{path}' which is not committed in the tree")
+        rel_source = entry.get("source")
+        if rel_source and not (root / str(rel_source)).exists():
+            errors.append(f"{source}: names source '{rel_source}' which is not committed in the tree")
+
+    for project in (seed.get("projects") if isinstance(seed, dict) else None) or []:
+        if not isinstance(project, dict) or not project.get("key"):
+            continue
+        if str(project["key"]) not in register_keys:
+            warnings.append(
+                f"{_rel(root, register_path)}: the registry snapshot lags the tree: seed "
+                f"project {project['key']} has no row in the snapshot"
+            )
+    return errors
+
+
+def check_seeds(root: Path, warnings: list[str] | None = None) -> list[str]:
+    """The seed statuses match the live snapshot; a closed-live project is closed in the seed.
+
+    A status disagreement for a project carried by both files is fatal (T3's `seed_live_drift`,
+    FRESH.5). Membership drift — a key in only one file — is a warning naming the key: the seed is
+    the frozen bootstrap of record, so a live-only project is carried by the live snapshot and a
+    seed-only project by the seed, and neither is the refusal FRESH.5 describes.
+    """
+    warnings = warnings if warnings is not None else []
+    seed = _read_json(root / "seed/programme.json")
+    live = _read_json(root / "docs/design/data/programme.json")
+
+    def statuses(node: object) -> dict[str, str]:
+        rows = node.get("projects") if isinstance(node, dict) else None
+        return {
+            str(row["key"]): str(row.get("status"))
+            for row in rows or []
+            if isinstance(row, dict) and row.get("key")
+        }
+
+    seed_status = statuses(seed)
+    live_status = statuses(live)
+    errors: list[str] = []
+    for key in sorted(set(seed_status) | set(live_status)):
+        seeded = seed_status.get(key)
+        current = live_status.get(key)
+        if seeded is None or current is None:
+            warnings.append(
+                f"seed_live_drift: {key} is in only one of seed/programme.json and the live "
+                f"snapshot (seed '{seeded}', live '{current}')"
+            )
+            continue
+        if seeded != current:
+            errors.append(f"seed_live_drift: {key} (seed '{seeded}', live '{current}')")
+    return errors
 
 
 def check_references(root: Path) -> list[str]:
@@ -458,19 +803,19 @@ def check_hygiene(root: Path) -> list[str]:
             if decision is None:
                 errors.append(
                     f"the tranche-0 BCM is unstaffed and no holder is recorded: \"{item}\" — "
-                    f"{DECISION_0031} is absent; staffing is a recorded decision, not an "
+                    f"{DECISION_0031_LABEL} is absent; staffing is a recorded decision, not an "
                     "invented value"
                 )
             elif PRIVATE_ORG_PATH.search(decision):
                 errors.append(
-                    f"{DECISION_0031}: names a private repository slug; the record is "
+                    f"{DECISION_0031_LABEL}: names a private repository slug; the record is "
                     "public-role only"
                 )
             elif not all(k in decision for k in ("BCM", "programme owner")) or (
                 "appointment to a named person is pending" in decision
             ):
                 errors.append(
-                    f"the tranche-0 BCM is unstaffed and {DECISION_0031} does not record the "
+                    f"the tranche-0 BCM is unstaffed and {DECISION_0031_LABEL} does not record the "
                     f"programme owner as the named BCM holder (owner direction, 2026-12-10): "
                     f"\"{item}\""
                 )
@@ -478,11 +823,11 @@ def check_hygiene(root: Path) -> list[str]:
             if decision is None:
                 errors.append(
                     f"the homepage design-pack mirror has no recorded gate: \"{item}\" — "
-                    f"{DECISION_0031} is absent"
+                    f"{DECISION_0031_LABEL} is absent"
                 )
             elif PRIVATE_ORG_PATH.search(decision):
                 errors.append(
-                    f"{DECISION_0031}: names a private repository slug; the record is "
+                    f"{DECISION_0031_LABEL}: names a private repository slug; the record is "
                     "public-role only"
                 )
             elif not all(
@@ -490,7 +835,7 @@ def check_hygiene(root: Path) -> list[str]:
                 for k in ("make verify", "2026-11-18", "homepage", "outbound link")
             ):
                 errors.append(
-                    f"the homepage design-pack mirror is retirable but {DECISION_0031} does not "
+                    f"the homepage design-pack mirror is retirable but {DECISION_0031_LABEL} does not "
                     f"record its 2026-11-18 retirement and the CI-enforced `make verify` gate: "
                     f"\"{item}\""
                 )
@@ -503,16 +848,45 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--sweep", action="store_true", help="rewrite drifted P1 plans from the register")
     parser.add_argument("--check-references", action="store_true", help="S11 codes, migrations, authority, P4 path")
     parser.add_argument("--check-hygiene", action="store_true", help="BCM, mirror, t19 note, T11 rates")
+    parser.add_argument(
+        "--reconcile-outputs",
+        action="store_true",
+        help="committed pages and the live documents/outputs index agree",
+    )
+    parser.add_argument(
+        "--require-output",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="a published output ('<project key> <category>') that must resolve in the index",
+    )
+    parser.add_argument(
+        "--check-generated", action="store_true", help="the generated snapshot matches the tree"
+    )
+    parser.add_argument(
+        "--check-seeds", action="store_true", help="the seed statuses match the live snapshot"
+    )
     parser.add_argument("--root", default=None, help="tree root (default: the repository root)")
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
 
-    if not any((args.check_plans, args.check_references, args.check_hygiene)):
+    if not any(
+        (
+            args.check_plans,
+            args.check_references,
+            args.check_hygiene,
+            args.reconcile_outputs,
+            args.require_output,
+            args.check_generated,
+            args.check_seeds,
+        )
+    ):
         parser.print_help(sys.stderr)
         return 2
 
     errors: list[str] = []
+    warnings: list[str] = []
     try:
         if args.check_plans:
             errors.extend(check_plans(root, args.sweep))
@@ -520,10 +894,21 @@ def main(argv: list[str]) -> int:
             errors.extend(check_references(root))
         if args.check_hygiene:
             errors.extend(check_hygiene(root))
+        if args.reconcile_outputs:
+            errors.extend(check_reconcile_outputs(root, args.require_output))
+        elif args.require_output:
+            documents, source = _documents_index(root)
+            errors.extend(_required_output_errors(root, args.require_output, documents, source))
+        if args.check_generated:
+            errors.extend(check_generated(root, warnings))
+        if args.check_seeds:
+            errors.extend(check_seeds(root, warnings))
     except Drift as exc:
         print(f"record-freshness: {exc}", file=sys.stderr)
         return 1
 
+    for warning in warnings:
+        print(f"record-freshness: warning: {warning}", file=sys.stderr)
     if errors:
         for error in errors:
             print(f"record-freshness: {error}", file=sys.stderr)
