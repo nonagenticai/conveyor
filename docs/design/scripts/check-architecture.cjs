@@ -175,6 +175,8 @@ const shot = (name) =>
       check(high.includes(phrase), "high-level view names " + phrase);
 
     // 3b. Model record: one row per family, an absent family named, and the two study figures.
+    // @verify=SVREC.3 the Model record tab lists the seven families and names an absent one
+    // @verify=SVREC.4 each new Mermaid source has its light and dark render and matches its .mmd
     check(
       (await page.locator('.arch-tabs [data-arch-tab="Model record"]').count()) === 1,
       "tab Model record",

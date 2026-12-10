@@ -39,6 +39,8 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
+  "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
   # #1987: the corpus finish line — every approved diagram row is backed or authored+evidenced,
   # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
   # self-test above proves the refusal's negative arm.
