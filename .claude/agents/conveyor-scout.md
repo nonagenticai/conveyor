@@ -19,7 +19,6 @@ gh issue view N --json state,title,labels
 gh pr list --state all --search "#N" --json number,state,headRefName,title
 git ls-remote --heads origin "issue/N-*"
 git log origin/main --grep "#N" --oneline -5
-gh pr list --state merged --limit 50 --json number,title,headRefName,mergedAt   # last 7 days
 ```
 
 Then, only when the four checks are empty:
