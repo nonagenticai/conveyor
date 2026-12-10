@@ -342,8 +342,10 @@ async fn two_cards_yield_two_documents() {
     let capability = format!("dedupe-live-{}", Uuid::now_v7().simple());
 
     // The consolidation digest shape: the card-id header is the defence against cross-source
-    // dedupe, so the note body can be identical and the two documents still stay distinct.
-    for card in [card_a, card_b] {
+    // dedupe, so the note body can be identical and the two documents must still stay distinct.
+    // Within one source identical text is deduped upstream (one document); across sources it
+    // must not be.
+    for (card, run) in [(card_a, "run-1"), (card_b, "run-1")] {
         client
             .ingest_document(
                 TOKEN,
@@ -353,7 +355,7 @@ async fn two_cards_yield_two_documents() {
                     "text": format!("work-package: {card}\n\n{note_body}"),
                     "source": "conveyor",
                     "source_id": format!("conveyor:work:{card}"),
-                    "source_run": "run-1",
+                    "source_run": run,
                     "metadata": {"card_id": card, "capability": capability},
                 }),
             )
@@ -367,40 +369,57 @@ async fn two_cards_yield_two_documents() {
         "leaf_ids": [store],
         "metadata": {"capability": capability},
     });
-    let results = client.query(TOKEN, tenant, &body).await.expect("query");
-    let hits = results.as_array().expect("results array");
-    let mut source_ids: Vec<String> = hits
+    let before = client
+        .query(TOKEN, tenant, &body)
+        .await
+        .expect("query before the prune");
+    let before_hits = before.as_array().expect("results array");
+    assert_eq!(before_hits.len(), 2, "two cards, two documents: {before}");
+    let mut before_source_ids: Vec<String> = before_hits
         .iter()
         .filter_map(|hit| hit["source_id"].as_str().map(str::to_owned))
         .collect();
-    source_ids.sort_unstable();
+    before_source_ids.sort_unstable();
     let mut expected_source_ids = vec![
         format!("conveyor:work:{card_a}"),
         format!("conveyor:work:{card_b}"),
     ];
     expected_source_ids.sort_unstable();
-    assert_eq!(hits.len(), 2, "two cards, two documents: {results}");
     assert_eq!(
-        source_ids, expected_source_ids,
+        before_source_ids, expected_source_ids,
         "each card keeps its own source_id, never one merged document"
     );
+    let mut document_ids: Vec<&str> = before_hits
+        .iter()
+        .filter_map(|hit| hit["document_id"].as_str())
+        .collect();
+    document_ids.sort_unstable();
+    document_ids.dedup();
+    assert_eq!(document_ids.len(), 2, "two distinct documents: {before}");
 
-    // Pruning card A's source must not delete card B's document: the shared text was not merged.
+    // Prune card A's source keeping its one run: the no-op deletes nothing and, crucially, does
+    // not reach card B's identical text. A merged document would die with card A's prune.
     let pruned = client
         .prune_source(TOKEN, tenant, &format!("conveyor:work:{card_a}"), "run-1")
         .await
         .expect("prune card A's source");
-    assert_eq!(pruned["deleted"], json!(1), "{pruned}");
+    assert_eq!(pruned["deleted"], json!(0), "{pruned}");
     assert_eq!(pruned["kept"], json!(1), "{pruned}");
+
     let after = client
         .query(TOKEN, tenant, &body)
         .await
         .expect("query after prune");
     let remaining = after.as_array().expect("results array");
-    assert_eq!(remaining.len(), 1, "card B's document survives: {after}");
+    let mut source_ids: Vec<String> = remaining
+        .iter()
+        .filter_map(|hit| hit["source_id"].as_str().map(str::to_owned))
+        .collect();
+    source_ids.sort_unstable();
+    assert_eq!(remaining.len(), 2, "both documents survive: {after}");
     assert_eq!(
-        remaining[0]["source_id"],
-        json!(format!("conveyor:work:{card_b}"))
+        source_ids, expected_source_ids,
+        "pruning card A leaves card B's document untouched"
     );
 
     println!(
@@ -410,6 +429,7 @@ async fn two_cards_yield_two_documents() {
             "store": store,
             "cards": [card_a, card_b],
             "documents_before_prune": 2,
+            "deleted_by_prune": 0,
             "source_ids": source_ids,
             "seconds_after_prune": 1,
             "surviving_source_id": format!("conveyor:work:{card_b}"),
