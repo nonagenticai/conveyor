@@ -297,6 +297,8 @@ fn three_framings_core_only() {
 }
 
 /// @verify=B05.2
+/// @verify=R06.2 — a commission above the frame cap (six requested, five allowed) is a typed
+/// split: NEEDS-SPLIT carrying requested and cap, and no writer/judge/synthesiser starts.
 #[test]
 fn fourth_framing_returns_needs_split() {
     // R06 lifted the cap to five; above five is still a terminal split, never a partial batch.
@@ -500,6 +502,8 @@ fn claim_falsifier_missing_rejected() {
 }
 
 /// @verify=B05.7
+/// @verify=R06.3 — an over-budget composed prompt is refused with the typed `prompt_over_budget`
+/// error before the agent runs; this test drives the shared prompt-budget refusal.
 #[test]
 fn writer_slice_context_and_budget_refusal() {
     let mut slices = BTreeMap::new();

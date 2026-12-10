@@ -1019,7 +1019,11 @@ async fn slice_documents(pg: &support::Pg, seeded: &support::Seeded) -> Vec<Stri
     ids
 }
 
-/// @verify=R06.1/R06.2/R06.3/R09.8 — five framings through real authoring actions.
+/// @verify=R06.1 — five framings through real authoring actions: the plan resolves five seeds,
+/// the loop writes five cores, and the composer carries all five.
+/// @verify=R06.6 — the post-loop chain (composer, judge, guard) names completed nodes by id, so
+/// the run advances without positional `steps.<n>` addressing.
+/// @verify=R11.1 — the variable-N authoring lane drives the full lane end to end.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn authoring_lane_drives_five_framings_through_real_actions() {
     let pg = support::Pg::fresh().await;
@@ -1213,7 +1217,7 @@ async fn count_evidence(pg: &support::Pg, seeded: &support::Seeded, slug: &str) 
     .expect("count the article evidence rows")
 }
 
-/// @verify=R09.8/R10.2 — the publish order: no credential refuses before any transport.
+/// The publish order (R09.8/R10.2 in prose): no credential refuses before any transport.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn publish_refuses_without_a_credential_before_any_github_call() {
     let pg = support::Pg::fresh().await;
@@ -1271,7 +1275,7 @@ async fn publish_refuses_without_a_credential_before_any_github_call() {
     assert_eq!(error.status, 422);
 }
 
-/// @verify=R09.8 — the evidence writer records beat→claim rows after a certified pass, idempotently.
+/// The evidence writer records beat→claim rows after a certified pass, idempotently (R09.8).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn evidence_rows_are_written_after_a_certified_pass_and_a_rerun_is_idempotent() {
     use conveyor_actions::blog::publish::write_article_evidence;
@@ -1355,6 +1359,7 @@ async fn evidence_rows_are_written_after_a_certified_pass_and_a_rerun_is_idempot
 // ── replay ────────────────────────────────────────────────────────────────────────────────
 
 /// @verify=R05.2 — the authoring lane replays byte-identically, and so does the dossier.
+/// @verify=R11.3 — the variable-N replay is byte-identical: article bytes, dossier bytes and ids.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn authoring_replay_is_byte_identical() {
     let pg = support::Pg::fresh().await;

@@ -69,7 +69,7 @@ fn question(stable_id: &str) -> blog_evidence::NewOpenQuestion {
     }
 }
 
-/// R09.1: the five tables exist with the tenant default, forced RLS and the dossier keys.
+/// @verify=R09.1 — the five tables exist with the tenant default, forced RLS and the dossier keys.
 #[tokio::test]
 async fn five_tables_carry_tenant_and_dossier_keys() {
     let db = support::TestDb::fresh().await;
@@ -184,7 +184,7 @@ async fn five_tables_carry_tenant_and_dossier_keys() {
     }
 }
 
-/// R09.2: tenant B reads none of tenant A's rows, and an unscoped write is refused by RLS.
+/// @verify=R09.2 — tenant B reads none of tenant A's rows, and an unscoped write is refused by RLS.
 #[tokio::test]
 async fn cross_tenant_read_refused() {
     let db = support::TestDb::fresh().await;
@@ -428,7 +428,7 @@ async fn typed_reads_and_idempotent_writers() {
     tx.commit().await.expect("commit the reads fixture");
 }
 
-/// R09.3: the embedded MIGRATOR ledger and the runtime grants agree with the files.
+/// @verify=R09.3 — the embedded MIGRATOR ledger and the runtime grants agree with the files.
 #[test]
 fn migration_ledger_check_passes() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
