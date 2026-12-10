@@ -206,6 +206,17 @@ async fn revisions(fx: &Fixture, document_id: Uuid) -> Vec<(i32, String, Value)>
     rows
 }
 
+/// One revision row's stored post-image body: the snapshot carries the canonical body text
+/// under `body`, not the parsed object.
+fn revision_body(content: &Value) -> Value {
+    serde_json::from_str(
+        content["body"]
+            .as_str()
+            .expect("the revision carries a body string"),
+    )
+    .expect("the revision body parses")
+}
+
 /// A tenant seat the card thread is anchored to.
 async fn seat(fx: &Fixture) -> Uuid {
     let created = invoke_as(
@@ -324,8 +335,14 @@ async fn a_stale_save_is_refused_with_the_diff_and_rebased_to_the_next_revision(
 
     let rows = revisions(&fx, document).await;
     assert_eq!(rows.len(), 3, "created + alice + the rebased bob save");
-    assert_eq!(rows[1].2["body"]["tracks"][0]["name"], "A-roll (alice)");
-    assert_eq!(rows[2].2["body"]["tracks"][0]["name"], "A-roll (bob)");
+    assert_eq!(
+        revision_body(&rows[1].2)["tracks"][0]["name"],
+        "A-roll (alice)"
+    );
+    assert_eq!(
+        revision_body(&rows[2].2)["tracks"][0]["name"],
+        "A-roll (bob)"
+    );
     let head = timeline(&fx, &fx.alice, Role::Admin, document).await;
     assert_eq!(head["version"], 3);
     assert_eq!(head["body"]["tracks"][0]["name"], "A-roll (bob)");
