@@ -191,27 +191,67 @@ print(
 )
 PY
 
+# @verify=SPACK.1  the two compared passes read identical, private inputs and agree run-to-run.
 # Determinism self-test: the generators must be deterministic over the same inputs. This is the
 # only derivation in this test; its output is compared run-to-run, never to the committed pack.
+#
+# The pack is a build output, and in a shared checkout another session may rebuild it while this
+# test runs (`build-design-pack.sh` rewrites docs/design/{data,docs}). A pass that reads the live
+# pack is therefore not a fixed input: run 2 can see bytes run 1 never saw and fail the self-test
+# for a reason this branch did not cause. Take ONE immutable copy of the two input trees first,
+# and let every pass read its own copy of it. The copy itself can lose a file the writer replaces
+# mid-copy, so it retries a bounded number of times and fails loudly rather than measuring a torn
+# tree.
+inputs="$tmp/inputs"
+mkdir -p "$inputs"
+snapshot_inputs() {
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    rm -rf "$inputs/data" "$inputs/docs"
+    if cp -a docs/design/data "$inputs/data" 2>/dev/null \
+      && cp -a docs/design/docs "$inputs/docs" 2>/dev/null; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo "standards_pack: the pack changed under every snapshot attempt; rerun when the rebuild ends" >&2
+  return 1
+}
+snapshot_inputs
+
 build() {
   local run="$1"
-  mkdir -p "$run/audit" "$run/data" "$run/docs/standards"
+  mkdir -p "$run/audit" "$run/snapshot" "$run/outputs" \
+    "$run/pass1/data" "$run/pass1/docs" "$run/data" "$run/docs/standards"
+  # A private snapshot and outputs dir for this run: both passes read identical bytes that no
+  # other process can change underneath them.
+  cp -a "$inputs/data/." "$run/snapshot/"
+  cp -a "$inputs/docs/." "$run/outputs/"
+  # --outputs names the registry explicitly: the audit otherwise guesses it from the snapshot's
+  # sibling `docs` dir, which this run's private layout does not mirror.
   python3 scripts/audit-programme-conformance.py \
-    --snapshot docs/design/data --out "$run/audit" --report >/dev/null
-  python3 scripts/generate-standards.py \
-    --snapshot docs/design/data --outputs-dir docs/design/docs \
-    --gaps "$run/audit/conformance-gap-register.json" \
+    --snapshot "$run/snapshot" --outputs "$run/outputs/outputs.js" \
+    --out "$run/audit" --report >/dev/null
+  # IDENTICAL flags to both passes, including the PUBLISHED register (the live publish's object,
+  # never a second register derived from the snapshot). A pass without the register is not
+  # like-for-like: the gap-analysis section reads the register, so the two findings sets may
+  # legitimately differ. Only the output destinations differ, so `cmp` compares two derivations
+  # of the same inputs.
+  local args=(
+    --snapshot "$run/snapshot" --outputs-dir "$run/outputs"
+    --gaps "$run/audit/conformance-gap-register.json"
+    --register "$run/snapshot/rework.json"
+  )
+  python3 scripts/generate-standards.py "${args[@]}" \
+    --data-out "$run/pass1/data" --html-out "$run/pass1/docs" \
     --findings-out "$run/standards-pass1.json" >/dev/null
-  # The record is derived with the PUBLISHED register (the live publish's object), never a
-  # second register derived from the snapshot.
-  python3 scripts/generate-standards.py \
-    --snapshot docs/design/data --outputs-dir docs/design/docs \
-    --gaps "$run/audit/conformance-gap-register.json" \
-    --register "$register" \
+  python3 scripts/generate-standards.py "${args[@]}" \
     --data-out "$run/data" --html-out "$run/docs/standards" \
     --findings-out "$run/standards-findings.json" >/dev/null
-  # The pass-2 record must carry the same findings pass 1 produced.
+  # Two passes over identical inputs must carry identical findings, record and pages.
   cmp "$run/standards-pass1.json" "$run/standards-findings.json"
+  diff -r "$run/pass1/data" "$run/data"
+  diff -r "$run/pass1/docs" "$run/docs/standards"
 }
 
 build "$tmp/run1"

@@ -896,6 +896,13 @@
    "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "media.captions",
+   "disposition": "plan",
+   "reason": "web-first: the Studio Captions pane drives media.captions on a stored audio document (conveyor#1823); the walk renders no caption station yet",
+   "signer": "conveyor#1823 delivery author",
+   "expires": "2027-03-08"
   }
  ]
 }
