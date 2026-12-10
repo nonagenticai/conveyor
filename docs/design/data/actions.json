@@ -28,6 +28,7 @@
     "approvals.decide",
     "approvals.list",
     "approvals.request",
+    "architecture.artifact_types_create",
     "architecture.artifacts_approve",
     "architecture.artifacts_create",
     "architecture.artifacts_entries",
