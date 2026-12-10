@@ -248,8 +248,9 @@ async fn edl_and_fcpxml_carry_one_event_per_panel() {
     );
 }
 
-// @verify=SBE.1.3 — the PDF: the renderer produced a real PDF and the action reports the board's
-// panel count.
+// The PDF at the action level: the renderer produced a real PDF and the action reports the
+// board's panel count. SBE.1.3's content claim (every panel once, the named placeholder) is
+// asserted on the SVG page layer in `storyboard_export_pdf.rs`, where it can fail.
 #[tokio::test]
 async fn pdf_is_a_real_pdf() {
     let pg = support::Pg::fresh().await;

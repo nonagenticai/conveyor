@@ -459,7 +459,7 @@ fn render_fcpxml(title: &str, lines: &[PanelLine]) -> Vec<u8> {
         ));
         let note = comment_text(line);
         if !note.is_empty() {
-            out.push_str(&format!("<note>{}</note>", xml_escape(&note)));
+            out.push_str(&format!("<note>{}</note>", xml_escape(note)));
         }
         out.push_str("</gap>\n");
         offset += frames;
