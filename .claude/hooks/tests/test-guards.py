@@ -488,7 +488,8 @@ def main() -> int:
     # temp repo elsewhere is not owned (it fails open) and the fixture must be a linked worktree
     # of this repo. We always create a fresh one: `linked_worktree()` may lend another session's
     # live worktree, and writing a stamp into its git dir would corrupt that session's gate.
-    # Current/older SHAs are the repo's own HEAD and HEAD~1, so no commit object is added.
+    # The stamp fixture uses the repo's own HEAD; the "older commit" is a synthetic SHA, so the
+    # fixture needs no history and adds no commit object (CI checks out shallow).
     # @verify=gatepr.1 no stamp denies and names the sanctioned gate script
     # @verify=gatepr.2 a stamp naming HEAD with a fresh epoch is admitted
     # @verify=gatepr.3 a stamp naming another commit denies and names both SHAs
@@ -538,7 +539,10 @@ def main() -> int:
                 text=True,
             ).stdout.strip()
 
-        head, older = rev_parse("HEAD"), rev_parse("HEAD~1")
+        head = rev_parse("HEAD")
+        # A synthetic different SHA, never `HEAD~1`: CI checks out shallow, the hook compares
+        # strings only, and a missing parent would crash the fixture there while passing locally.
+        older = "0" * 40 if head != "0" * 40 else "1" * 40
 
         ok, reason = gate_pr_guard.decide(pr_create, gate_wt)
         gate_check(
