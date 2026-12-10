@@ -1,7 +1,9 @@
 /* SPEC_V2 pack — the organisational operating model.
-   Local interaction study only: every record below is a fixture and this file calls no backend.
-   The live console reads and writes the real rows behind these screens; `?design=1` keeps this
-   study, and a signed-out direct hash is a sign-in gate (docs/design/README.md). */
+   Primary data source: the app-served snapshot (`data/snapshot.js`, the tenant rows the platform
+   publishes). When a snapshot is loaded every destination reads those rows; the fixture records
+   below are the explicit offline fallback for a clean checkout with no snapshot. This file calls
+   no backend. The live console reads and writes the real rows behind these screens; `?design=1`
+   keeps this study, and a signed-out direct hash is a sign-in gate (docs/design/README.md). */
 "use strict";
 window.installV2 = function (api, enterprise) {
   const {

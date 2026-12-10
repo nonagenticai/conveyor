@@ -292,6 +292,42 @@ def _closure_items(root: Path) -> list[str]:
     return _collect_texts(_read_json(path))
 
 
+DECISION_0031 = "docs/decisions/0031-package-a-bcm-and-homepage-gate.md"
+# The study's snapshot-primary markers, mirrored in docs/design/scripts/check-docs.cjs (#2096):
+# v2.js binds the app-served snapshot and consults it before the fixture study.
+STUDY_PRIMARY_MARKERS = (
+    "const S = window.CONVEYOR_SNAPSHOT;",
+    'S.schema === "design-snapshot/v1"',
+    "if (live && live.ops) return operationsLive();",
+    "return operationsStudy();",
+    "if (consoleOn() || live) return consoleExecutionPage();",
+    "if (studyOn()) return executionStudy();",
+)
+PRIVATE_ORG_PATH = re.compile(r"\bnonagenticai/")
+
+
+def _study_reads_snapshot_primary(root: Path) -> tuple[bool, str]:
+    """True when v2.js binds the snapshot and consults it before the fixture study."""
+    path = root / "docs/design/v2.js"
+    try:
+        text = _read_text(path)
+    except Drift as exc:
+        return False, f"the study is unreadable ({exc})"
+    for marker in STUDY_PRIMARY_MARKERS:
+        if marker not in text:
+            return False, f"{_rel(root, path)} is missing {marker!r}"
+    if text.index(STUDY_PRIMARY_MARKERS[2]) > text.index(STUDY_PRIMARY_MARKERS[3]):
+        return False, f"{_rel(root, path)} returns the fixture study before the snapshot page"
+    if text.index(STUDY_PRIMARY_MARKERS[4]) > text.index(STUDY_PRIMARY_MARKERS[5]):
+        return False, f"{_rel(root, path)} returns the fixture study before the snapshot page"
+    return True, ""
+
+
+def _decision_0031(root: Path) -> str | None:
+    path = root / DECISION_0031
+    return _read_text(path) if path.is_file() else None
+
+
 def check_references(root: Path) -> list[str]:
     errors: list[str] = []
     s11 = root / "docs/plans/slices/S11-procedures.md"
@@ -355,11 +391,13 @@ def check_references(root: Path) -> list[str]:
 
     for item in _closure_items(root):
         if "The study pages still read the snapshot, not the tenant rows" in item:
-            errors.append(
-                f"{_rel(root, root / 'docs/evidence/closure-open-items.json')}: open item "
-                f"not satisfied: \"{item}\" — P4 owns the tenant-row path; this card records "
-                "the drift rather than inventing it"
-            )
+            ok, why = _study_reads_snapshot_primary(root)
+            if not ok:
+                errors.append(
+                    f"{_rel(root, root / 'docs/evidence/closure-open-items.json')}: open item "
+                    f"not satisfied: \"{item}\" — the study does not read the app-served "
+                    f"snapshot as primary ({why})"
+                )
             break
     return errors
 
@@ -414,17 +452,45 @@ def check_hygiene(root: Path) -> list[str]:
                     "(expected: unavailable until T8's ledgers exist)"
                 )
 
+    decision = _decision_0031(root)
     for item in _closure_items(root):
         if "the tranche-0 review names the BCM unstaffed" in item:
-            errors.append(
-                f"the tranche-0 BCM is unstaffed and no holder is recorded: \"{item}\" — "
-                "staffing is a live record decision, not a value this card may invent"
-            )
+            if decision is None:
+                errors.append(
+                    f"the tranche-0 BCM is unstaffed and no holder is recorded: \"{item}\" — "
+                    f"{DECISION_0031} is absent; staffing is a recorded decision, not an "
+                    "invented value"
+                )
+            elif PRIVATE_ORG_PATH.search(decision):
+                errors.append(
+                    f"{DECISION_0031}: names a private repository slug; the record is "
+                    "public-role only"
+                )
+            elif not all(k in decision for k in ("BCM", "programme office", "pending")):
+                errors.append(
+                    f"the tranche-0 BCM is unstaffed and {DECISION_0031} does not record the "
+                    f"programme-office seat with the named appointment pending: \"{item}\""
+                )
         if "The homepage mirror of the design pack" in item:
-            errors.append(
-                f"the homepage design-pack mirror has no gated `make verify` + PR in this "
-                f"tree: \"{item}\" — no such gate exists here to evidence"
-            )
+            if decision is None:
+                errors.append(
+                    f"the homepage design-pack mirror has no recorded gate: \"{item}\" — "
+                    f"{DECISION_0031} is absent"
+                )
+            elif PRIVATE_ORG_PATH.search(decision):
+                errors.append(
+                    f"{DECISION_0031}: names a private repository slug; the record is "
+                    "public-role only"
+                )
+            elif not all(
+                k in decision
+                for k in ("make verify", "2026-11-18", "homepage", "outbound link")
+            ):
+                errors.append(
+                    f"the homepage design-pack mirror is retirable but {DECISION_0031} does not "
+                    f"record its 2026-11-18 retirement and the CI-enforced `make verify` gate: "
+                    f"\"{item}\""
+                )
     return errors
 
 

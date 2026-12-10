@@ -9,9 +9,9 @@
 #   # @verify=FRESH.6 — S11's refusal codes, migration and tranche-6 approval drift is refused.
 #   # @verify=FRESH.7 — the t19 note, T11 rates, BCM and homepage mirror are checked.
 #
-# The real tree is probed too: FRESH.1/2 must be green there after the sweep; FRESH.6's P4 arm
-# and FRESH.7's BCM/mirror arms are expected to fail until P4 and a named holder exist, and the
-# suite asserts the refusal names the exact open item instead of passing it.
+# The real tree is probed too: FRESH.1/2 must be green there after the sweep, and FRESH.6/7 must be
+# green once the study reads the app-served snapshot as primary and decisions/0031 records the BCM
+# seat and the homepage gate. The negative fixtures prove each drift is still refused.
 set -uo pipefail
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -173,6 +173,27 @@ printf 'Tranche 6 review approval 01a2289f-1739-7856-8d14-2a7cfd6ad86d.\n' \
   > "$d/docs/evidence/tranche-review/tranche-6.md"
 printf '{"reviews":[]}\n' > "$d/docs/evidence/closure-open-items.json"
 expect_ok "FRESH.6 fixed" -- python3 "$script" --check-references --root "$d"
+# The P4 path is satisfied only when the study reads the app-served snapshot as primary.
+mkdir -p "$d/docs/design"
+cat > "$d/docs/design/v2.js" <<'EOF'
+const S = window.CONVEYOR_SNAPSHOT;
+const live = S && S.schema === "design-snapshot/v1" ? S : null;
+function operations() {
+  if (live && live.ops) return operationsLive();
+  return operationsStudy();
+}
+function execution() {
+  if (consoleOn() || live) return consoleExecutionPage();
+  if (studyOn()) return executionStudy();
+}
+EOF
+cat > "$d/docs/evidence/closure-open-items.json" <<'EOF'
+{"reviews":[{"items":[{"text":"The study pages still read the snapshot, not the tenant rows — P4 replaces the fixture path."}]}]}
+EOF
+expect_ok "FRESH.6 study reads snapshot primary" -- python3 "$script" --check-references --root "$d"
+printf '// the fixtures are the only data source\n' > "$d/docs/design/v2.js"
+expect_fail "FRESH.6 study fixture-only" "does not read the app-served snapshot as primary" \
+  -- python3 "$script" --check-references --root "$d"
 
 # ── FRESH.7 — t19 note, T11 rates, BCM and homepage mirror ────────────────────────────────
 # @verify=FRESH.7
@@ -201,6 +222,45 @@ printf '# Architecture Design — T11\npack hit rate and lesson promotion rate a
 printf '{"reviews":[]}\n' > "$d/docs/evidence/closure-open-items.json"
 expect_ok "FRESH.7 fixed" -- python3 "$script" --check-hygiene --root "$d"
 
+# The two rulings are verified from decisions/0031, not asserted away.
+mkdir -p "$d/docs/decisions"
+cat > "$d/docs/evidence/closure-open-items.json" <<'EOF'
+{"reviews":[{"items":[
+ {"text":"the tranche-0 review names the BCM unstaffed"},
+ {"text":"The homepage mirror of the design pack programme-manager a separate gated make verify + PR in the homepage repository"}
+]}]}
+EOF
+cat > "$d/docs/decisions/0031-package-a-bcm-and-homepage-gate.md" <<'EOF'
+# 0031
+Status: Accepted · Date: 2026-12-10
+The BCM seat is held by the programme office; appointment to a named person is pending.
+The homepage repository's make verify gate is CI-enforced; the mirror was retired on 2026-11-18,
+so the design pack is reached by outbound links, not a mirrored copy.
+EOF
+expect_ok "FRESH.7 decisions/0031 records both" -- python3 "$script" --check-hygiene --root "$d"
+cat > "$d/docs/decisions/0031-package-a-bcm-and-homepage-gate.md" <<'EOF'
+# 0031
+The BCM seat is held by the programme office. The homepage make verify gate is CI-enforced; the
+mirror was retired on 2026-11-18, so the design pack is reached by outbound links.
+EOF
+expect_fail "FRESH.7 BCM appointment not pending" "BCM is unstaffed" \
+  -- python3 "$script" --check-hygiene --root "$d"
+cat > "$d/docs/decisions/0031-package-a-bcm-and-homepage-gate.md" <<'EOF'
+# 0031
+The BCM seat is held by the programme office; appointment to a named person is pending.
+The homepage make verify gate is CI-enforced; the design pack is reached by outbound links.
+EOF
+expect_fail "FRESH.7 mirror retirement absent" "homepage design-pack mirror" \
+  -- python3 "$script" --check-hygiene --root "$d"
+cat > "$d/docs/decisions/0031-package-a-bcm-and-homepage-gate.md" <<'EOF'
+# 0031
+The BCM seat is held by the programme office; appointment to a named person is pending.
+The homepage make verify gate is CI-enforced; the mirror was retired on 2026-11-18.
+The gate lives at nonagenticai/homepage.
+EOF
+expect_fail "FRESH.7 private repository slug" "private repository slug" \
+  -- python3 "$script" --check-hygiene --root "$d"
+
 # ── the real tree ─────────────────────────────────────────────────────────────────────────
 note "real tree"
 if [ ! -f docs/design/data/coverage.json ]; then
@@ -212,9 +272,9 @@ if [ -f docs/design/data/coverage.json ]; then
 else
   note "real tree: design pack unavailable; plan arm not run (honesty rule forbids a pass)"
 fi
-expect_fail "real tree --check-references (P4 open)" "The study pages still read the snapshot" \
+expect_ok "real tree --check-references (study is snapshot-primary)" \
   -- python3 "$script" --check-references
-expect_fail "real tree --check-hygiene (BCM + mirror open)" "BCM is unstaffed" \
+expect_ok "real tree --check-hygiene (BCM seat + homepage gate recorded)" \
   -- python3 "$script" --check-hygiene
 
 echo "record_freshness: $pass passed, $fail failed"
