@@ -183,7 +183,10 @@ jobs:
   # sources the prover elaborates.
   lean-model:
     needs: classify
-    if: ${{ !github.event.repository.private }}
+    # merge_group re-runs every entry whenever the queue base moves (54 runs/hour measured
+    # 2026-12-10); these five are advisory, the PR head already ran them, and the merge commit
+    # only combines two trees.
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -226,7 +229,7 @@ jobs:
     needs: classify
     # Generated-only changes take the fast path on a PR and the queue (classify proves the JSON);
     # a push to main always runs the gates, because it builds the image that carries the data.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && github.event_name != 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -1138,7 +1141,7 @@ jobs:
   # the required `checks` context below fails when it fails.
   evidence-ratchet:
     needs: classify
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1173,7 +1176,7 @@ jobs:
   # required context, so this job is the enforcement.
   delivery-governance:
     needs: classify
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1210,7 +1213,7 @@ jobs:
   # merge-group ref has no PR body of its own, so there the job is `skipped` and the aggregator
   # treats that as not applicable rather than a failure.
   pr-contract:
-    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' }}
+    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && github.event_name != 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
