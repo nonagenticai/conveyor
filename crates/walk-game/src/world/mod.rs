@@ -238,9 +238,10 @@ impl Plugin for WorldPlugin {
                     input::apply_presses,
                     travel::tick_lift,
                     // The floor's clock ticks once per fixed step, and every colleague's work
-                    // cycle advances against it right after (#2147 G1970.P4.2).
-                    scene::tick_wall_clock,
-                    scene::advance_colleague_paces,
+                    // cycle advances against it right after (#2147 G1970.P4.2). The full path:
+                    // bare `scene::` in this module resolves to `world::scene`, a different one.
+                    crate::building::scene::tick_wall_clock,
+                    crate::building::scene::advance_colleague_paces,
                 )
                     .chain(),
             )

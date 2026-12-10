@@ -1515,7 +1515,7 @@ pub(crate) fn advance_colleague_paces(
 ) {
     let mut paces: Vec<&mut WorkCycle> = figures
         .iter_mut()
-        .map(|seated| &mut seated.assignment.pace)
+        .map(|mut seated| &mut seated.assignment.pace)
         .collect();
     crate::model::seating::advance_paces(&mut paces, &clock);
 }
@@ -1825,7 +1825,8 @@ pub fn apply_selection_highlight(
     let root = parents[index];
 
     // Once per world: the tile's mesh and its gold.
-    let mesh = mesh.get_or_insert_with(|| meshes.add(Cuboid::new(1.0, 1.0, 1.0).into()));
+    let mesh =
+        mesh.get_or_insert_with(|| meshes.add(bevy::mesh::Mesh::from(Cuboid::new(1.0, 1.0, 1.0))));
     let gold = gold.get_or_insert_with(|| {
         materials.add(StandardMaterial {
             base_color: Color::srgba(
@@ -1878,7 +1879,7 @@ pub struct Hovered {
 }
 
 fn on_device_hover(
-    mut over: On<PointerOver>,
+    over: On<PointerOver>,
     devices: Query<&WorkstationDevice>,
     mut hovered: ResMut<Hovered>,
 ) {
@@ -1890,7 +1891,7 @@ fn on_device_hover(
 }
 
 fn on_colleague_hover(
-    mut over: On<PointerOver>,
+    over: On<PointerOver>,
     figures: Query<&FigureMarker>,
     mut hovered: ResMut<Hovered>,
 ) {

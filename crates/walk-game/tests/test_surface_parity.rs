@@ -2,8 +2,8 @@
 //!
 //! The simulation runs on fixed ticks: the wall clock accumulates across them, and an NPC's
 //! work cycle shifts between idle and working pace at the clock boundaries the model names.
-//! Asserted deterministically — no renderer, no pixels. G1970.P4.1 (the selection highlight and
-//! the hover tooltip) joins this file when its card lands.
+//! Asserted deterministically — no renderer, no pixels. The G1970.P4.1 scenario (the selection
+//! highlight and the hover tooltip) follows below.
 
 use std::time::Duration;
 
