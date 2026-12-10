@@ -321,6 +321,7 @@ fn the_error_codes_are_the_contracts() {
     }
 }
 
+/// @verify=TURNCEIL.2 — the loop's MAX_TURNS and the domain's MAX_ITERATIONS cannot disagree.
 #[test]
 fn the_loop_and_the_domain_agree_on_the_ceiling() {
     assert_eq!(

@@ -473,7 +473,7 @@ mod tests {
         };
         assert_eq!(
             validate_agent_config(&too_many),
-            Err(CapabilityError::IterationsOutOfRange(21))
+            Err(CapabilityError::IterationsOutOfRange(33))
         );
 
         let too_slow = AgentConfig {
