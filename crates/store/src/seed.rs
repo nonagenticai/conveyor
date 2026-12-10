@@ -1298,6 +1298,18 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
     .execute(pool)
     .await?;
 
+    // The seats are staffed by the dev user so the message flow works end to end: a vacant
+    // seat — no holder, no binding — refuses messages by design (`Vacant` in the
+    // collaboration store), and the game's colleague threads post to exactly these seats.
+    // The production hiring pipeline that binds agents to seats is out of the game's scope;
+    // reusing the dev user seeds the staffed state without inventing users. The conflict
+    // clause converges an existing dev database onto the staffed seat on a re-run.
+    let holder: Uuid =
+        sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:alice'")
+            .fetch_optional(pool)
+            .await?
+            .ok_or(SeedError::Missing("app_user", "dev:alice"))?;
+
     for (n, (room, agent, role)) in GAME_SEATS.iter().enumerate() {
         // The job_key must match `^[a-z][a-z0-9_]{1,63}$`, so the room slug is normalised
         // (`cellWP-101` -> `cellwp_101`); `meta.station` keeps the ORIGINAL slug — the game
@@ -1323,10 +1335,11 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
         let id = format!("0195f4e1-0000-7000-8000-{:012x}", n + 1);
         sqlx::query(
             "INSERT INTO position
-                 (id, tenant_id, chain, scope_kind, title, status, meta, job_id, version)
+                 (id, tenant_id, chain, scope_kind, title, status, meta, job_id,
+                  holder_user_id, version)
              VALUES ($1::uuid, $2, 'line', 'tenant', $3, 'active',
-                     jsonb_build_object('station', $4, 'role', $5), $6::uuid, 1)
-             ON CONFLICT (id) DO NOTHING",
+                     jsonb_build_object('station', $4, 'role', $5), $6::uuid, $7::uuid, 1)
+             ON CONFLICT (id) DO UPDATE SET holder_user_id = EXCLUDED.holder_user_id",
         )
         .bind(id)
         .bind(tenant_id)
@@ -1334,6 +1347,7 @@ async fn seed_game_world(pool: &PgPool) -> Result<(), SeedError> {
         .bind(room)
         .bind(role)
         .bind(job_id)
+        .bind(holder)
         .execute(pool)
         .await?;
     }
