@@ -589,10 +589,12 @@ jobs:
   # seconds for setup. `scripts/ci/tests/design_pack_cap.sh` asserts the cap, the single cache
   # step and the per-check timing at the head; it runs in the data list below.
   design-pack:
-    # Runs on the merge queue so the pack is checked on the exact queued tree (#789). It is NOT
-    # one of the ruleset's required contexts (measured 2026-11-28: checks, image, no-private-refs,
-    # secret-scan, service-image), which is why the evidence ratchet lives in `checks` below, not
-    # here. The setup measurement and the three killed runs are in the block above.
+    # Runs on the merge queue so the pack is checked on the exact queued tree (#789). It IS a
+    # ruleset-required context: ruleset 27178695 (active) requires checks, image, no-private-refs,
+    # secret-scan, service-image, lint, dco, design-pack, web-gate, walk-gate. That is why a red
+    # design-pack reds `checks` through the skipped-shard branch, and the evidence ratchet also
+    # lives in `checks` below. The setup measurement and the three killed runs are in the block
+    # above.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
