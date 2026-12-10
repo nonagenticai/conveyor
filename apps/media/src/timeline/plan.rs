@@ -356,6 +356,81 @@ pub enum TrackKind {
     Caption,
 }
 
+/// A rational speed (§4.3): the timeline duration is the source window times `den / num`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Speed {
+    /// Numerator; positive.
+    pub num: u32,
+    /// Denominator; positive.
+    pub den: u32,
+}
+
+impl Default for Speed {
+    fn default() -> Self {
+        Self { num: 1, den: 1 }
+    }
+}
+
+impl Speed {
+    /// The source ticks one timeline tick advances; `None` for a zero speed.
+    pub fn source_per_timeline(&self, timeline_ticks: u64) -> Option<u64> {
+        if self.num == 0 {
+            return None;
+        }
+        Some(timeline_ticks * u64::from(self.den) / u64::from(self.num))
+    }
+}
+
+/// How a source aspect maps into its target frame (§4.3).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Fit {
+    /// Whole source visible.
+    Contain,
+    /// Fill the frame, cropping the overflow.
+    #[default]
+    Cover,
+    /// Stretch to the frame.
+    Stretch,
+    /// No mapping (stills and title cards positioned by `transform`).
+    None,
+}
+
+/// Normalised placement and scale (§4.3). `x`/`y` are offsets from the frame centre, in frame
+/// widths/heights; `scale` multiplies the frame size the source is fitted into.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Transform {
+    /// Horizontal offset from the centre, normalised to the frame width.
+    #[serde(default)]
+    pub x: f64,
+    /// Vertical offset from the centre, normalised to the frame height.
+    #[serde(default)]
+    pub y: f64,
+    /// Uniform scale; `1.0` is the frame size.
+    #[serde(default = "default_scale")]
+    pub scale: f64,
+    /// Rotation in degrees (reserved; the preview compositor refuses a non-zero rotation).
+    #[serde(default)]
+    pub rotation_deg: f64,
+}
+
+fn default_scale() -> f64 {
+    1.0
+}
+
+impl Default for Transform {
+    fn default() -> Self {
+        Self {
+            x: 0.0,
+            y: 0.0,
+            scale: 1.0,
+            rotation_deg: 0.0,
+        }
+    }
+}
+
 /// One clip: a source window placed on the timeline, with gain, fades and an optional transition.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -371,6 +446,18 @@ pub struct Clip {
     /// Timeline placement.
     #[serde(default)]
     pub start_ticks: u64,
+    /// Rational speed; absent means 1:1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed: Option<Speed>,
+    /// Source-aspect mapping for picture tracks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fit: Option<Fit>,
+    /// Picture placement for overlay tracks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transform: Option<Transform>,
+    /// Picture opacity, `0.0..=1.0`, for overlay tracks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<f64>,
     /// Linear gain for audio tracks.
     #[serde(default = "default_volume")]
     pub volume: f64,
@@ -423,6 +510,40 @@ impl Clip {
                 "segment {index}: clip {:?} volume must be in [0.0, 2.0]",
                 self.source
             )));
+        }
+        if let Some(speed) = &self.speed
+            && (speed.num == 0 || speed.den == 0)
+        {
+            return Err(invalid(format!(
+                "segment {index}: clip {:?} has a zero speed component",
+                self.source
+            )));
+        }
+        if let Some(opacity) = self.opacity
+            && !(0.0..=1.0).contains(&opacity)
+        {
+            return Err(invalid(format!(
+                "segment {index}: clip {:?} opacity must be in [0.0, 1.0]",
+                self.source
+            )));
+        }
+        if let Some(transform) = &self.transform {
+            if !transform.x.is_finite()
+                || !transform.y.is_finite()
+                || !transform.scale.is_finite()
+                || !transform.rotation_deg.is_finite()
+            {
+                return Err(invalid(format!(
+                    "segment {index}: clip {:?} transform must be finite",
+                    self.source
+                )));
+            }
+            if transform.scale <= 0.0 {
+                return Err(invalid(format!(
+                    "segment {index}: clip {:?} transform.scale must be positive",
+                    self.source
+                )));
+            }
         }
         if let Some(transition) = &self.transition_in {
             transition.validate(index)?;
@@ -558,6 +679,10 @@ mod tests {
                     source_in_ticks: 0,
                     source_out_ticks: Some(90_000),
                     start_ticks: 0,
+                    speed: None,
+                    fit: None,
+                    transform: None,
+                    opacity: None,
                     volume,
                     fade_in_ticks: 0,
                     fade_out_ticks: 0,

@@ -10,3 +10,8 @@ media.concat_audio
 media.render_timeline
 media.render_segment
 media.export_captions
+# M5V W6 (video-editor-design §6.3/§7.6): the proxy and waveform executor kinds the media bin
+# enqueues and the preview prefers. They have no reference operation; the accounting is the
+# `[[new]]` rows in contract/parity.toml, and the executor is `apps/media/src/ffmpeg/`.
+media.proxy
+media.waveform

@@ -12,4 +12,5 @@
 //! `store::document` and its revision writer. W2 adds the operation patches, history,
 //! undo/redo and named versions; media is W3; the editor UI is W4.
 pub mod project;
+pub mod render;
 pub mod timeline;

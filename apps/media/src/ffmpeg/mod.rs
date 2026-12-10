@@ -14,7 +14,9 @@ pub mod concat;
 pub mod music;
 pub mod ocr;
 pub mod probe;
+pub mod proxy;
 pub mod thumbnail;
+pub mod waveform;
 
 use crate::timeline;
 
@@ -39,6 +41,8 @@ pub const KINDS: &[&str] = &[
     timeline::RENDER_TIMELINE,
     timeline::RENDER_SEGMENT,
     timeline::EXPORT_CAPTIONS,
+    proxy::KIND,
+    waveform::KIND,
 ];
 
 /// The captured contracts whose kinds this image owns.
@@ -73,6 +77,8 @@ pub fn dispatch(
             timeline::RENDER_TIMELINE => timeline::render_timeline(&params, &config).await,
             timeline::RENDER_SEGMENT => timeline::render_segment(&params, &config).await,
             timeline::EXPORT_CAPTIONS => timeline::export_captions(&params, &config).await,
+            proxy::KIND => proxy::proxy(&params, &config).await,
+            waveform::KIND => waveform::waveform(&params, &config).await,
             other => Err(CapabilityError::UnknownKind(other.to_string())),
         }
     })

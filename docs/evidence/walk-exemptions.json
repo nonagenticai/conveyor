@@ -980,6 +980,20 @@
    "reason": "web-only: the M5V editor's history read; the walk hosts no editing surface",
    "signer": "conveyor#1749 delivery author",
    "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.preview_render",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's composed-preview panel (conveyor#1749 W6) enqueues a preview window from the playhead; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.render_status",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's preview panel follows its job through the ledger (conveyor#1749 W6); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
   }
  ]
 }
