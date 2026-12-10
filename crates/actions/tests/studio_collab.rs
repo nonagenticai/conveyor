@@ -306,7 +306,7 @@ async fn a_stale_save_is_refused_with_the_diff_and_rebased_to_the_next_revision(
     )
     .await
     .expect("the dry-run rebase answers");
-    assert_eq!(dry.body["output"]["dry_run"], true);
+    assert_eq!(dry.body["output"]["dry_run"].as_bool(), Some(true));
     assert!(dry.body["output"]["conflict"].is_null());
     assert_eq!(dry.body["output"]["version"], 3);
     assert_eq!(
