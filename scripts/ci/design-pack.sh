@@ -159,6 +159,8 @@ DATA=(
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
+  # conveyor#2037: the walk-gate decision names the census, and the suite is never vetoed by it.
+  "bash scripts/ci/tests/walk_gate_decision.sh"
   # #1200: the walk coverage is a build output on walk-live; a tree that tracks it fails here.
   "bash scripts/ci/check-walk-coverage-untracked.sh --self-test"
   "bash scripts/ci/check-walk-coverage-untracked.sh"
