@@ -14,6 +14,8 @@ conveyor-auth = { path = "../auth" }
 conveyor-blog = { path = "../blog" }
 # #161 P3: `decks.render` renders the deck model; the action layer holds no OOXML writer.
 conveyor-deck = { path = "../deck" }
+# #1976 DS4: `decks.animate` composes the deterministic motion pages and the media jobs.
+conveyor-motion = { path = "../motion" }
 # #366: `sheets.export` and `sheets.import` — the workbook model, its writer and its reader.
 conveyor-sheets = { path = "../sheets" }
 conveyor-domain = { path = "../domain" }

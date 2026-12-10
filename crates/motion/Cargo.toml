@@ -1,0 +1,24 @@
+[package]
+name = "conveyor-motion"
+description = "The deck's motion vocabulary: a seeded signature, a per-slide timeline plan and self-contained HTML (DECKMOTION)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The deck is the authoring truth: `plan_deck` reads its four v1 layouts and `slide_page`
+# renders one slide of it. This crate never owns a second deck model.
+conveyor-deck = { path = "../deck" }
+# The page embeds images as data URIs, so the encoder is part of the self-contained contract.
+base64 = { workspace = true }
+# The model's serde shape is part of its contract (snake_case vocabulary names).
+serde = { workspace = true }
+# The action layer's input schema embeds `Style`; the vocabulary is the action's surface too.
+schemars = { workspace = true }
+# `plan_hash` is a canonical JSON digest of a fixed struct, so the field order is the schema.
+serde_json = { workspace = true }
+# Both the seed and the hash are sha256: the w2v reference's exact construction.
+sha2 = { workspace = true }
+thiserror = { workspace = true }
