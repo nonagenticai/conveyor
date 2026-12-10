@@ -1642,7 +1642,7 @@ fn derive_duration(body: &mut TimelineBody) -> Result<(), String> {
 }
 
 /// Load one active timeline row, refusing any other document with the same id.
-async fn timeline_record_tx(
+pub(crate) async fn timeline_record_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     document_id: Uuid,
@@ -1658,7 +1658,7 @@ async fn timeline_record_tx(
 }
 
 /// Parse a timeline row's canonical body.
-fn body_value_of(record: &DocumentRecord, action: &str) -> Result<Value, ActionError> {
+pub(crate) fn body_value_of(record: &DocumentRecord, action: &str) -> Result<Value, ActionError> {
     let Some(text) = record.body.as_deref() else {
         tracing::error!(document = %record.id, action, "studio: the timeline has no body");
         return Err(ActionError::internal());
