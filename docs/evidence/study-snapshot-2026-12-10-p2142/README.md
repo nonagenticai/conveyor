@@ -12,23 +12,23 @@ evidence it carries. The four hashes bind the figures to it.
 
 This directory is the re-measure after **#2142**. The record moved independently of the #2126
 measure: `M2` (ADM phase A, carrying a live delivery contract) and `WEBSITE-PROSPECTS` (no
-contract) were registered, six documents and four governed assets were published (two publishes:
-two documents and three assets by 17:28Z, four documents and one asset at 18:49Z), and the two new
-projects are stream-unassigned. Against
+contract) were registered, the record was republished (documents 1,865 → 1,872, governed assets
+283 → 289, contracts 268 → 269, streams' unassigned 0 → 2, live contracts without a compliance
+review 99 → 100), and at 19:55Z one project was paused (active 6 → 5, paused 1). Against
 `docs/evidence/study-snapshot-2026-12-10-p2126/`, the record now carries **57** projects (up from
-55; 49 closed, **6** active, 1 archived, 1 draft), **53** with a live contract and **4** without
-(`BLOG-PROGRAMME`, `M0`, `S06a`, `WEBSITE-PROSPECTS`), and **2** unassigned streams (up from 0).
-Documents moved **1,865 → 1,871** (the four `plan_documents` categories one each, unchanged),
-governed assets **283 → 287**, contracts **268 → 269** (151 live, 118 superseded), and live
-contracts without a compliance review **99 → 100**. Every other cited figure is unchanged:
+55; 49 closed, **5** active, 1 paused, 1 archived, 1 draft), **53** with a live contract and
+**4** without (`BLOG-PROGRAMME`, `M0`, `S06a`, `WEBSITE-PROSPECTS`), and **2** unassigned streams
+(up from 0). Documents moved **1,865 → 1,872** (the four `plan_documents` categories one each,
+unchanged), governed assets **283 → 289**, contracts **268 → 269** (151 live, 118 superseded), and
+live contracts without a compliance review **99 → 100**. Every other cited figure is unchanged:
 tranches 17, the benefit profiles (9: 4 active, 3 realized, 2 draft), links 12, measurements 22,
 transitions 9, the registers, iterations (165), benefit dependencies (4) and plan bindings (9).
 
 The figures are derived from the **served** public pack: `snapshot.js` and the four projection
 files fetched over HTTPS from `https://conveyor.nonagentic.ai/design/data/` at
-**2026-12-10T18:53:27Z** (`figures.json`'s `measured_at`). The serving deployment carries
+**2026-12-10T22:06:57Z** (`figures.json`'s `measured_at`). The serving deployment carries
 `CONVEYOR_GIT_SHA a2c2b72af481a41b06967e6f69a7be176d568863` (built 2026-12-10T16:54:17Z); the
-record's generated stamp is **2026-12-10T18:49:00.420526Z** and the served pack manifest is
+record's generated stamp is **2026-12-10T19:55:38.892775Z** and the served pack manifest is
 `generated_at 2026-12-10T08:25:05.276529Z` / `git_sha 7ece7f87…` (its migration field reads 156,
 `review item`; the deployed tree's highest migration is **163**, `tenant service endpoint http
 carry`). No database URL, host name or secret is recorded here.

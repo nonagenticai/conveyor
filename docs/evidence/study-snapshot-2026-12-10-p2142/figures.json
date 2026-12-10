@@ -1,31 +1,32 @@
 {
   "schema": "study-snapshot/v1",
-  "measured_at": "2026-12-10T18:53:27Z",
-  "command": "a scratch driver imported parse_snapshot()/figures() from scripts/ci/check-study-freshness.py over the served public snapshot fetched over HTTPS from https://conveyor.nonagentic.ai/design/data/snapshot.js at 2026-12-10T18:53:27Z, then wrote each of the four served projection files as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for the source hashes",
-  "transport": "the live public snapshot fetched over HTTPS from https://conveyor.nonagentic.ai/design/data/snapshot.js at 2026-12-10T18:53:27Z; served by the deployed image carrying CONVEYOR_GIT_SHA a2c2b72af481a41b06967e6f69a7be176d568863 (built 2026-12-10T16:54:17Z); the record's generated stamp is 2026-12-10T18:49:00.420526+00:00 and the served pack manifest is generated_at 2026-12-10T08:25:05.276529+00:00 / git_sha 7ece7f87463ecc20eb91fbc6e875881e0b9d3d9e (migration 156, review item); the deployed tree's highest migration is 163; no database URL, host name or secret is recorded here",
+  "measured_at": "2026-12-10T22:06:57Z",
+  "command": "a scratch driver imported parse_snapshot()/figures() from scripts/ci/check-study-freshness.py over the served public snapshot fetched over HTTPS from https://conveyor.nonagentic.ai/design/data/snapshot.js at 2026-12-10T22:06:57Z, then wrote each of the four served projection files as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for the source hashes",
+  "transport": "the live public snapshot fetched over HTTPS from https://conveyor.nonagentic.ai/design/data/snapshot.js at 2026-12-10T22:06:57Z; served by the deployed image carrying CONVEYOR_GIT_SHA a2c2b72af481a41b06967e6f69a7be176d568863 (built 2026-12-10T16:54:17Z); the record's generated stamp is 2026-12-10T19:55:38.892775+00:00 and the served pack manifest is generated_at 2026-12-10T19:55:38.892775+00:00 / git_sha 75fd451eef46d0faada4bfe7b1e132bebd381c08 (migration 165, tools publish gate); the deployed tree's highest migration is 163; no database URL, host name or secret is recorded here",
   "manifest": {
-    "generated_at": "2026-12-10T08:25:05.276529+00:00",
-    "git_sha": "7ece7f87463ecc20eb91fbc6e875881e0b9d3d9e",
+    "generated_at": "2026-12-10T19:55:38.892775+00:00",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
     "migration": {
-      "description": "review item",
-      "version": 156
+      "description": "tools publish gate",
+      "version": 165
     },
     "tenant": "nonagentic"
   },
   "source_files": {
-    "programme.json": "5d4491773f80ff9264aaf40b3fb04910b171124009abdfa9fa3dd869f16e7b17",
-    "msp.json": "50c8a824d457f3846c5c1120d5905d3122e814cd569c619f5dd998032d1da04f",
-    "architecture.json": "2b11659d928df04f21e214fbcb9b82de14d280789ddfeeab3d0fedf5f7f6d483",
-    "artefacts.json": "8d7e19e734c04d3f677cdc72ffe4b783c652c8541fc42477b88a1e0217c89eb6"
+    "programme.json": "846b72a93c5f6d1a40542361989b02fec4a3813c56a7ab17e472aec0c2402734",
+    "msp.json": "a9d402344f4ea05e74d6b555ebcf6cf04c926ed92e7b26140ef93083f2ee65c3",
+    "architecture.json": "665a0fc591429655472d990c279a5bb343047caaf6eb830af1386d93ff81b346",
+    "artefacts.json": "92be80242a2616589f21aaa8c3efe543d4a3afb81c5ad4ed0efc543060a9f8a4"
   },
   "figures": {
     "projects": {
       "total": 57,
       "status": {
-        "active": 6,
+        "active": 5,
         "archived": 1,
         "closed": 49,
-        "draft": 1
+        "draft": 1,
+        "paused": 1
       },
       "adm_phase": {
         "A": 1,
@@ -145,9 +146,9 @@
       }
     },
     "artefacts": {
-      "governed_assets": 287,
-      "documents": 1871,
-      "documents_published": 1871,
+      "governed_assets": 289,
+      "documents": 1872,
+      "documents_published": 1872,
       "strategies_approved": 8,
       "realization_plans": [
         {
