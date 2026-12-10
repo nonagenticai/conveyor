@@ -1,6 +1,6 @@
 # #2018 — the recorded probe project is closed on the live record
 
-Measured 2026-12-10 against the live primary (`postgres.internal:5432`, tenant
+Measured 2026-12-10 against the live primary (the estate's Postgres primary, tenant
 `nonagentic` = `01a1cf6d-23af-7e0e-8b07-89c8f06bafb4`), through the sanctioned transport
 (`conveyor admin action invoke` in the deployed pod).
 
