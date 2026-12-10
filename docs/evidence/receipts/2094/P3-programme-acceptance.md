@@ -82,7 +82,7 @@ deployed MinIO.
 ### S09 (a) — documents ingest
 
 - Status: GATED
-- Prerequisite: the deployed MinIO at `minio.internal:8389` and a clean conveyor-e2e tenant.
+- Prerequisite: the deployed MinIO at `minio.example.com:8389` and a clean conveyor-e2e tenant.
 - Command: the recorded conveyor-e2e run against `acceptance/programme/S09.toml`.
 
 <!-- s09-prop: b -->
@@ -120,7 +120,7 @@ deployed MinIO.
 - Status: GATED
 - Prerequisite: the deployed MinIO bucket `conveyor-s09`; the bucket policy is applied and read
   back at run time.
-- Command: the S09.toml run plus the MinIO policy read-back; the endpoint is `minio.internal:8389`
+- Command: the S09.toml run plus the MinIO policy read-back; the endpoint is `minio.example.com:8389`
   and the credential source is SOPS — no credential value is recorded in this repository.
 
 <!-- s09-prop: g -->

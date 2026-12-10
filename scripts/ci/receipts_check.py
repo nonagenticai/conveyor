@@ -166,7 +166,9 @@ def mode_s09() -> None:
         refuse("s09", f"S09 properties missing: {missing}")
     for prop in "abcdefg":
         check_body(f"s09-{prop}", blocks[prop], "s09")
-    for marker in ("minio.internal", "bucket policy", "SOPS", "nine linked issues"):
+    # The receipt names the endpoint in the redacted, publishable form produced by
+    # `scripts/private_refs.py` (the private host suffix is rewritten to example.com).
+    for marker in ("minio.example.com", "bucket policy", "SOPS", "nine linked issues"):
         if marker not in text:
             refuse("s09", f"S09 receipt lacks {marker!r}")
     print("ok: S09 properties a-g recorded, MinIO endpoint/policy and the nine-issue re-verify named")

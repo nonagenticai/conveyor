@@ -10,5 +10,5 @@
   },
   "on_origin_main": true,
   "carries_ca155fada": false,
-  "command": "ssh -i ~/.ssh/strato-vps admin@100.81.177.99 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor get deploy conveyor -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[*].image,REPLICAS:.status.readyReplicas; kubectl -n conveyor get pods -o custom-columns=NAME:.metadata.name,IMAGEID:.status.containerStatuses[*].imageID,START:.status.startTime; kubectl -n conveyor exec deploy/conveyor -- printenv CONVEYOR_GIT_SHA'"
+  "command": "ssh -i ~/.ssh/deploy-key admin@192.0.2.10 'sudo KUBECONFIG=<kubeconfig> kubectl -n conveyor get deploy conveyor -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[*].image,REPLICAS:.status.readyReplicas; kubectl -n conveyor get pods -o custom-columns=NAME:.metadata.name,IMAGEID:.status.containerStatuses[*].imageID,START:.status.startTime; kubectl -n conveyor exec deploy/conveyor -- printenv CONVEYOR_GIT_SHA'"
 }
