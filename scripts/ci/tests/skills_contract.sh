@@ -244,7 +244,9 @@ if [ -f "$ship" ]; then
   grep -qF 'scripts/ci/pr_state.py <pr> --wait 600' "$ship" \
     || ship_missing="$ship_missing [pr_state.py <pr> --wait 600]"
   if [ -z "$ship_missing" ]; then
-    ok "route.1 conveyor-ship names all five verdicts and the bounded wait"
+    ok "@verify=ship5.1 conveyor-ship runs the single pr_state --wait 600 and returns CLEAN"
+    ok "@verify=ship5.2 conveyor-ship returns FAILED with the first error block"
+    ok "@verify=ship5.3 conveyor-ship returns DEADLINE on exit 124"
   else
     bad "route.1 conveyor-ship is missing$ship_missing"
   fi
@@ -259,7 +261,7 @@ for f in .claude/skills/issue-verify/SKILL.md .claude/skills/queue-operations/SK
   grep -qiF 'dispatch `conveyor-ship`' "$f" || dispatch_missing="$dispatch_missing [$f]"
 done
 if [ -z "$dispatch_missing" ]; then
-  ok "route.2 issue-verify and queue-operations dispatch conveyor-ship"
+  ok "@verify=route5.2 issue-verify and queue-operations dispatch conveyor-ship"
 else
   bad "route.2 no 'dispatch \`conveyor-ship\`' in$dispatch_missing"
 fi
@@ -270,7 +272,7 @@ for f in .claude/skills/issue-pickup/SKILL.md .claude/skills/issue-create/SKILL.
   grep -qF 'issue-deliver' "$f" || deliver_missing="$deliver_missing [$f]"
 done
 if [ -z "$deliver_missing" ]; then
-  ok "route.3 issue-pickup and issue-create name issue-deliver"
+  ok "@verify=route5.3 issue-pickup and issue-create name issue-deliver"
 else
   bad "route.3 issue-deliver is not named in$deliver_missing"
 fi
@@ -280,7 +282,7 @@ fi
 deliver_md=.claude/skills/issue-deliver/SKILL.md
 if grep -qF 'issue-verify' "$deliver_md" && grep -qF 'conveyor-ship' "$deliver_md" \
    && ! grep -qF 'bash scripts/ci/gate-affected.sh' "$deliver_md"; then
-  ok "route.4 issue-deliver hands off to issue-verify and conveyor-ship and does not run the gate"
+  ok "@verify=route5.1 issue-deliver hands off to issue-verify and conveyor-ship and does not run the gate"
 else
   bad "route.4 issue-deliver must name issue-verify and conveyor-ship and must not run 'bash scripts/ci/gate-affected.sh'"
 fi
