@@ -172,7 +172,10 @@ def action_claims(root: pathlib.Path) -> list[dict]:
             "probe": f"invoke POST /api/actions/{name}/invocations with a valid input and read "
             "the result back",
         }
+        # `fixtures.*` are the engine's own test doubles (a timeout, a canned failure). They are
+        # probe subjects for other suites, not a delivered capability, so they are not claims.
         for name in sorted(names)
+        if not name.startswith("fixtures.")
     ]
 
 
@@ -455,15 +458,39 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
     return "UNPROVEN", f"unclassified status {status}"
 
 
+def jwt_expiry(token: str) -> dt.datetime | None:
+    """The `exp` claim of a Keycloak access token, or None when it is opaque."""
+    import base64
+
+    parts = token.split(".")
+    if len(parts) != 3:
+        return None
+    payload = parts[1] + "=" * (-len(parts[1]) % 4)
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(payload))
+    except (ValueError, json.JSONDecodeError):
+        return None
+    exp = claims.get("exp")
+    return dt.datetime.fromtimestamp(exp, dt.timezone.utc) if isinstance(exp, int) else None
+
+
 def probe_actions(
-    ledger: dict, token: str, base: str, limit: int | None, tenant: str | None = None
+    ledger: dict, token: str, base: str, limit: int | None, tenant: str | None = None,
+    workers: int = 6,
 ) -> int:
     """Tier A probes the manifest's **read** effects only.
 
     Invoking a write with an empty input is not a read: an action whose fields are all optional
     would perform the write. The effect class is read from the live manifest and anything that is
     not `read` stays `UNPROVEN` until a round trip on the scratch tenant proves it.
+
+    The sweep is concurrent because a Keycloak access token lives minutes, not hours: a serial
+    360-call sweep measured 2026-12-10 ran past its bearer's expiry and recorded 189 false 401s.
+    The token's `exp` is checked up front; if it cannot outlive the sweep, the run refuses rather
+    than recording the expiry as a finding.
     """
+    if workers < 1:
+        raise ClaimError("workers must be at least 1")
     status, payload = http("GET", f"{base}/api/actions", token, tenant=tenant)
     if status != 200:
         raise ClaimError(f"the actions manifest answered {status}; no sweep is possible")
@@ -471,29 +498,29 @@ def probe_actions(
     rows = [row for row in ledger["rows"] if row["kind"] == "action"]
     if limit is not None:
         rows = rows[:limit]
-    failures = 0
-    for row in rows:
+    reads = [row for row in rows if (manifest.get(row["subject"]) or {}).get("effect") == "read"]
+    expiry = jwt_expiry(token)
+    if expiry is not None:
+        remaining = (expiry - dt.datetime.now(dt.timezone.utc)).total_seconds()
+        needed = max(60, len(reads) / workers * 2)
+        if remaining < needed:
+            raise ClaimError(
+                f"the bearer expires in {int(remaining)}s; the sweep needs about {int(needed)}s. "
+                "Re-mint and rerun — a 401 from an expired token is not a finding."
+            )
+
+    def probe(row: dict) -> tuple[dict, str, str, dict]:
         item = manifest.get(row["subject"])
         if item is None:
-            row["verdict"] = "MISSING"
-            row["reason"] = (
+            return row, "MISSING", (
                 "the deployed manifest does not serve this action (declared at main; check the "
                 "deploy lag before calling it broken)"
-            )
-            row["evidence"] = {"probe_id": "tier-a", "recorded_at": iso_now(), "detail": {}}
-            failures += 1
-            continue
+            ), {}
         effect = item.get("effect")
         if effect != "read":
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = f"effect {effect}: Tier A probes reads; Tier B runs on the scratch tenant"
-            row["verified_by"] = "verify-claims --actions (Tier A)"
-            row["evidence"] = {
-                "probe_id": "tier-a",
-                "recorded_at": iso_now(),
-                "detail": {"effect": effect},
-            }
-            continue
+            return row, "UNPROVEN", (
+                f"effect {effect}: Tier A probes reads; Tier B runs on the scratch tenant"
+            ), {"effect": effect}
         code, body = http(
             "POST",
             f"{base}/api/actions/{row['subject']}/invocations",
@@ -502,16 +529,27 @@ def probe_actions(
             tenant=tenant,
         )
         verdict, reason = classify(code, body)
-        row["verdict"] = verdict
-        row["reason"] = reason
-        row["verified_by"] = "verify-claims --actions (Tier A)"
-        row["evidence"] = {
-            "probe_id": "tier-a",
-            "recorded_at": iso_now(),
-            "detail": {"status": code, "class": reason, "effect": effect},
-        }
-        if verdict == "FALSE":
-            failures += 1
+        return row, verdict, reason, {"status": code, "class": reason, "effect": effect}
+
+    import concurrent.futures
+
+    failures = 0
+    unauthorised = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        for row, verdict, reason, detail in pool.map(probe, rows):
+            row["verdict"] = verdict
+            row["reason"] = reason
+            row["verified_by"] = "verify-claims --actions (Tier A)"
+            row["evidence"] = {"probe_id": "tier-a", "recorded_at": iso_now(), "detail": detail}
+            if verdict == "FALSE":
+                failures += 1
+            if detail.get("status") == 401:
+                unauthorised += 1
+    if unauthorised:
+        raise ClaimError(
+            f"{unauthorised} invocation(s) answered 401 invalid token; the bearer did not "
+            "outlive the sweep. Nothing was written — re-mint and rerun."
+        )
     return failures
 
 
@@ -523,7 +561,7 @@ def fetch(url: str) -> tuple[int, bytes]:
             return response.status, response.read()
     except urllib.error.HTTPError as error:
         return error.code, error.read()
-    except urllib.error.URLError:
+    except (urllib.error.URLError, TimeoutError, OSError):
         return 0, b""
 
 
@@ -538,47 +576,64 @@ def probe_outputs(ledger: dict, base: str, limit: int | None) -> tuple[int, dict
     rows = [row for row in ledger["rows"] if row["kind"] == "output"]
     if limit is not None:
         rows = rows[:limit]
-    failures = 0
-    for row in rows:
+
+    def page_of(path: str) -> tuple[int, bytes]:
+        code, page = fetch(f"{base}/design/{path}")
+        if code == 0:
+            code, page = fetch(f"{base}/design/{path}")  # one retry on a transient read
+        return code, page
+
+    import concurrent.futures
+
+    def probe(row: dict) -> tuple[dict, int, str, str, dict]:
         item = by_id.get(row["subject"])
         if item is None:
-            row["verdict"] = "MISSING"
-            row["reason"] = "the live index does not publish this output"
-            row["evidence"] = {"probe_id": "outputs-live", "recorded_at": iso_now()}
-            failures += 1
-            continue
-        page_status, page = fetch(f"{base}/design/{item['path']}")
+            return row, 404, "MISSING", "the live index does not publish this output", {}
+        page_status, page = page_of(item["path"])
         text = html_text(page.decode("utf-8", "replace"))
         gate = (item.get("provenance") or {}).get("gate")
-        author = item.get("author")
         skeleton = SKELETON in text
         detail = {
             "status": page_status,
             "gate": gate,
             "commit": (item.get("provenance") or {}).get("commit"),
-            "author": author,
+            "author": item.get("author"),
             "skeleton": skeleton,
             "bytes": len(page),
             "sha256": hashlib.sha256(page).hexdigest(),
         }
-        row["evidence"] = {"probe_id": "outputs-live", "recorded_at": iso_now(), "detail": detail}
-        row["verified_by"] = "verify-claims --outputs"
+        if page_status == 404:
+            return row, page_status, "MISSING", "the page is not served", detail
         if page_status != 200:
-            row["verdict"] = "MISSING" if page_status == 404 else "FALSE"
-            row["reason"] = f"the page answered {page_status}"
-            failures += 1
-        elif gate is None:
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = (
+            # A 5xx or a transport failure is the upstream's, not the claim's: the output is not
+            # disproved by an outage, so it stays unproven with the status recorded.
+            return row, page_status, "UNPROVEN", f"the page answered {page_status}; the claim is not disproved", detail
+        if gate is None:
+            return row, page_status, "UNPROVEN", (
                 "published with no recorded gate"
                 + ("; a template skeleton is present" if skeleton else "")
-            )
-        elif skeleton:
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = "the page still carries the template skeleton sentence"
-        else:
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = "gate recorded; the assertion is not yet mapped to a PROVEN claim"
+            ), detail
+        if skeleton:
+            return row, page_status, "UNPROVEN", (
+                "the page still carries the template skeleton sentence"
+            ), detail
+        return row, page_status, "UNPROVEN", (
+            "gate recorded; the assertion is not yet mapped to a PROVEN claim"
+        ), detail
+
+    failures = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        for row, page_status, verdict, reason, detail in pool.map(probe, rows):
+            row["verdict"] = verdict
+            row["reason"] = reason
+            row["verified_by"] = "verify-claims --outputs"
+            row["evidence"] = {
+                "probe_id": "outputs-live",
+                "recorded_at": iso_now(),
+                "detail": detail,
+            }
+            if verdict == "MISSING":
+                failures += 1
     return failures, {"outputs": len(index.get("outputs", [])), "probed": len(rows)}
 
 
