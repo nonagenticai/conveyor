@@ -1,0 +1,40 @@
+{
+  "body": "# Quality plan \u2014 programme definition\n\nThe schedule and assignments that make the quality and assurance strategy operational. Recorded retrospectively from the 2026-12-09 approved plan texts.\n\n## Schedule\n\nThe design-pack gate (fixtures and data checks) runs on every pull request and merge; the daily acceptance harness runs the required contexts, the deployed probes and the freshness check; the strict conformance audit runs with the publish; the tranche review is the end-of-stage assurance.\n\n## Assigned activities\n\nEach role skill owns its reviews \u2014 the quality manager the standards fixpoint, the programme architect the Phase-G compliance, the release manager the deployed identity and the live probe; CI carries the mechanical checks.\n\n## Audits and health checks\n\nThe four-group register gate, the evidence ratchet, the conformance audit's self-test, and an independent validator's verdict on each unit.\n\n## Monitoring and cost\n\nCI runs are the measurement; a red gate is the trigger; the cost is the existing runner budget.\n\n## Links\n\nThe strategy this plan implements: **Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)** (`01a21a15-98f9-708c-8b5c-cb8a937f5956`), Quality strategy.\n",
+  "card_id": null,
+  "category": "quality-plan",
+  "content_hash": "2e7f9041c5796ae353284c96dab6fceff687b35681636d6dcadf9cba4c716ec5",
+  "content_type": "text/markdown",
+  "created_at": "2026-12-10T08:24:58.156187Z",
+  "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "created_by_name": "FR Test",
+  "external_ref": null,
+  "id": "01a25f0e-3c89-7724-b7b0-dd1d0a8cf2bf",
+  "kind": "document",
+  "meta": {
+    "category": "quality-plan",
+    "content_type": "text/markdown",
+    "derived_from": [
+      {
+        "id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+        "kind": "document"
+      }
+    ],
+    "sha256": "2e7f9041c5796ae353284c96dab6fceff687b35681636d6dcadf9cba4c716ec5",
+    "size_bytes": 1220
+  },
+  "parent_document_id": null,
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "publish_requested_at": null,
+  "publishable": false,
+  "published_at": null,
+  "published_by": null,
+  "published_by_name": null,
+  "size_bytes": 1220,
+  "status": "active",
+  "title": "Quality plan \u2014 programme definition",
+  "unit": null,
+  "updated_at": "2026-12-10T08:24:58.156187Z",
+  "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "updated_by_name": "FR Test",
+  "version": 1
+}
