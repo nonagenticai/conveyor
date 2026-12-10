@@ -221,9 +221,14 @@ def main() -> int:
             )
 
     # ---- over-cap lane guard ---------------------------------------------------------------
-    # The WIP cap at branch creation (#1926; owner direction 2026-12-07). The count is pinned
-    # through WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches
-    # GitHub, and the override log is a temp file.
+    # The WIP cap at branch creation (#1926; owner direction 2026-12-07, set at eight lanes on
+    # 2026-12-08, #2008). The count is pinned through WIP_LANE_COUNT -- the hook's documented
+    # test/emergency path -- so no case touches GitHub, and the override log is a temp file.
+    # @verify=CAP8.1 the module boundary: scripts/ci/wip.py LANE_CAP = 8, self-test 7/8/9
+    # @verify=CAP8.2 the contract states the decided cap: docs/plans/03-DELIVERY.md says eight
+    #   (bound here; proven by the doc greps in the PR)
+    # @verify=CAP8.3 the hook boundary: seven lanes admitted, eight refused, override admitted
+    # @verify=CAP8.4 a lane on a closed issue is residue, named in the deny, never counted
     def lane_decide(command, count, log=None):
         saved = {key: os.environ.get(key) for key in ("WIP_LANE_COUNT", "WIP_OVERRIDE_LOG")}
         os.environ["WIP_LANE_COUNT"] = str(count)
@@ -240,24 +245,24 @@ def main() -> int:
                     os.environ[key] = value
 
     lane_cases = [
-        ("lane-3-switch-allow", "git switch -c issue/1927-next", 3, True),
-        ("lane-3-checkout-allow", "git checkout -b issue/1927-next", 3, True),
-        ("lane-3-attached-allow", "git switch -cissue/1927-next", 3, True),
-        ("lane-4-switch-deny", "git switch -c issue/1927-next", 4, False),
-        ("lane-4-checkout-deny", "git checkout -b issue/1927-next", 4, False),
+        ("lane-7-switch-allow", "git switch -c issue/1927-next", 7, True),
+        ("lane-7-checkout-allow", "git checkout -b issue/1927-next", 7, True),
+        ("lane-7-attached-allow", "git switch -cissue/1927-next", 7, True),
+        ("lane-8-switch-deny", "git switch -c issue/1927-next", 8, False),
+        ("lane-8-checkout-deny", "git checkout -b issue/1927-next", 8, False),
         (
-            "lane-4-worktree-deny",
+            "lane-8-worktree-deny",
             "git worktree add -b issue/1927-next .worktrees/issue-1927",
-            4,
+            8,
             False,
         ),
-        ("lane-4-bash-c-deny", "bash -c 'git switch -c issue/1927-next'", 4, False),
-        ("lane-4-rescue-allow", "git switch -c rescue/dead-lane", 4, True),
-        ("lane-4-automation-allow", "git checkout -b automation/refresh", 4, True),
+        ("lane-8-bash-c-deny", "bash -c 'git switch -c issue/1927-next'", 8, False),
+        ("lane-8-rescue-allow", "git switch -c rescue/dead-lane", 8, True),
+        ("lane-8-automation-allow", "git checkout -b automation/refresh", 8, True),
         (
-            "lane-4-heredoc-allow",
+            "lane-8-heredoc-allow",
             "cat > /tmp/doc.md <<'EOF'\ngit switch -c issue/1927-next\nEOF",
-            4,
+            8,
             True,
         ),
     ]
@@ -273,8 +278,8 @@ def main() -> int:
     # and -- when the board reports it -- the closed-issue residue the reaper may remove.
     saved_count = lane_guard.lane_count
     lane_guard.lane_count = lambda: {
-        "count": 4,
-        "cap": 4,
+        "count": 9,
+        "cap": 8,
         "lanes": ["#950", "#951"],
         "residue": ["issue/12-old"],
         "source": "board",
@@ -286,8 +291,8 @@ def main() -> int:
     deny_ok = not ok and all(
         needle in reason
         for needle in (
-            "4 active lane(s)",
-            "cap of 4",
+            "9 active lane(s)",
+            "cap of 8",
             "#950",
             "WIP_OVERRIDE=",
             "Residue",
@@ -305,8 +310,8 @@ def main() -> int:
         override_log = fh.name
     try:
         ok, reason = lane_decide(
-            'WIP_OVERRIDE="drain to 4 by 2026-12-10" git switch -c issue/1927-next',
-            4,
+            'WIP_OVERRIDE="drain to 8 by 2026-12-10" git switch -c issue/1927-next',
+            8,
             log=override_log,
         )
         try:
@@ -318,11 +323,11 @@ def main() -> int:
             ok
             and len(entries) == 1
             and entries[0].get("lane") == "issue/1927-next"
-            and entries[0].get("count") == 4
-            and "drain to 4" in entries[0].get("reason", "")
+            and entries[0].get("count") == 8
+            and "drain to 8" in entries[0].get("reason", "")
             and bool(entries[0].get("cwd"))
         )
-        print(f"{'PASS' if override_ok else 'FAIL':4} {'lane-4-override-allow':34} "
+        print(f"{'PASS' if override_ok else 'FAIL':4} {'lane-8-override-allow':34} "
               f"allowed={ok} log_lines={len(entries)}")
         if not override_ok:
             failures += 1

@@ -281,9 +281,9 @@ pub fn VideoPane() -> impl IntoView {
                         {serde_json::to_string_pretty(&value).unwrap_or_default()}
                     </pre>
                 })}
-            </section>
 
-            <AnnotationPanel/>
+                <AnnotationPanel/>
+            </section>
 
         </section>
     }
@@ -295,6 +295,8 @@ pub fn VideoPane() -> impl IntoView {
 struct AnnotationRow {
     #[serde(default)]
     id: String,
+    #[serde(default)]
+    author_id: String,
     #[serde(default)]
     body: String,
     #[serde(default)]
@@ -541,6 +543,8 @@ fn AnnotationPanel() -> impl IntoView {
                                                 <span class="mono">{when}</span>
                                                 " "
                                                 {annotation.body.clone()}
+                                                " "
+                                                <span class="muted" data-testid="studio-annotation-author">{annotation.author_id.clone()}</span>
                                                 " "
                                                 <span class="muted">{annotation.state.clone()}</span>
                                                 <button class="btn small" on:click=dismiss>

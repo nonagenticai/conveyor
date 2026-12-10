@@ -3,11 +3,12 @@
 
 WHY THIS EXISTS
 ---------------
-The owner asked for a WIP cap on 2026-12-07. The four-lane limit had been withdrawn on
-2026-11-29 because the owner had not asked for it (#993), and the Build Control page recorded
-"No cap is applied here (owner decision 2026-12-04)". The 2026-12-07 direction reverses that,
-deliberately and on the record: at most `LANE_CAP` active lanes exist at claim time, and an
-over-cap claim proceeds only with an audited `--override-reason` that the claim comment records.
+The owner asked for a WIP cap on 2026-12-07 and set it at eight lanes on 2026-12-08. The
+four-lane limit had been withdrawn on 2026-11-29 because the owner had not asked for it (#993),
+and the Build Control page recorded "No cap is applied here (owner decision 2026-12-04)". The
+2026-12-07 direction reverses that, deliberately and on the record, and the 2026-12-08 decision
+fixes the number: at most eight active lanes exist at claim time, and an over-cap claim proceeds
+only with an audited `--override-reason` that the claim comment records.
 
 A lane is the board's evidence, never a label: a live `issue/<n>-*` branch or an open PR from one
 (`board.py`'s `active_lanes`). A `status:claimed` issue with neither is a reservation, not a lane.
@@ -24,9 +25,10 @@ Usage:
 
 from __future__ import annotations
 
-# Owner direction, 2026-12-07. The number is the withdrawn 2026-11-29 policy's number,
-# re-introduced by the owner, not by a session; do not change it without a dated direction.
-LANE_CAP = 4
+# Owner decision, 2026-12-08: eight lanes, raised from the four the owner re-introduced on
+# 2026-12-07 (itself the withdrawn 2026-11-29 policy's number). The number is the owner's, not
+# a session's; do not change it without a dated direction.
+LANE_CAP = 8
 
 
 def cap_state(count: int) -> dict:
@@ -52,12 +54,12 @@ def self_test() -> int:
         # name, count, expected state
         ("zero lanes -> below the cap", 0,
          {"cap": LANE_CAP, "count": 0, "over": False, "at_cap": False}),
-        ("three lanes -> below the cap, a fourth claim is admitted", 3,
-         {"cap": LANE_CAP, "count": 3, "over": False, "at_cap": False}),
-        ("four lanes -> at the cap, a new claim waits", 4,
-         {"cap": LANE_CAP, "count": 4, "over": False, "at_cap": True}),
-        ("five lanes -> over the cap, the drain is overdue", 5,
-         {"cap": LANE_CAP, "count": 5, "over": True, "at_cap": True}),
+        ("seven lanes -> below the cap, an eighth claim is admitted", 7,
+         {"cap": LANE_CAP, "count": 7, "over": False, "at_cap": False}),
+        ("eight lanes -> at the cap, a new claim waits", 8,
+         {"cap": LANE_CAP, "count": 8, "over": False, "at_cap": True}),
+        ("nine lanes -> over the cap, the drain is overdue", 9,
+         {"cap": LANE_CAP, "count": 9, "over": True, "at_cap": True}),
     ]
     failures = 0
     for name, count, want in cases:

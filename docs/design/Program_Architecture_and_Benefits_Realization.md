@@ -136,17 +136,17 @@ certification or full conformance; what is claimed is testable: the artefacts an
 organisation uses are rows, the process runs, and a deviation is a decision record rather than a
 silent fork.
 
-## 5. The buildout under its own capability — measured 2026-12-09
+## 5. The buildout under its own capability — measured 2026-12-10
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from a fresh, read-only snapshot of the live programme at **2026-12-09T15:12Z**, produced by the
-deployed engine (migration 156, git sha `f823ff9b`; the record's generated stamp is
-2026-12-08T19:40Z). The command, the image and binary digests and the sha256 of the four source
-projections are committed in `docs/evidence/study-snapshot-2026-12-09/figures.json`; no count
+from a fresh, read-only snapshot of the live programme at **2026-12-10T04:00Z**, produced by the
+deployed engine (migration 159, git sha `1f6a173f`; the record's generated stamp is
+2026-12-09T19:29Z). The command, the image and binary digests and the sha256 of the four source
+projections are committed in `docs/evidence/study-snapshot-2026-12-10/figures.json`; no count
 below is typed from memory. This re-measure answers the daily freshness check (#1708): the record
-moved after the 2026-12-07 measure — documents 1,784→1,785, governed assets 273→277, projects
-55→56 (45→49 closed, 8→5 active), issue rows 96 open/16 closed → 93/19, a fourth project without a
-live contract and one unassigned stream — and the page now states the measured record.
+moved after the 2026-12-09T15:12Z measure — documents 1,785→1,861 and governed assets 277→283;
+the projects, registers, contracts, tranches, benefits, streams, iterations and dependencies are
+unchanged — and the page now states the measured record.
 
 - **The programme carries 56 projects**: 49 closed, 5 active, 1 archived and 1 draft
   (`BLOG-PROGRAMME`, registered 2026-12-06). 48 are declared at ADM phase G and 6 at Preliminary;
@@ -155,7 +155,7 @@ live contract and one unassigned stream — and the page now states the measured
   `project.programme_stage` — delivery 26, capability 22, definition 6, and those two projects
   unset; the 0142 repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
-  `closure-review` closure outputs. 1,785 of 1,785 documents are published.
+  `closure-review` closure outputs. 1,861 of 1,861 documents are published.
 - **The 17 live tranches (numbers 0–16) are 14 closed and 3 planned.** Sixteen tranche reviews
   record 13 `continue`, 1 `pause`, 1 `stop` and the terminal `close`. The committed seed carries
   the same 17 tranches and 54 projects; the record now carries 56 (the seed plus `BLOG-PROGRAMME`
@@ -194,8 +194,9 @@ The units that deepened the model are rows in the same programme: #1590 adds the
 assurance fields, #1591 the plan kinds, the plan↔profile binding and the benefit dependencies,
 #1592 the streams and the stream × tranche matrix, and #1593 the programme-stage field and the
 iteration focus matrix. #1594 was the first re-measure; #1637, the #1708 first-run re-measure,
-#1755 (after #1710's projections) and #1829 followed; #1946 is this one, after the register repair
-(#1943) and the 2026-12-09 landings, with the mapping below.
+#1755 (after #1710's projections) and #1829 followed; #1946 re-measured after the register repair
+(#1943) and the 2026-12-09 landings; #2019 is this one, after the evening's landings, with the
+mapping below.
 
 ### 5.1 Decision forums — where MSP, TOGAF and SAFe meet
 
@@ -314,7 +315,7 @@ make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-09/` — the measured figures behind §5, the command, the
+- `docs/evidence/study-snapshot-2026-12-10/` — the measured figures behind §5, the command, the
   deployed image and binary digests, and the sha256 of the source projections.
 - The units that built the layer: #216 (the rigour layer), #81/T9 (the ADM capability), #82/T10
   (tranches and benefits), #84/T11 (metrics, metering and maturity), #302 (closure gate), #303

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fixture for scripts/ci/pmo-review.py (#1944): the render lists exactly the due cohort and none of
 # the rows due later or closed; a later apply updates the one card instead of opening another; and
-# the only GitHub surface is the card. No network, no database.
+# the only GitHub surface is the card. No network, no database. Case 6 (#1986) covers the renewal
+# act's other homes: the pmo-lead procedure and the unchanged ratchet backstop.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -73,6 +74,16 @@ if grep -q "PMO register review — rows due by 2026-12-16" "$TMP/render.md"; th
 else
   bad "render does not name the horizon end"
 fi
+# The renewal act (#1986): the render names the exact command, its look-ahead and its evidence
+# path beside the due cohort; it is text only (the no-gh and call-surface cases prove read-only).
+# @verify=SCHED.1
+if grep -qF 'scripts/complete-risk-register.py --renew --apply' "$TMP/render.md" \
+  && grep -qF -- '--lookahead-days' "$TMP/render.md" \
+  && grep -qF 'docs/evidence/register/<date>/risk-renewal.jsonl' "$TMP/render.md"; then
+  ok "render names the renewal act, its look-ahead and its evidence path"
+else
+  bad "render does not name the renewal act beside the due cohort"
+fi
 if [ -s "$GH_LOG" ]; then bad "render-only called gh: $(tr '\n' ';' < "$GH_LOG")"; else ok "render-only made no gh call"; fi
 
 # Case 2 — no card yet: one read, one create, no edit; the body carries the due cohort.
@@ -86,6 +97,12 @@ if grep -q "S01-ISSUE" "$GH_BODY" && grep -q "R-DUE" "$GH_BODY"; then
   ok "card body carries the due cohort"
 else
   bad "card body omits due rows"
+fi
+if grep -qF 'scripts/complete-risk-register.py --renew --apply' "$GH_BODY" \
+  && grep -qF 'docs/evidence/register/<date>/risk-renewal.jsonl' "$GH_BODY"; then
+  ok "the created card names the renewal act"
+else
+  bad "the created card omits the renewal act"
 fi
 [ "$(cat "$GH_TITLE")" = "PMO register review — due by 2026-12-16" ] \
   && ok "card title names the horizon end" || bad "card title: $(cat "$GH_TITLE")"
@@ -129,6 +146,26 @@ if grep -q "issues: write" "$WF" && ! grep -q "contents: write" "$WF"; then
   ok "the only write permission is the card"
 else
   bad "the workflow's permissions are not the card's alone"
+fi
+
+# Case 6 — the renewal act's other homes (#1986): the pmo-lead assurance-calendar procedure names
+# the command, the due-cohort card as its trigger and the evidence path; the ratchet backstop stays
+# and is executed unchanged (its RISKREV.4 positive control reds an unrenewed cohort).
+# @verify=SCHED.2
+# @verify=SCHED.3
+SKILL=.claude/skills/pmo-lead/SKILL.md
+if grep -qF 'scripts/complete-risk-register.py --renew --apply' "$SKILL" \
+  && grep -qF 'docs/evidence/register/<date>/risk-renewal.jsonl' "$SKILL" \
+  && grep -qF 'due-cohort card' "$SKILL" && grep -qF 'is the trigger' "$SKILL"; then
+  ok "Procedure 5 names the renewal command, its evidence path and the card as its trigger"
+else
+  bad "Procedure 5 does not name the renewal act and its evidence path"
+fi
+# @verify=SCHED.4
+if bash scripts/ci/tests/risk_review_renewal.sh > "$TMP/riskrev.log" 2>&1; then
+  ok "the ratchet backstop reds the unrenewed cohort (risk_review_renewal.sh)"
+else
+  bad "risk_review_renewal.sh failed: $(tail -2 "$TMP/riskrev.log")"
 fi
 
 echo

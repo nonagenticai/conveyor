@@ -3,8 +3,8 @@
 # No network, no git, no clock: the rule matrix lives in board.py --self-test.
 #
 # The #1776 P3 ids bind here:
-#   @verify=wip-cap-refused   four lanes refuse the claim and name the cap
-#   @verify=wip-cap-override  four lanes + --override-reason admit and print the reason
+#   @verify=wip-cap-refused   one lane under the cap admits the claim; at the cap it is refused and the cap is named
+#   @verify=wip-cap-override  at the cap + --override-reason admits and prints the reason
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
