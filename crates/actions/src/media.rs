@@ -2160,12 +2160,19 @@ mod declared {
     /// This table is the decision, so a new kind cannot arrive without someone choosing a side:
     /// `declared_outputs` returns an empty set for anything unlisted, and an artefact that is
     /// written but not declared is silently discarded by the executor.
-    const ONE_ARTEFACT: [&str; 5] = [
+    ///
+    /// M5V W5 added the three timeline kinds below; each declares the one file §6.3 names, so
+    /// this table had to grow with them (the lane's W5 commit updated `declared_outputs` but not
+    /// this test, which is the red `cargo test -p conveyor-actions --lib` exposed).
+    const ONE_ARTEFACT: [&str; 8] = [
         RENDER_HTML,
         COMPILE_VIDEO,
         PRODUCE_VIDEO,
         RECORD_BROWSER,
         RUN_GHERKIN,
+        RENDER_TIMELINE,
+        RENDER_SEGMENT,
+        EXPORT_CAPTIONS,
     ];
 
     #[test]

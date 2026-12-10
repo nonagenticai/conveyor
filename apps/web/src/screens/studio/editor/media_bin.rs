@@ -1,8 +1,8 @@
 //! MediaBin — the project's media documents (§7.1).
 //!
-//! The bin read is `studio.project_get.media` (the W1 pointer). The W3 actions that import and
-//! generate media (`studio.media_import`, `studio.media_list`, `studio.media_generate`) are not
-//! in this build's manifest; the bin names them rather than inventing a fixture row.
+//! The bin read is `studio.project_get.media` (the W1 pointer), which the W3 import
+//! (`studio.media_import`) and generation (`studio.media_generate`) actions fill through
+//! `studio.media_list`'s same media documents; this panel renders what the project read returns.
 
 use leptos::prelude::*;
 
@@ -22,7 +22,7 @@ pub fn MediaBin() -> impl IntoView {
                 None => view! { <p class="muted">"Reading the bin…"</p> }.into_any(),
                 Some(project) if project.media.is_empty() => view! {
                     <p class="muted" data-testid="editor-media-empty">
-                        "The bin is empty. studio.media_import imports a stored document, a web URL or a generated still; studio.media_list is the bin read. Both are W3 and neither is in this role's manifest yet."
+                        "The bin is empty. studio.media_import imports a stored document, a web URL or a generated still."
                     </p>
                 }.into_any(),
                 Some(project) => view! {
@@ -46,13 +46,6 @@ pub fn MediaBin() -> impl IntoView {
                     </ul>
                 }.into_any(),
             }}
-            {move || (!ctx.app.has_action("studio.media_list")).then(|| view! {
-                <div class="planned-inline" data-testid="editor-media-planned" role="note">
-                    <strong>"Import and generate are planned (W3)."</strong>
-                    " "
-                    "studio.media_import, studio.media_list and studio.media_generate are absent from this manifest; media arrives here when the W3 slice lands."
-                </div>
-            })}
         </section>
     }
 }

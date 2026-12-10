@@ -4,8 +4,9 @@
 //! slugs (`/studio/voice`, …) and the editor takes three segments. The shell reads
 //! `studio.project_get` + `studio.timeline_get`, then renders MediaBin, Preview, the multi-track
 //! Timeline, ClipInspector, CaptionEditor, AudioMixer and History. It adds no action: an action
-//! that does not exist (W3 media, W6 preview, W3 caption transcription) is a planned state that
-//! names it, never a fixture row.
+//! that does not exist (W6 preview, caption transcription) is a planned state that names it,
+//! never a fixture row. The W3 media bin's import/list/generate actions are in the manifest and
+//! the bin renders their documents.
 
 mod captions;
 mod ctx;
