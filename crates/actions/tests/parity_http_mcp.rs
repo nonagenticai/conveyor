@@ -4715,6 +4715,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("annotations.dismiss", json!({}), None),
         plain("annotations.list", json!({}), None),
         plain("annotations.update", json!({}), None),
+        plain("architecture.artifacts_delete", json!({}), None),
+        plain("architecture.types_create", json!({}), None),
         plain("blog.check", json!({}), None),
         plain("blog.check_merge_plan", json!({}), None),
         plain("blog.check_shape", json!({}), None),

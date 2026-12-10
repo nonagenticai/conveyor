@@ -683,3 +683,107 @@ async fn a_phase_close_emits_architecture_phase_closed() {
         "the phase close emitted no architecture_phase.closed event"
     );
 }
+
+// @verify=ART.16 — the delete half of delete-or-supersede removes a duplicate while the
+// superseded predecessor is retained, so the duplicate group no longer exists.
+#[tokio::test]
+async fn a_duplicate_is_deleted_and_the_superseded_row_retained() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let artifact_type_id = arch::type_id(&f.running, "principles_catalog").await;
+    let extra = arch::artifact_extra(
+        &f,
+        &project,
+        "PR-DUP",
+        "principles_catalog",
+        artifact_type_id,
+    )
+    .await;
+
+    // The duplicate group: two rows carrying the same content.
+    let keeper = arch::artifact(
+        &f.running,
+        "preliminary",
+        "psa",
+        "principles_catalog",
+        "Principles catalog",
+        extra.clone(),
+    )
+    .await;
+    let keeper_id = arch::id_of(&keeper);
+    let duplicate = arch::artifact(
+        &f.running,
+        "preliminary",
+        "psa",
+        "principles_catalog",
+        "Principles catalog",
+        extra,
+    )
+    .await;
+    let duplicate_id = arch::id_of(&duplicate);
+
+    // Supersede the keeper: the superseded predecessor row is retained.
+    let successor = arch::created(
+        &f.running,
+        "architecture.artifacts_supersede",
+        json!({ "id": keeper_id }),
+        Some("\"1\""),
+    )
+    .await;
+    let successor_id = arch::id_of(&successor);
+
+    // Delete the duplicate outright.
+    let deleted = arch::ok(
+        &f.running,
+        "architecture.artifacts_delete",
+        json!({ "id": duplicate_id }),
+        Some("\"1\""),
+    )
+    .await;
+    assert_eq!(deleted["id"], duplicate_id, "{deleted}");
+
+    let (status, gone) = arch::call(
+        &f.running,
+        "architecture.artifacts_get",
+        json!({ "id": duplicate_id }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 404, "the duplicate survived the delete: {gone}");
+
+    let retained = arch::ok(
+        &f.running,
+        "architecture.artifacts_get",
+        json!({ "id": keeper_id }),
+        None,
+    )
+    .await;
+    assert_eq!(retained["status"], "superseded", "{retained}");
+
+    let listed = arch::ok(
+        &f.running,
+        "architecture.artifacts_list",
+        json!({ "project_id": project }),
+        None,
+    )
+    .await;
+    let ids: Vec<&str> = listed["items"]
+        .as_array()
+        .expect("artefacts")
+        .iter()
+        .filter_map(|row| row["id"].as_str())
+        .collect();
+    assert!(
+        ids.contains(&keeper_id.as_str()),
+        "the superseded row was not retained: {listed}"
+    );
+    assert!(
+        ids.contains(&successor_id.as_str()),
+        "the successor row is missing: {listed}"
+    );
+    assert!(
+        !ids.contains(&duplicate_id.as_str()),
+        "the duplicate group still exists: {listed}"
+    );
+}

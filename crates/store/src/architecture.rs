@@ -1729,6 +1729,60 @@ pub async fn retire_artifact_tx(
     record.ok_or(ArchitectureStoreError::Stale("architecture artefact"))
 }
 
+/// Hard-delete a duplicate artefact row; its entries and links cascade.
+///
+/// This is the delete half of delete-or-supersede: a row that is evidence of a decision is kept,
+/// usually as `superseded` through [`supersede_artifact_tx`], while a row that duplicates it and
+/// carries no such decision is removed outright. The two self-referential foreign keys
+/// (`supersedes_id`, `superseded_by_id`) are not `ON DELETE CASCADE`, so a row that names this one
+/// has its pointer cleared in the same transaction rather than blocking the delete. The expected
+/// version guards the write exactly as the other artefact writes do.
+pub async fn delete_artifact_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+) -> Result<ArtifactRecord, ArchitectureStoreError> {
+    let current = get_artifact_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("architecture artefact"))?;
+    if current.version != expected {
+        return Err(ArchitectureStoreError::Stale("architecture artefact"));
+    }
+    sqlx::query(
+        "UPDATE architecture_artifact
+            SET supersedes_id = NULL, updated_at = now()
+          WHERE tenant_id = $1 AND supersedes_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "UPDATE architecture_artifact
+            SET superseded_by_id = NULL, updated_at = now()
+          WHERE tenant_id = $1 AND superseded_by_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .execute(&mut *conn)
+    .await?;
+    let deleted = sqlx::query(
+        "DELETE FROM architecture_artifact
+          WHERE tenant_id = $1 AND id = $2 AND version = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(expected)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    if deleted == 0 {
+        return Err(ArchitectureStoreError::Stale("architecture artefact"));
+    }
+    Ok(current)
+}
+
 /// Link two artefacts.
 pub async fn link_artifacts_tx(
     conn: &mut PgConnection,

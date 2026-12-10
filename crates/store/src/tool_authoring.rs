@@ -869,6 +869,7 @@ pub async fn open_promotion_tx(
     development_project_id: Uuid,
     review_approval_id: Uuid,
     requested_by: Option<Uuid>,
+    platform_version: i64,
 ) -> Result<PromotionRecord, ToolAuthoringStoreError> {
     let existing: Option<PromotionRecord> = sqlx::query_as(
         "SELECT id, toolkit_id, development_project_id, review_approval_id, status, created_at
@@ -880,6 +881,17 @@ pub async fn open_promotion_tx(
     .fetch_optional(&mut *conn)
     .await?;
     if let Some(record) = existing {
+        // A second promotion of the same toolkit keeps the one open request but stamps the
+        // platform version the promotion carries.
+        sqlx::query(
+            "UPDATE tool_promotion SET meta = meta || $3::jsonb, updated_at = now()
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(record.id)
+        .bind(json!({ "platform_version": platform_version }))
+        .execute(&mut *conn)
+        .await?;
         return Ok(record);
     }
     let sql = "INSERT INTO tool_promotion (tenant_id, toolkit_id, development_project_id,
@@ -893,7 +905,10 @@ pub async fn open_promotion_tx(
         .bind(development_project_id)
         .bind(review_approval_id)
         .bind(requested_by)
-        .bind(json!({"requested_via": "development_project"}))
+        .bind(json!({
+            "requested_via": "development_project",
+            "platform_version": platform_version,
+        }))
         .fetch_one(&mut *conn)
         .await;
     match inserted {

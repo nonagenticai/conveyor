@@ -735,6 +735,47 @@ async fn architecture_artifacts_retire(
     Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
 }
 
+/// `architecture.artifacts_delete` — hard-deletes a duplicate artefact row.
+///
+/// The delete half of delete-or-supersede: a row that is evidence is kept (usually as
+/// `superseded` through `architecture.artifacts_supersede`), while a duplicate that carries no
+/// decision is removed here. The row's entries and links cascade; a row that still names this
+/// one keeps its history with the pointer cleared. The expected version guards the write like
+/// every other artefact write.
+#[crate::action(
+    name = "architecture.artifacts_delete",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "destructive",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_artifacts_delete(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ArtifactIdIn,
+) -> Result<HandlerOutput<ArtifactOut>, ActionError> {
+    let current = store::architecture::get_artifact_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such architecture artefact"))?;
+    let expected =
+        require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
+    let record = store::architecture::delete_artifact_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.id,
+        i64::try_from(expected.get()).unwrap_or(i64::MAX),
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::ok(artifact_out(&record)))
+}
+
 /// `architecture.artifacts_link`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ArtifactLinkIn {

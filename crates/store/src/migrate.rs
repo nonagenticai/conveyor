@@ -708,6 +708,10 @@ mod tests {
                 // conveyor#2090 (LIFE.12): the cadence that planned a WBS item, so a later PI
                 // does not re-select it (0166_wbs_node_planned_cadence.sql).
                 (166, "wbs node planned cadence".to_owned()),
+                // conveyor#2092 (TOOL.8): a published toolkit version is immutable — the
+                // database refuses a rewrite of its defining columns, so a changed manifest is
+                // a new `toolkit_version`, never an edit (0167_toolkit_publication_immutable.sql).
+                (167, "toolkit publication immutable".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
