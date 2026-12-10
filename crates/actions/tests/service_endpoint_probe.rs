@@ -78,6 +78,8 @@ async fn stub(status: StatusCode) -> (String, Observed) {
 
 /// @verify=CONN.1 — a registered service is probed once with the credential as the bearer, and the
 /// credential is never echoed.
+/// @verify=CONN.P4.1 — the probe is one bounded GET and its typed result never carries the
+/// credential.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_registered_service_is_probed_and_the_credential_is_never_echoed() {
     let _serial = SERIAL.lock().await;
@@ -309,6 +311,8 @@ async fn presets_round_trip_and_unknown_keys_are_refused() {
 }
 
 /// @verify=CONN.5 — clearing the credential keeps the destination; a conflicting write is a 422.
+/// @verify=CONN.P4.2 — the credential is gone and the destination still resolves from the tenant
+/// row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn clearing_the_credential_keeps_the_endpoint() {
     let _serial = SERIAL.lock().await;
@@ -531,8 +535,8 @@ async fn register_and_probe(running: &support::Running, service: &str, url: &str
     );
 }
 
-/// @verify=CONN.P2.2, CONN.P3.2, CONN.P5.2 — the cluster GPU services are probed live through
-/// the registered path, `vlm`/`ocr` included where their route is verified.
+/// @verify=CONN.P2.2 @verify=CONN.P3.2 @verify=CONN.P5.2 — the cluster GPU services are probed
+/// live through the registered path, `vlm`/`ocr` included where their route is verified.
 ///
 /// Gated: runs only with `CONVEYOR_LIVE_GPU=1` and a platform credential in
 /// `CONVEYOR_GPU_PROBE_TOKEN`; otherwise it records NOT-RUN with the exact command. The

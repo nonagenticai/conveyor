@@ -54,6 +54,9 @@ function shownUrl(item: ServiceRow): string {
   return item.resolved_url || item.platform_default_url || "unconfigured";
 }
 
+// @verify=CONN.P5.1 — the screen renders one row per registrable service (eight), with the
+// server's source, destination and credential badge; video_gen offers provider and model inputs
+// and no credential is rendered back.
 test("every registrable service is one row showing its server-reported source and destination", async ({
   page,
   request,

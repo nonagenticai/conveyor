@@ -244,7 +244,7 @@ fn settings_input(found: &Service, raw: Option<Value>) -> Result<Option<Value>, 
         let closed_values = found
             .setting_values
             .iter()
-            .find(|(setting, _)| setting == &key.as_str())
+            .find(|(setting, _)| *setting == key.as_str())
             .map(|(_, values)| *values);
         match value {
             Value::String(text) if !text.trim().is_empty() && text.chars().count() <= 200 => {
