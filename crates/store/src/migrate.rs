@@ -691,6 +691,10 @@ mod tests {
                 // (0161_storyboard_branch.sql; renumbered above main's 0160_benchmark_case_note.sql
                 // at the 2026-12-10 merge).
                 (161, "storyboard branch".to_owned()),
+                // conveyor#2070: #2047's widening of tenant_service_endpoint's destination check
+                // could not be an edit to the already-applied 0157 (its checksum is in the live
+                // ledger); it ships as this new expand step (0162_tenant_service_endpoint_http_carry.sql).
+                (162, "tenant service endpoint http carry".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

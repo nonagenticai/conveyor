@@ -14,8 +14,9 @@ use uuid::Uuid;
 
 /// @verify=mig157.2 — the edge still refuses a plaintext destination.
 ///
-/// The table's check had to widen to carry the record's legacy in-cluster `http` row (#1991); the
-/// action's validation is what keeps every NEW destination https-only.
+/// The table's check widens in `0162_tenant_service_endpoint_http_carry.sql` to carry the
+/// record's legacy in-cluster `http` row (#1991); the action's validation is what keeps every NEW
+/// destination https-only.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_cannot() {
     let pg = support::Pg::fresh().await;
