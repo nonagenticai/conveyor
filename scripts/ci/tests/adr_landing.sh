@@ -69,4 +69,4 @@ fi
 if ! check_tree "$root"; then
   exit 1
 fi
-echo "adr_landing: the three ADRs and their two reviews are on main, byte-identical to the authored copies"
+echo "adr_landing: the five ADRs and their two reviews are on main, byte-identical to the authored copies"
