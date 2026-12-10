@@ -101,16 +101,47 @@ artifact-review unit closes; the video editing surface is #1749's studio; no new
 
 ## 7. Typed artefacts and the contract
 
-The design is delivered with its typed artefacts and a `delivery_contract` requested through the live record; until the Board approves it the contract is `pending #2104` and no build unit claims it:
+The design is delivered with its typed artefacts and a live `delivery_contract` in the programme
+record. The artefacts are `architecture_artifact` rows of the live project M2
+(`01a260f9-567f-7bf9-a803-d62df315f434`, created by `projects.create` with the seed identity and its
+programme-owned meta applied through `projects.programme_meta`; `programme_id`, `tranche_id` and the
+seed-only `issues`/`gate` keys land at the next `programmes.refresh` when the M2 seed row deploys).
 
-- The model lifecycle the artefact set uses: `models.create` → `model_elements.create` →
-  `models.validate` → `models.publish` → `models.render`, and the artefact rows through
-  `architecture.artifacts_create` (catalogs/matrices with entries; diagrams with a `document_id`
-  and a `meta.viewpoint`).
-- The contract request is `architecture.contracts_request`; a distinct approver (the Board under
-  the standing delegation) signs; the requester never approves its own contract.
+| Artefact | Standard type (kind, phase/plateau) | Live id | Document | Model / view |
+|---|---|---|---|---|
+| Capability map and coverage partition | `business_capability_map` (matrix, b/hld) | `01a260fa-6e53-704a-96ce-2d3ef382b150` | — (a matrix carries its entries) | — |
+| Content run orchestration | `process_application_realization` (diagram, c/hld) | `01a260fd-7e99-7e6a-972b-7f098c56d620` | `01a260fd-582d-7168-bad5-525aaef11cfe` | `01a260fa-a5c7-76cc-accc-8c53afea9b61` / `01a260fb-e09d-7392-a131-49cade15241b` |
+| Client surfaces and destinations | `application_communication` (diagram, c/hld) | `01a260ff-f65e-77ad-a04d-a9a341eeb1d9` | `01a260ff-cf3b-7450-ab0e-2c6e1953c2d0` | `01a260fd-9b99-7033-9828-c83ff2a8414a` / `01a260fe-9c9b-7d78-b3c3-320c14ebea81` |
+
+The matrix carries its 183 entries — 17 project types, 140 stages, 5 presets and 21 prompt
+templates; family counts video 108, audit 35, design 7, app_review 7 and fabric 26 — and names
+every row's one family owner and one destination kind.
+
+The two diagrams use the model lifecycle `models.create` → `model_elements.create` →
+`models.validate` → `models.publish` → `models.render`; each published render was stored as a
+byte-backed `documents.create` row (`architecture-artifact-instance`, `image/svg+xml`),
+request-published and published, and the artefact row was created through
+`architecture.artifacts_create` with one entry per drawn element, `meta.viewpoint`,
+`meta.graph_hash` and `meta.render_sha256`. Both models validated against
+`conveyor-archimate-3.2-v1` with status `ok`, and each render's `graph_hash` equals its published
+revision's `content_hash` (orchestration `491101a4…`, client surfaces `546f8588…`). Each diagram is
+linked to the capability matrix by a `realization` edge
+(`01a26100-2354-79c6-a903-e0b98e37fd49`, `01a26100-2ef5-7590-afbf-7fc2bcb297b8`).
+
+| Contract | Kind | Phase | Live id | Status | Version | Board approval | Approved by |
+|---|---|---|---|---|---|---|---|
+| Delivery Contract — M2 content capability and fabric orchestration | `delivery_contract` | `f` | `01a26100-44bd-70f7-bd43-3d1701600ed8` | `live` | 2 | `01a26100-5124-79b6-92ca-b57568c73da5` | `01a1e8a7-8b23-76a9-9114-aafb95f7a545` (conveyor-approver) |
+
+The contract was requested with `architecture.contracts_request` and read back with
+`architecture.contracts_get`; the Board decision is an `architecture.board_decide` on
+`conveyor-architecture-board` (`01a1f2c0-b22a-7e27-a6cc-1a8e48db327e`) under the published standing
+delegation `01a2021d-cca2-757c-bfc2-21bd4e4b6d85` (the owner decision of 2026-11-22), recorded as a
+`rule` decision. The contract was approved by the tenant's `conveyor-approver` seat, a distinct
+actor from the requester (`01a1cf1e-09dd-7580-99cc-de395f3e86cc`); the session wrote no `owner`,
+`approved_by` or approval field — the engine recorded the approver from the actor identity.
+
 - Phase advance (`architecture.phases_advance`) only when the phase's mandatory artefacts are
-  approved.
+  approved; this unit does not advance a phase.
 - The design pack is the document set in `docs/plans/merqi/M2/` and the published documents.
 
 ## 8. Non-functional requirements
