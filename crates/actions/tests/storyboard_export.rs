@@ -269,6 +269,52 @@ async fn pdf_is_a_real_pdf() {
     );
 }
 
+// @verify=SBE.1.3 — the document carries every panel exactly once, each frame well names the
+// placeholder, the text is XML-escaped and two runs are byte-identical. Asserted on the SVG page
+// layer the PDF is converted from: a PDF's text is glyph outlines, so its content cannot be
+// asserted from the bytes (#2188's audit found the old assertion vacuous).
+#[test]
+fn the_pdf_page_layer_carries_every_panel_and_the_named_placeholder() {
+    use conveyor_actions::storyboard_export::PanelLine;
+    use conveyor_actions::storyboard_export_pdf::pages;
+
+    let line = |index: i32| PanelLine {
+        scene_label: "scene-1".to_owned(),
+        scene_position: Some(0),
+        scene_title: "Opening".to_owned(),
+        scene_synopsis: "A quiet street.".to_owned(),
+        position: index,
+        shot: format!("S{index}"),
+        shot_size: "WS".to_owned(),
+        angle: "High".to_owned(),
+        movement: "Pan left".to_owned(),
+        duration_seconds: 2.5,
+        action: "The courier crosses & checks the door.".to_owned(),
+        dialogue: "Anybody home?".to_owned(),
+        vo_text: "Three days earlier.".to_owned(),
+        characters: "Courier".to_owned(),
+        props: "Parcel".to_owned(),
+        transition_out: "Cut".to_owned(),
+        status: "approved".to_owned(),
+    };
+    let lines: Vec<_> = (0..3).map(line).collect();
+    let sheet = pages("Boarding house", &lines);
+    assert_eq!(sheet.len(), 1, "three panels fit one page");
+    let page = &sheet[0];
+    for line in &lines {
+        assert_eq!(
+            page.matches(&line.shot).count(),
+            1,
+            "{} appears once",
+            line.shot
+        );
+    }
+    assert_eq!(page.matches("no frame stored").count(), lines.len());
+    assert!(page.contains("&amp;"), "the ampersand is escaped");
+    assert!(!page.contains(" & "), "no raw ampersand survives");
+    assert_eq!(pages("Boarding house", &lines), sheet, "deterministic");
+}
+
 // @verify=SBE.1.4 — tenant isolation: a second tenant's export of the board is 404, and an
 // unknown format string is refused by deserialization before any work.
 #[tokio::test]

@@ -141,7 +141,8 @@ pub struct StoryboardExportOut {
 /// already resolved to names; `scene_position` is `None` for a panel no scene claims, which sorts
 /// after every assigned panel.
 #[derive(Clone, Debug)]
-pub(crate) struct PanelLine {
+#[doc(hidden)]
+pub struct PanelLine {
     /// A stable scene label (`scene-1`, …); the CSV `scene` cell.
     pub scene_label: String,
     /// The scene's board position; `None` for an unassigned panel.

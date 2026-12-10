@@ -77,7 +77,8 @@ pub(crate) fn render(
 /// Exposed to the crate's tests: a PDF carries its text as glyph outlines, so "every panel
 /// appears once" cannot be asserted from the PDF bytes; it is asserted here on the page layer
 /// that the one conversion consumes (conveyor#2188).
-pub(crate) fn pages(title: &str, lines: &[super::storyboard_export::PanelLine]) -> Vec<String> {
+#[doc(hidden)]
+pub fn pages(title: &str, lines: &[super::storyboard_export::PanelLine]) -> Vec<String> {
     if lines.is_empty() {
         let body = format!(
             r##"<text x="{:.2}" y="{:.2}" font-family="DejaVu Sans" font-size="14" fill="#555555" text-anchor="middle">This storyboard has no panels yet.</text>"##,
@@ -323,9 +324,10 @@ mod tests {
         assert!(bytes.starts_with(b"%PDF-"), "not a PDF: {:?}", &bytes[..4]);
     }
 
-    // @verify=SBE.1.3 conveyor#2188: every panel appears exactly once in the document and each
-    // frame well carries the named placeholder. Asserted on the SVG page layer the PDF is
-    // converted from, because a PDF's text is glyph outlines; two calls must be identical.
+    // Every panel appears exactly once in the document and each frame well carries the named
+    // placeholder — asserted on the SVG page layer the PDF is converted from, because a PDF's
+    // text is glyph outlines. The tag lives on the integration test (`tests/storyboard_export.rs`),
+    // the only place the delivery contract accepts a binding.
     #[test]
     fn every_panel_has_a_card_and_the_named_placeholder() {
         let lines = vec![panel(0), panel(1), panel(2)];
