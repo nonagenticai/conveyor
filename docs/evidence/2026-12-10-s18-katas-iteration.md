@@ -1,0 +1,76 @@
+# S18 — the katas-tenant iteration and the corrected closure record (2026-12-10)
+
+Unit: #2069. Revision: the deployed `CONVEYOR_GIT_SHA` at run time (recorded below).
+
+## Why this unit exists
+
+The 2026-12-08 closure of S18 certified "Met live" for an acceptance it had never run. The unit
+re-runs the acceptance the project declares (`acceptance/programme/S18.toml`): one real
+katas-tenant iteration — a candidate `capability_agent` version, one run, a comparison against a
+promoted baseline, a recorded keep/revert, with screen 14 showing the same numbers.
+
+Measured on 2026-12-10:
+
+- The `kata` tenant had **no active V2 job binding** and no coach/kata job, so `kata.open` could
+  not have run there at all. The "Met live" row cited a benchmark run in the work tenant with no
+  kata action sequence and no screen numbers.
+- The 2026-12-04 Phase-G row on the live contract `01a23d03…` is `01a2420e…`, whose own evidence
+  records `source_review_id: 01a22b26…` — a **re-record** of the 2026-11-30 verdict, not a fresh
+  review of the new contract.
+- The seed and the live project row both read `closed`; the closure's "seed still active" open
+  item was already stale when it was written.
+- The live rework register carries **zero open S18 packages**: the two S18 cards
+  (`closed_without_closure_review:S18`, `std-togaf-architecture-artifact-s18:S18`) are in a `done`
+  lane, which the close gate's predicate excludes. Read at the close gate's own predicate
+  (`card ⋈ list`, `meta.rework_key IS NOT NULL`, `meta.owner_project = 'S18'`).
+
+## The tenant, provisioned through the public actions
+
+| Act | Row |
+|---|---|
+| `industries.create software` | `01a2613f-515a-7b86-abbe-e2395f508811` |
+| `departments.create improvement` | `01a2613f-6837-7174-850a-8e79b2da5c6e` |
+| `job_catalogue.create kanban_coach` + activation | job `01a2613f-7f87-77c6-be18-dc64914777ca`; gate `01a2613f-9cda-7875-903d-d6881d937ebc` (human) |
+| `job_catalogue.create kata_facilitator` + activation | job `01a2613f-870a-7fc0-8716-bb5b641e3b9d`; gate `01a2613f-a419-7a63-80f3-1fd282a4df89` (human) |
+| `job_releases.publish` ×2 | `01a26140-92b1-798a-bab7-6d2ce1b85840`, `01a26140-9d76-7037-bab0-f88737ae38bd` |
+| `job_bindings.create` coach / kata + activation | `01a26141-2d90-7d9e-944a-1574146653b3` (`meta_role=coach`, active), `01a26140-e6a0-7bf7-8c25-04939e225146` (`meta_role=kata`, active); gates `01a26141-2d93-7cb6-aa8c-407786f85089`, `01a26140-e6d5-77c2-91e2-81b6de92fc7c` (human) |
+
+Both activation and binding gates were decided by `conveyor-approver`, the designated human
+approver, through the HTTP route (`X-Active-Tenant: kata`); the admin service actor is refused a
+human-only gate and was not used to fake one.
+
+## The instrument
+
+- Kata: `01a261bd-0e70-72fe-921f-3b5235c88464` — benchmark instrument on suite
+  `01a232e3-e27a-7aee-9095-4c59d28cf448` (`verified50-v1`, 50 instances, seed `27421012…`),
+  threshold 0.05, pre-registered prediction "raising the agent turn ceiling from 20 to 32 reduces
+  `no_attempt` and raises the resolved rate on the same 50 instances".
+- Agent: `01a26142-3a0d-760f-93a4-faf3bad8f2d6` (`s18-kata-baseline`); version 3 = 20 turns
+  (baseline), version 4 = 32 turns (candidate).
+- Two lower-turn attempts are recorded rather than hidden: a 12-turn baseline in the #2042 lane
+  (`01a260f2…`) finished `succeeded` with **all 50 cases withheld**, and this unit's 12-turn attempt
+  (`01a261bc…`) was cancelled after the same pattern; a sub-20-turn baseline grades nothing and
+  cannot be a McNemar control. The valid pair is 20 → 32.
+
+### Runs
+
+| Run | Id | Agent version | Status | Counts |
+|---|---|---|---|---|
+| baseline (20 turns) | `01a261be-45a8-7afe-90cd-198c3dab1fab` | 3 | RUN_PENDING | RUN_PENDING |
+| candidate (32 turns) | RUN_PENDING | 4 | RUN_PENDING | RUN_PENDING |
+| 12-turn attempts (invalid control) | `01a260f2…` (succeeded, 50 withheld), `01a261bc…` (cancelled) | 2 | — | 0 graded |
+
+### The comparison and the verdict
+
+RUN_PENDING — `benchmark_runs.compare` values, the improvement job's recorded verdict, and
+`kata.measure`'s recorded comparison and outcome.
+
+### The screen
+
+RUN_PENDING — `/evals/improvement` in tenant `kata`, showing the baseline, the candidate point,
+the p-value and the verdict; the screenshot and the API values must agree.
+
+## The corrected record
+
+RUN_PENDING — the reopened and re-closed S18, its published corrected closure review, and the
+verify-project result.
