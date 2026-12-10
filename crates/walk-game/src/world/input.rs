@@ -1124,6 +1124,7 @@ pub(super) fn sync_zone_chips(
     filter: Res<crate::model::building::ZoneFilter>,
     chips: Query<(Entity, &ZoneChips)>,
     keyed: Query<(Entity, &UiKey, Option<&Text>)>,
+    kinds: Query<&ButtonKind>,
 ) {
     let wanted = filter.chips(&building.0);
     let layer = match chips.iter().next() {
@@ -1155,7 +1156,7 @@ pub(super) fn sync_zone_chips(
                 &theme.tokens,
                 &ButtonSpec {
                     key: key.clone(),
-                    label: chip.label.clone(),
+                    label: chip.label.to_owned(),
                     kind: if chip.on {
                         ButtonKind::Primary
                     } else {
@@ -1171,6 +1172,23 @@ pub(super) fn sync_zone_chips(
                     filter.toggle(&building.0, &zone);
                 },
             );
+        }
+        if has_button {
+            // The button's kind must follow the filter: paint reads ButtonKind every frame, so
+            // the insert IS the update — a chip that spawns Ghost and stays Ghost forever was
+            // the stale-kind defect the #2147 validator found.
+            if let Some((entity, _, _)) = keyed.iter().find(|(_, found, _)| found.0 == key) {
+                let is_primary = kinds
+                    .get(entity)
+                    .is_ok_and(|kind| matches!(kind, ButtonKind::Primary));
+                if is_primary != chip.on {
+                    commands.entity(entity).insert(if chip.on {
+                        ButtonKind::Primary
+                    } else {
+                        ButtonKind::Ghost
+                    });
+                }
+            }
         }
         // The state line is the bridge-visible fact of the toggle, so it is kept in step with the
         // filter every frame rather than written once at spawn.

@@ -616,8 +616,13 @@ fn spawn_floor_finish(
             Pickable::IGNORE,
             ZoneCarpet {
                 zone: band.zone.clone(),
+                // The band's own colour in the space the filter writes back — linear, so the
+                // dim multiplies components that mean the same thing on both sides.
                 colour: match tint {
-                    Some(tint) => [tint.red(), tint.green(), tint.blue(), tint.alpha()],
+                    Some(tint) => {
+                        let lin = tint.to_linear();
+                        [lin.red, lin.green, lin.blue, lin.alpha]
+                    }
                     None => [0.0, 0.0, 0.0, 1.0],
                 },
             },
@@ -1529,7 +1534,7 @@ pub(crate) fn apply_zone_filter(
     mut carpets: Query<(&ZoneCarpet, &MeshMaterial3d<StandardMaterial>)>,
 ) {
     for (carpet, mesh) in &mut carpets {
-        let Some(material) = materials.get_mut(&mesh.0) else {
+        let Some(mut material) = materials.get_mut(&mesh.0) else {
             continue;
         };
         let dims = filter.dims(&carpet.zone);
