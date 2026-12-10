@@ -59,7 +59,8 @@ permissions:
 
 concurrency:
   group: queue-alarm-${{ github.event.workflow_run.id || github.event.pull_request.number || inputs.run_id }}
-  cancel-in-progress: false
+  # The group is per run/PR id, so a cancellation only ever supersedes an older run of the same event — never another PR's alarm or a merge-group run.
+  cancel-in-progress: true
 
 jobs:
   alarm:
