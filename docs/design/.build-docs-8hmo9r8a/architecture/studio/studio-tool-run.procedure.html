@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Content studio tool run — procedure draft · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/studio/studio-tool-run.procedure.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="content-studio-tool-run--procedure-draft">Content studio tool run — procedure draft</h1>
+<blockquote>
+<p><strong>NOT PUBLISHED.</strong> This is a local draft only. The source has not been ingested (<code>procedures.ingest_process</code>), the human review gate (<code>procedures.review_source</code>) has not been passed, no approver has signed, and the tenant's live <code>architecture.profile_get</code> has not been consulted. The owner has not approved it. It is a draft artefact in the lane worktree.</p>
+</blockquote>
+<table>
+<tbody>
+<tr>
+<td>Process key</td>
+<td><code>studio-tool-run</code></td>
+</tr>
+<tr>
+<td>Logical process id</td>
+<td><code>studio-tool-run</code></td>
+</tr>
+<tr>
+<td>Source</td>
+<td><code>docs/architecture/studio/studio-tool-run.bpmn</code> (draft, un-ingested)</td>
+</tr>
+<tr>
+<td>Subject</td>
+<td>The operator's run in the Content studio (<code>/studio/:tool</code>)</td>
+</tr>
+<tr>
+<td>Behaviour source</td>
+<td><code>apps/web/src/screens/studio/{shell,voice,transcribe,record,design,decks,video,artifact}.rs</code></td>
+</tr>
+<tr>
+<td>Renderer</td>
+<td>none (no BPMN-to-image renderer exists; the XML and this table are the record)</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>draft — not reviewed, not published, not approved</td>
+</tr>
+</tbody>
+</table>
+<h2 id="step-table-flow-first-deterministic">Step table (flow-first, deterministic)</h2>
+<p>Derived by walking the sequence flows breadth-first from <code>start</code>, appending each activity or gateway once as reached. The live <code>procedures.ingest_process</code> returns the authoritative steps; this table is the local draft copy of what it would return.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>kind</th>
+<th>action_text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>computed</td>
+<td>Choose a studio pane</td>
+</tr>
+<tr>
+<td>2</td>
+<td>gate</td>
+<td>Is the pane's action in the role manifest?</td>
+</tr>
+<tr>
+<td>3</td>
+<td>computed</td>
+<td>Show the pane as unavailable and name the absent action</td>
+</tr>
+<tr>
+<td>4</td>
+<td>computed</td>
+<td>Enter the pane's input and submit it</td>
+</tr>
+<tr>
+<td>5</td>
+<td>gate</td>
+<td>Is the pane's client-side input valid? (numeric speed, chosen document, brief of 8+ characters, http(s) URL, non-empty Gherkin, parsed deck or media JSON)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>computed</td>
+<td>Show the client-side validation notice and do not invoke the action</td>
+</tr>
+<tr>
+<td>7</td>
+<td>computed</td>
+<td>Invoke the pane's registered action</td>
+</tr>
+<tr>
+<td>8</td>
+<td>gate</td>
+<td>Action refused or service unconfigured?</td>
+</tr>
+<tr>
+<td>9</td>
+<td>computed</td>
+<td>Show the server's refusal or unconfigured service verbatim</td>
+</tr>
+<tr>
+<td>10</td>
+<td>gate</td>
+<td>Which result did the action return? (document, typed output, direct bytes, job id, unexpected output)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>gate</td>
+<td>Did the output carry document.id?</td>
+</tr>
+<tr>
+<td>12</td>
+<td>computed</td>
+<td>Render the typed redesign: title, summary and ordered changes (an empty change list is stated)</td>
+</tr>
+<tr>
+<td>13</td>
+<td>computed</td>
+<td>Preview the deck PDF or offer each rendered format for download, with its hash</td>
+</tr>
+<tr>
+<td>14</td>
+<td>computed</td>
+<td>Execute the queued media job and record its run artefacts</td>
+</tr>
+<tr>
+<td>15</td>
+<td>computed</td>
+<td>Show that the action returned no job id or an unexpected output; nothing was queued</td>
+</tr>
+<tr>
+<td>16</td>
+<td>computed</td>
+<td>Show that the action returned no stored document</td>
+</tr>
+<tr>
+<td>17</td>
+<td>computed</td>
+<td>Read the document through documents.get or documents.download</td>
+</tr>
+<tr>
+<td>18</td>
+<td>computed</td>
+<td>Follow jobs.list for the job (bounded: 30 polls, 2 s apart)</td>
+</tr>
+<tr>
+<td>19</td>
+<td>computed</td>
+<td>Render the inline body, playable audio, or a save link for the document</td>
+</tr>
+<tr>
+<td>20</td>
+<td>gate</td>
+<td>Is the job in a terminal state?</td>
+</tr>
+<tr>
+<td>21</td>
+<td>gate</td>
+<td>Did the job succeed?</td>
+</tr>
+<tr>
+<td>22</td>
+<td>computed</td>
+<td>Show the failed or dead status and its last_error</td>
+</tr>
+<tr>
+<td>23</td>
+<td>computed</td>
+<td>List GET /api/jobs/{job_id}/artefacts</td>
+</tr>
+<tr>
+<td>24</td>
+<td>gate</td>
+<td>Does the list carry a run artefact?</td>
+</tr>
+<tr>
+<td>25</td>
+<td>computed</td>
+<td>Show that the job succeeded with no run artefact (a probe answers in its result)</td>
+</tr>
+<tr>
+<td>26</td>
+<td>computed</td>
+<td>Play or link each artefact at its same-origin URL</td>
+</tr>
+</tbody>
+</table>
+<p>End states, all honest: manifest-absent; client-side input invalid; refusal or unconfigured service; no document id; stored document shown, played or linked; typed redesign shown; direct bytes previewed or downloaded; no job id or unexpected output; failed or dead job; success with no run artefact; artefact played or linked.</p>
+<h2 id="gates-still-to-pass">Gates still to pass</h2>
+<ol type="1">
+<li><code>architecture.profile_get</code> — confirm the tenant's live profile names <code>process_flow</code> (seeded at phase B / HLD, non-mandatory; <code>crates/store/src/architecture.rs:866-884</code>). Not run: it is a live action and this session is read-only.</li>
+<li><code>procedures.ingest_process</code> — the ingest that makes the XML the source of record.</li>
+<li><code>procedures.validate</code> — green before any review.</li>
+<li><code>procedures.review_source</code> — the human gate, by a person other than the author.</li>
+<li><code>approvals.request</code> / <code>approvals.decide</code> (gate <code>procedures.publish</code>) — a designated approver.</li>
+<li><code>procedures.publish</code> — only after 1–5.</li>
+<li>Typed artefact bridge (<code>documents.compose</code> → <code>architecture.artifacts_create</code> → a distinct approver) — only if gate 1 confirms the row at the project's phase/plateau; never invent an <code>artifact_type_id</code>.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/studio/studio-tool-run.procedure.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

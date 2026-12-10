@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Choice analysis — the shortcut register · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/choice-analysis/shortcut-register.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="choice-analysis--the-shortcut-register">Choice analysis — the shortcut register</h1>
+<p>Every measured shortcut has exactly one disposition: an issue (with an executable test when the finding is code-owned) or a recorded determination.</p>
+<h2 id="metrics">Metrics</h2>
+<ul>
+<li>projects: 52</li>
+<li>projects_by_status: {'active': 3, 'archived': 1, 'closed': 48}</li>
+<li>tranches: 14</li>
+<li>tranche_reviews: 16</li>
+<li>compliance_reviews: 124</li>
+<li>non_conformant: 3</li>
+<li>waivers: 0</li>
+<li>documents: 1737</li>
+</ul>
+<h2 id="findings">Findings</h2>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Kind</th>
+<th>Severity</th>
+<th>Subject</th>
+<th>Disposition</th>
+<th>Test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>audit:seed_live_drift:S06</td>
+<td>code</td>
+<td>P2</td>
+<td>S06</td>
+<td>#1555</td>
+<td>python3 -I scripts/audit-programme-conformance.py --self-test</td>
+</tr>
+<tr>
+<td>audit:seed_live_drift:S14</td>
+<td>code</td>
+<td>P2</td>
+<td>S14</td>
+<td>#1555</td>
+<td>python3 -I scripts/audit-programme-conformance.py --self-test</td>
+</tr>
+<tr>
+<td>audit:seed_live_drift:S15</td>
+<td>code</td>
+<td>P2</td>
+<td>S15</td>
+<td>#1555</td>
+<td>python3 -I scripts/audit-programme-conformance.py --self-test</td>
+</tr>
+<tr>
+<td>audit:seed_live_drift:S19</td>
+<td>code</td>
+<td>P2</td>
+<td>S19</td>
+<td>#1555</td>
+<td>python3 -I scripts/audit-programme-conformance.py --self-test</td>
+</tr>
+<tr>
+<td>audit:seed_live_drift:T18</td>
+<td>code</td>
+<td>P2</td>
+<td>T18</td>
+<td>#1555</td>
+<td>python3 -I scripts/audit-programme-conformance.py --self-test</td>
+</tr>
+<tr>
+<td>audit:seed_live_drift:T19F</td>
+<td>code</td>
+<td>P2</td>
+<td>T19F</td>
+<td>#1555</td>
+<td>python3 -I scripts/audit-programme-conformance.py --self-test</td>
+</tr>
+<tr>
+<td>register:benefit_group_incomplete:B1</td>
+<td>record</td>
+<td>P1</td>
+<td>B1</td>
+<td>#853</td>
+<td>—</td>
+</tr>
+<tr>
+<td>register:benefit_group_incomplete:B8</td>
+<td>record</td>
+<td>P1</td>
+<td>B8</td>
+<td>#853</td>
+<td>—</td>
+</tr>
+<tr>
+<td>register:benefit_post_missing:B7</td>
+<td>record</td>
+<td>P1</td>
+<td>B7</td>
+<td>#1478</td>
+<td>—</td>
+</tr>
+<tr>
+<td>anomaly:non_conformant:01a2028e-a1be-779d-a762-8d118fc2ec0b</td>
+<td>record</td>
+<td>P1</td>
+<td>01a1d039-0d33-7e7e-890e-b437b0c78db9</td>
+<td>superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a23ac8-bfa2-7559-9f5e-b264e9629cc3 (#1476)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>anomaly:non_conformant:01a20204-542b-77bb-846a-183671a18675</td>
+<td>record</td>
+<td>P1</td>
+<td>01a1d039-0d39-79ce-84b6-1173b94bc67f</td>
+<td>superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a2420d-fc1f-72f5-8215-f72218f3624a (#1476)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>anomaly:non_conformant:01a2005d-20eb-72af-a5de-4606c0b16008</td>
+<td>record</td>
+<td>P1</td>
+<td>01a1d039-0d33-7282-b7b0-6dde32c38ab1</td>
+<td>superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a23ac8-3257-707e-bea1-82c6817a95bf (#1476)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>anomaly:draft_artefact:01a2317b-bf99-7485-b256-1d2cd45e97bc</td>
+<td>record</td>
+<td>P2</td>
+<td>01a1d039-0d39-79ce-84b6-1173b94bc67f</td>
+<td>recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only</td>
+<td>—</td>
+</tr>
+<tr>
+<td>anomaly:re_review:tranche-2</td>
+<td>record</td>
+<td>P2</td>
+<td>tranche-2</td>
+<td>re-review: the later review is the tranche's current decision (the summary names both); the earlier is history</td>
+<td>—</td>
+</tr>
+<tr>
+<td>anomaly:re_review:tranche-13</td>
+<td>record</td>
+<td>P2</td>
+<td>tranche-13</td>
+<td>re-review: the later review is the tranche's current decision (the summary names both); the earlier is history</td>
+<td>—</td>
+</tr>
+<tr>
+<td>measured:publish_guard_truncation</td>
+<td>code</td>
+<td>P1</td>
+<td>publish-standards.sh prints missing[:10]</td>
+<td>#1547</td>
+<td>bash scripts/ci/tests/design_pack_guard.sh</td>
+</tr>
+<tr>
+<td>measured:instrument_followups</td>
+<td>code</td>
+<td>P2</td>
+<td>acceptance command paths; zero-gap self-test</td>
+<td>#1556</td>
+<td>python3 -I scripts/check-v2-gap-ledger.py --self-test</td>
+</tr>
+<tr>
+<td>determination:deploy_gated_categories</td>
+<td>record</td>
+<td>P2</td>
+<td>project-dossier, tranche-summary</td>
+<td>the 66 documents are published by the post-deploy run; the register records the gap until then</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/choice-analysis/shortcut-register.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

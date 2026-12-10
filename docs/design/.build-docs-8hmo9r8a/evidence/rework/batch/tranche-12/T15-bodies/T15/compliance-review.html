@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Compliance Review — Tool authoring and BYO · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="compliance-review--tool-authoring-and-byo">Compliance Review — Tool authoring and BYO</h1>
+<h2 id="relationship">Relationship</h2>
+<p>Exactly one of irrelevant, consistent, compliant, conformant, fully conformant or non-conformant.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22c6f-3831-7ce4-999c-64173be64fc8&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;gate&quot;: &quot;docs/plans/T15/closure-review.md \u00a7 Decision&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T15.toml&quot;,
+        &quot;plan&quot;: &quot;docs/SPEC_V2.md \u00a712&quot;,
+        &quot;sha&quot;: &quot;7f0fed9447c2cdfd42604378c132ebd698ab3bbd&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves or leaves standing rather than leaving them implicit. At the current baseline the register (generated 2026-11-28T12:46:29Z at 4f771d53) carries 3 open T15 packages: it clears contract_missing:T15 through the delivery contract and mandatory_artefacts:T15 through the seven A-D artefacts, the Statement of Architecture Work, the charter and both declared output bodies. The 2026-11-25 receipt also named seven P2 standard packages (change-control, project-baseline, project-registers, project-wbs, architecture-artifact, compliance-review, phase-g); they are no longer open at this baseline, but the pack still authors their subjects through the charter, the scope, schedule and cost baselines the factory takes, the registers, the WBS, the nine authored documents, the contract (including its change-control clause) and this review. It does not clear project_in_unauthorised_tranche:T15: that P0 is the programme owner&#39;s authorisation act, which #1044 records, and no pack may claim it. The manifest is reconciled to the record&#39;s closed status: the T15-project pin reads closed and the gate text states the delivered acceptance with the closure review, rather than the stale statement that the project is not built.&quot;,
+      &quot;id&quot;: &quot;01a22c71-361f-7f6e-84b6-6956c609bf6e&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22c6f-3831-7ce4-999c-64173be64fc8&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;gate&quot;: &quot;docs/plans/T15/closure-review.md \u00a7 Decision&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T15.toml&quot;,
+        &quot;plan&quot;: &quot;docs/SPEC_V2.md \u00a712&quot;,
+        &quot;sha&quot;: &quot;7f0fed9447c2cdfd42604378c132ebd698ab3bbd&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves or leaves standing rather than leaving them implicit. At the current baseline the register (generated 2026-11-28T12:46:29Z at 4f771d53) carries 3 open T15 packages: it clears contract_missing:T15 through the delivery contract and mandatory_artefacts:T15 through the seven A-D artefacts, the Statement of Architecture Work, the charter and both declared output bodies. The 2026-11-25 receipt also named seven P2 standard packages (change-control, project-baseline, project-registers, project-wbs, architecture-artifact, compliance-review, phase-g); they are no longer open at this baseline, but the pack still authors their subjects through the charter, the scope, schedule and cost baselines the factory takes, the registers, the WBS, the nine authored documents, the contract (including its change-control clause) and this review. It does not clear project_in_unauthorised_tranche:T15: that P0 is the programme owner&#39;s authorisation act, which #1044 records, and no pack may claim it. The manifest is reconciled to the record&#39;s closed status: the T15-project pin reads closed and the gate text states the delivered acceptance with the closure review, rather than the stale statement that the project is not built.&quot;,
+      &quot;id&quot;: &quot;01a22c71-361f-7f6e-84b6-6956c609bf6e&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="findings">Findings</h2>
+<p>The evidence for each finding, against the contract.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22c6f-3831-7ce4-999c-64173be64fc8&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;gate&quot;: &quot;docs/plans/T15/closure-review.md \u00a7 Decision&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T15.toml&quot;,
+        &quot;plan&quot;: &quot;docs/SPEC_V2.md \u00a712&quot;,
+        &quot;sha&quot;: &quot;7f0fed9447c2cdfd42604378c132ebd698ab3bbd&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves or leaves standing rather than leaving them implicit. At the current baseline the register (generated 2026-11-28T12:46:29Z at 4f771d53) carries 3 open T15 packages: it clears contract_missing:T15 through the delivery contract and mandatory_artefacts:T15 through the seven A-D artefacts, the Statement of Architecture Work, the charter and both declared output bodies. The 2026-11-25 receipt also named seven P2 standard packages (change-control, project-baseline, project-registers, project-wbs, architecture-artifact, compliance-review, phase-g); they are no longer open at this baseline, but the pack still authors their subjects through the charter, the scope, schedule and cost baselines the factory takes, the registers, the WBS, the nine authored documents, the contract (including its change-control clause) and this review. It does not clear project_in_unauthorised_tranche:T15: that P0 is the programme owner&#39;s authorisation act, which #1044 records, and no pack may claim it. The manifest is reconciled to the record&#39;s closed status: the T15-project pin reads closed and the gate text states the delivered acceptance with the closure review, rather than the stale statement that the project is not built.&quot;,
+      &quot;id&quot;: &quot;01a22c71-361f-7f6e-84b6-6956c609bf6e&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22c6f-3831-7ce4-999c-64173be64fc8&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;gate&quot;: &quot;docs/plans/T15/closure-review.md \u00a7 Decision&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T15.toml&quot;,
+        &quot;plan&quot;: &quot;docs/SPEC_V2.md \u00a712&quot;,
+        &quot;sha&quot;: &quot;7f0fed9447c2cdfd42604378c132ebd698ab3bbd&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves or leaves standing rather than leaving them implicit. At the current baseline the register (generated 2026-11-28T12:46:29Z at 4f771d53) carries 3 open T15 packages: it clears contract_missing:T15 through the delivery contract and mandatory_artefacts:T15 through the seven A-D artefacts, the Statement of Architecture Work, the charter and both declared output bodies. The 2026-11-25 receipt also named seven P2 standard packages (change-control, project-baseline, project-registers, project-wbs, architecture-artifact, compliance-review, phase-g); they are no longer open at this baseline, but the pack still authors their subjects through the charter, the scope, schedule and cost baselines the factory takes, the registers, the WBS, the nine authored documents, the contract (including its change-control clause) and this review. It does not clear project_in_unauthorised_tranche:T15: that P0 is the programme owner&#39;s authorisation act, which #1044 records, and no pack may claim it. The manifest is reconciled to the record&#39;s closed status: the T15-project pin reads closed and the gate text states the delivered acceptance with the closure review, rather than the stale statement that the project is not built.&quot;,
+      &quot;id&quot;: &quot;01a22c71-361f-7f6e-84b6-6956c609bf6e&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="waivers">Waivers</h2>
+<p>Each accepted deviation with its owner, reason, cost, risk and reassessment date.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;kind&quot;: &quot;waiver_status&quot;,
+      &quot;title&quot;: &quot;None recorded \u2014 0 waivers for this project&quot;,
+      &quot;waivers&quot;: 0
+    }
+  ],
+  &quot;source&quot;: &quot;computed:waiver_status&quot;
+}</code></pre>
+<h2 id="decision">Decision</h2>
+<p>The outcome and the conditions that attach to it.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;conditions&quot;: &quot;none recorded&quot;,
+      &quot;decision&quot;: &quot;compliant&quot;,
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves or leaves standing rather than leaving them implicit. At the current baseline the register (generated 2026-11-28T12:46:29Z at 4f771d53) carries 3 open T15 packages: it clears contract_missing:T15 through the delivery contract and mandatory_artefacts:T15 through the seven A-D artefacts, the Statement of Architecture Work, the charter and both declared output bodies. The 2026-11-25 receipt also named seven P2 standard packages (change-control, project-baseline, project-registers, project-wbs, architecture-artifact, compliance-review, phase-g); they are no longer open at this baseline, but the pack still authors their subjects through the charter, the scope, schedule and cost baselines the factory takes, the registers, the WBS, the nine authored documents, the contract (including its change-control clause) and this review. It does not clear project_in_unauthorised_tranche:T15: that P0 is the programme owner&#39;s authorisation act, which #1044 records, and no pack may claim it. The manifest is reconciled to the record&#39;s closed status: the T15-project pin reads closed and the gate text states the delivered acceptance with the closure review, rather than the stale statement that the project is not built.&quot;,
+      &quot;id&quot;: &quot;01a22c71-361f-7f6e-84b6-6956c609bf6e&quot;,
+      &quot;kind&quot;: &quot;governing_review&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;phase_h_outcome&quot;: null,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;title&quot;: &quot;governing review 01a22c71-361f-7f6e-84b6-6956c609bf6e: compliant governs; phase-H outcome not recorded (a phase-G decision is its level)&quot;
+    }
+  ],
+  &quot;source&quot;: &quot;computed:governing_review&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22c6f-3831-7ce4-999c-64173be64fc8&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;gate&quot;: &quot;docs/plans/T15/closure-review.md \u00a7 Decision&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T15.toml&quot;,
+        &quot;plan&quot;: &quot;docs/SPEC_V2.md \u00a712&quot;,
+        &quot;sha&quot;: &quot;7f0fed9447c2cdfd42604378c132ebd698ab3bbd&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves or leaves standing rather than leaving them implicit. At the current baseline the register (generated 2026-11-28T12:46:29Z at 4f771d53) carries 3 open T15 packages: it clears contract_missing:T15 through the delivery contract and mandatory_artefacts:T15 through the seven A-D artefacts, the Statement of Architecture Work, the charter and both declared output bodies. The 2026-11-25 receipt also named seven P2 standard packages (change-control, project-baseline, project-registers, project-wbs, architecture-artifact, compliance-review, phase-g); they are no longer open at this baseline, but the pack still authors their subjects through the charter, the scope, schedule and cost baselines the factory takes, the registers, the WBS, the nine authored documents, the contract (including its change-control clause) and this review. It does not clear project_in_unauthorised_tranche:T15: that P0 is the programme owner&#39;s authorisation act, which #1044 records, and no pack may claim it. The manifest is reconciled to the record&#39;s closed status: the T15-project pin reads closed and the gate text states the delivered acceptance with the closure review, rather than the stale statement that the project is not built.&quot;,
+      &quot;id&quot;: &quot;01a22c71-361f-7f6e-84b6-6956c609bf6e&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T12:32:26.188739+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-12/T15-bodies/T15/compliance-review.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

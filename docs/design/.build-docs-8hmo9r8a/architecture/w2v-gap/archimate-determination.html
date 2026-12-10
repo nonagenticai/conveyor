@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ArchiMate determination — w2v gap units (U1–U6) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/w2v-gap/archimate-determination.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="archimate-determination--w2v-gap-units-u1u6">ArchiMate determination — w2v gap units (U1–U6)</h1>
+<p><strong>Register:</strong> <code>docs/architecture/w2v-gap/</code> (plan, measured 2026-12-07). <strong>Determination: not required.</strong> No ArchiMate 3.2 model, view or artefact row is authored.</p>
+<h2 id="rule">Rule</h2>
+<ul>
+<li><code>archimate-modeller</code> Procedure 1: a model exists only where the tenant's adopted standard (<code>architecture.profile_get</code> / <code>adm_profile.artifact_requirements</code>) names a diagram key at the project's <strong>phase and plateau</strong>; a key absent from the standard is refused. This register is a gap plan, not an ADM delivery, and advances no phase or plateau.</li>
+<li>SPEC_V2 §8.1: a diagram names its building block/metamodel and viewpoint and is mandatory per the ADM phase/plateau table. The attached UML model is a design record of software structure and behaviour (components and six sequences), not an enterprise-context ADM deliverable.</li>
+<li>T9 plan §4.1: every diagram <em>artefact</em> carries <code>phase_code</code> and <code>plateau</code>. The UML draft carries <code>c</code>/<code>hld</code> as its design record; it is not a published artefact.</li>
+<li>The subject — six unowned software units reusing conveyor actions, the media executor, documents, store, ASR, the narrative model and object storage — is software structure and behaviour, which <code>uml-modeller</code> owns. Enterprise context is not in scope for this register.</li>
+</ul>
+<h2 id="consequence">Consequence</h2>
+<p>The notation is UML only. The manifest's <code>notation.uml</code> records that the adopted standard has no UML component or sequence type key at this phase/plateau; the type binding waits on <code>programme-architect</code> and no type is invented here.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/w2v-gap/archimate-determination.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
