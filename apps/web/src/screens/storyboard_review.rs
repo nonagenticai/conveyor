@@ -1712,20 +1712,35 @@ fn BranchesPanel(board_id: String) -> AnyView {
         }
         merged.set(None);
         leptos::task::spawn_local(async move {
-            // `invoke_refusal` keeps the problem document's field members: a conflicted merge is
-            // a 409 whose `conflicting_panels` must be shown, not summarised away.
+            // `invoke_with_status` keeps a 409's envelope: a conflicted merge answers `409` with
+            // the merge record (status `conflicted` and the conflicting panels), so the panel
+            // names what conflicted instead of flattening it to "HTTP 409".
             let result = ctx
                 .client()
-                .invoke_refusal(
+                .invoke_with_status(
                     "storyboards.merge",
                     json!({ "branch_id": branch, "target_storyboard_id": target_value }),
                 )
                 .await;
             match result {
-                Ok(invocation) => {
-                    merged.set(Some(invocation.output));
-                    notice.set(Some("Merged.".to_owned()));
-                    refresh.update(|n| *n += 1);
+                Ok((status, envelope)) => {
+                    let output = envelope.get("output").cloned().unwrap_or(Value::Null);
+                    if (200..300).contains(&status) {
+                        merged.set(Some(output));
+                        notice.set(Some("Merged.".to_owned()));
+                        refresh.update(|n| *n += 1);
+                        return;
+                    }
+                    if status == 409 {
+                        let panels = output
+                            .get("merge")
+                            .and_then(|merge| merge.get("conflicting_panels"))
+                            .map(|panels| panels.to_string())
+                            .unwrap_or_else(|| "the merge was refused".to_owned());
+                        notice.set(Some(format!("conflict: {panels}")));
+                    } else {
+                        notice.set(Some(format!("the merge was refused: HTTP {status}")));
+                    }
                 }
                 Err(error) => notice.set(Some(error.to_string())),
             }
