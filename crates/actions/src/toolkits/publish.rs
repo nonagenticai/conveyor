@@ -40,7 +40,7 @@ pub struct ToolkitsPublishOut {
 }
 
 /// `toolkits.publish` input.
-#[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ToolkitsPublishIn {
     /// An optional idempotency key: a second publish naming the same key returns the first
