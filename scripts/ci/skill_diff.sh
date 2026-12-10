@@ -6,10 +6,13 @@
 # guess rather than a statement about the change. Kept as its own file so the predicate is a
 # fixture (`scripts/ci/tests/skills_contract.sh`) rather than an untested `grep` inline in the gate.
 #
+# `CLAUDE.md` is part of the set (#2032): it carries the Roles and Agents indexes, and a diff
+# that drops a row is the drift this check exists to catch.
+#
 # Usage: scripts/ci/skill_diff.sh [BASE HEAD]     # default: origin/main HEAD
-# Exit 0 when the diff touches `.claude/skills/**` or `.claude/agents/**`, 1 otherwise.
+# Exit 0 when the diff touches `.claude/skills/**`, `.claude/agents/**` or `CLAUDE.md`, 1 otherwise.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 BASE="${1:-origin/main}"
 HEAD="${2:-HEAD}"
-git diff --name-only "$BASE...$HEAD" | grep -qE '^\.claude/(skills|agents)/'
+git diff --name-only "$BASE...$HEAD" | grep -qE '^(\.claude/(skills|agents)/|CLAUDE\.md$)'

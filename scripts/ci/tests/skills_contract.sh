@@ -64,6 +64,10 @@ base="$(git -C "$tmp/repo" rev-parse HEAD)"
 echo "body" > "$tmp/repo/.claude/agents/worker.md"
 git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -qm agent
 if (cd "$tmp/repo" && bash scripts/skill_diff.sh "$base" HEAD); then ok "@verify=SK3 an agents diff is a skill diff"; else bad "@verify=SK3 agents diff"; fi
+base="$(git -C "$tmp/repo" rev-parse HEAD)"
+echo "# index" > "$tmp/repo/CLAUDE.md"
+git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -qm claude-md
+if (cd "$tmp/repo" && bash scripts/skill_diff.sh "$base" HEAD); then ok "@verify=SK3 a CLAUDE.md index diff is a skill diff"; else bad "@verify=SK3 CLAUDE.md index diff"; fi
 if grep -q 'scripts/ci/skill_diff.sh' scripts/ci/gate-affected.sh \
    && grep -A3 'skill_diff.sh' scripts/ci/gate-affected.sh | grep -q 'check-skills.py --check || failed=1'; then
   ok "@verify=SK3 gate-affected.sh runs the check and fails the gate on it"
@@ -74,7 +78,9 @@ fi
 # SK4 — every measured refusal string has a remedy row, and the new skills are indexed.
 missing=""
 for s in 'bare cargo test compiles locally' 'threw the exit code away' 'sleep N followed by' \
-         'was MERGED from' 'is already pushed' 'human_only_gate'; do
+         'was MERGED from' 'is already pushed' 'human_only_gate' \
+         'block-session-thrash' 'GATE BUSY' 'replace_all is false' 'isInMergeQueue' \
+         'invalid command code' 'modified since read'; do
   grep -qF -- "$s" .claude/skills/conveyor-refusals/SKILL.md || missing="$missing [$s]"
 done
 if [ -z "$missing" ]; then ok "@verify=SK4 every measured refusal string has a row"; else bad "@verify=SK4 missing$missing"; fi
@@ -82,6 +88,32 @@ roles="$(sed -n '/^## Roles/,/^## /p' CLAUDE.md)"
 for s in conveyor-refusals conveyor-acceptance conveyor-lane-handoff issue-verify; do
   case "$roles" in *"\`$s\`"*) ok "@verify=SK4 $s has a Roles row";; *) bad "@verify=SK4 $s has no Roles row";; esac
 done
+
+# SK4b — the failure catalog holds every measured row, the two indices agree, and the reaper is
+# named where it is due (#2032).
+# @verify=refusals.1 the catalog names a route for every measured failure
+missing_cat=""
+for s in 'replace_all is false' 'isInMergeQueue' 'Working directory' 'invalid command code' \
+         'exceeds maximum allowed size' 'modified since read' 'block-session-thrash' 'GATE BUSY'; do
+  grep -qF -- "$s" .claude/skills/conveyor-refusals/SKILL.md || missing_cat="$missing_cat [$s]"
+done
+if [ -z "$missing_cat" ]; then ok "@verify=refusals.1 the failure catalog carries every measured row"; else bad "@verify=refusals.1 missing$missing_cat"; fi
+
+# @verify=agenttable.1 the Agents index and the installed agents agree, in both directions
+if python3 scripts/check-skills.py --self-test >/dev/null 2>&1 \
+   && python3 scripts/check-skills.py --check >/dev/null 2>&1; then
+  ok "@verify=agenttable.1 the Agents index and the installed agents agree"
+else
+  bad "@verify=agenttable.1 the agent index or its fixtures fail"
+fi
+
+# @verify=reap.1 the merge step and the sweep name the reaper and its exit-1 contract
+reap_missing=""
+for f in .claude/skills/issue-deliver/SKILL.md .claude/skills/issue-sweep/SKILL.md; do
+  grep -qF 'reap-worktrees.py --repo .' "$f" || reap_missing="$reap_missing [$f command]"
+  grep -qF 'Exit 1 means a reap is pending' "$f" || reap_missing="$reap_missing [$f contract]"
+done
+if [ -z "$reap_missing" ]; then ok "@verify=reap.1 the reaper is named with its exit-1 contract"; else bad "@verify=reap.1 missing$reap_missing"; fi
 
 # SK5 / SK6 — the agents declare the contract the checker enforces, and their verdict vocabulary.
 for a in conveyor-scout conveyor-gate conveyor-handoff; do
