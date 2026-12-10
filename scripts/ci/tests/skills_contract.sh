@@ -33,15 +33,15 @@ run_check() { # root — the checker over a throwaway tree; exit code is the ass
 # SK1 — a skill naming a script that does not exist fails, and names it.
 skill_tree "$tmp/sk1" 'Run `scripts/nope.sh`.' '| work | `alpha` |'
 out="$(run_check "$tmp/sk1" 2>&1 || true)"
-case "$out" in *"scripts/nope.sh"*) ok "@verify=SK1: a missing script path fails the check";; *) bad "@verify=SK1 (got: $out)";; esac
+case "$out" in *"scripts/nope.sh"*) ok "@verify=SK1 a missing script path fails the check";; *) bad "@verify=SK1 (got: $out)";; esac
 
 # SK2 — the Roles index and the installed skills must agree in both directions.
 skill_tree "$tmp/sk2a" 'Do the work.' '| work | `ghost` |'
 out="$(run_check "$tmp/sk2a" 2>&1 || true)"
-case "$out" in *"no row for the installed skill \`alpha\`"*) ok "@verify=SK2: an unindexed skill fails";; *) bad "@verify=SK2 unindexed (got: $out)";; esac
-case "$out" in *"names \`ghost\`"*) ok "@verify=SK2: a phantom Roles row fails";; *) bad "@verify=SK2 phantom (got: $out)";; esac
+case "$out" in *"no row for the installed skill \`alpha\`"*) ok "@verify=SK2 an unindexed skill fails";; *) bad "@verify=SK2 unindexed (got: $out)";; esac
+case "$out" in *"names \`ghost\`"*) ok "@verify=SK2 a phantom Roles row fails";; *) bad "@verify=SK2 phantom (got: $out)";; esac
 skill_tree "$tmp/sk2b" 'Do the work.' '| work | `alpha` |'
-if run_check "$tmp/sk2b" >/dev/null 2>&1; then ok "@verify=SK2: the real agreement passes"; else bad "@verify=SK2 agreement"; fi
+if run_check "$tmp/sk2b" >/dev/null 2>&1; then ok "@verify=SK2 the real agreement passes"; else bad "@verify=SK2 agreement"; fi
 
 # SK3 — the predicate, and the gate wiring that calls it.
 git init -q "$tmp/repo"
@@ -54,21 +54,21 @@ git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -qm base
 base="$(git -C "$tmp/repo" rev-parse HEAD)"
 echo "// change" >> "$tmp/repo/crates/a/src/lib.rs"
 git -C "$tmp/repo" commit -qam crate
-expect_fail "@verify=SK3: a crate-only diff is not a skill diff" \
+expect_fail "@verify=SK3 a crate-only diff is not a skill diff" \
   bash -c "cd '$tmp/repo' && bash scripts/skill_diff.sh '$base' HEAD"
 base="$(git -C "$tmp/repo" rev-parse HEAD)"
 echo "body" > "$tmp/repo/.claude/skills/x/SKILL.md"
 git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -qm skill
-if (cd "$tmp/repo" && bash scripts/skill_diff.sh "$base" HEAD); then ok "@verify=SK3: a skills diff is a skill diff"; else bad "@verify=SK3 skills diff"; fi
+if (cd "$tmp/repo" && bash scripts/skill_diff.sh "$base" HEAD); then ok "@verify=SK3 a skills diff is a skill diff"; else bad "@verify=SK3 skills diff"; fi
 base="$(git -C "$tmp/repo" rev-parse HEAD)"
 echo "body" > "$tmp/repo/.claude/agents/worker.md"
 git -C "$tmp/repo" add -A && git -C "$tmp/repo" commit -qm agent
-if (cd "$tmp/repo" && bash scripts/skill_diff.sh "$base" HEAD); then ok "@verify=SK3: an agents diff is a skill diff"; else bad "@verify=SK3 agents diff"; fi
+if (cd "$tmp/repo" && bash scripts/skill_diff.sh "$base" HEAD); then ok "@verify=SK3 an agents diff is a skill diff"; else bad "@verify=SK3 agents diff"; fi
 if grep -q 'scripts/ci/skill_diff.sh' scripts/ci/gate-affected.sh \
    && grep -A3 'skill_diff.sh' scripts/ci/gate-affected.sh | grep -q 'check-skills.py --check || failed=1'; then
-  ok "@verify=SK3: gate-affected.sh runs the check and fails the gate on it"
+  ok "@verify=SK3 gate-affected.sh runs the check and fails the gate on it"
 else
-  bad "@verify=SK3: gate-affected.sh wiring"
+  bad "@verify=SK3 gate-affected.sh wiring"
 fi
 
 # SK4 — every measured refusal string has a remedy row, and the new skills are indexed.
@@ -77,10 +77,10 @@ for s in 'bare cargo test compiles locally' 'threw the exit code away' 'sleep N 
          'was MERGED from' 'is already pushed' 'human_only_gate'; do
   grep -qF -- "$s" .claude/skills/conveyor-refusals/SKILL.md || missing="$missing [$s]"
 done
-if [ -z "$missing" ]; then ok "@verify=SK4: every measured refusal string has a row"; else bad "@verify=SK4: missing$missing"; fi
+if [ -z "$missing" ]; then ok "@verify=SK4 every measured refusal string has a row"; else bad "@verify=SK4 missing$missing"; fi
 roles="$(sed -n '/^## Roles/,/^## /p' CLAUDE.md)"
 for s in conveyor-refusals conveyor-acceptance conveyor-lane-handoff issue-verify; do
-  case "$roles" in *"\`$s\`"*) ok "@verify=SK4: $s has a Roles row";; *) bad "@verify=SK4: $s has no Roles row";; esac
+  case "$roles" in *"\`$s\`"*) ok "@verify=SK4 $s has a Roles row";; *) bad "@verify=SK4 $s has no Roles row";; esac
 done
 
 # SK5 / SK6 — the agents declare the contract the checker enforces, and their verdict vocabulary.
@@ -88,20 +88,20 @@ for a in conveyor-scout conveyor-gate conveyor-handoff; do
   f=".claude/agents/$a.md"
   if [ -f "$f" ] && grep -q '^## Verdicts' "$f" && grep -q 'NEEDS-SPLIT' "$f" \
      && grep -q "^name: $a$" "$f" && grep -q '^tools:' "$f"; then
-    ok "@verify=SK5: $a declares name, tools, verdicts and the bounce-back"
+    ok "@verify=SK5 $a declares name, tools, verdicts and the bounce-back"
   else
-    bad "@verify=SK5: $a contract"
+    bad "@verify=SK5 $a contract"
   fi
 done
 case "$(cat .claude/agents/conveyor-scout.md)" in
-  *CLAIMABLE*RESUME*CLOSED*COLLIDED*) ok "@verify=SK5: the scout's four verdicts are named";;
-  *) bad "@verify=SK5: scout verdicts";;
+  *CLAIMABLE*RESUME*CLOSED*COLLIDED*) ok "@verify=SK5 the scout's four verdicts are named";;
+  *) bad "@verify=SK5 scout verdicts";;
 esac
 case "$(cat .claude/agents/conveyor-gate.md)" in
-  *'command → exit →'*) ok "@verify=SK6: the gate returns command -> exit -> sha";;
-  *) bad "@verify=SK6: gate return shape";;
+  *'command → exit →'*) ok "@verify=SK6 the gate returns command -> exit -> sha";;
+  *) bad "@verify=SK6 gate return shape";;
 esac
-grep -q 'pipefail' .claude/agents/conveyor-gate.md && ok "@verify=SK6: the gate keeps the exit code (pipefail)" || bad "@verify=SK6: pipefail"
+grep -q 'pipefail' .claude/agents/conveyor-gate.md && ok "@verify=SK6 the gate keeps the exit code (pipefail)" || bad "@verify=SK6 pipefail"
 
 # SK7 — the split keeps every pinned literal, on the half that owns it.
 python3 - <<'PY' || fail=1
@@ -122,8 +122,8 @@ for name, pins in need.items():
         if pin not in text:
             bad.append(f"{name} does not carry {pin!r}")
 if bad:
-    print("@verify=SK7: FAIL " + "; ".join(bad)); sys.exit(1)
-print("@verify=SK7: the pins survive the split, on the half that owns them")
+    print("@verify=SK7 FAIL " + "; ".join(bad)); sys.exit(1)
+print("@verify=SK7 the pins survive the split, on the half that owns them")
 PY
 
 # The whole set still passes.
