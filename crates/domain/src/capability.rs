@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 /// The slice's ceiling on `capability_agent.max_iterations` (S15 §5). The column's CHECK is the
 /// database's copy; this is the one the action layer refuses with a 422.
-pub const MAX_ITERATIONS: i32 = 20;
+pub const MAX_ITERATIONS: i32 = 32;
 
 /// The slice's ceiling on `capability_agent.timeout_secs`.
 pub const MAX_TIMEOUT_SECS: i32 = 1200;
@@ -130,7 +130,7 @@ pub enum CapabilityError {
     /// The same action appears twice in `allowed_actions`.
     #[error("{0:?} appears twice in allowed_actions")]
     DuplicateAction(String),
-    /// `max_iterations` is outside `1..=20`.
+    /// `max_iterations` is outside `1..=32`.
     #[error("max_iterations must be between 1 and {MAX_ITERATIONS}, got {0}")]
     IterationsOutOfRange(i32),
     /// `timeout_secs` is outside `1..=MAX_TIMEOUT_SECS` (1200 s since 2026-11-29).
@@ -473,7 +473,7 @@ mod tests {
         };
         assert_eq!(
             validate_agent_config(&too_many),
-            Err(CapabilityError::IterationsOutOfRange(21))
+            Err(CapabilityError::IterationsOutOfRange(33))
         );
 
         let too_slow = AgentConfig {
