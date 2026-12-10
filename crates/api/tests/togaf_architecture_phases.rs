@@ -369,7 +369,7 @@ async fn a_draft_board_refuses_an_empty_charter() {
         )
         .await;
     assert_eq!(status, 201, "{opened}");
-    let id = arch::id_of(&opened);
+    let id = arch::id_of(arch::output(&opened));
 
     let (status, refused) = f
         .running
