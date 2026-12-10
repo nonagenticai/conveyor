@@ -4,6 +4,8 @@
 #   pr-state.1  every visible check green, the code-scanning rule's CodeQL still pending
 #   pr-state.2  a ruleset-required context has no check run on the head (ABSENT)
 #               plus an armed PR with no queue entry, and a queued PR (position/state)
+#   prwait.1    --wait is ONE bounded check: it returns 0 when a pending context clears, 1 on a
+#               blocker waiting cannot clear, 124 at the deadline, and prints one report
 # Shape follows scripts/ci/tests/pr_contract.sh: mktemp, ok/bad, one fixture per case.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -26,7 +28,15 @@ case "$args" in
   "api graphql "*) cat "$FIXTURE_DIR/graphql.json" ;;
   "api repos/"*"/rulesets/"*) cat "$FIXTURE_DIR/ruleset.json" ;;
   "api repos/"*"/rulesets") cat "$FIXTURE_DIR/rulesets.json" ;;
-  "api repos/"*"/commits/"*"/check-runs"*) cat "$FIXTURE_DIR/check_runs.json" ;;
+  "api repos/"*"/commits/"*"/check-runs"*)
+    n_file="$FIXTURE_DIR/.check_runs_calls"
+    n=$(( $(cat "$n_file" 2>/dev/null || echo 0) + 1 ))
+    echo "$n" >"$n_file"
+    if [ -f "$FIXTURE_DIR/check_runs.$n.json" ]; then
+      cat "$FIXTURE_DIR/check_runs.$n.json"
+    else
+      cat "$FIXTURE_DIR/check_runs.json"
+    fi ;;
   "api repos/"*"/compare/"*) cat "$FIXTURE_DIR/compare.json" ;;
   *) echo "fake gh: unsupported call: $args" >&2; exit 99 ;;
 esac
@@ -140,6 +150,66 @@ if FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor >/dev/null 2>&1; then
 else
   bad "the default mode exited non-zero"
 fi
+
+# @verify=prwait.1
+# ONE bounded check, not a poll loop. PR_STATE_WAIT_INTERVAL=0 makes the fixture instant.
+export PR_STATE_WAIT_INTERVAL=0
+
+# (a) a pending context clears on a later check -> exit 0, one report.
+d="$tmp/wait-clears"
+fixture "$d" "completed" '"success"' 0 'null' 'null'
+cat >"$d/check_runs.2.json" <<'EOF'
+{"total_count":4,"check_runs":[
+ {"id":1,"name":"lint","status":"completed","conclusion":"success","html_url":""},
+ {"id":2,"name":"dco","status":"completed","conclusion":"success","html_url":""},
+ {"id":3,"name":"checks","status":"completed","conclusion":"success","html_url":""},
+ {"id":4,"name":"CodeQL","status":"completed","conclusion":"success","html_url":""}
+]}
+EOF
+out=$(FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --wait 30 2>/dev/null); rc=$?
+reports=$(grep -c '^  verdict:' <<<"$out" || true)
+if [ "$rc" -eq 0 ] && [ "$reports" -eq 1 ] && grep -q '^  verdict: ready' <<<"$out"; then
+  ok "prwait.1 a pending context that clears exits 0 with one report"
+else
+  bad "prwait.1 expected exit 0 and one ready report (rc=$rc, reports=$reports)"
+fi
+
+# (b) nothing ever clears -> the deadline, exit 124.
+d="$tmp/wait-deadline"
+fixture "$d" "completed" '"success"' 0 'null' 'null'
+PR_STATE_WAIT_INTERVAL=0.2 FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --wait 1 >/dev/null 2>&1 || rc=$?
+rc=${rc:-0}
+if [ "$rc" -eq 124 ]; then ok "prwait.1 an unclearable pending context exits 124 at the deadline"
+else bad "prwait.1 expected 124 at the deadline, got $rc"; fi
+
+# (c) a failed context is terminal: no waiting, exit 1.
+d="$tmp/wait-terminal"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+cat >"$d/check_runs.json" <<'EOF'
+{"total_count":4,"check_runs":[
+ {"id":1,"name":"lint","status":"completed","conclusion":"failure","html_url":""},
+ {"id":2,"name":"dco","status":"completed","conclusion":"success","html_url":""},
+ {"id":3,"name":"checks","status":"completed","conclusion":"success","html_url":""},
+ {"id":4,"name":"CodeQL","status":"completed","conclusion":"success","html_url":""}
+]}
+EOF
+calls_before=$(cat "$d/.check_runs_calls" 2>/dev/null || echo 0)
+rc=0; out=$(FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --wait 30 2>&1) || rc=$?
+calls_after=$(cat "$d/.check_runs_calls" 2>/dev/null || echo 0)
+if [ "$rc" -eq 1 ] && [ $((calls_after - calls_before)) -eq 1 ] && grep -q 'is FAIL' <<<"$out"; then
+  ok "prwait.1 a failed context exits 1 after one check, not after the bound"
+else
+  bad "prwait.1 expected exit 1 after one check (rc=$rc, calls=$((calls_after - calls_before)))"
+fi
+
+# (d) the bound is capped, not honoured blindly.
+out=$(FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --wait 99999 2>&1) || true
+if grep -q 'capped at 600s' <<<"$out"; then
+  ok "prwait.1 --wait above the cap is clamped to 600s"
+else
+  bad "prwait.1 --wait 99999 was not clamped"
+fi
+unset PR_STATE_WAIT_INTERVAL
 
 if [ "$fail" -ne 0 ]; then echo "pr_state fixture matrix FAILED"; exit 1; fi
 echo "pr_state fixture matrix passed"

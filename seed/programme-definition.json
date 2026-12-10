@@ -303,7 +303,7 @@
       "number": 16,
       "state": "planned",
       "entry": "the tranche-15 review decides continue",
-      "exit": "M7 retires the old applications and the remaining w2v services, the drop register is signed, and live probes pass",
+      "exit": "the remaining w2v services are retired with parity evidence, the drop register is signed, and live probes pass; the old applications are untouched (D4)",
       "review_at": null
     }
   ],

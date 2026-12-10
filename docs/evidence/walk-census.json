@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-10",
-    "git_sha": "fb9f61f15ba0356a05bbd27bd2af42d83288c13c",
+    "git_sha": "a2b357edc7c831eb378c6684933bb318ab467472",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 859,
-    "attrs": 815,
+    "actions": 860,
+    "attrs": 816,
     "manual": 44
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "84c3869c0e38a952fa29e7b3de17a6b7dbb571251cb2c86637a14c0613230d6f",
-    "actions_json_sha256": "d6569f981a5ea9c5bdd850b57e20586a727e1147e182dda4ab9f0814e3571eac",
+    "actions_sha256": "fc01d9788cc9da841159af122c459ea6102d60c535cb96ad744661ff92d745ea",
+    "actions_json_sha256": "575b49d5aea892897b53361acc55fc5d619011c305518a3d2cbd1cf876871faa",
     "scope_map_entries": 80
   },
   "routes": [
@@ -11495,6 +11495,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "tenants:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "service_endpoint.test",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 15000,
+      "scopes": [
+        "tenants:read"
       ],
       "metadata_complete": true,
       "status": "absent"

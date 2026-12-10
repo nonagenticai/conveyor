@@ -691,10 +691,14 @@ mod tests {
                 // (0161_storyboard_branch.sql; renumbered above main's 0160_benchmark_case_note.sql
                 // at the 2026-12-10 merge).
                 (161, "storyboard branch".to_owned()),
+                // conveyor#2030 (M5T CR-M5T-008): the closed provider settings a tenant
+                // registers with a service destination (0162_tenant_service_endpoint_settings.sql;
+                // renumbered from 0161 above main's 0161_storyboard_branch.sql at the merge).
+                (162, "tenant service endpoint settings".to_owned()),
                 // #1992 W2V gap U6: a mobile-app screen capture bound to one store document and
-                // the running -> complete review that scores it (0162_app_review.sql; renumbered
-                // above main's 0161_storyboard_branch.sql at the 2026-12-10 merge).
-                (162, "app review".to_owned()),
+                // the running -> complete review that scores it (0163_app_review.sql; renumbered
+                // above main's 0162_tenant_service_endpoint_settings.sql at the 2026-12-10 merge).
+                (163, "app review".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
