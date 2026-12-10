@@ -176,9 +176,10 @@ use serde_json::{Value, json};
 /// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
 /// `youtube.token_import`) make 856; #2030 adds the internal `service_endpoint.test` and #1976
 /// adds the internal `decks.animate`. On main's 860 (823 internal + 37 external) #1992 adds the
-/// three internal `app_review.*` actions (`capture`, `start`, `report`): **863 actions, 826
-/// internal + 37 external**.
-const EXPECTED: [&str; 863] = [
+/// three internal `app_review.*` actions (`capture`, `start`, `report`): 863 actions, 826
+/// internal + 37 external. #2188 adds the internal `storyboards.export` read: **864 actions,
+/// 827 internal + 37 external**.
+const EXPECTED: [&str; 864] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -928,6 +929,7 @@ const EXPECTED: [&str; 863] = [
     "storyboards.branches",
     "storyboards.create",
     "storyboards.diff",
+    "storyboards.export",
     "storyboards.fork",
     "storyboards.get",
     "storyboards.list",
@@ -1192,8 +1194,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test and
     // #1976 adds the internal decks.animate and main's later lanes reach 823 internal at the
     // 2026-12-10 merge; #1992 adds three internal `app_review.*` actions: 826 internal + 37
-    // external = 863.
-    assert_eq!((internal, external), (826, 37));
+    // external = 863. #2188 adds the internal `storyboards.export` read: 827 internal + 37
+    // external = 864.
+    assert_eq!((internal, external), (827, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
