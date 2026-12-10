@@ -115,6 +115,15 @@ async fn introspect(
                 "token_expires_at": "2099-01-01T00:00:00Z"
             }),
         ),
+        "other-app" => (
+            200,
+            json!({
+                "active": true,
+                "tenant_id": state.tenant,
+                "app": {"key": "other"},
+                "subject_id": "agent-1"
+            }),
+        ),
         _ => (500, json!({"error": "introspection failed"})),
     };
     Response::builder()
@@ -340,6 +349,28 @@ async fn set_capture_grant(fixture: &Fixture) {
         )
         .await;
     assert_eq!(status, 200, "{body}");
+
+    // The rows the machine will read: exactly the four, all allowed, no residue.
+    let stored: Vec<(String, bool)> = sqlx::query_as(
+        "SELECT action, allowed FROM channel_action_grant
+          WHERE tenant_id = $1 AND channel_kind = 'mcp' ORDER BY action",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .fetch_all(&fixture.pg.super_pool)
+    .await
+    .expect("read the stored grant");
+    let mut granted: Vec<String> = stored
+        .iter()
+        .filter(|(_, allowed)| *allowed)
+        .map(|(action, _)| action.clone())
+        .collect();
+    granted.sort();
+    let mut expected: Vec<String> = GRANT.iter().map(|action| (*action).to_owned()).collect();
+    expected.sort();
+    assert_eq!(
+        granted, expected,
+        "the human wrote exactly the capture grant"
+    );
 }
 
 /// The machine's tool surface, by action name, from the MCP transport.
@@ -632,10 +663,46 @@ async fn the_licence_token_is_the_mcp_channel_for_app_conveyor() {
     assert_eq!(status, 200, "{me}");
     assert_eq!(me["principal"]["subject"], AGENT_SUBJECT);
     assert_eq!(me["active_tenant"]["slug"], "dev-a");
+
+    // A second good call is answered from the cache: the verified licence is not
+    // re-introspected per request.
+    let (status, again) = fixture
+        .machine
+        .http(
+            reqwest::Method::GET,
+            "/api/me",
+            Some(MACHINE_TOKEN),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{again}");
     assert_eq!(
         fixture.stub.hits.load(Ordering::SeqCst),
         1,
         "a verified licence is cached, not re-introspected per request"
+    );
+
+    // The app key is load-bearing: a licence for another app is not this channel. The refusal
+    // is an introspected answer, so it costs exactly one more lookup — never a cached pass.
+    let (status, refused) = fixture
+        .machine
+        .http(
+            reqwest::Method::GET,
+            "/api/me",
+            Some("other-app"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 401,
+        "an app other than conveyor is refused: {refused}"
+    );
+    assert_eq!(
+        fixture.stub.hits.load(Ordering::SeqCst),
+        2,
+        "the other-app refusal was introspected, not served from the good token's cache"
     );
 
     // The mcp channel's surface is the compiled default plus exactly the grant's non-default
@@ -858,6 +925,41 @@ async fn a_connector_creates_a_prospect_and_reads_it_back_once() {
         rows.len(),
         2,
         "the lead is linked to its contact and company: {links}"
+    );
+    let mut targets: Vec<&str> = rows
+        .iter()
+        .filter_map(|row| row["to_id"].as_str())
+        .collect();
+    targets.sort();
+    let mut expected_targets = vec![contacts.as_str(), companies.as_str()];
+    expected_targets.sort();
+    assert_eq!(
+        targets, expected_targets,
+        "both links point at the two cards"
+    );
+
+    // The board read lists it: `cards.list` on the intake lane is the board's card page.
+    let (status, listed) = fixture
+        .human
+        .invoke(
+            "cards.list",
+            "dev:alice",
+            json!({"board_id": board.board_id, "list_id": board.lane("intake")}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{listed}");
+    let on_board: Vec<&str> = output(&listed)["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .filter_map(|row| row["id"].as_str())
+        .collect();
+    assert!(
+        on_board.contains(&lead.as_str()),
+        "the lead is on the board's intake lane: {listed}"
     );
 
     // One lead, not two: the key is the dedupe (cards carry no external-ref column).
