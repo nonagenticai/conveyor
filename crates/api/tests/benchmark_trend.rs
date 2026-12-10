@@ -376,6 +376,9 @@ async fn the_trend_reads_each_point_against_the_promoted_baseline() {
     );
 }
 
+/// @verify=S18U1.1 — a non-significant negative delta keeps its sign and is not a regression.
+/// @verify=S18U1.2 — a significant negative delta (p < 0.05) is a regression.
+/// @verify=S18U1.3 — the point carries the run's recorded improvement verdict and note.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_regression_flag_requires_significance_and_the_point_carries_the_verdict() {
     let pg = support::Pg::fresh().await;
@@ -556,5 +559,30 @@ async fn no_baseline_is_an_honest_empty_and_another_suite_never_appears() {
     assert!(
         (rate - 2.0 / 13.0).abs() < 1e-12,
         "the rate is n_resolved / n_graded: {view}"
+    );
+}
+
+/// @verify=S18U1.11 — the written record matches the shipped code: the plan cites the real test
+/// path, SPEC_V2 lists the implemented kata actions, and S18-B carries its dated note.
+#[test]
+fn the_written_record_matches_the_shipped_kata_loop() {
+    let plan = include_str!("../../../docs/plans/slices/S18-kata-improvement.md");
+    assert!(
+        !plan.contains("apps/server/tests/benchmark_arm.rs"),
+        "the plan still cites the nonexistent test path"
+    );
+    assert!(
+        plan.contains("crates/api/tests/benchmark_arm.rs"),
+        "the plan must cite the real benchmark_arm test"
+    );
+    let spec = include_str!("../../../docs/SPEC_V2.md");
+    assert!(
+        spec.contains("standardise"),
+        "SPEC_V2's kata action list omits the implemented standardise Get"
+    );
+    let evidence = include_str!("../../../docs/evidence/S18-B.md");
+    assert!(
+        evidence.contains("superseded"),
+        "S18-B must carry its dated superseding note"
     );
 }

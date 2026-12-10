@@ -20,6 +20,9 @@ async function as(page: Page, login: string) {
 //     counts as a regression (a one-case negative sign is not one);
 //   * a candidate that cannot start says why in the API's own words, never a fake run.
 
+// @verify=S18U1.4 — a comparable candidate row shows its recorded verdict.
+// @verify=S18U1.5 — the Regressions tile counts only significant baseline-better points.
+// @verify=S18U1.6 — the tile names the significance rule.
 test("the seeded suite shows its controls, baseline, verdicts and significance-gated regressions", async ({
   page,
 }) => {

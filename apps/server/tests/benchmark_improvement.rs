@@ -220,6 +220,7 @@ async fn fixture(db: &common::TestDb) -> Fixture {
     }
 }
 
+/// @verify=S18U1.10 — the job accepts only the run_id + baseline_run_id start shape.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_loop_reads_and_compares_through_the_public_actions() {
     let db = common::TestDb::fresh().await;

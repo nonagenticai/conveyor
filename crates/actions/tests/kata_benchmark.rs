@@ -246,6 +246,7 @@ async fn suite_and_agent(
     (suite.id, agent)
 }
 
+/// @verify=S18U1.7 — a recorded keep becomes the kata's improved outcome via the exact comparison.
 #[tokio::test]
 async fn a_benchmark_instrument_measures_the_recorded_verdict_and_closes() {
     let pg = support::Pg::fresh().await;
@@ -364,6 +365,7 @@ async fn a_benchmark_run_from_another_suite_is_refused() {
     running.shutdown().await;
 }
 
+/// @verify=S18U1.8 — a candidate with no recorded verdict is refused 409 benchmark_not_compared.
 #[tokio::test]
 async fn an_unjudged_candidate_is_refused() {
     let pg = support::Pg::fresh().await;
@@ -401,6 +403,7 @@ async fn an_unjudged_candidate_is_refused() {
     running.shutdown().await;
 }
 
+/// @verify=S18U1.9 — a recorded inconclusive is flat and never reverts the candidate.
 #[tokio::test]
 async fn an_inconclusive_verdict_is_flat_and_never_reverts() {
     let pg = support::Pg::fresh().await;
