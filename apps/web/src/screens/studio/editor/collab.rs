@@ -114,9 +114,13 @@ pub fn Collaboration() -> impl IntoView {
                                     .document_id()
                                     .is_none_or(|id| Some(id) == document_id.as_deref())
                             });
-                            let timecode_label = ticks.and_then(|ticks| {
-                                let body = ctx.timeline.get().map(|state| state.body).unwrap_or_default();
-                                Some(timecode(&body, ticks))
+                            let timecode_label = ticks.map(|ticks| {
+                                let body = ctx
+                                    .timeline
+                                    .get()
+                                    .map(|state| state.body)
+                                    .unwrap_or_default();
+                                timecode(&body, ticks)
                             });
                             let short = ticks.map(short_time);
                             view! {
