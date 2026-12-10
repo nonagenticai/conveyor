@@ -46,6 +46,7 @@ Current requests:
 | CR-M5T-005 | the S14 integration renumbers the lane's migrations after main's `0150_benchmark_case_session`: `tenant_service_endpoint` 0150→0151 and `drop_tenant_inference_view` 0151→0152, in the files, the embedded ledger, the data-architecture catalogue and the lane documents | dependency change at the `origin/main` merges (588c60cc3, b8302f32f) | decided (owner, 2026-12-07) — accepted as an implementation-level change; no new contract version is opened, and the approved bodies' references are recorded as pre-change snapshots |
 | CR-M5T-006 | a second renumber is required before the S14 PR: `origin/main` now carries `0151_run_step_provenance` through `0155_music_track` (and #1804's `0154_storyboard` has merged), so the lane's `tenant_service_endpoint` and `drop_tenant_inference_view` move from 0151/0152 to the next free 0156/0157 in the files, the embedded ledger, the data-architecture catalogue and the lane documents. The approved contract bodies (SoAW P6, delivery-contract C6, compliance F6/F17) cite 0151/0152 and are immutable, so this renumber changes what they cite | `gate-affected.sh` check 3 refuses a migration number added on both HEAD and origin/main; the approved bodies are immutable | decided (owner, 2026-12-07) — a **new contract version** is opened; the Board re-approves before the S14 PR, and this lane executes the renumber, the new-version request and the S14 gate/PR. Approved 2026-12-08: delivery contract `01a25730-263d-7575-965f-363c6d85a716` (approval `01a25730-52e1-7c57-8f6e-ee6ad66d5f07`) by `conveyor-approver` under the standing delegation `01a2021d-cca2-757c-bfc2-21bd4e4b6d85` |
 | CR-M5T-007 | a third renumber is required before the merge: `origin/main` now carries `0156_review_item` (#1821 U3, merged via #1958), colliding with the lane's 0156, so the lane's migrations move 0156/0157 → **0157/0158** in the files, the embedded ledger, the data-architecture catalogue and the lane documents. The approved contract bodies cite pre-change numbers and are immutable | `gate-affected.sh` check 3; the migration ledger | recorded (session, 2026-12-09) — implementation-level, the CR-M5T-005 precedent; the next contract version carries the final numbers and the Board decides the version question |
+| CR-M5T-008 | the tenant-registered GPU-service lane (#2030): `service_endpoint.test` probes a registered connection live, the registration carries closed per-service provider settings (additive migration 0162, renumbered from 0160 through main's 0160_benchmark_case_note.sql and 0161_storyboard_branch.sql at the 2026-12-10 merges), `service_endpoint.set` clears a credential without deleting the destination, the probe's transport refuses the SSRF address classes, and the services screen proves/tunes/clears the connection; the cluster's TTS, ASR and image-gen routes are proven through a tenant registration, video-gen stays blocked with evidence | owner direction 2026-12-10 (#2030): tenants register their own URLs and tokens for the cluster GPU services | decided (owner, 2026-12-10) — recorded in issue #2030; delivery under CR-M5T-008 |
 
 New requests are registered in this table and in the live record when they are raised; none is
 invented here.
@@ -104,6 +105,18 @@ decision is signed; a change does not retroactively approve work done before it.
 | Contract | the live delivery contract `01a25038-232f-7a77-8011-d7aef90d4267` is superseded by `01a25730-263d-7575-965f-363c6d85a716` (approval `01a25730-52e1-7c57-8f6e-ee6ad66d5f07`, approved 2026-12-08; C6 cites 0157/0158 and the 805-action set); the design gate and the Phase-G review re-open and are re-run at S14. |
 | Architecture | no deviation from D2, D10, D7's amendment, D8 or ADR 0007; the approved bodies' pre-change references stay as recorded snapshots (as CR-M5T-005). |
 
+### CR-M5T-008 impact
+
+| Dimension | Impact |
+|---|---|
+| Scope | adds one internal action (`service_endpoint.test`), the closed `settings` member on `service_endpoint.set`/`get`/`list`, `clear_credential`, one additive migration (0162, a nullable settings column; renumbered from 0160 through main's 0160_benchmark_case_note.sql and 0161_storyboard_branch.sql at the merges), the probe transport in `crates/actions/src/service_endpoint/probe.rs`, the services-screen Test/settings/Clear path and its e2e. No P1–P9 item is removed; the registered destination stays the resolution authority. |
+| Schedule | one lane (issue #2030) inside the M5T window; it lands before M5V (#1749) consumes the registered video_gen destination. The M5T S-series sequence is unchanged. |
+| Cost | one internal action and one migration; no new runtime, service or host; one PR, two full CI runs plus at most one fix run; no token-spend KPI. |
+| Benefit | enabling: a tenant can prove a registered connection and clear a token before a content job relies on it, so a GPU-service failure surfaces at registration rather than inside a job. M5A/M5B baselines stay `unmeasured`. |
+| Risk | R-M5T rows unchanged; the probe is read-only, bounded (one GET, 3 s), never follows redirects and refuses loopback/link-local/metadata (test hatch is process-env only, never set in deployment); `video_gen` stays blocked with evidence (D10). |
+| Contract | no contract change: this is delivery under the approved M5T contract at CR-M5T-008; the design gate and Phase-G review are not re-opened. |
+| Architecture | no deviation from D2, D10, D7's amendment, D8 or ADR 0007: no new crate, no second secret store, no second scheduler; the one HTTP client is the declared service-endpoint transport on the egress allowlist. |
+
 ## Decisions
 
 | ID | Decision | Decider | Date | Record |
@@ -114,6 +127,7 @@ decision is signed; a change does not retroactively approve work done before it.
 | CR-M5T-004 | approved: S9 reuses the existing asset actions, builds `produce.qc` and `produce.deliver`, and defers `produce.render` to M5V (#1749) | owner | 2026-12-07 | #1725; this request; `wbs.md` P7; `tool-estate-spec.md` §3 |
 | CR-M5T-005 | accepted: the S14 migration renumbering is an implementation-level change; the approved bodies' pre-change references are snapshots; no new contract version | owner | 2026-12-07 | this request; `registers.md` I-M5T-07 |
 | CR-M5T-006 | approved: the second migration renumber opens a new delivery-contract version; the Board re-approves before the S14 PR | owner | 2026-12-07 | this request; #1725; `registers.md` I-M5T-08; executed 2026-12-08: contract `01a25730-263d-7575-965f-363c6d85a716`, approval `01a25730-52e1-7c57-8f6e-ee6ad66d5f07` |
+| CR-M5T-008 | approved: the tenant-registered GPU-service lane — the live probe, closed provider settings, credential clear, the SSRF-refusing transport and the screen path, proven through the cluster TTS/ASR/image-gen routes | owner | 2026-12-10 | #2030; this request; `tool-estate-spec.md` §2/§5 |
 
 Rules:
 

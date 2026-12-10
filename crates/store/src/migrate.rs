@@ -691,9 +691,14 @@ mod tests {
                 // (0161_storyboard_branch.sql; renumbered above main's 0160_benchmark_case_note.sql
                 // at the 2026-12-10 merge).
                 (161, "storyboard branch".to_owned()),
+                // conveyor#2030 (M5T CR-M5T-008): the closed provider settings a tenant
+                // registers with a service destination (0162_tenant_service_endpoint_settings.sql;
+                // renumbered from 0161 above main's 0161_storyboard_branch.sql at the merge).
+                (162, "tenant service endpoint settings".to_owned()),
                 // conveyor#2042 P1: the turn ceiling is the estate's 32
-                // (0162_capability_max_iterations_32.sql; 0161 is the storyboard branch on main).
-                (162, "capability max iterations 32".to_owned()),
+                // (0163_capability_max_iterations_32.sql; 0162 is the tenant service endpoint
+                // settings on main).
+                (163, "capability max iterations 32".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
