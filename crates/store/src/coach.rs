@@ -142,7 +142,7 @@ pub fn matrix_default(triage_class: &str) -> Option<&'static str> {
 }
 
 /// Why a remedy request did not resolve to a lawful remedy (T4-AM-01; SPEC_V2 §6.2).
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum RemedyResolution {
     /// The named remedy is a refused cell of the matrix; the action refuses it, naming the cell.
     Refused {
