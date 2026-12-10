@@ -87,7 +87,7 @@
     {
       "table": "app_capture",
       "context": "knowledge",
-      "created_in": "0164_app_review.sql",
+      "created_in": "0165_app_review.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -112,7 +112,7 @@
     {
       "table": "app_review",
       "context": "work",
-      "created_in": "0164_app_review.sql",
+      "created_in": "0165_app_review.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,

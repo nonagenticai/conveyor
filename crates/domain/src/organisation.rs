@@ -144,7 +144,7 @@ pub struct ReleaseGrant {
 /// The loop caps a release may narrow (SPEC_V2 §4.2 `limits`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ReleaseLimits {
-    /// Turns per generation (`1..=20`).
+    /// Turns per generation (`1..=32`).
     pub max_iterations: Option<u32>,
     /// Wall clock per generation (`1..=1200`).
     pub timeout_secs: Option<u32>,
@@ -255,12 +255,17 @@ fn parse_limits(value: &Value, errors: &mut Vec<AnatomyFieldError>) -> ReleaseLi
     };
     for (key, value) in object {
         match key.as_str() {
-            "max_iterations" => match value.as_u64().filter(|value| (1..=20).contains(value)) {
+            "max_iterations" => match value.as_u64().filter(|value| {
+                (1..=u64::try_from(crate::capability::MAX_ITERATIONS).unwrap_or(32)).contains(value)
+            }) {
                 Some(number) => limits.max_iterations = Some(number as u32),
                 None => errors.push(field_error(
                     "limits.max_iterations",
                     "out_of_range",
-                    "max_iterations must be an integer in 1..=20",
+                    format!(
+                        "max_iterations must be an integer in 1..={}",
+                        crate::capability::MAX_ITERATIONS
+                    ),
                 )),
             },
             "timeout_secs" => match value.as_u64().filter(|value| {
@@ -510,9 +515,10 @@ impl ReleaseAnatomy {
 
     /// The turn cap: the release and the row are both ceilings; the lower wins.
     pub fn effective_max_iterations(&self, row: i32) -> u8 {
-        let row = u32::try_from(row).unwrap_or(1).clamp(1, 20);
-        let release = self.limits.max_iterations.unwrap_or(20).clamp(1, 20);
-        u8::try_from(release.min(row)).unwrap_or(20)
+        let max = u32::try_from(crate::capability::MAX_ITERATIONS).unwrap_or(32);
+        let row = u32::try_from(row).unwrap_or(1).clamp(1, max);
+        let release = self.limits.max_iterations.unwrap_or(max).clamp(1, max);
+        u8::try_from(release.min(row)).unwrap_or(32)
     }
 
     /// The wall-clock cap in milliseconds: the lower of the release, the row and the platform max.
@@ -679,7 +685,7 @@ mod tests {
     #[test]
     fn an_unknown_or_out_of_range_limit_is_refused() {
         let error = parse_release_anatomy(&anatomy(json!({
-            "limits": {"turns": 12, "max_iterations": 21}
+            "limits": {"turns": 12, "max_iterations": 33}
         })))
         .expect_err("unknown key and out-of-range cap");
         let AnatomyError::Fields(fields) = error else {
