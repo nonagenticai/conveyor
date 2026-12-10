@@ -1170,8 +1170,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
-    assert_eq!((internal, external), (810, 37));
+    // joins at the 2026-12-09 merge; #1992 adds the three internal app_review actions at the
+    // 2026-12-10 merge. Merged head: 813 internal + 37 external = 850.
+    assert_eq!((internal, external), (813, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
