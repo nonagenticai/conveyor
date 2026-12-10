@@ -13,6 +13,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 /// @verify=mig157.2 — the edge still refuses a plaintext destination.
+/// @verify=bug0157.3 — the widened table check did not widen what a tenant may write.
 ///
 /// The table's check widens in `0162_tenant_service_endpoint_http_carry.sql` to carry the
 /// record's legacy in-cluster `http` row (#1991); the action's validation is what keeps every NEW

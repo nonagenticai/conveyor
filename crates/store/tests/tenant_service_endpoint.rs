@@ -234,6 +234,7 @@ async fn the_schema_checks_reject_an_http_url_and_a_non_key_service() {
 }
 
 /// @verify=mig157.1 — the table carries the legacy plain-http destination the record holds.
+/// @verify=bug0157.2 — `0162` widens the check after `0157`, which stays https-only as published.
 ///
 /// This is the row the record's copy carries: `0157` inserts `tenant_inference_endpoint` verbatim
 /// and its shape check is https-only, so `0162_tenant_service_endpoint_http_carry.sql` widens it

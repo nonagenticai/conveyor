@@ -178,6 +178,37 @@ mod tests {
         }
     }
 
+    /// @verify=bug0157.1
+    ///
+    /// The live ledger records 0157 under the checksum the file had when it was first merged
+    /// (`b0533e4e…`, applied 2026-12-09). #2047 widened that file's CHECK by editing it in place;
+    /// sqlx compares the embedded checksum with the recorded one, so every image built afterwards
+    /// died in the `migrate` init container with "migration 157 was previously applied but has
+    /// been modified" and the deploy could not roll (#2070). The embedded checksum is exactly the
+    /// value the database compares, so pinning it here reds the build before any deploy sees it.
+    /// The widening lives in its own migration (`0162_tenant_service_endpoint_http_carry.sql`).
+    #[test]
+    fn migration_0157_keeps_the_checksum_the_live_ledger_recorded() {
+        const RECORDED_HEX: &str = "b0533e4ea66c227d53ac07954110b7ee7b69e26b76ed0c90221a58a74219995d4868aa96f22a7a02f0d68818dfc13a30";
+
+        let migration = MIGRATOR
+            .iter()
+            .find(|m| m.version == 157)
+            .expect("0157_tenant_service_endpoint.sql is embedded");
+        let embedded_hex: String = migration
+            .checksum
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+
+        assert_eq!(
+            embedded_hex, RECORDED_HEX,
+            "an applied migration is never edited: 0157's bytes are the checksum the live ledger \
+             holds, and a changed checksum stops every image from starting (#2070). Put the \
+             change in a new migration instead."
+        );
+    }
+
     #[test]
     fn embedded_migrations_are_exactly_the_s0_set() {
         let embedded: Vec<(i64, String)> = MIGRATOR
