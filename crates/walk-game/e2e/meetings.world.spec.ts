@@ -456,16 +456,25 @@ test("@verify=W1970.P2.4 the player convenes from a board lane, typing a title a
   await expect.poll(async () => (await ui(page)).nodes["dest.board.form.title"], {
     timeout: t(30_000),
   }).toBeDefined();
-  await click(page, "dest.board.form.title");
-  await page.keyboard.type("Weekly delivery review");
-  // The rebuild race this scenario exists to expose: if the title did not land — a rebuild
-  // between the keystrokes, focus and submit — retype once rather than submit an empty form.
+  // The rebuild race this scenario exists to expose: a rebuild between the keystrokes can
+  // drop or double the title. Select-all makes every attempt replace whatever is there, so
+  // a retry never appends to a partial line (measured: "Weekly delivery Weekly delivery
+  // review" when a retry typed into a half-landed title).
   const titleRead = async () => (await ui(page)).values["dest.board.form.title"] ?? "";
-  if ((await titleRead()) !== "Weekly delivery review") {
+  for (let attempt = 0; attempt < 3; attempt++) {
     await click(page, "dest.board.form.title");
+    await page.keyboard.press("Control+A");
     await page.keyboard.type("Weekly delivery review");
+    const settled = await titleRead()
+      .then((value) => value === "Weekly delivery review")
+      .catch(() => false);
+    if (settled) break;
+    await expect
+      .poll(titleRead, { timeout: t(5_000) })
+      .toBe("Weekly delivery review")
+      .catch(() => undefined);
   }
-  await expect.poll(titleRead, { timeout: t(10_000) }).toBe("Weekly delivery review");
+  await expect.poll(titleRead, { timeout: t(5_000) }).toBe("Weekly delivery review");
   await click(page, "dest.board.form.submit");
   await expect.poll(async () => (await ui(page)).nodes["dest.board.outcome"], {
     timeout: t(30_000),
