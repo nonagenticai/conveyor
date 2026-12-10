@@ -4802,6 +4802,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("research.web_capture", json!({}), None),
         plain("review.reject", json!({}), None),
         plain("review.waive", json!({}), None),
+        plain("service_endpoint.test", json!({}), None),
         plain("storyboards.branches", json!({}), None),
         plain("storyboards.diff", json!({}), None),
         plain("storyboards.fork", json!({}), None),
