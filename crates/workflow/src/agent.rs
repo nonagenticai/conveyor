@@ -7,7 +7,7 @@
 //! (S13's `workflow.node`, S11's `procedure.step`) performs the effects and reports them.
 //!
 //! Everything the loop needs arrives in the step input (CONTRACT §17 / SPEC D22): `agent.run` never
-//! queries a `capability_agent` row. The caps are the contract's 8/20 turns, 20/50 tool calls and
+//! queries a `capability_agent` row. The caps are the contract's 8/32 turns, 20/50 tool calls and
 //! 1200 s; a caller may lower one, never raise it above the ceiling, and hitting one fails **typed**
 //! (`agent.turn_limit`, `agent.tool_limit`, `agent.timeout`) — never a silent stop (S13 §8 trap 5).
 
@@ -20,7 +20,7 @@ use uuid::Uuid;
 /// Turns a step input gets when it names none (CONTRACT §17).
 pub const DEFAULT_TURNS: u8 = 8;
 /// The turn ceiling; a step input or a `capability_agent` row may not exceed it.
-pub const MAX_TURNS: u8 = 20;
+pub const MAX_TURNS: u8 = 32;
 /// Tool calls a step input gets when it names none.
 pub const DEFAULT_TOOL_CALLS: u8 = 20;
 /// The tool-call ceiling.
