@@ -36,6 +36,37 @@ use crate::views::Page;
 /// (its Metadata, Entries, Links and Document sections), so a create, edit, link, approve,
 /// supersede or retire changes the record. The version and its durable refresh commit with the
 /// row itself, exactly as a register write or a document publish does.
+/// Emit one architecture lifecycle event on the tenant-wide aggregate topic (#2089 ART.12).
+///
+/// The four literals the T9 plan declares are `architecture_artifact.changed`,
+/// `architecture_phase.closed`, `compliance_review.recorded` and `architecture_waiver.granted`.
+/// Each is emitted in the caller's transaction beside the row it describes, so a rolled-back
+/// write emits nothing.
+async fn emit_lifecycle(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    aggregate_type: &'static str,
+    aggregate_id: Uuid,
+    event_type: &'static str,
+    payload: Value,
+) -> Result<(), ActionError> {
+    crate::board::events::append_raw_event(
+        &mut *tx,
+        ctx,
+        &crate::board::events::RawEvent {
+            topic: aggregate_type.to_owned(),
+            board_id: None,
+            aggregate_type,
+            aggregate_id,
+            event_type,
+            payload,
+            data: Value::Null,
+            prev_data: Value::Null,
+        },
+    )
+    .await
+}
+
 async fn bump_record(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<(), ActionError> {
     store::record::bump_tx(&mut *conn, ctx.tenant)
         .await
@@ -448,6 +479,19 @@ async fn architecture_artifacts_create(
         .await
         .map_err(|error| arch_error(error, ctx.action))?;
     bump_record(&mut *tx, &ctx).await?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
+        "architecture_artifact",
+        record.id,
+        "architecture_artifact.changed",
+        json!({
+            "artifact_id": record.id,
+            "project_id": record.project_id,
+            "status": record.status,
+        }),
+    )
+    .await?;
     // The response proves the rows the write stored, not merely the input it accepted.
     let stored = store::architecture::list_entries_tx(&mut *tx, ctx.tenant, record.id)
         .await
@@ -2022,6 +2066,19 @@ async fn architecture_phases_advance(
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
+        "architecture_phase",
+        input.project_id,
+        "architecture_phase.closed",
+        json!({
+            "project_id": input.project_id,
+            "closed_phase": advance.closed_phase,
+            "next_phase": advance.next_phase,
+        }),
+    )
+    .await?;
     Ok(HandlerOutput::ok(PhaseAdvanceOut {
         closed_phase: advance.closed_phase,
         next_phase: advance.next_phase,
@@ -2201,6 +2258,20 @@ async fn architecture_reviews_record(
     let record = store::architecture::record_review_tx(&mut *tx, ctx.tenant, &new)
         .await
         .map_err(|error| arch_error(error, ctx.action))?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
+        "compliance_review",
+        record.id,
+        "compliance_review.recorded",
+        json!({
+            "review_id": record.id,
+            "project_id": record.project_id,
+            "contract_id": record.contract_id,
+            "level": record.level,
+        }),
+    )
+    .await?;
     Ok(HandlerOutput::created(review_out(&record)))
 }
 
@@ -2488,6 +2559,19 @@ async fn architecture_reviews_waive(
     let record = store::architecture::waive_tx(&mut *tx, ctx.tenant, &new)
         .await
         .map_err(|error| arch_error(error, ctx.action))?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
+        "architecture_waiver",
+        record.id,
+        "architecture_waiver.granted",
+        json!({
+            "waiver_id": record.id,
+            "review_id": record.review_id,
+            "status": record.status,
+        }),
+    )
+    .await?;
     Ok(HandlerOutput::created(waiver_out(&record)))
 }
 

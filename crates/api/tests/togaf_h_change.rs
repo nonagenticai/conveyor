@@ -441,3 +441,41 @@ async fn an_outcome_on_a_non_delivery_contract_does_not_satisfy_h() {
         "{refused}"
     );
 }
+
+// @verify=ART.7
+#[tokio::test]
+async fn a_systemic_finding_produces_a_kata_candidate() {
+    // #2089 ART.7: the Phase-H gate demands exactly one typed outcome, and a systemic finding
+    // is recorded as a kata candidate on the project's live delivery contract.
+    let f = arch::fixture().await;
+    let project = walk_to_phase_g(&f).await;
+    let project_uuid = Uuid::parse_str(&project).expect("project id");
+    approve_phase_h(&f, &project).await;
+    let contract = arch::live_contract(&f, &project, "delivery_contract", "h").await;
+    let candidate = kata_candidate(&f, project_uuid).await;
+    let review = arch::created_as(
+        &f.running,
+        support::REVIEWER,
+        "architecture.reviews_record",
+        json!({
+            "project_id": project,
+            "contract_id": contract,
+            "level": "compliant",
+            "delegation_ref": f.delegation,
+            "findings": [{ "finding": "systemic: the review ritual itself failed" }],
+            "outcome": { "kind": "kata", "kata_candidate_id": candidate },
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(review["outcome"]["kind"], "kata", "{review}");
+    assert_eq!(
+        review["outcome"]["kata_candidate_id"],
+        candidate.to_string(),
+        "the outcome does not name its kata candidate: {review}"
+    );
+
+    let (status, out) = arch::advance(&f.running, &project, "h").await;
+    assert_eq!(status, 200, "the one typed outcome opens Phase H: {out}");
+    assert_eq!(out["closed_phase"], "h", "{out}");
+}

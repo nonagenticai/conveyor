@@ -583,3 +583,129 @@ async fn a_type_can_be_created() {
         .await;
     assert_eq!(status, 409, "an unknown kind is refused: {body}");
 }
+
+// @verify=ART.12
+#[tokio::test]
+async fn a_phase_close_emits_architecture_phase_closed() {
+    // #2089 ART.12: closing a phase emits the lifecycle literal in the caller's transaction.
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    for (key, kind) in [
+        ("principles_catalog", "principles_catalog"),
+        ("principle_derivation", "diagram"),
+        ("principle_realization", "diagram"),
+    ] {
+        let type_id = arch::type_id(&f.running, key).await;
+        let extra = arch::artifact_extra(&f, &project, key, kind, type_id);
+        let artifact = arch::artifact(&f.running, "preliminary", "psa", kind, key, extra).await;
+        arch::approve_artifact(&f.running, &arch::id_of(&artifact)).await;
+    }
+    let (status, out) = arch::advance(&f.running, &project, "preliminary").await;
+    assert_eq!(status, 200, "preliminary closes: {out}");
+
+    let project_uuid = Uuid::parse_str(&project).expect("project id");
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND event_type = 'architecture_phase.closed'
+            AND aggregate_id = $2",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(project_uuid)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("read the emitted event");
+    assert_eq!(
+        count, 1,
+        "the phase close emitted no architecture_phase.closed event"
+    );
+}
+
+// @verify=ART.9
+#[tokio::test]
+async fn an_unprojected_artefact_refuses_another_tenant() {
+    // #2089 ART.9 / v1-p81-5: an artefact and a link with no project are still tenant rows. A
+    // caller in this tenant cannot read the foreign row by id, and cannot link to it.
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let home = arch::project(&f.running, "architecture").await;
+    let home_type = arch::type_id(&f.running, "solution_concept").await;
+    let home_artifact = arch::artifact(
+        &f.running,
+        "a",
+        "sd",
+        "diagram",
+        "Home solution",
+        json!({ "project_id": home, "artifact_type_id": home_type }),
+    )
+    .await;
+
+    let foreign_tenant: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('unprojected-foreign', 'Foreign') RETURNING id",
+    )
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the foreign tenant");
+    let foreign: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+             (tenant_id, project_id, phase_code, plateau, artifact_kind, title)
+         VALUES ($1, NULL, 'a', 'sd', 'diagram', 'Unprojected foreign solution')
+         RETURNING id",
+    )
+    .bind(foreign_tenant)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the unprojected foreign artefact");
+    let foreign_peer: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+             (tenant_id, project_id, phase_code, plateau, artifact_kind, title)
+         VALUES ($1, NULL, 'a', 'sd', 'diagram', 'Unprojected foreign peer')
+         RETURNING id",
+    )
+    .bind(foreign_tenant)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the second unprojected foreign artefact");
+    sqlx::query(
+        "INSERT INTO architecture_artifact_link (tenant_id, from_artifact_id, to_artifact_id, kind)
+         VALUES ($1, $2, $3, 'reuse')",
+    )
+    .bind(foreign_tenant)
+    .bind(foreign)
+    .bind(foreign_peer)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("insert the unprojected foreign link");
+
+    // Reading the foreign unprojected row by id is refused: tenant scope is the boundary, and
+    // the absent project is not a path around it.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.artifacts_get",
+        json!({ "id": foreign }),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status, 404,
+        "a foreign unprojected artefact was read: {refused}"
+    );
+
+    // Linking to it is refused too.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.artifacts_link",
+        json!({
+            "from_artifact_id": arch::id_of(&home_artifact),
+            "to_artifact_id": foreign,
+            "kind": "reuse",
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status, 409,
+        "a foreign unprojected artefact was linked: {refused}"
+    );
+    assert_eq!(link_rows(&f).await, 0, "a refused link wrote a row");
+}

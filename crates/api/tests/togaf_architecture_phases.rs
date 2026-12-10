@@ -342,3 +342,142 @@ async fn a_contract_change_reopens_the_gate() {
     assert_eq!(status, 200, "the replacement contract is live: {out}");
     assert_eq!(out["closed_phase"], "a", "{out}");
 }
+
+// @verify=ART.6
+#[tokio::test]
+async fn a_draft_board_refuses_an_empty_charter() {
+    // #2089 ART.6 / v1-p81-4: a board with no charter cannot govern anything; its own approval
+    // is refused and it stays in draft.
+    let f = arch::fixture().await;
+    let (status, opened) = f
+        .running
+        .invoke(
+            "architecture.board_open",
+            arch::TOKEN,
+            json!({
+                "kind": "architecture_board",
+                "key": format!("draft-board-{}", uuid::Uuid::now_v7().simple()),
+                "name": "Draft board",
+                "charter": "",
+                "commissioning_authority": "P0 programme board",
+                "decision_limits": {},
+                "members": [{ "role": "chief architect" }],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{opened}");
+    let id = arch::id_of(&opened);
+
+    let (status, refused) = f
+        .running
+        .invoke(
+            "architecture.board_decide",
+            arch::TOKEN,
+            json!({
+                "body_id": id,
+                "decision": "approved",
+                "subject_kind": "board",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "an empty charter does not convene: {refused}");
+    assert!(
+        refused.to_string().contains("needs a charter"),
+        "the refusal names the missing charter: {refused}"
+    );
+
+    let read = arch::ok(
+        &f.running,
+        "architecture.board_get",
+        json!({ "id": id }),
+        None,
+    )
+    .await;
+    assert_eq!(read["status"], "draft", "the board was activated: {read}");
+}
+
+// @verify=ART.8
+#[tokio::test]
+async fn phase_progress_refuses_a_draft_artefact_and_a_superseded_contract() {
+    // #2089 ART.8 / v1-w2a-6: the gate names the offending row and its state, not only the
+    // artefact-type key or the contract kind.
+    let f = arch::fixture().await;
+    arch::tailor(
+        &f,
+        json!({}),
+        json!({ "a": "statement_of_architecture_work" }),
+    )
+    .await;
+    let project = arch::project(&f.running, "architecture").await;
+
+    // Two Preliminary artefacts approved; the third exists as a draft.
+    for (key, kind) in [
+        ("principles_catalog", "principles_catalog"),
+        ("principle_derivation", "diagram"),
+    ] {
+        approved(&f, &project, key, "preliminary", "psa", kind).await;
+    }
+    let type_id = arch::type_id(&f.running, "principle_realization").await;
+    let extra = arch::artifact_extra(&f, &project, "principle_realization", "diagram", type_id);
+    let draft = arch::artifact(
+        &f.running,
+        "preliminary",
+        "psa",
+        "diagram",
+        "Principle realization (draft)",
+        extra,
+    )
+    .await;
+    let draft_id = arch::id_of(&draft);
+    let (status, refused) = arch::advance(&f.running, &project, "preliminary").await;
+    assert_eq!(status, 409, "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains(&draft_id),
+        "the refusal does not name the draft artefact row: {refused}"
+    );
+    assert!(
+        detail.contains("draft"),
+        "the refusal does not name the artefact's state: {refused}"
+    );
+
+    // Close Preliminary, satisfy A, then supersede A's live contract.
+    arch::approve_artifact(&f.running, &draft_id).await;
+    let (status, out) = arch::advance(&f.running, &project, "preliminary").await;
+    assert_eq!(status, 200, "preliminary closes: {out}");
+    for (key, kind) in [
+        ("stakeholder_map", "matrix"),
+        ("driver_goal_objective", "catalog"),
+        ("requirements_catalog", "catalog"),
+        ("solution_concept", "diagram"),
+    ] {
+        approved(&f, &project, key, "a", "psa", kind).await;
+    }
+    let contract = arch::live_contract(&f, &project, "statement_of_architecture_work", "a").await;
+    let retired = arch::ok(
+        &f.running,
+        "architecture.contracts_supersede",
+        json!({ "id": contract }),
+        Some("\"2\""),
+    )
+    .await;
+    assert_eq!(retired["status"], "superseded", "{retired}");
+
+    let (status, refused) = arch::advance(&f.running, &project, "a").await;
+    assert_eq!(status, 409, "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains(&contract),
+        "the refusal does not name the superseded contract row: {refused}"
+    );
+    assert!(
+        detail.contains("superseded"),
+        "the refusal does not name the contract's state: {refused}"
+    );
+}

@@ -3158,7 +3158,28 @@ pub async fn advance_phase_tx(
             match id {
                 Some(id) => ids.push(id),
                 None => {
-                    missing = Some(key.clone());
+                    // #2089 ART.8: the refusal names the row the caller is looking past and the
+                    // state it is actually in, not only the artefact-type key. A draft artefact
+                    // is the measured case: it exists, and the gate says so.
+                    let present: Option<(Uuid, String)> = sqlx::query_as(
+                        "SELECT a.id, a.status FROM architecture_artifact a
+                           JOIN artifact_type t
+                             ON t.id = a.artifact_type_id AND t.tenant_id = a.tenant_id
+                          WHERE a.tenant_id = $1 AND a.project_id = $2 AND a.phase_code = $3
+                            AND t.key = $4
+                          ORDER BY a.version DESC, a.created_at DESC
+                          LIMIT 1",
+                    )
+                    .bind(tenant.as_uuid())
+                    .bind(project_id)
+                    .bind(requested)
+                    .bind(key)
+                    .fetch_optional(&mut *conn)
+                    .await?;
+                    missing = Some(match present {
+                        Some((id, status)) => format!("{key} (found {status}, id {id})"),
+                        None => format!("{key} (absent)"),
+                    });
                     break;
                 }
             }
@@ -3204,8 +3225,26 @@ pub async fn advance_phase_tx(
         match live {
             Some(id) => contract_id = Some(id),
             None => {
+                // #2089 ART.8: name the contract the phase actually has and its state, so a
+                // superseded contract reads as superseded rather than as a bare kind.
+                let present: Option<(Uuid, String)> = sqlx::query_as(
+                    "SELECT id, status FROM architecture_contract
+                      WHERE tenant_id = $1 AND project_id = $2 AND kind = $3 AND phase_code = $4
+                      ORDER BY version DESC, created_at DESC
+                      LIMIT 1",
+                )
+                .bind(tenant.as_uuid())
+                .bind(project_id)
+                .bind(&kind)
+                .bind(requested)
+                .fetch_optional(&mut *conn)
+                .await?;
+                let descriptor = match present {
+                    Some((id, status)) => format!("{kind} (found {status}, id {id})"),
+                    None => format!("{kind} (absent)"),
+                };
                 return Err(ArchitectureStoreError::Illegal(
-                    ArchitectureRule::ContractNotLive(kind),
+                    ArchitectureRule::ContractNotLive(descriptor),
                 ));
             }
         }

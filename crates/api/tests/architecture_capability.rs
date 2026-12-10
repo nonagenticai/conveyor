@@ -487,3 +487,115 @@ async fn the_2026_11_25_acceptance_record_is_regenerated() {
         "a second application changed the record"
     );
 }
+
+// @verify=ART.5
+#[tokio::test]
+async fn a_board_transitions_out_of_draft() {
+    // #2089 ART.5: the board's own approved decision moves it out of draft and records the
+    // transition; a target state the vocabulary does not carry is refused by name.
+    let f = arch::fixture().await;
+    let board = arch::open_board(&f.running).await;
+    assert_eq!(board["status"], "draft", "{board}");
+    let id = arch::id_of(&board);
+    let key = board["key"].as_str().expect("a board key").to_owned();
+
+    let decision = arch::created(
+        &f.running,
+        "architecture.board_decide",
+        json!({
+            "body_id": id,
+            "decision": "approved",
+            "evidence": { "charter": "the board convenes to govern" },
+            "subject_kind": "board",
+        }),
+        None,
+    )
+    .await;
+    assert!(decision["approval_id"].is_string(), "{decision}");
+
+    let read = arch::ok(
+        &f.running,
+        "architecture.board_get",
+        json!({ "key": key }),
+        None,
+    )
+    .await;
+    assert_eq!(read["status"], "active", "{read}");
+
+    let (status, body) = f
+        .running
+        .invoke(
+            "architecture.board_decide",
+            arch::TOKEN,
+            json!({
+                "body_id": id,
+                "decision": "in_review",
+                "subject_kind": "board",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "an unknown target state is refused: {body}");
+    assert!(
+        body.to_string().contains("approved or rejected"),
+        "the refusal names the vocabulary: {body}"
+    );
+}
+
+// @verify=ART.10
+#[tokio::test]
+async fn profile_adoption_refuses_an_unknown_board_decision() {
+    // #2089 ART.10 / v1-w2a-3: adoption cites an approved architecture-board decision about
+    // this profile. A random UUID is not one, and the adoption is refused by name.
+    let f = arch::fixture().await;
+    arch::seed_standard(&f).await;
+    let read = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let standard = read["standard"].as_array().expect("the standard");
+    let mut requirements = serde_json::Map::new();
+    for row in standard.iter().filter(|row| row["mandatory"] == true) {
+        let phase = row["phase_code"].as_str().expect("a phase").to_owned();
+        let plateau = row["plateau"].as_str().expect("a plateau").to_owned();
+        let key = row["key"].as_str().expect("a key").to_owned();
+        let phases = requirements
+            .entry(phase)
+            .or_insert_with(|| json!({}))
+            .as_object_mut()
+            .expect("a plateau map");
+        phases
+            .entry(plateau)
+            .or_insert_with(|| json!([]))
+            .as_array_mut()
+            .expect("a key array")
+            .push(json!(key));
+    }
+
+    let unknown = uuid::Uuid::now_v7();
+    let (status, body) = f
+        .running
+        .invoke(
+            "architecture.profile_tailor",
+            arch::TOKEN,
+            json!({
+                "key": "adm",
+                "name": "Tailored ADM",
+                "phase_set": ["preliminary", "a", "b", "c", "d", "e", "f", "g", "h"],
+                "artifact_requirements": serde_json::Value::Object(requirements),
+                "contract_kinds": {},
+                "adopt_with_decision_id": unknown,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 409,
+        "an unknown board decision adopted a profile: {body}"
+    );
+    assert_eq!(
+        body["type"], "architecture_profile_decision_required",
+        "the refusal names the missing decision: {body}"
+    );
+}
