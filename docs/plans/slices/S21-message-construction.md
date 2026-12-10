@@ -861,3 +861,17 @@ second laya client; a second prompt compiler; UI; PDDL storage; a job-driven eva
 **Acceptance.** The issue #697 P1–P5 scenarios at the PR head; `--check-lock` exit 0; the rework
 audit clears `v1-p77-1`, `v1-p77-2` and `v1-w1a-2`; the receipts are
 `docs/evidence/S21-EXECUTION.md` and `docs/evidence/T0-RELEASE-LAYERS.md`.
+
+## Gate
+
+One command reproduces the slice verdict at the lane head:
+
+```sh
+bash scripts/ci/gate-affected.sh && python3 scripts/ci/pr_contract.py
+```
+
+`gate-affected.sh` is the diff-scoped local gate; `pr_contract.py`, given the lane's PR and
+issue bodies, is the PR-body contract the required `checks` context runs. Both exit 0.
+REL.3's licence-gated live legs are deployment-gated and are not claimed by this command;
+`bash scripts/ci/tests/licence_gated_proofs.sh` reports their recorded receipt or the
+prerequisite.
