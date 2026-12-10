@@ -207,6 +207,10 @@ window.installV2 = function (api, enterprise) {
     adm: consoleAdmState(),
     proc: null,
     meetings: { items: [], loaded: false, loading: false, error: null, detail: {}, detailLoading: null },
+    // #2165 slice 2: the delivery destination reads the tenant's own development units and the
+    // programme's metrics. `error` is kept so the page can say the live read was refused rather
+    // than render an empty tenant.
+    delivery: { units: [], metrics: null, loaded: false, loading: false, error: null },
   };
   const consoleIssueUrl = (number) =>
     `https://github.com/nonagenticai/conveyor/issues/${encodeURIComponent(number)}`;
@@ -240,6 +244,7 @@ window.installV2 = function (api, enterprise) {
     cs.loadingAll = false;
     cs.adm = consoleAdmState();
     cs.proc = null;
+    cs.delivery = { units: [], metrics: null, loaded: false, loading: false, error: null };
   }
 
   async function consoleLoad() {
@@ -376,6 +381,50 @@ window.installV2 = function (api, enterprise) {
       cs.meetings.detail[id] = { error };
     } finally {
       cs.meetings.detailLoading = null;
+      render();
+    }
+  }
+
+  // #2165 slice 2: the delivery destination reads the tenant's own units and the programme's
+  // metrics. `development_projects.list` returns the bare unit array; `metrics.programme` needs
+  // the programme id, so the loader reads the programme first when the page has not. A failed
+  // read is kept on `cs.delivery.error` and the page says so rather than drawing a fixture.
+  async function consoleLoadDelivery() {
+    if (!consoleOn() || cs.delivery.loading || cs.delivery.loaded) return;
+    cs.delivery.loading = true;
+    cs.delivery.error = null;
+    try {
+      const unitOut = await C.action("development_projects.list", { limit: 200 });
+      cs.delivery.units = list(unitOut && unitOut.items ? unitOut.items : unitOut);
+      let programmeId =
+        (cs.msp && cs.msp.programme && cs.msp.programme.id) ||
+        (cs.programme && cs.programme.id) ||
+        null;
+      if (!programmeId) {
+        try {
+          const page = await C.action("programmes.list", { page: { limit: 10 } });
+          const first = list(page.items)[0] || null;
+          if (first && !cs.programme) cs.programme = first;
+          programmeId = first ? first.id : null;
+        } catch (_) {
+          programmeId = null;
+        }
+      }
+      if (programmeId) {
+        try {
+          cs.delivery.metrics = await C.action("metrics.programme", {
+            programme_id: programmeId,
+          });
+        } catch (error) {
+          cs.delivery.metrics = null;
+          cs.delivery.metricsError = error;
+        }
+      }
+      cs.delivery.loaded = true;
+    } catch (error) {
+      cs.delivery.error = error;
+    } finally {
+      cs.delivery.loading = false;
       render();
     }
   }
@@ -1515,8 +1564,10 @@ window.installV2 = function (api, enterprise) {
   const msp = () => (cs.msp = cs.msp || MSP0());
   const mspProjectOf = (rows) =>
     list(rows).find((p) => p.key === "P0") || list(rows)[0] || null;
-  const mspSource = () => {
-    if (consoleOn()) return Object.assign({ readOnly: false, live: true }, msp());
+  // The published programme snapshot, readable whether or not the console is signed in. Signed
+  // in, `mspSource` reads the store; when that read is refused the page falls back here and says
+  // so, instead of drawing an empty tenant over a snapshot it actually has.
+  const mspSnapshotSource = () => {
     const M = ((live || {}).msp || {});
     const projects = snapshotProjects();
     return {
@@ -1538,6 +1589,10 @@ window.installV2 = function (api, enterprise) {
       dependencies: list(M.project_dependencies),
       inFlight: [],
     };
+  };
+  const mspSource = () => {
+    if (consoleOn()) return Object.assign({ readOnly: false, live: true }, msp());
+    return mspSnapshotSource();
   };
   const mspError = () => {
     const m = msp();
@@ -2079,24 +2134,37 @@ window.installV2 = function (api, enterprise) {
     )}</div></div>`;
   }
   const MSP_TABS = ["Definition", "Dossier", "Benefits map & profiles", "Tranches & reviews", "Benefits realization", "Stakeholders"];
+  function mspBodyFor(tab, source) {
+    return tab === "Definition"
+      ? mspDefinition(source)
+      : tab === "Dossier"
+        ? mspDossier(source)
+        : tab === "Benefits map & profiles"
+          ? mspBenefits(source)
+          : tab === "Tranches & reviews"
+            ? mspTranches(source)
+            : tab === "Benefits realization"
+              ? mspRealization(source)
+              : mspStakeholders(source);
+  }
   function mspDefinitionBody(tab) {
-    const source = mspSource();
-    if (consoleOn() && !msp().loaded && !msp().error) {
+    // Signed in, a refused read keeps the published snapshot (when the pack carries one) and
+    // says so; an empty tenant must not be drawn over rows the page actually has.
+    if (consoleOn() && msp().error) {
+      const refused = note(
+        `<strong>Live read refused</strong> · ${E(consoleError(msp().error))}. ${
+          live && live.msp
+            ? "Showing the published snapshot instead; no fixture stands in for the live rows."
+            : "No published snapshot is available on this page."
+        }`,
+        "bad",
+      );
+      return live && live.msp ? refused + mspBodyFor(tab, mspSnapshotSource()) : refused;
+    }
+    if (consoleOn() && !msp().loaded) {
       return note("Loading the programme store…");
     }
-    return (
-      tab === "Definition"
-        ? mspDefinition(source)
-        : tab === "Dossier"
-          ? mspDossier(source)
-          : tab === "Benefits map & profiles"
-            ? mspBenefits(source)
-            : tab === "Tranches & reviews"
-              ? mspTranches(source)
-              : tab === "Benefits realization"
-                ? mspRealization(source)
-                : mspStakeholders(source)
-    );
+    return mspBodyFor(tab, mspSource());
   }
   function programmeDefinitionLive() {
     if (!msp().loaded && !msp().loading) consoleLoadMsp();
@@ -5950,7 +6018,186 @@ window.installV2 = function (api, enterprise) {
     );
   }
 
+  const deliveryWhen = (value) => {
+    const at = Date.parse(value || "");
+    return Number.isFinite(at) ? new Date(at).toISOString().slice(0, 10) : "—";
+  };
+  const deliveryStatusTone = (status) => {
+    const value = String(status || "").toLowerCase();
+    if (
+      ["verified", "live", "merged", "deployed", "closed", "chartered", "realised", "on_track"].includes(
+        value,
+      )
+    ) {
+      return "green";
+    }
+    if (["in_progress", "active", "planned", "at_risk"].includes(value)) return "amber";
+    if (value === "refused" || value === "failed") return "bad";
+    return "";
+  };
+  // #2165 slice 2: signed in, the delivery destination reads the tenant's own development units
+  // (`development_projects.list`) and the programme's benefit/risk/tranche/gate metrics
+  // (`metrics.programme`); signed out it keeps the published snapshot (`publicDeliveryPage`).
+  function deliveryLiveBody(level, id) {
+    const d = cs.delivery;
+    if (!d.loaded && d.loading) return note("Reading the delivery units and programme metrics…");
+    if (d.error) {
+      return note(
+        `<strong>Live read refused</strong> · ${E(
+          consoleError(d.error),
+        )}. No fixture stands in for the live rows.`,
+        "bad",
+      );
+    }
+    const wanted = level === "project" ? String(id || "") : "";
+    const units = list(d.units).filter(
+      (unit) => !wanted || unit.project_id === wanted || unit.project_key === wanted || unit.id === wanted,
+    );
+    const m = d.metrics;
+    const unitRows = units
+      .map((unit) => {
+        const ref = String(unit.issue_ref || "");
+        const number = (ref.match(/#(\d+)$/) || [])[1] || null;
+        const issue = number
+          ? `<a class="mono" href="${E(
+              consoleIssueUrl(number),
+            )}" target="_blank" rel="noopener">#${E(number)}</a>`
+          : "—";
+        return `<tr><td><strong>${E(
+          unit.project_key || short(unit.project_id || "", 8),
+        )}</strong></td><td><small class="mono">${E(unit.repo || "—")}</small></td><td><small class="mono">${E(
+          unit.lane || "—",
+        )}</small></td><td>${issue}</td><td>${B(
+          unit.status || "—",
+          deliveryStatusTone(unit.status),
+        )}</td><td><small>${E(unit.latest_step || "—")}</small></td><td><small>${E(
+          deliveryWhen(unit.latest_step_at || unit.created_at),
+        )}</small></td></tr>`;
+      })
+      .join("");
+    const unitsPanel = panel(
+      "Development units",
+      units.length
+        ? `${table(
+            ["Unit", "Repository", "Lane", "Issue", "Status", "Latest step", "When"],
+            unitRows,
+          )}${note(
+            "One row per development project: the tenant's own unit record. A unit with no latest step has not recorded one yet.",
+          )}`
+        : note("The tenant has no development unit for this selection yet."),
+      units.length ? B(`${units.length} units`) : "",
+    );
+    let metricsPanel;
+    if (!m) {
+      metricsPanel = panel(
+        "Programme metrics",
+        d.metricsError
+          ? note(
+              `<strong>metrics.programme read refused</strong> · ${E(
+                consoleError(d.metricsError),
+              )}`,
+              "bad",
+            )
+          : note(
+              "No programme is registered in this tenant, so no programme metric is measured.",
+            ),
+      );
+    } else {
+      const ratio =
+        m.benefit_ratio == null ? "—" : `${Math.round(Number(m.benefit_ratio) * 100)}%`;
+      const benefitRows = list(m.benefits)
+        .map(
+          (b) =>
+            `<tr><td class="mono">${E(b.reference || "—")}</td><td>${B(
+              b.status || "—",
+              deliveryStatusTone(b.evaluation_status || b.status),
+            )}</td><td><small>${E(b.baseline_state || "—")}</small></td><td><small>${E(
+              b.evaluation_status || "—",
+            )}</small></td><td>${b.realised ? B("realised", "green") : "—"}</td><td><small>${E(
+              b.variance == null ? "—" : String(b.variance),
+            )}</small></td></tr>`,
+        )
+        .join("");
+      const riskRows = list(m.risks)
+        .map(
+          (r) =>
+            `<tr><td class="mono">${E(r.code || r.id || "—")}</td><td><strong>${E(
+              r.title || "—",
+            )}</strong></td><td><small>${E(r.severity || "—")}</small></td><td>${B(
+              r.status || "—",
+              r.status === "closed" ? "green" : r.overdue ? "bad" : "amber",
+            )}</td><td>${r.overdue ? B("overdue", "bad") : "—"}</td></tr>`,
+        )
+        .join("");
+      const gateRows = list(m.gates)
+        .map(
+          (g) =>
+            `<tr><td class="mono">${E(g.gate || "—")}</td><td>${E(
+              String(g.approved),
+            )}</td><td>${E(String(g.rejected))}</td><td>${E(String(g.decided))}</td><td>${E(
+              String(g.with_evidence),
+            )}</td><td>${g.never_refused ? B("never refused", "amber") : B("refusals recorded", "green")}</td></tr>`,
+        )
+        .join("");
+      const trancheChips = list(m.tranches)
+        .map(
+          (t) =>
+            `<span class="rail-chip"><b>T${E(String(t.number))}</b> ${E(t.state || "—")}${
+              t.decision ? " · " + E(t.decision) : ""
+            }</span>`,
+        )
+        .join("");
+      metricsPanel = panel(
+        "Programme metrics",
+        `${kv([
+          ["Benefits realised / planned", `${E(String(m.realised))} / ${E(String(m.planned))}`],
+          ["Benefit ratio", ratio],
+          ["Risks overdue", E(String(m.risks_overdue == null ? 0 : m.risks_overdue))],
+          [
+            "Gates never refused",
+            list(m.never_refused).length ? E(list(m.never_refused).join(", ")) : "—",
+          ],
+        ])}${
+          benefitRows
+            ? table(
+                ["Benefit", "Status", "Baseline", "Evaluation", "Realised", "Variance"],
+                benefitRows,
+              )
+            : ""
+        }${riskRows ? table(["Risk", "Title", "Severity", "Status", "Review"], riskRows) : ""}${
+          gateRows
+            ? table(
+                ["Gate", "Approved", "Rejected", "Decided", "With evidence", "Health"],
+                gateRows,
+              )
+            : ""
+        }${
+          trancheChips ? `<div class="rail-chips">${trancheChips}</div>` : ""
+        }${note(
+          "Read from metrics.programme: the benefit, risk, tranche and gate health the store computes. A metric the store does not carry is shown as —, never as zero.",
+        )}`,
+        B(`${E(String(m.realised))}/${E(String(m.planned))} benefits`),
+      );
+    }
+    return `${metricsPanel}${unitsPanel}`;
+  }
   function publicDeliveryPage(level, id) {
+    // Signed in, the page reads the tenant's own units and metrics; signed out it keeps the
+    // published snapshot below.
+    if (consoleOn()) {
+      if (!cs.delivery.loaded && !cs.delivery.loading && !cs.delivery.error) {
+        consoleLoadDelivery();
+      }
+      return `<div class="page enterprise">${heading(
+        "Delivery",
+        "The tenant's own development units and the programme's benefit, risk, tranche and gate metrics — read from the store. A fact the page cannot read is NOT MEASURED, never zero.",
+        "",
+        "PROGRAMME / DELIVERY",
+      )}${consoleRibbon(
+        "The development units and the programme metrics are the store's own rows.",
+        true,
+      )}${deliveryLevels(level)}${deliveryLiveBody(level, id)}</div>`;
+    }
     const D = deliveryPack();
     const data = deliveryData();
     const assessment = assessmentRecord();
