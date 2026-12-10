@@ -8558,6 +8558,21 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             expecting(sample, 201)
         },
         {
+            // #2089 ART.1: a caller adds a reusable type the seed did not name. The key is fresh
+            // per round, so the second transport creates its own row rather than colliding.
+            let mut sample = plain("architecture.artifact_types_create", json!({}), None);
+            sample.input = Box::new(|_ctx: &Ctx| {
+                json!({
+                    "key": format!("parity_type_{}", Uuid::now_v7().simple()),
+                    "name": "Parity artefact type",
+                    "artifact_kind": "catalog",
+                    "phase_code": "preliminary",
+                    "plateau": "psa",
+                })
+            });
+            expecting(sample, 201)
+        },
+        {
             let mut sample = on_prepared("architecture.artifacts_update", Some("\"1\""));
             sample.input = Box::new(|ctx: &Ctx| {
                 json!({

@@ -921,6 +921,91 @@ pub async fn list_standard_tx(
         .await?)
 }
 
+/// One reusable artefact type a caller creates (issue #2089 ART.1).
+#[derive(Clone, Debug)]
+pub struct NewType {
+    /// Stable key (`lower_snake_case`).
+    pub key: String,
+    /// Display name.
+    pub name: String,
+    /// `catalog`, `matrix`, `diagram` or `principles_catalog`.
+    pub artifact_kind: String,
+    /// ADM phase code.
+    pub phase_code: String,
+    /// `psa`, `hld` or `sd`.
+    pub plateau: String,
+    /// Whether the standard marks it mandatory.
+    pub mandatory: bool,
+    /// Display order.
+    pub position: i32,
+}
+
+/// Create one reusable artefact type in the caller's tenant (#2089 ART.1).
+///
+/// The standard's seeded keys stay the tenant's baseline; a caller adds a type the seed did not
+/// name. The key is unique per `(tenant, key, phase, plateau)`, so a duplicate is refused by
+/// name rather than silently reusing the seeded row.
+pub async fn create_artifact_type_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: NewType,
+) -> Result<ArtifactTypeRecord, ArchitectureStoreError> {
+    let key = input.key.trim();
+    let name = input.name.trim();
+    let malformed = |why: &'static str| ArchitectureStoreError::Conflict {
+        what: "artifact type",
+        why,
+    };
+    if key.is_empty() || name.is_empty() {
+        return Err(malformed("the key and the name must be non-blank"));
+    }
+    let snake = key.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+        && key
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+    if !snake {
+        return Err(malformed("the key must be lower_snake_case"));
+    }
+    if !vocab::is_artifact_kind(&input.artifact_kind) {
+        return Err(malformed(
+            "the artifact_kind is not catalog, matrix, diagram or principles_catalog",
+        ));
+    }
+    if !vocab::is_phase(&input.phase_code) {
+        return Err(malformed("the phase_code is not an ADM phase"));
+    }
+    if !vocab::is_plateau(&input.plateau) {
+        return Err(malformed("the plateau is not psa, hld or sd"));
+    }
+    let sql = format!(
+        "INSERT INTO artifact_type
+            (tenant_id, key, name, artifact_kind, phase_code, plateau, mandatory, position)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING {TYPE_COLUMNS}"
+    );
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(key)
+        .bind(name)
+        .bind(&input.artifact_kind)
+        .bind(&input.phase_code)
+        .bind(&input.plateau)
+        .bind(input.mandatory)
+        .bind(input.position)
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(|error| {
+            if matches!(&error, sqlx::Error::Database(db) if db.is_unique_violation()) {
+                ArchitectureStoreError::Conflict {
+                    what: "artifact type",
+                    why: "the key is already defined for that phase and plateau",
+                }
+            } else {
+                ArchitectureStoreError::Database(error)
+            }
+        })
+}
+
 // ── architecture iterations and their focus matrix (#1593) ──────────────────────────────
 
 /// The guide's iteration kinds (slide 22).

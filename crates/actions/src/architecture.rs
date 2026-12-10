@@ -979,6 +979,62 @@ fn type_out(record: &ArtifactTypeRecord) -> ArtifactTypeOut {
     }
 }
 
+/// `architecture.artifact_types_create` — a reusable type the seed did not name (#2089 ART.1).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactTypeCreateIn {
+    /// Stable key (`lower_snake_case`), unique per phase and plateau.
+    pub key: String,
+    /// Display name.
+    pub name: String,
+    /// `catalog`, `matrix`, `diagram` or `principles_catalog`.
+    pub artifact_kind: String,
+    /// ADM phase code.
+    pub phase_code: String,
+    /// `psa`, `hld` or `sd`.
+    pub plateau: String,
+    /// Whether the standard marks it mandatory.
+    #[serde(default)]
+    pub mandatory: bool,
+    /// Display order.
+    #[serde(default)]
+    pub position: i32,
+}
+
+#[crate::action(
+    name = "architecture.artifact_types_create",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_artifact_types_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ArtifactTypeCreateIn,
+) -> Result<HandlerOutput<ArtifactTypeOut>, ActionError> {
+    let record = store::architecture::create_artifact_type_tx(
+        &mut *tx,
+        ctx.tenant,
+        store::architecture::NewType {
+            key: input.key,
+            name: input.name,
+            artifact_kind: input.artifact_kind,
+            phase_code: input.phase_code,
+            plateau: input.plateau,
+            mandatory: input.mandatory,
+            position: input.position,
+        },
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::created(type_out(&record)))
+}
+
 /// `architecture.profile_get`'s result.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ProfileGetOut {

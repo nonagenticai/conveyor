@@ -508,3 +508,78 @@ async fn a_complete_diagram_is_approved() {
     .await;
     assert_eq!(got["document_id"], document, "{got}");
 }
+
+// @verify=ART.1
+#[tokio::test]
+async fn a_type_can_be_created() {
+    // #2089 ART.1: the standard's seeded keys are the baseline; a caller creates a reusable type
+    // the seed did not name, and the key is unique per (tenant, key, phase, plateau).
+    let f = arch::fixture().await;
+    let input = json!({
+        "key": "capability_model",
+        "name": "Capability model",
+        "artifact_kind": "catalog",
+        "phase_code": "b",
+        "plateau": "hld",
+        "mandatory": false,
+    });
+    let (status, body) = f
+        .running
+        .invoke(
+            "architecture.artifact_types_create",
+            arch::TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "create a type: {body}");
+    let out = arch::output(&body);
+    assert_eq!(out["key"], "capability_model", "{out}");
+    assert_eq!(out["name"], "Capability model", "{out}");
+    assert_eq!(out["artifact_kind"], "catalog", "{out}");
+    assert_eq!(out["phase_code"], "b", "{out}");
+    assert_eq!(out["plateau"], "hld", "{out}");
+    assert_eq!(out["mandatory"], false, "{out}");
+    let id = arch::id_of(out);
+    assert!(!id.is_empty());
+
+    // The same key at the same phase and plateau is refused by name, not silently reused.
+    let (status, body) = f
+        .running
+        .invoke(
+            "architecture.artifact_types_create",
+            arch::TOKEN,
+            input,
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "a duplicate key is refused: {body}");
+    assert!(
+        body.to_string().contains("already defined"),
+        "the refusal names the duplicate: {body}"
+    );
+
+    // An unknown artefact kind is refused before any row is written.
+    let (status, body) = f
+        .running
+        .invoke(
+            "architecture.artifact_types_create",
+            arch::TOKEN,
+            json!({
+                "key": "made_up_type",
+                "name": "Made up type",
+                "artifact_kind": "spreadsheet",
+                "phase_code": "b",
+                "plateau": "hld",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "an unknown kind is refused: {body}");
+}
