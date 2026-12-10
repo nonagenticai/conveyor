@@ -233,7 +233,7 @@ EOF
 cat > "$d/docs/decisions/0031-package-a-bcm-and-homepage-gate.md" <<'EOF'
 # 0031
 Status: Accepted · Date: 2026-12-10
-The BCM seat is held by the programme office; appointment to a named person is pending.
+The BCM seat is held by the programme owner (owner direction, 2026-12-10); no appointment is pending.
 The homepage repository's make verify gate is CI-enforced; the mirror was retired on 2026-11-18,
 so the design pack is reached by outbound links, not a mirrored copy.
 EOF
@@ -243,18 +243,18 @@ cat > "$d/docs/decisions/0031-package-a-bcm-and-homepage-gate.md" <<'EOF'
 The BCM seat is held by the programme office. The homepage make verify gate is CI-enforced; the
 mirror was retired on 2026-11-18, so the design pack is reached by outbound links.
 EOF
-expect_fail "FRESH.7 BCM appointment not pending" "BCM is unstaffed" \
+expect_fail "FRESH.7 BCM holder is not the owner" "BCM is unstaffed" \
   -- python3 "$script" --check-hygiene --root "$d"
 cat > "$d/docs/decisions/0031-package-a-bcm-and-homepage-gate.md" <<'EOF'
 # 0031
-The BCM seat is held by the programme office; appointment to a named person is pending.
+The BCM seat is held by the programme owner (owner direction, 2026-12-10); no appointment is pending.
 The homepage make verify gate is CI-enforced; the design pack is reached by outbound links.
 EOF
 expect_fail "FRESH.7 mirror retirement absent" "homepage design-pack mirror" \
   -- python3 "$script" --check-hygiene --root "$d"
 cat > "$d/docs/decisions/0031-package-a-bcm-and-homepage-gate.md" <<'EOF'
 # 0031
-The BCM seat is held by the programme office; appointment to a named person is pending.
+The BCM seat is held by the programme owner (owner direction, 2026-12-10); no appointment is pending.
 The homepage make verify gate is CI-enforced; the mirror was retired on 2026-11-18.
 The gate lives at nonagenticai/homepage.
 EOF

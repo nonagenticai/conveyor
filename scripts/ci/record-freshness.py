@@ -466,10 +466,13 @@ def check_hygiene(root: Path) -> list[str]:
                     f"{DECISION_0031}: names a private repository slug; the record is "
                     "public-role only"
                 )
-            elif not all(k in decision for k in ("BCM", "programme office", "pending")):
+            elif not all(k in decision for k in ("BCM", "programme owner")) or (
+                "appointment to a named person is pending" in decision
+            ):
                 errors.append(
                     f"the tranche-0 BCM is unstaffed and {DECISION_0031} does not record the "
-                    f"programme-office seat with the named appointment pending: \"{item}\""
+                    f"programme owner as the named BCM holder (owner direction, 2026-12-10): "
+                    f"\"{item}\""
                 )
         if "The homepage mirror of the design pack" in item:
             if decision is None:

@@ -875,7 +875,7 @@ fn foreign_ids_resolve_to_the_elements_the_document_meant() {
     <element identifier="id-9z" xsi:type="BusinessRole"><name xml:lang="en">Target</name></element>
   </elements>
   <relationships>
-    <relationship identifier="id-edge" source="id-1a2b3c" target="id-9z" xsi:type="ServingRelationship"/>
+    <relationship identifier="id-edge" source="id-1a2b3c" target="id-9z" xsi:type="Serving"/>
   </relationships>
   <views>
     <diagrams>

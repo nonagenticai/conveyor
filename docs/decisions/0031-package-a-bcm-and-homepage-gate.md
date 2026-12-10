@@ -17,12 +17,12 @@ private repository slug.
 
 ## Decision
 
-### 1. The BCM seat is held by the programme office
+### 1. The BCM seat is held by the programme owner
 
-The Business Change Manager (BCM) role is held by the programme office. Appointment to a named
-person is pending. No individual is named here: the seat, not a person, is the recorded holder
-until the owner appoints someone. Benefits realization is accepted by the SRO; the BCM's standing
-duties sit with the programme office in the meantime.
+The Business Change Manager (BCM) role is held by the programme owner, by the owner's own
+direction of 2026-12-10 (the principal is the owner's account, `georgedekker`). No appointment is
+pending: the owner is the named holder. Benefits realization is accepted by the SRO; the BCM's
+standing duties sit with the owner.
 
 ### 2. The homepage gate is CI-enforced and the design pack is reached by outbound links
 
@@ -34,7 +34,8 @@ public role only; no private repository slug is recorded.
 
 ## Consequences
 
-- The BCM-unstaffed item is answered by the seat; the named appointment remains an owner decision.
+- The BCM-unstaffed item is answered by the owner's appointment of themselves as holder (owner
+  direction, 2026-12-10); no appointment is pending.
 - The homepage-mirror item is answered by the CI-enforced gate and the 2026-11-18 retirement.
 - `scripts/ci/record-freshness.py --check-hygiene` verifies both records and refuses a tree that
   omits them, drops a required fact, or names a private repository slug.
