@@ -367,7 +367,7 @@ pub async fn insert_merged_dossier_tx(
         sqlx::query(
             "INSERT INTO blog_artefact (tenant_id, claim_id, kind, ref, observed_date, note) \
              VALUES ($1, $2, $3, $4, $5, $6) \
-             ON CONFLICT (claim_id, kind, ref) DO NOTHING",
+             ON CONFLICT (tenant_id, claim_id, kind, ref) DO NOTHING",
         )
         .bind(tenant.as_uuid())
         .bind(claim_id)

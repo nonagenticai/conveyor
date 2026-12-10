@@ -7,8 +7,13 @@
 -- `tenant`, and every table is ENABLE/FORCE ROW LEVEL SECURITY with the `tenant_isolation` policy
 -- on `app_current_tenant()` (the 0156 pattern, copied deliberately). An INSERT with no tenant
 -- scope therefore fails: `app_current_tenant()` is NULL, so the NOT NULL default and the WITH
--- CHECK both refuse it — RLS is the backstop, and the store's reads and writes also carry an
--- explicit `tenant_id`.
+-- CHECK both refuse it. RLS is the backstop for row access, but it is NOT sufficient for
+-- references: PostgreSQL's foreign-key checks bypass RLS, so an FK could otherwise name a row
+-- the inserting tenant can never see (and a referenced-row delete would then cascade into it).
+-- Every reference to `blog_claim` below is therefore tenant-scoped by a COMPOSITE foreign key on
+-- `(tenant_id, claim_id)` against `blog_claim (tenant_id, id)`, and every unique key that
+-- includes `claim_id` carries `tenant_id`. The store's reads and writes also carry an explicit
+-- `tenant_id`.
 --
 -- Idempotency is the unique key, not the row id (R09 target design): a repeat merge re-inserts
 -- the same (tenant, dossier, stable id) and the store writes `ON CONFLICT DO NOTHING`
@@ -40,13 +45,15 @@ CREATE TABLE blog_claim (
     created_at     timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT blog_claim_tenant_fk FOREIGN KEY (tenant_id)
         REFERENCES tenant (id) ON DELETE CASCADE,
-    CONSTRAINT blog_claim_dossier_stable UNIQUE (tenant_id, dossier_id, stable_id)
+    CONSTRAINT blog_claim_dossier_stable UNIQUE (tenant_id, dossier_id, stable_id),
+    -- The target a tenant-scoped composite FK needs; the row id alone is not tenant-safe.
+    CONSTRAINT blog_claim_tenant_id UNIQUE (tenant_id, id)
 );
 
 CREATE TABLE blog_artefact (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id     uuid NOT NULL DEFAULT app_current_tenant(),
-    claim_id      uuid NOT NULL REFERENCES blog_claim (id) ON DELETE CASCADE,
+    claim_id      uuid NOT NULL,
     kind          text NOT NULL,      -- repo_path | pull_request | migration | metric | deployment
     ref           text NOT NULL,
     observed_date date NOT NULL,
@@ -54,7 +61,11 @@ CREATE TABLE blog_artefact (
     created_at    timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT blog_artefact_tenant_fk FOREIGN KEY (tenant_id)
         REFERENCES tenant (id) ON DELETE CASCADE,
-    CONSTRAINT blog_artefact_claim_kind_ref UNIQUE (claim_id, kind, ref)
+    -- Tenant-scoped: an artefact may only evidence a claim of its own tenant, and a delete of
+    -- that claim cascades only into its own tenant's rows.
+    CONSTRAINT blog_artefact_claim_tenant_fk FOREIGN KEY (tenant_id, claim_id)
+        REFERENCES blog_claim (tenant_id, id) ON DELETE CASCADE,
+    CONSTRAINT blog_artefact_claim_kind_ref UNIQUE (tenant_id, claim_id, kind, ref)
 );
 
 CREATE TABLE blog_open_question (
@@ -77,11 +88,14 @@ CREATE TABLE blog_article_evidence (
     id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id    uuid NOT NULL DEFAULT app_current_tenant(),
     article_slug text NOT NULL,
-    claim_id     uuid NOT NULL REFERENCES blog_claim (id),
+    claim_id     uuid NOT NULL,
     beat         text NOT NULL,       -- claim | classical | transfer | mechanism | evidence | ...
     created_at   timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT blog_article_evidence_tenant_fk FOREIGN KEY (tenant_id)
         REFERENCES tenant (id) ON DELETE CASCADE,
+    -- Tenant-scoped; no cascade, the delete semantics are unchanged.
+    CONSTRAINT blog_article_evidence_claim_tenant_fk FOREIGN KEY (tenant_id, claim_id)
+        REFERENCES blog_claim (tenant_id, id),
     CONSTRAINT blog_article_evidence_beat UNIQUE (tenant_id, article_slug, claim_id, beat)
 );
 

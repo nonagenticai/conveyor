@@ -149,10 +149,11 @@ async fn five_tables_carry_tenant_and_dossier_keys() {
         }
 
         // The unique key carries the dossier identity (or the article key on the two satellite
-        // tables).
+        // tables), and every key naming `claim_id` carries `tenant_id` too (an FK target is not an
+        // isolation boundary: FK checks bypass RLS).
         let key: &[&str] = match table {
             "blog_claim" | "blog_open_question" => &["tenant_id", "dossier_id", "stable_id"],
-            "blog_artefact" => &["claim_id", "kind", "ref"],
+            "blog_artefact" => &["tenant_id", "claim_id", "kind", "ref"],
             "blog_article_evidence" => &["tenant_id", "article_slug", "claim_id", "beat"],
             "blog_review" => &[
                 "tenant_id",
@@ -163,8 +164,9 @@ async fn five_tables_carry_tenant_and_dossier_keys() {
             other => panic!("unexpected table {other}"),
         };
         // The exact columns and their order, from the unique index itself: a substring match on
-        // `pg_get_constraintdef` would accept the wrong column set.
-        let columns: Vec<String> = sqlx::query_scalar(
+        // `pg_get_constraintdef` would accept the wrong column set. `blog_claim` also carries the
+        // composite `(tenant_id, id)` unique target its references use, hence the membership test.
+        let indexes: Vec<Vec<String>> = sqlx::query_scalar(
             "SELECT array_agg(a.attname ORDER BY k.ord) \
                FROM pg_index i \
                CROSS JOIN LATERAL unnest(i.indkey::smallint[]) WITH ORDINALITY AS k(attnum, ord) \
@@ -173,13 +175,13 @@ async fn five_tables_carry_tenant_and_dossier_keys() {
               GROUP BY i.indexrelid",
         )
         .bind(table)
-        .fetch_one(&db.super_pool)
+        .fetch_all(&db.super_pool)
         .await
         .unwrap_or_else(|error| panic!("{table}: unique index columns: {error}"));
         let expected: Vec<String> = key.iter().map(|column| (*column).to_owned()).collect();
-        assert_eq!(
-            columns, expected,
-            "{table}: the unique key columns must match exactly"
+        assert!(
+            indexes.contains(&expected),
+            "{table}: no unique index carries exactly {expected:?}, got {indexes:?}"
         );
     }
 }
@@ -254,6 +256,68 @@ async fn cross_tenant_read_refused() {
         refused.is_err(),
         "an unscoped write must be refused by RLS, not inserted"
     );
+
+    // A single-column FK would not hold here: PostgreSQL's FK checks bypass RLS, so a tenant-B
+    // row could name tenant A's claim, and A deleting that claim would cascade into B's row.
+    // The composite (tenant_id, claim_id) FK must refuse it. Insert a claim as A first.
+    let mut tx = begin_scoped(&db.runtime, tenant_a)
+        .await
+        .expect("scope a transaction to A");
+    let claim_a = sqlx::query_scalar::<_, sqlx::types::Uuid>(
+        "INSERT INTO blog_claim \
+             (tenant_id, dossier_id, dossier_slug, dossier_sha256, stable_id, ordinal, claim_text) \
+         VALUES ($1, $2, 'the-goal-is-throughput', $3, 'c77', 7, 'tenant A claim') \
+         RETURNING id",
+    )
+    .bind(a.tenant)
+    .bind(DOSSIER_ONE)
+    .bind(&sha)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert a claim as tenant A");
+    tx.commit().await.expect("commit A's claim");
+
+    // B's insert naming A's claim is refused by the composite FK (SQLSTATE 23503), not merely
+    // made invisible by RLS.
+    let mut tx = begin_scoped(&db.runtime, tenant_b)
+        .await
+        .expect("scope a transaction to B");
+    let refused = sqlx::query(
+        "INSERT INTO blog_artefact (tenant_id, claim_id, kind, ref, observed_date) \
+         VALUES ($1, $2, 'deployment', 'conveyor#1979', DATE '2026-12-10')",
+    )
+    .bind(b.tenant)
+    .bind(claim_a)
+    .execute(&mut *tx)
+    .await;
+    let sqlstate = refused.as_ref().err().and_then(|error| match error {
+        sqlx::Error::Database(error) => error.code().map(|code| code.into_owned()),
+        _ => None,
+    });
+    assert_eq!(
+        sqlstate.as_deref(),
+        Some("23503"),
+        "tenant B must not reference tenant A's claim through the FK, got {refused:?}"
+    );
+    tx.rollback().await.expect("roll back B's refused insert");
+
+    // The same artefact under tenant A's own scope is accepted.
+    let mut tx = begin_scoped(&db.runtime, tenant_a)
+        .await
+        .expect("scope a transaction to A");
+    let accepted = sqlx::query(
+        "INSERT INTO blog_artefact (tenant_id, claim_id, kind, ref, observed_date) \
+         VALUES ($1, $2, 'deployment', 'conveyor#1979', DATE '2026-12-10')",
+    )
+    .bind(a.tenant)
+    .bind(claim_a)
+    .execute(&mut *tx)
+    .await;
+    assert!(
+        accepted.is_ok(),
+        "tenant A must reference its own claim, got {accepted:?}"
+    );
+    tx.rollback().await.expect("roll back A's artefact insert");
 }
 
 /// The typed reads serve the dossier, the cross-article query and the idempotent writers.
