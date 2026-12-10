@@ -664,6 +664,48 @@ RESOLVE = {    ("architecture.artifacts_get", "id"): ("architecture.artifacts_li
     ("models.impact", "model_id"): ("models.list", {}, "id"),
     ("models.completeness", "model_id"): ("models.list", {}, "id"),
     ("models.impact", "element_id"): ("model_elements.list", {"model_id": "$model_id"}, "id"),
+    # programme_id — every programme-scoped read starts from the tenant's programme page.
+    ("benefits.dependency_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("benefits.link_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("benefits.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("benefits.transition_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("cadences.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("metrics.programme", "programme_id"): ("programmes.list", {}, "id"),
+    ("programme_lessons.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("programmes.baselines_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("programmes.stream_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("programmes.stream_matrix", "programme_id"): ("programmes.list", {}, "id"),
+    ("stakeholders.profile_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("tranches.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("tranches.review_list", "programme_id"): ("programmes.list", {}, "id"),
+    # run_id — each consumer reads its own run family; only a real run of that family is sent.
+    ("benchmark_cases.list", "run_id"): ("benchmark_runs.list", {}, "id"),
+    ("eval_results.get", "run_id"): ("eval_runs.list", {}, "id"),
+    ("eval_results.list", "run_id"): ("eval_runs.list", {}, "id"),
+    ("eval_runs.report", "run_id"): ("eval_runs.list", {}, "id"),
+    # document_id — the stored page an analysis reads.
+    ("analyse.assess", "document_id"): ("documents.list", {}, "id"),
+    ("analyse.brand", "document_id"): ("documents.list", {}, "id"),
+    ("analyse.report", "document_id"): ("documents.list", {}, "id"),
+    ("analyse.site", "document_id"): ("documents.list", {}, "id"),
+    # position_id — a real seat from the tenant's organisation chart.
+    ("authority.resolve", "position_id"): ("positions.list", {}, "id"),
+    ("positions.escalate_for", "position_id"): ("positions.list", {}, "id"),
+    ("queues.position", "position_id"): ("positions.list", {}, "id"),
+    ("queues.working_set", "position_id"): ("positions.list", {}, "id"),
+    # project_id — the ordinary project a development unit charters (`DevelopmentUnitOut.project_id`).
+    ("baselines.list", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("pm.get", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("project_dependencies.list", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("wbs.list", "project_id"): ("development_projects.list", {}, "project_id"),
+    # card_id — `RunOut.card_id` names the card a card-scoped run executes.
+    ("cards.ledger_list", "card_id"): ("runs.list", {}, "card_id"),
+    ("cards.spec_get", "card_id"): ("runs.list", {}, "card_id"),
+    ("memory.recall", "card_id"): ("runs.list", {}, "card_id"),
+    # model_id — the tenant's model page.
+    ("model_elements.list", "model_id"): ("models.list", {}, "id"),
+    ("model_relationships.list", "model_id"): ("models.list", {}, "id"),
+    ("model_views.list", "model_id"): ("models.list", {}, "id"),
 }
 
 # Fields the JSON schema marks optional but a handler needs one of (measured 2026-12-10:
