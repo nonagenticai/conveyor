@@ -1380,10 +1380,18 @@ window.CONVEYOR_DELIVERY = (function () {
           : active > 0
             ? at
             : Math.max(...dated.map((row) => row.end).filter(Number.isFinite), start);
+      const names = unassigned
+        .map((row) => row.key || row.name)
+        .filter(Boolean);
+      const listed =
+        names.slice(0, 4).join(", ") +
+        (names.length > 4 ? ` +${names.length - 4}` : "");
       rows.push({
         id: "tranche-unassigned",
         name: "Unassigned · no MSP tranche",
-        sub: `${unassigned.length} project${unassigned.length === 1 ? "" : "s"} · no tranche`,
+        sub: `${unassigned.length} project${unassigned.length === 1 ? "" : "s"} · no tranche${
+          listed ? ` · ${listed}` : ""
+        }`,
         status: "unassigned",
         kind: "tranche",
         state: active > 0 ? "in_progress" : "completed",

@@ -805,6 +805,7 @@ const reconcileIndex = new Map([
     "d",
     {
       id: "d",
+      key: "DRAFT-PROJ",
       tranche: null,
       state: "in_progress",
       status: "draft",
@@ -816,6 +817,7 @@ const reconcileIndex = new Map([
     "e",
     {
       id: "e",
+      key: "ACTIVE-PROJ",
       tranche: null,
       state: "in_progress",
       status: "active",
@@ -865,9 +867,11 @@ if (
   unassigned &&
   unassigned.total === 2 &&
   /no tranche/.test(unassigned.sub) &&
+  unassigned.sub.includes("DRAFT-PROJ") &&
+  unassigned.sub.includes("ACTIVE-PROJ") &&
   totalProjects === 5
 ) {
-  ok("DELIVGATE.2 the tranche row carries the live count, the Unassigned row exists and the disagreement is named");
+  ok("DELIVGATE.2 the tranche row carries the live count, the Unassigned row names its projects and the disagreement is named");
 } else {
   bad("DELIVGATE.2 the tranche rows do not reconcile with the live project set (or the warning is missing)");
 }
