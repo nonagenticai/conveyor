@@ -55,6 +55,17 @@ exit 1
 STUB
 chmod +x "$work/bin/apt-get" "$work/bin/dpkg-query"
 
+# A stub `sudo` that records the call and then execs its arguments, so the script's real
+# `sudo -n apt-get …` path is exercised (run 48576713486 failed with EACCES on the apt lock because
+# the call had no privilege prefix). It drops the `-n` it is given, so the stub `apt-get` runs.
+cat >"$work/bin/sudo" <<'STUB'
+#!/usr/bin/env bash
+printf 'sudo %s\n' "$*" >>"$STUB_LOG"
+[ "${1:-}" = "-n" ] && shift
+exec "$@"
+STUB
+chmod +x "$work/bin/sudo"
+
 fails=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; fails=$((fails + 1)); }
@@ -111,6 +122,11 @@ updates="$(grep -c '^apt-get .* update$' "$work/calls.log" 2>/dev/null || true)"
 [ "${updates:-0}" -eq 2 ] && pass "lock-then-success: two update attempts" \
   || fail "lock-then-success: update attempts=${updates:-0} (want 2)"
 check_opts "lock-then-success"
+if grep -q '^sudo -n apt-get ' "$work/calls.log"; then
+  pass "lock-then-success: apt ran under sudo -n"
+else
+  fail "lock-then-success: no 'sudo -n' prefix (run 48576713486 EACCES on the apt lock)"
+fi
 
 # (c) three failures with a lock error -> non-zero, stdout has INFRA-CLASS lock.
 reset

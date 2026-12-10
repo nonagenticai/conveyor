@@ -68,11 +68,33 @@ classify() {
 log="$(mktemp "${TMPDIR:-/tmp}/apt-install.XXXXXX")"
 trap 'rm -f "$log"' EXIT
 
+# ⛔ Who runs apt. Root needs nothing; a GitHub-hosted runner's user has passwordless sudo, and
+# `-n` fails fast instead of hanging on a prompt nobody can answer. Measured on run 48576713486:
+# without the prefix every attempt died at `E: Could not open lock file /var/lib/apt/lists/lock -
+# open (13: Permission denied)`, which read as a BPMN schema failure in the change under test.
+# `APT_INSTALL_SUDO` overrides the choice for the test, which stubs `apt-get` on PATH.
+if [ -n "${APT_INSTALL_SUDO+set}" ]; then
+  SUDO="$APT_INSTALL_SUDO"
+elif [ "$(id -u)" -eq 0 ]; then
+  SUDO=""
+else
+  SUDO="sudo -n"
+fi
+
+apt_run() {
+  if [ -n "$SUDO" ]; then
+    # shellcheck disable=SC2086  # `$SUDO` is a word list ("sudo -n"), deliberately unquoted.
+    $SUDO apt-get "$@"
+  else
+    apt-get "$@"
+  fi
+}
+
 attempt=0
 while [ "$attempt" -lt 3 ]; do
   attempt=$((attempt + 1))
-  if apt-get "${APT_OPTS[@]}" update >>"$log" 2>&1 &&
-     apt-get "${APT_OPTS[@]}" install -y --no-install-recommends "$@" >>"$log" 2>&1; then
+  if apt_run "${APT_OPTS[@]}" update >>"$log" 2>&1 &&
+     apt_run "${APT_OPTS[@]}" install -y --no-install-recommends "$@" >>"$log" 2>&1; then
     echo "apt-install: installed: $*"
     exit 0
   fi
