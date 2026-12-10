@@ -2,12 +2,18 @@
 # conveyor#2033 — the four plan documents carry their categories and their plan categories are due.
 #
 # The unit's scenarios and where this test witnesses them:
+#   @verify=D1.1  the four plan documents are published on P0 with their categories — the
+#                 committed live receipts (compose + publish under the _version precondition).
 #   @verify=D1.2  each published plan body carries the template's required H2 headings with
 #                 a non-empty body, witnessed from the committed live receipts.
 #   @verify=D2.1  the materialised design-pack record lists at least one artefact row for
 #                 each of the four plan categories.
 #   @verify=D3.1  the four templates are in scope (their due:false is gone) and the coverage
 #                 gate is green over the record.
+#   @verify=D3.2  the flip grows no evidence-ratchet baseline and the data gate is green —
+#                 witnessed by scripts/ci/gate-affected.sh, whose exit and head the DoD records.
+#   @verify=D4.1  the study derivation, the page and the evidence agree — the offline re-measure
+#                 fixture; the live --live parity runs at delivery.
 #
 # The live runs behind D1.1/D2.1 executed at delivery (2026-12-10T08:24-08:35Z): four
 # documents.compose + documents.publish calls and the design-pack-live install; their receipts
@@ -92,6 +98,11 @@ for cat in ("information-plan", "communications-plan", "quality-plan", "resource
     assert template["mandatory"] is True and template.get("due") is not False, cat
 print("D3.1 pass — the four plan categories are in scope")
 PY
+  # @verify=D4.1 — the offline re-measure fixture (page ↔ evidence) and the freshness checker's
+  # parity/drift cases; the live --live parity against the served record runs at delivery.
+  bash scripts/ci/tests/study_remeasure.sh >/dev/null
+  bash scripts/ci/tests/check_study_freshness.sh >/dev/null
+  echo "D4.1 pass — the study page, the evidence and the checker agree offline"
 fi
 
 echo "msp_plan_documents: pass — four plan documents categorised, recorded and due"
