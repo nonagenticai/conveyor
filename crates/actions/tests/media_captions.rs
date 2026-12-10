@@ -542,8 +542,9 @@ async fn a_gate_refusal_is_a_typed_licence_refusal() {
     );
 }
 
-/// No configured ASR endpoint is a typed 503 before any call. The licence is sealed, so the
-/// refusal is the missing service, not the credential.
+/// PRB.2.2 — no destination in either leg is a typed 503 naming `asr`, before any call. The
+/// licence is sealed, so the refusal is the missing service, not the credential.
+// @verify=PRB.2.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unconfigured_asr_endpoint_refuses_before_the_call() {
     let pg = support::Pg::fresh().await;
@@ -567,6 +568,66 @@ async fn an_unconfigured_asr_endpoint_refuses_before_the_call() {
     .expect_err("no endpoint must refuse");
 
     assert_eq!(error.status, 503, "{}", error.detail);
+    assert!(
+        error.detail.contains("asr"),
+        "the refusal names the service: {}",
+        error.detail
+    );
+    assert_eq!(
+        error.code, "action-service-unconfigured",
+        "the refusal is typed: {}",
+        error.detail
+    );
+}
+
+/// PRB.2.1 — the tenant's registered `asr` destination wins over the deployment default: with
+/// the env var pointing at a live stub and a tenant row pointing at an unreachable https host,
+/// the call goes to the tenant's host (a transport failure) and the deployment stub is never hit.
+// @verify=PRB.2.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_tenant_destination_wins_over_the_deployment_default() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+    let running = support::Running::start(&pg).await;
+    let audio = audio_document(&running).await;
+    let (base, hits, _, _) = stub_asr_host(two_segments()).await;
+    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+
+    let registered = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "service_endpoint.set",
+            seeded.user_id,
+            json!({"service": "asr", "destination_url": "https://tenant.invalid/"}),
+        ),
+    )
+    .await
+    .expect("service_endpoint.set");
+    assert_eq!(registered.status, 200, "{}", registered.body);
+    assert_eq!(registered.body["output"]["source"], json!("tenant"));
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.captions",
+            seeded.user_id,
+            json!({"document": audio, "shots": shots(), "format": "srt"}),
+        ),
+    )
+    .await
+    .expect_err("the tenant's unreachable host must refuse");
+
+    assert_eq!(error.status, 502, "{}", error.detail);
+    assert_eq!(
+        hits.load(Ordering::SeqCst),
+        0,
+        "the deployment stub is not used"
+    );
 }
 
 /// Read one stored document's bytes from the test object backend.
