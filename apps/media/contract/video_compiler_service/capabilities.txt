@@ -4,3 +4,9 @@
 media.compile_video
 media.thumbnail
 media.concat_audio
+# M5V W5 (video-editor-design §6.3): conveyor's timeline render kinds. They are its own executor
+# kinds with no reference operation — the accounting is the `[[new]]` rows in contract/parity.toml,
+# and the executor is `apps/media/src/timeline/`.
+media.render_timeline
+media.render_segment
+media.export_captions
