@@ -101,7 +101,7 @@ artifact-review unit closes; the video editing surface is #1749's studio; no new
 
 ## 7. Typed artefacts and the contract
 
-The design is delivered with its typed artefacts and a live `delivery_contract`:
+The design is delivered with its typed artefacts and a `delivery_contract` requested through the live record; until the Board approves it the contract is `pending #2104` and no build unit claims it:
 
 - The model lifecycle the artefact set uses: `models.create` → `model_elements.create` →
   `models.validate` → `models.publish` → `models.render`, and the artefact rows through

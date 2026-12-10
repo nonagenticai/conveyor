@@ -30,10 +30,10 @@ asserts every pane deep link is a form or a planned state naming its action (`::
 | procedural definitions | `/procedures` (`procedures.rs`), `/processes` (`processes.rs`), `/project-types` (`project_types.rs`) | live | #2105 |
 | knowledge (presets, templates) | `/knowledge` (`knowledge.rs`) | live | #2105 |
 | BYO GPU connections | `/services` (`services.rs`) | live (six services; eight after #2106) | #2106 |
-| content creation panes (voice, transcript, captions, record, gherkin, video, decks, design, music) | `/studio` panes (`apps/web/src/screens/studio/*`), plus the walk Studio panes (#2064 P3) | live; some panes are planned states naming their action | #2064, #2107–#2112 |
+| content creation panes (voice, transcript, captions, record, gherkin, video, decks, design, music) | `/studio` panes (`apps/web/src/screens/studio/*`), plus the walk Studio panes (#2064 P3) | live; some panes are planned states naming their action | #2064, #2107–#2112, #2114, #2116 |
 | video editing (timeline, preview, proposals) | the M5V studio `/studio/:card_id` (`apps/web/src/screens/studio/**` on the #1749 lane) | on the #1749 lane, not on main | #1749 |
-| artifacts and documents | `/documents` (`documents.rs`), the studio artifact pane (`studio/artifact.rs`) and the run output panel | live for reading; the cross-project review surface is the measured gap | #17 (artifact review unit) |
-| deliverables and delivery manifest | `/documents` + `produce.deliver` output | live | #2108/#2106 consumers |
+| artifacts and documents | `/documents` (`documents.rs`), the studio artifact pane (`studio/artifact.rs`) and the run output panel | live for reading; the cross-project review surface is the measured gap | #2122 (artifact-review unit) |
+| deliverables and delivery manifest | `/documents` + `produce.deliver` output | live | #2114 (the produce unit) |
 
 ## 3. The two measured gaps
 
@@ -42,7 +42,7 @@ asserts every pane deep link is a form or a planned state naming its action (`::
    inbox row does not link to its run. **#2112** closes this with one run pane and one inbox link.
 2. **The fabric-wide artifact review surface.** Reading a document is live (`/documents`, the
    artifact pane, the run output); a cross-project review surface that lists artefacts, their
-   review state and their evidence does not exist as one screen. The artifact-review unit (**#17**)
+   review state and their evidence does not exist as one screen. The artifact-review unit (**#2122**)
    measures the existing surfaces first and closes only the gap; the M2 client-surface map is the
    measurement of record.
 

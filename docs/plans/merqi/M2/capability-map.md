@@ -100,6 +100,7 @@ destination, and the fabric-procedures unit owns their conversion.
 | `media.*` executor kinds (19) | registered; 21 compile refusals + the produce refusals remain | #2108; #2109; #2110 |
 | `produce.*` (9), `decks.*` (1) | registered | #2114; #2111 |
 | `youtube.*` (10) | registered; the live leg is credential-gated | #2116 |
+| `webscraper.*` (2) | registered; `scrape_url` is bound by no blueprint phase | #2107 (the research inputs the scan stages call) |
 | `storyboards.*`, `annotations.*`, `review.*` | registered; the branch screen is #2064 P7 | #2112 |
 | procedures/knowledge rows | **absent as rows**; the M1 targets are the design input | #2105 |
 | run/scheduling over procedures | partially present (`runs.*`); the lifecycle mapping is designed in `orchestration-design.md` | #2117 |
