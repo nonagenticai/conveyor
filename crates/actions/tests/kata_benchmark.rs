@@ -389,12 +389,9 @@ async fn an_unjudged_candidate_is_refused() {
         )
         .await;
     assert_eq!(status, 409, "{refused}");
-    assert_eq!(
-        refused["errors"][0]["code"], "benchmark_not_compared",
-        "{refused}"
-    );
+    assert_eq!(refused["type"], "benchmark_not_compared", "{refused}");
     assert!(
-        refused["errors"][0]["detail"]
+        refused["detail"]
             .as_str()
             .unwrap_or_default()
             .contains("baseline_run_id"),

@@ -106,6 +106,13 @@ pub struct KataMeasurementView {
     pub threshold: Option<f64>,
     /// `improved | flat | regressed` (P2's threshold comparison).
     pub verdict: String,
+    /// The improvement job's recorded verdict on a benchmark measurement
+    /// (`keep | revert | inconclusive`).
+    pub improvement_verdict: Option<String>,
+    /// Why the improvement job recorded that verdict.
+    pub improvement_note: Option<String>,
+    /// The exact comparison the job recorded (the `benchmark_runs.compare` view).
+    pub comparison: Option<Value>,
     /// When it was written.
     pub recorded_at: DateTime<Utc>,
 }
@@ -237,6 +244,17 @@ fn measurement_view(row: &KataMeasurementRow) -> KataMeasurementView {
             .and_then(Value::as_str)
             .unwrap_or("unknown")
             .to_owned(),
+        improvement_verdict: row
+            .result
+            .get("improvement_verdict")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        improvement_note: row
+            .result
+            .get("improvement_note")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        comparison: row.result.get("comparison").cloned(),
         recorded_at: row.created_at,
     }
 }

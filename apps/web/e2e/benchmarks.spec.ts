@@ -44,7 +44,12 @@ test("the run detail shows the paired matrix and calls a control comparison what
   await expect(page.locator(".tile", { hasText: "This run" }).locator(".tv")).toHaveText("8 / 8");
 
   // The pair is gold vs empty: a valid comparison of two controls, and the screen says so
-  // before anyone reads the delta as a subject improvement.
+  // before anyone reads the delta as a subject improvement. The seeded suite now has a promoted
+  // baseline and judged candidates, so the screen's default partner is a conveyor run; choose
+  // empty explicitly.
+  const compare = page.getByLabel("Compare with");
+  const emptyValue = await compare.locator("option", { hasText: "empty" }).getAttribute("value");
+  await compare.selectOption(emptyValue!);
   await expect(page.getByText("Both runs are controls: this is a suite check, not a subject comparison.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Paired outcomes" })).toBeVisible();
 
