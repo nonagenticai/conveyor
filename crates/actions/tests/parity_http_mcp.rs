@@ -4720,8 +4720,21 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("business_capabilities.update", json!({}), None),
         plain("cards.remove_feature", json!({}), None),
         // #1976: `decks.animate` is a detached composer; a direct HTTP or MCP caller is refused
-        // with the same typed `403 internal_action` on both transports, before any handler.
-        expecting(plain("decks.animate", json!({}), None), 403),
+        // with the same typed `403 internal_action` on both transports, before any handler. The
+        // input is schema-valid so the status proves the authority door, not input validation.
+        expecting(
+            plain(
+                "decks.animate",
+                json!({
+                    "deck": {
+                        "title": "parity",
+                        "slides": [{"layout": "title", "title": "parity"}]
+                    }
+                }),
+                None,
+            ),
+            403,
+        ),
         plain("discovery.citations", json!({}), None),
         plain("discovery.paper", json!({}), None),
         plain("discovery.references", json!({}), None),
