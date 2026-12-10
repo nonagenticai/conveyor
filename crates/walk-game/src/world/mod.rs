@@ -212,6 +212,9 @@ impl Plugin for WorldPlugin {
             .init_resource::<crate::model::building::ZoneFilter>()
             .init_resource::<crate::building::scene::PlayerSeatDrop>()
             .init_resource::<crate::building::scene::SeatOffer>()
+            // The hover seam and the selection tile (#2147 G1970.P4.1): the pointer's target
+            // and the floor's gold tile, written by the scene's observers and systems.
+            .init_resource::<crate::building::scene::Hovered>()
             // Start the GLB loads and build the materials before furnishing the first floor.
             // The model scenes attach when their GLBs are ready.
             .add_systems(
@@ -246,6 +249,9 @@ impl Plugin for WorldPlugin {
                     input::interact,
                     scene::apply_floor_change,
                     crate::building::scene::apply_zone_filter,
+                    // The floor renders what the simulation writes: the gold tile follows the
+                    // Selection state, after the floor change that may have cleared it.
+                    crate::building::scene::apply_selection_highlight,
                     input::sync_seat_controls,
                     input::sync_zone_chips,
                     crate::building::scene::animate_lift,
@@ -255,6 +261,9 @@ impl Plugin for WorldPlugin {
                     // After the camera and the figures: a plate is placed at the projection of
                     // the transform this frame has already moved it to.
                     labels::nameplates,
+                    // The hover tooltip: a keyed line beside the cursor, fed by the pointer's
+                    // target (#2147 G1970.P4.1).
+                    crate::building::scene::hover_tooltip,
                 )
                     .chain(),
             )
