@@ -96,10 +96,19 @@ Feature: the audit answers what exists and what it is worth
     Then each has a value, method, window and source, or is marked unmeasured
 ```
 
-Verify: `test -f docs/plans/merqi/M1/capability-inventory.md` — M1.1
-Verify: `test -f docs/plans/merqi/M1/disposition-register.md` — M1.2
-Verify: `test -f docs/plans/merqi/M1/duplication-map.md` — M1.3
-Verify: `test -f docs/plans/merqi/M1/benefit-baselines.md` — M1.4
+Verify: `docs/plans/merqi/M1/capability-inventory.md` — To contain: one row per route, worker, table and screen, each with a source (`path:symbol`) or `unverified`; an empty file fails — M1.1
+Verify: `docs/plans/merqi/M1/disposition-register.md` — To contain: one disposition row per capability (keep/refactor/drop/reuse/unknown), and the owner's signature on every drop; an empty file fails — M1.2
+Verify: `docs/plans/merqi/M1/duplication-map.md` — To contain: every duplicated capability with its copies and their differences; an empty file fails — M1.3
+Verify: `docs/plans/merqi/M1/benefit-baselines.md` — To contain: each candidate measure with a value, method, window and source, or marked `unmeasured`; an empty file fails — M1.4
+
+## Definition of ready
+
+- [ ] **Independent** — the audit reads the five sources read-only; it lands no code, shares no file with M2 or a delivery project, and changes no traffic or repository (D4).
+- [ ] **Negotiable** — the outcome (an evidenced inventory, signed dispositions, the duplication map and the baselines) is fixed; the taxonomy and row shape are settled by `M0/analysis-plan.md` at delivery.
+- [ ] **Valuable** — M2 designs from measured facts instead of the old applications' own claims, and every signed drop removes a duplicated surface.
+- [ ] **Estimable** — the five sources and the first content/production slice are named; each source publishes one inventory unit.
+- [ ] **Small** — one brief, one analysis project, one source-slice unit at a time; the first unit is the content and production slice.
+- [ ] **Testable** — every scenario carries a `@verify` id, and every `Verify:` line asserts named content, so an empty artefact fails.
 
 ## Capabilities
 

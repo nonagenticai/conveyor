@@ -373,6 +373,7 @@ def _deny_reason(lane: str, info: dict) -> str:
         "If a lane above is dead (no recent commit, no open PR), reap it first with the "
         "`aa-board-janitor` agent, then retry."
     )
+    lines.append("Full catalog: the `conveyor-refusals` skill.")
     return "\n".join(lines)
 
 

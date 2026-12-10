@@ -79,8 +79,10 @@ then work packages and delivery issues.
 14. **Decision set** — `M0/decisions/DECISION-REGISTER.md` with D1 (Gemba placement, amended by
     D5), D2 (w2v scope, amended in part by D8), D3 (Twenty/growth, amended by D4), D4 (input-only
     fresh build), D5 (Marketing/Sales operating model), D6 (design-first delivery), D7 (content
-    capability scope), D8 (three content projects) and D9 (autonomous content and the
-    per-programme budget); the owner answered them on 2026-12-04.
+    capability scope, amended in part by D10), D8 (three content projects), D9 (autonomous content
+    and the per-programme budget) and D10 (the M5T content tool estate); the owner answered them on
+    2026-12-04 (D1–D9) and 2026-12-06 (D10). D11 (the M5V video editing studio, decided
+    2026-12-07) is in flight on the #1749 lane and lands with its PR.
 15. **Owner-vision coverage** — `M0/owner-vision-coverage.md`: the strategy/marketing/sales/
     content/growth/CRM vision mapped to conveyor primitives, the delivering project and the client
     surface, with the honest gates named.
@@ -122,7 +124,7 @@ only then, with a target, a measurement method and a named owner (`benefits-mana
 | Tranche | Projects | Entry | Exit |
 |---|---|---|---|
 | 14 | M0, M1, M2 | the owner authorises the increment; M0 is registered | M0's definition set is accepted; M1 and M2 publish their inception outputs; the design is validated by fresh agents; the review records continue, pause or stop |
-| 15 | M3, M4, M5A, M5B, M5C, M6 | the tranche-14 review decides continue and the owner records the implementation decision | every project meets its BDD acceptance with published evidence; the review records continue, pause or stop |
+| 15 | M3, M4, M5A, M5B, M5C, M5T, M5V, M6 | the tranche-14 review decides continue and the owner records the implementation decision | every project meets its BDD acceptance with published evidence; the review records continue, pause or stop |
 | 16 | M7 | the tranche-15 review decides continue | the remaining w2v services are retired with parity evidence; the old applications remain untouched |
 
 The tranche-14 review is the owner's act (`programme-manager` prepares the evidence). No delivery
@@ -136,7 +138,9 @@ project starts before it.
   opened, because `docs/design/scripts/check-coverage.cjs` refuses a non-built project with no open
   unit. Recording a project with no queue would either fail the pack or require a placeholder issue;
   both are worse than registering it when it becomes work.
-- The seed test's frozen counts move 53 → 54 projects (54 → 55 created rows).
+- The seed test's frozen counts move 53 → 55 projects (54 → 56 created rows): M0 adds one and M5T
+  (#1725) another; `docs/design/scripts/check-coverage.cjs` reports the same 55. M5V's seed row
+  lands with the #1749 lane.
 
 ## 9. Acceptance
 
@@ -147,9 +151,10 @@ project starts before it.
 - `docs/plans/00-INDEX.md` lists the pack; `build-docs.py --check` is green.
 - The session playbook is landed and names the start gate, the first-unit recipe and the project
   cards; its claims are exercised by the M0 acceptance test.
-- The decision register and the nine decision records are landed; D1, D2, D4–D9 are `decided` with
-  the owner's date, D1 and D3 are marked amended in part, D2 is amended in part by D8, and the
-  autonomy-governance coverage note is published; the M0 acceptance test asserts them.
+- The decision register and the ten decision records D1–D10 are landed; D1, D2, D4–D10 are
+  `decided` with the owner's date, D1 and D3 are marked amended in part, D2 is amended in part by
+  D8, D7 is amended in part by D10, and the autonomy-governance coverage note is published; D11 is
+  in flight on the #1749 lane and lands with its PR; the M0 acceptance test asserts them.
 - The design-pack data checks are green (coverage, output standard, conformance, standards).
 - The definition set is accepted by the owner at the tranche-14 review; the M1 and M2 units are
   created only after that.
