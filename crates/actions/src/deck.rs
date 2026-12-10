@@ -37,7 +37,7 @@
 
 use std::path::{Path, PathBuf};
 
-use conveyor_deck::{Deck, DeckError};
+use conveyor_deck::{AnimationMetadata, Deck, DeckError};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
@@ -389,6 +389,9 @@ fn deck_from(input: &GenerateDeckIn) -> Result<Deck, ActionError> {
     Ok(Deck {
         title: input.title.clone(),
         slides,
+        // `media.generate_deck`'s input carries no animation member: a persisted deck is a
+        // plain one, and its slides animate only through the `decks.animate` action.
+        animation: AnimationMetadata::default(),
     })
 }
 
