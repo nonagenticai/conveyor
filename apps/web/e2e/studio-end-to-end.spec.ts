@@ -4,22 +4,23 @@
 // The scenario: "a 60-second multi-track deliverable is produced from brief to export; every
 // phase resolves to a registered action with no unresolved reference."
 //
-// **Dependency record, measured at this head.** The lane now carries W1–W8, so the media bin
-// (W3), the preview (W6) and the human proposal decision (W7) are registered and asserted below
-// (the machine-scope `studio.propose` door is asserted by the proposal suite, because the
-// role-filtered manifest never lists it to an editor). What the full run still names and cannot
-// execute is the studio's export half: W5 built the executor (`media.render_timeline`,
-// `media.render_segment`, `media.export_captions`), but `studio.render_start` and
-// `studio.render_finalize` — the export entry point and the delivery manifest's finalize — are
-// not registered, so this spec cannot and does not produce the final video document or its
-// delivery manifest. The live half also waits on the M5T service registration (#1725) and the
-// deployment gate (#18).
+// **State at this head.** The lane carries W1–W8, so the media bin (W3), the preview and render
+// status (W6), the human proposal decision (W7) and the export entry points —
+// `studio.render_start` and `studio.render_finalize` (§5.2 rows 13/15) — are registered and
+// exercised below (the machine-scope `studio.propose` door is asserted by the proposal suite,
+// because the role-filtered manifest never lists it to an editor). `studio.render_start` derives
+// and stores the `studio.render-plan/1` plan and enqueues the final `media.render_timeline` job;
+// this harness runs no job runner, so the job stays queued, `studio.render_status` reports it,
+// and `studio.render_finalize` answers its typed `409 render_not_ready` refusal. The succeeded
+// job's finalize path — the export document, the `studio.render-report/1` report and the
+// `conveyor.delivery/1` delivery manifest — is proven by the actions integration suite
+// `crates/actions/tests/studio_render.rs`. The live full-render half (a runner executing the
+// enqueued job) remains deployment-gated (#18).
 //
-// This spec therefore exercises every phase that exists at this head — the registered brief
-// read, the project, the media bin, the preview status, the proposal door, the 60-second
-// multi-track human edit (narration, music and captions), presence and timecoded comments — and
-// ASSERTS the two export entry points are absent, naming the dependency. It never calls a
-// fixture, stubs a response, or claims the export observable.
+// This spec therefore exercises every phase — the registered brief read, the project, the media
+// bin, the preview status, the proposal door, the 60-second multi-track human edit (narration,
+// music and captions), presence, timecoded comments and the export entry points — and never
+// calls a fixture, stubs a response, or claims the final video this harness cannot produce.
 
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 import { authFor, createBoardCard, invoke } from "./helpers";
@@ -141,7 +142,10 @@ const PHASE_ACTIONS = [
   "studio.presence_list",
   "messages.list",
   "messages.post",
-  // Media bin (W3), the preview and render status (W6), and the human proposal decision (W7).
+  // Media bin (W3), the preview and render status (W6), the human proposal decision (W7), and
+  // the export entry points (W8, §5.2 rows 13/15): render_start derives the render plan, stores
+  // it as a `studio.render-plan/1` document and enqueues the final render; render_finalize turns
+  // a succeeded job into the export, its report and the delivery manifest.
   // `studio.propose` is deliberately absent: it is the machine-scope door (`studio:propose`,
   // held by AI job bindings and never a tenant viewer), so the role-filtered manifest the
   // editor reads never lists it. Registration of that door is asserted by the action dump and
@@ -151,14 +155,12 @@ const PHASE_ACTIONS = [
   "studio.media_generate",
   "studio.preview_render",
   "studio.render_status",
-  "studio.proposal_decide",
-  // The executor transport W5 merged; the studio's export entry points are the dependency.
-  "media.render_timeline",
-];
-
-const BLOCKED_PHASES = [
   "studio.render_start",
   "studio.render_finalize",
+  "studio.proposal_decide",
+  // The executor transport W5 merged, and render_start enqueues it; this harness runs no job
+  // runner, so the job stays queued and the executor itself is not invoked here.
+  "media.render_timeline",
 ];
 
 async function manifestActions(request: APIRequestContext): Promise<Set<string>> {
@@ -172,7 +174,7 @@ async function timeline(request: APIRequestContext, project: Project): Promise<R
   return invoke(request, "studio.timeline_get", { document_id: project.timelineId });
 }
 
-test("@verify=M5V.10 the brief-to-export run exercises every phase registered at this head and names the blocked export", async ({
+test("@verify=M5V.10 the brief-to-export run exercises every registered phase, including the export entry points", async ({
   page,
   request,
 }) => {
@@ -181,16 +183,10 @@ test("@verify=M5V.10 the brief-to-export run exercises every phase registered at
   const board = await createBoardCard(request, title);
   const project = await videoProject(request, title);
 
-  // ── Every phase resolves to a registered action; the export half is a named dependency. ──
+  // ── Every phase resolves to a registered action, the export entry points included. ──
   const registered = await manifestActions(request);
   for (const action of PHASE_ACTIONS) {
     expect(registered.has(action), `the phase action ${action} is registered`).toBe(true);
-  }
-  for (const action of BLOCKED_PHASES) {
-    expect(
-      registered.has(action),
-      `${action} is the un-merged dependency this run records, so it must not be registered yet`,
-    ).toBe(false);
   }
 
   // ── The human edit: narration, a music bed and two caption cues on a 60-second timeline. ──
@@ -234,6 +230,45 @@ test("@verify=M5V.10 the brief-to-export run exercises every phase registered at
   expect(composed.body.duration_ticks, "the timeline derives 60 seconds").toBe(SIXTY_SECONDS);
   expect(composed.body.tracks[2].clips[0].id).toBe("clip_narration");
   expect(composed.body.tracks[4].captions).toHaveLength(2);
+
+  // ── The export entry points (§5.2 rows 13/15). This harness runs no job runner, so the
+  //    enqueued final render stays queued: render_start plans and enqueues it, the stored plan
+  //    is a `studio.render-plan/1` document, render_status reports the queue, and
+  //    render_finalize answers its typed refusal. The succeeded-job half — export document,
+  //    report and delivery manifest — is proven by `crates/actions/tests/studio_render.rs`. ──
+  const started = await invoke<{ job_id: string; plan_document_id: string }>(
+    request,
+    "studio.render_start",
+    { document_id: project.timelineId, expected_version: applied.version },
+  );
+  expect(started.job_id, "render_start returns the enqueued media.render_timeline job").toBeTruthy();
+  expect(started.plan_document_id, "render_start stored the plan it derived").toBeTruthy();
+  const plan = await invoke<{ meta: { studio?: { schema?: string } } }>(
+    request,
+    "documents.get",
+    { id: started.plan_document_id },
+  );
+  expect(plan.meta.studio?.schema, "the stored plan is a studio.render-plan/1 document").toBe(
+    "studio.render-plan/1",
+  );
+  const status = await invoke<{ state: string; segments_done: number; segments_total: number }>(
+    request,
+    "studio.render_status",
+    { job_id: started.job_id },
+  );
+  expect(status.state, "the render job is queued: this harness runs no job runner").toBe("queued");
+  expect(status.segments_done, "a queued job has completed no segments").toBe(0);
+  // A job that has not succeeded is a refusal, and `invoke` throws on one, so read the raw
+  // response the way action-sheet.spec.ts reads a record's problem document: the RFC 9457 body
+  // carries the action error's code slug in `type`.
+  const refusal = await request.post("/api/actions/studio.render_finalize/invocations", {
+    headers: { ...authFor(), "content-type": "application/json" },
+    data: { input: { job_id: started.job_id } },
+  });
+  expect(refusal.status(), "a queued render cannot be finalized").toBe(409);
+  const problem = (await refusal.json()) as { type: string; detail: string };
+  expect(problem.type, "the refusal carries the render_not_ready code").toBe("render_not_ready");
+  expect(problem.detail, "the refusal states the job has not succeeded").toContain("queued");
 
   // ── The comment phase: the project card's thread and a timecoded comment. ──
   const seats = await invoke<{ id: string; holder_user_id?: string }[]>(
@@ -343,8 +378,11 @@ test("@verify=M5V.10 the brief-to-export run exercises every phase registered at
     )
     .toBe(1);
 
-  // The export phase is still the recorded dependency, not a fixture output: no render action
-  // ran, so no output or delivery manifest document exists for this project.
+  // The export observable is the finalize documents, and this harness has no job runner: the
+  // job render_start enqueued never succeeded, so no delivery manifest (and no export
+  // document) exists for this project yet. The succeeded-job finalize — export, report and
+  // delivery manifest — is proven by `crates/actions/tests/studio_render.rs`, not by a fixture
+  // here.
   const documents = await invoke<{ items: { title: string }[] }>(
     request,
     "documents.list",
@@ -352,7 +390,7 @@ test("@verify=M5V.10 the brief-to-export run exercises every phase registered at
   );
   expect(
     documents.items.some((document) => /delivery manifest/i.test(document.title)),
-    "the blocked export produced no delivery manifest",
+    "no delivery manifest exists: the queued render job was never finalized",
   ).toBe(false);
 });
 
