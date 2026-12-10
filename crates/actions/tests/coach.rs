@@ -891,7 +891,7 @@ async fn coach_concurrent_signature() {
         (result, loser)
     });
     winner.commit().await.expect("commit the winner");
-    let (second, mut loser) = pending.await.expect("the loser's task");
+    let (second, loser) = pending.await.expect("the loser's task");
     match second {
         Err(CoachStoreError::Duplicate { signature: refused }) => {
             assert_eq!(refused, signature, "the duplicate names the signature");
