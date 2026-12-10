@@ -15,4 +15,5 @@
 pub mod media;
 pub mod project;
 pub mod providers;
+pub mod render;
 pub mod timeline;

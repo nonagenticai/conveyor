@@ -76,6 +76,27 @@ async function media(request: APIRequestContext): Promise<{ id: string; hash: st
   return { id: document.id, hash: document.content_hash! };
 }
 
+/** A 1×1 red PNG: the picture a preview clip references. */
+const RED_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+/** A stored PNG document and the exact hash a clip must name. */
+async function picture(request: APIRequestContext): Promise<{ id: string; hash: string }> {
+  const document = await invoke<{ id: string; content_hash: string | null }>(
+    request,
+    "documents.create",
+    {
+      title: unique("e2e video editor picture"),
+      content_type: "image/png",
+      content_base64: RED_PNG.toString("base64"),
+    },
+  );
+  expect(document.content_hash, "a stored document carries its sha256").toBeTruthy();
+  return { id: document.id, hash: document.content_hash! };
+}
+
 /** A §4.3 clip referencing the stored media. */
 function clip(
   id: string,
@@ -146,9 +167,11 @@ test("@verify=M5V.2 the editor renders the timeline document, saves an inspector
   await expect(clipCell).toHaveAttribute("aria-label", /Clip clip_e2e_audio on Narration/);
 
   // W3's media bin is live (the import/generate actions are in the manifest), and this project
-  // imported nothing; W6's preview is still named, never faked.
+  // imported nothing. W6's preview is live too: this timeline carries only an audio clip, so
+  // the panel shows the real action's refusal ("no picture at this time"), never a fake frame.
   await expect(page.getByTestId("editor-media-empty")).toContainText("The bin is empty");
-  await expect(page.getByTestId("editor-preview-planned")).toContainText("studio.preview_render");
+  await expect(page.getByTestId("editor-preview-state")).toContainText("refused");
+  await expect(page.getByTestId("editor-preview-planned")).toHaveCount(0);
 
   // Select the clip and edit its gain through the inspector's autosave.
   await clipCell.click();
@@ -192,6 +215,27 @@ test("@verify=M5V.2 the editor renders the timeline document, saves an inspector
   // The bench route family is untouched by the nested editor route.
   await page.goto("/studio/voice");
   await expect(page.getByRole("heading", { name: "Content studio" })).toBeVisible();
+});
+
+test("@verify=M5V.3 the preview panel requests the composed frame through studio.preview_render", async ({
+  page,
+  request,
+}) => {
+  const title = unique("e2e editor preview");
+  const project = await videoProject(request, title);
+  const asset = await picture(request);
+  await addClip(request, project, 0, clip("clip_e2e_picture", asset.id, asset.hash));
+
+  await openEditor(page, project);
+
+  // The panel names the real job the action enqueued and the ledger state it reads back. This
+  // harness runs no executor, so the ledger may stay queued/rendering or fail the dispatch; the
+  // observable that matters is the enqueued job id and a named state, never a fake frame.
+  await expect(page.getByTestId("editor-preview-job")).toContainText("preview job:");
+  await expect(page.getByTestId("editor-preview-state")).toHaveText(
+    /queued|rendering|held|refused/i,
+  );
+  await expect(page.getByTestId("editor-preview-planned")).toHaveCount(0);
 });
 
 test("@verify=studio-editor-captions-1 a caption cue renders, edits through timeline_apply and shows its timing and style", async ({

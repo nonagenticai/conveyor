@@ -178,6 +178,14 @@ reason = "M5V W5 renders one plan segment as its own kind so a one-clip edit re-
 kind = "media.export_captions"
 reason = "M5V W5 exports the caption track as an SRT or WebVTT sidecar (video-editor-design §6.3); the reference only muxed captions into a compile, so no reference operation evidences a sidecar export"
 
+[[new]]
+kind = "media.proxy"
+reason = "M5V W6 generates the per-source editing proxy video-editor-design §6.3/§7.6 declares; the reference has no proxy generation, so no captured operation evidences it"
+
+[[new]]
+kind = "media.waveform"
+reason = "M5V W6 generates peak data for audio scrubbing (video-editor-design §6.3/§7.6); the reference exposes no waveform document, so no captured operation evidences it"
+
 # html_render_service — one row per captured operation.
 
 [[operation]]

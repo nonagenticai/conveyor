@@ -15,6 +15,7 @@ pub mod audio;
 pub mod captions;
 pub mod concat;
 pub mod plan;
+pub mod preview;
 pub mod segment;
 
 use std::path::{Path, PathBuf};
@@ -205,14 +206,23 @@ pub async fn render_segment(params: &Value, config: &Config) -> Result<Value, Ca
     let output = config
         .out_dir
         .join(segment::segment_name(request.segment.index));
-    segment::render_one(
-        &request.segment,
-        &request.settings,
-        request.quality,
-        config,
-        &output,
-    )
-    .await?;
+    match request.quality {
+        // A preview segment composes overlays, which the final segment path does not yet draw;
+        // `preview::compose` is the picture a scrub shows (§6.4/§7.6).
+        Quality::Preview => {
+            preview::compose(&request.segment, &request.settings, config, &output).await?;
+        }
+        Quality::Final => {
+            segment::render_one(
+                &request.segment,
+                &request.settings,
+                request.quality,
+                config,
+                &output,
+            )
+            .await?;
+        }
+    }
     let encoder = segment::Encoder::for_quality(&request.settings, request.quality);
     render_result(
         &output,

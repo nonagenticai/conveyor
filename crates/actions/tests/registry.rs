@@ -173,10 +173,10 @@ use serde_json::{Value, json};
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
 /// family joins at the 2026-12-09 merge. The merged head:
-/// **841 actions, 804 internal + 37 external**. **#1749 (M5V W3) adds three internal**:
-/// `studio.media_import|media_list|media_generate` — at this head 858 → **861**, internal
-/// 821 → **824**.
-const EXPECTED: [&str; 861] = [
+/// **841 actions, 804 internal + 37 external**; **#1749 (M5V W3) adds three internal**
+/// `studio.media_import|media_list|media_generate` and **W6 adds two internal**
+/// `studio.preview_render|render_status` — at this head 858 → **863**, internal 821 → **826**.
+const EXPECTED: [&str; 863] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -929,8 +929,10 @@ const EXPECTED: [&str; 861] = [
     "studio.media_generate",
     "studio.media_import",
     "studio.media_list",
+    "studio.preview_render",
     "studio.project_create",
     "studio.project_get",
+    "studio.render_status",
     "studio.timeline_apply",
     "studio.timeline_create",
     "studio.timeline_get",
@@ -1184,9 +1186,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
     // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
-    // #1749 (M5V W3) adds three internal studio media actions: 821 -> 824 internal,
-    // 37 external; 858 -> 861 total.
-    assert_eq!((internal, external), (824, 37));
+    // #1749 (M5V W3) adds three internal studio media actions and W6 two preview actions:
+    // 821 -> 826 internal, 37 external; 858 -> 863 total.
+    assert_eq!((internal, external), (826, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
