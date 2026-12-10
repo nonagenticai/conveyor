@@ -167,6 +167,8 @@ DATA=(
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
+  # conveyor#2037: the walk-gate decision names the census, and the suite is never vetoed by it.
+  "bash scripts/ci/tests/walk_gate_decision.sh"
   # conveyor#2038: the committed v2 coverage must be the generator's projection (COV.1).
   "bash scripts/ci/tests/v2_coverage_current.sh"
   # #1200: the walk coverage is a build output on walk-live; a tree that tracks it fails here.
