@@ -177,7 +177,7 @@ async fn resolve_source(
     }
 
     // §7.6: a video source prefers its proxy; an image has none and uses the original.
-    if content_type.starts_with("video/") {
+    let proxy = if content_type.starts_with("video/") {
         let (rows, _) = store::document::list_documents_tx(
             &mut *tx,
             ctx.tenant,
@@ -189,19 +189,22 @@ async fn resolve_source(
         )
         .await
         .map_err(|error| crate::documents::document_error(error, action))?;
-        if let Some(proxy) = rows.into_iter().find(|row| {
+        rows.into_iter().find(|row| {
             row.status == "active"
                 && row.object_key.is_some()
                 && row.meta.pointer("/studio/role").and_then(Value::as_str) == Some("proxy")
-        }) {
-            let proxy_type = proxy
-                .meta
-                .get("content_type")
-                .and_then(Value::as_str)
-                .unwrap_or("video/mp4")
-                .to_owned();
-            return Ok((proxy.id, proxy_type, true));
-        }
+        })
+    } else {
+        None
+    };
+    if let Some(proxy) = proxy {
+        let proxy_type = proxy
+            .meta
+            .get("content_type")
+            .and_then(Value::as_str)
+            .unwrap_or("video/mp4")
+            .to_owned();
+        return Ok((proxy.id, proxy_type, true));
     }
     Ok((media_id, content_type, false))
 }
@@ -300,6 +303,18 @@ fn picture_clips<'a>(body: &'a TimelineBody, start: u64, end: u64) -> Vec<(&'a C
     out
 }
 
+/// The segment a preview request renders, its declared inputs and the proxy outcome.
+struct PreviewSegment {
+    /// The closed `media.render_segment` params.
+    params: Value,
+    /// The declared input name → document id map the runner fetches.
+    documents: BTreeMap<String, Uuid>,
+    /// Every video source was served from its proxy.
+    proxied: bool,
+    /// At least one video source had no proxy and used the original.
+    fell_back: bool,
+}
+
 /// Build the `media.render_segment` params and its input map.
 async fn preview_segment(
     tx: &mut PgConnection,
@@ -309,7 +324,7 @@ async fn preview_segment(
     start: u64,
     end: u64,
     action: &str,
-) -> Result<(Value, BTreeMap<String, Uuid>, bool, bool), ActionError> {
+) -> Result<PreviewSegment, ActionError> {
     let clips = picture_clips(body, start, end);
     if clips.is_empty() {
         return Err(ActionError::new(
@@ -433,7 +448,12 @@ async fn preview_segment(
     });
     let proxied = video_sources > 0 && proxied_sources == video_sources;
     let fell_back = proxied_sources < video_sources;
-    Ok((params, documents, proxied, fell_back))
+    Ok(PreviewSegment {
+        params,
+        documents,
+        proxied,
+        fell_back,
+    })
 }
 
 /// Enqueue the composed preview window (§5.2 action 12).
@@ -489,14 +509,13 @@ async fn studio_preview_render(
         body.duration_ticks,
         settings.fps,
     )?;
-    let (params, documents, proxied, fell_back) =
-        preview_segment(&mut *tx, &ctx, &body, &settings, start, end, action).await?;
+    let segment = preview_segment(&mut *tx, &ctx, &body, &settings, start, end, action).await?;
     let job = crate::media::enqueue_job(
         &mut *tx,
         &ctx,
         crate::media::RENDER_SEGMENT,
-        params,
-        Some(documents),
+        segment.params,
+        Some(segment.documents),
     )
     .await?;
     Ok(HandlerOutput::ok(PreviewRenderOut {
@@ -505,8 +524,8 @@ async fn studio_preview_render(
         at_ticks: input.at_ticks,
         start_ticks: start,
         end_ticks: end,
-        proxied,
-        fell_back,
+        proxied: segment.proxied,
+        fell_back: segment.fell_back,
     }))
 }
 

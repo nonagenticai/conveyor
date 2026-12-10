@@ -170,8 +170,6 @@ impl PreviewSchedule {
 /// What one composed preview reports.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Composed {
-    /// The frame the composition was asked to contain.
-    pub at_ticks: u64,
     /// The segment window actually encoded.
     pub start_ticks: u64,
     /// The segment window's exclusive end.
@@ -413,7 +411,6 @@ pub async fn compose(
         )));
     }
     Ok(Composed {
-        at_ticks: segment.start_ticks,
         start_ticks: segment.start_ticks,
         end_ticks: segment.end_ticks,
         picture_clips,
