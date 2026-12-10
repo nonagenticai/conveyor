@@ -103,6 +103,49 @@ case "$(cat .claude/agents/conveyor-gate.md)" in
 esac
 grep -q 'pipefail' .claude/agents/conveyor-gate.md && ok "@verify=SK6 the gate keeps the exit code (pipefail)" || bad "@verify=SK6 pipefail"
 
+# SK9 — an installed agent is reachable only from a `dispatch <name>` step (#2048). An index row
+# is a promise; the route is the text a session is holding when the work arrives.
+AGENT_MD='---
+name: worker
+description: one line
+tools: Bash
+---
+
+## Verdicts
+
+`DONE`, `BLOCKED`, `NEEDS-SPLIT`.
+'
+skill_tree "$tmp/sk9a" 'Do the work.' '| work | `alpha` |'
+printf '%s' "$AGENT_MD" >"$tmp/sk9a/.claude/agents/worker.md"
+out="$(run_check "$tmp/sk9a" 2>&1 || true)"
+case "$out" in
+  *"dispatch worker"*) ok "@verify=agentroute.1 an unreachable agent fails the contract";;
+  *) bad "@verify=agentroute.1 (got: $out)";;
+esac
+skill_tree "$tmp/sk9b" 'Dispatch `worker`. Do the work.' '| work | `alpha` |'
+printf '%s' "$AGENT_MD" >"$tmp/sk9b/.claude/agents/worker.md"
+if run_check "$tmp/sk9b" >/dev/null 2>&1; then
+  ok "@verify=agentroute.2 a dispatched agent passes the contract"
+else
+  bad "@verify=agentroute.2 a routed agent still failed"
+fi
+
+# SK10 — the active-lane cap is the code's, never a number restated in prose (#2048).
+skill_tree "$tmp/sk10a" 'At four active lanes a new claim is refused.' '| work | `alpha` |'
+mkdir -p "$tmp/sk10a/scripts/ci" && printf 'LANE_CAP = 8\n' >"$tmp/sk10a/scripts/ci/wip.py"
+out="$(run_check "$tmp/sk10a" 2>&1 || true)"
+case "$out" in
+  *"LANE_CAP = 8"*) ok "@verify=wipcap.1 a stale cap in prose fails the contract";;
+  *) bad "@verify=wipcap.1 (got: $out)";;
+esac
+skill_tree "$tmp/sk10b" 'At most eight active lanes may be claimed.' '| work | `alpha` |'
+mkdir -p "$tmp/sk10b/scripts/ci" && printf 'LANE_CAP = 8\n' >"$tmp/sk10b/scripts/ci/wip.py"
+if run_check "$tmp/sk10b" >/dev/null 2>&1; then
+  ok "@verify=wipcap.1 the code's own cap passes"
+else
+  bad "@verify=wipcap.1 the code's own cap was refused"
+fi
+
 # SK7 — the split keeps every pinned literal, on the half that owns it.
 python3 - <<'PY' || fail=1
 import importlib.util, pathlib, sys

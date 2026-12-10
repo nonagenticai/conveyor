@@ -276,6 +276,11 @@ jobs:
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
 
+      # The merge-queue reporter gained the one bounded wait (#2048); its fixture matrix runs
+      # offline against a fake `gh`, so it belongs on the fast path beside the board's.
+      - name: merge-queue reporter fixtures
+        run: bash scripts/ci/tests/pr_state.sh
+
       - name: web reach-record fixtures and command-line contract
         run: bash scripts/ci/tests/web_coverage.sh
 

@@ -18,6 +18,10 @@ cd .worktrees/issue-N && git rev-parse HEAD
 bash scripts/ci/gate-affected.sh
 ```
 
+Dispatch `conveyor-gate` to run it when the gate is long or the log will be large: the card
+returns the command, the exit and the SHA, plus at most the first error block — the log never
+enters this context. Run it inline when the answer is already known to be short.
+
 - It is the diff-scoped pre-PR gate: clippy `--all-targets` on the affected crates, their tests
   through `cargo-guard.py`, a changed constant's old value across the tests that still expect it,
   the migration version collision against `origin/main`, the migration-ledger name check, the
@@ -59,10 +63,17 @@ A green CI check is not the DoD. If an item cannot be met, do not merge: hand of
 ## 4. One bounded wait
 
 - An enqueued PR, a dated blocker and a dispatched preflight need no supervision.
-- Wait once, for at most **10 min**, with `Monitor` and an until-loop
-  (`until gh pr checks <n> >/dev/null 2>&1; do sleep 5; done`); for a command you started use
-  `run_in_background: true`. Never `gh run watch`, never a bare `sleep`, never a poll every few
-  minutes.
+- Wait once, for at most **10 min**, with the repository's own instrument:
+
+  ```bash
+  python3 scripts/ci/pr_state.py <pr> --wait 600
+  ```
+
+  It reads the ruleset's required set, prints **one** report and exits `0` clean/queued, `1` for a
+  blocker waiting cannot clear (a failed context, a conflict, an UNMERGEABLE queue entry) or `124`
+  at the deadline. `Monitor` with an until-loop is the fallback for a condition it does not report
+  (a deployed digest, a `/health`).
+- Never `gh pr checks` in a shell loop, never `gh run watch`, never a bare `sleep`.
 - After the check: merge (via `issue-deliver`) or hand off. Both are complete outcomes.
 
 ## Never

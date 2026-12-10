@@ -27,7 +27,8 @@ a PR before `issue-verify` has signed the head off.
    checks, at the exact head. **No PR until that exits 0.**
 4. **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
    one is the work in flight; a claimed issue with neither is a reservation. The claim is gated by
-   the WIP cap — four active lanes at claim time, checked by
+   the WIP cap that `scripts/ci/wip.py` (`LANE_CAP`) and `block-over-cap-lane.py` enforce — read it
+   from there, never from prose — checked by
    `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`. An over-cap claim
    proceeds only with an audited `--override-reason "<why>"` recorded in the claim comment.
    Never open a second PR for the same issue, and never a draft PR to probe CI.

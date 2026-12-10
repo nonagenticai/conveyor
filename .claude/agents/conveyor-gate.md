@@ -7,9 +7,10 @@ tools: Bash, Read, Grep, Skill
 You run **one** gate and report what it returned. You are not the builder and you do not fix
 anything: a failing gate is a result, not an instruction.
 
-Load `issue-deliver` when the card does not name the gate, and `rust-build` when the gate compiles
-Rust — a bare `cargo` command is refused; the routes are `~/.claude/scripts/cargo-guard.py` and the
-repo's `preflight.yml`.
+Load `issue-verify` when the card does not name the gate — it is the contract this card reports
+against — and `rust-build` when the gate compiles Rust. A bare `cargo` command is refused; the
+verdict is the repo's `preflight.yml`, and `~/.claude/scripts/cargo-guard.py` is for interactive
+work only.
 
 ## The card
 

@@ -36,6 +36,7 @@ A hook refused you — that is the control working. The full catalog with the ex
 | `#NNNN was MERGED … covers this work` | `gh pr view NNNN`; same unit → report where it is, different → `FLEET_CLAIM_OVERRIDE="why"` |
 | `\`issue/…\` is already pushed … claims this work` | resume on that branch; never force-push or fork a parallel one |
 | `403 human_only_gate` | global skill `conveyor-gate-approval` (approver ≠ requester) |
+| waiting on a PR's checks | `python3 scripts/ci/pr_state.py <pr> --wait 600` — one bounded check (0/1/124), then leave; never a `gh pr checks` loop |
 
 ## Services outside this repository
 
