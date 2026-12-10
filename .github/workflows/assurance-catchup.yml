@@ -14,6 +14,11 @@
 # workflow-level grant stays read-only (#1983 lint: zizmor excessive-permissions). The
 # concurrency group serialises two catch-ups so the second sees the first's dispatch and
 # suppresses instead of queueing a duplicate.
+#
+# RE-TOUCHED 2026-12-10 (#1978): the first merge (ee4cdf2925) left this file in main but never
+# registered the workflow in Actions — no index entry and no schedule fire after 8.4 h, while
+# every other default-branch workflow is listed. A changed blob on the default branch is the
+# documented way to force re-parsing; only this comment changed.
 name: assurance-catchup
 
 on:

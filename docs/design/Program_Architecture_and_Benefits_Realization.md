@@ -143,7 +143,8 @@ from a fresh, read-only snapshot of the live programme at **2026-12-10T03:39Z**,
 deployed engine (migration 159, git sha `1f6a173f`; the record's generated stamp is
 2026-12-09T19:29Z). The command, the image and binary digests and the sha256 of the four source
 projections are committed in `docs/evidence/study-snapshot-2026-12-10/figures.json`; no
-count below is typed from memory. This is the re-measure on 2026-12-10, answering the
+count below is typed from memory. #2019 measured the same 1,861-document record in parallel
+at 04:00Z; the two measures agree. This is the re-measure on 2026-12-10, answering the
 daily freshness check (#1708): #1977 put the five guide-paired plans and their source document on
 the record (against the 15:12Z measure, documents moved 1,785→1,859, governed assets 277→283 and
 approved plan assets 1→6), and the 19:29Z republish then published two rendered T20 architecture
@@ -200,7 +201,7 @@ assurance fields, #1591 the plan kinds, the plan↔profile binding and the benef
 #1592 the streams and the stream × tranche matrix, and #1593 the programme-stage field and the
 iteration focus matrix. #1594 was the first re-measure; #1637, the #1708 first-run re-measure,
 #1755 (after #1710's projections) and #1829 followed; #1946 was the 15:12Z re-measure after the
-register repair (#1943) and the 2026-12-09 landings; #1977 is this one, re-measured on 2026-12-10
+register repair (#1943) and the 2026-12-09 landings; #2019 is the evening's parallel measure; #1977 is this one, re-measured on 2026-12-10
 after the five guide-paired plan assets and their source document went live, with the mapping
 below.
 

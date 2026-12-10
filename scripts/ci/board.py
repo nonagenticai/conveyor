@@ -407,9 +407,9 @@ def lane_report(numbers) -> dict:
     """The queue report: the active lanes and the WIP cap's cap/count/over state.
 
     `numbers` is `active_lanes`' output; it is sorted and de-duplicated again so the report
-    is deterministic whatever order the evidence arrived in. The cap is the owner's 2026-12-07
-    direction, re-introducing the four-lane limit withdrawn on 2026-11-29; `wip.cap_state` is
-    the single source the report and the claim gate both read.
+    is deterministic whatever order the evidence arrived in. The cap is the owner's direction
+    (2026-12-07, raised to eight on 2026-12-08); `wip.cap_state` is the single source the
+    report and the claim gate both read.
     """
     lanes = sorted(set(numbers))
     return {"numbers": lanes, **wip.cap_state(len(lanes))}
@@ -1451,18 +1451,23 @@ def self_test() -> int:
         failures += 1
         print(f"FAIL: dependency blockers {dependency_blockers(dependency_body)!r} != [151]")
 
-    # The queue report: the count, every active lane, and the WIP cap's cap/count/over state
-    # (owner direction 2026-12-07, re-introducing the limit withdrawn on 2026-11-29). A lane is
-    # a live `issue/<n>-*` branch or an open PR on one, counted once per issue -- never a label.
+    # The queue report: the count, every active lane, and the WIP cap's cap/count/over state.
+    # The number is the owner's (2026-12-08: eight, replacing the four of 2026-12-07), and the
+    # fixture is written against `wip.LANE_CAP` so the boundary can never drift from the gate
+    # it mirrors. A lane is a live `issue/<n>-*` branch or an open PR on one, counted once per
+    # issue -- never a label.
+    cap = wip.LANE_CAP
+    over_lanes = list(range(950, 950 + cap + 1))
+    at_lanes = list(range(950, 950 + cap))
     lane_cases = [
-        ("five lanes -> count 5, over the cap", [950, 951, 952, 953, 954],
-         {"numbers": [950, 951, 952, 953, 954], "cap": 4, "count": 5,
+        (f"{cap + 1} lanes -> count {cap + 1}, over the cap", over_lanes,
+         {"numbers": over_lanes, "cap": cap, "count": cap + 1,
           "over": True, "at_cap": True}),
-        ("four lanes -> count 4, at the cap", [950, 951, 952, 953],
-         {"numbers": [950, 951, 952, 953], "cap": 4, "count": 4,
+        (f"{cap} lanes -> count {cap}, at the cap", at_lanes,
+         {"numbers": at_lanes, "cap": cap, "count": cap,
           "over": False, "at_cap": True}),
         ("two lanes -> count 2, below the cap", [950, 951],
-         {"numbers": [950, 951], "cap": 4, "count": 2,
+         {"numbers": [950, 951], "cap": cap, "count": 2,
           "over": False, "at_cap": False}),
     ]
     for name, numbers, want in lane_cases:
@@ -1513,12 +1518,12 @@ def self_test() -> int:
 
     # The printed report is the acceptance: the count, every lane, and the over-cap state are
     # named, so the queue shows the breach instead of hiding it.
-    lane_text = "\n".join(lane_lines(lane_report([950, 951, 952, 953, 954])))
+    lane_text = "\n".join(lane_lines(lane_report(over_lanes)))
     total += 1
     if (
-        "5 active lane(s)" in lane_text
-        and "cap 4, over by 1" in lane_text
-        and all(f"lane #{n}" in lane_text for n in range(950, 955))
+        f"{cap + 1} active lane(s)" in lane_text
+        and f"cap {cap}, over by 1" in lane_text
+        and all(f"lane #{n}" in lane_text for n in over_lanes)
     ):
         print("ok: rule D — the queue output names the count, every lane and the over-cap state")
     else:
@@ -1527,10 +1532,10 @@ def self_test() -> int:
 
     # At exactly the cap the report says a new claim waits and names the gate and its audited
     # override; it must not claim an excess it does not have.
-    at_text = "\n".join(lane_lines(lane_report([950, 951, 952, 953])))
+    at_text = "\n".join(lane_lines(lane_report(at_lanes)))
     total += 1
     if (
-        "4 active lane(s)" in at_text
+        f"{cap} active lane(s)" in at_text
         and "at the cap — a new claim waits" in at_text
         and "--claim-check" in at_text
         and "--override-reason" in at_text
@@ -1541,23 +1546,24 @@ def self_test() -> int:
         failures += 1
         print(f"FAIL: wip — at-cap report {at_text!r}")
 
-    # P3 (#1776): the WIP gate. Three active lanes admit a fourth claim; four refuse it and
-    # name the cap, the count, the lanes and the exact override flag; an audited override
-    # admits it and prints the reason the claim comment records. A blank reason is malformed
-    # input (exit 2), never a silent override.
+    # P3 (#1776): the WIP gate. One lane fewer than the cap admits the next claim; at the cap
+    # it is refused and names the cap, the count, the lanes and the exact override flag; an
+    # audited override admits it and prints the reason the claim comment records. A blank
+    # reason is malformed input (exit 2), never a silent override.
+    below_cap_lanes = at_lanes[:-1]
+    override_reason = "rebalance by 2026-12-20: this lane unblocks #1214"
     wip_cases = [
-        ("three lanes -> claim allowed", [950, 951, 952], None, 0,
-         ("claim #1777 allowed", "3 active lane(s)", "cap of 4", "#950")),
-        ("four lanes -> refused, the cap named", [950, 951, 952, 953], None, 1,
-         ("claim #1777 refused", "4 active lane(s)", "cap of 4", "#950", "#953",
-          "--override-reason")),
-        ("four lanes + override -> allowed, the reason printed",
-         [950, 951, 952, 953],
-         "drain to 4 by 2026-12-10: this lane unblocks #1214", 0,
-         ("override: drain to 4 by 2026-12-10: this lane unblocks #1214",
-          "claim #1777 allowed", "recorded in the claim comment")),
-        ("four lanes + empty override -> malformed, exit 2",
-         [950, 951, 952, 953], "", 2, ("empty reason",)),
+        (f"{cap - 1} lanes -> claim allowed", below_cap_lanes, None, 0,
+         ("claim #1777 allowed", f"{cap - 1} active lane(s)", f"cap of {cap}", "#950")),
+        (f"{cap} lanes -> refused, the cap named", at_lanes, None, 1,
+         ("claim #1777 refused", f"{cap} active lane(s)", f"cap of {cap}", "#950",
+          f"#{at_lanes[-1]}", "--override-reason")),
+        (f"{cap} lanes + override -> allowed, the reason printed",
+         at_lanes, override_reason, 0,
+         (f"override: {override_reason}", "claim #1777 allowed",
+          "recorded in the claim comment")),
+        (f"{cap} lanes + empty override -> malformed, exit 2",
+         at_lanes, "", 2, ("empty reason",)),
     ]
     for name, lane_set, override, want_code, needles in wip_cases:
         total += 1
