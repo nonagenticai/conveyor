@@ -114,17 +114,16 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 - If the remote SHA is not yours, you lost: fetch the branch and join. Never force-push.
 - Refuse to create a branch in the shared root checkout. Work only in `.worktrees/issue-N`.
 - **The WIP cap is checked at claim time.** A live `issue/<n>-*` branch or an open PR from one is
-  the work in flight; a claimed issue with neither is a reservation. At four active lanes a new
-  claim is refused: run
+  the work in flight; a claimed issue with neither is a reservation. At the cap — the number
+  `scripts/ci/wip.py` (`LANE_CAP`) and `block-over-cap-lane.py` enforce, currently eight, never a
+  literal number here — a new claim is refused. Run
   `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>` before creating the
   branch — exit 0 admits, exit 1 names the cap, the count and the lanes. Existing claims are
-  honoured and a new claim waits until the count is below four. The owner withdrew the earlier
-  four-lane limit on 2026-11-29 and asked for a WIP cap on 2026-12-07, so the refusal is
-  deliberate. An over-cap claim proceeds only with an audited reason,
-  `--override-reason "<why this lane is admitted>"`, recorded verbatim as `override: <reason>` in
-  the claim comment. No push and no comment for 12 h → the board names the issue for
-  `status:blocked` + a handoff; 24 h → a reaper candidate; 48 h → adoptable (see Adoption). The
-  push is what claims the work.
+  honoured and a new claim waits until the count is below the cap. An over-cap claim proceeds only
+  with an audited reason, `--override-reason "<why this lane is admitted>"`, recorded verbatim as
+  `override: <reason>` in the claim comment. No push and no comment for 12 h → the board names the
+  issue for `status:blocked` + a handoff; 24 h → a reaper candidate; 48 h → adoptable (see
+  Adoption). The push is what claims the work.
 
 ### Resume a previous session's work
 

@@ -6372,7 +6372,6 @@
       "level": "programme",
       "subject_kind": "programme",
       "mandatory": true,
-      "due": false,
       "spec": "§8.3",
       "document_category": "information-plan",
       "sources": {
@@ -6404,7 +6403,6 @@
       "level": "programme",
       "subject_kind": "programme",
       "mandatory": true,
-      "due": false,
       "spec": "§8.3",
       "document_category": "communications-plan",
       "sources": {
@@ -6436,7 +6434,6 @@
       "level": "programme",
       "subject_kind": "programme",
       "mandatory": true,
-      "due": false,
       "spec": "§8.3",
       "document_category": "quality-plan",
       "sources": {
@@ -6468,7 +6465,6 @@
       "level": "programme",
       "subject_kind": "programme",
       "mandatory": true,
-      "due": false,
       "spec": "§8.3",
       "document_category": "resource-plan",
       "sources": {

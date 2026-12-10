@@ -38,6 +38,7 @@ A hook refused you — that is the control working. The full catalog with the ex
 | `403 human_only_gate` | global skill `conveyor-gate-approval` (approver ≠ requester) |
 | `Refused: a shell loop that sleeps on gh` / `Refused: this waits on nothing` / `… its N time` | `Monitor` with an until-condition, `run_in_background: true`, or one bounded check; a justified repeat states `THRASH_OVERRIDE="why"` |
 | `GATE BUSY: both build slots held; waited Ns` (exit 75) | not a red gate: hand off or wait on a condition; never retry in a loop |
+| waiting on a PR's checks | `python3 scripts/ci/pr_state.py <pr> --wait 600` — one bounded check (0/1/124), then leave; never a `gh pr checks` loop |
 
 ## Services outside this repository
 
@@ -96,7 +97,6 @@ and it returns `DONE` / `BLOCKED` / `NEEDS-SPLIT` — never a fix it was not ask
 |---|---|
 | Is this issue still unclaimed, before any branch exists — or what does a claim refusal mean? | `conveyor-scout` |
 | What did one declared gate return at this SHA, and what is the exit code? | `conveyor-gate` |
-| What is the `<!-- handoff -->` comment for this issue, built from measured facts only? | `conveyor-handoff` |
 
 The table and `.claude/agents/` are checked against each other in both directions
 (`scripts/check-skills.py`): an installed agent with no row is invisible, and a row with no agent
