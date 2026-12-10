@@ -13,6 +13,7 @@ bad() { echo "FAIL: $1"; fail=1; }
 # 1. the checker fixture reads and compares all three sections (parity and drift).
 # @verify=study-snapshot-sections
 # @verify=REMEASURE.3
+# @verify=PROBE.1 — the derivation/parity over a served snapshot (#2126).
 if log="$(bash scripts/ci/tests/check_study_freshness.sh 2>&1)"; then
   ok "the freshness fixture reads and compares the three sections"
 else
@@ -55,6 +56,7 @@ fi
 # expected strings are derived from figures.json, so a re-measure that updates the evidence without
 # the page reds here — the page↔evidence consistency the freshness checker does not read.
 # @verify=REMEASURE3.2
+# @verify=PROBE.2 — the page states the newest evidence's figures (#2126).
 PAGE="docs/design/Program_Architecture_and_Benefits_Realization.md"
 if [ -n "$LATEST" ] && [ -f "$PAGE" ]; then
   documents="$(jq -r '.figures.artefacts.documents' "$figures")"
@@ -134,6 +136,7 @@ if [ -n "$LATEST" ] && [ -f "$figures" ] && [ -f "$PAGE" ]; then
 fi
 
 # @verify=REMEASURE.4
+# @verify=PROBE.3 — the live parity is the --live run the acceptance workflow runs (#2126).
 if grep -qF 'check-study-freshness.py --live' .github/workflows/acceptance.yml; then
   ok "the acceptance workflow runs the live study freshness step"
 else
