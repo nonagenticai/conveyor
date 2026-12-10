@@ -144,9 +144,9 @@ fn uuid_of(output: &Value, field: &str) -> Uuid {
     .unwrap_or_else(|error| panic!("{field} is a uuid ({error}): {output}"))
 }
 
-/// @verify=P1.1 — a screenshot is ingested and returned with its id, media type and app identifier.
-/// @verify=P1.2 — a PDF is a validation refusal and no capture row is written.
-/// @verify=P1.3 — another tenant cannot reach the capture.
+/// @verify=APPREVIEW.P1.1 — a screenshot is ingested and returned with its id, media type and app identifier.
+/// @verify=APPREVIEW.P1.2 — a PDF is a validation refusal and no capture row is written.
+/// @verify=APPREVIEW.P1.3 — another tenant cannot reach the capture.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn capture_ingest() {
     let pg = support::Pg::fresh().await;
@@ -233,8 +233,8 @@ async fn capture_ingest() {
     assert_eq!(crossed.code, "capture_not_found");
 }
 
-/// @verify=P2.1 — starting a review persists the scores and findings against the capture id.
-/// @verify=P2.2 — an unknown capture is refused and the refusal names the id.
+/// @verify=APPREVIEW.P2.1 — starting a review persists the scores and findings against the capture id.
+/// @verify=APPREVIEW.P2.2 — an unknown capture is refused and the refusal names the id.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn assess_from_capture() {
     let pg = support::Pg::fresh().await;
@@ -293,8 +293,8 @@ async fn assess_from_capture() {
     );
 }
 
-/// @verify=P3.1 — the completed review's report carries the capture, scores and every finding.
-/// @verify=P3.2 — a running review renders no report and the refusal names the review.
+/// @verify=APPREVIEW.P3.1 — the completed review's report carries the capture, scores and every finding.
+/// @verify=APPREVIEW.P3.2 — a running review renders no report and the refusal names the review.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn review_report() {
     let pg = support::Pg::fresh().await;
