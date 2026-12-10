@@ -227,6 +227,8 @@ async fn merge(running: &support::Running, branch_id: &str, target_id: &str) -> 
         .await
 }
 
+/// @verify=SBB.1.1
+/// @verify=SBB.1.2
 #[tokio::test]
 async fn fork_is_hidden_and_independent() {
     let pg = support::Pg::fresh().await;
@@ -276,6 +278,8 @@ async fn fork_is_hidden_and_independent() {
     );
 }
 
+/// @verify=SBB.2.1
+/// @verify=SBB.2.2
 #[tokio::test]
 async fn three_way_diff() {
     let pg = support::Pg::fresh().await;
@@ -338,6 +342,8 @@ async fn three_way_diff() {
     assert_eq!(against_sibling["clean"], false);
 }
 
+/// @verify=SBB.3.1
+/// @verify=SBB.3.2
 #[tokio::test]
 async fn merge_root_and_sibling() {
     let pg = support::Pg::fresh().await;
@@ -425,6 +431,7 @@ async fn merge_root_and_sibling() {
     let _ = branch_b_id;
 }
 
+/// @verify=SBB.3.3
 #[tokio::test]
 async fn merge_conflict() {
     let pg = support::Pg::fresh().await;
