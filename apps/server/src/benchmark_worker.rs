@@ -586,7 +586,7 @@ fn statuses_json(statuses: &TestStatuses) -> Value {
 /// The producer job's own `last_error` is the only place its last retryable cause survives;
 /// without it every withheld case reads "budget spent" even when the job named, say, a 300 s
 /// session-ready timeout.
-fn attempt_cap_note(last_error: Option<&str>) -> String {
+pub fn attempt_cap_note(last_error: Option<&str>) -> String {
     match last_error.map(str::trim).filter(|error| !error.is_empty()) {
         Some(error) => format!("the producer attempt budget is spent; last attempt: {error}"),
         None => "the producer attempt budget is spent".to_owned(),
