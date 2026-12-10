@@ -44,6 +44,12 @@ otherwise.
 `financial_value` is empty on every profile; the role standard says it is recorded "where
 expressible", so an empty value is not a gap.
 
+**2026-12-10 update:** the live record carries a ninth profile, **B-LOOP** (T12's loop; v3,
+`draft`, baseline 10.0 h measured 2026-12-04), and every profile's six groups, owner job and
+operational area are non-empty in the live read-back
+([`u6-live-readback-2026-12-10.json`](u6-live-readback-2026-12-10.json)). The eight-row table above
+is the 2026-11-29 inventory; B-LOOP was added by T12 after it.
+
 ## The gaps, and what closed each
 
 Closed on 2026-11-29 by the live writes in [`u6-transition.md`](u6-transition.md):
@@ -100,10 +106,11 @@ The programme owner's 2026-11-27 decision (recorded on #853, "decide rather than
 - enacted at `2026-11-25T09:14:16Z` — the T19F live gate, **12/12** at `2329d06fa`
   (`docs/evidence/t19f/live-gate-check.txt`); the sitting `01a210c8-94ee-73ba-9147-88f2b4729ae0`
   carries the seated decision;
-- post-measurement: **not yet taken** — it is the first real cross-department meeting carrying a
-  position per required department, and no such meeting exists yet.
+- post-measurement: **taken 2026-12-04** — meeting `01a24269-efc6-7a65-b3f4-99f093d53f90`, one
+  counted position, post reading **1.0 qualifying meeting** (see `u6-transition.md`, § 2026-12-10).
 
-The transition row is `01a22618-9415-7b47-9945-fec119a57b23`; `post_measured_at` is null by design.
+The transition row is `01a22618-9415-7b47-9945-fec119a57b23`; `post_measured_at` was null at
+2026-11-29 by design and is **2026-12-04T18:57:30Z** in the 2026-12-10 read-back.
 `realized` is written only with the BCM/SRO approval, and the engine refuses it while either
 measurement is missing.
 
@@ -128,4 +135,8 @@ Measured 2026-11-29 on the fresh live snapshot (`u6-transition.md`):
 | Six groups (role standard) | every profile's six groups non-empty by `benefits.get` |
 | `realized_without_transition` | **0** (no profile is `realized`) |
 | `transition_order` | **0** (B7: baseline 2026-11-24 < enacted 2026-11-25; post null) |
-| P4.1's end-to-end measurement | **not met** — the first real cross-department meeting has not happened |
+| P4.1's end-to-end measurement | **met 2026-12-10** — B7's sitting 2026-12-04, post 1.0; baseline 2026-11-24 < enacted 2026-11-26 < post 2026-12-04T18:57:30Z |
+
+**2026-12-10 re-check:** the four benefit rules are 0 on the published pack (register
+[`u6-audit-2026-12-10.json`](u6-audit-2026-12-10.json)); the live read-back is
+[`u6-live-readback-2026-12-10.json`](u6-live-readback-2026-12-10.json).

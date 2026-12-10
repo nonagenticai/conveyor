@@ -94,13 +94,37 @@ Run 2 re-tests the same record with main's merged audit (the v4 evidence set and
 contract); the benefit rules are unchanged, and the delta in the other gaps is other sessions'
 programme work, not this lane.
 
+## 2026-12-10 — P4.1 met, the live re-read and the audit
+
+The sitting this slice could not claim was held on 2026-12-04 and recorded by #1478's receipt
+([`realisations-2026-12-06.md`](realisations-2026-12-06.md)): meeting
+`01a24269-efc6-7a65-b3f4-99f093d53f90` closed at 2026-12-04T18:57:11Z with one counted position,
+its item resolved to an approved approval through the meeting, and the minutes published and
+approved; the post reading `01a249be-43e0-7fd6-b9b7-e87836dadb71` is **1.0 qualifying meeting**.
+
+This session re-read the live record through the operator action path (`conveyor admin action
+invoke` on `deploy/conveyor`, tenant `nonagentic`) on 2026-12-10. The read-backs are committed as
+[`u6-live-readback-2026-12-10.json`](u6-live-readback-2026-12-10.json):
+
+| Read | Result |
+|---|---|
+| `benefits.transition_list` | B7 transition `01a22618-9415-7b47-9945-fec119a57b23` v6: `baseline_measured_at` 2026-11-24 < `enacted_at` 2026-11-26 < `post_measured_at` 2026-12-04T18:57:30Z; the evidence names the meeting and the 0 → 1 values. |
+| `benefits.measurement_list` | 22 readings; B7's post is the 1.0-meeting reading, with the superseded token reading kept as history. |
+| `benefits.list` | 9 profiles; every six-group field, `owner_job_id`, `operational_area` and the map edge are non-empty on all nine (including B-LOOP, added by T12). |
+| `python3 -I scripts/audit-programme-conformance.py --snapshot <published pack 2026-12-10T08:25:05Z @ 7ece7f87> --out … --report` | `benefit_profile_incomplete` 0 · `benefit_baseline_placeholder` 0 · `realized_without_transition` 0 · `transition_order` 0; 44 other programme-wide gaps, none a benefit rule. Register: [`u6-audit-2026-12-10.json`](u6-audit-2026-12-10.json). |
+
+**P4.1 is met** at this read-back. The boundary below records the 2026-11-29 state and is
+superseded on this point.
+
 ## Boundary
 
-- **P4.1 is not met.** The transition is enacted with its baseline; the post-transition measurement
-  is the first real cross-department meeting carrying a position per required department, and no
-  such meeting exists yet. `post_measured_at` is null by design.
+- ~~**P4.1 is not met.**~~ **Superseded 2026-12-10** (see the section above): the sitting was held
+  2026-12-04 and the post is recorded. At 2026-11-29 the transition was enacted with its baseline
+  and `post_measured_at` was null by design.
 - `status: realized` is not written: the engine refuses it without a post reading, and the BCM
   prepares while the SRO signs.
+  (2026-12-10: B1, B5 and B8 read `realized`; B7 is `active` with its post recorded — the
+  realization sign is the BCM/SRO's, not this session's.)
 - The T19F live gate is **12/12 at 2026-11-25** (`2329d06fa`,
   `docs/evidence/t19f/live-gate-check.txt`), superseding the inventory's first-draft "13/13,
   2026-11-27".
