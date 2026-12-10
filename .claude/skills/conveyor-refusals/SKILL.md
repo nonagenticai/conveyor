@@ -22,6 +22,24 @@ failure the hook exists to stop.
 | `❌ Push blocked by the secret gate — see .local-ci-push.txt` | the pre-push secret scan (betterleaks, tier A) found a candidate in a commit being pushed | read `.local-ci-push.txt`; remove the secret from the commit (amend/rewrite the unpushed commit, rotate if it was real). Never `--no-verify` |
 | `Permission … denied by the Claude Code auto mode classifier. Reason: [Production Reads]` / `[External System Writes]` | the command reads production or writes shared state this session's request did not name | stop and narrow: use the sanctioned read wrapper or the repo's own script for that data; if the ask genuinely needs it, record it as blocked in the handoff. Do not rephrase to slip past the classifier |
 | `403 human_only_gate` / `409 the requester cannot decide their own gate` | a conveyor gate requires a human actor | global skill `conveyor-gate-approval`: the designated approver account, the change request and the decider — requester and decider must differ |
+| `Refused: a shell loop that sleeps on `gh` …` | `block-session-thrash.py`: a `for … $(seq) … gh … sleep` poll loop — 52 of 72 sessions spent their budget here | `Monitor` with an until-condition, `run_in_background: true`, or one bounded check and leave. Never re-shape the loop |
+| `Refused: this waits on nothing …` | `block-session-thrash.py`: a `sleep` with only a filler (`echo`, `true`) after it | name the condition and wait on it with `Monitor`; a `sleep 2 && <real command>` is still allowed |
+| `Refused: this exact command would run its N time …` | `block-session-thrash.py`: the same command 8 times among the last 12 Bash calls | change the input, read the file once, or `Monitor`. A justified repeat carries `THRASH_OVERRIDE="why"` and is logged |
+| `GATE BUSY: both build slots held; waited Ns` (exit 75) | `gate-affected.sh`/`gate.sh`: the machine-wide build queue was saturated for the bound | not a failing gate: hand off or wait on a condition. Never retry in a loop; the default bound is 600 s |
+
+## Command failures that are not refusals
+
+Measured in the same 72 sessions. These are CLI errors, not gates: the route is a different
+command, not an override.
+
+| Failure (verbatim, first line) | What actually happened | Do this instead |
+|---|---|---|
+| `Found N matches of the string to replace, but replace_all is false` (87) | the anchor is not unique | anchor a unique multi-line span (≥3 lines of context), or pass `replace_all` when every match is the change |
+| `Unknown JSON field: "isInMergeQueue"` / `"mergeQueueEntry"` (31) | `gh pr view --json` has no queue field; the error lists the valid ones | read `mergeable` and `mergeStateStatus`, or `python3 scripts/ci/pr_state.py <pr>` for the queue entry |
+| `Working directory "…" no longer exists` (32) | the worktree was reaped under you | use absolute paths and `git -C <repo>`; never rely on a remembered cwd |
+| `sed: 1: ",+3p": invalid command code` (18) | GNU relative-range syntax on BSD `sed` | an explicit range (`sed -n 'N,Mp'`) or `awk` |
+| `File content (N KB) exceeds maximum allowed size` (9) | the whole file was requested | `Read` with `offset`/`limit`; never the whole `SPEC_V2.md` |
+| `File has been modified since read` (9) | another session or a formatter moved the bytes | re-read the exact region, then edit |
 
 ## After a failed `Edit`
 

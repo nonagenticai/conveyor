@@ -67,6 +67,11 @@ printf '[package]\nname = "conveyor-actions"\nversion = "0.0.0"\n' > "$REPO/crat
 cat > "$BIN/cargo-guard" <<EOF
 #!/usr/bin/env bash
 if [ "\${1:-}" = "--print-target" ]; then echo "$SB/target"; exit 0; fi
+if [ "\${1:-}" = "clippy" ]; then
+  shift
+  printf '%s\n' "\$*" >> "$SB/clippy-invocations"
+  exit 0
+fi
 if [ "\${1:-}" = "test" ]; then
   shift
   printf '%s\n' "\$*" >> "$SB/test-invocations"
@@ -189,6 +194,30 @@ grep -Fxq 'check 2b: skipped — the diff changes no Rust source, manifest, buil
 [ ! -s "$SB/test-invocations" ] \
   && ok "a CI-only diff runs no package test target" \
   || bad "a CI-only diff must run no package test target"
+
+# 2c. A `.claude/`-only diff has no Rust surface: clippy does not run at all, and check 1 says so.
+# Measured 2026-12-10 on #2017: a `.claude/`-only lane selected 31 packages and spent 11+ minutes
+# in clippy while holding one of the two machine-wide build slots.
+# @verify=gatebusy.2
+git -C "$REPO" checkout -q main
+git -C "$REPO" checkout -q -b skills-only
+mkdir -p "$REPO/.claude/skills/example"
+printf -- '---\nname: example\ndescription: fixture\n---\n# example\n' \
+  > "$REPO/.claude/skills/example/SKILL.md"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m skills-only
+rm -f "$SB/clippy-invocations"
+if run_gate "demo-pkg"; then ok "a skills-only diff passes the gate"; else
+  bad "a skills-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or build input (RUST_SURFACE empty)' "$SB/out.log" \
+  && ok "check 1 names RUST_SURFACE as the skip reason" \
+  || bad "check 1 must print the exact RUST_SURFACE skip line"
+[ ! -s "$SB/clippy-invocations" ] \
+  && ok "a skills-only diff runs no clippy" \
+  || bad "a skills-only diff must run no clippy"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "a skills-only diff runs no package test target" \
+  || bad "a skills-only diff must run no package test target"
 fi
 
 # 3. a docs-only diff runs no test target.
