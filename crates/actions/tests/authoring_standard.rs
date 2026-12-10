@@ -142,7 +142,7 @@ async fn an_incomplete_output_cannot_be_published() {
 #[tokio::test(flavor = "multi_thread")]
 // @verify=AGEST.4
 async fn a_dormancy_decision_needs_the_category_headings() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (status, created) = compose(
         &running,
         "dev:alice",
@@ -180,6 +180,8 @@ async fn a_dormancy_decision_needs_the_category_headings() {
     let document = output(&created);
     let id = document["id"].as_str().expect("id").to_owned();
     let version = etag(document);
+    // #2083: a completed decision enters the public window only on its approving gate.
+    support::publish_gate(&pg, seeded.tenant, &id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -196,7 +198,7 @@ async fn a_dormancy_decision_needs_the_category_headings() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_complete_output_publishes_and_unpublish_never_blocks() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (status, created) = compose(
         &running,
         "dev:alice",
@@ -208,6 +210,8 @@ async fn a_complete_output_publishes_and_unpublish_never_blocks() {
     let id = document["id"].as_str().expect("id").to_owned();
     let v1 = etag(document);
 
+    // #2083: a complete draft publishes on its approving gate.
+    support::publish_gate(&pg, seeded.tenant, &id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -308,7 +312,7 @@ async fn an_output_composed_straight_to_public_is_checked() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_publishable_but_unpublished_row_is_checked_on_transition() {
-    let (pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
 
     // The incomplete row carries the bit but was never published: publishing it is exactly
     // the transition the headings gate exists for.
@@ -385,6 +389,9 @@ async fn a_publishable_but_unpublished_row_is_checked_on_transition() {
     let id = document["id"].as_str().expect("id").to_owned();
     let version = etag(document);
     make_limbo(&pg, &id).await;
+    // #2083: the complete row is still a draft for the public window (no published_at), so the
+    // transition needs its approved gate as well as its headings.
+    support::publish_gate(&pg, seeded.tenant, &id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -563,7 +570,7 @@ async fn a_return_clears_the_request_and_records_the_note() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_published_draft_cannot_be_returned() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (status, created) = compose(
         &running,
         "dev:alice",
@@ -574,6 +581,8 @@ async fn a_published_draft_cannot_be_returned() {
     let document = output(&created);
     let id = document["id"].as_str().expect("id").to_owned();
     let version = etag(document);
+    // #2083: the publish is the decision the test publishes on the way to the return refusal.
+    support::publish_gate(&pg, seeded.tenant, &id).await;
     let (status, _) = running
         .invoke(
             "documents.publish",

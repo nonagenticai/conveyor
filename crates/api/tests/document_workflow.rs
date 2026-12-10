@@ -142,6 +142,8 @@ async fn a_member_drafts_and_requests_an_admin_publishes_and_history_restores() 
     assert_eq!(output(&requested)["version"], 1);
 
     // The admin publishes; the request clears and the publisher is recorded.
+    // #2083: the publish transition reads an approved gate for exactly this document.
+    support::publish_gate(&pg, seeded.tenant, &id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -647,6 +649,8 @@ async fn restoring_a_published_row_unpublishes_it() {
     let id = output(&created)["id"].as_str().expect("id").to_owned();
     let v1 = etag(output(&created));
 
+    // #2083: the publish that the restore then reverses reads this document's approving gate.
+    support::publish_gate(&pg, seeded.tenant, &id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",

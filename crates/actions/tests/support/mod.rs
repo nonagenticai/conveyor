@@ -535,6 +535,69 @@ pub async fn reviewer_two_id(pg: &Pg) -> Uuid {
         .expect("the second reviewer principal is seeded")
 }
 
+/// An APPROVED `documents.publish` gate for `document`, so a fixture may publish a draft (#2083).
+///
+/// `documents.publish` refuses a draft until an approval opened for exactly this document
+/// (`meta.target = "document/<id>"`) resolved approved with an approving decision. This writes
+/// the same two rows `crates/actions/tests/document_gate.rs` seeds — the approval through the
+/// store, the decision by an approver distinct from every fixture author.
+pub async fn publish_gate(pg: &Pg, tenant: TenantId, document: &str) -> Uuid {
+    let mut tx = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the publish gate");
+    let new = conveyor_store::approval::NewApproval {
+        run_id: None,
+        card_id: None,
+        project_id: None,
+        eval_id: None,
+        gate: "documents.publish".to_owned(),
+        kind: "gate".to_owned(),
+        required_decisions: 1,
+        requested_by: None,
+        expires_at: None,
+        callback_url: None,
+        correlation_id: None,
+        meta: json!({"target": format!("document/{document}")}),
+    };
+    let approval = conveyor_store::approval::insert_approval_tx(&mut tx, tenant, &new)
+        .await
+        .expect("insert the publish gate");
+    sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
+        .bind(approval.id)
+        .execute(&mut *tx)
+        .await
+        .expect("approve the publish gate");
+    sqlx::query(
+        "INSERT INTO approval_decision (approval_id, approver_id, decision, decided_by_kind)
+         VALUES ($1, $2, 'approve', 'human')",
+    )
+    .bind(approval.id)
+    .bind(publish_approver(pg).await)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the approving decision");
+    tx.commit().await.expect("commit the publish gate");
+    approval.id
+}
+
+/// The approver a publish gate's decision names.
+///
+/// `seed` only provisions `dev:reviewer` for the `dev-a` tenant, and several fixtures seed
+/// another slug; a decision is a row, not a login, so it needs an `app_user` and no membership.
+/// The upsert keeps the principal single and stable wherever it already exists.
+async fn publish_approver(pg: &Pg) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name)
+         VALUES ('dev:reviewer', 'reviewer@dev.invalid', 'Reviewer')
+         ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+         DO UPDATE SET display_name = excluded.display_name
+         RETURNING id",
+    )
+    .fetch_one(&pg.owner)
+    .await
+    .expect("the publish gate's approver principal")
+}
+
 /// The same input with `dry_run: true` — the body a dry run records.
 fn with_dry_run(mut input: Value) -> Value {
     if let Some(map) = input.as_object_mut() {

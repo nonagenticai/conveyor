@@ -5,6 +5,7 @@
 //! refusal suites (`close_gate.rs`) on the same fixtures as the conformant suite rather than a
 //! second copy that drifts.
 
+use conveyor_domain::TenantId;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -435,14 +436,22 @@ pub const MANDATORY_DOCUMENTS: [&str; 18] = [
 ];
 
 /// Compose and publish one output; the standard's skeleton carries its required headings.
-pub async fn publish_output(running: &super::Running, project: &str, category: &str) {
-    publish_output_as(running, project, category, TOKEN).await;
+pub async fn publish_output(
+    pg: &super::Pg,
+    tenant: TenantId,
+    running: &super::Running,
+    project: &str,
+    category: &str,
+) {
+    publish_output_as(pg, tenant, running, project, category, TOKEN).await;
 }
 
 /// Compose an output as `compose_login` and publish it as the fixture admin. The author
 /// (`created_by`) is the composer, so this is how a fixture gives the closure an independent
 /// document (SPEC_V2 §8.3's independent acceptance; conveyor#1460).
 pub async fn publish_output_as(
+    pg: &super::Pg,
+    tenant: TenantId,
     running: &super::Running,
     project: &str,
     category: &str,
@@ -469,6 +478,8 @@ pub async fn publish_output_as(
     assert_eq!(status, 201, "{body}");
     let document = text(output(&body), "id");
     let version = output(&body)["version"].as_i64().expect("a version");
+    // #2083: the publish is a decision; the fixture's approved gate is for this document.
+    super::publish_gate(pg, tenant, &document).await;
     let (status, body) = running
         .invoke(
             "documents.publish",
@@ -527,9 +538,9 @@ pub async fn satisfy_mandatory_set(
         if category == "project-brief" {
             // One required document is authored by a principal other than the close requester:
             // the closure then carries the independent acceptance the gate requires.
-            publish_output_as(running, project, category, REVIEWER).await;
+            publish_output_as(pg, seeded.tenant, running, project, category, REVIEWER).await;
         } else {
-            publish_output(running, project, category).await;
+            publish_output(pg, seeded.tenant, running, project, category).await;
         }
     }
     change_register_item(pg, seeded, project).await;

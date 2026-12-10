@@ -715,6 +715,8 @@ async fn close_request_refuses_a_decision_from_another_project() {
     assert_eq!(status, 201, "{body}");
     let document = text(output(&body), "id");
     let version = output(&body)["version"].as_i64().expect("a version");
+    // #2083: this decision publishes to prove the delegation's PROJECT, not its existence.
+    support::publish_gate(&pg, seeded.tenant, &document).await;
     let (status, body) = running
         .invoke(
             "documents.publish",
