@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "1caf6aea6fe8104df95dc583a7a6ef5f0e12f774b8acba1f52a8f22367ccf5da",
+    "GET /api/actions": "263f50fdb837a5932e0ad895776245d3cf679ef7e9ae9c71e71a4d6ca5cb17bf",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -54,6 +54,7 @@
     "POST /api/actions/approvals.decide/invocations": "a99d2737a3f75801fe46a0586e8ae6212a02161f5291c82b6bf7c4606be2a5d9",
     "POST /api/actions/approvals.list/invocations": "5961496e5e3ba598a4bffdc96375a21ba28aee56d458b0bd22c5760c8fda4412",
     "POST /api/actions/approvals.request/invocations": "1497158710d577ac9e3632b59efe30ed01830de6fe948a2379494a9f3e4402af",
+    "POST /api/actions/architecture.artifact_types_create/invocations": "229fd954174ecfb72ca902d20163241deb11dfcaac4857c9216f96a8fb479343",
     "POST /api/actions/architecture.artifacts_approve/invocations": "bdb021afdda0767379fec81437d71a22fc9014b670734da71b15c7c1d1d2dd4b",
     "POST /api/actions/architecture.artifacts_create/invocations": "089d48998152b80c061719fc6af2c40baf2128a1d9675292f0b20b62f546ef3b",
     "POST /api/actions/architecture.artifacts_entries/invocations": "2deba8a801fb46ca90ce0148381cfbd561cd3a1208f9700c22b46d99f7187fe3",
@@ -64,6 +65,7 @@
     "POST /api/actions/architecture.artifacts_retire/invocations": "2ef2de2f0424e19b95c4565785c7a32024089953c91261bb855b3a063532fcb3",
     "POST /api/actions/architecture.artifacts_supersede/invocations": "1ab1921dc1088992314c5003d472a57646abffacdf7461b5f87098518304a403",
     "POST /api/actions/architecture.artifacts_update/invocations": "e47c91e66742461513fc3a8ae6c1131d3949ad1646a01e7053cbb35360655abd",
+    "POST /api/actions/architecture.assessments_remove/invocations": "84c2fa294432eb1c64e1ae8e02488639a3a34a688d774672755c35c53319b5ee",
     "POST /api/actions/architecture.board_decide/invocations": "203ba659ec2c0b03a60f2b35db1427a6526f16f1e0c7c5870ff860edc2f51231",
     "POST /api/actions/architecture.board_get/invocations": "baa8ecc9f7df223fb5429e5da8fed88ee3d5a9f77aeedc0d62bbe903cc5952b3",
     "POST /api/actions/architecture.board_list/invocations": "b08611f3b2a6958e4a7f991618a33028519305b83a01a9a1026172ea7660608e",
