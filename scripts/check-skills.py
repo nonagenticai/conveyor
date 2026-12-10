@@ -47,7 +47,9 @@ LINK_REF = re.compile(r"\]\(([^)\s]+)\)")
 # A backticked kebab-case token in the Roles table cell: a skill name.
 ROLE_TOKEN = re.compile(r"`([a-z][a-z0-9-]+)`")
 AGENT_REQUIRED = ("name", "description", "tools")
-AGENT_VERDICTS = ("DONE", "BLOCKED", "NEEDS-SPLIT")
+# Every bounded worker must be able to say it should be split; the rest of its vocabulary is its
+# own (a scout answers CLAIMABLE/RESUME/COLLIDED, an auditor yes/no).
+AGENT_BOUNCE_BACK = "NEEDS-SPLIT"
 
 # A backticked dotted name is an action reference. The registry filter keeps prose and crate
 # names out: only names the action sources define are checked.
@@ -267,9 +269,10 @@ def check_agents(agents_dir: Path) -> list[str]:
         description = fields.get("description", "")
         if "\n" in description or len(description) > 400:
             failures.append(f"{path.name}: the description is not one line")
-        for verdict in AGENT_VERDICTS:
-            if verdict not in text:
-                failures.append(f"{path.name}: never returns `{verdict}`")
+        if "## Verdicts" not in text:
+            failures.append(f"{path.name}: has no `## Verdicts` section")
+        if AGENT_BOUNCE_BACK not in text:
+            failures.append(f"{path.name}: never returns `{AGENT_BOUNCE_BACK}`")
     return failures
 
 
@@ -455,7 +458,7 @@ def self_test() -> int:
         # An agent must declare its contract and all three verdicts.
         good_agent = (
             "---\nname: worker\ndescription: one line\ntools: Bash\n---\n\n"
-            "Return `DONE`, `BLOCKED` or `NEEDS-SPLIT`.\n"
+            "## Verdicts\n\nReturn `DONE`, `BLOCKED` or `NEEDS-SPLIT`.\n"
         )
         root = tree({"alpha": "Do the work."}, agents={"worker": good_agent})
         assert not run(root), run(root)
@@ -465,6 +468,12 @@ def self_test() -> int:
             agents={"worker": good_agent.replace("`NEEDS-SPLIT`", "")},
         )
         assert any("NEEDS-SPLIT" in finding for finding in run(root)), run(root)
+        passed += 1
+        root = tree(
+            {"alpha": "Do the work."},
+            agents={"worker": good_agent.replace("## Verdicts", "## Results")},
+        )
+        assert any("## Verdicts" in finding for finding in run(root)), run(root)
         passed += 1
 
         # A relative link that does not resolve fails.
