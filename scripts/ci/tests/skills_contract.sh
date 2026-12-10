@@ -287,6 +287,21 @@ else
   bad "route.4 issue-deliver must name issue-verify and conveyor-ship and must not run 'bash scripts/ci/gate-affected.sh'"
 fi
 
+# route.6 — the zero-load cards are named where a session stops or triages: the handoff block at
+# the stop step, the acceptance card when main is red.
+route6_missing=""
+for pair in "issue-deliver:conveyor-lane-handoff" "issue-pickup:conveyor-lane-handoff" \
+            "issue-verify:conveyor-acceptance"; do
+  skill="${pair%%:*}"
+  token="${pair##*:}"
+  grep -qF "$token" ".claude/skills/$skill/SKILL.md" || route6_missing="$route6_missing [$skill:$token]"
+done
+if [ -z "$route6_missing" ]; then
+  ok "route.6 the stop and red-main cards are reachable"
+else
+  bad "route.6 unreached card(s):$route6_missing"
+fi
+
 # route.5 — the Agents index carries the conveyor-ship row.
 if grep -qE '^\|.*conveyor-ship' CLAUDE.md; then
   ok "route.5 CLAUDE.md indexes conveyor-ship in a table row"

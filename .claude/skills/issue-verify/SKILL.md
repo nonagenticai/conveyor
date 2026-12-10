@@ -40,6 +40,7 @@ enters this context. Run it inline when the answer is already known to be short.
 
 - Check `main` first: if main is red on the same job, this issue is the messenger — record it, do
   not "fix" someone else's red.
+- When main is red on the scheduled acceptance harness, load `conveyor-acceptance` — it states what that red run proves and what it does not.
 - Otherwise **run the exact failing test locally through `cargo-guard.py` first**. Never push a fix
   for a red test you have not run. Then push the same branch — a second run is legitimate.
 - Red twice → `status:blocked`, a plain `Blocker: #N` line, an owned dated register row or coach

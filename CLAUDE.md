@@ -99,6 +99,8 @@ and it returns `DONE` / `BLOCKED` / `NEEDS-SPLIT` — never a fix it was not ask
 | What did one declared gate return at this SHA, and what is the exit code? | `conveyor-gate` |
 | What did one bounded wait return for this PR, and what is the first real error? | `conveyor-ship` |
 
+Every dispatch names a type the session already lists; a call with a missing or unknown type never runs (48 measured in the corpus — a wasted turn). A type created during a session resolves at the next session's start, so use `general-purpose` with the same card until then.
+
 The table and `.claude/agents/` are checked against each other in both directions
 (`scripts/check-skills.py`): an installed agent with no row is invisible, and a row with no agent
 is a promise the repo cannot keep.

@@ -155,4 +155,4 @@ merge mechanics; this card ends at the claim.
   content contract; the comment on the issue names the gaps, and the label comes off by itself
   once the body is complete.
 - Rename or force-push a live branch.
-- End without a handoff comment if you stop before merge.
+- End without a handoff comment if you stop before merge, and load `conveyor-lane-handoff` for the five-line form.

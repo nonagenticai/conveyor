@@ -140,6 +140,7 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "10 min",
         "issue-verify",
         "conveyor-ship",
+        "conveyor-lane-handoff",
     ),
     "issue-sweep": (
         "register",
@@ -193,14 +194,20 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
     # the exact failing test locally. This is the process failure that let #1090 push twice. Split
     # at the write/judge seam (#2017): the proof lives in `issue-verify`, the mutations in
     # `issue-deliver`.
-    "issue-verify": ("gate-affected.sh", "exact failing test", "10 min", "conveyor-ship"),
+    "issue-verify": (
+        "gate-affected.sh",
+        "exact failing test",
+        "10 min",
+        "conveyor-ship",
+        "conveyor-acceptance",
+    ),
     # The wait and its triage are one card (#2145): 1,924 waits across 58 sessions were
     # hand-rolled while the instrument existed. The route must name the dispatch, and the
     # single `--wait` stays the command it runs.
     "queue-operations": ("conveyor-ship", "--wait 600"),
     # The claim card ends at the claim; the delivery card must be named or the session at 231
     # pickups a cycle never reaches the 57 deliveries (#2145).
-    "issue-pickup": ("issue-deliver",),
+    "issue-pickup": ("issue-deliver", "conveyor-lane-handoff"),
     "issue-create": ("issue-deliver",),
     # The failure catalog (#2032): one row per measured shape -- the thrash guard's three
     # refusals, the busy gate, and the CLI failures that are not refusals. A row without its

@@ -66,6 +66,7 @@ a PR before `issue-verify` has signed the head off.
    **Blocked:** <none | issue # / decision / credential> · register <row id> owner <owner> review <review_at> | coach card <id>
    **Gate:** `<exact command>` → <exit/result at this sha>
    ```
+   Stopping before merge: load `conveyor-lane-handoff` and post its five-line block — a verbal status is not a handoff.
 
 ## A stuck PR — one read-only command first
 
