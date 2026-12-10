@@ -522,7 +522,7 @@ pub async fn list_projects_tx(
                 "SELECT id, key, name, description, status, programme_id, portfolio_id,
                         project_type_code, phase_code, owner_user_id, repo_url, meta, version
                    FROM project
-                  WHERE tenant_id = $1
+                  WHERE tenant_id = $1 AND NOT hidden
                   ORDER BY key, id
                   LIMIT $2",
             )
@@ -536,7 +536,7 @@ pub async fn list_projects_tx(
                 "SELECT id, key, name, description, status, programme_id, portfolio_id,
                         project_type_code, phase_code, owner_user_id, repo_url, meta, version
                    FROM project
-                  WHERE tenant_id = $1 AND (key, id) > ($2, $3)
+                  WHERE tenant_id = $1 AND NOT hidden AND (key, id) > ($2, $3)
                   ORDER BY key, id
                   LIMIT $4",
             )

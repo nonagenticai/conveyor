@@ -12,6 +12,7 @@ pub(crate) mod character;
 pub(crate) mod environment;
 mod input;
 pub(crate) use input::WorldPrompt;
+mod labels;
 mod scene;
 mod sheet;
 mod state;
@@ -195,6 +196,7 @@ impl Plugin for WorldPlugin {
             .init_resource::<Boom>()
             .init_resource::<PendingFloor>()
             .init_resource::<CollisionMap>()
+            .init_resource::<crate::model::navigation::ClickWalk>()
             .init_resource::<travel::Travel>()
             .init_resource::<input::Motion>()
             .init_resource::<input::GroundInput>()
@@ -228,6 +230,9 @@ impl Plugin for WorldPlugin {
                     character::track_status,
                     character::attach_players,
                     character::configure_picking,
+                    // Seating runs before the animation drive so a colleague that sits this
+                    // frame is frozen in the same frame.
+                    crate::building::scene::update_seating,
                     character::drive_avatar,
                     input::interact,
                     scene::apply_floor_change,
@@ -235,6 +240,9 @@ impl Plugin for WorldPlugin {
                     camera::follow_camera,
                     sheet::sync_sheet,
                     crate::building::scene::sway_figures,
+                    // After the camera and the figures: a plate is placed at the projection of
+                    // the transform this frame has already moved it to.
+                    labels::nameplates,
                 )
                     .chain(),
             )

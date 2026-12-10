@@ -299,8 +299,12 @@ test("SB.2 the list reads storyboards.list and the detail reads storyboards.get"
   expect(library.reads[0].rows).toBe(1);
   // The read's exact input: the page envelope the JS destination sends.
   expect(calls[0]).toEqual({ action: "storyboards.list", input: { page: { limit: 50 } } });
-  // The library table and one open control per row with a live version.
-  expect(await nodeExists(page, "dest.storyboards.library")).toBe(true);
+  // The library table and one open control per row with a live version. The table is drawn on
+  // the frame after the read settles: poll for it, or a fast machine samples before the frame
+  // that draws it has run (the same race the detail tables below document).
+  await expect
+    .poll(async () => await nodeExists(page, "dest.storyboards.library"), { timeout: t(10_000) })
+    .toBe(true);
   await clickKey(page, "dest.storyboards.open.0");
 
   await page.waitForFunction(
@@ -316,7 +320,12 @@ test("SB.2 the list reads storyboards.list and the detail reads storyboards.get"
     id: BOARD_ID,
   });
   // The board header and both flattened tables are drawn (the panel table and the VO table).
-  expect(await nodeExists(page, "dest.storyboards.panels")).toBe(true);
+  // The detail is rebuilt when the get settles — a frame after the bridge reports the read
+  // ready — so a fast machine can sample the node before the frame that draws it has run.
+  // Poll for the first table; the VO table rides in the same spawn, so one check suffices.
+  await expect
+    .poll(async () => await nodeExists(page, "dest.storyboards.panels"), { timeout: t(10_000) })
+    .toBe(true);
   expect(await nodeExists(page, "dest.storyboards.vo")).toBe(true);
 });
 

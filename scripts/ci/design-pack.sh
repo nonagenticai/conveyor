@@ -107,9 +107,14 @@ DATA=(
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
   "bash scripts/ci/tests/conformance_instrument.sh"
-  # #1481: the typed MSP set — the 15 composes and 5 archives, the refined_vision determination
-  # and the untouched GEMBA-WALK rows, witnessed from the committed receipts.
+  # #1481/#1977: the typed MSP set — 20 kinds composed across two applies (15 + 5), 5 archives,
+  # the refined_vision determination and the untouched GEMBA-WALK rows, witnessed from the
+  # committed receipts.
   "bash scripts/ci/tests/msp_definition_set.sh"
+  # #1977: the five guide-paired plan artefacts — the four standard categories, the coverage
+  # entries, the P0 determination, the published source document, the live apply's receipts and
+  # the study evidence, in one fixture the PR contract binds the unit's scenarios to.
+  "bash scripts/ci/tests/msp_plan_artefacts.sh"
   # #1468: the record packages — the 52 determinations, the 68 published outputs and the 2
   # GEMBA-WALK archives, witnessed from the committed receipts.
   "bash scripts/ci/tests/rework_record_packages.sh"
@@ -159,6 +164,10 @@ DATA=(
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
+  # conveyor#2037: the walk-gate decision names the census, and the suite is never vetoed by it.
+  "bash scripts/ci/tests/walk_gate_decision.sh"
+  # conveyor#2038: the committed v2 coverage must be the generator's projection (COV.1).
+  "bash scripts/ci/tests/v2_coverage_current.sh"
   # #1200: the walk coverage is a build output on walk-live; a tree that tracks it fails here.
   "bash scripts/ci/check-walk-coverage-untracked.sh --self-test"
   "bash scripts/ci/check-walk-coverage-untracked.sh"

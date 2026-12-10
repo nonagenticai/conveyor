@@ -142,7 +142,16 @@ jobs:
       - name: release wasm build
         run: |
           set -euo pipefail
-          cargo build --release -p walk-game --locked --target wasm32-unknown-unknown
+          # The CR-WALK-005 transfer budget covers every crate in the image, not just the
+          # game, and the dependencies are where the bytes are: at the release default
+          # (opt-level 3) the gzip wasm+glue measured 12,807,736 B — 80,635 over the
+          # ceiling. Compiling the whole graph at opt-level "s" with one codegen unit
+          # measured 8,604,663 B, 4.1 MB under it (#1970 A/B, same tree). Fat LTO measured
+          # +5 KB WORSE and is not adopted. This rides RUSTFLAGS, not a workspace profile
+          # change: the Dockerfile builds conveyor-server with the same release profile and
+          # the server's panic/perf behaviour is not the game's to change.
+          RUSTFLAGS="-C opt-level=s -C codegen-units=1" \
+            cargo build --release -p walk-game --locked --target wasm32-unknown-unknown
           mkdir -p web/pkg
           tools="$RUNNER_TEMP/tools"
           mkdir -p "$tools"
@@ -166,28 +175,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
-
-      - name: optimise the wasm (wasm-opt -O1)
-        # #1904's write controls took the transfer 2,578 bytes over CR-WALK-005's ceiling, and the
-        # remedy stays inside the artifact. The level is MEASURED, not assumed: on the main-artifact
-        # (run 48470418146) gzip -9 transfer was 12 679 718 with no opt, 12 779 682 at -Oz,
-        # 13 107 422 at -O2, 13 077 741 at -O3 and 12 320 146 at -O1 — aggressive optimization
-        # makes this wasm compress worse, and -O1 is 359 572 B better than no opt. Pinned by
-        # version and sha256 (the wasm-bindgen pattern). ci-public.yml runs the identical step on
-        # the image's artifact, so the bytes this gate measures are the bytes the browser gets.
-        run: |
-          set -euo pipefail
-          tools="$RUNNER_TEMP/tools"
-          mkdir -p "$tools"
-          curl --retry 5 --retry-all-errors -fsSL \
-            -o "$RUNNER_TEMP/binaryen.tgz" \
-            "https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz"
-          echo "e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe  $RUNNER_TEMP/binaryen.tgz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/binaryen.tgz" -C "$RUNNER_TEMP"
-          install -m 0755 "$RUNNER_TEMP/binaryen-version_123/bin/wasm-opt" "$tools/wasm-opt"
-          "$tools/wasm-opt" --version
-          "$tools/wasm-opt" -O1 --strip-debug --strip-producers \
-            web/pkg/walk_game_bg.wasm -o web/pkg/walk_game_bg.wasm
 
       - name: record the artifact bytes
         run: |

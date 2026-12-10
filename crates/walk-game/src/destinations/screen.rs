@@ -17,6 +17,7 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use bevy::picking::{events::PointerClick, pointer::PointerButton};
 use bevy::prelude::*;
 use bevy::text::EditableText;
 use bevy::ui::GlobalZIndex;
@@ -41,8 +42,43 @@ use crate::ui::tokens::Tokens;
 #[derive(Component)]
 pub struct ScreenRoot;
 
-/// The most rows a read table draws (the rest stay in the read model; the table scrolls).
+/// The most rows a read table draws. A read that answers with more is truncated here, and the
+/// panel says so under the table ([`truncation_notice`]) — the dropped rows stay in the read
+/// model and on the server, but the player is told, not left to infer a complete list.
 const MAX_ROWS: usize = 60;
+
+/// The notice under a truncated table: `Some("Showing 60 of 137")` when the read holds more
+/// rows than [`MAX_ROWS`], and `None` while it fits. `total` is the row count taken BEFORE the
+/// `.take`, so the number is the read's, not the table's.
+fn truncation_notice(total: usize) -> Option<String> {
+    (total > MAX_ROWS).then(|| format!("Showing {MAX_ROWS} of {total}"))
+}
+
+/// What a rebuild must not take from the player. `shell/inbox.rs` keeps the same three facts for
+/// the mail panel; the destination screen keeps them because a poll landing mid-typing otherwise
+/// costs the player their scroll position and the values they had typed.
+#[derive(Debug, Default, PartialEq)]
+pub(in crate::destinations) struct Preserved {
+    /// The instance path the preserved state belongs to. A different path is a different screen:
+    /// everything resets.
+    open: Option<String>,
+    /// Where the panel was scrolled (the root `ScrollPosition`'s y offset).
+    scroll: f32,
+    /// Typed values, by form key then field name.
+    drafts: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+impl Preserved {
+    /// The drafts of one form, ready to seed a fresh widget.
+    pub(in crate::destinations) fn drafts_for(&self, key: &str) -> BTreeMap<String, String> {
+        self.drafts.get(key).cloned().unwrap_or_default()
+    }
+
+    /// Whether this state survives a rebuild onto `path`: the same instance, or none yet.
+    fn keeps(&self, path: Option<&str>) -> bool {
+        self.open.as_deref() == path
+    }
+}
 
 thread_local! {
     /// The `&'static` form keys, one per screen (the widget's registry is keyed by `&'static
@@ -82,11 +118,16 @@ pub fn board_form_key() -> &'static str {
 }
 
 /// Rebuilds the panel when the screen state, the theme or the manifest moved.
-pub fn sync(
+#[allow(clippy::too_many_arguments)]
+pub(in crate::destinations) fn sync(
     mut commands: Commands,
     theme: Res<Theme>,
     existing: Query<Entity, With<ScreenRoot>>,
+    mut seen: ResMut<ScrollSeen>,
+    inputs: Query<(&UiKey, &EditableText)>,
+    focus: Res<bevy::input_focus::InputFocus>,
     mut forms: ResMut<Forms>,
+    mut preserved: Local<Preserved>,
     mut last: Local<(u64, usize, bool)>,
 ) {
     let revision = state::revision();
@@ -99,43 +140,230 @@ pub fn sync(
     if !stale {
         return;
     }
+    // A refetch while the panel stands: rebuilding now would despawn the laid-out panel and
+    // spawn it against an empty table, whose ScrollArea clamps the player's scroll to zero for
+    // the load's duration — the rebuild that lands when the reads settle would then preserve
+    // the clamp instead of the place (measured: the identity line returned to the top after
+    // Refresh). Wait for the reads and rebuild once. The first open and a different screen
+    // still rebuild at once: the loading panel is theirs to draw.
+    let path = state::open_path();
+    // Two reasons not to rebuild onto the same screen while the player is mid-act: a read in
+    // flight (the empty table clamps the scroll) and a field holding focus (the rebuild
+    // despawns it, and the keystrokes after it land nowhere — measured: a convene title typed
+    // between two stream ticks vanished). The panel waits; the next sync rebuilds once.
+    let typing = focus.get().is_some_and(|entity| inputs.get(entity).is_ok());
+    if !existing.is_empty()
+        && preserved.keeps(path.as_deref())
+        && (!state::reads_settled() || typing)
+    {
+        return;
+    }
     *last = (revision, manifest, open);
-    for entity in &existing {
-        commands.entity(entity).despawn();
+    // The player's place, read before the panel is torn down. A rebuild onto a different
+    // instance is a different screen and keeps nothing; onto the same one it keeps the scroll
+    // and the typed values.
+    // The path is recorded even when nothing is kept. A screen opened for the first time has
+    // nothing to preserve, but if its path is not written here the next rebuild compares an
+    // empty `open` against the live path, reads every refetch as a different screen, and drops
+    // the player's place — the one thing this struct exists to protect.
+    let mut next = Preserved {
+        open: path.clone(),
+        ..Default::default()
+    };
+    if preserved.keeps(path.as_deref()) {
+        // The tracker, not the live component: the wheel never bumps the revision that wakes
+        // this sync, and a loading refetch clamps the ScrollArea to zero against the empty
+        // table — the component at rebuild time is a clamp, not the player's place.
+        next.scroll = seen.offset;
+        next.drafts = drafts_of(&forms, &inputs);
+        // A write that succeeded has been sent: its form starts clean, as the mail panel's does.
+        if state::write_outcome().is_some_and(|outcome| outcome.ends_with(" succeeded")) {
+            next.drafts.clear();
+        }
+    } else {
+        // A different screen starts at the top, tracker included.
+        seen.offset = 0.0;
+    }
+    // Same path: the panel root survives and only its body is rebuilt. Despawning the root
+    // would take the ScrollArea with it, and a fresh spawn's clamp against an un-laid-out
+    // content box pins the player's scroll to zero before the real content height exists —
+    // the place the scenario promises to keep is lost on the rebuild, not on the refetch.
+    let same_path = !existing.is_empty() && preserved.keeps(path.as_deref());
+    *preserved = next;
+    seen.pending_restore = true;
+    let kept_root = existing.iter().next();
+    if same_path {
+        if let Some(root) = kept_root {
+            commands.entity(root).despawn_children();
+        }
+    } else {
+        for entity in &existing {
+            commands.entity(entity).despawn();
+        }
     }
     let Some(spec) = state::open_spec() else {
         return;
     };
-    spawn(&mut commands, &theme.tokens, &spec, &mut forms);
+    spawn(
+        &mut commands,
+        &theme.tokens,
+        &spec,
+        &mut forms,
+        &preserved,
+        kept_root.filter(|_| same_path),
+    );
 }
 
-fn spawn(commands: &mut Commands, tokens: &Tokens, spec: &ScreenSpec, forms: &mut Forms) {
-    let root = commands
-        .spawn((
-            ScreenRoot,
-            bevy::ui_widgets::ScrollArea,
-            ScrollPosition::default(),
-            bevy::input_focus::tab_navigation::TabIndex(0),
-            UiKey::new("dest.screen"),
-            GlobalZIndex(40),
-            Node {
-                position_type: PositionType::Absolute,
-                left: Val::Px(24.0),
-                right: Val::Px(24.0),
-                top: Val::Px(64.0),
-                bottom: Val::Px(20.0),
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(tokens.space[2]),
-                padding: UiRect::all(Val::Px(tokens.space[3])),
-                border: UiRect::all(Val::Px(1.0)),
-                border_radius: BorderRadius::all(Val::Px(tokens.radius)),
-                overflow: Overflow::scroll_y(),
-                ..default()
-            },
-            BackgroundColor(style::color(tokens.panel)),
-            BorderColor::all(style::color(tokens.panel_border)),
-        ))
-        .id();
+/// The player's scroll offset, tracked every frame while the panel's content is laid out: the
+/// wheel writes the ScrollArea's component, and a loading refetch clamps that component to zero
+/// against the empty table. The tracker keeps the offset the player left, because `sync` runs
+/// only on rebuilds and cannot see the wheel at all. Scheduled after `sync`: the rebuild spawns
+/// with the tracked offset first, then this re-reads the fresh component.
+#[derive(Resource, Default)]
+pub(in crate::destinations) struct ScrollSeen {
+    /// The offset the player left, read every settled frame.
+    offset: f32,
+    /// Set by a rebuild, held until the offset is re-written onto the panel once the reads
+    /// settle. Between the two, the tracker must not read the component: the rebuild's own
+    /// frames carry an un-laid-out content box, and the tracker would read a zero from that
+    /// window back as the player's place (measured: 173 -> 0 across a rebuild).
+    pending_restore: bool,
+    /// Consecutive settled frames at zero on a box that overflows — a deliberate scroll to
+    /// the top. A zero on a box that does not overflow is an un-laid-out frame, never the
+    /// player's place.
+    zero_streak: u8,
+    /// Frames the restore has re-written the offset onto the panel, capped so a panel that
+    /// can never hold it does not loop forever.
+    restore_frames: u8,
+}
+
+pub(in crate::destinations) fn track_scroll(
+    mut seen: ResMut<ScrollSeen>,
+    roots: Query<(&ScrollPosition, &ComputedNode), With<ScreenRoot>>,
+) {
+    // The offset follows the panel, with one guard: a zero at zero counts only when the
+    // content genuinely overflows the viewport. The rebuild's own frames — and the frames
+    // before a fresh layout measures the re-spawned body — carry an empty or stale content
+    // box, and a tracker that reads every settled frame takes a zero from one of those
+    // windows back as the place the player left (measured: the offset fell to 0 across a
+    // rebuild, and the restore then re-wrote the zero forever). Bevy 0.20 has no other
+    // writer of this component on a focus change or a refetch: the wheel and the scrollbar
+    // are the only inputs, so a zero on a box that does not overflow is never the player's.
+    if !state::reads_settled() {
+        return;
+    }
+    if let Some((position, computed)) = roots.iter().next() {
+        let now = position.0.y;
+        let overflowing =
+            computed.content_size().y * computed.inverse_scale_factor > computed.size().y;
+        if now == 0.0 && seen.offset > 0.0 {
+            if overflowing {
+                seen.zero_streak += 1;
+                if seen.zero_streak < 2 {
+                    return;
+                }
+            } else {
+                return;
+            }
+        } else {
+            seen.zero_streak = 0;
+        }
+        seen.offset = now;
+    }
+}
+
+/// Re-writes the player's offset onto the panel once the reads settle: the rebuild, the loading
+/// window and the focus change can each have pinned the component to zero in the meantime, and
+/// the offset the player left is the one this keeps.
+pub(in crate::destinations) fn restore_scroll(
+    mut seen: ResMut<ScrollSeen>,
+    mut roots: Query<&mut ScrollPosition, With<ScreenRoot>>,
+) {
+    if !seen.pending_restore || !state::reads_settled() {
+        return;
+    }
+    // Re-write until the panel actually holds the offset: one write can land before the
+    // layout pass measures the re-spawned body and be clamped away again. The frame cap
+    // keeps a panel that can never hold it (content that fits) from looping forever.
+    if let Ok(mut position) = roots.single_mut() {
+        if position.y == seen.offset {
+            seen.pending_restore = false;
+        } else {
+            position.y = seen.offset;
+            seen.restore_frames += 1;
+            if seen.restore_frames > 10 {
+                seen.pending_restore = false;
+            }
+        }
+    }
+}
+
+/// The typed values on screen, by form key then field name. Only the controls a form widget
+/// registered are read, so the palette's and the lab's inputs are never swept up.
+fn drafts_of(
+    forms: &Forms,
+    inputs: &Query<(&UiKey, &EditableText)>,
+) -> BTreeMap<String, BTreeMap<String, String>> {
+    let mut drafts: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+    for (key, text) in inputs.iter() {
+        let Some((form, field)) = key.0.rsplit_once('.') else {
+            continue;
+        };
+        if !forms.0.contains_key(form) {
+            continue;
+        }
+        // `EditableText::value()` is platform-shaped — parley's `SplitString` on wasm, a
+        // `String` natively — so read it the way `form.rs` reads it: through `to_string()`,
+        // which both shapes carry. (Measured: the direct `is_empty()` native-checks green
+        // and wasm-clippy-reds.)
+        let value = text.value().to_string();
+        if value.is_empty() {
+            continue;
+        }
+        drafts
+            .entry((*form).to_string())
+            .or_default()
+            .insert(field.to_string(), value);
+    }
+    drafts
+}
+
+fn spawn(
+    commands: &mut Commands,
+    tokens: &Tokens,
+    spec: &ScreenSpec,
+    forms: &mut Forms,
+    preserved: &Preserved,
+    kept_root: Option<Entity>,
+) {
+    let root = kept_root.unwrap_or_else(|| {
+        commands
+            .spawn((
+                ScreenRoot,
+                bevy::ui_widgets::ScrollArea,
+                ScrollPosition(Vec2::new(0.0, preserved.scroll)),
+                bevy::input_focus::tab_navigation::TabIndex(0),
+                UiKey::new("dest.screen"),
+                GlobalZIndex(40),
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Px(24.0),
+                    right: Val::Px(24.0),
+                    top: Val::Px(64.0),
+                    bottom: Val::Px(20.0),
+                    flex_direction: FlexDirection::Column,
+                    row_gap: Val::Px(tokens.space[2]),
+                    padding: UiRect::all(Val::Px(tokens.space[3])),
+                    border: UiRect::all(Val::Px(1.0)),
+                    border_radius: BorderRadius::all(Val::Px(tokens.radius)),
+                    overflow: Overflow::scroll_y(),
+                    ..default()
+                },
+                BackgroundColor(style::color(tokens.panel)),
+                BorderColor::all(style::color(tokens.panel_border)),
+            ))
+            .id()
+    });
 
     let header = commands.spawn(style::row_node(tokens)).id();
     commands.entity(root).add_child(header);
@@ -171,9 +399,10 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, spec: &ScreenSpec, forms: &mu
         .entity(refresh)
         .observe(|_: On<Activate>| state::refetch());
 
-    // The identity line: the census room, the owner and the destination's own path.
-    let identity = destination_line(spec);
-    style::spawn_line(commands, root, tokens, TextRole::Eyebrow, identity);
+    // The identity line: the census room, the owner and the route the player is on.
+    let identity = destination_line(spec, preserved.open.as_deref());
+    let line = style::spawn_line(commands, root, tokens, TextRole::Eyebrow, identity);
+    commands.entity(line).insert(UiKey::new("dest.identity"));
     let title = commands
         .spawn(style::line_bundle(
             tokens,
@@ -213,10 +442,15 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, spec: &ScreenSpec, forms: &mu
         // (`storyboards.list`, `storyboards.get`); this path only decides what a settled read
         // draws, because the detail flattens scenes→panels and panels→vo_lines.
         spawn_storyboard(commands, root, tokens, spec);
+    } else if spec.path == "/meetings/:id" {
+        super::meetings::panel::spawn_room(commands, root, tokens, forms);
+        if spec.write.is_some() {
+            spawn_write(commands, root, tokens, spec, forms, preserved);
+        }
     } else if spec.sections.is_empty() {
         // The v1 path: the primary write, then the read blocks.
         if spec.write.is_some() {
-            spawn_write(commands, root, tokens, spec, forms);
+            spawn_write(commands, root, tokens, spec, forms, preserved);
         }
         for (index, read) in spec.reads.iter().enumerate() {
             spawn_read(commands, root, tokens, index, read);
@@ -236,6 +470,7 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, spec: &ScreenSpec, forms: &mu
                         root,
                         tokens,
                         forms,
+                        preserved,
                         board,
                         index,
                         index + 1,
@@ -245,12 +480,12 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, spec: &ScreenSpec, forms: &mu
             }
         }
         if spec.write.is_some() {
-            spawn_write(commands, root, tokens, spec, forms);
+            spawn_write(commands, root, tokens, spec, forms, preserved);
         }
     }
 
     if spec.console {
-        spawn_console(commands, root, tokens, forms);
+        spawn_console(commands, root, tokens, forms, preserved);
     }
     if spec
         .planned
@@ -388,6 +623,13 @@ fn spawn_storyboard_library(commands: &mut Commands, root: Entity, tokens: &Toke
                 },
             );
             let _ = table;
+            spawn_truncated(
+                commands,
+                root,
+                tokens,
+                items.len(),
+                "dest.storyboards.library.truncated",
+            );
             // The library's rows link the live version; a row without one is not a link (the JS
             // destination's `target ? <a> : <span>`). The detail route is written, so the
             // platform's `route_sync` opens it and history keeps the Back entry.
@@ -645,10 +887,33 @@ fn storyboard_approved(panel: &Value) -> String {
     }
 }
 
-fn destination_line(spec: &ScreenSpec) -> String {
+/// The identity line: the census room, the owner, and **the route the player is on**. A
+/// parameterised destination names the concrete instance (`/card/7c9e…`), not the template
+/// (`/card/:card_id`) — the header is how the player tells two records of one route apart, and
+/// the template tells them nothing.
+/// The notice under a table the read outgrew: nothing while the read fits, and
+/// `Showing 60 of 137` when it does not. The count is the read's, taken before the `.take`.
+fn spawn_truncated(
+    commands: &mut Commands,
+    parent: Entity,
+    tokens: &Tokens,
+    total: usize,
+    key: &str,
+) {
+    let Some(notice) = truncation_notice(total) else {
+        return;
+    };
+    let line = style::spawn_line(commands, parent, tokens, TextRole::Hint, notice);
+    commands.entity(line).insert(UiKey::new(key.to_string()));
+}
+
+fn destination_line(spec: &ScreenSpec, instance: Option<&str>) -> String {
     let census = crate::destinations::registry::load();
     let row = crate::destinations::registry::find(&census, &spec.path);
-    let mut parts = vec![format!("Destination · {}", spec.path)];
+    let route = instance
+        .filter(|path| !path.is_empty())
+        .unwrap_or(&spec.path);
+    let mut parts = vec![format!("Destination · {route}")];
     if let Some(row) = row {
         parts.push(format!("{} room", row.room));
         parts.push(format!("owner {}", row.owner));
@@ -726,6 +991,10 @@ fn spawn_read(
                 .insert(UiKey::new(format!("dest.read.{index}.problem")));
         }
         ReadStatus::Ready(value) => {
+            if read.action == "meetings.list" {
+                super::meetings::panel::spawn_list(commands, block, tokens, &value);
+                return;
+            }
             let rows = screens::rows(&value);
             if rows.is_empty() {
                 style::spawn_line(
@@ -770,7 +1039,18 @@ fn spawn_read(
                         .collect(),
                 })
                 .collect();
-            let (table, _rows) = table::spawn_table(
+            // The route each row opens, computed before the rows exist so the observer can own a
+            // plain String and the table widget stays unaware of navigation.
+            let row_routes: Vec<Option<String>> = rows
+                .iter()
+                .take(MAX_ROWS)
+                .map(|row| {
+                    read.row_route
+                        .as_deref()
+                        .and_then(|template| screens::row_route_for(template, row))
+                })
+                .collect();
+            let (table, row_entities) = table::spawn_table(
                 commands,
                 block,
                 tokens,
@@ -783,8 +1063,40 @@ fn spawn_read(
                 },
             );
             let _ = table;
+            spawn_truncated(
+                commands,
+                block,
+                tokens,
+                rows.len(),
+                &format!("dest.read.{index}.truncated"),
+            );
+            // A row that names a record opens it. The observer sits on the row, not on a cell, so
+            // a click anywhere in the row lands — the event reaches the row from the deepest hit,
+            // exactly as the map's clickable plan does.
+            for (entity, route) in row_entities.iter().zip(row_routes.iter()) {
+                let Some(path) = route.clone() else {
+                    continue;
+                };
+                commands
+                    .entity(*entity)
+                    .observe(move |mut click: On<PointerClick>| {
+                        if click.button != PointerButton::Primary {
+                            return;
+                        }
+                        click.propagate(false);
+                        navigate(&path);
+                    });
+            }
         }
     }
+}
+
+/// Sends the player to a destination route. The same three lines the meeting list uses; it lives
+/// here because the meeting panel is wasm-only and this screen is not.
+fn navigate(path: &str) {
+    let mut route = runtime::route_now();
+    route.dest = Some(path.to_string());
+    runtime::write_route(route);
 }
 
 fn spawn_write(
@@ -793,6 +1105,7 @@ fn spawn_write(
     tokens: &Tokens,
     spec: &ScreenSpec,
     forms: &mut Forms,
+    preserved: &Preserved,
 ) {
     let Some(write) = &spec.write else {
         return;
@@ -885,7 +1198,9 @@ fn spawn_write(
                     fields,
                     submit: write.label.clone(),
                     notify: false,
-                    initial: BTreeMap::new(),
+                    // The player's place: what they had typed survives a rebuild onto this same
+                    // screen, so a poll landing mid-word costs them nothing.
+                    initial: preserved.drafts_for(write_key(&spec.path)),
                 },
             );
         }
@@ -938,7 +1253,13 @@ pub fn paint_outcomes(
     }
 }
 
-fn spawn_console(commands: &mut Commands, root: Entity, tokens: &Tokens, forms: &mut Forms) {
+fn spawn_console(
+    commands: &mut Commands,
+    root: Entity,
+    tokens: &Tokens,
+    forms: &mut Forms,
+    preserved: &Preserved,
+) {
     let section = commands
         .spawn(Node {
             width: Val::Percent(100.0),
@@ -1075,7 +1396,7 @@ fn spawn_console(commands: &mut Commands, root: Entity, tokens: &Tokens, forms: 
                     fields,
                     submit: format!("Invoke {}", form_state.action),
                     notify: false,
-                    initial: BTreeMap::new(),
+                    initial: preserved.drafts_for(console_key()),
                 },
             );
         }
@@ -1633,4 +1954,88 @@ fn storyboard_audition(text: String) {
 /// Parses a typed numeric field (an empty or non-numeric string is `None`).
 fn parse_number(raw: &str) -> Option<f64> {
     raw.trim().parse::<f64>().ok()
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn spec(path: &str) -> ScreenSpec {
+        serde_json::from_value(serde_json::json!({ "path": path, "title": "A screen" }))
+            .expect("a screen spec with a path and a title")
+    }
+
+    /// P1.3: the header names the route the player is on. A parameterised destination shows the
+    /// concrete instance, never the template it was matched from.
+    #[test]
+    fn the_header_names_the_instance_not_the_template() {
+        let line = destination_line(&spec("/card/:card_id"), Some("/card/7c9e6577"));
+        assert!(
+            line.contains("/card/7c9e6577"),
+            "the header must name the instance: {line}"
+        );
+        assert!(
+            !line.contains(":card_id"),
+            "the template must not reach the header: {line}"
+        );
+    }
+
+    /// P1.3: with no instance open there is nothing to name but the route itself.
+    #[test]
+    fn the_header_falls_back_to_the_route() {
+        let line = destination_line(&spec("/feedback"), None);
+        assert!(line.contains("Destination · /feedback"), "{line}");
+        // An empty instance is no instance.
+        let line = destination_line(&spec("/feedback"), Some(""));
+        assert!(line.contains("Destination · /feedback"), "{line}");
+    }
+
+    /// P1.3: the census facts still ride along with the instance.
+    #[test]
+    fn the_header_keeps_the_census_facts() {
+        let census = crate::destinations::registry::load();
+        let Some(row) = census.first() else {
+            return;
+        };
+        let line = destination_line(&spec(&row.path), Some("/instance"));
+        assert!(line.contains(&format!("{} room", row.room)), "{line}");
+        assert!(line.contains(&format!("owner {}", row.owner)), "{line}");
+    }
+
+    /// P4.2: a read that fits draws no notice; a read that outgrows the table says how much of
+    /// it is on screen.
+    #[test]
+    fn a_truncated_table_says_so() {
+        assert_eq!(truncation_notice(MAX_ROWS), None);
+        assert_eq!(truncation_notice(MAX_ROWS - 1), None);
+        assert_eq!(truncation_notice(0), None);
+        assert_eq!(
+            truncation_notice(MAX_ROWS + 1),
+            Some(format!("Showing {MAX_ROWS} of {}", MAX_ROWS + 1))
+        );
+        assert_eq!(
+            truncation_notice(137),
+            Some("Showing 60 of 137".to_string())
+        );
+    }
+
+    /// P4.1: preserved state belongs to one instance. A different open path keeps nothing.
+    #[test]
+    fn preserved_state_is_per_instance() {
+        let mut preserved = Preserved::default();
+        assert!(preserved.keeps(None), "an empty panel keeps its emptiness");
+        assert!(!preserved.keeps(Some("/card/a")));
+
+        preserved.open = Some("/card/a".to_string());
+        preserved.scroll = 240.0;
+        preserved.drafts.insert(
+            "dest.a.write".to_string(),
+            [("title".to_string(), "half a word".to_string())].into(),
+        );
+
+        assert!(preserved.keeps(Some("/card/a")));
+        assert!(!preserved.keeps(Some("/card/b")));
+        assert!(!preserved.keeps(None), "closing the screen keeps nothing");
+        assert_eq!(preserved.drafts_for("dest.a.write")["title"], "half a word");
+        assert!(preserved.drafts_for("dest.b.write").is_empty());
+    }
 }
