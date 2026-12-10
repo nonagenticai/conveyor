@@ -144,7 +144,7 @@ pub struct ReleaseGrant {
 /// The loop caps a release may narrow (SPEC_V2 §4.2 `limits`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ReleaseLimits {
-    /// Turns per generation (`1..=20`).
+    /// Turns per generation (`1..=32`).
     pub max_iterations: Option<u32>,
     /// Wall clock per generation (`1..=1200`).
     pub timeout_secs: Option<u32>,
@@ -255,12 +255,17 @@ fn parse_limits(value: &Value, errors: &mut Vec<AnatomyFieldError>) -> ReleaseLi
     };
     for (key, value) in object {
         match key.as_str() {
-            "max_iterations" => match value.as_u64().filter(|value| (1..=20).contains(value)) {
+            "max_iterations" => match value.as_u64().filter(|value| {
+                (1..=u64::try_from(crate::capability::MAX_ITERATIONS).unwrap_or(32)).contains(value)
+            }) {
                 Some(number) => limits.max_iterations = Some(number as u32),
                 None => errors.push(field_error(
                     "limits.max_iterations",
                     "out_of_range",
-                    "max_iterations must be an integer in 1..=20",
+                    format!(
+                        "max_iterations must be an integer in 1..={}",
+                        crate::capability::MAX_ITERATIONS
+                    ),
                 )),
             },
             "timeout_secs" => match value.as_u64().filter(|value| {
