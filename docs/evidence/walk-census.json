@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-10",
-    "git_sha": "0265f662b9f0ef579216681d976ae65363295edb",
+    "git_sha": "fb9f61f15ba0356a05bbd27bd2af42d83288c13c",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 857,
-    "attrs": 813,
+    "actions": 858,
+    "attrs": 814,
     "manual": 44
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "a07bb6d5b9bf4dee58a229afab0f46a1169ffb5519b215b1f79f707903dca133",
-    "actions_json_sha256": "e65fa49011eb242067ad1cba1cc36d6da14f73391b9800d3922826d26cc63561",
+    "actions_sha256": "7f6b34dab92defe41e5a86684610656835c8038f259997f0cd69ce822b245051",
+    "actions_json_sha256": "75b71620a26088d553d871fe8889f249c801277f14130477557e886ea372c9ab",
     "scope_map_entries": 80
   },
   "routes": [
@@ -9409,6 +9409,21 @@
       "timeout_ms": 120000,
       "scopes": [
         "model:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "produce.run",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "workflows:write"
       ],
       "metadata_complete": true,
       "status": "absent"

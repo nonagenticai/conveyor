@@ -27,6 +27,7 @@ const PANES = [
     ],
   ],
   ["reviews", "Reviews", ["review.inbox"]],
+  ["blueprints", "Blueprints", ["produce.blueprints", "produce.run"]],
 ];
 
 /** @param {any} ctx @param {string[]} actions */
@@ -155,7 +156,7 @@ async function detail(ctx, tool) {
         el("h2", { text: `No pane "${tool}"` }),
         el("p", {
           class: "field-hint",
-          text: "The Studio has voice, transcribe, captions, music, record, design, decks, video and reviews panes.",
+          text: "The Studio has voice, transcribe, captions, music, record, design, decks, video, reviews and blueprints panes.",
         }),
       ),
     );
@@ -179,6 +180,8 @@ async function detail(ctx, tool) {
 
   if (tool === "transcribe") {
     await transcribe(ctx, section);
+  } else if (tool === "blueprints") {
+    await blueprints(ctx, section);
   } else {
     section.append(
       el(
@@ -193,6 +196,64 @@ async function detail(ctx, tool) {
     );
   }
   return { element: section, title: pane[1] };
+}
+
+/** The blueprints pane's read: the sixteen committed production blueprints (conveyor#2064). */
+async function blueprints(ctx, section) {
+  let catalogue;
+  try {
+    catalogue = (await ctx.api.invoke("produce.blueprints", {})).output;
+  } catch (error) {
+    section.append(ctx.shell.problemPanel(error));
+    return;
+  }
+  const list = Array.isArray(catalogue?.blueprints) ? catalogue.blueprints : [];
+  if (list.length === 0) {
+    section.append(
+      el("div", { class: "empty" }, el("p", { text: "No blueprint is committed in this build." })),
+    );
+    return;
+  }
+  const tbody = el("tbody");
+  for (const blueprint of list) {
+    const phases = Array.isArray(blueprint.phases) ? blueprint.phases : [];
+    tbody.append(
+      el(
+        "tr",
+        { "data-testid": `studio-blueprints-row-${text(blueprint, "key")}` },
+        el("td", { class: "mono", text: text(blueprint, "key") }),
+        el("td", { text: text(blueprint, "title") }),
+        el("td", { text: text(blueprint, "family") }),
+        el("td", {
+          class: "mono",
+          text: phases.map((phase) => `${text(phase, "id")} → ${text(phase, "action")}`).join(", "),
+        }),
+      ),
+    );
+  }
+  section.append(
+    el("p", {
+      class: "field-hint",
+      text: "Starting a run supplies one input per phase; the start form is the console's (apps/web/src/screens/studio/blueprints.rs).",
+    }),
+    el(
+      "table",
+      { class: "table", "data-testid": "studio-blueprints" },
+      el(
+        "thead",
+        {},
+        el(
+          "tr",
+          {},
+          el("th", { text: "Blueprint" }),
+          el("th", { text: "Title" }),
+          el("th", { text: "Family" }),
+          el("th", { text: "Phases" }),
+        ),
+      ),
+      tbody,
+    ),
+  );
 }
 
 /** The transcript pane's only read: `documents.list`, the stored-document selector. */
