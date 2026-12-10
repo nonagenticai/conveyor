@@ -9,6 +9,9 @@ use serde_json::json;
 
 const FIXTURE_SPEC: &[u8] = include_bytes!("fixtures/external/openapi.json");
 
+/// @verify=UPR.1 an upstream entitlement refusal is typed
+/// @verify=UPR.2 a caller-input refusal stays a 422
+/// @verify=UPR.3 an entitlement refusal is an honest class, not a caller error
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_external_fixtures_behave_exactly_as_the_plan_states() {
     let pg = support::Pg::fresh().await;
@@ -72,6 +75,12 @@ async fn the_external_fixtures_behave_exactly_as_the_plan_states() {
         assert_eq!(
             body["type"], "action-upstream-unauthenticated",
             "{code}: {body}"
+        );
+        // UPR.3: the honest entitlement class, never the caller-error class the old mapping
+        // produced. The claim ledger reads this 403 as "grant gap", not "schema gate only".
+        assert_ne!(
+            status, 422,
+            "{code}: an entitlement refusal is not a caller error"
         );
         let detail = body["detail"].as_str().expect("a problem detail");
         assert!(
@@ -163,6 +172,7 @@ async fn the_external_fixtures_behave_exactly_as_the_plan_states() {
     running.shutdown().await;
 }
 
+/// @verify=UPR.4 the six measured reads share the affected shape
 /// #2199: the six read actions the 2026-12-10 Tier-A sweep measured refusing their upstream 401s
 /// as 422 all send **no** tenant credential (`auth: None`), so their upstream entitlement refusal
 /// reaches the typed arm in `invoke.rs` instead of the generic caller-input 422.
