@@ -331,7 +331,7 @@ fn check_dimension(
     value: u32,
     range: &std::ops::RangeInclusive<u32>,
 ) -> Result<(), ActionError> {
-    if !range.contains(&value) || value % 2 != 0 {
+    if !range.contains(&value) || !value.is_multiple_of(2) {
         return Err(invalid(
             field,
             "invalid_value",
