@@ -748,7 +748,17 @@ def probe_screens(
     if not evidence_file.exists():
         raise ClaimError(f"the screen probe wrote no evidence (exit {code}): {log[-400:]}")
     evidence = json.loads(read(evidence_file))
+    return record_screens(ledger, evidence, evidence_file, only={row["subject"] for row in rows})
+
+
+def record_screens(
+    ledger: dict, evidence: dict, evidence_file: pathlib.Path, only: set[str] | None = None
+) -> int:
+    """Turn one probe's evidence into ledger rows. Pure enough to re-record without a browser."""
     by_key = {item["key"]: item for item in evidence.get("screens", [])}
+    rows = [row for row in ledger["rows"] if row["kind"] == "screen"]
+    if only:
+        rows = [row for row in rows if row["subject"] in only]
     failures = 0
     for row in rows:
         screen = by_key.get(row["subject"])
@@ -776,11 +786,18 @@ def probe_screens(
                 f"signed in; {screen['api_ok']} successful API read(s); controls not "
                 "individually exercised"
             )
+        elif screen.get("rows", 0) > 0 and screen.get("snapshot_present"):
+            # The pack renders the published snapshot without an API call; the rows are the
+            # record's, but the screen is not proven to read live.
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = (
+                "signed in; rows render from the published snapshot, not from a live API read"
+            )
         elif screen.get("rows", 0) > 0:
             row["verdict"] = "FALSE"
             row["reason"] = (
-                f"rendered {screen['rows']} row(s) with no successful API read: the data is not "
-                "the live record"
+                f"rendered {screen['rows']} row(s) with no API read and no published snapshot: "
+                "the data is not the record"
             )
             failures += 1
         else:
@@ -915,6 +932,11 @@ def main() -> None:
     parser.add_argument("--outputs", action="store_true", help="probe the published governance outputs")
     parser.add_argument("--instruments", action="store_true", help="mutation-test the claim-bearing checks")
     parser.add_argument("--screens", action="store_true", help="emit one browser card per screen claim")
+    parser.add_argument(
+        "--screens-record-only",
+        action="store_true",
+        help="with --screens: re-record from an existing screens.json, no browser",
+    )
     parser.add_argument("--live", action="store_true", help="probe the deployed site")
     parser.add_argument(
         "--password-file",
@@ -997,6 +1019,15 @@ def main() -> None:
         return
 
     if args.screens:
+        if args.screens_record_only:
+            evidence_file = args.screens_out / "screens.json"
+            if not evidence_file.exists():
+                raise ClaimError(f"{evidence_file} does not exist; run the browser probe first")
+            evidence = json.loads(read(evidence_file))
+            failures = record_screens(ledger, evidence, evidence_file)
+            write_ledger(ledger)
+            print(f"claims: re-recorded the screen rows from {evidence_file}; {failures} FALSE")
+            return
         if not args.live:
             for row in ledger["rows"]:
                 if row["kind"] != "screen":

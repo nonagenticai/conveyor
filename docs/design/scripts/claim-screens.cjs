@@ -101,6 +101,7 @@ async function signIn(page) {
             ? "v1"
             : "none";
       const rows = (body.match(/<tr\b/g) || []).length;
+      const snapshotPresent = await page.evaluate(() => window.CONVEYOR_SNAPSHOT != null);
       const shot = path.join(OUT, `${key.replace(/[^\w.-]/g, "_")}.png`);
       await page.screenshot({ path: shot, fullPage: false });
       page.off("response", onResponse);
@@ -112,6 +113,7 @@ async function signIn(page) {
         api_statuses: calls.map((call) => call.status),
         rows,
         ribbon,
+        snapshot_present: snapshotPresent,
         errors,
         screenshot: shot,
       });
