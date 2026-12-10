@@ -1,0 +1,3 @@
+# do-thread on T20 — Command structure solution concept
+
+Action `view_objects.create`.

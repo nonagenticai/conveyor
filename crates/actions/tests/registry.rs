@@ -168,12 +168,13 @@ use serde_json::{Value, json};
 /// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
 /// reorder|approve|restore` and `vo_lines.set`. On the merged main base (main's 782 including
 /// `media.captions`): 782 → **790**, internal 746 → **754**.
-/// **#1725 (M5T) adds 14 internal**: `service_endpoint.*`, `produce.*`, `analyse.inspect|assess|
-/// extract_frames` and `media.generate_video`; the lane's `service_endpoint.*` replace the
-/// removed `inference_endpoint.get|set`. **#1693 adds `verify.command`**, main's `review.*`
-/// family joins at the 2026-12-09 merge, and **#1802 adds 4 internal**: `produce.walkthrough`
+/// **#1725 (M5T) adds 14 internal**: `service_endpoint.get|set|list|delete`,
+/// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
+/// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
+/// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
+/// family joins at the 2026-12-09 merge; and **#1802 adds 4 internal**: `produce.walkthrough`
 /// (the detached one-run composer), `media.mux_video`, `media.generate_deck` and
-/// `youtube.consent_url`. The merged head: **845 actions, 808 internal + 37 external**.
+/// `youtube.consent_url`. The merged head: **847 actions, 810 internal + 37 external**.
 const EXPECTED: [&str; 847] = [
     "actions.available",
     "actions.describe",
@@ -192,6 +193,11 @@ const EXPECTED: [&str; 847] = [
     "andon.history",
     "andon.release",
     "andon.state",
+    "annotations.apply",
+    "annotations.create",
+    "annotations.dismiss",
+    "annotations.list",
+    "annotations.update",
     "approval_policies.get",
     "approval_policies.list",
     "approval_policies.set",
@@ -1162,13 +1168,14 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
-    // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
-    // on top of main's nine internal ops/models/blog/captions actions.
-    // #1725 (M5T) adds 14 internal actions and removes the external inference_endpoint.get|set;
-    // #1693 adds verify.command; main's review.* family joins at the 2026-12-09 merge; #1802
-    // adds four internal actions — `produce.walkthrough`, `media.mux_video`,
-    // `media.generate_deck` and `youtube.consent_url`. The merged head:
-    // 808 internal + 37 external = 845.
+    // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
+    // 36 external; 782 -> 790 total.
+    // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
+    // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
+    // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
+    // joins at the 2026-12-09 merge; #1802 adds four internal actions — `produce.walkthrough`,
+    // `media.mux_video`, `media.generate_deck` and `youtube.consent_url`. Merged head:
+    // 810 internal + 37 external = 847.
     assert_eq!((internal, external), (810, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",

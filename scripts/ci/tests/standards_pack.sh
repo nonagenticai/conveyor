@@ -8,6 +8,11 @@
 # and nothing compares that output to the committed pack.
 #
 # Run: bash scripts/ci/tests/standards_pack.sh
+#
+#      bash scripts/ci/tests/standards_pack.sh --live   # also probe the served pack (network)
+#
+#   @verify=E5 the write guard passes on the rebuilt pack (#1950)
+#   @verify=E6 the rebuilt record carries the full epic population (#1950)
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -16,6 +21,16 @@ trap 'rm -rf "$tmp"' EXIT
 export TZ=UTC
 export PYTHONHASHSEED=0
 cd "$repo"
+
+live=0
+case "${1:-}" in
+  "") ;;
+  --live) live=1 ;;
+  *)
+    echo "standards_pack: unknown argument: $1 (run with no argument, or --live)" >&2
+    exit 2
+    ;;
+esac
 
 record="docs/design/data/standards.json"
 register="docs/design/data/rework.json"
@@ -125,40 +140,21 @@ for artefact in artefacts:
     category = artefact["category"]
     counts[category] = counts.get(category, 0) + 1
 assert counts.get("evidence", 0) > 0, "the record carries no evidence artefact"
-# The epic population follows the trigger's rule — an in-flight project carrying a published
-# epic document — so it is derived, never pinned: GEMBA-WALK closed on 2026-12-09 and the live
-# population is legitimately zero until #1950 instances every in-flight project (the coverage
-# check carries that zero with a dated exemption). This asserts the record maps the rule exactly.
+# The epic population follows the trigger's rule (#1950) — every in-flight project owes an epic,
+# evidenced where a published document exists and absent otherwise — so it is derived from the
+# pack, never pinned: a project closing or opening moves the check with the record.
 with open("docs/design/data/programme.json", encoding="utf-8") as handle:
     programme = json.load(handle)
-with open("docs/design/data/artefacts.json", encoding="utf-8") as handle:
-    documents = json.load(handle)
-
-
-def epic_is_published(document):
-    # The generator's is_published rule (#537): a timestamp when present, the old flag otherwise.
-    if "published_at" in document:
-        return bool(document.get("published_at"))
-    return bool(document.get("publishable", True))
-
-
-published_epic_projects = {
-    str(document.get("project_id"))
-    for document in documents.get("documents") or []
-    if document.get("category") == "epic" and epic_is_published(document)
-}
-expected_epics = {
+in_flight = {
     str(project.get("key"))
     for project in programme.get("projects") or []
     if str(project.get("status")) == "active"
     and str((project.get("meta") or {}).get("measured_status") or "") != "archived"
-    and str(project.get("id")) in published_epic_projects
 }
-epic_keys = {
-    str(artefact["subject"]["key"]) for artefact in artefacts if artefact["category"] == "epic"
-}
-assert epic_keys == expected_epics, (
-    f"epic rows {sorted(epic_keys)} != the trigger's population {sorted(expected_epics)}")
+epic_rows = [artefact for artefact in artefacts if artefact["category"] == "epic"]
+epic_keys = {str(artefact["subject"]["key"]) for artefact in epic_rows}
+assert epic_keys == in_flight, (
+    f"epic rows {sorted(epic_keys)} != the in-flight projects {sorted(in_flight)}")
 for artefact in artefacts:
     if artefact["category"] not in {"evidence", "epic"}:
         continue
@@ -169,6 +165,16 @@ print(
     f"evidence/epic population: {counts.get('evidence', 0)} evidence, "
     f"{counts.get('epic', 0)} epic rows, every page present"
 )
+# @verify=E6 — the record carries an epic for every in-flight project, and every absent epic row
+# names the package it owes. The population equality is asserted above with the trigger's rule;
+# this is the package half, and the count is stated here for the scenario.
+assert len(epic_rows) == len(in_flight), (
+    f"epic rows {len(epic_rows)} != in-flight projects {len(in_flight)}")
+for row in epic_rows:
+    if row.get("status") != "absent":
+        continue
+    assert str(row.get("package_key") or "").strip(), f"{row['id']}: absent without a package"
+print(f"epic population: {len(epic_rows)} rows for {len(in_flight)} in-flight projects")
 
 print(
     "docs library source: "
@@ -214,6 +220,26 @@ build "$tmp/run2"
 cmp "$tmp/run1/standards-findings.json" "$tmp/run2/standards-findings.json"
 diff -r "$tmp/run1/data" "$tmp/run2/data"
 diff -r "$tmp/run1/docs" "$tmp/run2/docs"
+
+# @verify=DEC.4.1  the derived record's decision category is populated by the recorded approvals,
+# and every decision artefact names a page the derived pack actually carries.
+python3 -I - "$tmp/run1/data/standards.json" "$tmp/run1" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+record = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+root = Path(sys.argv[2])
+decisions = [row for row in record.get("artefacts") or [] if row.get("category") == "decision"]
+assert decisions, "the derived record carries no decision artefact"
+assert all(row.get("status") == "evidenced" for row in decisions), (
+    sorted({str(row.get("status")) for row in decisions}))
+for row in decisions:
+    path = str((row.get("document") or {}).get("path") or "")
+    assert path.startswith("docs/standards/") and (root / path).is_file(), (
+        f"{row.get('id')}: decision page {path!r} is absent from the derived pack")
+print(f"standards_pack: DEC.4.1 {len(decisions)} decision artefacts, each with its page")
+PY
 
 # #1232: the work-package-spec computed source is the card's published spec. A card with no spec
 # yields no rows (the artefact is absent with the 422 refusal); a non-work-package card is not a
@@ -462,3 +488,22 @@ print("standards_pack: ST.4 the reconciliation names every dead citation and is 
 PY
 
 echo "standards_pack: OK — the committed pack is a valid published record and register"
+
+# @verify=DEC.4.2  the served record carries the decision artefacts after the design-pack
+# publish. Deployment-gated: the default run is offline and the CI job never passes --live.
+if [ "$live" = 1 ]; then
+  base="${CONVEYOR_LIVE_BASE:-https://conveyor.nonagentic.ai}"
+  curl -fsS --max-time 90 "$base/design/data/standards.json" >"$tmp/standards-live.json"
+  python3 -I - "$tmp/standards-live.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+record = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+decisions = [row for row in record.get("artefacts") or [] if row.get("category") == "decision"]
+assert decisions, "the served record carries no decision artefact"
+print(f"standards_pack: DEC.4.2 live record carries {len(decisions)} decision artefacts")
+PY
+else
+  echo "standards_pack: DEC.4.2 live probe skipped (offline run; pass --live to probe)"
+fi

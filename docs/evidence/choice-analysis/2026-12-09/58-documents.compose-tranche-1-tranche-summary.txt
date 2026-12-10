@@ -1,0 +1,56 @@
+# documents.compose — tranche-1-tranche-summary
+
+at: 2026-12-09T18:27:11.401017+00:00
+
+## input
+
+```json
+{
+ "body": "# Tranche summary \u2014 tranche-1\n\nState: closed; authorised: 2026-11-21T01:11:46.972175+00:00; review due: 2026-11-21T19:51:16.779077+00:00.\n\n## Decisions\n\n- Decision `01a1ffa9-c06f-7921-9d6b-611d871ce6cc`: continue by conveyor-approver at 2026-11-21T19:51:16.779077+00:00; evidence keys: baselines, benefit_status, delegation_ref, project_acceptance, risk_register\n\n## Reviews\n\n- Tranche reviews recorded: 1 (`01a1ffa9-c06f-7921-9d6b-611d871ce6cc`).\n- Compliance reviews on this tranche's projects: 6 compliant (`01a2420e-0b8d-7f73-9137-7d1d6f83d4e4`, `01a23ac4-ee92-780e-b789-af636fcb214b`, `01a23ac1-7f27-7b96-8110-802099ef18a9`, `01a1ff90-4e19-7bcf-acbf-3f29d980572e`, `01a1ff8b-b3ac-7082-bc16-df2f97bd7f8d`, `01a1ff87-19a4-783f-85c5-033d5f38cedf`)\n\n## Metrics\n\n- Tranche reviews per tranche: 1 for tranche-1 (`01a1ffa9-c06f-7921-9d6b-611d871ce6cc`); programme total 16 reviews for 17 tranches.\n- Non-conformant compliance reviews: 3 of 124 (`01a2028e-a1be-779d-a762-8d118fc2ec0b`, `01a20204-542b-77bb-846a-183671a18675`, `01a2005d-20eb-72af-a5de-4606c0b16008`).\n- Active architecture waivers: 0 (none).\n- Refusals (a decision other than continue or close): 0 (none).\n- Projects in this tranche: 0 active, 0 archived, 3 closed, 3 total; declared state closed.\n\n## Exceptions\n\n- No exception is recorded for this tranche.\n",
+ "category": "tranche-summary",
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "publishable": true,
+ "title": "Tranche summary \u2014 tranche-1 (retrospective, issue #1485)",
+ "unit": "tranche-1"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Tranche summary \u2014 tranche-1\n\nState: closed; authorised: 2026-11-21T01:11:46.972175+00:00; review due: 2026-11-21T19:51:16.779077+00:00.\n\n## Decisions\n\n- Decision `01a1ffa9-c06f-7921-9d6b-611d871ce6cc`: continue by conveyor-approver at 2026-11-21T19:51:16.779077+00:00; evidence keys: baselines, benefit_status, delegation_ref, project_acceptance, risk_register\n\n## Reviews\n\n- Tranche reviews recorded: 1 (`01a1ffa9-c06f-7921-9d6b-611d871ce6cc`).\n- Compliance reviews on this tranche's projects: 6 compliant (`01a2420e-0b8d-7f73-9137-7d1d6f83d4e4`, `01a23ac4-ee92-780e-b789-af636fcb214b`, `01a23ac1-7f27-7b96-8110-802099ef18a9`, `01a1ff90-4e19-7bcf-acbf-3f29d980572e`, `01a1ff8b-b3ac-7082-bc16-df2f97bd7f8d`, `01a1ff87-19a4-783f-85c5-033d5f38cedf`)\n\n## Metrics\n\n- Tranche reviews per tranche: 1 for tranche-1 (`01a1ffa9-c06f-7921-9d6b-611d871ce6cc`); programme total 16 reviews for 17 tranches.\n- Non-conformant compliance reviews: 3 of 124 (`01a2028e-a1be-779d-a762-8d118fc2ec0b`, `01a20204-542b-77bb-846a-183671a18675`, `01a2005d-20eb-72af-a5de-4606c0b16008`).\n- Active architecture waivers: 0 (none).\n- Refusals (a decision other than continue or close): 0 (none).\n- Projects in this tranche: 0 active, 0 archived, 3 closed, 3 total; declared state closed.\n\n## Exceptions\n\n- No exception is recorded for this tranche.\n",
+ "card_id": null,
+ "category": "tranche-summary",
+ "content_hash": "7a061722c71fd7ba912259c4a874460f18b777a118d165b16d9ee999b02a4bab",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-09T18:27:10.779091Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a25c0f-3794-7315-9e23-2574b767f7f4",
+ "kind": "document",
+ "meta": {
+  "category": "tranche-summary",
+  "content_type": "text/markdown",
+  "sha256": "7a061722c71fd7ba912259c4a874460f18b777a118d165b16d9ee999b02a4bab",
+  "size_bytes": 1324,
+  "unit": "tranche-1"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-09T18:27:10.779091Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1324,
+ "status": "active",
+ "title": "Tranche summary \u2014 tranche-1 (retrospective, issue #1485)",
+ "unit": "tranche-1",
+ "updated_at": "2026-12-09T18:27:10.779091Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```
