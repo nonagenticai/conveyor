@@ -40,6 +40,10 @@ bash scripts/ci/gate-affected.sh > /tmp/gate-<n>.log 2>&1; echo "exit=$?"
   meaningful line.
 - **BLOCKED** — the gate exited non-zero. Report `command → exit → HEAD sha`, the failing check
   name, and the first error block verbatim (≤20 lines). Do not propose a fix.
+- **BUSY** — the gate exited **75** and printed `GATE BUSY: both build slots held; waited Ns`.
+  The machine-wide build queue was saturated for the bound; your diff did not fail. Report the
+  bound and the queue line. Never retry in a loop — hand off, or wait on a condition with
+  `Monitor`.
 - **NEEDS-SPLIT** — the gate needs more than one command, more than 10 minutes, or a shared
   resource that is busy. Name the sub-tasks.
 
