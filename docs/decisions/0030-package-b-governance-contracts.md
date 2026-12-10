@@ -2,7 +2,7 @@
 
 Status: Accepted · Date: 2026-12-10 · Owner decisions: 2026-12-10 · Review:
 `docs/reviews/2026-12-10-package-b-design-review.md` · Unit: #2124 (work package B, P0) ·
-Absorbs: #2089, #2090, #2091, #2092 · Spec: `docs/SPEC_V2.md` §7, §8.2–§8.3, §11 ·
+Absorbs: #2089, #2090, #2091, #2092 · Spec: `docs/SPEC_V2.md` §7, §8.2–§8.3, §11 · Related: ADR 0029 (the 2026-12-10 decision set) ·
 Related: ADR 0012 (no deferrals), ADR 0028
 
 ## Context
