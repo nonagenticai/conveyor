@@ -1038,6 +1038,8 @@ const EXPECTED: [&str; 859] = [
     "youtube.upload",
 ];
 
+// @verify=PRB.4.1 conveyor#2064: the registry is exactly the declared set, and the grounding
+// self-test proves the action map grounds every served action.
 // @verify=endpoint-registry-mirror
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
