@@ -21,7 +21,7 @@ use conveyor_domain::Version;
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 
 use crate::integrations::inference::INFERENCE_TOKEN_SECRET;
@@ -615,6 +615,7 @@ fn seal_failure(error: store::secret::SecretError, service: &str, ctx: &HandlerC
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Map;
 
     #[test]
     fn the_llm_alias_is_registrable_and_stored_as_inference() {

@@ -75,7 +75,7 @@ async fn stub(status: StatusCode) -> (String, Observed) {
     (base, observed)
 }
 
-/// CONN.1 — a registered service is probed once with the credential as the bearer, and the
+/// @verify=CONN.1 — a registered service is probed once with the credential as the bearer, and the
 /// credential is never echoed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_registered_service_is_probed_and_the_credential_is_never_echoed() {
@@ -138,7 +138,7 @@ async fn a_registered_service_is_probed_and_the_credential_is_never_echoed() {
     support::unset_env(TTS_URL);
 }
 
-/// CONN.2 — an unreachable or unauthorised destination is a typed refusal and writes nothing.
+/// @verify=CONN.2 — an unreachable or unauthorised destination is a typed refusal and writes nothing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unreachable_or_unauthorised_destination_is_typed_and_writes_nothing() {
     let _serial = SERIAL.lock().await;
@@ -219,7 +219,7 @@ async fn an_unreachable_or_unauthorised_destination_is_typed_and_writes_nothing(
     support::unset_env(TTS_URL);
 }
 
-/// CONN.3 — the closed settings round-trip, and an unknown key is refused by name.
+/// @verify=CONN.3 — the closed settings round-trip, and an unknown key is refused by name.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn presets_round_trip_and_unknown_keys_are_refused() {
     let _serial = SERIAL.lock().await;
@@ -307,7 +307,7 @@ async fn presets_round_trip_and_unknown_keys_are_refused() {
     );
 }
 
-/// CONN.5 — clearing the credential keeps the destination; a conflicting write is a 422.
+/// @verify=CONN.5 — clearing the credential keeps the destination; a conflicting write is a 422.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn clearing_the_credential_keeps_the_endpoint() {
     let _serial = SERIAL.lock().await;
@@ -397,7 +397,7 @@ async fn clearing_the_credential_keeps_the_endpoint() {
     assert_eq!(body["errors"][0]["field"], "clear_credential");
 }
 
-/// CONN.6 — loopback, link-local and metadata targets are refused, and a redirect is not
+/// @verify=CONN.6 — loopback, link-local and metadata targets are refused, and a redirect is not
 /// followed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn loopback_link_local_and_metadata_targets_are_refused_and_redirects_are_not_followed() {
@@ -490,7 +490,7 @@ async fn loopback_link_local_and_metadata_targets_are_refused_and_redirects_are_
     support::unset_env(LAYA_URL);
 }
 
-/// CONN.9 — the cluster GPU services are probed live through the registered path.
+/// @verify=CONN.9 — the cluster GPU services are probed live through the registered path.
 ///
 /// Gated: runs only with `CONVEYOR_LIVE_GPU=1` and a platform credential in
 /// `CONVEYOR_GPU_PROBE_TOKEN`; otherwise it records NOT-RUN by returning, and the PR carries

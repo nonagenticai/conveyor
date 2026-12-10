@@ -175,7 +175,7 @@ use serde_json::{Value, json};
 /// family joins at the 2026-12-09 merge. The merged head:
 /// **841 actions, 804 internal + 37 external**. **#2030 adds 1 internal**:
 /// `service_endpoint.test`, the tenant's live probe of a registered connection (the M5T
-/// CR-M5T-008 lane). The merged head: **848 actions, 805 internal + 37 external**.
+/// CR-M5T-008 lane). The merged head: **848 actions, 811 internal + 37 external**.
 const EXPECTED: [&str; 848] = [
     "actions.available",
     "actions.describe",
