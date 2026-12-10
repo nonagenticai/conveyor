@@ -238,7 +238,7 @@ Each card is a starting point, not a substitute for the brief's Gherkin.
 
 - **First units:** the retirement plan (`analysis` + `architecture`), then the retirement units.
 - **Sources:** `M0/briefs/M7-cutover-decommission.md`, M5A–M5C's retirement parity records,
-  M3/M4 closure evidence. Video/render retirement is deferred until the capability exists (D7).
+  M3/M4 closure evidence. Video/render retirement is deferred until the capability exists (D10).
 - **Skills in order:** `project-manager`/`programme-manager`, `release-manager`, `operations`,
   `quality-manager`, `issue-create`, `delivery-unit`.
 - **Registration:** `G` / `delivery`.
