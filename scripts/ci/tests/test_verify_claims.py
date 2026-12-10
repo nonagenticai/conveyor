@@ -98,10 +98,17 @@ class Claims(unittest.TestCase):
 
     # @verify=CLAIM.6
     def test_a_server_error_is_a_false_claim(self) -> None:
-        false_rows = [row for row in ledger()["rows"] if row["verdict"] == "FALSE"]
-        self.assertTrue(false_rows, "the measured 503 claim is absent from the record")
-        for row in false_rows:
-            self.assertTrue(row.get("remediation_issue"), f"{row['id']} has no remediation issue")
+        # An untyped 5xx is FALSE and must name its remediation. A typed
+        # `action-service-unconfigured` refusal is an honest deployment absence (#2078), so the
+        # record can be legitimately free of FALSE rows; the rule is what is asserted.
+        module = load_verify_claims()
+        self.assertEqual(module.classify(500, b"")[0], "FALSE")
+        self.assertEqual(
+            module.classify(503, b'{"type":"action-service-unconfigured"}')[0], "HONEST-EMPTY"
+        )
+        for row in ledger()["rows"]:
+            if row["verdict"] == "FALSE":
+                self.assertTrue(row.get("remediation_issue"), f"{row['id']} has no remediation")
 
     # @verify=CLAIM.7
     def test_a_signed_in_screen_is_observed(self) -> None:
