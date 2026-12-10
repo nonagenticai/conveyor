@@ -1,0 +1,48 @@
+# governed_assets.approve — resource_plan_programme_definition
+
+at: 2026-12-09T19:13:11.090533+00:00
+
+## input
+
+```json
+{
+ "id": "01a25c39-4183-7a9f-8bef-3ef55fc857b9"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Resource plan \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)** (`01a25c33-715a-72ea-87f7-f5330bbae5bc`).\n\n## Resource plan\n\n**Schedule.** The unit queue (issues) is the plan's unit of work; the merge queue serialises merges; tranche reviews re-baseline scope and dates.\n\n**Responsibilities.** The programme office owns the board, the review cadence and the WIP cap; the owner owns credentials and approvals; each session claims one issue and one lane.\n\n**Pooled resources.** The shared cluster (the Postgres primary, the registry, the CI node) is pooled across services and is not assigned to one project; the model hosts are pooled through the router.\n\n**Effort and cost.** Recorded in the billing roll-up and the tranche baselines; the programme does not claim a token-spend KPI.\n",
+ "created_at": "2026-12-09T19:13:05.668958Z",
+ "id": "01a25c39-4183-7a9f-8bef-3ef55fc857b9",
+ "key": "resource_plan_programme_definition",
+ "kind": "resource_plan",
+ "lens": {},
+ "links": {},
+ "meta": {
+  "derived_from": [
+   {
+    "category": "resource-plan",
+    "id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+    "kind": "document",
+    "title": "Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "status": "approved",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Resource plan \u2014 programme definition",
+ "updated_at": "2026-12-09T19:13:10.392816Z",
+ "version": 3
+}
+```
