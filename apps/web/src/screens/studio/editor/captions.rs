@@ -134,6 +134,7 @@ pub fn CaptionEditor() -> impl IntoView {
                                                         data-testid=format!(
                                                             "editor-caption-text-{track_position}-{cue_index}",
                                                         )
+                                                        disabled=move || !ctx.can_write()
                                                         prop:value=text
                                                         on:input=move |event| {
                                                             ctx.queue_set(
@@ -176,6 +177,7 @@ pub fn CaptionEditor() -> impl IntoView {
                                                                     data-testid=format!(
                                                                         "editor-caption-size-{track_position}-{cue_index}",
                                                                     )
+                                                                    disabled=move || !ctx.can_write()
                                                                     prop:value=format!("{style_size}")
                                                                     on:input=move |event| {
                                                                         let Ok(value) = event_target_value(&event).parse::<f64>() else {
@@ -194,6 +196,7 @@ pub fn CaptionEditor() -> impl IntoView {
                                                                     data-testid=format!(
                                                                         "editor-caption-chars-{track_position}-{cue_index}",
                                                                     )
+                                                                    disabled=move || !ctx.can_write()
                                                                     prop:value=style_chars.to_string()
                                                                     on:input=move |event| {
                                                                         let Ok(value) = event_target_value(&event).parse::<u64>() else {

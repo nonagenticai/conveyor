@@ -187,7 +187,15 @@ pub fn ClipInspector() -> impl IntoView {
                         <p class="muted mono">
                             {format!("media {media} · sha256 {hash}")}
                         </p>
-                        <div class="editor-inspector-grid">
+                        {move || (!ctx.can_write()).then(|| view! {
+                            <p class="muted" data-testid="editor-inspector-read-only" role="note">
+                                "Read-only: studio.timeline_apply is not in this role's manifest; the inspector shows the stored values."
+                            </p>
+                        })}
+                        <fieldset
+                            class="editor-inspector-grid"
+                            disabled=move || !ctx.can_write()
+                        >
                             <fieldset class="editor-fieldset">
                                 <legend>"Trim and placement (ticks)"</legend>
                                 {number_field(ctx, "Source in", path("source_in_ticks"), source_in as f64, "1", "source-in")}
@@ -300,7 +308,7 @@ pub fn ClipInspector() -> impl IntoView {
                                     }.into_any()
                                 }}
                             </fieldset>
-                        </div>
+                        </fieldset>
                         <section class="editor-keyframes" data-testid="editor-inspector-keyframes">
                             <h3>"Keyframes"</h3>
                             {if keyframes.is_empty() {

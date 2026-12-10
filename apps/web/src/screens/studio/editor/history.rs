@@ -30,10 +30,20 @@ pub fn History() -> impl IntoView {
                     </p>
                 </div>
                 <div class="toolbar" role="toolbar" aria-label="History controls">
-                    <button class="btn small" data-testid="editor-undo" on:click=move |_| ctx.undo()>
+                    <button
+                        class="btn small"
+                        data-testid="editor-undo"
+                        disabled=move || !ctx.can_write()
+                        on:click=move |_| ctx.undo()
+                    >
                         "Undo"
                     </button>
-                    <button class="btn small" data-testid="editor-redo" on:click=move |_| ctx.redo()>
+                    <button
+                        class="btn small"
+                        data-testid="editor-redo"
+                        disabled=move || !ctx.can_write()
+                        on:click=move |_| ctx.redo()
+                    >
                         "Redo"
                     </button>
                 </div>
@@ -46,6 +56,7 @@ pub fn History() -> impl IntoView {
                         type="text"
                         data-testid="editor-version-name"
                         aria-label="Named version name"
+                        disabled=move || !ctx.can_write()
                         prop:value=move || name.get()
                         on:input=move |event| name.set(event_target_value(&event))
                     />
@@ -53,6 +64,7 @@ pub fn History() -> impl IntoView {
                 <button
                     class="btn small"
                     data-testid="editor-version-name-save"
+                    disabled=move || !ctx.can_write()
                     on:click=move |_| {
                         let value = name.get_untracked();
                         if !value.trim().is_empty() {
@@ -67,6 +79,7 @@ pub fn History() -> impl IntoView {
                     <span>"Named version"</span>
                     <select
                         data-testid="editor-version-restore-select"
+                        disabled=move || !ctx.can_write()
                         on:change=move |event| restore_name.set(event_target_value(&event))
                     >
                         <option value="">"Choose a named version…"</option>
@@ -84,6 +97,7 @@ pub fn History() -> impl IntoView {
                 <button
                     class="btn small"
                     data-testid="editor-version-restore"
+                    disabled=move || !ctx.can_write()
                     on:click=move |_| {
                         let value = restore_name.get_untracked();
                         if !value.is_empty() {

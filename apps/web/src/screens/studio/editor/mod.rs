@@ -52,12 +52,16 @@ pub fn StudioEditorScreen() -> impl IntoView {
         }
     });
 
-    let keydown = move |event: web_sys::KeyboardEvent| ctx.on_keydown(event);
+    // §7.3 is an editor-wide keyboard map: the listener is on the window while this route is
+    // mounted (a section-level handler only sees keys while focus is inside it). It is removed
+    // on unmount, so no other screen inherits it. The handler itself ignores targets whose own
+    // keyboard activation must win (fields, selects, buttons and links).
+    let listener = window_event_listener(leptos::ev::keydown, move |event| ctx.on_keydown(event));
+    on_cleanup(move || listener.remove());
     view! {
         <section
             class="screen studio-editor"
             tabindex="0"
-            on:keydown=keydown
             aria-labelledby="studio-editor-title"
             data-testid="studio-editor"
         >

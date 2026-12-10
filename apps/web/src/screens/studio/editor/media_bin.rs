@@ -35,7 +35,7 @@ pub fn MediaBin() -> impl IntoView {
                             >
                                 <div class="editor-media-title">{media.title.clone()}</div>
                                 <div class="mono muted">
-                                    "id " {media.document_id.clone()}
+                                    "id " {media.document_id.clone()} " · role " {media.role.clone()}
                                 </div>
                                 <div class="mono muted">
                                     "sha256 " {short_hash(media.content_hash.as_ref())}

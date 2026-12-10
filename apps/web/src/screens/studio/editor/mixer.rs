@@ -134,6 +134,7 @@ pub fn AudioMixer() -> impl IntoView {
                                                                         max="2"
                                                                         aria-label=format!("Gain for clip {id}")
                                                                         data-testid=format!("editor-mixer-gain-{position}-{index}")
+                                                                        disabled=move || !ctx.can_write()
                                                                         prop:value=format!("{volume}")
                                                                         on:input=move |event| {
                                                                             let Ok(value) = event_target_value(&event).parse::<f64>() else {
@@ -147,6 +148,7 @@ pub fn AudioMixer() -> impl IntoView {
                                                                     <select
                                                                         aria-label=format!("Duck under for clip {id}")
                                                                         data-testid=format!("editor-mixer-duck-{position}-{index}")
+                                                                        disabled=move || !ctx.can_write()
                                                                         on:change=move |event| {
                                                                             let value = event_target_value(&event);
                                                                             if value.is_empty() {
@@ -168,6 +170,7 @@ pub fn AudioMixer() -> impl IntoView {
                                                                         step="0.5"
                                                                         aria-label=format!("Ducking depth for clip {id}")
                                                                         data-testid=format!("editor-mixer-depth-{position}-{index}")
+                                                                        disabled=move || !ctx.can_write()
                                                                         prop:value=format!("{duck_db}")
                                                                         on:input=move |event| {
                                                                             let Ok(value) = event_target_value(&event).parse::<f64>() else {

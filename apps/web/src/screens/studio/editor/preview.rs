@@ -57,6 +57,11 @@ pub fn Preview() -> impl IntoView {
             <p class="muted mono" data-testid="editor-preview-project">
                 {move || ctx.project.get().map(|project| project_summary(&project.card.settings)).unwrap_or_default()}
             </p>
+            {move || ctx.project.get().and_then(|project| project.last_render).map(|pointer| view! {
+                <p class="muted mono" data-testid="editor-last-render">
+                    {format!("last render pointer: {pointer}")}
+                </p>
+            })}
             {move || (!ctx.app.has_action("studio.preview_render")).then(|| view! {
                 <div class="planned-inline" data-testid="editor-preview-planned" role="note">
                     <strong>"Composed preview is planned (W6)."</strong>
