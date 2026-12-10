@@ -426,3 +426,53 @@ async fn phase_progress_refuses_a_draft_artefact_and_a_superseded_contract() {
         "the refusal does not name the superseded contract: {refused}"
     );
 }
+
+// @verify=ART.6 — a draft board with an empty charter cannot be convened, so v1-p81-4 no longer
+// reproduces.
+#[tokio::test]
+async fn a_draft_board_refuses_an_empty_charter() {
+    let f = arch::fixture().await;
+    let board = arch::created(
+        &f.running,
+        "architecture.board_open",
+        json!({
+            "kind": "architecture_board",
+            "key": "empty-charter-board",
+            "name": "Empty charter board",
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(board["status"], "draft", "{board}");
+    let id = arch::id_of(&board);
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.board_decide",
+        json!({
+            "body_id": id,
+            "decision": "approved",
+            "subject_kind": "board",
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 409, "an empty charter convened a board: {refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("charter"),
+        "the refusal does not name the charter: {refused}"
+    );
+    let read = arch::ok(
+        &f.running,
+        "architecture.board_get",
+        json!({ "id": id }),
+        None,
+    )
+    .await;
+    assert_eq!(
+        read["status"], "draft",
+        "the refused board left draft: {read}"
+    );
+}

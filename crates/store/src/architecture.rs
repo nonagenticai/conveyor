@@ -906,6 +906,66 @@ pub async fn seed_standard_tx(
     Ok(inserted)
 }
 
+/// A reusable artefact type to create (#2089 P1.1).
+#[derive(Clone, Debug)]
+pub struct NewArtifactType {
+    /// Stable key.
+    pub key: String,
+    /// Display name.
+    pub name: String,
+    /// catalog | matrix | diagram | principles_catalog.
+    pub artifact_kind: String,
+    /// ADM phase.
+    pub phase_code: String,
+    /// Plateau.
+    pub plateau: String,
+    /// Whether the standard marks it mandatory.
+    pub mandatory: bool,
+    /// Display order.
+    pub position: i32,
+}
+
+/// Create one `artifact_type` row.
+///
+/// The key is the reusable identity a profile requirement resolves against, so a key the tenant
+/// already holds at any phase/plateau is refused rather than shadowed by a silent second row.
+pub async fn create_type_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    new: &NewArtifactType,
+) -> Result<ArtifactTypeRecord, ArchitectureStoreError> {
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM artifact_type WHERE tenant_id = $1 AND key = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(new.key.trim())
+    .fetch_one(&mut *conn)
+    .await?;
+    if exists {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "artifact_type",
+            why: "the key is already held by an artefact type of this tenant",
+        });
+    }
+    let sql = format!(
+        "INSERT INTO artifact_type
+             (tenant_id, key, name, artifact_kind, phase_code, plateau, mandatory, position)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING {TYPE_COLUMNS}"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(new.key.trim())
+        .bind(new.name.trim())
+        .bind(&new.artifact_kind)
+        .bind(&new.phase_code)
+        .bind(&new.plateau)
+        .bind(new.mandatory)
+        .bind(new.position)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
 /// List the seeded standard.
 pub async fn list_standard_tx(
     conn: &mut PgConnection,

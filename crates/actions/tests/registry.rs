@@ -176,7 +176,7 @@ use serde_json::{Value, json};
 /// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
 /// `youtube.token_import`) make 856; #2030 adds the internal `service_endpoint.test` and #1976
 /// adds the internal `decks.animate`. The merged head: **858 actions, 821 internal + 37 external**.
-const EXPECTED: [&str; 858] = [
+const EXPECTED: [&str; 859] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -244,6 +244,7 @@ const EXPECTED: [&str; 858] = [
     "architecture.reviews_waive",
     "architecture.skills_assess",
     "architecture.skills_list",
+    "architecture.types_create",
     "architecture.waivers_list",
     "artifacts.list",
     "audit.list",
