@@ -308,8 +308,7 @@ pub async fn compose(
             };
             if clip
                 .transform
-                .map(|transform| transform.rotation_deg != 0.0)
-                .unwrap_or(false)
+                .is_some_and(|transform| transform.rotation_deg != 0.0)
             {
                 return Err(CapabilityError::refused(
                     "preview_rotation_unsupported",
