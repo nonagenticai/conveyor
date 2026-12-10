@@ -924,6 +924,62 @@
    "reason": "internal media executor kind: a sidecar job over a caption document; the studio's caption editor is a later M5V slice",
    "signer": "conveyor#1749 delivery author",
    "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.project_create",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V video editor's project creation (conveyor#1749 W4); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.project_get",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's project and media-bin read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_create",
+   "disposition": "exempt",
+   "reason": "web-only: creates the M5V editor's one timeline document; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_get",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's canonical timeline read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_apply",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's one-revision patch apply; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_revert",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's undo/redo revision; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_restore",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's named-version restore; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_revisions",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's history read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
   }
  ]
 }
