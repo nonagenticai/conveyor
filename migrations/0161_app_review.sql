@@ -14,6 +14,11 @@
 -- Every row is ENABLE/FORCE ROW LEVEL SECURITY with `tenant_isolation` on `app_current_tenant()`
 -- (the 0128/0054 pattern). The store's reads and writes also carry an explicit `tenant_id` — RLS
 -- is the backstop, not the only filter.
+--
+-- Both tables are ordinary mutable evidence rows: a review completes by a status CAS, so the
+-- runtime role needs UPDATE. The schema-wide GRANT in `scripts/grants-runtime.sql` already
+-- covers them and nothing there revokes them; do NOT add a per-table GRANT to that file — it is
+-- re-applied against a partial (fresh_at) schema where this migration has not run.
 CREATE TABLE app_capture (
     id             uuid PRIMARY KEY DEFAULT uuidv7(),
     tenant_id      uuid NOT NULL DEFAULT app_current_tenant(),
