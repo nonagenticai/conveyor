@@ -1,7 +1,7 @@
 ---
 slice: S19
 title: Eval builder
-status: built
+status: unproven
 depends_on: [S02, S03, S04, S06, S09, S10, S11, S16]
 spec_sections: ["§3 D25", "§5.2", "§5.7", "§6", "§8 S19", "§9"]
 adds_tables:

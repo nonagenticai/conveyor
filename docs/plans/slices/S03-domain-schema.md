@@ -1,7 +1,7 @@
 ---
 slice: S03
 title: Domain and schema — aggregates, state machines, baseline domain migration
-status: built
+status: unproven
 depends_on: [S02]
 spec_sections: ["§5.3", "§6", "§8 S3", "§11 R8/R10"]
 adds_tables: [programme, project, board, list, card_type, card, run, approval, approval_decision, governed_asset, trace_link, catalogue_entry, revision, andon_state]

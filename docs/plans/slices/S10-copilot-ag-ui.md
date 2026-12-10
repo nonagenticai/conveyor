@@ -1,7 +1,7 @@
 ---
 slice: S10
 title: Copilot / AG-UI — one action surface, proposals, conversations
-status: built
+status: unproven
 depends_on: [S02, S03, S04, S06]
 spec_sections: ["§5.5", "§5.7", "§5.8", "§8 S10", "§11 R3", "§3 D14/D17"]
 adds_tables: [conversation, conversation_turn]
