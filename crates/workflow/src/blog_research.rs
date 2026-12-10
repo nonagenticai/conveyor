@@ -45,9 +45,9 @@ pub const RESEARCH_TOOLS: [&str; 8] = [
 ];
 
 /// The researcher's system instruction.
-pub const RESEARCHER_SYSTEM: &str = "You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source.";
+pub const RESEARCHER_SYSTEM: &str = "You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Return one JSON research reference: {\"source_id\": string, \"kind\": \"secondary\", \"claims\": [{\"text\": string, \"locator\": string}], and, when applicable, \"artefacts\": [{\"claim\": string, \"kind\": one of repo_path|pull_request|migration|metric|deployment, \"ref\": string, \"date\": \"YYYY-MM-DD\"}] and \"open_questions\": [string]}. An artefact names one of this source's claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question.";
 /// The researcher's user prompt: it binds exactly this iteration's item.
-pub const RESEARCHER_USER: &str = "Research item {{loops.research.item.id}}: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these sources.";
+pub const RESEARCHER_USER: &str = "Research item {{loops.research.item.id}}: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these sources, returning one JSON research reference with `source_id`, `kind`, `claims`, and, when applicable, `artefacts` and `open_questions`.";
 
 /// The researcher's cap profile: 8 turns, 20 tool calls, 300 s (the narrow profile).
 pub const RESEARCHER_MAX_TURNS: u8 = 8;

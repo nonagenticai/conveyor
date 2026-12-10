@@ -227,6 +227,13 @@ async fn drive_research(pg: &support::Pg, seeded: &support::Seeded) -> ResearchR
                                 "text": format!("Claim {index}: the bounded queue sets the pace."),
                                 "locator": "ch. 4, pp. 61-74",
                             }],
+                            "artefacts": [{
+                                "claim": format!("Claim {index}: the bounded queue sets the pace."),
+                                "kind": "repo_path",
+                                "ref": format!("crates/blog/src/source_{index}.rs"),
+                                "date": "2026-12-09",
+                            }],
+                            "open_questions": [format!("How does source {index} set the pace?")],
                         }]);
                         // A real researcher output is `{"output": "<model JSON text>"}`; compose
                         // parses the string, so record exactly that shape.
@@ -390,8 +397,8 @@ async fn research_lane_drives_eight_items_through_real_actions() {
         "SELECT count(*) FROM blog_open_question WHERE tenant_id = $1",
     )
     .await;
-    // The typed `ResearchRef` path carries claims only, so the artefact and open-question families
-    // are written as zero; every family agrees with what the merge reported.
+    // Each typed `ResearchRef` carries one artefact and one open question, so both families are
+    // written as non-zero rows agreeing with what the merge reported.
     assert_eq!(claims, run.first_merge["stats"]["claims"].as_i64().unwrap());
     assert_eq!(
         artefacts,
@@ -402,6 +409,14 @@ async fn research_lane_drives_eight_items_through_real_actions() {
         run.first_merge["stats"]["open_questions"].as_i64().unwrap()
     );
     assert_eq!(claims, RESEARCH_N as i64, "the eight claim rows exist");
+    assert_eq!(
+        artefacts, RESEARCH_N as i64,
+        "one artefact row per research item"
+    );
+    assert_eq!(
+        open_questions, RESEARCH_N as i64,
+        "one open-question row per research item"
+    );
 
     // The engine drove the whole research graph, including the one merge after the loop.
     for node in ["research_plan", "research_compose", "merge"] {

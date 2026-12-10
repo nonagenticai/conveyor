@@ -90,7 +90,8 @@ async fn collected_evidence_merges_once() {
     )
     .await;
 
-    // One typed research reference, §4-shaped: a captured secondary source with a located claim.
+    // One typed research reference, §4-shaped: a captured secondary source with a located claim,
+    // a dated artefact over that claim, and one open question.
     let input = json!({
         "documents": [],
         "research": [{
@@ -101,6 +102,13 @@ async fn collected_evidence_merges_once() {
                 "text": "A bounded queue sets the pace of the whole system.",
                 "locator": "ch. 4, pp. 61-74",
             }],
+            "artefacts": [{
+                "claim": "A bounded queue sets the pace of the whole system.",
+                "kind": "repo_path",
+                "ref": "crates/blog/src/merge.rs",
+                "date": "2026-12-09",
+            }],
+            "open_questions": ["How does the queue bound the line under load?"],
         }],
         "title": "R07 evidence dossier",
     });
@@ -122,6 +130,36 @@ async fn collected_evidence_merges_once() {
         first["output"]["dossier"]["sha256"], second["output"]["dossier"]["sha256"],
         "the canonical bytes are identical across two merges"
     );
+    assert_eq!(
+        first["output"]["stats"]["artefacts"],
+        json!(1),
+        "the typed artefact is a dossier artefact"
+    );
+    assert_eq!(
+        first["output"]["stats"]["open_questions"],
+        json!(1),
+        "the typed open question is a dossier open question"
+    );
+
+    // Both typed families are written as rows in the same transaction as the document.
+    let mut verify = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the row verification");
+    let artefacts: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM blog_artefact WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&mut *verify)
+            .await
+            .expect("count the artefacts");
+    let questions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM blog_open_question WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&mut *verify)
+            .await
+            .expect("count the open questions");
+    verify.rollback().await.expect("roll back the verification");
+    assert_eq!(artefacts, 1, "the artefact row is written");
+    assert_eq!(questions, 1, "the open-question row is written");
 }
 
 /// @verify=R07.4 — an action outside the researcher's surface is refused `action-not-found`, and the

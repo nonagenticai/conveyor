@@ -497,6 +497,22 @@ pub struct ClaimIn {
     pub locator: String,
 }
 
+/// One artefact a research reference records for one of its own claims, shaped by B04's rules (§5):
+/// a closed kind, a non-empty `ref` and an ISO observation date.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ArtefactIn {
+    /// The exact text of a claim in this same source the artefact backs.
+    pub claim: String,
+    /// One of [`conveyor_blog::ARTEFACT_KINDS`].
+    pub kind: String,
+    /// The repo path, pull request, migration, metric or deployment this artefact points at.
+    #[serde(rename = "ref")]
+    pub reference: String,
+    /// The observation date, ISO `YYYY-MM-DD`.
+    pub date: String,
+}
+
 /// A typed research reference, built from a `research.*` result rather than hand-written TOML.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -511,6 +527,12 @@ pub struct ResearchRef {
     /// The claims drawn from this source.
     #[serde(default)]
     pub claims: Vec<ClaimIn>,
+    /// Artefacts this source's claims point at (§5), each naming one of this source's claims.
+    #[serde(default)]
+    pub artefacts: Vec<ArtefactIn>,
+    /// Questions this source leaves open, each becoming one `[[open_question]]`.
+    #[serde(default)]
+    pub open_questions: Vec<String>,
 }
 
 /// `blog.dossier_merge` input.
@@ -609,6 +631,11 @@ async fn blog_dossier_merge(
     // captured source with a locator, and a book claim to be secondary; the seam refuses what the
     // old hand-written TOML let through.
     let mut research_sources: Vec<Source> = Vec::with_capacity(input.research.len());
+    let mut research_artefacts: Vec<Artefact> = Vec::new();
+    let mut research_questions: Vec<OpenQuestion> = Vec::new();
+    // An open question's stable id is a content hash, so a repeated question is the same id; it is
+    // refused here rather than silently dropped by the merge's dedupe.
+    let mut seen_questions: Vec<String> = Vec::new();
     for reference in &input.research {
         let (url, document_id) = match reference.capture.as_ref() {
             None => {
@@ -711,10 +738,98 @@ async fn blog_dossier_merge(
             document_id,
             claim: claims,
         });
+
+        // B04 (§5): an artefact names one of this source's own claims by exact text, carries a kind
+        // from the closed set, a non-empty ref and an ISO date. Refusing in the typed path names the
+        // field before the merge assigns ids; `merged_rows` would only refuse the date, after the
+        // document had been written.
+        for artefact in &reference.artefacts {
+            if !conveyor_blog::ARTEFACT_KINDS.contains(&artefact.kind.as_str()) {
+                return Err(bad(
+                    "artefact_kind_invalid",
+                    format!(
+                        "research source '{}' has an artefact kind '{}'; §5 accepts one of {}",
+                        reference.source_id,
+                        artefact.kind,
+                        conveyor_blog::ARTEFACT_KINDS.join(", ")
+                    ),
+                ));
+            }
+            if artefact.reference.trim().is_empty() {
+                return Err(bad(
+                    "artefact_reference_missing",
+                    format!(
+                        "research source '{}' has an artefact with no ref; §5 requires a repo path, \
+                         pull request, migration, metric or deployment",
+                        reference.source_id
+                    ),
+                ));
+            }
+            if NaiveDate::parse_from_str(&artefact.date, "%Y-%m-%d").is_err() {
+                return Err(bad(
+                    "artefact_date_invalid",
+                    format!(
+                        "research source '{}' has an artefact dated '{}'; §5 requires YYYY-MM-DD",
+                        reference.source_id, artefact.date
+                    ),
+                ));
+            }
+            let wanted = conveyor_blog::normalize(&artefact.claim);
+            if !reference
+                .claims
+                .iter()
+                .any(|claim| conveyor_blog::normalize(&claim.text) == wanted)
+            {
+                return Err(bad(
+                    "artefact_claim_unresolved",
+                    format!(
+                        "research source '{}' has an artefact whose claim '{}' is not a claim of \
+                         the same source",
+                        reference.source_id, artefact.claim
+                    ),
+                ));
+            }
+            research_artefacts.push(Artefact {
+                claim: artefact.claim.clone(),
+                kind: Some(artefact.kind.clone()),
+                reference: artefact.reference.clone(),
+                date: artefact.date.clone(),
+                note: None,
+            });
+        }
+
+        for question in &reference.open_questions {
+            if question.trim().is_empty() {
+                return Err(bad(
+                    "open_question_empty",
+                    format!(
+                        "research source '{}' carries an empty open question",
+                        reference.source_id
+                    ),
+                ));
+            }
+            let key = conveyor_blog::normalize(question);
+            if seen_questions.iter().any(|seen| seen == &key) {
+                return Err(bad(
+                    "open_question_duplicate",
+                    format!(
+                        "research source '{}' repeats an open question; its content id must be \
+                         unique",
+                        reference.source_id
+                    ),
+                ));
+            }
+            seen_questions.push(key);
+            research_questions.push(OpenQuestion {
+                text: question.clone(),
+            });
+        }
     }
     if !research_sources.is_empty() {
         dossiers.push(Dossier {
             source: research_sources,
+            artefact: research_artefacts,
+            open_question: research_questions,
             ..Default::default()
         });
     }
