@@ -2,14 +2,14 @@
 # conveyor#1485 — the choice analysis, bound to executed checks.
 #
 # The unit's scenarios and where this test witnesses them:
-#   @verify=CHA.1  a dossier is authored for every project from the record (56 plans, each with the
+#   @verify=CHA.1  a dossier is authored for every project from the record (57 plans, each with the
 #                 Why / What was delivered / Outcome / Links headings), and a project without a
 #                 decision record is named as such rather than omitted (the seeder's fixture)
 #   @verify=CHA.2  a summary is authored for every tranche (17 plans), its Metrics naming the
 #                 review rows it counts (the seeder's fixture and the plan built from the pack)
 #   @verify=SPF.3  the choice-analysis pins follow the installed snapshot's dossier and tranche
 #                 counts; the pin moves only with the pack that carries them (#1781)
-#   @verify=choice-dossier.1  the installed pack carries 56 dossiers and 17 tranche summaries, and
+#   @verify=choice-dossier.1  the installed pack carries 57 dossiers and 17 tranche summaries, and
 #                 the analysis's pinned counts agree with the live record (#1960)
 #   @verify=choice-dossier.2  a pack whose dossier count differs from the pin is refused with the
 #                 counts and the pin's expectation named, never a silent grep exit (#1960)
@@ -20,7 +20,7 @@
 #
 # The conveyor#1982 ids bind here (this unit's code half; the live half's evidence is on the issue):
 #   @verify=CHOICE.1  the compositor's plan lists every declared document from the installed pack
-#                 (56 project dossiers + 17 tranche summaries measured 2026-12-09); the required
+#                 (57 project dossiers + 17 tranche summaries measured 2026-12-10); the required
 #                 headings are enforced per document by check_headings on the apply path.
 #   @verify=CHOICE.2  the apply composed 73/73 documents with 0 unchanged, receipted per unit key
 #                 and read back live; a re-run skips by the same unit key (apply_plan's listing).
@@ -96,12 +96,13 @@ if ! printf '%s\n' "$output" \
 fi
 [ -z "$(ls -A "$fixture/homepage/design")" ]
 
-# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 56 dossiers and 17 summaries.
+# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 57 dossiers and 17 summaries.
 # The 2026-12-06 refresh added M0/T20 and tranches 14–16; the 2026-12-07 publish added
 # DESIGN-PUBLISH; the 2026-12-09 snapshot adds CONVEYOR-1921-SRE-GRANT-PROBE (the #1921 live
-# probe) and carries M5T (#1725), taking the dossiers from 55 to 56. The pins follow the
-# record, never the reverse.
-expected_dossiers=56
+# probe) and carries M5T (#1725), taking the dossiers from 55 to 56. The 2026-12-10 pack adds
+# WEBSITE-PROSPECTS and the content-workspace full capability design and drops the #1921 probe,
+# taking them to 57. The pins follow the record, never the reverse.
+expected_dossiers=57
 expected_summaries=17
 
 check_plan_counts() {

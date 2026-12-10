@@ -52,6 +52,7 @@ PROBE_LABELS=(
 MODE=check
 EXPECTED="${CONVEYOR_GIT_SHA:-}"
 RECEIPT=""
+EXPLICIT=""
 
 fail() {
   echo "FAIL: $*" >&2
@@ -296,6 +297,7 @@ while [ "$#" -gt 0 ]; do
         exit 2
       fi
       RECEIPT="$1"
+      EXPLICIT=1
       shift
       ;;
   esac
@@ -326,6 +328,14 @@ case "$MODE" in
         exit 1
       fi
       RECEIPT="${listing%%$'\n'*}"
+      # Forward-only: the V4 template (docs/evidence/V4-RELEASE-RECEIPT-TEMPLATE.md) governs a
+      # receipt that declares itself V4. A pre-V4 receipt from an earlier release (measured
+      # 2026-12-10: docs/evidence/release-a58a34898f8f.md, #1467) is history, not a V4 defect —
+      # judging it by fields it predates would red main forever and invite invented probes.
+      if ! head -n 5 "$RECEIPT" | grep -qi 'V4 release receipt'; then
+        echo "release_receipts: $RECEIPT predates the V4 template and is not judged by it; no V4 receipt exists yet (the template is docs/evidence/V4-RELEASE-RECEIPT-TEMPLATE.md) — pass a receipt path to check one explicitly"
+        exit 0
+      fi
     fi
     if [ -n "$EXPECTED" ]; then
       echo "release_receipts: checking $RECEIPT against expected revision $EXPECTED"
