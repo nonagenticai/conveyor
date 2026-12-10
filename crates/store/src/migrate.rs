@@ -682,6 +682,10 @@ mod tests {
                 // millisecond timecode and the open -> applied | dismissed lifecycle
                 // (0159_run_annotation.sql; renumbered above main's 0157/0158 at the 2026-12-09 merge).
                 (159, "run annotation".to_owned()),
+                // conveyor#1942 P3: the producer's note persisted on the measured case
+                // (0160_benchmark_case_note.sql; renumbered from 0159 above main's
+                // 0159_run_annotation.sql at the 2026-12-10 merge).
+                (160, "benchmark case note".to_owned()),
                 // #1992 W2V gap U6: a mobile-app screen capture bound to one store document and
                 // the running -> complete review that scores it (0161_app_review.sql).
                 (161, "app review".to_owned()),

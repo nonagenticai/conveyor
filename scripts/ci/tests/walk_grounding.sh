@@ -3,12 +3,15 @@
 # No server, database, network or clock: the census is the population and the feature directory
 # is the claim.
 #
-# The issue scenario binds here (the acceptance commands are the checker runs themselves):
+# The issue scenarios bind here (the acceptance commands are the checker runs themselves):
 #   @verify=walk-grounding.1 — every route maps to a grounded scenario, and no route is left without a key
+#   @verify=P1.2.1 — every served action reaches a scenario step or an approved exclusion
+#   @verify=P1.2.2 — an app-only action with no approved exclusion is named and fails the check
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 C="python3 -I scripts/ci/walk-grounding-check.py"
+ROOT="$(git rev-parse --show-toplevel)"
 fail=0
 base=$(mktemp -d "${TMPDIR:-/tmp}/walk-grounding.XXXXXX")
 trap 'rm -rf "$base"' EXIT
@@ -47,6 +50,10 @@ expect_fail() { # name, expected substring, command...
 # 1. The committed corpus grounds the whole census. This is the real-population case.
 expect_pass "the corpus grounds the census" "66 routes grounded" \
   $C --routes --record docs/evidence/walk-census.json
+
+# 1b. The committed action map grounds every served action. This is the real-population case.
+expect_pass "the action map grounds the served spec" "847 actions grounded" \
+  $C --actions --served served-spec.lock.json
 
 # 2. A record route with no scenario is named.
 d="$base/missing"
@@ -202,6 +209,187 @@ Feature: one route
 FEAT
 expect_fail "a scenario without @route is named" "carries no @route" \
   $C --routes --record "$d/record.json" --features "$d/features"
+
+# ---------------------------------------------------------------------------------------------------
+# The --actions matrix (conveyor#1922 P1.2). A fixture directory carries a served spec, a census,
+# an action map, an exclusions file and one feature; the map's scenario key is relative to the
+# fixture, so each case runs the checker from inside it.
+run_actions() { # dir, extra args...
+  local dir="$1"
+  shift
+  ( cd "$dir" && python3 -I "$ROOT/scripts/ci/walk-grounding-check.py" --actions \
+      --served served.json --census census.json --map map.json \
+      --exemptions exemptions.json --features features "$@" )
+}
+
+action_fixture() { # dir
+  local dir="$1"
+  mkdir -p "$dir/features"
+  cat > "$dir/features/one.feature" <<'FEAT'
+Feature: one destination
+  Scenario: the entrance opens
+    Given I open "{{WALK_ORIGIN}}/"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+FEAT
+  cat > "$dir/served.json" <<'JSON'
+{"version": 1, "operations": {
+  "GET /api/actions": "sha",
+  "POST /api/actions/a.one/invocations": "sha",
+  "POST /api/actions/a.two/invocations": "sha"
+}}
+JSON
+  cat > "$dir/census.json" <<'JSON'
+{"actions": [{"name": "a.one"}, {"name": "a.two"}]}
+JSON
+  cat > "$dir/map.json" <<'JSON'
+{"grants": [{"scenario": "features/one.feature::the entrance opens",
+             "step": "I open \"{{WALK_ORIGIN}}/\"",
+             "actions": ["a.one", "a.two"]}]}
+JSON
+  cat > "$dir/exemptions.json" <<'JSON'
+{"exemptions": []}
+JSON
+}
+
+# 10. The map grounds the whole served population.
+d="$base/actions-pass"
+action_fixture "$d"
+expect_pass "the action map grounds every served action" "2 actions grounded" \
+  run_actions "$d"
+
+# 11. An app-only action with no approved exclusion is named and fails.
+d="$base/actions-app-only"
+action_fixture "$d"
+cat > "$d/map.json" <<'JSON'
+{"grants": [{"scenario": "features/one.feature::the entrance opens",
+             "step": "I open \"{{WALK_ORIGIN}}/\"",
+             "actions": ["a.one"]}]}
+JSON
+expect_fail "an app-only action with no exclusion is named" "app-only action a.two" \
+  run_actions "$d"
+
+# 12. A signed, unexpired exclusion grounds the action instead.
+d="$base/actions-excluded"
+action_fixture "$d"
+cat > "$d/map.json" <<'JSON'
+{"grants": [{"scenario": "features/one.feature::the entrance opens",
+             "step": "I open \"{{WALK_ORIGIN}}/\"",
+             "actions": ["a.one"]}]}
+JSON
+cat > "$d/exemptions.json" <<'JSON'
+{"exemptions": [{"surface": "a.two", "disposition": "plan",
+                 "reason": "the destination lands in a later unit",
+                 "signer": "walk client owner", "expires": "2999-12-31"}]}
+JSON
+expect_pass "an approved exclusion grounds the action" "1 by approved exclusion" \
+  run_actions "$d"
+
+# 13. An expired exclusion is not approved; the action is app-only.
+d="$base/actions-expired"
+action_fixture "$d"
+cat > "$d/map.json" <<'JSON'
+{"grants": [{"scenario": "features/one.feature::the entrance opens",
+             "step": "I open \"{{WALK_ORIGIN}}/\"",
+             "actions": ["a.one"]}]}
+JSON
+cat > "$d/exemptions.json" <<'JSON'
+{"exemptions": [{"surface": "a.two", "disposition": "plan",
+                 "reason": "the destination lands in a later unit",
+                 "signer": "walk client owner", "expires": "2000-01-01"}]}
+JSON
+expect_fail "an expired exclusion is not approved" "expired on 2000-01-01" \
+  run_actions "$d"
+
+# 14. An unsigned exclusion is not approved; a session never signs.
+d="$base/actions-unsigned"
+action_fixture "$d"
+cat > "$d/map.json" <<'JSON'
+{"grants": [{"scenario": "features/one.feature::the entrance opens",
+             "step": "I open \"{{WALK_ORIGIN}}/\"",
+             "actions": ["a.one"]}]}
+JSON
+cat > "$d/exemptions.json" <<'JSON'
+{"exemptions": [{"surface": "a.two", "disposition": "plan",
+                 "reason": "the destination lands in a later unit",
+                 "signer": "", "expires": "2999-12-31"}]}
+JSON
+expect_fail "an unsigned exclusion is not approved" "no signer" \
+  run_actions "$d"
+
+# 15. A grant to a scenario the corpus does not carry is named.
+d="$base/actions-noscenario"
+action_fixture "$d"
+cat > "$d/map.json" <<'JSON'
+{"grants": [{"scenario": "features/nope.feature::the entrance opens",
+             "step": "I open \"{{WALK_ORIGIN}}/\"",
+             "actions": ["a.one", "a.two"]}]}
+JSON
+expect_fail "a grant to a missing scenario is named" "is not in the corpus" \
+  run_actions "$d"
+
+# 16. A grant whose step is not in the scenario is named: the pointer must be a committed step.
+d="$base/actions-nostep"
+action_fixture "$d"
+cat > "$d/map.json" <<'JSON'
+{"grants": [{"scenario": "features/one.feature::the entrance opens",
+             "step": "I click \"#nope\"",
+             "actions": ["a.one", "a.two"]}]}
+JSON
+expect_fail "a grant step that is not committed is named" "carries no step" \
+  run_actions "$d"
+
+# 17. A grant naming an action the served spec does not carry is an orphan.
+d="$base/actions-orphan-grant"
+action_fixture "$d"
+cat > "$d/map.json" <<'JSON'
+{"grants": [{"scenario": "features/one.feature::the entrance opens",
+             "step": "I open \"{{WALK_ORIGIN}}/\"",
+             "actions": ["a.one", "a.two", "a.three"]}]}
+JSON
+expect_fail "a grant outside the served spec is an orphan" "orphan grant a.three" \
+  run_actions "$d"
+
+# 18. Two grants for one action are a duplicate.
+d="$base/actions-duplicate"
+action_fixture "$d"
+cat > "$d/map.json" <<'JSON'
+{"grants": [
+  {"scenario": "features/one.feature::the entrance opens",
+   "step": "I open \"{{WALK_ORIGIN}}/\"", "actions": ["a.one", "a.two"]},
+  {"scenario": "features/one.feature::the entrance opens",
+   "step": "I expect the page to have a \"h1\" element", "actions": ["a.one"]}
+]}
+JSON
+expect_fail "a duplicate grant is named" "duplicate grant for a.one" \
+  run_actions "$d"
+
+# 19. A served spec with no operations fails closed as unreadable (exit 2).
+d="$base/actions-noops"
+action_fixture "$d"
+cat > "$d/served.json" <<'JSON'
+{"version": 1}
+JSON
+expect_fail "a served spec with no operations fails closed" "has no operations" \
+  run_actions "$d"
+
+# 20. A served spec with no action invocations fails closed (exit 2).
+d="$base/actions-noinvocations"
+action_fixture "$d"
+cat > "$d/served.json" <<'JSON'
+{"version": 1, "operations": {"GET /api/actions": "sha"}}
+JSON
+expect_fail "a served spec with no invocations fails closed" "carries no action invocations" \
+  run_actions "$d"
+
+# 21. The served spec and the census are the two populations; a divergence is a finding.
+d="$base/actions-census"
+action_fixture "$d"
+cat > "$d/census.json" <<'JSON'
+{"actions": [{"name": "a.one"}]}
+JSON
+expect_fail "a served action outside the census is named" "is not in the census" \
+  run_actions "$d"
 
 if [ "$fail" -ne 0 ]; then
   echo "walk_grounding: failures above"
