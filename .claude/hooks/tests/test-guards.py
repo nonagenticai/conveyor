@@ -248,7 +248,7 @@ def main() -> int:
 
     # ---- over-cap lane guard ---------------------------------------------------------------
     # The WIP cap at branch creation (#1926; owner direction 2026-12-07, set at eight lanes on
-    # 2026-12-08, raised to twenty on 2026-12-10, #2008/#2066). The count is pinned through
+    # 2026-12-08, raised to twenty-four on 2026-12-10, #2008/#2066). The count is pinned through
     # WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches GitHub,
     # and the override log is a temp file.
     # @verify=WIPCAP.1 the cap admits the live queue: cap-1 lanes admitted, cap refused
@@ -273,6 +273,41 @@ def main() -> int:
                     os.environ[key] = value
 
     cap = lane_guard.LANE_CAP
+    sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
+    import wip as project_wip
+
+    # The hook's `except Exception` fallback is what a tree without `scripts/ci/wip.py` reads, so
+    # it is load-bearing: it must equal the constant the gate reads (#2103). The fixture parses
+    # the source because the fallback only executes when the import fails.
+    hook_source = open(
+        os.path.join(HOOKS, "block-over-cap-lane.py"), encoding="utf-8"
+    ).read()
+    fallback = int(
+        hook_source.split("except Exception:", 1)[1].split("LANE_CAP =", 1)[1].split()[0]
+    )
+    fallback_ok = fallback == project_wip.LANE_CAP == lane_guard.LANE_CAP
+    print(
+        f"{'PASS' if fallback_ok else 'FAIL':4} {'cap-fallback-matches':34} "
+        f"fallback={fallback} gate={project_wip.LANE_CAP}"
+    )
+    if not fallback_ok:
+        failures += 1
+
+    # No document may state a number the gate does not enforce.
+    stale = []
+    for path in (
+        "docs/plans/03-DELIVERY.md",
+        ".claude/skills/issue-pickup/SKILL.md",
+    ):
+        text = open(os.path.join(ROOT, path), encoding="utf-8").read()
+        for phrase in ("cap of eight", "eight active lanes", "currently eight"):
+            if phrase in text:
+                stale.append(f"{path}: {phrase}")
+    stale_ok = not stale
+    print(f"{'PASS' if stale_ok else 'FAIL':4} {'cap-documents-match':34} stale={stale or 'none'}")
+    if not stale_ok:
+        failures += 1
+
     lane_cases = [
         (f"lane-{cap - 1}-switch-allow", "git switch -c issue/1927-next", cap - 1, True),
         (f"lane-{cap - 1}-checkout-allow", "git checkout -b issue/1927-next", cap - 1, True),
@@ -460,7 +495,8 @@ def main() -> int:
     if not registered:
         failures += 1
 
-    total = len(cases) + len(lane_cases) + 9  # deny, override, unknown, cap-surface, settings, +4 thrash
+    total = len(cases) + len(lane_cases) + 11  # pings above: deny, override, unknown, cap-surface,
+    # settings, cap-fallback, cap-documents, +4 thrash
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
