@@ -398,21 +398,6 @@ mod tests {
         Settings::default()
     }
 
-    fn clip(source: &str) -> Clip {
-        Clip {
-            source: source.to_string(),
-            source_in_ticks: 0,
-            source_out_ticks: Some(90_000),
-            start_ticks: 0,
-            volume: 1.0,
-            fade_in_ticks: 0,
-            fade_out_ticks: 0,
-            transition_in: None,
-            duck_under: None,
-            duck_db: None,
-        }
-    }
-
     /// The preview encoder caps the picture at 960 wide and keeps the aspect.
     #[test]
     fn preview_caps_the_picture() {
