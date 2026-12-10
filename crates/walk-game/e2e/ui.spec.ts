@@ -95,6 +95,7 @@ type Want = {
   toastEmpty?: boolean;
   toastText?: string;
   paletteOpen?: boolean;
+  paletteQuery?: string;
   directoryOpen?: boolean;
   directoryFloor?: number;
   directoryRooms?: number;
@@ -148,6 +149,7 @@ async function waitUi(page: Page, want: Want, timeout = t(20_000)): Promise<void
         return false;
       }
       if (want.paletteOpen !== undefined && ui.palette.open !== want.paletteOpen) return false;
+      if (want.paletteQuery !== undefined && ui.palette.query !== want.paletteQuery) return false;
       if (want.directoryOpen !== undefined && ui.directory.open !== want.directoryOpen) return false;
       if (want.directoryFloor !== undefined && ui.directory.floor !== want.directoryFloor) {
         return false;
@@ -373,7 +375,7 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
 // screen, and it is the same path a destination form takes: `InputFocus` landing on an entity
 // that carries `TextInput`. The lab's input tab then repeats the proof inside a modal that owns
 // fields, and the closing steps prove the gate is not so broad that the keys stop working.
-test("@verify=P4.3 a bracket typed into a field is not a zoom", async ({ page }) => {
+test("@verify=W1970.P4.3 a bracket typed into a field is not a zoom", async ({ page }) => {
   test.setTimeout(t(120_000));
   await openGame(page);
   const before = await snapshot(page);
@@ -383,6 +385,10 @@ test("@verify=P4.3 a bracket typed into a field is not a zoom", async ({ page })
   await waitUi(page, { paletteOpen: true, modal: "palette" });
   await page.keyboard.type("[]");
   await waitUi(page, { value: { key: "palette.search", text: "[]" } });
+  // The palette's published query converges a frame behind the field it reads: wait for it,
+  // or a fast machine snapshots the stale state between the field's update and the palette's
+  // next sync (measured: the field held "[]" while palette.query still read "[").
+  await waitUi(page, { paletteQuery: "[]" });
   let after = await snapshot(page);
   expect(after.palette.query).toBe("[]");
   expect(after.zoom, "a bracket typed into the palette is not a zoom").toBe(before.zoom);

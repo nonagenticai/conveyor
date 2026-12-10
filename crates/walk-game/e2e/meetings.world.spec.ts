@@ -167,7 +167,10 @@ async function fixture(page: Page, { mayWrite = true, ownSeat = true, openThread
       case "messages.list":
         if (input.thread_id) return send({ threads: [], messages: notes });
         expect(input).toEqual({ subject_kind: "card", subject_id: meeting.card_id, include_closed: true });
-        return send({ threads, messages: [] });
+        // A resolved thread leaves the open list (W1970.P2.2): once the room has resolved
+        // it, the refetch offers no open thread — the list changes, not just the outcome.
+        const resolved = calls.some((call) => call.action === "messages.resolve");
+        return send({ threads: resolved ? [] : threads, messages: [] });
       case "messages.open_thread": {
         const thread = { ...input, id: "thread1", status: "open" };
         threads.push(thread);
@@ -379,7 +382,7 @@ test("the seated player drives the meeting: agenda, position and minutes", async
   ]);
 });
 
-test("@verify=P2.1 the convener closes the meeting and resolves an open thread", async ({ page }) => {
+test("@verify=W1970.P2.1 @verify=W1970.P2.2 the convener closes the meeting and resolves an open thread", async ({ page }) => {
   test.setTimeout(t(100_000));
   const calls = await fixture(page, { openThread: true });
   await page.goto(`${meetingPath}/m1`);
@@ -392,6 +395,19 @@ test("@verify=P2.1 the convener closes the meeting and resolves an open thread",
   // last one, then leave both open forever.
   await click(page, "dest.meeting.drive.resolve");
   await text(page, "dest.meeting.outcome", "Thread resolved.");
+  // The resolved thread leaves the open list: the room refetches and its thread control is
+  // gone — the scenario's list clause, not only the panel's outcome line.
+  await expect
+    .poll(
+      async () =>
+        (await page.evaluate(
+          () =>
+            (window as unknown as { __walkGame: { ui: () => { nodes: Record<string, unknown> } } })
+              .__walkGame.ui().nodes["dest.meeting.thread.thread1"],
+        )) ?? undefined,
+      { timeout: t(10_000) },
+    )
+    .toBeUndefined();
   await click(page, "dest.meeting.drive.close-meeting");
   await text(page, "dest.meeting.outcome", "Meeting closed.");
 
@@ -404,7 +420,7 @@ test("@verify=P2.1 the convener closes the meeting and resolves an open thread",
 // P2.3 (#1970): the player raises a gate for a reviewer other than themselves. The room's card
 // is the approval's parent; the server refuses the requester's own decision (proved live: a
 // 409 "requester cannot decide their own gate") — the contract half pins the exact body.
-test("@verify=P2.3 the player asks for an approval on the minutes", async ({ page }) => {
+test("@verify=W1970.P2.3 the player asks for an approval on the minutes", async ({ page }) => {
   test.setTimeout(t(100_000));
   const calls = await fixture(page);
   await page.goto(`${meetingPath}/m1`);
@@ -426,7 +442,7 @@ test("@verify=P2.3 the player asks for an approval on the minutes", async ({ pag
 // P2.4 (#1970): the player convenes from a board lane — typing a title and no identifier. The
 // lane's own id becomes the meeting's list and the player is the convener: both filled by the
 // game (the ActionSpec's prefill mapping and its `$principal` autofill), never typed.
-test("@verify=P2.4 the player convenes from a board lane, typing a title and no identifier", async ({ page }) => {
+test("@verify=W1970.P2.4 the player convenes from a board lane, typing a title and no identifier", async ({ page }) => {
   test.setTimeout(t(120_000));
   const calls = await fixture(page, { board: true });
   await page.goto("/#/floor/4/dest/board/b1");

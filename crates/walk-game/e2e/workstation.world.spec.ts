@@ -427,10 +427,15 @@ test("@verify=WALK-STATIONS.1 a physical colleague and their monitor open differ
   const afterStrafe = (await inspect(page, "state")).avatar[0];
   const strafeKey =
     Math.abs(afterStrafe - figureX) > Math.abs(beforeStrafe - figureX) ? "KeyD" : "KeyA";
+  // 0.6 m left the figure's silhouette over the monitor's projected point (the failure the
+  // trace showed: the card reopened on the device click). The figure stands 1.6 m in front of
+  // the monitor, so the sight line clears her volume only at a real lateral offset — at 2.5 m
+  // the ray from camera to monitor passes behind her, while the avatar stays inside
+  // DEVICE_RANGE (~3.3 m from the monitor), so the click acts instead of saying "walk closer".
   await walkUntil(
     page,
     strafeKey,
-    ({ avatar }) => Math.abs(avatar[0] - figureX) > 0.6,
+    ({ avatar }) => Math.abs(avatar[0] - figureX) > 2.5,
   );
   const { portfolio, programme } = await openToday(page, () => clickWorldTarget(page, "devices", ROOM));
   await expectReads(page, "ready");
@@ -439,7 +444,7 @@ test("@verify=WALK-STATIONS.1 a physical colleague and their monitor open differ
   await attachToday(page, testInfo, "Today from Lily Banks's monitor", [nameCell]);
 });
 
-test("@verify=P3.3 a click that cannot act says why", async ({ page }) => {
+test("@verify=W1970.P3.3 a click that cannot act says why", async ({ page }) => {
   test.setTimeout(t(100_000));
   await signIn(page);
   await expect

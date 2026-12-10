@@ -398,7 +398,7 @@ test("P6.3 a destination's primary write round-trips and a refusal is verbatim",
   if (problem.detail) expect(outcome).toContain(problem.detail);
 });
 
-test("@verify=P1.1 a read-table row opens the record it names", async ({ page }) => {
+test("@verify=W1970.P1.1 @verify=W1970.P1.3 a read-table row opens the record it names", async ({ page }) => {
   test.setTimeout(t(180_000));
   // The dev seed holds no programmes, so the read is answered with the one row that names a
   // record. The route is the point under test, not the tenant's contents.
@@ -428,9 +428,54 @@ test("@verify=P1.1 a read-table row opens the record it names", async ({ page })
     `/portfolio/${id}`,
     { timeout: t(20_000) },
   );
+
+  // W1970.P1.3: the header names the instance the row opened — the concrete path, never the
+  // route template it was matched from.
+  const identity = await page.evaluate(
+    () =>
+      (window as unknown as { __walkGame: { ui: () => { texts: Record<string, string> } } })
+        .__walkGame.ui().texts["dest.identity"] ?? "",
+  );
+  expect(identity).toContain(`/portfolio/${id}`);
 });
 
-test("@verify=P1.2 a row with no route to fill stays plain", async ({ page }) => {
+test("@verify=W1970.P4.2 a truncated table says it is truncated", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  // The read answers with more rows than the table draws: the panel states how many of how
+  // many it is showing, instead of the table silently ending at sixty.
+  await page.route("**/api/actions/feedback.list/invocations", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          items: Array.from({ length: 70 }, (_, index) => ({
+            id: `note-${index}`,
+            title: `Note ${index}`,
+          })),
+        },
+      }),
+    });
+  });
+  await page.goto("/");
+  await signedIn(page);
+  const feedback = SCREENS.find((row) => row.path === "/feedback")!;
+  await openScreen(page, feedback);
+  await settle(page, feedback.reads?.length ?? 0);
+  await expect
+    .poll(
+      async () =>
+        (await page.evaluate(
+          () =>
+            (window as unknown as { __walkGame: { ui: () => { texts: Record<string, string> } } })
+              .__walkGame.ui().texts["dest.read.0.truncated"] ?? "",
+        )),
+      { timeout: t(10_000) },
+    )
+    .toBe("Showing 60 of 70");
+});
+
+test("@verify=W1970.P1.2 a row with no route to fill stays plain", async ({ page }) => {
   test.setTimeout(t(180_000));
   // Two-parameter templates are refused rather than guessed, so a row under one draws no
   // navigation. /evals/:eval_id/:tab reads eval_runs.list; the row is rendered and inert.
@@ -461,7 +506,7 @@ test("@verify=P1.2 a row with no route to fill stays plain", async ({ page }) =>
 // P4.1 (#1970): a background refetch does not reset the panel. The screen's own Refresh
 // button is a refetch that is not a write — the draft was never sent, so the rebuilt panel
 // puts it back, and the identity line stays where the wheel left it instead of jumping home.
-test("@verify=P4.1 a background refetch does not reset the panel", async ({ page }) => {
+test("@verify=W1970.P4.1 a background refetch does not reset the panel", async ({ page }) => {
   test.setTimeout(t(120_000));
   await page.goto("/");
   await signedIn(page);

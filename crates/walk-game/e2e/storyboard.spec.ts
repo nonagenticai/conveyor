@@ -307,7 +307,12 @@ test("SB.2 the list reads storyboards.list and the detail reads storyboards.get"
     id: BOARD_ID,
   });
   // The board header and both flattened tables are drawn (the panel table and the VO table).
-  expect(await nodeExists(page, "dest.storyboards.panels")).toBe(true);
+  // The detail is rebuilt when the get settles — a frame after the bridge reports the read
+  // ready — so a fast machine can sample the node before the frame that draws it has run.
+  // Poll for the first table; the VO table rides in the same spawn, so one check suffices.
+  await expect
+    .poll(async () => await nodeExists(page, "dest.storyboards.panels"), { timeout: t(10_000) })
+    .toBe(true);
   expect(await nodeExists(page, "dest.storyboards.vo")).toBe(true);
 });
 

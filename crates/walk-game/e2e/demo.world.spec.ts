@@ -228,11 +228,11 @@ async function bootedAfterReload(page: Page) {
   await page.locator("#walk-game-canvas").click({ position: { x: 90, y: 460 } });
 }
 
-// @verify=WALK-P3.1 Given the player stands within conversation range of a colleague, when the
+// @verify=W1970.P3.1 Given the player stands within conversation range of a colleague, when the
 // player opens the colleague and asks a question, then a thread opens for that colleague and
 // the question is posted into it. The thread is the seat's message history: the question goes
 // out as a `messages.post` ask and the history line then shows it.
-test("@verify=P3.1 a colleague within range opens a thread and the typed question posts into the record", async ({ page }, testInfo) => {
+test("@verify=W1970.P3.1 a colleague within range opens a thread and the typed question posts into the record", async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   const posts: { input?: { to_position_id?: string; intent?: string; body?: string } }[] = [];
   page.on("request", request => {
@@ -302,7 +302,7 @@ test("@verify=P3.1 a colleague within range opens a thread and the typed questio
 // `Text2d` does not render under `Camera3d`, so the label module places UI nodes at the
 // projection. A plate the camera cannot see (behind it, off screen) hides and leaves the
 // bridge's surface, so what is asserted here is what the player sees.
-test("@verify=P3.2 a colleague is named in world space and the player is marked", async ({ page }) => {
+test("@verify=W1970.P3.2 a colleague is named in world space and the player is marked", async ({ page }) => {
   test.setTimeout(120_000);
   await openGame(page);
   await signIn(page);
