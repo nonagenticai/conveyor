@@ -166,6 +166,18 @@ reason = "the reference exposes probe data inside its analysis result; conveyor 
 kind = "media.ocr"
 reason = "ADR 0007 §1 puts tesseract in the ffmpeg image; the reference's OCR is a licence-gated vision-provider call, so no reference operation evidences a local one"
 
+[[new]]
+kind = "media.render_timeline"
+reason = "M5V W5 publishes the timeline render as its own executor kind (video-editor-design §6.3); its input is a timeline-derived render plan, and no captured reference operation evidences a segment-cached multi-track render"
+
+[[new]]
+kind = "media.render_segment"
+reason = "M5V W5 renders one plan segment as its own kind so a one-clip edit re-renders only the segments whose key changed (video-editor-design §6.2–§6.3); no reference operation evidences it"
+
+[[new]]
+kind = "media.export_captions"
+reason = "M5V W5 exports the caption track as an SRT or WebVTT sidecar (video-editor-design §6.3); the reference only muxed captions into a compile, so no reference operation evidences a sidecar export"
+
 # html_render_service — one row per captured operation.
 
 [[operation]]

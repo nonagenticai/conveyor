@@ -67,13 +67,19 @@ pub const PRODUCE_VIDEO: &str = "media.produce_video";
 pub const RECORD_BROWSER: &str = "media.record_browser";
 /// A native Gherkin feature executed against one page.
 pub const RUN_GHERKIN: &str = "media.run_gherkin";
+/// A timeline-derived render plan executed as segments, joined and mastered (M5V W5).
+pub const RENDER_TIMELINE: &str = "media.render_timeline";
+/// One segment of a render plan, so a one-clip edit re-renders only the changed segment.
+pub const RENDER_SEGMENT: &str = "media.render_segment";
+/// The caption track exported as an SRT or WebVTT sidecar.
+pub const EXPORT_CAPTIONS: &str = "media.export_captions";
 /// The fixed report `media.run_gherkin` writes. A failed scenario fails the job; the runner
 /// uploads the report even then (it is the failure's durable detail), so the artefact alone is not
 /// the verdict — a succeeded attempt carrying it means every selected scenario passed.
 pub const GHERKIN_REPORT: &str = "report.json";
 
 /// Every kind this module publishes, in the order the group's evidence names them.
-pub const KINDS: [&str; 11] = [
+pub const KINDS: [&str; 14] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -85,6 +91,9 @@ pub const KINDS: [&str; 11] = [
     PRODUCE_VIDEO,
     RECORD_BROWSER,
     RUN_GHERKIN,
+    RENDER_TIMELINE,
+    RENDER_SEGMENT,
+    EXPORT_CAPTIONS,
 ];
 
 /// `media.generate_image` — the one capability served by an external model host rather than by the
@@ -122,7 +131,7 @@ pub const DIRECT_KINDS: [&str; 5] = [
 ];
 
 /// The kinds that produce an artefact. The other four only measure.
-pub const WRITE_KINDS: [&str; 7] = [
+pub const WRITE_KINDS: [&str; 10] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -130,6 +139,9 @@ pub const WRITE_KINDS: [&str; 7] = [
     PRODUCE_VIDEO,
     RECORD_BROWSER,
     RUN_GHERKIN,
+    RENDER_TIMELINE,
+    RENDER_SEGMENT,
+    EXPORT_CAPTIONS,
 ];
 
 /// One dispatch plus the single infrastructure retry the runner ledger allows.
@@ -352,6 +364,37 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
         crate::verify::VERIFY_COMMAND => vec![Declared {
             name: crate::verify::VERIFY_REPORT.to_owned(),
             content_type: "application/json",
+        }],
+        // timeline/mod.rs: the final render is `settings.name` (default `render.mp4`).
+        RENDER_TIMELINE => vec![Declared {
+            name: params
+                .get("settings")
+                .and_then(|settings| settings.get("name"))
+                .and_then(Value::as_str)
+                .unwrap_or("render.mp4")
+                .to_owned(),
+            content_type: "video/mp4",
+        }],
+        // timeline/segment.rs: `segment-<index>.mp4`, derived from the segment the job carries.
+        RENDER_SEGMENT => vec![Declared {
+            name: format!(
+                "segment-{}.mp4",
+                params
+                    .get("segment")
+                    .and_then(|segment| segment.get("index"))
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0)
+            ),
+            content_type: "video/mp4",
+        }],
+        // timeline/mod.rs: `captions.<format>`.
+        EXPORT_CAPTIONS => vec![Declared {
+            name: format!("captions.{}", text("format").unwrap_or("srt")),
+            content_type: if text("format") == Some("vtt") {
+                "text/vtt"
+            } else {
+                "application/x-subrip"
+            },
         }],
         // ⛔ NOT DECLARED, with the reason, because a silent `[]` is how an artefact goes missing:
         //
@@ -1253,6 +1296,296 @@ impl RunGherkinIn {
     }
 }
 
+// ── media.render_timeline / media.render_segment / media.export_captions (M5V W5) ──────
+
+/// `final` (authoritative, mastered) or `preview` (proxy quality, unmastered).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum TimelineQuality {
+    Final,
+    Preview,
+}
+
+/// The project and encoder settings a timeline render runs with. Omitted fields take the
+/// executor's defaults; when the plan document carries settings they must agree with these.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TimelineSettingsIn {
+    /// Frame width; a positive even integer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// Frame height; a positive even integer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    /// Frames per second.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fps: Option<u32>,
+    /// Audio sample rate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample_rate: Option<u32>,
+    /// The final render's output name; the executor's default is `render.mp4`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+impl TimelineSettingsIn {
+    fn validate(&self) -> Result<(), ActionError> {
+        for (field, value) in [
+            ("settings.width", self.width),
+            ("settings.height", self.height),
+        ] {
+            if let Some(value) = value
+                && (value == 0 || value % 2 != 0)
+            {
+                return Err(invalid(field, "must be a positive even integer"));
+            }
+        }
+        if let Some(fps) = self.fps
+            && !(1..=240).contains(&fps)
+        {
+            return Err(invalid("settings.fps", "must be in [1, 240]"));
+        }
+        if let Some(rate) = self.sample_rate
+            && !(8_000..=192_000).contains(&rate)
+        {
+            return Err(invalid("settings.sample_rate", "must be in [8000, 192000]"));
+        }
+        if let Some(name) = &self.name {
+            require_file_name("settings.name", name)?;
+        }
+        Ok(())
+    }
+}
+
+/// The render plan document reference: the plan's stored id and the exact bytes it was built from.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PlanRefIn {
+    /// The plan document's id. The job must also carry it as the reserved input `plan`.
+    pub document_id: Uuid,
+    /// The SHA-256 of the plan document's bytes; the executor refuses a mismatched input.
+    pub sha256: String,
+}
+
+/// A tick range on the timeline (90 000 ticks per second).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TickRangeIn {
+    pub start_ticks: u64,
+    pub end_ticks: u64,
+}
+
+fn require_sha256(field: &str, value: &str) -> Result<(), ActionError> {
+    if value.len() != 64 || !value.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err(invalid(field, "must be a 64-character SHA-256 hex string"));
+    }
+    Ok(())
+}
+
+/// `media.render_timeline` input — the plan document plus the render-quality knobs.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderTimelineIn {
+    /// Stored documents this job's work directory must contain, keyed by the name the params
+    /// reference. The plan document MUST be carried under the reserved name `plan`; the plan's
+    /// own sources and cached segment artefacts are carried under the names its EDLs use
+    /// (`cached-<key>.mp4` for a cache hit). Read by the action, resolved to hashes and sent to
+    /// the executor as `runner/v1` inputs — never echoed back into `params`.
+    #[serde(default, skip_serializing)]
+    pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The render plan this job executes.
+    pub plan: PlanRefIn,
+    /// A partial render: only segments intersecting this range are rendered from sources; every
+    /// other segment must be a cache hit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub range: Option<TickRangeIn>,
+    /// Project and encoder settings; the plan's settings are the authority on a conflict.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<TimelineSettingsIn>,
+    /// `final` (default) or `preview`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality: Option<TimelineQuality>,
+}
+
+impl RenderTimelineIn {
+    fn params(self) -> Result<Value, ActionError> {
+        require_sha256("plan.sha256", &self.plan.sha256)?;
+        if let Some(range) = &self.range
+            && range.end_ticks <= range.start_ticks
+        {
+            return Err(invalid("range", "end_ticks must exceed start_ticks"));
+        }
+        if let Some(settings) = &self.settings {
+            settings.validate()?;
+        }
+        // The plan is an input the runner fetches; a job without it fails at the executor with
+        // no plan. Refuse at the action boundary instead, naming the exact input name.
+        let carries_plan = self
+            .documents
+            .as_ref()
+            .and_then(|documents| documents.get("plan"))
+            .map(|id| *id == self.plan.document_id)
+            .unwrap_or(false);
+        if !carries_plan {
+            return Err(invalid(
+                "documents",
+                "must carry the plan document under the reserved input name \"plan\", \
+                 with the id plan.document_id names",
+            ));
+        }
+        serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
+/// The segment one `media.render_segment` job renders: the plan's own segment shape.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderSegmentSpecIn {
+    /// Position in the plan; also the concat order and the artefact name.
+    pub index: u32,
+    /// Timeline start tick.
+    pub start_ticks: u64,
+    /// Timeline end tick.
+    pub end_ticks: u64,
+    /// The segment's cache key (SHA-256 hex).
+    pub key: String,
+    /// The work-dir input name of a cached artefact for this key, when one is offered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cached_input: Option<String>,
+    /// The segment's EDL (tracks and caption cues); the executor validates it.
+    pub edl: Value,
+}
+
+/// `media.render_segment` input — one segment's EDL, rendered on its own.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderSegmentIn {
+    /// Stored documents this job's work directory must contain, keyed by the source names the
+    /// segment's EDL references.
+    #[serde(default, skip_serializing)]
+    pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The segment to render.
+    pub segment: RenderSegmentSpecIn,
+    /// Project and encoder settings; defaults when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<TimelineSettingsIn>,
+    /// `final` (default) or `preview`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality: Option<TimelineQuality>,
+}
+
+impl RenderSegmentIn {
+    fn params(self) -> Result<Value, ActionError> {
+        if self.segment.end_ticks <= self.segment.start_ticks {
+            return Err(invalid(
+                "segment.end_ticks",
+                "must exceed segment.start_ticks",
+            ));
+        }
+        if self.segment.index > 1999 {
+            return Err(invalid("segment.index", "must be at most 1999"));
+        }
+        require_sha256("segment.key", &self.segment.key)?;
+        if !self.segment.edl.is_object() {
+            return Err(invalid("segment.edl", "must be an object"));
+        }
+        if let Some(settings) = &self.settings {
+            settings.validate()?;
+        }
+        serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
+/// The sidecar format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum CaptionFormat {
+    Srt,
+    Vtt,
+}
+
+/// One word's timing inside a caption cue.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CaptionWordIn {
+    pub text: String,
+    pub start_ticks: u64,
+    pub end_ticks: u64,
+}
+
+/// One caption cue (optionally word-timed), on the timeline's tick clock.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CaptionCueIn {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    pub start_ticks: u64,
+    pub end_ticks: u64,
+    pub text: String,
+    #[serde(default)]
+    pub words: Vec<CaptionWordIn>,
+}
+
+/// `media.export_captions` — the caption track as an SRT or WebVTT sidecar.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExportCaptionsIn {
+    /// Stored documents this job's work directory must contain. When `document_id` names the
+    /// caption document, it MUST be carried under the reserved input name `captions`.
+    #[serde(default, skip_serializing)]
+    pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The cues to export, when they are supplied inline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cues: Option<Vec<CaptionCueIn>>,
+    /// The caption document to export, when the cues live in a stored document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
+    /// `srt` or `vtt`.
+    pub format: CaptionFormat,
+}
+
+impl ExportCaptionsIn {
+    fn params(self) -> Result<Value, ActionError> {
+        match (&self.cues, &self.document_id) {
+            (Some(cues), None) => {
+                if cues.is_empty() {
+                    return Err(invalid("cues", "must contain at least one cue"));
+                }
+                for (index, cue) in cues.iter().enumerate() {
+                    if cue.end_ticks <= cue.start_ticks {
+                        return Err(invalid(
+                            &format!("cues.{index}.end_ticks"),
+                            "must exceed start_ticks",
+                        ));
+                    }
+                    if cue.text.trim().is_empty() {
+                        return Err(invalid(&format!("cues.{index}.text"), "must not be blank"));
+                    }
+                }
+            }
+            (None, Some(document_id)) => {
+                let carried = self
+                    .documents
+                    .as_ref()
+                    .and_then(|documents| documents.get("captions"))
+                    .map(|id| id == document_id)
+                    .unwrap_or(false);
+                if !carried {
+                    return Err(invalid(
+                        "documents",
+                        "must carry the caption document under the reserved input name \
+                         \"captions\" when document_id is used",
+                    ));
+                }
+            }
+            _ => {
+                return Err(invalid("cues", "pass exactly one of cues or document_id"));
+            }
+        }
+        serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
 // ── actions ──────────────────────────────────────────────────────────────────────────────
 
 /// The probe the broker calls before binding: every media kind and its effect class.
@@ -1581,6 +1914,69 @@ async fn media_run_gherkin(
     input.resolve(tx, ctx.tenant).await?;
     let documents = input.documents.clone();
     enqueue_job(tx, &ctx, RUN_GHERKIN, input.params()?, documents).await
+}
+
+/// Render a timeline-derived render plan: segments, concat and the audio master (M5V W5).
+#[crate::action(
+    name = "media.render_timeline",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_render_timeline(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RenderTimelineIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, &ctx, RENDER_TIMELINE, input.params()?, documents).await
+}
+
+/// Render one segment of a render plan; a one-clip edit re-renders only the changed segment.
+#[crate::action(
+    name = "media.render_segment",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_render_segment(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RenderSegmentIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, &ctx, RENDER_SEGMENT, input.params()?, documents).await
+}
+
+/// Export the caption track as an SRT or WebVTT sidecar.
+#[crate::action(
+    name = "media.export_captions",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_export_captions(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ExportCaptionsIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, &ctx, EXPORT_CAPTIONS, input.params()?, documents).await
 }
 
 #[cfg(test)]

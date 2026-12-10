@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-10",
-    "git_sha": "9aed5ef30bb7be12b2a0d98ce1b37b8ff2b10175",
+    "git_sha": "e3c62e77d59648ea10e5b714df717107bef1c105",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 855,
-    "attrs": 812,
+    "actions": 858,
+    "attrs": 815,
     "manual": 43
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "f30d25017271dabe257510d76ea022e3dc32de25e87132386ee368441594e25b",
-    "actions_json_sha256": "2f79bae06b37f529bb79d09f0aa86b6973973cfa9c1b63e59aa8b03128a70009",
+    "actions_sha256": "bdf7880ab81d3e103bf01fa57b95a11774e2bfb572ee5293f9eaa0029bc5e932",
+    "actions_json_sha256": "21519d808ab5f781030a4642dd13b1ae7b34fe5637d46fc7be3d2067a6e4e385",
     "scope_map_entries": 83
   },
   "routes": [
@@ -6653,6 +6653,21 @@
       "status": "absent"
     },
     {
+      "name": "media.export_captions",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "media.generate_image",
       "source": "manual",
       "kind": "external",
@@ -6755,6 +6770,36 @@
     },
     {
       "name": "media.render_html",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "media.render_segment",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "media.render_timeline",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
