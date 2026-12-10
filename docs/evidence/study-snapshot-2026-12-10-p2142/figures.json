@@ -1,8 +1,8 @@
 {
   "schema": "study-snapshot/v1",
-  "measured_at": "2026-12-10T18:38:36Z",
-  "command": "a scratch driver imported parse_snapshot()/figures() from scripts/ci/check-study-freshness.py over the served public snapshot fetched over HTTPS from https://conveyor.nonagentic.ai/design/data/snapshot.js at 2026-12-10T18:38:36Z, then wrote each of the four served projection files as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for the source hashes",
-  "transport": "the live public snapshot fetched over HTTPS from https://conveyor.nonagentic.ai/design/data/snapshot.js at 2026-12-10T18:38:36Z; served by the deployed image carrying CONVEYOR_GIT_SHA a2c2b72af481a41b06967e6f69a7be176d568863 (built 2026-12-10T16:54:17Z); the record's generated stamp is 2026-12-10T17:28:33.739278+00:00 and the served pack manifest is generated_at 2026-12-10T08:25:05.276529+00:00 / git_sha 7ece7f87463ecc20eb91fbc6e875881e0b9d3d9e (migration 156, review item); the deployed tree's highest migration is 163; no database URL, host name or secret is recorded here",
+  "measured_at": "2026-12-10T18:53:27Z",
+  "command": "a scratch driver imported parse_snapshot()/figures() from scripts/ci/check-study-freshness.py over the served public snapshot fetched over HTTPS from https://conveyor.nonagentic.ai/design/data/snapshot.js at 2026-12-10T18:53:27Z, then wrote each of the four served projection files as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for the source hashes",
+  "transport": "the live public snapshot fetched over HTTPS from https://conveyor.nonagentic.ai/design/data/snapshot.js at 2026-12-10T18:53:27Z; served by the deployed image carrying CONVEYOR_GIT_SHA a2c2b72af481a41b06967e6f69a7be176d568863 (built 2026-12-10T16:54:17Z); the record's generated stamp is 2026-12-10T18:49:00.420526+00:00 and the served pack manifest is generated_at 2026-12-10T08:25:05.276529+00:00 / git_sha 7ece7f87463ecc20eb91fbc6e875881e0b9d3d9e (migration 156, review item); the deployed tree's highest migration is 163; no database URL, host name or secret is recorded here",
   "manifest": {
     "generated_at": "2026-12-10T08:25:05.276529+00:00",
     "git_sha": "7ece7f87463ecc20eb91fbc6e875881e0b9d3d9e",
@@ -13,7 +13,7 @@
     "tenant": "nonagentic"
   },
   "source_files": {
-    "programme.json": "8ec2f95374c5a012f86ddf6f508e847b365d1375184cf1e4204c84310277e3b9",
+    "programme.json": "5d4491773f80ff9264aaf40b3fb04910b171124009abdfa9fa3dd869f16e7b17",
     "msp.json": "50c8a824d457f3846c5c1120d5905d3122e814cd569c619f5dd998032d1da04f",
     "architecture.json": "2b11659d928df04f21e214fbcb9b82de14d280789ddfeeab3d0fedf5f7f6d483",
     "artefacts.json": "8d7e19e734c04d3f677cdc72ffe4b783c652c8541fc42477b88a1e0217c89eb6"
@@ -145,9 +145,9 @@
       }
     },
     "artefacts": {
-      "governed_assets": 286,
-      "documents": 1867,
-      "documents_published": 1867,
+      "governed_assets": 287,
+      "documents": 1871,
+      "documents_published": 1871,
       "strategies_approved": 8,
       "realization_plans": [
         {

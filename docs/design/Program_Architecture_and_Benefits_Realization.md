@@ -139,9 +139,9 @@ silent fork.
 ## 5. The buildout under its own capability — measured 2026-12-10
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from the served public snapshot of the live programme at **2026-12-10T18:38Z**, served by the
+from the served public snapshot of the live programme at **2026-12-10T18:53Z**, served by the
 deployment carrying git sha `a2c2b72af` (the deployed tree's highest migration is 163; the
-record's generated stamp is 2026-12-10T17:28Z). The command, the transport and the sha256 of the
+record's generated stamp is 2026-12-10T18:49Z). The command, the transport and the sha256 of the
 four served source projections are committed in
 `docs/evidence/study-snapshot-2026-12-10-p2142/figures.json`; no count below is typed from memory.
 This is the re-measure on 2026-12-10, answering the daily freshness check (#1708): #1977 put the
@@ -152,8 +152,8 @@ published the four categorised plan documents against the four standard categori
 1,861→1,865; no other cited figure moved), #2126 re-measured after the live probe host
 `CONVEYOR-1921-SRE-GRANT-PROBE` was retired with its receipt (projects 56→55, active 5→4, streams'
 unassigned 1→0), and #2142 re-measured after `M2` and `WEBSITE-PROSPECTS` were registered and a
-delivery contract and two documents were published (projects 55→57, active 4→6, documents
-1,865→1,867, contracts 268→269, streams' unassigned 0→2).
+delivery contract, six documents and four governed assets were published (projects 55→57, active
+4→6, documents 1,865→1,871, contracts 268→269, streams' unassigned 0→2).
 
 - **The programme carries 57 projects**: 49 closed, 6 active, 1 archived and 1 draft
   (`BLOG-PROGRAMME`, registered 2026-12-06; `CONVEYOR-1921-SRE-GRANT-PROBE`, the live probe host,
@@ -163,7 +163,7 @@ delivery contract and two documents were published (projects 55→57, active 4�
   and 3 unset (`BLOG-PROGRAMME`, `WEBSITE-PROSPECTS`, `M2`); the 0142 repair removed the last
   legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
-  `closure-review` closure outputs. 1,867 of 1,867 documents are published.
+  `closure-review` closure outputs. 1,871 of 1,871 documents are published.
 - **The 17 live tranches (numbers 0–16) are 14 closed and 3 planned.** Sixteen tranche reviews
   record 13 `continue`, 1 `pause`, 1 `stop` and the terminal `close`. The committed seed carries
   the same 17 tranches and 55 projects; the record now carries 57 (the seed minus `M5T`, not yet
@@ -218,7 +218,7 @@ document went live, #2033 was that day's re-measure after the four categorised p
 live (documents 1,861→1,865) and their four categories joined the in-scope set, #2126 re-measured
 after the live probe host's retirement (projects 56→55, streams' unassigned 1→0), and #2142 is
 this one, re-measured after `M2` and `WEBSITE-PROSPECTS` were registered (projects 55→57,
-documents 1,865→1,867, contracts 268→269, streams' unassigned 0→2), with the mapping below.
+documents 1,865→1,871, contracts 268→269, streams' unassigned 0→2), with the mapping below.
 
 ### 5.1 Decision forums — where MSP, TOGAF and SAFe meet
 
