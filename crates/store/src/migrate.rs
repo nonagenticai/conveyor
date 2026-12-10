@@ -691,11 +691,16 @@ mod tests {
                 // (0161_storyboard_branch.sql; renumbered above main's 0160_benchmark_case_note.sql
                 // at the 2026-12-10 merge).
                 (161, "storyboard branch".to_owned()),
+                // conveyor#2030 (M5T CR-M5T-008): the closed provider settings a tenant
+                // registers with a service destination (0162_tenant_service_endpoint_settings.sql;
+                // renumbered from 0161 above main's 0161_storyboard_branch.sql at the merge).
+                (162, "tenant service endpoint settings".to_owned()),
                 // #1811: the publication gate's approval_policy row moves from the old key
                 // `tool_authoring.publish` to the documented `tools.publish`
-                // (0162_tools_publish_gate.sql; renumbered from 0153 behind main's
-                // 0153_bpmn_model_language .. 0161_storyboard_branch set).
-                (162, "tools publish gate".to_owned()),
+                // (0175_tools_publish_gate.sql). Deliberately numbered ahead of main's
+                // 0153..0162 set: the queue merged a new migration in every one of this
+                // lane's four gate runs on 2026-12-10, so the gap absorbs the churn.
+                (175, "tools publish gate".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

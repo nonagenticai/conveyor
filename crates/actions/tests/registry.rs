@@ -172,9 +172,11 @@ use serde_json::{Value, json};
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
-/// family joins at the 2026-12-09 merge. The merged head:
-/// **841 actions, 804 internal + 37 external**.
-const EXPECTED: [&str; 851] = [
+/// family joined at the 2026-12-09 merge. Main's 851 at `fa258e3ec8` plus #1802's five internal
+/// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
+/// `youtube.token_import`) make 856, and #2030 adds the internal `service_endpoint.test`.
+/// The merged head: **857 actions, 820 internal + 37 external**.
+const EXPECTED: [&str; 857] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -579,9 +581,11 @@ const EXPECTED: [&str; 851] = [
     "media.captions",
     "media.compile_video",
     "media.concat_audio",
+    "media.generate_deck",
     "media.generate_image",
     "media.generate_svg",
     "media.generate_video",
+    "media.mux_video",
     "media.ocr",
     "media.probe_video",
     "media.produce_video",
@@ -764,6 +768,7 @@ const EXPECTED: [&str; 851] = [
     "produce.speech",
     "produce.still",
     "produce.storyboard",
+    "produce.walkthrough",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -897,6 +902,7 @@ const EXPECTED: [&str; 851] = [
     "service_endpoint.get",
     "service_endpoint.list",
     "service_endpoint.set",
+    "service_endpoint.test",
     "sheets.export",
     "sheets.import",
     "stakeholders.create",
@@ -1021,10 +1027,12 @@ const EXPECTED: [&str; 851] = [
     "youtube.client_get",
     "youtube.client_set",
     "youtube.connect",
+    "youtube.consent_url",
     "youtube.disconnect",
     "youtube.privacy",
     "youtube.retract",
     "youtube.status",
+    "youtube.token_import",
     "youtube.upload",
 ];
 
@@ -1171,8 +1179,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
-    assert_eq!((internal, external), (814, 37));
+    // joined at the 2026-12-09 merge. Main's 851 actions (814 internal + 37 external) plus
+    // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test at
+    // the 2026-12-10 merge. Merged head: 820 internal + 37 external = 857.
+    assert_eq!((internal, external), (820, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

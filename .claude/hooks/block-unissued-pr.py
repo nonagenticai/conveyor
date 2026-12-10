@@ -286,14 +286,16 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 f"PR denied: head `{head}` must be `issue/<n>-<slug>`.\n"
                 "The unit is a GitHub issue (issue-pickup creates the branch); a `lane/*` or "
                 "`slice/*` PR is outside the delivery model.\n"
-                "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one."
+                "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+                "Full catalog: the `conveyor-refusals` skill."
             )
         if not CLOSES_RE.search(body or ""):
             return False, (
                 "PR denied: the body carries no `Closes #<n>` (or `Fixes`/`Resolves`).\n"
                 "Every PR closes exactly one issue; the issue is the claim and the PR is the "
                 "finish line.\n"
-                "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one."
+                "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+                "Full catalog: the `conveyor-refusals` skill."
             )
 
         return True, "issue PR with a closing reference"

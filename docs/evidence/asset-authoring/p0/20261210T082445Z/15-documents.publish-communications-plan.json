@@ -1,0 +1,40 @@
+{
+  "body": "# Communications plan \u2014 programme definition\n\nThe schedule, audiences and feedback that carry the programme's communications. Recorded retrospectively from the 2026-12-09 approved plan texts.\n\n## Schedule\n\nEach published page changes with its pull request and the design-pack publish; the PMO review card (05:30Z, `pmo-review.py`) names the register rows due within seven days; audit outcomes and closure packages are announced at the tranche review.\n\n## Audience and reaction\n\nThe audiences are the owner/SRO, the programme board seats and the operating sessions that consume the record; sensitivities are the public repository and the live record. Objections and feedback are recorded as issue rows or decisions, never as private notes.\n\n## Effort and cost\n\nThe communications run inside the existing CI jobs and sessions; there is no standing cost beyond the runner budget.\n\n## Sources of record\n\nThe design pack under `docs/design/`, the GitHub issues and pull requests, and this programme's register items.\n\n## Links\n\nThe strategy this plan implements: **Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)** (`01a21a15-98f9-708c-8b5c-cb8a937f5956`), Communications strategy.\n",
+  "card_id": null,
+  "category": "communications-plan",
+  "content_hash": "74de92d8a8b388ce84cfc53435199af52397d541fa61328a78b6ece0b634d5df",
+  "content_type": "text/markdown",
+  "created_at": "2026-12-10T08:24:53.386251Z",
+  "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "created_by_name": "FR Test",
+  "external_ref": null,
+  "id": "01a25f0e-29eb-72be-99ae-862fb8986b46",
+  "kind": "document",
+  "meta": {
+    "category": "communications-plan",
+    "content_type": "text/markdown",
+    "derived_from": [
+      {
+        "id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+        "kind": "document"
+      }
+    ],
+    "sha256": "74de92d8a8b388ce84cfc53435199af52397d541fa61328a78b6ece0b634d5df",
+    "size_bytes": 1202
+  },
+  "parent_document_id": null,
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "publish_requested_at": null,
+  "publishable": true,
+  "published_at": "2026-12-10T08:24:55.838377Z",
+  "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "published_by_name": "FR Test",
+  "size_bytes": 1202,
+  "status": "active",
+  "title": "Communications plan \u2014 programme definition",
+  "unit": null,
+  "updated_at": "2026-12-10T08:24:55.838377Z",
+  "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "updated_by_name": "FR Test",
+  "version": 1
+}

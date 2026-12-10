@@ -17,8 +17,13 @@ Read-only by construction: it never arms, enqueues, dequeues, pushes or comments
 
 Usage:
     python3 scripts/ci/pr_state.py 1896 [--repo nonagenticai/conveyor] [--json] [--gate]
+    python3 scripts/ci/pr_state.py 1896 --wait 600
 
     --gate   exit 1 when the report names at least one blocker (default: always exit 0)
+    --wait N re-check for up to N seconds (capped at 600) while every blocker is PENDING or
+             ABSENT; one call, one final report. Exit 0 clean/queued, 1 a blocker that waiting
+             cannot clear (a failed context, a conflict, an UNMERGEABLE queue entry), 124 the
+             deadline. This is the ONE bounded check the owner's rule allows — not a poll loop.
 """
 
 from __future__ import annotations
@@ -29,6 +34,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 GRAPHQL_QUEUE = """
 query($owner: String!, $name: String!, $number: Int!) {
@@ -42,6 +48,34 @@ query($owner: String!, $name: String!, $number: Int!) {
 """
 
 PASSING = {"success", "neutral", "skipped"}
+
+# A wait is one bounded check, never a poll loop: the cap is the owner's ten minutes.
+MAX_WAIT_SECONDS = 600
+WAIT_INTERVAL_ENV = "PR_STATE_WAIT_INTERVAL"
+DEFAULT_WAIT_INTERVAL = 10.0
+
+
+def wait_interval() -> float:
+    """Seconds between re-checks. The env override exists so the fixture runs in a second."""
+    try:
+        return max(0.0, float(os.environ.get(WAIT_INTERVAL_ENV, DEFAULT_WAIT_INTERVAL)))
+    except ValueError:
+        return DEFAULT_WAIT_INTERVAL
+
+
+def waits_out(report: dict) -> bool:
+    """True when every blocker is PENDING or ABSENT -- the only state another check can clear.
+
+    A failed context, a conflict, or an UNMERGEABLE queue entry is terminal: the head must
+    change, and waiting on it is the drift this instrument exists to stop.
+    """
+    if report.get("mergeable") == "CONFLICTING":
+        return False
+    if (report.get("merge_queue") or {}).get("state", "").upper() == "UNMERGEABLE":
+        return False
+    if (report.get("code_scanning") or {}).get("state") == "failed":
+        return False
+    return all(r["state"] in ("PASS", "PENDING", "ABSENT") for r in report["required_contexts"])
 
 
 class GhError(RuntimeError):
@@ -320,10 +354,29 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ruleset", default="main", help="ruleset name (default: main)")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument("--gate", action="store_true", help="exit 1 when the report names a blocker")
+    parser.add_argument(
+        "--wait", type=int, default=0, metavar="SECONDS",
+        help=f"re-check until no blocker or the deadline (capped at {MAX_WAIT_SECONDS}s); "
+             "one call, one report",
+    )
     args = parser.parse_args(argv)
 
+    wait = max(0, args.wait)
+    if wait > MAX_WAIT_SECONDS:
+        print(f"pr_state: --wait {wait} capped at {MAX_WAIT_SECONDS}s", file=sys.stderr)
+        wait = MAX_WAIT_SECONDS
+    deadline = time.monotonic() + wait
+    started = time.monotonic()
+
     try:
-        report = collect(args.pr, args.repo or default_repo(), args.ruleset)
+        while True:
+            report = collect(args.pr, args.repo or default_repo(), args.ruleset)
+            if wait <= 0 or report["verdict"] != "blocked" or not waits_out(report):
+                break
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            time.sleep(min(wait_interval(), remaining))
     except GhError as exc:
         print(f"pr_state: {exc}", file=sys.stderr)
         return 2
@@ -332,6 +385,15 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2))
     else:
         print(render(report))
+    if wait > 0:
+        waited = int(time.monotonic() - started)
+        print(
+            f"pr_state: waited {waited}s of a {wait}s bound; verdict {report['verdict']}",
+            file=sys.stderr,
+        )
+        if report["verdict"] != "blocked":
+            return 0
+        return 1 if not waits_out(report) else 124
     if args.gate and report["verdict"] == "blocked":
         return 1
     return 0

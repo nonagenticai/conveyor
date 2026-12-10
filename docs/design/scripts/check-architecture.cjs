@@ -170,9 +170,98 @@ const shot = (name) =>
       "Decision ladder",
       "Tool broker",
       "conveyor Service :8930",
-      "Postgres 18",
+      "Postgres 19",
     ])
+      // @verify=MDREC.4 the page names the database the estate runs
       check(high.includes(phrase), "high-level view names " + phrase);
+
+    // 3b. Model record: one row per family, an absent family named, and the two study figures.
+    // @verify=SVREC.3 the Model record tab lists the seven families and names an absent one
+    // @verify=SVREC.4 each new Mermaid source has its light and dark render and matches its .mmd
+    check(
+      (await page.locator('.arch-tabs [data-arch-tab="Model record"]').count()) === 1,
+      "tab Model record",
+    );
+    await tab("Model record");
+    const record = await content();
+    for (const family of ["ArchiMate", "UML", "BPMN", "BDD", "Benefit", "Project", "Risk"])
+      check(record.includes(family), "model record names " + family);
+    check(
+      (await page.locator(".arch-record tbody tr").count()) === 7,
+      "the model record has one row per family",
+    );
+    check(
+      record.includes("a family with no row is named"),
+      "the record states an absent family is named, never a blank panel",
+    );
+    check(
+      (await page.locator('figure[data-diagram="uml-model"]').count()) === 1 &&
+        (await page.locator('figure[data-diagram="bpmn-delivery"]').count()) === 1,
+      "the UML and BPMN study figures render",
+    );
+
+    // 3c. The families resolve from the published snapshot. A family the snapshot can fill lists
+    // its rows and never carries its absence sentence; every link resolves to a committed render.
+    // The name/count checks above pass with three empty rows (#2056), so they are not the gate.
+    // @verify=MDREC.1 the BDD, project and risk rows list the documents the snapshot carries
+    // @verify=MDREC.3 the check refuses a family the snapshot can fill and the page leaves empty
+    const recordRows = page.locator(".arch-record tbody tr");
+    const rowFor = async (family) => {
+      const n = await recordRows.count();
+      for (let i = 0; i < n; i++) {
+        const strong = recordRows.nth(i).locator("td").first().locator("strong").first();
+        if ((await strong.innerText()).trim() === family) return recordRows.nth(i);
+      }
+      throw new Error("no model-record row for " + family);
+    };
+    const familyCount = async (family) =>
+      Number((await (await rowFor(family)).locator("td").nth(1).innerText()).trim());
+    const familyAbsent = async (family) =>
+      (await (await rowFor(family)).locator("li.muted").count()) > 0;
+    for (const [family, least] of [
+      ["ArchiMate", 1],
+      ["BPMN", 1],
+      ["BDD", 4],
+      ["Benefit", 1],
+      ["Project", 5],
+      ["Risk", 1],
+    ]) {
+      const count = await familyCount(family);
+      check(count >= least, `${family} lists at least ${least} row(s) (${count})`);
+      check(!(await familyAbsent(family)), `${family} is not named absent while the pack carries it`);
+    }
+    const umlInPack = await page.evaluate(() => {
+      const S = window.CONVEYOR_SNAPSHOT;
+      if (!S || !S.architecture) return false;
+      const spec = ((S.programme && S.programme.projects) || []).find((p) => p.key === "SPEC-V2");
+      if (!spec) return false;
+      const keys = {};
+      (S.architecture.standard || []).forEach((t) => {
+        keys[t.id] = t.key;
+      });
+      return (S.architecture.artifacts || []).some(
+        (a) =>
+          a.project_id === spec.id &&
+          ["business_use_case", "application_use_case"].includes(keys[a.artifact_type_id]),
+      );
+    });
+    // @verify=MDREC.2 a family the snapshot cannot fill is named, never rendered blank
+    check(
+      umlInPack
+        ? (await familyCount("UML")) >= 1 && !(await familyAbsent("UML"))
+        : await familyAbsent("UML"),
+      umlInPack
+        ? "the UML row lists the use case the snapshot carries"
+        : "the UML row names the absence the snapshot justifies",
+    );    const hrefs = await page.$$eval('.arch-record a[href^="docs/output-"]', (as) =>
+      as.map((a) => a.getAttribute("href")),
+    );
+    check(hrefs.length > 0, "the record links at least one published page");
+    const missing = hrefs.filter((h) => !fs.existsSync(path.join(dir, h)));
+    check(
+      missing.length === 0,
+      `every record link resolves to a committed render (${missing.length} missing)`,
+    );
 
     // 4. Runtime: the five low-level diagrams.
     await tab("Runtime");

@@ -276,5 +276,147 @@
         }
       }
     }
+  },
+  "spec-v2-use-cases-v1": {
+    "view-spec-v2-use-cases": {
+      "view_id": "01a25f4a-4596-70a7-b180-2689d43b5701",
+      "placement_sha": "5614974081e2e481141e7b9721c9fdc92c2e7e65c72fb04773cd0b4ce60c41e0",
+      "objects": {
+        "actor-owner": {
+          "object_id": "01a25f4a-5604-7725-b787-e63aa1b36d8a",
+          "version": 1
+        },
+        "actor-board": {
+          "object_id": "01a25f4a-66fa-7816-8f66-8a1934b5d4b0",
+          "version": 1
+        },
+        "actor-architect": {
+          "object_id": "01a25f4a-78d5-7a16-9b0e-094f07a1f891",
+          "version": 1
+        },
+        "actor-admin": {
+          "object_id": "01a25f4a-89bd-776b-8dd0-4f14fc4998a0",
+          "version": 1
+        },
+        "actor-job": {
+          "object_id": "01a25f4a-9c3c-79fa-a3fe-de4f2146d050",
+          "version": 1
+        },
+        "uc-charter": {
+          "object_id": "01a25f4a-ad95-7816-a6a5-3cbd872f1a0a",
+          "version": 1
+        },
+        "uc-contract": {
+          "object_id": "01a25f4a-bef6-78db-9282-d7fb67c7b03c",
+          "version": 1
+        },
+        "uc-gate": {
+          "object_id": "01a25f4a-cf00-7ba2-9292-2cd832703c42",
+          "version": 1
+        },
+        "uc-deliver": {
+          "object_id": "01a25f4a-dfd3-747d-a90b-f8fa0b1c9523",
+          "version": 1
+        },
+        "uc-benefit": {
+          "object_id": "01a25f4a-f24b-7a55-b19e-8b54cc42b4e0",
+          "version": 1
+        },
+        "uc-tranche": {
+          "object_id": "01a25f4b-03b1-7f5c-aabe-049cf47e9d1b",
+          "version": 1
+        },
+        "uc-procedure": {
+          "object_id": "01a25f4b-1481-7292-8f20-a4c5dcbfaadb",
+          "version": 1
+        }
+      },
+      "connections": {
+        "assoc-owner-charter": {
+          "connection_id": "01a25f4b-26cb-7a61-8970-ad71122a7a16",
+          "version": 1,
+          "source_object_id": "01a25f4a-5604-7725-b787-e63aa1b36d8a",
+          "target_object_id": "01a25f4a-ad95-7816-a6a5-3cbd872f1a0a"
+        },
+        "assoc-owner-tranche": {
+          "connection_id": "01a25f4b-398e-77b7-9c0f-aaef1d873eab",
+          "version": 1,
+          "source_object_id": "01a25f4a-5604-7725-b787-e63aa1b36d8a",
+          "target_object_id": "01a25f4b-03b1-7f5c-aabe-049cf47e9d1b"
+        },
+        "assoc-owner-benefit": {
+          "connection_id": "01a25f4b-4bcc-70d0-8733-af644fdfad42",
+          "version": 1,
+          "source_object_id": "01a25f4a-5604-7725-b787-e63aa1b36d8a",
+          "target_object_id": "01a25f4a-f24b-7a55-b19e-8b54cc42b4e0"
+        },
+        "assoc-board-contract": {
+          "connection_id": "01a25f4b-5db9-71ab-babd-d41f14ac8f0e",
+          "version": 1,
+          "source_object_id": "01a25f4a-66fa-7816-8f66-8a1934b5d4b0",
+          "target_object_id": "01a25f4a-bef6-78db-9282-d7fb67c7b03c"
+        },
+        "assoc-board-gate": {
+          "connection_id": "01a25f4b-6fe5-7275-b316-18bf9506de43",
+          "version": 1,
+          "source_object_id": "01a25f4a-66fa-7816-8f66-8a1934b5d4b0",
+          "target_object_id": "01a25f4a-cf00-7ba2-9292-2cd832703c42"
+        },
+        "assoc-board-tranche": {
+          "connection_id": "01a25f4b-81d8-7a1d-a330-77b472c6f040",
+          "version": 1,
+          "source_object_id": "01a25f4a-66fa-7816-8f66-8a1934b5d4b0",
+          "target_object_id": "01a25f4b-03b1-7f5c-aabe-049cf47e9d1b"
+        },
+        "assoc-architect-charter": {
+          "connection_id": "01a25f4b-942c-7f6a-b47d-50ea6615a614",
+          "version": 1,
+          "source_object_id": "01a25f4a-78d5-7a16-9b0e-094f07a1f891",
+          "target_object_id": "01a25f4a-ad95-7816-a6a5-3cbd872f1a0a"
+        },
+        "assoc-architect-contract": {
+          "connection_id": "01a25f4b-a78d-72b0-9511-0c63fabf415e",
+          "version": 1,
+          "source_object_id": "01a25f4a-78d5-7a16-9b0e-094f07a1f891",
+          "target_object_id": "01a25f4a-bef6-78db-9282-d7fb67c7b03c"
+        },
+        "assoc-architect-deliver": {
+          "connection_id": "01a25f4b-b9ee-7f9d-bb86-ab02bfa1060d",
+          "version": 1,
+          "source_object_id": "01a25f4a-78d5-7a16-9b0e-094f07a1f891",
+          "target_object_id": "01a25f4a-dfd3-747d-a90b-f8fa0b1c9523"
+        },
+        "assoc-admin-procedure": {
+          "connection_id": "01a25f4b-cc74-7651-be96-7bad24d9739c",
+          "version": 1,
+          "source_object_id": "01a25f4a-89bd-776b-8dd0-4f14fc4998a0",
+          "target_object_id": "01a25f4b-1481-7292-8f20-a4c5dcbfaadb"
+        },
+        "assoc-job-deliver": {
+          "connection_id": "01a25f4b-e3bf-7727-9a15-e391f6a6a798",
+          "version": 1,
+          "source_object_id": "01a25f4a-9c3c-79fa-a3fe-de4f2146d050",
+          "target_object_id": "01a25f4a-dfd3-747d-a90b-f8fa0b1c9523"
+        },
+        "inc-deliver-gate": {
+          "connection_id": "01a25f4b-f6ba-7f61-819d-3aa42af09c9b",
+          "version": 1,
+          "source_object_id": "01a25f4a-dfd3-747d-a90b-f8fa0b1c9523",
+          "target_object_id": "01a25f4a-cf00-7ba2-9292-2cd832703c42"
+        },
+        "inc-tranche-benefit": {
+          "connection_id": "01a25f4c-0a29-71e2-9da2-832fc118007c",
+          "version": 1,
+          "source_object_id": "01a25f4b-03b1-7f5c-aabe-049cf47e9d1b",
+          "target_object_id": "01a25f4a-f24b-7a55-b19e-8b54cc42b4e0"
+        },
+        "inc-procedure-gate": {
+          "connection_id": "01a25f4c-1d20-7acb-93ce-51a2d985a378",
+          "version": 1,
+          "source_object_id": "01a25f4b-1481-7292-8f20-a4c5dcbfaadb",
+          "target_object_id": "01a25f4a-cf00-7ba2-9292-2cd832703c42"
+        }
+      }
+    }
   }
 }

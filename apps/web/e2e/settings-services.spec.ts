@@ -12,10 +12,19 @@ type ServiceRow = {
   resolved_url?: string | null;
   credential_present: boolean;
   platform_default_url?: string | null;
+  settings?: Record<string, string> | null;
 };
 
 const REGISTRABLE = ["inference", "tts", "asr", "image_gen", "video_gen", "laya"];
 const SECRET = "e2e-credential-must-never-be-rendered";
+const PROBE_STATES = [
+  "reachable",
+  "unauthorized",
+  "unexpected_status",
+  "unreachable",
+  "destination_not_allowed",
+  "unconfigured",
+];
 
 /** `service_endpoint.list` as the screen reads it; follows the page (`items`) or a row list. */
 async function listRows(request: APIRequestContext): Promise<ServiceRow[]> {
@@ -107,4 +116,68 @@ test("a set URL and credential show the tenant source and a credential badge, an
   await expect(element.getByTestId("credential-badge")).toHaveText("no credential set");
   await expect(element).not.toContainText(SECRET);
   await expect(page.getByText(SECRET, { exact: true })).toHaveCount(0);
+});
+
+// @verify=CONN.8 — the tenant proves, tunes and clears the connection from the screen.
+test("test, tune and clear: the probe result is typed, the voice setting persists, and the credential clears without losing the endpoint", async ({
+  page,
+  request,
+}) => {
+  // Every response body is kept so the credential can be proven absent from the wire too.
+  const bodies: string[] = [];
+  page.on("response", async (response) => {
+    try {
+      bodies.push(await response.text());
+    } catch {
+      // A redirect or a failed fetch has no body; nothing to search.
+    }
+  });
+
+  await page.goto("/settings/services");
+  const element = row(page, "tts");
+  await expect(element).toBeVisible();
+
+  const url = "https://tts.probe.e2e.example/v1";
+  await element.getByTestId("destination").fill(url);
+  await element.getByTestId("credential").fill(SECRET);
+  await element.getByTestId("save").click();
+  await expect
+    .poll(async () => (await listRows(request)).find((item) => item.service === "tts"))
+    .toMatchObject({ source: "tenant", resolved_url: url, credential_present: true });
+  await expect(element.getByTestId("clear-credential")).toBeVisible();
+
+  // The closed setting rides the registration and is shown back.
+  await element.getByTestId("setting-voice").fill("alloy");
+  await element.getByTestId("setting-model").fill("tts-1");
+  await element.getByTestId("save").click();
+  await expect
+    .poll(async () => (await listRows(request)).find((item) => item.service === "tts")?.settings)
+    .toMatchObject({ voice: "alloy", model: "tts-1" });
+  await expect(element.getByTestId("settings")).toContainText("voice=alloy");
+  await expect(element.getByTestId("settings")).toContainText("model=tts-1");
+
+  // Test runs the live probe and the screen shows the typed result (never an internal error).
+  await element.getByTestId("probe").click();
+  await expect(element.getByTestId("probe-result")).toBeVisible();
+  const state = await element.getByTestId("probe-result").getAttribute("data-state");
+  expect(PROBE_STATES).toContain(state);
+
+  // The credential is never rendered, and never travels in a response body.
+  await expect(element).not.toContainText(SECRET);
+  await expect(page.getByText(SECRET, { exact: true })).toHaveCount(0);
+  expect(bodies.some((body) => body.includes(SECRET))).toBe(false);
+
+  // Clear keeps the destination and flips the credential badge to absent.
+  await element.getByTestId("clear-credential").click();
+  await expect
+    .poll(async () => (await listRows(request)).find((item) => item.service === "tts"))
+    .toMatchObject({ source: "tenant", resolved_url: url, credential_present: false });
+  await expect(element.getByTestId("credential-badge")).toHaveText("no credential set");
+  await expect(element.getByTestId("resolved-url")).toHaveAttribute("data-url", url);
+  await expect(page.getByText(SECRET, { exact: true })).toHaveCount(0);
+
+  await element.getByTestId("reset").click();
+  await expect
+    .poll(async () => (await listRows(request)).find((item) => item.service === "tts"))
+    .toMatchObject({ credential_present: false });
 });
