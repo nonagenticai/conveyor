@@ -17,6 +17,10 @@
 #                         control_snapshot.py --self-test + check-v2.cjs (#control-coverage)
 #   @verify=control-page-stale     a null/unknown reading is labelled, never green:
 #                         control_snapshot.py --self-test + check-v2.cjs (#control-agreement)
+#   @verify=WIPSURF.1  a claim with no open PR and a tip older than seven days is named; a fresh
+#                      claim and one with an open PR are not: control_snapshot.py --self-test.
+#   @verify=WIPSURF.2  the page shows the stale count and badges each stale claim:
+#                      check-v2.cjs (#control-wip's "Stale claims (7 d, no PR)", "stale 8 d").
 #
 # Run: bash scripts/ci/tests/control_page.sh                 # pure checks, no browser
 #      bash scripts/ci/tests/control_page.sh --with-browser  # also the rendered surfaces
