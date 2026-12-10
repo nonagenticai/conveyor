@@ -903,6 +903,27 @@
    "reason": "web-first: the Studio Captions pane drives media.captions on a stored audio document (conveyor#1823); the walk renders no caption station yet",
    "signer": "conveyor#1823 delivery author",
    "expires": "2027-03-08"
+  },
+  {
+   "surface": "media.render_timeline",
+   "disposition": "exempt",
+   "reason": "internal media executor kind: the timeline action layer enqueues it as a job from a render plan; it has no walk screen and the palette is not its caller",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "media.render_segment",
+   "disposition": "exempt",
+   "reason": "internal media executor kind: rendered only as a segment of a plan (or a one-frame preview job); no walk screen calls it",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "media.export_captions",
+   "disposition": "exempt",
+   "reason": "internal media executor kind: a sidecar job over a caption document; the studio's caption editor is a later M5V slice",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
   }
  ]
 }
