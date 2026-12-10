@@ -78,11 +78,13 @@ test -f "$register" || {
   exit 1
 }
 
-# 3b. WRITE GUARD — the record must not outrun the published register. A snapshot whose
-#     issue-driven seed has moved past the last live publish derives a different register; writing
-#     the record here would ship a record that names packages the register lacks. `--check` skips
-#     this on purpose: the committed pack belongs to the live publish, so a moved seed is not pack
-#     staleness (proven on the refresh #665 tree).
+# 3b. The register the pack carries. The audit derives it from the snapshot. The pack builder
+#     (`build-design-pack.sh`, which sets PACK_CARRY_REGISTER=1) installs that derivation as the
+#     pack's register and as the evidence ledger (#2000): the fetched ref can only carry the
+#     PREVIOUS publish's register, so refusing here deadlocked the publisher on its own write
+#     guard and no pack could advance. A direct write-mode invocation without the builder keeps
+#     the guard: the record must not outrun the published register it is compared against.
+#     `--check` derives nothing and writes nothing.
 if [ "$mode" = "" ]; then
   python3 scripts/audit-programme-conformance.py \
     --snapshot "$snapshot" --out "$tmp/audit" \
@@ -92,12 +94,35 @@ if [ "$mode" = "" ]; then
     --deep-review docs/evidence/record-w4/deep-review-findings.json \
     --deep-review docs/evidence/record-w5/deep-review-findings.json \
     --rework-out "$tmp/derived-rework.json" >/dev/null
-  # The guard's contract is the one the message names: the record must not name a package the
-  # published register lacks. Exact equality cannot hold — the live register embeds the temp
-  # snapshot it was derived from and is taken before this publish's own seed/coverage fixpoint —
-  # so the check is the subset that actually protects the record. Extra published packages are
-  # the live object's, not this build's business.
-  python3 - "$tmp/derived-rework.json" "$register" <<'PY'
+  if [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
+    # The carry: the record, the register and its evidence ledger are one derivation, so the pack
+    # cannot ship a record that names a package its register lacks.
+    cp "$tmp/derived-rework.json" "$register"
+    cp "$tmp/derived-rework.json" "$root/docs/evidence/rework-register.json"
+    # The snapshot embeds the register it was published with, and check-data refuses a pack whose
+    # two copies disagree. The live publish rewrites snapshot.js through `snapshot --conformance`;
+    # the build path has no compiled binary, so it rewrites the one field deterministically.
+    python3 - "$snapshot/snapshot.js" "$tmp/derived-rework.json" <<'PY'
+import json
+import sys
+
+path, register_path = sys.argv[1], sys.argv[2]
+text = open(path, encoding="utf-8").read()
+prefix = "window.CONVEYOR_SNAPSHOT = "
+assert text.startswith(prefix) and text.rstrip().endswith(";"), "snapshot.js is not the expected assignment"
+payload = json.loads(text[len(prefix):].rstrip().rstrip(";"))
+payload["rework"] = json.load(open(register_path, encoding="utf-8"))
+open(path, "w", encoding="utf-8").write(
+    prefix + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
+)
+PY
+  else
+    # The guard's contract is the one the message names: the record must not name a package the
+    # published register lacks. Exact equality cannot hold — the live register embeds the temp
+    # snapshot it was derived from and is taken before this publish's own seed/coverage fixpoint —
+    # so the check is the subset that actually protects the record. Extra published packages are
+    # the live object's, not this build's business.
+    python3 - "$tmp/derived-rework.json" "$register" <<'PY'
 import json
 import sys
 
@@ -114,6 +139,7 @@ if missing:
     )
     sys.exit(1)
 PY
+  fi
 fi
 
 # 4. Pass 2: the record, one page per artefact and the register global. The generator writes

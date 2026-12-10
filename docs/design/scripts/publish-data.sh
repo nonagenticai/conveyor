@@ -72,6 +72,23 @@ if [ -n "${GENERATED_AT:-}" ]; then
 fi
 "$conveyor" "${snapshot_args[@]}"
 
+# 1b. The choice documents (the per-project dossiers and per-tranche summaries) are composed from
+#     the record and are declared mandatory artefacts, so when the operator transport is present
+#     the publish authors them here (#1982). The compositor writes into the live record, so it
+#     needs CONVEYOR_LIVE_SSH_HOST and CONVEYOR_LIVE_SSH_KEY; without them the publish names the
+#     step it could not run and continues — the coverage gate (standards_coverage.py's
+#     DECLARED_COVERED) is what fails a record whose declared category is zero, before any install.
+if [ -n "${CONVEYOR_LIVE_SSH_HOST:-}" ] && [ -n "${CONVEYOR_LIVE_SSH_KEY:-}" ]; then
+  python3 -I "$root/scripts/publish-choice-documents.py" \
+    --apply --repo-root "$root" --snapshot "$tmp/data" \
+    --stamp "${STAMP:-$(date -u +%Y%m%dT%H%M%SZ)}"
+  # The documents just composed into the record are inputs to the snapshot: re-run the SAME
+  # snapshot so `$tmp/data` and its manifest carry them.
+  "$conveyor" "${snapshot_args[@]}"
+else
+  echo "publish-data: warning: the choice documents are not authored by this run; set CONVEYOR_LIVE_SSH_HOST and CONVEYOR_LIVE_SSH_KEY (the operator transport), or run publish-choice-documents.py --apply separately" >&2
+fi
+
 # 2b. The register checker runs on the draft, and its counts are ratcheted against the committed
 #     high-water mark: the register gap may shrink, never grow (#1442). The audit below converts
 #     the report into rework packages, so the same findings are visible in one ledger.

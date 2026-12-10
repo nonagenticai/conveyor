@@ -271,6 +271,19 @@ jobs:
           echo "=== github stub"
           tail -n 50 /tmp/github-stub.log || true
 
+      # #1993: the serve log's tail started minutes after the one measured flake and explained
+      # nothing. The Playwright trace, screenshots and error context are what diagnose a red;
+      # they live under apps/web/test-results (the config's output dir) and were never uploaded.
+      # The step is `if: failure()` and does not mask the failure; an absent directory (a
+      # failure before Playwright starts) is ignored so the upload itself never reds the job.
+      - name: the Playwright evidence on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-test-results
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+
   # The required context. It reports on every pull request and merge-group commit: success without
   # the suite for a non-UI change, success only after the suite for a UI change.
   #
