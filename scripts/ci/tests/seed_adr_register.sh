@@ -30,8 +30,8 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 
 # P3.1 — the offline check is clean at the measured register.
 check="$("$py" -I scripts/seed-adr-register.py --check)"
-printf '%s\n' "$check" | grep -q "ADR sources: 28 "
-printf '%s\n' "$check" | grep -q "rows: 86 (28 adr + 58 spec)"
+printf '%s\n' "$check" | grep -q "ADR sources: 33 "
+printf '%s\n' "$check" | grep -q "rows: 85 (33 adr + 52 spec)"
 printf '%s\n' "$check" | grep -q "check: OK"
 
 pack="${1:-docs/design/data}"
