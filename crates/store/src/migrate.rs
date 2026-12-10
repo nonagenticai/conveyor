@@ -682,6 +682,9 @@ mod tests {
                 // millisecond timecode and the open -> applied | dismissed lifecycle
                 // (0159_run_annotation.sql; renumbered above main's 0157/0158 at the 2026-12-09 merge).
                 (159, "run annotation".to_owned()),
+                // #1992 W2V gap U6: a mobile-app screen capture bound to one store document and
+                // the running -> complete review that scores it (0161_app_review.sql).
+                (161, "app review".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
