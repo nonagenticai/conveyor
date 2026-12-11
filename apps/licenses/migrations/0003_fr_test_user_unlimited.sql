@@ -53,8 +53,10 @@ SELECT DISTINCT
     'dev-unlimited',
     'Dev unlimited (fr-test)',
     'Dev-only plan for the fr-test-user tenant: no practical token, request or rate ceiling.',
-    NULL,
-    NULL,
+    -- Bare NULLs in a SELECT list are typed TEXT by the planner and the INSERT
+    -- then refuses the uuid/integer target; the casts are load-bearing.
+    NULL::uuid,
+    NULL::integer,
     2147483647,
     2147483647,
     2147483647,
