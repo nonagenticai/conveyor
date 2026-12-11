@@ -180,8 +180,10 @@ use serde_json::{Value, json};
 /// the internal `tools.publish`. #1992 adds the three internal `app_review.*` actions
 /// (`capture`, `start`, `report`), and #1979 (R09) adds seven internal blog actions
 /// (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|review_plan|
-/// review_converge`). The merged head: **870 actions, 833 internal + 37 external**.
-const EXPECTED: [&str; 871] = [
+/// review_converge`). #2188 adds the internal `storyboards.export` read; #2122 adds the
+/// internal `review.artifacts` read. The merged head:
+/// **872 actions, 835 internal + 37 external**.
+const EXPECTED: [&str; 872] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -939,6 +941,7 @@ const EXPECTED: [&str; 871] = [
     "storyboards.branches",
     "storyboards.create",
     "storyboards.diff",
+    "storyboards.export",
     "storyboards.fork",
     "storyboards.get",
     "storyboards.list",
@@ -1205,8 +1208,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // token_import), #1976 adds the internal decks.animate and #1811 renames the old
     // tool_authoring.publish gate to the internal tools.publish. Main's later lanes reach 823
     // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
-    // #1979 (R09) adds seven internal blog actions: 833 internal + 37 external = 870.
-    assert_eq!((internal, external), (834, 37));
+    // #1979 (R09) adds seven internal blog actions; #2188 adds the internal `storyboards.export`
+    // read and #2122 the internal `review.artifacts` read: 835 internal + 37 external = 872.
+    assert_eq!((internal, external), (835, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

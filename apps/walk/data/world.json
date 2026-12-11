@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-11",
-    "git_sha": "68a460babd66ec8008f20d41451206a39c7fb844",
+    "git_sha": "a54c74a59dab0a9c16d61a1c9a45cdfe389eea31",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -407,13 +407,6 @@
       "room": "measure",
       "view": "RecipesScreen",
       "owner": "S3"
-    },
-    {
-      "route": "/review",
-      "walk": "/review",
-      "room": "governance",
-      "view": "ReviewScreen",
-      "owner": "T15"
     },
     {
       "route": "/runs",
