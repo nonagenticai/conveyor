@@ -272,7 +272,7 @@ fn every_artefact_class_has_a_review_route() {
                 "row {class:?}: `{token}` is neither a registered action nor an existing screen file"
             );
         }
-        if tokens.iter().any(|token| *token == "review.artifacts") {
+        if tokens.contains(&"review.artifacts") {
             assert!(
                 KINDS.contains(&kind.as_str()),
                 "row {class:?}: `{kind}` is not a review.artifacts kind"

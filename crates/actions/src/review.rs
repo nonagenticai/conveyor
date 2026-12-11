@@ -283,14 +283,14 @@ async fn review_artifacts(
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty());
-    if let Some(kind) = kind {
-        if !KINDS.contains(&kind) {
-            return Err(invalid(
-                "kind",
-                "unknown",
-                "kind must be document, delivery-manifest, run-review or annotation",
-            ));
-        }
+    if let Some(kind) = kind
+        && !KINDS.contains(&kind)
+    {
+        return Err(invalid(
+            "kind",
+            "unknown",
+            "kind must be document, delivery-manifest, run-review or annotation",
+        ));
     }
     let now = Utc::now();
     let rows = store::review::list_artifacts_tx(&mut *tx, ctx.tenant, input.project_id, kind)
