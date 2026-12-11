@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "d59d9517b071948c06b6c6f6bac4ce0fb043bda13a84c2cd260241ef1ab38691",
+    "GET /api/actions": "2b3be060fd493ef55bdc02d9d467e5922a1c0cf68d0feb5079c803879a2b5d0b",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -784,6 +784,7 @@
     "POST /api/actions/storyboards.branches/invocations": "64d97ab1ccc0e0c736954679b28548d3d0d20842655ce779c1eec1e4ec696fb3",
     "POST /api/actions/storyboards.create/invocations": "d0c44ddaae6bb45c7f047803521fb5ed5d3e2affa0615aa9988829bdd1b53324",
     "POST /api/actions/storyboards.diff/invocations": "b0bd7fd12495b4fb0290620154ae2061bb7f6c64e3fbe5491a38949fd917ac04",
+    "POST /api/actions/storyboards.export/invocations": "54e79750b25710721d1578283847641eaf803c100a97302d5c9e0493846cdf48",
     "POST /api/actions/storyboards.fork/invocations": "d85e9c1718a30b8c8eee716128f9a6cc98f3e41b706ee0e438c1d90eeba93775",
     "POST /api/actions/storyboards.get/invocations": "86ed3f1f5b91c5a77a5d4a8333fa9423084ba297b3277c98e1551d7e115a45e8",
     "POST /api/actions/storyboards.list/invocations": "bb3d5a9ccd6e288a70473dd4e1bcefd6f6ae8554769d9363241552f6f49050e5",

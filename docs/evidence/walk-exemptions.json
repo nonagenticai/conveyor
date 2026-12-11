@@ -807,6 +807,13 @@
    "expires": "2027-03-10"
   },
   {
+   "surface": "storyboards.export",
+   "disposition": "exempt",
+   "reason": "web-only: the export is a file download from the console's storyboard screen; the walk's storyboards destination lists and opens boards and carries no file download",
+   "signer": "conveyor#2188 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
    "surface": "storyboards.fork",
    "disposition": "exempt",
    "reason": "web-only: the storyboard branch surface (fork, three-way diff, merge) is driven from the studio's typed action sheet; the walk renders no storyboard artefact",
