@@ -1,6 +1,6 @@
 import { expect, test } from "./fixture";
 
-import { invoke } from "./helpers";
+import { decideAsReviewer, invoke, isDevAuth } from "./helpers";
 
 // conveyor#1702 D3 — the first-class /documents destination: the list and its filters, the
 // Markdown body, the revisions and the publish window. Every document is created through the
@@ -42,7 +42,7 @@ test("@verify=D3.2 the detail, revisions and publish window operate", async ({
 }) => {
   const tag = Date.now();
   const title = `Revision note ${tag}`;
-  await invoke(request, "documents.compose", {
+  const created = await invoke<{ id: string }>(request, "documents.compose", {
     title,
     body: `# ${title}\n\nfirst body`,
     publishable: false,
@@ -65,20 +65,47 @@ test("@verify=D3.2 the detail, revisions and publish window operate", async ({
   await update.getByRole("button", { name: "Invoke" }).click();
   await update.getByRole("button", { name: "Close" }).click();
   await expect(page.getByTestId("documents-revisions")).toContainText("updated");
+  // Wait for the detail to re-render at the new version, so the publish/request sheet below
+  // binds the If-Match the server now holds (the sheet carries the version at click time).
+  await expect(page.getByTestId("documents-detail")).toContainText(`${title} revised`);
 
-  // Publish (alice is an admin of dev-a): the server stamps the public window and the revision.
-  await page.getByTestId("document-publish").click();
-  const publish = page.getByTestId("action-sheet");
-  // `publish` is a required boolean: the operator ticks the box to publish, clear to unpublish.
-  await publish
-    .locator("label.form-row")
-    .filter({ hasText: /^publish\b/ })
-    .locator("input[type=checkbox]")
-    .check();
-  await publish.getByRole("button", { name: "Invoke" }).click();
-  await publish.getByRole("button", { name: "Close" }).click();
-  // The publish writer stamps the row's public window; the detail shows the timestamp.
-  await expect(page.getByTestId("documents-detail")).toContainText(/published \d{4}-/);
+  if (isDevAuth()) {
+    // #2083: publishing a draft is a decision, not a click. A distinct approver (the dev
+    // seed's second dev-a admin, `dev:reviewer`) opens and approves the `documents.publish`
+    // gate for THIS document; the screen's publish sheet then carries the If-Match and the
+    // server moves the row into the public window under that decision.
+    const gate = await invoke<{ id: string }>(request, "approvals.request", {
+      gate: "documents.publish",
+      kind: "gate",
+      target: `document/${created.id}`,
+      description: `e2e: approve publishing ${title}`,
+    });
+    await decideAsReviewer(request, "approvals.decide", gate.id);
+
+    await page.getByTestId("document-publish").click();
+    const publish = page.getByTestId("action-sheet");
+    // `publish` is a required boolean: the operator ticks the box to publish, clear to unpublish.
+    await publish
+      .locator("label.form-row")
+      .filter({ hasText: /^publish\b/ })
+      .locator("input[type=checkbox]")
+      .check();
+    await publish.getByRole("button", { name: "Invoke" }).click();
+    await publish.getByRole("button", { name: "Close" }).click();
+    // The publish writer stamps the row's public window; the detail shows the timestamp.
+    await expect(page.getByTestId("documents-detail")).toContainText(/published \d{4}-/);
+  } else {
+    // The deployed suite logs in as ONE principal, so no distinct approver can decide the
+    // `documents.publish` gate. Do not fake a publish: the author requests one and the detail
+    // records the honest requested-not-published state.
+    await page.getByTestId("document-request-publish").click();
+    const requested = page.getByTestId("action-sheet");
+    await requested.getByRole("button", { name: "Invoke" }).click();
+    await requested.getByRole("button", { name: "Close" }).click();
+    const detail = page.getByTestId("documents-detail");
+    await expect(detail).toContainText(/requested \d{4}-/);
+    await expect(detail).not.toContainText(/published \d{4}-/);
+  }
 
   // Download returns the bytes the row hashes; the screen hands them over as a data link.
   await page.getByTestId("document-download").click();
@@ -88,11 +115,18 @@ test("@verify=D3.2 the detail, revisions and publish window operate", async ({
 test("@verify=D3.3 refusals and empty states are honest", async ({ page, request }) => {
   const tag = Date.now();
   const title = `Published note ${tag}`;
-  await invoke(request, "documents.compose", {
-    title,
-    body: "published body",
-    publishable: true,
-  });
+
+  // #2083: creation is never publication. A compose that asks for a public row at creation is
+  // refused with `publish_requires_gate` — the governed path is draft, request publish, then
+  // the approved `documents.publish` decision. Proving the refusal IS the honest behaviour this
+  // scenario exercises.
+  await expect(
+    invoke(request, "documents.compose", {
+      title,
+      body: "published body",
+      publishable: true,
+    }),
+  ).rejects.toThrow(/publish_requires_gate/);
 
   await page.goto("/documents");
   // An unmatched filter says what would create a document, never a fake row.
@@ -106,11 +140,26 @@ test("@verify=D3.3 refusals and empty states are honest", async ({ page, request
   ).toBeVisible();
   await category.fill("");
 
-  const row = page.getByTestId("documents-list").locator("tr", { hasText: title });
-  await row.getByRole("button", { name: "Open" }).click();
-  // Requesting a publish of an already-published output is the server's own 409, verbatim.
-  await page.getByTestId("document-request-publish").click();
-  const sheet = page.getByTestId("action-sheet");
-  await sheet.getByRole("button", { name: "Invoke" }).click();
-  await expect(sheet.getByRole("alert")).toContainText("already public");
+  // The same refusal is honest on the screen: a compose that asks for public renders the
+  // server's detail as a notice and creates no row.
+  const refusedTitle = `Refused note ${tag}`;
+  const compose = page.getByTestId("documents-compose");
+  await compose
+    .locator("label.field")
+    .filter({ hasText: /^Title\b/ })
+    .locator("input")
+    .fill(refusedTitle);
+  await compose
+    .locator("label.field")
+    .filter({ hasText: /^Body\b/ })
+    .locator("textarea")
+    .fill(`body ${tag}`);
+  await compose
+    .locator("label.field")
+    .filter({ hasText: /^Publishable\b/ })
+    .locator("input[type=checkbox]")
+    .check();
+  await compose.getByTestId("compose-document").click();
+  await expect(page.locator("p.notice")).toContainText("create the output as a draft");
+  await expect(page.getByTestId("documents-list")).not.toContainText(refusedTitle);
 });
