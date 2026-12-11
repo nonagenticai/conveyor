@@ -22,7 +22,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 # -I removes the script's directory from sys.path; both checks read one exemption table and one
@@ -110,11 +110,11 @@ def self_test(today: date) -> int:
             failures += 1
             print(f"FAIL {label}{': ' + detail if detail else ''}")
 
-    live = {"reason": "fixture", "owner": "#1925", "review_at": "2026-12-10"}
-    closed = {"reason": "fixture", "owner": "#9001", "review_at": "2026-12-10"}
-    expired = {"reason": "fixture", "owner": "#1925", "review_at": "2026-12-08"}
+    live = {"reason": "fixture", "owner": "#1925", "review_at": (today + timedelta(days=30)).isoformat()}
+    closed = {"reason": "fixture", "owner": "#9001", "review_at": (today + timedelta(days=30)).isoformat()}
+    expired = {"reason": "fixture", "owner": "#1925", "review_at": (today - timedelta(days=10)).isoformat()}
     undated = {"reason": "fixture", "owner": "#1925"}
-    malformed = {"reason": "fixture", "owner": "1925", "review_at": "2026-12-10"}
+    malformed = {"reason": "fixture", "owner": "1925", "review_at": (today + timedelta(days=30)).isoformat()}
     states = {1925: "OPEN", 9001: "CLOSED"}
 
     ok, lines, problems = check({"decision": live}, states.get, today)
