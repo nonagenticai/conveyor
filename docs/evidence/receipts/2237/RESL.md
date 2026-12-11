@@ -22,9 +22,11 @@ owner decision) or DECISION-REQUIRED. A GATED row is never counted as met.
 <!-- probe: RESL.2 -->
 ## RESL.2 — the homepage mirror
 
-- Status: HANDED-OFF
-- Owner decision 2026-12-11: the mirror PR leaves this unit; programme-manager owns it.
-- Command: `make verify` in `nonagenticai/nonagentic_homepage`, then its own PR.
+- Status: NOT OWED (resolved by the homepage repository, not by a mirror PR)
+- The homepage stopped serving the pack in `nonagenticai/nonagentic_homepage` PR #148
+  (`4d4ebd7b`, 2026-11-19): `/design/*` redirects to `https://conveyor.nonagentic.ai/design/`
+  and the README states there are no path exceptions. A mirror PR this unit opens would
+  re-introduce a second copy, so none is opened.
 
 <!-- probe: RESL.3 -->
 ## RESL.3 — the S07 artefact-standard re-run
@@ -65,8 +67,14 @@ owner decision) or DECISION-REQUIRED. A GATED row is never counted as met.
 <!-- probe: RESL.5 -->
 ## RESL.5 — the S21 licence-gated legs
 
-- Status: PARTIAL — measured: both upstream endpoints answer with the tenant's stored credential;
-  GATED: the two ignored legs (a real provider completion).
+- Status: GATED — measured: both upstream endpoints answer with the tenant's stored credential;
+  the two ignored legs cannot run: the tenant holds no licence token for either app.
+- Measured refusal 2026-12-11: `conveyor admin upstream-token --tenant nonagentic --service
+  inference --mint` (and `--service laya`) → HTTP 404 `app_not_in_bundle`
+  (`app_not_in_any_held_bundle`): the bundle route is bundle-only and the tenant holds the
+  `lean4-prover` bundle, which names neither app. The only mint for them is
+  `POST /licenses/{id}/tokens`, a licensing act by the licenses-admin cross-owner client — not a
+  session action. No request was made and no token was printed.
 - Command: `conveyor admin action invoke --tenant nonagentic --name service_endpoint.test` with
   `{"service":"inference"}` → `http_status 200`, `state reachable`, `destination_url
   http://inference-router.inference-router.svc.cluster.local:8150`, `source env`.
@@ -91,13 +99,18 @@ owner decision) or DECISION-REQUIRED. A GATED row is never counted as met.
 <!-- probe: RESL.7 -->
 ## RESL.7 — the T7a cluster proof
 
-- Status: GATED — the prerequisite is now satisfiable, the operator CLI is not.
+- Status: GATED — the content prerequisite is satisfied; the remaining gate is the human
+  approval for the destructive mitigation.
+- Harness: the `conveyor-ctl` dependency is removed in this lane. `ctl()` now invokes the
+  documented operator path directly
+  (`kubectl -n conveyor exec -i deploy/conveyor -- conveyor admin action invoke …`), so the
+  lifecycle can open with `BOARD_ID`/`LIST_ID`/`RUNBOOK_ID` exported.
 - Content check (measured): `git merge-base --is-ancestor fa0ba44ace a1c2463f22` exits 0 and
   `crates/actions/tests/destructive_gate.rs` is tracked at the deployed sha. `ca155fada` itself is
   unreachable from main; its tree is identical to `ca639fe64b` on a rescue branch, and the #526
   rework merge `fa0ba44ace` carries the content.
-- Gated: `bash scripts/ops-live-proof.sh` requires `conveyor-ctl` (absent on this host) and a
-  human approval for its destructive mitigation.
+- Gated: `bash scripts/ops-live-proof.sh inject → open → triage → request` is runnable; the
+  `mitigate` step is a destructive write whose approval is a human decision.
 
 <!-- probe: P8 -->
 ## P8 — the package C live scenarios
@@ -107,8 +120,10 @@ owner decision) or DECISION-REQUIRED. A GATED row is never counted as met.
   vlm, ocr, laya only).
 - `STRATA.6`: GATED — the check needs a tenant bearer; the deployed registry is readable, but the
   machine token holds no scopes (measured in #2143).
-- `REL.1`: GATED — `scripts/verify-claims.py` has no `--claim` flag; the issue's command is stale
-  and must name the script's real interface.
+- `REL.1`: the issue's command is stale. `scripts/verify-claims.py` exposes `--build`,
+  `--check`, `--record`, `--screens` and `--actions --live --token-file`; there is no `--claim`
+  flag. The acceptance must name one of those, and `REL.1`'s read-back is already covered by
+  RESL.1.
 - `REL.3`: GATED — same as RESL.5.
 - `REL.5`, `REL.6`: GATED — a clean `conveyor-e2e` environment and the deployed MinIO.
 - `REL.7`: GATED — same as RESL.7.
@@ -120,6 +135,7 @@ owner decision) or DECISION-REQUIRED. A GATED row is never counted as met.
 
 At `a1c2463f22`: the deployed identity, the native acceptance, the health/auth matrix, the
 acceptance self-test, both upstream reachability probes and the T19 read-back are **measured**.
-The S07 artefact standard **fails** (3 open packages). The rest are **gated** on an operator CLI
-absent from this host, a sealed token not readable here, a second system, an ops window, or an
-owner decision. No GATED row is counted as met; no receipt is invented.
+The S07 artefact standard **fails** (3 open packages). The andon harness no longer depends on a
+missing CLI, so its only remaining gate is the human mitigation approval. S21 is a licensing act;
+the rest are gated on a sealed token, a second system, an ops window, or an owner decision. No
+GATED row is counted as met; no receipt is invented.

@@ -25,7 +25,6 @@
 # human decision.
 set -uo pipefail
 
-CTL=${CTL:-$HOME/.claude/skills/conveyor-api/scripts/conveyor-ctl}
 TENANT=${TENANT:-nonagentic}
 NAMESPACE=${NAMESPACE:-nonagentic-ops}
 DEPLOYMENT=${DEPLOYMENT:-ops-proof}
@@ -42,6 +41,23 @@ die() { say "FAILED: $*" >&2; exit 1; }
 load_state() { [ -f "$STATE" ] && . "$STATE" || true; }
 save() { printf '%s=%q\n' "$1" "$2" >> "$STATE"; }
 kube() { "${KUBECTL_SSH[@]}" "${KUBECTL[*]} $*"; }
+
+# One action through the operator transport (the documented headless path).
+#
+# The `conveyor-ctl` shim the script used to call lived in the `conveyor-api` skill, which is no
+# longer installed on this box; the capability is the pod's own admin CLI. The old shim unwrapped
+# a top-level `input` member, so documents in that shape are accepted here too — the action
+# receives the inner document, and a document without the wrapper is passed through unchanged.
+ctl() { # action [document] — the document defaults to stdin
+  local action="$1" doc="${2:-}" input
+  if [ -z "$doc" ]; then
+    doc=$(cat)
+  fi
+  input=$(printf '%s' "$doc" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps(d.get("input", d)))')
+  "${KUBECTL_SSH[@]}" \
+    "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n ${CONVEYOR_NAMESPACE:-conveyor} exec -i ${CONVEYOR_DEPLOY:-deploy/conveyor} -- conveyor admin action invoke --tenant $TENANT --name $action --input /dev/stdin" \
+    <<<"$input"
+}
 
 # A destructive invoke, with the approved gate named on the CALL (the wrapper has no flag for
 # it, so this is the raw documented form).
@@ -111,7 +127,7 @@ json.dump({"input": {"board_id": sys.argv[2], "list_id": sys.argv[3],
                      "evidence": {"detected_by": "scripts/ops-live-proof.sh",
                                   "namespace": "nonagentic-ops", "deployment": "ops-proof"}}}, open(sys.argv[1],"w"))
 PY
-  local out; out=$("$CTL" ops.incident "$(cat "$doc")") || die "ops.incident refused"
+  local out; out=$(ctl ops.incident "$(cat "$doc")") || die "ops.incident refused"
   INCIDENT_ID=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
   save INCIDENT_ID "$INCIDENT_ID"; say "== incident $INCIDENT_ID"
 }
@@ -126,7 +142,7 @@ import json,sys
 json.dump({"input": {"incident_id": sys.argv[2], "severity": "sev2", "runbook_procedure_id": sys.argv[3],
                      "narrative": "The injected workload exits 1 on start; the runbook restarts it and reads the rollout back."}}, open(sys.argv[1],"w"))
 PY
-  "$CTL" ops.triage "$(cat "$doc")" >/dev/null || die "ops.triage refused"
+  ctl ops.triage "$(cat "$doc")" >/dev/null || die "ops.triage refused"
   say "== triaged (no cluster write)"
 }
 
@@ -151,7 +167,7 @@ json.dump({"input": {"gate": "ops.mitigate", "kind": "ops", "card_id": sys.argv[
                      "description": "Restart the injected workload after the crash-loop runbook selected it",
                      "action": "ops.mitigate", "input": mitigation}}, open(sys.argv[1],"w"))
 PY
-  local out; out=$("$CTL" approvals.request "$(cat "$doc")") || die "approvals.request refused"
+  local out; out=$(ctl approvals.request "$(cat "$doc")") || die "approvals.request refused"
   APPROVAL_ID=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
   save APPROVAL_ID "$APPROVAL_ID"
   say "== approval $APPROVAL_ID requested — a HUMAN must decide it; then run: $0 wait && $0 mitigate"
@@ -161,7 +177,7 @@ cmd_wait() {
   load_state; [ -n "${APPROVAL_ID:-}" ] || die "run request first"
   say "== waiting for a human decision on $APPROVAL_ID (never decided by the requesting actor)"
   for _ in $(seq 1 120); do
-    status=$(printf '{"id":"%s"}' "$APPROVAL_ID" | "$CTL" approvals.get 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("status") or d.get("approval",{}).get("status",""))' 2>/dev/null || true)
+    status=$(printf '{"id":"%s"}' "$APPROVAL_ID" | ctl approvals.get 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("status") or d.get("approval",{}).get("status",""))' 2>/dev/null || true)
     case "$status" in
       approved) say "== approved"; return 0;;
       rejected|cancelled) die "the approval is $status";;
@@ -191,7 +207,7 @@ json.dump({"input": {"incident_id": sys.argv[2],
                                     "body": "An injected workload in the tenant ops namespace exited 1 on start. The crash-loop runbook triaged it with no cluster write, a human approved the restart, the write read back, and the incident resolved. Not systemic: the workload is a proof fixture.",
                                     "systemic": False}}}, open(sys.argv[1],"w"))
 PY
-  "$CTL" ops.postmortem "$(cat "$doc")" >/dev/null || die "ops.postmortem refused"
+  ctl ops.postmortem "$(cat "$doc")" >/dev/null || die "ops.postmortem refused"
   say "== postmortem written"
   say "== ops.resolve"
   printf '{"incident_id":"%s"}' "$INCIDENT_ID" > "$doc"
@@ -199,13 +215,13 @@ PY
 import json,sys
 json.dump({"input": json.load(open(sys.argv[1]))}, open(sys.argv[2],"w"))
 PY
-  "$CTL" ops.resolve "$(cat "$wrapped")" >/dev/null || die "ops.resolve refused"
+  ctl ops.resolve "$(cat "$wrapped")" >/dev/null || die "ops.resolve refused"
   say "== resolved"
 }
 
 cmd_assert() {
   load_state; [ -n "${INCIDENT_ID:-}" ] || die "run open first"
-  printf '{"id":"%s"}' "$INCIDENT_ID" | "$CTL" cards.get > /tmp/ops-live-card.json || die "cards.get failed"
+  printf '{"id":"%s"}' "$INCIDENT_ID" | ctl cards.get > /tmp/ops-live-card.json || die "cards.get failed"
   python3 - <<'PY'
 import json,sys
 card = json.load(open("/tmp/ops-live-card.json"))
