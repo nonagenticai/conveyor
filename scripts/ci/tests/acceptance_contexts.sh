@@ -18,15 +18,15 @@ if ! out="$(python3 -I scripts/acceptance.py --self-test)"; then
   exit 1
 fi
 status=0
-if ! printf '%s\n' "$out" | grep -qF "a duplicate context is judged on its latest run: an earlier success cannot mask a later failure"; then
+if ! grep -qF "a duplicate context is judged on its latest run: an earlier success cannot mask a later failure" <<<"$out"; then
   echo "FAIL: ACCTX.1 a duplicate context is judged on its latest run" >&2
   status=1
 fi
-if ! printf '%s\n' "$out" | grep -qF "an unfinished latest run is pending, never a pass"; then
+if ! grep -qF "an unfinished latest run is pending, never a pass" <<<"$out"; then
   echo "FAIL: ACCTX.2 a pending latest run is red" >&2
   status=1
 fi
-if ! printf '%s\n' "$out" | grep -qF "an absent context has no run and is red"; then
+if ! grep -qF "an absent context has no run and is red" <<<"$out"; then
   echo "FAIL: ACCTX.2 an absent context is red" >&2
   status=1
 fi
