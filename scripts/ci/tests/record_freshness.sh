@@ -279,6 +279,8 @@ expect_ok "real tree --check-hygiene (BCM seat + homepage gate recorded)" \
 # FRESH.3's live arm is the design-pack publish (#2237): the index is generated from the deployed
 # app, so a committed page main added without a publish keeps the reconcile red until that publish.
 # The unit's DoD records FRESH.3's command and result; this suite does not fabricate the index.
+# @verify=FRESH.3 — the tag binds the deferral above: the command and its result live in the
+#   unit's DoD row, and the publish that repairs a red reconcile is #2237's live lane.
 # @verify=FRESH.4 — a required output resolves in the live index and its source is committed.
 expect_ok "real tree --require-output" \
   -- python3 "$script" --require-output "DESIGN-PUBLISH project brief" \

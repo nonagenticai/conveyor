@@ -96,5 +96,12 @@ chk "the real tree passes every claim rule" "$(run)" "0"
 if python3 -I scripts/check-registers.py --check >"$tmp/registers" 2>&1; then reg=0; else reg=1; fi
 chk "the real tree's register claims pass --check" "$reg" "0"
 
+# ── STD.1: the recorded Archi 5.10 round-trip import satisfies the source-of-record checks ──
+# @verify=STD.1 — the committed S08 record passes the offline check over its manifest, graphs,
+#   bindings and the XMI evidence document; the live read-back is the DoD's
+#   `model-artefacts.py --verify --project S08` row, which needs the control-plane host.
+if python3 -I scripts/model-artefacts.py --check --project S08 >"$tmp/model-check" 2>&1; then model=0; else model=1; fi
+chk "the recorded S08 model passes the offline check" "$model" "0"
+
 echo "standards_artefact_claims: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]
