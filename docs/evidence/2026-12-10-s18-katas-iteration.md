@@ -198,3 +198,31 @@ verdict contract, with the two measured comparisons (20-turn pair: p = 1.0; 32-t
 p = 1.0) and the one owner decision — whether CONTRACT §19's both-graded pairing should count a
 `missing_in_one` case. S18 stays open; the loop, the tenant and the record are delivered. No
 closure is claimed on an unmet gate.
+
+## 2026-12-11 — the rescope and the pre-registration
+
+The owner decided the review's one open question on 2026-12-11: rescope S18 to the coverage lever
+and deliver it. The reason is arithmetic, not preference. The both-graded pairing keeps only the
+cases both runs graded; the baseline `01a26287` resolved all 31 it graded, so `a_only` (a
+candidate-only resolution) is always zero and a `keep` is unreachable. A candidate that resolves
+more of the suite gains only `missing_in_one`, which the verdict excludes. The intervention the
+runs actually identified — the producer's fixed 24-call tool budget at 32 turns — moves exactly
+that excluded quantity.
+
+Pre-registered live, before the candidate exists:
+
+- Kata `01a264b9-c337-7cd0-b1c5-3df12558a6fc` opened in tenant `kata` at 2026-12-11T10:50:25Z on
+  binding `01a26141-2d90-7d9e-944a-1574146653b3`, suite `01a232e3-e27a-7aee-9095-4c59d28cf448`,
+  threshold 0.05. Its Gets: observe (the measured runs), analyse (the pairing excludes coverage),
+  hypothesise (the prediction), propose (the agent version) — status `proposed` at version 5.
+- The prediction: at one deployed revision, the baseline recipe (20 turns, 24 tool calls) raised
+  to 32 turns and 50 tool calls resolves at least six more of the 50 instances than the fresh
+  promoted baseline, with no candidate-only loss, so the exact McNemar over all 50 cases (a
+  withheld case unresolved, an `infra_error` excluded), declared on the run as
+  `verdict_metric=all_cases`, gives p < 0.05 and the job records `keep`. Falsified by fewer than
+  six more resolved or p >= 0.05.
+- The metric is #2274 (blocked by #2257); the candidate runs after both merge and deploy, over a
+  fresh baseline at the same deployed revision.
+
+An inconclusive or revert result is a real outcome and will be recorded as one; no closure is
+claimed until the gate the amended acceptance states is met.
