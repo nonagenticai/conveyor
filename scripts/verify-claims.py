@@ -850,6 +850,18 @@ def http(
         return 0, str(error.reason).encode()
 
 
+def problem_type(payload: bytes) -> str:
+    """The RFC 9457 problem `type` a refused invocation carries, or `""` for any other body."""
+    try:
+        document = json.loads(payload)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return ""
+    if not isinstance(document, dict):
+        return ""
+    marker = document.get("type")
+    return marker if isinstance(marker, str) else ""
+
+
 def classify(status: int, payload: bytes) -> tuple[str, str]:
     """The Tier-A class of one invocation. A class, never a behaviour claim."""
     if status == 0:
@@ -857,12 +869,22 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
     if status == 401:
         return "UNPROVEN", "bearer refused (401)"
     if status == 403:
+        # Two different refusals arrive as 403. `internal_action` is the dispatch boundary,
+        # not a grant gap: the action is real and broker-only, and no role grant can make it
+        # directly callable, so the row must say that rather than blame a scope.
+        if problem_type(payload) == "internal_action":
+            return "UNPROVEN", "broker-only internal action (403 internal_action)"
         return "UNPROVEN", "grant gap (403)"
     if status in (400, 422):
         return "UNPROVEN", f"schema gate only ({status})"
     if status == 404:
         return "FALSE", "served in the manifest but the route is 404"
     if status >= 500:
+        # A typed unconfigured refusal is an honest absence of a deployment credential, not a
+        # server fault: the action is served, the refusal names what is missing, and no call
+        # was made. Anything else at 5xx stays FALSE.
+        if problem_type(payload) == "action-service-unconfigured":
+            return "HONEST-EMPTY", f"typed not configured ({status} action-service-unconfigured)"
         return "FALSE", f"server error ({status})"
     if status == 200:
         try:
@@ -1318,6 +1340,10 @@ def self_test() -> None:
 
     assert classify(422, b"") == ("UNPROVEN", "schema gate only (422)")
     assert classify(403, b"") == ("UNPROVEN", "grant gap (403)")
+    assert classify(403, b'{"type":"internal_action"}') == (
+        "UNPROVEN", "broker-only internal action (403 internal_action)")
+    assert classify(503, b'{"type":"action-service-unconfigured"}')[0] == "HONEST-EMPTY"
+    assert classify(503, b"")[0] == "FALSE"
     assert classify(500, b"")[0] == "FALSE"
     assert classify(404, b"")[0] == "FALSE"
     assert classify(0, b"")[0] == "UNPROVEN"
