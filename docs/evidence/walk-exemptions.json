@@ -1005,7 +1005,7 @@
   {
    "surface": "annotations.apply",
    "disposition": "exempt",
-   "reason": "web-only: the /review screen records the decision (conveyor#2122); the walk and the studio pane read annotations, they do not decide them",
+   "reason": "web-only: the /review screen's annotation decision (conveyor#2122); the walk hosts no run-stage review surface",
    "signer": "conveyor#2122 delivery author",
    "expires": "2027-06-11"
   }
