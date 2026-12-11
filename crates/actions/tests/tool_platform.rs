@@ -723,10 +723,10 @@ async fn tools_retire_unbinds_a_zero_use_toolkit() {
     fixture.running.shutdown().await;
 }
 
-/// §7.5 — a budget refusal returns the SPEC's `budget_exceeded` code, not `tool_budget_exceeded`.
+/// A budget refusal carries the broker's SPEC `tool_budget_exceeded` code (#2254).
 // @verify=LIFE.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_budget_refusal_is_budget_exceeded() {
+async fn a_budget_refusal_is_tool_budget_exceeded() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new(
         "inference",
@@ -755,12 +755,7 @@ async fn a_budget_refusal_is_budget_exceeded() {
 
     let (status, body) = fixture.call("inference.generate", json!({})).await;
     assert_eq!(status, 429, "{body}");
-    let rendered = body.to_string();
-    assert!(rendered.contains("budget_exceeded"), "{body}");
-    assert!(
-        !rendered.contains("tool_budget_exceeded"),
-        "the refusal still carries the pre-§7.5 code: {body}"
-    );
+    assert_eq!(body["type"], "tool_budget_exceeded", "{body}");
     assert_eq!(
         fixture.stub.hits(),
         before,

@@ -16,7 +16,7 @@
 //!    transaction (a rolled-back transaction cannot record itself).
 //!
 //! A `captures_usage` action adds one gate before dispatch: the run it names must have a
-//! declared spend budget and must not have exhausted it (`429 budget_exceeded`, #526). It
+//! declared spend budget and must not have exhausted it (`429 tool_budget_exceeded`, #526). It
 //! runs before the input is validated and before any handler, so a refused model call is never
 //! charged. It is the run-level twin of the broker's spend gate (SPEC_V2 §7.5, §11.3 step 2),
 //! which only covers `tools.call`.
@@ -1086,7 +1086,7 @@ pub async fn invoke_bound(
 
 /// The SPEC's typed budget refusal: nothing was dispatched, so nothing is charged.
 fn budget_exceeded(detail: String) -> ActionError {
-    ActionError::new(429, "budget_exceeded", detail)
+    ActionError::new(429, "tool_budget_exceeded", detail)
 }
 
 /// The run-level inference pre-call gate (#526; SPEC_V2 §7.5, §11.3 step 2).

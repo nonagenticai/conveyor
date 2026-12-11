@@ -648,7 +648,7 @@ async fn an_over_budget_inference_call_refuses_the_next_spend_before_the_backend
         .expect_err("the run is over its spend budget");
 
     assert_eq!(error.status, 429, "{error:?}");
-    assert_eq!(error.code, "budget_exceeded", "{error:?}");
+    assert_eq!(error.code, "tool_budget_exceeded", "{error:?}");
     assert_eq!(
         fixture.router.hits(),
         before,
@@ -686,7 +686,7 @@ async fn an_over_budget_tool_is_refused_before_the_backend() {
         .await
         .expect_err("the run is over its spend budget");
     assert_eq!(error.status, 429, "{error:?}");
-    assert_eq!(error.code, "budget_exceeded", "{error:?}");
+    assert_eq!(error.code, "tool_budget_exceeded", "{error:?}");
     assert_eq!(
         fixture.router.hits(),
         1,
@@ -735,7 +735,7 @@ async fn a_budget_less_legacy_run_refuses_spend_and_admits_reads() {
         .await
         .expect_err("no budget is no spend authority");
     assert_eq!(error.status, 429, "{error:?}");
-    assert_eq!(error.code, "budget_exceeded", "{error:?}");
+    assert_eq!(error.code, "tool_budget_exceeded", "{error:?}");
     assert!(
         error.detail.contains("no spend budget"),
         "the refusal names the missing budget: {}",
@@ -778,7 +778,7 @@ async fn a_job_bindings_release_budget_is_the_runs_default() {
         .await
         .expect_err("the binding's budget is exhausted");
     assert_eq!(error.status, 429, "{error:?}");
-    assert_eq!(error.code, "budget_exceeded", "{error:?}");
+    assert_eq!(error.code, "tool_budget_exceeded", "{error:?}");
     assert_eq!(
         fixture.router.hits(),
         1,
@@ -858,7 +858,7 @@ async fn an_over_budget_run_cannot_buy_a_model_call_directly() {
         .expect_err("the run is over its spend budget");
 
     assert_eq!(error.status, 429, "{error:?}");
-    assert_eq!(error.code, "budget_exceeded", "{error:?}");
+    assert_eq!(error.code, "tool_budget_exceeded", "{error:?}");
     assert!(
         error.detail.contains("has spent"),
         "the refusal names the exhausted budget: {}",
@@ -935,7 +935,7 @@ async fn an_unbudgeted_legacy_run_cannot_buy_a_model_call() {
         .expect_err("no budget is no model-call authority");
 
     assert_eq!(error.status, 429, "{error:?}");
-    assert_eq!(error.code, "budget_exceeded", "{error:?}");
+    assert_eq!(error.code, "tool_budget_exceeded", "{error:?}");
     assert!(
         error.detail.contains("no spend budget"),
         "the refusal names the missing budget: {}",
