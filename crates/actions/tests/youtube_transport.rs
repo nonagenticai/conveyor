@@ -51,7 +51,7 @@ const VIDEO_BYTES: &[u8] = b"pretend this is an mp4";
 struct Seen {
     method: String,
     path: String,
-    query: Vec<(String, String)>,
+    query: HashMap<String, String>,
     headers: HashMap<String, String>,
     body: Vec<u8>,
 }
@@ -66,10 +66,7 @@ impl Seen {
     }
 
     fn query_value(&self, name: &str) -> Option<&str> {
-        self.query
-            .iter()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value.as_str())
+        self.query.get(name).map(String::as_str)
     }
 
     fn json(&self) -> Value {
