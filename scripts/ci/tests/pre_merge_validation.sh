@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The pre-merge validation contract (#1675). Four failure modes, six scenarios:
+# The pre-merge validation contract (#1675). Seven scenarios:
 #
 #   @verify=PRE.1  an edit starts a run that reads the live PR body and prints its digest
 #   @verify=PRE.2  the pack job proves the publish commit and the fetch pins one SHA
@@ -7,6 +7,7 @@
 #   @verify=PRE.4  the walk trigger is main's: manifest/dependency changes still run the suite
 #   @verify=PRE.5  design-pack-publish triggers on every input its build reads
 #   @verify=PRE.6  publish-data.sh names the publisher dispatch, never a direct push
+#   @verify=PRE.7  the walk job's browser install runs on a Playwright-supported image (#2202)
 #
 # Cheap by design: it reads the workflows and scripts, and executes only run_list from
 # design-pack.sh. It runs in the design-pack --data list.
@@ -271,8 +272,23 @@ chk_absent "PRE.6 the working-tree ref build is gone" 'build-design-pack-ref.sh'
 chk_absent "PRE.6 the lease read is gone" 'lease_base' "$publish_data"
 chk_has "PRE.6 the sanctioned dispatch is printed" 'gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main' "$publish_data"
 
+# ── PRE.7 — the walk job's browser install runs on a Playwright-supported image (#2202) ────────
+# ubuntu-latest moved to ubuntu-26.04, whose archive intermittently omits the font/xfont packages
+# `npx playwright install --with-deps chromium` needs, so the install exits 100 and the required
+# walk-gate fails a walk PR (measured 2026-12-10: runs 48652149458, 48652127148). The walk job
+# pins ubuntu-24.04 and keeps --with-deps, so the suite's font coverage is unchanged. The two
+# tags bind the issue's WALKAPT scenarios to this regression guard.
+#   @verify=WALKAPT.1  the walk job runs on ubuntu-24.04 and still installs --with-deps chromium
+#   @verify=WALKAPT.2  the walk job is not on ubuntu-latest (the pin is what the gate reads)
+walk_job="$(mktemp "${TMPDIR:-/tmp}/walk-job.XXXXXX")"
+trap 'rm -f "$run_fn" "$walk_job"' EXIT
+awk '/^  walk:/{f=1} /^  walk-gate:/{f=0} f' "$walk" > "$walk_job"
+chk_has "PRE.7 the walk job pins a supported image" 'runs-on: ubuntu-24.04' "$walk_job"
+chk_has "PRE.7 the walk job keeps font coverage (--with-deps)" 'npx playwright install --with-deps chromium' "$walk_job"
+chk_absent "PRE.7 the walk job is not on ubuntu-latest" 'runs-on: ubuntu-latest' "$walk_job"
+
 if [ "$fail" -ne 0 ]; then
   echo "pre_merge_validation: FAILED" >&2
   exit 1
 fi
-echo "pre_merge_validation: OK (PRE.1-PRE.6)"
+echo "pre_merge_validation: OK (PRE.1-PRE.7)"

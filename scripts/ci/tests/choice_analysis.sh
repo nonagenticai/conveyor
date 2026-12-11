@@ -20,7 +20,7 @@
 #
 # The conveyor#1982 ids bind here (this unit's code half; the live half's evidence is on the issue):
 #   @verify=CHOICE.1  the compositor's plan lists every declared document from the installed pack
-#                 (57 project dossiers + 17 tranche summaries measured 2026-12-10); the required
+#                 (56 project dossiers + 17 tranche summaries measured 2026-12-09); the required
 #                 headings are enforced per document by check_headings on the apply path.
 #   @verify=CHOICE.2  the apply composed 73/73 documents with 0 unchanged, receipted per unit key
 #                 and read back live; a re-run skips by the same unit key (apply_plan's listing).
@@ -99,9 +99,9 @@ fi
 # CHA.1 + CHA.2 — the plan builds from the record the pack carries: 57 dossiers and 17 summaries.
 # The 2026-12-06 refresh added M0/T20 and tranches 14–16; the 2026-12-07 publish added
 # DESIGN-PUBLISH; the 2026-12-09 snapshot adds CONVEYOR-1921-SRE-GRANT-PROBE (the #1921 live
-# probe) and carries M5T (#1725), taking the dossiers from 55 to 56. The 2026-12-10 pack adds
-# WEBSITE-PROSPECTS and the content-workspace full capability design and drops the #1921 probe,
-# taking them to 57. The pins follow the record, never the reverse.
+# probe) and carries M5T (#1725), taking the dossiers from 55 to 56; the 2026-12-10 record added
+# M2 and WEBSITE-PROSPECTS (57 projects), taking them from 56 to 57. The pins follow the
+# record, never the reverse.
 expected_dossiers=57
 expected_summaries=17
 

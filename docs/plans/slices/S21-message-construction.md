@@ -864,14 +864,12 @@ audit clears `v1-p77-1`, `v1-p77-2` and `v1-w1a-2`; the receipts are
 
 ## Gate
 
-One command reproduces the slice verdict at the lane head:
+One command reproduces the slice's offline verdict for the receipt (#2094, REL.4):
 
-```sh
-bash scripts/ci/gate-affected.sh && python3 scripts/ci/pr_contract.py
-```
+    bash scripts/ci/tests/licence_gated_proofs.sh
 
-`gate-affected.sh` is the diff-scoped local gate; `pr_contract.py`, given the lane's PR and
-issue bodies, is the PR-body contract the required `checks` context runs. Both exit 0.
-REL.3's licence-gated live legs are deployment-gated and are not claimed by this command;
-`bash scripts/ci/tests/licence_gated_proofs.sh` reports their recorded receipt or the
-prerequisite.
+It checks that this section is present, that `v1-p66-1`'s delivery-card marker (the named refusal
+test `moving_an_unbound_delivery_card_into_active_is_refused`) exists, and that the two live legs
+are recorded as MEASURED or GATED with their refusal and the exact command. Exit 0 is the offline
+verdict; the live verdict is the two recorded runs. The per-step receipts in §§9–23 remain the
+detail behind it.
