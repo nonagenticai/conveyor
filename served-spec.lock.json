@@ -551,7 +551,7 @@
     "POST /api/actions/ops.restart/invocations": "37d5329fd4d9672a6cae3a83da6c9f5105af903d9fd7211817508648d49df4df",
     "POST /api/actions/ops.rollback/invocations": "fd6f6c754c889bea117a613957b2ed838d0708d269027c9d98be314b68e38490",
     "POST /api/actions/ops.scale/invocations": "f203ce339062289dab4dca44c0a49788bfc9cb6e64978a86ff119a5ef75414ba",
-    "POST /api/actions/ops.stack/invocations": "9b872f501a935915a701684d1b007022222a72e55f63a978124319fce2bff3f4",
+    "POST /api/actions/ops.stack/invocations": "afd5b4c26d1b5b24659821b68761f0e5cdb31b1d745cdd96d1e497a92c545773",
     "POST /api/actions/ops.triage/invocations": "01bc44114ee83f3f9cd619ae925b1d2038dc8e5459cc4cdd210b4370e0baa7cd",
     "POST /api/actions/organisation_layers.list/invocations": "b09f428b8da4e90b815f2a4d4e114aadf92af39168b5620f5771f56fbe88fbce",
     "POST /api/actions/organisation_layers.set/invocations": "321766992b5beabf73ae46a9ee55e912ca651310a645bcf41e214543be91361b",

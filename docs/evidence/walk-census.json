@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-11",
-    "git_sha": "eb58c8854766a5ce21d1f64d08aee1d4c63ae0cc",
+    "git_sha": "68a460babd66ec8008f20d41451206a39c7fb844",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 66,
-    "actions": 870,
-    "attrs": 825,
+    "routes": 67,
+    "actions": 871,
+    "attrs": 826,
     "manual": 45
   },
   "provenance": {
-    "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "3dc4aecd8f21a397d3caf017052c1e8c164bcfb86588cc1a581a4ae8f89f5ee5",
-    "actions_json_sha256": "363b2c4c813a4bafb8f10e4cfd86a089bc7946ed011670d46b1a856bb80a6cff",
+    "app_sha256": "c9c76cfc1ddd62d0d4aeb9a585c1816fbf39c51c9019d8890eaa564fd9d5c8ce",
+    "actions_sha256": "25e96851b2d38d6307885369ada30ce0d75c77569fd2c06d697715526fef9771",
+    "actions_json_sha256": "f82c3d28ec5004f524506e21224a4800f79cd00e7652c558b9043fa143ac6b96",
     "scope_map_entries": 80
   },
   "routes": [
@@ -488,6 +488,15 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/recipes.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/review",
+      "walk": "/review",
+      "view": "ReviewScreen",
+      "room": "governance",
+      "owner": "T15",
+      "spec": "e2e/procedures-governance/artifact-review.spec.ts",
       "status": "absent"
     },
     {
@@ -11128,6 +11137,22 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "review.artifacts",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read",
+        "runs:read"
       ],
       "metadata_complete": true,
       "status": "absent"

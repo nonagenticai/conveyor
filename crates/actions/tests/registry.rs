@@ -181,7 +181,7 @@ use serde_json::{Value, json};
 /// (`capture`, `start`, `report`), and #1979 (R09) adds seven internal blog actions
 /// (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|review_plan|
 /// review_converge`). The merged head: **870 actions, 833 internal + 37 external**.
-const EXPECTED: [&str; 870] = [
+const EXPECTED: [&str; 871] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -885,6 +885,7 @@ const EXPECTED: [&str; 870] = [
     "retrieval.query",
     "retros.close",
     "retros.record_findings",
+    "review.artifacts",
     "review.dismiss",
     "review.inbox",
     "review.reject",
@@ -1205,7 +1206,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // tool_authoring.publish gate to the internal tools.publish. Main's later lanes reach 823
     // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
     // #1979 (R09) adds seven internal blog actions: 833 internal + 37 external = 870.
-    assert_eq!((internal, external), (833, 37));
+    assert_eq!((internal, external), (834, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
