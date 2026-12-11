@@ -21,9 +21,10 @@ This script is the record and the gate:
   * `--outputs --live` reads the published output index and probes the governance pages;
   * `--screens` emits one job card per screen claim for a browser agent;
   * `--writes --bindings PATH` refuses a write, destructive or spend claim that is neither bound
-    to a resolving test target nor named as a residual with a reason;
-  * `--writes --record-runs RUNS` earns PROVEN only from a recorded run carrying the revision,
-    the test name and the run id; a failed run is FALSE and names its remediation unit;
+    to a `#[test]` that execution-references the action nor named as a residual with a reason;
+  * `--writes --record-runs RUNS` earns PROVEN only when the cited run's own log carries the test
+    PASS; a typed status the log does not support is refused, and a failed run is FALSE with its
+    remediation unit;
   * `--self-test` runs the pure rules on fixtures (no network).
 
 A Tier-A action probe proves reach, never behaviour: `422` and `403` are recorded as not proven,
@@ -36,7 +37,7 @@ its evidence) earns `PROVEN`. Nothing here guesses what a row would say.
         --evidence /tmp/portfolio.json --verified-by browser-tester
     python3 -I scripts/verify-claims.py --actions --live --token-file /tmp/t.token
     python3 -I scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json
-    python3 -I scripts/verify-claims.py --writes --record-runs /tmp/runs.json
+    python3 -I scripts/verify-claims.py --writes --record-runs /tmp/runs.json --live
 """
 
 from __future__ import annotations
@@ -503,36 +504,215 @@ def binding_test_name(entry: dict) -> str:
     return target.rpartition("::")[2].strip() if isinstance(target, str) else ""
 
 
-_RUST_TEST_INDEX: dict[str, dict[str, str]] = {}
+_RUST_FILE_INDEX: dict[str, dict] = {}
+_STRING_LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"', re.DOTALL)
 
 
-def rust_fn_index(root: pathlib.Path) -> dict[str, str]:
-    """Test function name -> the Rust file that defines it, for `crate::<test>` bindings.
+def _strip_rust_comments(text: str) -> str:
+    """Remove `//` and `/* */` comments, keeping string and raw-string literals intact.
 
-    Built once per root: the workspace is over a thousand Rust files and a bindings file may name
-    many crate-qualified tests.
+    A registry mention in a comment is not an invocation. The binding gate reads the literal
+    arguments a test passes, so comments are stripped before anything is searched.
     """
-    key = str(root.resolve())
-    index = _RUST_TEST_INDEX.get(key)
-    if index is None:
-        index = {}
-        for path in sorted((root / "crates").rglob("*.rs")):
-            try:
-                text = read(path)
-            except (OSError, UnicodeDecodeError):  # pragma: no cover - unreadable source
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        if text.startswith("//", i):
+            newline = text.find("\n", i)
+            i = n if newline == -1 else newline
+        elif text.startswith("/*", i):
+            close = text.find("*/", i + 2)
+            i = n if close == -1 else close + 2
+        elif text[i] == "r" and re.match(r'r(#*)"', text[i:]):
+            match = re.match(r'r(#*)"', text[i:])
+            shebang = match.group(1)
+            start = i + len(match.group(0))
+            end = text.find('"' + shebang, start)
+            end = n if end == -1 else end + len(shebang) + 1
+            out.append(text[i:end])
+            i = end
+        elif text[i] == '"':
+            out.append(text[i])
+            i += 1
+            while i < n:
+                out.append(text[i])
+                if text[i] == "\\" and i + 1 < n:
+                    out.append(text[i + 1])
+                    i += 2
+                    continue
+                if text[i] == '"':
+                    i += 1
+                    break
+                i += 1
+        elif text[i] == "'":
+            char = re.match(r"'(?:\\.|[^'\\])'", text[i:])
+            if char:
+                out.append(char.group(0))
+                i += len(char.group(0))
+            else:
+                out.append(text[i])
+                i += 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def _balanced_body(text: str, opening: int) -> str:
+    """The braced body starting at `opening`, skipping braces inside string literals."""
+    depth = 0
+    i = opening
+    in_string = False
+    while i < len(text):
+        char = text[i]
+        if in_string:
+            if char == "\\":
+                i += 2
                 continue
-            for match in re.finditer(r"\bfn\s+([A-Za-z_][A-Za-z0-9_]*)", text):
-                index.setdefault(match.group(1), str(path.relative_to(root)))
-        _RUST_TEST_INDEX[key] = index
-    return index
+            if char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[opening:i + 1]
+        i += 1
+    return text[opening:]
 
 
-def resolve_target(root: pathlib.Path, target: str) -> tuple[bool, str]:
-    """A target resolves only when its file exists under `root` and defines the named test.
+def _rust_parse(path: pathlib.Path) -> dict:
+    """The Rust file's functions (with their bodies and test markers), string consts and mods."""
+    key = str(path)
+    cached = _RUST_FILE_INDEX.get(key)
+    if cached is not None:
+        return cached
+    text = _strip_rust_comments(read(path))
+    fns: dict[str, list[tuple[bool, str]]] = {}
+    for match in re.finditer(r"\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:<[^>{]*>)?\s*\(", text):
+        name = match.group(1)
+        before = text[max(0, match.start() - 400):match.start()]
+        is_test = bool(re.search(r"#\[(?:tokio::)?test[^\]]*\]", before))
+        i = match.end() - 1
+        depth = 0
+        while i < len(text):
+            if text[i] == "(":
+                depth += 1
+            elif text[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        opening = text.find("{", i)
+        if opening == -1:
+            continue
+        fns.setdefault(name, []).append((is_test, _balanced_body(text, opening)))
+    consts = {
+        match.group(1): match.group(2)
+        for match in re.finditer(
+            r"\b(?:const|static)\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*&(?:'static\s+)?str\s*=\s*\"([^\"]*)\"",
+            text,
+        )
+    }
+    mods = {
+        match.group(2): match.group(1)
+        for match in re.finditer(
+            r"(?:#\[path\s*=\s*\"([^\"]+)\"\]\s*)?\bmod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;", text
+        )
+    }
+    parsed = {"fns": fns, "consts": consts, "mods": mods}
+    _RUST_FILE_INDEX[key] = parsed
+    return parsed
 
-    `<path>::<test fn>` names the file; `crate::<test>` searches the workspace's Rust sources for
-    the function. A plain name in a comment is not a test: the definition must be an `fn` (Rust)
-    or a `def` (Python).
+
+def _within(root: pathlib.Path, path: pathlib.Path) -> bool:
+    try:
+        path.resolve().relative_to(root.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def _module_file(root: pathlib.Path, current: pathlib.Path, alias: str, parsed: dict):
+    """Resolve `mod alias;` (including the `#[path = "..."]` form) to its file, inside `root`."""
+    declared = parsed["mods"].get(alias)
+    if declared:
+        candidate = (current.parent / declared).resolve()
+        return candidate if candidate.is_file() and _within(root, candidate) else None
+    base = current.parent / alias
+    for candidate in (base.with_suffix(".rs"), base / "mod.rs"):
+        if candidate.is_file() and _within(root, candidate):
+            return candidate.resolve()
+    return None
+
+
+def _rust_reachable_literals(root: pathlib.Path, path: pathlib.Path, name: str) -> set[str]:
+    """Every string literal a test can pass to a call: its body, the helpers it calls, and consts.
+
+    Follows calls in the same file, associated-function calls (`Type::fn`) defined in the file, and
+    `Module::fn` calls resolved through the file's `mod` declarations. One direction only, so a
+    mention that is not on the path from the test to an invocation does not count.
+    """
+    if not path.is_file():
+        raise ClaimError(f"{path.relative_to(root)} does not exist under the repository root")
+    parsed = _rust_parse(path)
+    if name not in parsed["fns"]:
+        raise ClaimError(f"{path.relative_to(root)} defines no fn named {name}")
+    if not any(is_test for is_test, _ in parsed["fns"][name]):
+        raise ClaimError(
+            f"{path.relative_to(root)}::{name} is not a #[test] or #[tokio::test] function"
+        )
+    seen = {(path.resolve(), name)}
+    queue = [(path.resolve(), name)]
+    literals: set[str] = set()
+    while queue:
+        current, function = queue.pop(0)
+        item = _rust_parse(current)
+        bodies = [body for _, body in item["fns"].get(function, [])]
+        for body in bodies:
+            literals.update(match.group(1) for match in _STRING_LITERAL.finditer(body))
+            for const_name, value in item["consts"].items():
+                if re.search(rf"\b{re.escape(const_name)}\b", body):
+                    literals.add(value)
+            # `Module::fn(` (a module of this file) and `Type::fn(` (an associated function here)
+            for alias, callee in re.findall(
+                r"\b([A-Za-z_][A-Za-z0-9_]*)::([A-Za-z_][A-Za-z0-9_]*)\s*\(", body
+            ):
+                module = _module_file(root, current, alias, item)
+                if module is not None and callee in _rust_parse(module)["fns"]:
+                    key = (module, callee)
+                elif callee in item["fns"]:
+                    key = (current, callee)
+                else:
+                    continue
+                if key not in seen:
+                    seen.add(key)
+                    queue.append(key)
+            # Unqualified calls and method calls (`fixture.helper(`) defined in the same file.
+            for callee in re.findall(
+                r"(?<![:A-Za-z0-9_])([A-Za-z_][A-Za-z0-9_]*)\s*\(", body
+            ):
+                if callee in item["fns"] and (current, callee) not in seen:
+                    seen.add((current, callee))
+                    queue.append((current, callee))
+            for callee in re.findall(r"\.([a-z_][A-Za-z0-9_]*)\s*\(", body):
+                if callee in item["fns"] and (current, callee) not in seen:
+                    seen.add((current, callee))
+                    queue.append((current, callee))
+    return literals
+
+
+def resolve_target(root: pathlib.Path, target: str, action: str) -> tuple[bool, str]:
+    """A target resolves only when it is a test that execution-references the bound action.
+
+    `<path>::<test fn>` names the file; `crate::<test>` searches the workspace's Rust sources. The
+    resolved function must carry `#[test]` / `#[tokio::test]` within a few lines above it, and its
+    body (or the helpers it calls) must pass the action name to an invocation — a quoted literal,
+    a string const with that value, or an `/api/actions/<name>/invocations` path. A same-named
+    non-test, a test that names another action, and a test that only mentions the action in a
+    comment all fail.
     """
     target = (target or "").strip()
     if "::" not in target:
@@ -541,21 +721,40 @@ def resolve_target(root: pathlib.Path, target: str) -> tuple[bool, str]:
     name = rest.rsplit("::", 1)[-1].strip()
     if not name:
         return False, "the target names no test function"
+    if not action:
+        return False, "the target names no action to bind"
     if head == "crate":
-        where = rust_fn_index(root).get(name)
-        if where is None:
+        candidates = [
+            path
+            for path in sorted((root / "crates").rglob("*.rs"))
+            if f"fn {name}" in read(path)
+        ]
+        if not candidates:
             return False, f"no Rust source under crates/ defines fn {name}"
-        return True, where
-    path = root / head
-    try:
-        path.resolve().relative_to(root.resolve())
-    except ValueError:
-        return False, f"{head} escapes the repository root"
-    if not path.is_file():
-        return False, f"{head} does not exist under the repository root"
-    if not re.search(rf"\b(?:fn|def)\s+{re.escape(name)}\b", read(path)):
-        return False, f"{head} defines no fn or def named {name}"
-    return True, head
+    else:
+        path = root / head
+        if not _within(root, path):
+            return False, f"{head} escapes the repository root"
+        if not path.is_file():
+            return False, f"{head} does not exist under the repository root"
+        if not re.search(rf"\bfn\s+{re.escape(name)}\b", read(path)):
+            return False, f"{head} defines no fn named {name}"
+        candidates = [path]
+    invocation = f"/api/actions/{action}/invocations"
+    reasons: list[str] = []
+    for path in candidates:
+        try:
+            literals = _rust_reachable_literals(root, path, name)
+        except ClaimError as error:
+            reasons.append(str(error))
+            continue
+        if action in literals or invocation in literals:
+            return True, f"{path.relative_to(root)}::{name} invokes {action}"
+        reasons.append(
+            f"{path.relative_to(root)}::{name} is a test but neither its body nor the "
+            f"helpers it calls names {action}"
+        )
+    return False, "; ".join(dict.fromkeys(reasons))
 
 
 def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list[str], dict]:
@@ -602,7 +801,7 @@ def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list
                 )
             target = entry.get("target")
             if isinstance(target, str) and "::" in target:
-                resolves, detail = resolve_target(root, target)
+                resolves, detail = resolve_target(root, target, name)
                 if not resolves:
                     failures.append(
                         f"action:{name}: binding target {target!r} does not resolve: {detail}"
@@ -637,6 +836,54 @@ def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list
     return failures, stats
 
 
+_NEXTEST_LINE = re.compile(r"\b(PASS|FAIL)\s*\[[^\]]*\]\s*(?:\(\s*\d+/\d+\s*\)\s*)?([^\r\n]*)")
+_LIBTEST_LINE = re.compile(r"\b([A-Za-z0-9_:]+)\s+\.\.\.\s+(ok|FAILED|ignored)\b")
+
+
+def _nextest_name(rest: str) -> str:
+    """The test's last `::` segment from a nextest line after the duration and `(n/m)` counter."""
+    rest = re.sub(r"\s+\([^)]*\)\s*$", "", rest.strip())
+    tokens = rest.split()
+    return tokens[-1].rsplit("::", 1)[-1] if tokens else ""
+
+
+def test_verdict(log: str, test: str) -> str | None:
+    """The test's own PASS/FAIL from a cargo-nextest or libtest log; None when absent.
+
+    nextest prints `PASS [ 0.12s] ( 1/2094) package path::to::name`; libtest prints
+    `name ... ok`. Both are matched on the last `::` segment, the way the bindings name the
+    function. A log that does not carry the test proves nothing, whatever the runs file typed.
+    """
+    saw_failure = False
+    for match in _NEXTEST_LINE.finditer(log):
+        if _nextest_name(match.group(2)) != test:
+            continue
+        if match.group(1) == "PASS":
+            return "passed"
+        saw_failure = True
+    for match in _LIBTEST_LINE.finditer(log):
+        if match.group(1).rsplit("::", 1)[-1] != test:
+            continue
+        if match.group(2) == "ok":
+            return "passed"
+        if match.group(2) == "FAILED":
+            saw_failure = True
+    return "failed" if saw_failure else None
+
+
+def _run_log(entry: dict, runs_path: pathlib.Path, log_source) -> str | None:
+    """The cited run's log: through the supplied live/offline source, or the entry's `log_file`."""
+    run_id = entry.get("run_id")
+    if log_source is not None:
+        return log_source(run_id)
+    log_file = entry.get("log_file")
+    if isinstance(log_file, str) and log_file.strip():
+        path = (runs_path.parent / log_file).resolve()
+        if path.is_file():
+            return read(path)
+    return None
+
+
 def record_runs(
     ledger: dict,
     runs: dict,
@@ -644,14 +891,17 @@ def record_runs(
     root: pathlib.Path,
     evidence_path: pathlib.Path,
     now: str | None = None,
+    log_source=None,
 ) -> tuple[int, int, int, list[str]]:
     """WRITE.3/WRITE.4: one recorded run proves one bound action; a failed run is FALSE.
 
     A run applies to its named action, its named target, or (with neither) every binding whose
     test function it names; a run that names no binding is ignored, not guessed at. It must carry
-    the revision, the test function and the run id — without all three the file is refused. A
-    failed run is FALSE and must name the remediation issue; a passed run is PROVEN at that
-    revision. Nothing is written until every run in the file has been accepted.
+    the revision, the test function and the run id — without all three the file is refused. The
+    cited run's own output is then read (a `--run-log-dir` fixture, the entry's `log_file`, or a
+    live `gh run view --log`) and the test must appear PASS there; a typed `status` that the log
+    does not carry, or that disagrees with it, is refused. Only then is a passed run PROVEN and a
+    failed run FALSE (with its remediation issue). Nothing is written until every run is accepted.
     """
     failures = validate_bindings(document)
     bindings = document.get("bindings") if isinstance(document.get("bindings"), dict) else {}
@@ -681,10 +931,33 @@ def record_runs(
         if absent:
             failures.append(f"{label}: no {', no '.join(absent)}; a run proves nothing without them")
             continue
-        if status not in ("passed", "failed"):
+        if status is not None and status not in ("passed", "failed"):
             failures.append(f"{label} ({test}): status {status!r} is neither 'passed' nor 'failed'")
             continue
         remediation = entry.get("remediation_issue")
+        if status == "failed" and (not isinstance(remediation, str) or not remediation.strip()):
+            failures.append(f"{label} ({test}): a failed run must name its remediation issue")
+            continue
+        log = _run_log(entry, evidence_path, log_source)
+        if log is None:
+            failures.append(
+                f"{label} ({test}): no test output for run {run_id}; a typed status proves "
+                "nothing (supply --run-log-dir or --live)"
+            )
+            continue
+        observed = test_verdict(log, test)
+        if observed is None:
+            failures.append(
+                f"{label} ({test}): run {run_id}'s log does not contain the test; it proves nothing"
+            )
+            continue
+        if status is not None and status != observed:
+            failures.append(
+                f"{label} ({test}): the file says {status!r} but run {run_id}'s log says "
+                f"{observed!r}"
+            )
+            continue
+        status = observed
         if status == "failed" and (not isinstance(remediation, str) or not remediation.strip()):
             failures.append(f"{label} ({test}): a failed run must name its remediation issue")
             continue
@@ -726,7 +999,7 @@ def record_runs(
                     f"{label}: test {test!r} is not the test {bound_test!r} bound to action {name}"
                 )
                 continue
-            resolves, detail = resolve_target(root, item.get("target", ""))
+            resolves, detail = resolve_target(root, item.get("target", ""), name)
             if not resolves:
                 failures.append(
                     f"{label}: action {name}'s bound target {item.get('target')!r} does not "
@@ -1363,17 +1636,68 @@ def self_test() -> None:
         tests = root / "crates" / "api" / "tests"
         tests.mkdir(parents=True)
         (tests / "writes.rs").write_text(
-            "#[tokio::test]\nasync fn widgets_create_round_trip() {}\n", encoding="utf-8"
+            "#[tokio::test]\n"
+            "async fn widgets_create_round_trip() {\n"
+            '    invoke(registry(), "widgets.create", json!({}));\n'
+            "}\n"
+            "#[test]\n"
+            "fn widgets_destroy_round_trip() {\n"
+            '    invoke(registry(), "widgets.destroy", json!({}));\n'
+            "}\n",
+            encoding="utf-8",
         )
         good = "crates/api/tests/writes.rs::widgets_create_round_trip"
-        resolves, detail = resolve_target(root, good)
+        resolves, detail = resolve_target(root, good, "widgets.create")
         assert resolves, detail
-        resolves, detail = resolve_target(root, "crate::widgets_create_round_trip")
+        resolves, detail = resolve_target(root, "crate::widgets_create_round_trip", "widgets.create")
         assert resolves, detail
-        resolves, detail = resolve_target(root, "crates/api/tests/writes.rs::absent_from_the_file")
-        assert not resolves and "no fn or def named" in detail, detail
-        resolves, detail = resolve_target(root, "crates/api/tests/absent.rs::widgets_create_round_trip")
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/writes.rs::absent_from_the_file", "widgets.create"
+        )
+        assert not resolves and "no fn named" in detail, detail
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/absent.rs::widgets_create_round_trip", "widgets.create"
+        )
         assert not resolves and "does not exist" in detail, detail
+
+        # The binding is execution-level: a same-named non-test, a test that does not reference
+        # the action, and a test that references a different action all fail.
+        (tests / "not_a_test.rs").write_text(
+            'fn widgets_create_round_trip() { invoke(registry(), "widgets.create"); }\n',
+            encoding="utf-8",
+        )
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/not_a_test.rs::widgets_create_round_trip", "widgets.create"
+        )
+        assert not resolves and "not a #[test]" in detail, detail
+
+        (tests / "silent.rs").write_text(
+            "#[test]\nfn widgets_create_round_trip() { let _ = 1; }\n", encoding="utf-8"
+        )
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/silent.rs::widgets_create_round_trip", "widgets.create"
+        )
+        assert not resolves and "names widgets.create" in detail, detail
+
+        (tests / "other.rs").write_text(
+            '#[test]\nfn widgets_create_round_trip() { invoke(registry(), "widgets.destroy"); }\n',
+            encoding="utf-8",
+        )
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/other.rs::widgets_create_round_trip", "widgets.create"
+        )
+        assert not resolves and "names widgets.create" in detail, detail
+
+        # A helper the test calls carries the invocation: the binding follows the call site.
+        (tests / "helper.rs").write_text(
+            'fn call_widget() { invoke(registry(), "widgets.create"); }\n'
+            "#[test]\nfn widgets_create_round_trip() { call_widget(); }\n",
+            encoding="utf-8",
+        )
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/helper.rs::widgets_create_round_trip", "widgets.create"
+        )
+        assert resolves, detail
 
         writes = {
             "schema": SCHEMA,
@@ -1428,8 +1752,32 @@ def self_test() -> None:
 
         # WRITE.3 / WRITE.4: a passed run proves with the revision, the test and the run id; a
         # failed run is FALSE with its remediation issue; a run without the run id is refused.
+        # The receipt is the run's own log: a typed status is checked against it, and a log that
+        # does not carry the test proves nothing.
         runs_file = root / "runs.json"
         runs_file.write_text("{}", encoding="utf-8")
+        logs = root / "logs"
+        logs.mkdir()
+        (logs / "run-9.log").write_text(
+            "        PASS [   0.001s] conveyor_api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
+        (logs / "run-10.log").write_text(
+            "        FAIL [   0.001s] conveyor_api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
+        (logs / "run-11.log").write_text(
+            "        PASS [   0.001s] conveyor_api::tests::some_other_test\n", encoding="utf-8"
+        )
+        (logs / "run-12.log").write_text(
+            "        FAIL [   0.001s] conveyor_api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
+
+        def log_source(run_id):
+            path = logs / f"{run_id}.log"
+            return path.read_text(encoding="utf-8") if path.is_file() else None
+
         passed = {
             "schema": 1,
             "runs": [
@@ -1446,7 +1794,8 @@ def self_test() -> None:
         }
         recorded = json.loads(json.dumps(writes))
         proven, failed, ignored, failures = record_runs(
-            recorded, passed, document, root, runs_file, now="2026-12-10T00:00:00+00:00"
+            recorded, passed, document, root, runs_file, now="2026-12-10T00:00:00+00:00",
+            log_source=log_source,
         )
         assert (proven, failed, ignored, failures) == (1, 0, 0, []), (proven, failed, failures)
         row = next(item for item in recorded["rows"] if item["id"] == "action:widgets.create")
@@ -1459,10 +1808,13 @@ def self_test() -> None:
         assert check_rows(recorded, staleness=False, now=now) == []
 
         failed_run = json.loads(json.dumps(passed))
-        failed_run["runs"][0].update({"status": "failed", "remediation_issue": "#2084"})
+        failed_run["runs"][0].update(
+            {"status": "failed", "remediation_issue": "#2084", "run_id": "run-10"}
+        )
         recorded = json.loads(json.dumps(writes))
         proven, failed, ignored, failures = record_runs(
-            recorded, failed_run, document, root, runs_file, now="2026-12-10T00:00:00+00:00"
+            recorded, failed_run, document, root, runs_file, now="2026-12-10T00:00:00+00:00",
+            log_source=log_source,
         )
         assert (proven, failed, ignored, failures) == (0, 1, 0, []), (proven, failed, failures)
         row = next(item for item in recorded["rows"] if item["id"] == "action:widgets.create")
@@ -1471,16 +1823,44 @@ def self_test() -> None:
         no_remediation = json.loads(json.dumps(failed_run))
         no_remediation["runs"][0].pop("remediation_issue")
         _, _, _, failures = record_runs(
-            json.loads(json.dumps(writes)), no_remediation, document, root, runs_file
+            json.loads(json.dumps(writes)), no_remediation, document, root, runs_file,
+            log_source=log_source,
         )
         assert any("remediation" in failure for failure in failures), failures
 
         no_run_id = json.loads(json.dumps(passed))
         no_run_id["runs"][0].pop("run_id")
         _, _, _, failures = record_runs(
-            json.loads(json.dumps(writes)), no_run_id, document, root, runs_file
+            json.loads(json.dumps(writes)), no_run_id, document, root, runs_file,
+            log_source=log_source,
         )
         assert any("run id" in failure for failure in failures), failures
+
+        # A run whose log does not carry the test must fail; so must a typed status the log
+        # contradicts; and a run with no output at all is not a receipt.
+        silent = json.loads(json.dumps(passed))
+        silent["runs"][0]["run_id"] = "run-11"
+        _, _, _, failures = record_runs(
+            json.loads(json.dumps(writes)), silent, document, root, runs_file,
+            log_source=log_source,
+        )
+        assert any("does not contain the test" in failure for failure in failures), failures
+
+        contradicted = json.loads(json.dumps(passed))
+        contradicted["runs"][0]["run_id"] = "run-12"
+        _, _, _, failures = record_runs(
+            json.loads(json.dumps(writes)), contradicted, document, root, runs_file,
+            log_source=log_source,
+        )
+        assert any("log says 'failed'" in failure for failure in failures), failures
+
+        no_output = json.loads(json.dumps(passed))
+        no_output["runs"][0]["run_id"] = "run-404"
+        _, _, _, failures = record_runs(
+            json.loads(json.dumps(writes)), no_output, document, root, runs_file,
+            log_source=log_source,
+        )
+        assert any("no test output" in failure for failure in failures), failures
 
         # WRITE.3: a PROVEN write row missing any of the three fails the ledger check.
         bare_proven = {
@@ -1569,6 +1949,12 @@ def main() -> None:
         metavar="RUNS",
         help="with --writes: record test executions (revision, test and run id) from a runs file",
     )
+    parser.add_argument(
+        "--run-log-dir",
+        type=pathlib.Path,
+        metavar="DIR",
+        help="with --record-runs: a directory of <run_id>.log fixtures; the test must appear PASS",
+    )
     parser.add_argument("--outputs", action="store_true", help="probe the published governance outputs")
     parser.add_argument("--instruments", action="store_true", help="mutation-test the claim-bearing checks")
     parser.add_argument("--screens", action="store_true", help="emit one browser card per screen claim")
@@ -1577,7 +1963,11 @@ def main() -> None:
         action="store_true",
         help="with --screens: re-record from an existing screens.json, no browser",
     )
-    parser.add_argument("--live", action="store_true", help="probe the deployed site")
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="probe the deployed site; with --record-runs, fetch each run's log with gh",
+    )
     parser.add_argument(
         "--password-file",
         type=pathlib.Path,
@@ -1635,8 +2025,27 @@ def main() -> None:
                 raise ClaimError(f"{args.record_runs} is not JSON: {error}")
             if not isinstance(runs, dict):
                 raise ClaimError(f"{args.record_runs} is not a JSON object")
+            log_source = None
+            if args.live:
+                cache: dict[str, str | None] = {}
+
+                def fetch(run_id: str) -> str | None:
+                    if run_id not in cache:
+                        code, output = run(
+                            ["gh", "run", "view", str(run_id), "--log"], ROOT, timeout=900
+                        )
+                        cache[run_id] = output if code == 0 and output.strip() else None
+                    return cache[run_id]
+
+                log_source = fetch
+            elif args.run_log_dir is not None:
+                def fixture_log(run_id: str) -> str | None:
+                    path = args.run_log_dir / f"{run_id}.log"
+                    return read(path) if path.is_file() else None
+
+                log_source = fixture_log
             proven, failed, ignored, failures = record_runs(
-                ledger, runs, document, ROOT, args.record_runs
+                ledger, runs, document, ROOT, args.record_runs, log_source=log_source
             )
             if failures:
                 for failure in failures:
