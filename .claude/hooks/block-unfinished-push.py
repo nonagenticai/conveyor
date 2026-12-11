@@ -193,7 +193,7 @@ def _push_index(tokens: list[str]) -> int | None:
 
 def _is_empty(target: str, sha: str) -> bool:
     """An empty commit carries no tree change against its parent."""
-    changed = _git(["diff-tree", "--no-commit-id", "--name-only", "-r", sha], target)
+    changed = _git(["diff-tree", "--root", "--no-commit-id", "--name-only", "-r", sha], target)
     return changed is None or not changed
 
 

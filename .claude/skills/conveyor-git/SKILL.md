@@ -26,7 +26,7 @@ here and a step there differ, this card wins for commits and pushes.
   re-run `commit-with-retry.sh`. For a bare `index.lock`, confirm no other git process is running
   (another worktree is not this branch), then retry once.
 
-## Push — exactly three events per lane
+## Push — three kinds of event, never a save button
 
 A push is a claim or a delivery, never a save button.
 

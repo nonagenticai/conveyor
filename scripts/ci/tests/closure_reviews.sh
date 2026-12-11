@@ -17,8 +17,10 @@ set -euo pipefail
 
 dir=docs/evidence/standards-authoring/closure-review
 expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
-# Reopen debt: closed under the old rule, not a closure under the 2026-12-11 ruling.
-UNCLOSED_LEGACY="$expected"
+# Reopen debt: closed under the old rule, not a closure under the 2026-12-11 ruling. This list is
+# an explicit literal ON PURPOSE: it must be decoupled from `expected`, or a review newly added to
+# `expected` would also be classified as debt and its open items would never red the gate.
+UNCLOSED_LEGACY="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
 
 open_items() { # file — the body of '## Open items', blank lines and HTML comments removed
   awk '
@@ -70,15 +72,31 @@ self_test() { # a fixture review with an open item fails; an explicit None. pass
   trap 'rm -rf "$tmp"' RETURN
   printf '# Closure Review — A\n\n## Open items\n\n1. missing evidence\n' >"$tmp/A.md"
   printf '# Closure Review — B\n\n## Open items\n\nNone.\n' >"$tmp/B.md"
+  printf '# Closure Review — C\n\n## Open items\n\n1. a new review still open\n' >"$tmp/C.md"
   local before="$fail"
+
+  # The production wiring: keys and the debt list are different sets. A is debt (warn only),
+  # C is new and open — it must red, or the debt exemption would swallow every future review.
   fail=0
-  check_reviews "$tmp" "A B" "" >/dev/null 2>&1
-  [ "$fail" -eq 1 ] || { echo "FAIL: self-test — an open item did not red the review" >&2; return 1; }
+  check_reviews "$tmp" "A C" "A" >/dev/null 2>&1
+  [ "$fail" -eq 1 ] || {
+    echo "FAIL: self-test — a new review with an open item did not red the gate" >&2
+    return 1
+  }
+  fail=0
+  check_reviews "$tmp" "A" "A" >/dev/null 2>&1
+  [ "$fail" -eq 0 ] || {
+    echo "FAIL: self-test — a listed legacy review's open item should warn, not red" >&2
+    return 1
+  }
   fail=0
   check_reviews "$tmp" "B" "" >/dev/null 2>&1
-  [ "$fail" -eq 0 ] || { echo "FAIL: self-test — an explicit None. did not pass" >&2; return 1; }
+  [ "$fail" -eq 0 ] || {
+    echo "FAIL: self-test — an explicit None. did not pass" >&2
+    return 1
+  }
   fail="$before"
-  echo "ok: closure.1 an open item reds the review; None. passes"
+  echo "ok: closure.1 an open item reds a new review; a listed legacy review warns; None. passes"
 }
 
 if [ "${1:-}" = "--self-test" ]; then
