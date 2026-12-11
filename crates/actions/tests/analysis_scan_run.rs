@@ -179,9 +179,9 @@ async fn a_scan_assess_report_run_stores_its_findings() {
     let project = create_project(&running).await;
 
     // ── compile the committed blueprint and start the scan ──────────────────────────────────
-    // The five empty-params phases take their input from here. `store` carries committed params
-    // (two of which read the run and the report step's output), and a templated phase still
-    // names the caller's input key — its committed document stays the node's template.
+    // The empty-params phases take their input from here. `store` is self-contained: its
+    // committed params read the run (`run.project_id`) and earlier steps (`steps.N.output`),
+    // both resolved by the executor, so it takes no caller input.
     let (status, body) = running
         .invoke(
             "produce.run",
@@ -205,8 +205,7 @@ async fn a_scan_assess_report_run_stores_its_findings() {
                         "format": "pptx",
                         "base": "."
                     },
-                    "report": {"document_id": page, "claims": []},
-                    "store": {}
+                    "report": {"document_id": page, "claims": []}
                 }
             }),
             None,
@@ -441,8 +440,7 @@ async fn the_audit_video_blueprint_runs_on_tenant_evidence() {
                     // would segment the frame, so the same stored bytes stand in for the frame.
                     "ocr": {"documents": {"frame.png": video}, "input": "frame.png"},
                     "vision_verification": evidence,
-                    "report": {"document_id": video, "claims": []},
-                    "store": {}
+                    "report": {"document_id": video, "claims": []}
                 }
             }),
             None,

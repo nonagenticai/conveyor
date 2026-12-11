@@ -336,8 +336,11 @@ pub(crate) async fn create_from_bytes(
             publishable: false,
             category,
             unit,
-            created_by: Some(ctx.actor_id),
-            updated_by: Some(ctx.actor_id),
+            // A service actor (a workflow step's `KataExecutor`, actor id nil) has no
+            // `app_user` row: the columns record no user rather than a foreign id that would
+            // violate the reference.
+            created_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
+            updated_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
         },
     )
     .await
@@ -708,8 +711,11 @@ async fn documents_compose(
             publishable: false,
             category,
             unit,
-            created_by: Some(ctx.actor_id),
-            updated_by: Some(ctx.actor_id),
+            // A service actor (a workflow step's `KataExecutor`, actor id nil) has no
+            // `app_user` row: the columns record no user rather than a foreign id that would
+            // violate the reference.
+            created_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
+            updated_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
         },
     )
     .await
@@ -1597,8 +1603,11 @@ async fn documents_report(
             publishable: false,
             category: None,
             unit: None,
-            created_by: Some(ctx.actor_id),
-            updated_by: Some(ctx.actor_id),
+            // A service actor (a workflow step's `KataExecutor`, actor id nil) has no
+            // `app_user` row: the columns record no user rather than a foreign id that would
+            // violate the reference.
+            created_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
+            updated_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
         },
     )
     .await
