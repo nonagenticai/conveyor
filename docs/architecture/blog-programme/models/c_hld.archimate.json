@@ -76,6 +76,30 @@
       "documentation": "blog.framings_plan: resolves every beat slice id to a stored document before the writers run, refusing an unresolved id."
     },
     {
+      "key": "svc-check",
+      "kind": "application_service",
+      "name": "Blog check service",
+      "documentation": "blog.check: validates the ledgers through row 15 and reads the article evidence only after a passing review."
+    },
+    {
+      "key": "svc-claim-map",
+      "kind": "application_service",
+      "name": "Claim map service",
+      "documentation": "blog.claim_map: maps the dossier claims to article sentences and reads only the typed rows, never the export document."
+    },
+    {
+      "key": "svc-review-certify",
+      "kind": "application_service",
+      "name": "Review certify service",
+      "documentation": "blog.review_certify: records one blog_review row per (article_slug, checklist_version, dossier_sha256) and refuses self-certification."
+    },
+    {
+      "key": "svc-publish",
+      "kind": "application_service",
+      "name": "Publish evidence service",
+      "documentation": "blog.publish: writes beat-to-claim blog_article_evidence rows only when a passing blog_review row exists, and refuses publication otherwise."
+    },
+    {
       "key": "app-github",
       "kind": "application_component",
       "name": "GitHub transport",
@@ -151,31 +175,31 @@
       "key": "obj-claim",
       "kind": "data_object",
       "name": "blog_claim",
-      "documentation": ""
+      "documentation": "Typed claim row. Identity: tenant_id (default app_current_tenant), dossier_id (the content-addressed UUIDv5), dossier_slug and stable_id; unique (tenant_id, dossier_id, stable_id)."
     },
     {
       "key": "obj-artefact",
       "kind": "data_object",
       "name": "blog_artefact",
-      "documentation": ""
+      "documentation": "Typed artefact row. Identity: tenant_id, dossier_id, artefact_id and stable_id; carries the captured source and its locator the claim cites."
     },
     {
       "key": "obj-question",
       "kind": "data_object",
       "name": "blog_open_question",
-      "documentation": ""
+      "documentation": "Typed open-question row. Identity: tenant_id, dossier_id and stable_id; records an unresolved question instead of a substitute source."
     },
     {
       "key": "obj-coverage",
       "kind": "data_object",
       "name": "blog_article_evidence",
-      "documentation": ""
+      "documentation": "Typed beat-to-claim evidence row. Identity: tenant_id, article_slug, beat and dossier_sha256; written once, only after a passing blog_review."
     },
     {
       "key": "obj-review",
       "kind": "data_object",
       "name": "blog_review",
-      "documentation": ""
+      "documentation": "Typed review row. Identity: tenant_id, article_slug, checklist_version and dossier_sha256; carries the findings jsonb and is idempotent on the unique key."
     },
     {
       "key": "obj-process",
@@ -490,6 +514,96 @@
       "kind": "association",
       "source": "obj-figure-plan",
       "target": "obj-contract"
+    },
+    {
+      "key": "c46",
+      "kind": "serving",
+      "source": "svc-ingest",
+      "target": "obj-claim"
+    },
+    {
+      "key": "c47",
+      "kind": "serving",
+      "source": "svc-ingest",
+      "target": "obj-artefact"
+    },
+    {
+      "key": "c48",
+      "kind": "serving",
+      "source": "svc-ingest",
+      "target": "obj-question"
+    },
+    {
+      "key": "c49",
+      "kind": "serving",
+      "source": "svc-check",
+      "target": "obj-coverage"
+    },
+    {
+      "key": "c50",
+      "kind": "serving",
+      "source": "svc-check",
+      "target": "obj-review"
+    },
+    {
+      "key": "c51",
+      "kind": "serving",
+      "source": "svc-claim-map",
+      "target": "obj-claim"
+    },
+    {
+      "key": "c52",
+      "kind": "serving",
+      "source": "svc-claim-map",
+      "target": "obj-artefact"
+    },
+    {
+      "key": "c53",
+      "kind": "serving",
+      "source": "svc-claim-map",
+      "target": "obj-question"
+    },
+    {
+      "key": "c54",
+      "kind": "serving",
+      "source": "svc-review-certify",
+      "target": "obj-review"
+    },
+    {
+      "key": "c55",
+      "kind": "serving",
+      "source": "svc-publish",
+      "target": "obj-coverage"
+    },
+    {
+      "key": "c56",
+      "kind": "serving",
+      "source": "svc-publish",
+      "target": "obj-review"
+    },
+    {
+      "key": "c57",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-check"
+    },
+    {
+      "key": "c58",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-claim-map"
+    },
+    {
+      "key": "c59",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-review-certify"
+    },
+    {
+      "key": "c60",
+      "kind": "serving",
+      "source": "app-blog",
+      "target": "svc-publish"
     }
   ],
   "views": [
@@ -1021,6 +1135,56 @@
             "h": 70
           },
           "position": 17
+        },
+        {
+          "element": "app-blog",
+          "bounds": {
+            "x": 40,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 18
+        },
+        {
+          "element": "svc-check",
+          "bounds": {
+            "x": 300,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 19
+        },
+        {
+          "element": "svc-claim-map",
+          "bounds": {
+            "x": 560,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 20
+        },
+        {
+          "element": "svc-review-certify",
+          "bounds": {
+            "x": 820,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 21
+        },
+        {
+          "element": "svc-publish",
+          "bounds": {
+            "x": 40,
+            "y": 880,
+            "w": 200,
+            "h": 70
+          },
+          "position": 22
         }
       ],
       "connections": [
@@ -1034,7 +1198,22 @@
         "c42",
         "c43",
         "c44",
-        "c45"
+        "c45",
+        "c46",
+        "c47",
+        "c48",
+        "c49",
+        "c50",
+        "c51",
+        "c52",
+        "c53",
+        "c54",
+        "c55",
+        "c56",
+        "c57",
+        "c58",
+        "c59",
+        "c60"
       ]
     }
   ]

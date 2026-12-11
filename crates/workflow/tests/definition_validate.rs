@@ -1,6 +1,8 @@
 //! The publish rules of S13 §5.2. Each test names the rule it proves; the reversal is in the slice's
 //! evidence file (delete the rule, watch the test fail by name).
 
+use std::path::PathBuf;
+
 use conveyor_domain::process::ActionFacts;
 use conveyor_workflow::{
     Definition, MAX_LOOP_NESTING, MAX_NODES, PublishError, PublishFacts, validate_publish,
@@ -382,4 +384,68 @@ fn an_empty_graph_or_a_second_start_is_refused() {
         matches!(error, PublishError::MultipleStarts { count: 2 }),
         "{error}"
     );
+}
+
+/// The seeded `blog.review` and `blog.divergent_authoring` rows pass the same publish validator the
+/// publish path uses — not only the field projection the drift tests compare.
+#[test]
+fn the_seeded_blog_workflows_pass_publish_validation() {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+
+    // Every action the two graphs name, with the registry facts publish needs. Retry is unused, so
+    // the idempotency flag does not affect the verdict.
+    let actions: Vec<ActionFacts> = [
+        "agent.run",
+        "blog.check",
+        "blog.claim_map",
+        "blog.dossier_merge",
+        "blog.research_compose",
+        "blog.research_plan",
+        "blog.review_plan",
+        "blog.review_converge",
+        "blog.review_certify",
+        "blog.review_fix",
+        "blog.review_recheck",
+        "blog.split_refuse",
+        "blog.framings_plan",
+        "blog.cores_compose",
+        "blog.check_merge_plan",
+        "blog.check_shape",
+        "blog.render",
+    ]
+    .into_iter()
+    .map(|name| ActionFacts {
+        name: name.to_owned(),
+        idempotent: true,
+    })
+    .collect();
+    let facts = PublishFacts {
+        actions: &actions,
+        procedures: &[],
+        gates: &[],
+    };
+
+    for key in ["blog.research", "blog.review", "blog.divergent_authoring"] {
+        let definition = envelope
+            .workflows
+            .iter()
+            .find(|spec| spec.key == key)
+            .unwrap_or_else(|| panic!("{key} is seeded"))
+            .definition
+            .clone();
+        validate_publish(&definition, &facts).unwrap_or_else(|error| panic!("{key}: {error}"));
+    }
 }

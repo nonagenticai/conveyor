@@ -58,7 +58,9 @@ chk "every artefact type carries an approval" "$1" "10"
 # so the journal holds four or more process_flow approvals, never fewer than the four bindings.
 if [ "$2" -ge 4 ]; then procs_ok=0; else procs_ok=1; fi
 chk "all four process artefacts are approved" "$procs_ok" "0"
-chk "every bound document is published" "$3" "13"
+# Thirteen bindings at phase 2; phase 3 adds the research-and-review fan-out step table (R11),
+# so the live register carries fourteen published documents.
+chk "every bound document is published" "$3" "14"
 
 # ── BLOG-P4.1 / P4.2: unique scenario ids and the issue content gate ──────────────────────────
 if python3 -I scripts/ci/check-blog-plans.py --verify-ids >/dev/null 2>&1; then ids=0; else ids=$?; fi
