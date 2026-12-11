@@ -316,3 +316,48 @@ fn landings_are_adjacent_and_cadence_independent() {
         .retain(|link| link.id != "stair-east-o1-b1");
     assert_no_flight(disconnected, "O1", 0.0, -1.0);
 }
+
+// WALK-STAIR-ADAPTER.1's canonical half: the shared rails band pins an on-flight lateral
+// push here and in the game suite's twin assertion. The binding tag lives on the game test.
+#[test]
+fn an_on_flight_lateral_push_stays_between_the_rails() {
+    let config = at("operations", SHAFT_X, UPPER_MOUTH + 0.3);
+    let b1 = config.building.level_index("B1").unwrap();
+    let mut world = new_world(config);
+
+    // Enter through the upper mouth and stop while the flight is active.
+    let mid_flight = walk_until(&mut world, b1, -1.0, |frame| avatar(frame)[2] <= 5.9);
+    assert!(avatar(&mid_flight)[1] < -0.5);
+
+    // The scene gives the avatar a 0.3 half-extent, so the rails are 9.2..=11.8.
+    let rails = walk_stairs::rails(0.3);
+    let start_x = avatar(&mid_flight)[0];
+    assert!(start_x < *rails.end(), "the push needs room to be clamped");
+
+    move_avatar(&mut world, 1.0, 0.0);
+    let mut x = start_x;
+    for _ in 0..MAX_TICKS {
+        world.advance(TIMESTEP);
+        x = avatar(&world.view())[0];
+        assert!(
+            rails.contains(&x),
+            "a lateral push left the rails: {x} is outside {rails:?}"
+        );
+        if (x - *rails.end()).abs() <= 0.0001 {
+            break;
+        }
+    }
+    assert!(
+        (x - *rails.end()).abs() <= 0.0001,
+        "the clamp must pin the avatar to the rail, got {x} in {rails:?}"
+    );
+    for _ in 0..20 {
+        world.advance(TIMESTEP);
+        let held = avatar(&world.view())[0];
+        assert!(rails.contains(&held));
+        assert!(
+            (held - x).abs() <= 0.001,
+            "a held lateral push moved the pinned avatar from {x} to {held}"
+        );
+    }
+}

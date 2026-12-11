@@ -1,0 +1,3 @@
+# Supersede BLOG-PROGRAMME — Logical data
+
+Action `architecture.artifacts_supersede` at If-Match 3.

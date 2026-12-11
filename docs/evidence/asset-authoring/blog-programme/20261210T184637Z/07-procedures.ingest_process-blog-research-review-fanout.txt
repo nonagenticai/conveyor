@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Research and review fan-out
+
+Action `procedures.ingest_process` from processes/blog-research-review-fanout.bpmn (6dd68c87a48c). The source lands as a governed sop_source asset.
