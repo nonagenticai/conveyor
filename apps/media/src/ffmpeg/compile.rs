@@ -1531,9 +1531,7 @@ impl Shot {
             (None, None) => Source::Card,
         };
 
-        if let Some(split) = &split
-            && matches!(source, Source::Card)
-        {
+        if split.is_some() && matches!(source, Source::Card) {
             return Err(CapabilityError::Invalid(format!(
                 "shots.{index}.split: needs a primary video or image"
             )));
@@ -2527,7 +2525,7 @@ fn transition_join_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<St
 
 /// The whole-film finish re-encode (grade and/or deband): picture re-encoded, audio copied.
 fn finish_args(plan: &Plan, input: &Path, output: &Path, chain: &str) -> Vec<String> {
-    let mut args = strings(&[
+    let args = strings(&[
         "-y",
         "-hide_banner",
         "-loglevel",
@@ -3006,7 +3004,7 @@ impl GradeSpec {
         }
         let intensity = self.grade_intensity.clamp(0.0, 1.0);
         let mut contrast = 1.0 + (self.contrast - 1.0) * intensity;
-        let mut gamma = 1.0 + (self.gamma - 1.0) * intensity;
+        let gamma = 1.0 + (self.gamma - 1.0) * intensity;
         let mut saturation = 1.0 + (self.saturation - 1.0) * intensity;
         match self.look.as_str() {
             "warm" | "vivid" => saturation *= 1.05,
@@ -3589,7 +3587,8 @@ mod tests {
             }),
             &config.work_dir,
         )
-        .expect_err("an unimplemented bitrate mode is refused");
+        .err()
+        .expect("an unimplemented bitrate mode is refused");
         assert!(error.to_string().contains(code::GRADING), "{error}");
     }
 
