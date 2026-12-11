@@ -234,7 +234,7 @@ async fn a_withheld_case_never_holds_an_in_flight_slot() {
     .expect("seed suite");
     let run: Uuid = sqlx::query_scalar(
         "INSERT INTO benchmark_run (tenant_id, suite_id, arm, label)
-         VALUES ($1, $2, 'conveyor', 'slot') RETURNING id",
+         VALUES ($1, $2, 'baseline', 'slot') RETURNING id",
     )
     .bind(tenant_row)
     .bind(suite)
@@ -290,7 +290,7 @@ async fn recording_a_terminal_outcome_clears_the_session_binding() {
     .expect("seed suite");
     let run: Uuid = sqlx::query_scalar(
         "INSERT INTO benchmark_run (tenant_id, suite_id, arm, label)
-         VALUES ($1, $2, 'conveyor', 'clear') RETURNING id",
+         VALUES ($1, $2, 'baseline', 'clear') RETURNING id",
     )
     .bind(tenant_row)
     .bind(suite)
