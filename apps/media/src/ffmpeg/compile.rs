@@ -2516,7 +2516,7 @@ fn transition_join_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<St
 
 /// The whole-film finish re-encode (grade and/or deband): picture re-encoded, audio copied.
 fn finish_args(plan: &Plan, input: &Path, output: &Path, chain: &str) -> Vec<String> {
-    let args = strings(&[
+    strings(&[
         "-y",
         "-hide_banner",
         "-loglevel",
@@ -2540,8 +2540,7 @@ fn finish_args(plan: &Plan, input: &Path, output: &Path, chain: &str) -> Vec<Str
         "-f",
         "mp4",
         &output.display().to_string(),
-    ]);
-    args
+    ])
 }
 
 /// The two-pass loudness master: the second pass applies the first pass's measurements with a
