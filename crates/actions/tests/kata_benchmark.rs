@@ -455,6 +455,7 @@ async fn an_inconclusive_verdict_is_flat_and_never_reverts() {
 
 #[tokio::test]
 async fn a_promoted_conveyor_baseline_is_accepted() {
+    // @verify=KATAARM.1 — a conveyor-arm (promoted) baseline is accepted and recorded.
     // The suite's promoted baseline is a conveyor run (the trend and screen read it); the store
     // must accept it as the measurement's baseline side, not only a `baseline`-arm run.
     let pg = support::Pg::fresh().await;
@@ -503,6 +504,7 @@ async fn a_promoted_conveyor_baseline_is_accepted() {
 
 #[tokio::test]
 async fn a_control_baseline_is_refused() {
+    // @verify=KATAARM.2 — a control (gold) arm offered as the baseline is refused, naming the arm.
     let pg = support::Pg::fresh().await;
     let anchor = support::kata::kata_tenant(&pg).await;
     let seed_sha = "a".repeat(64);
