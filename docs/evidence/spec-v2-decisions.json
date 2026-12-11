@@ -1,0 +1,120 @@
+{
+  "schema": "conveyor.spec-v2-decisions/1",
+  "spec": "docs/SPEC_V2.md",
+  "decided": "2026-12-10",
+  "owner": "owner",
+  "source": "docs/decisions/0029-package-a-truth-surfaces.md",
+  "source_ref": "ADR 0029",
+  "decisions": [
+    {
+      "id": "D61",
+      "kind": "decision",
+      "title": "Executor seam; external runtime deferred",
+      "status": "accepted",
+      "reason": "One runtime: procedure and internal_agent are two implementations of one internal Executor contract; an external runtime is a non-goal until its four conditions hold.",
+      "trigger": null,
+      "owner": "owner",
+      "decided": "2026-12-10",
+      "source": "docs/decisions/0029-package-a-truth-surfaces.md"
+    },
+    {
+      "id": "D62",
+      "kind": "decision",
+      "title": "Programme definition and benefits realization (MSP)",
+      "status": "accepted",
+      "reason": "V2 adopts MSP's programme lifecycle as rows and gates, with benefit profiles, links, tranches and transitions as typed records.",
+      "trigger": null,
+      "owner": "owner",
+      "decided": "2026-12-10",
+      "source": "docs/decisions/0029-package-a-truth-surfaces.md"
+    },
+    {
+      "id": "D63",
+      "kind": "decision",
+      "title": "TOGAF ADM as an artefact-typed architecture capability",
+      "status": "accepted",
+      "reason": "The ADM is a capability before it is a project: each phase closes on an approved architecture contract and every artefact is a typed catalog, matrix or diagram row.",
+      "trigger": null,
+      "owner": "owner",
+      "decided": "2026-12-10",
+      "source": "docs/decisions/0029-package-a-truth-surfaces.md"
+    },
+    {
+      "id": "#6",
+      "kind": "question",
+      "title": "First job set",
+      "status": "accepted",
+      "reason": "The first job set is IT development and operations, with conveyor maintenance first.",
+      "trigger": null,
+      "owner": "owner",
+      "decided": "2026-12-10",
+      "source": "docs/decisions/0029-package-a-truth-surfaces.md"
+    },
+    {
+      "id": "#14",
+      "kind": "question",
+      "title": "Tenant asset authoring — first wave",
+      "status": "deferred",
+      "reason": null,
+      "trigger": "T17 (tenant asset authoring first wave).",
+      "owner": "owner",
+      "decided": "2026-12-10",
+      "source": "docs/decisions/0029-package-a-truth-surfaces.md"
+    },
+    {
+      "id": "#15",
+      "kind": "question",
+      "title": "w2v migration order",
+      "status": "deferred",
+      "reason": null,
+      "trigger": "docs/SPEC_LEGACY_KAG.md (w2v migration order).",
+      "owner": "owner",
+      "decided": "2026-12-10",
+      "source": "docs/decisions/0029-package-a-truth-surfaces.md"
+    },
+    {
+      "id": "#16",
+      "kind": "question",
+      "title": "Programme shared-config keys",
+      "status": "deferred",
+      "reason": null,
+      "trigger": "T1 (programme shared-config keys).",
+      "owner": "owner",
+      "decided": "2026-12-10",
+      "source": "docs/decisions/0029-package-a-truth-surfaces.md"
+    },
+    {
+      "id": "#18",
+      "kind": "question",
+      "title": "mlx-api consolidation",
+      "status": "deferred",
+      "reason": null,
+      "trigger": "the w2v migration / docs/SPEC_LEGACY_KAG.md (mlx-api consolidation).",
+      "owner": "owner",
+      "decided": "2026-12-10",
+      "source": "docs/decisions/0029-package-a-truth-surfaces.md"
+    },
+    {
+      "id": "#20",
+      "kind": "question",
+      "title": "discovery :8807 build slice",
+      "status": "deferred",
+      "reason": null,
+      "trigger": "the discovery :8807 slice.",
+      "owner": "owner",
+      "decided": "2026-12-10",
+      "source": "docs/decisions/0029-package-a-truth-surfaces.md"
+    },
+    {
+      "id": "#21",
+      "kind": "question",
+      "title": "Runtime split with the agent platform",
+      "status": "accepted",
+      "reason": "Resolved through D61's acceptance: the runtime split is closed as proposed there.",
+      "trigger": null,
+      "owner": "owner",
+      "decided": "2026-12-10",
+      "source": "docs/decisions/0029-package-a-truth-surfaces.md"
+    }
+  ]
+}
