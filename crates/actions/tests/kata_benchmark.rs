@@ -600,7 +600,8 @@ async fn a_conveyor_baseline_that_is_not_promoted_is_refused() {
         )
         .await;
     assert_eq!(status, 409, "{refused}");
-    let detail = refused["errors"][0]["detail"].as_str().unwrap_or_default();
+    // `kata.measure`'s typed refusals answer with a flat `detail` (not the 422 `errors` array).
+    let detail = refused["detail"].as_str().unwrap_or_default();
     assert!(
         detail.contains("not the suite's promoted run"),
         "the refusal names the rule: {refused}"

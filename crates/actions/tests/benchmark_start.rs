@@ -51,6 +51,14 @@ async fn fixture(pg: &support::Pg) -> (support::kata::Anchor, Uuid, Uuid) {
     .fetch_one(&pg.super_pool)
     .await
     .expect("the fixture's capability agent");
+    // `benchmark_runs.start` measures only an active agent (S18 §5); the kata fixture's row is
+    // draft, so the start-level proof activates it first.
+    sqlx::query("UPDATE capability_agent SET status = 'active' WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(agent)
+        .execute(&pg.super_pool)
+        .await
+        .expect("activate the fixture's capability agent");
     let mut tx = store::begin_scoped(&pg.owner, tenant)
         .await
         .expect("scope the suite");
