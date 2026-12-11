@@ -1090,7 +1090,10 @@ async fn seed_benchmark_controls(
     )
     .bind(tenant_id)
     .bind(coverage_suite_id)
-    .bind(coverage_baseline)
+    // Bind the text form, exactly as the promoted-baseline update above: the two statements are
+    // identical SQL, so a cached prepared statement prepared for a `&str` must not receive a
+    // `Uuid`'s binary bytes (the coverage id's second byte is 0x95, which UTF-8 rejects).
+    .bind(COVERAGE_BASELINE)
     .execute(&mut *conn)
     .await?;
     Ok(())
