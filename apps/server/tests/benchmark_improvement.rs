@@ -309,7 +309,7 @@ async fn a_stuck_candidate_is_closed_inconclusive_at_the_tick_cap() {
         .await
         .expect("a scoped transaction");
     let candidate = benchmark::create_run_tx(
-        &mut *tx,
+        &mut tx,
         f.tenant,
         &NewRun {
             suite_id: f.suite,
