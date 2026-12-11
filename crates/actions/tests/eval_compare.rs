@@ -488,7 +488,7 @@ async fn benchmark_compare_returns_the_graded_and_all_cases_tables() {
     running.shutdown().await;
 }
 
-/// @verify=S18COV.2 — the compare-time guard refuses the all-cases view when either run was
+/// The compare-time guard refuses the all-cases view when either run was
 /// started with `only`, even when both runs carry the same case count and a complete row set for
 /// the subset they measured: the denominator would silently be a partial suite. Removing the
 /// `subset` guard greens every other test in this file and reddens only this one.
