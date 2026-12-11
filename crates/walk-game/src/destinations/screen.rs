@@ -541,7 +541,7 @@ fn spawn(
                 tokens,
                 TextRole::Hint,
                 format!(
-                    "Signed in as {who}. This workspace did not load its actions; sign in again or ask your administrator."
+                    "Signed in as {who}. Loading this workspace's actions — if nothing appears, sign in again or ask your administrator."
                 ),
             );
             return;

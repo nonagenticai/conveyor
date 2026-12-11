@@ -33,8 +33,10 @@ the panel did not gate. Three code paths produced it at `a1c2463f22`:
   message plus retry/sign-in (`dest.retry`, `dest.signin`), `SignedIn` with an empty manifest one
   honest line, and `SignedIn` with a manifest unchanged. The panel's rebuild tuple now includes the
   session status and message, and a door change bypasses the typing/read rebuild guard.
-- `runtime.rs`: `choose_tenant` reaches `SignedIn` only after the manifest loads and goes to
-  `Error` on failure; a 401 with any credential presented is `Error` with a readable message;
+- `runtime.rs`: `choose_tenant` makes the choice the session (`SignedIn`, which is what lets
+  `session_key` permit the `/api/actions` call) and ends in `Error` with the message — manifest
+  cleared — when the load fails; a 401 with any credential presented is `Error` with a readable
+  message;
   `load_manifest` clears the error; three read-only accessors (`error_message`, `memberships`,
   `principal_label`).
 - `e2e/tenant.spec.ts`: `GATE.1`–`GATE.6`; `e2e/destinations.spec.ts`: `tenant-required` added to

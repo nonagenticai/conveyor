@@ -883,6 +883,11 @@ pub fn create_decision() {
 /// The player's tenant choice (#1546): names one of their own memberships and then loads what
 /// the boot withheld. An id outside the caller's rows is ignored — the picker only draws real
 /// rows, and a forged id must never become a request header.
+///
+/// The choice is the session: `Status::SignedIn` before the manifest request, because
+/// `session_key()` — the guard that decides whether a tenant-scoped call may be sent at all —
+/// only names a session for a signed-in tenant. A failed load therefore ends in
+/// `Status::Error`, never in `SignedIn` with an empty manifest.
 pub fn choose_tenant(tenant_id: &str) {
     let Some(membership) = with(|rt| tenant::find(&rt.memberships, tenant_id).cloned()) else {
         return;
@@ -893,6 +898,7 @@ pub fn choose_tenant(tenant_id: &str) {
         }
         rt.tenant = Some(membership.id.clone());
         rt.tenant_slug = membership.slug.clone();
+        rt.status = Status::SignedIn;
         rt.error = None;
         rt.problem = None;
     });
@@ -902,6 +908,7 @@ pub fn choose_tenant(tenant_id: &str) {
             with(|rt| {
                 rt.status = Status::Error;
                 rt.error = Some(message);
+                rt.manifest.clear();
             });
         } else {
             with(|rt| {
