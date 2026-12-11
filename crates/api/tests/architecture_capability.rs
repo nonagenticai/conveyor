@@ -32,71 +32,13 @@ const SKILLS: [&str; 7] = [
     "legal",
 ];
 
-/// The 2026-11-25 acceptance record: the 36 rows `seed_standard_tx` writes, as
-/// `(key, artifact_kind, phase_code, plateau, mandatory)`. Kept here so the test compares the
-/// served standard against the record rather than against itself.
-const PACK: [(&str, &str, &str, &str, bool); 36] = [
-    (
-        "principles_catalog",
-        "principles_catalog",
-        "preliminary",
-        "psa",
-        true,
-    ),
-    (
-        "principle_derivation",
-        "diagram",
-        "preliminary",
-        "psa",
-        true,
-    ),
-    (
-        "principle_realization",
-        "diagram",
-        "preliminary",
-        "psa",
-        true,
-    ),
-    ("stakeholder_map", "matrix", "a", "psa", true),
-    ("driver_goal_objective", "catalog", "a", "psa", true),
-    ("requirements_catalog", "catalog", "a", "psa", true),
-    ("solution_concept", "diagram", "a", "psa", true),
-    ("business_capability_map", "diagram", "b", "hld", true),
-    ("data_entity_catalog", "catalog", "c", "hld", true),
-    ("technology_standards", "catalog", "d", "hld", true),
-    ("gap_analysis", "matrix", "e", "hld", true),
-    ("candidate_solutions", "catalog", "e", "hld", true),
-    ("project_context_diagram", "diagram", "e", "hld", true),
-    ("benefits_diagram", "diagram", "e", "hld", true),
-    ("implementation_migration_plan", "catalog", "f", "hld", true),
-    ("compliance_review", "catalog", "g", "hld", true),
-    ("architecture_change_request", "catalog", "h", "hld", true),
-    ("architecture_requirement", "catalog", "h", "hld", true),
-    ("data_entity_business_function", "matrix", "c", "hld", false),
-    ("application_data", "matrix", "c", "hld", false),
-    ("conceptual_data", "diagram", "c", "hld", false),
-    ("logical_data", "diagram", "c", "hld", false),
-    ("data_dissemination", "diagram", "c", "hld", false),
-    ("application_portfolio", "catalog", "c", "hld", false),
-    ("interface_catalog", "catalog", "c", "hld", false),
-    ("application_organization", "matrix", "c", "hld", false),
-    ("role_application", "matrix", "c", "hld", false),
-    ("application_function", "matrix", "c", "hld", false),
-    ("application_interaction", "matrix", "c", "hld", false),
-    ("application_communication", "diagram", "c", "hld", false),
-    ("application_use_case", "diagram", "c", "hld", false),
-    (
-        "process_application_realization",
-        "diagram",
-        "c",
-        "hld",
-        false,
-    ),
-    ("application_migration", "diagram", "c", "hld", false),
-    ("software_distribution", "diagram", "c", "hld", false),
-    ("business_use_case", "diagram", "b", "hld", false),
-    ("process_flow", "diagram", "b", "hld", false),
-];
+/// The committed evidence for `@verify=ART.4`: the 2026-11-25 acceptance record, the 36 rows
+/// `seed_standard_tx` writes. The test reads this committed file rather than an embedded copy, so
+/// an edited or stale record fails.
+const ACCEPTANCE_RECORD: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/evidence/record/evidence/T9-acceptance-record-2026-11-25.json"
+);
 
 #[tokio::test]
 async fn the_profile_names_the_mandatory_set() {
@@ -533,7 +475,8 @@ async fn profile_adoption_refuses_an_unknown_board_decision() {
 }
 
 // @verify=ART.4 — applying the content pack regenerates the 2026-11-25 acceptance record
-// exactly; a second application is a no-op, so the record is derived from the pack.
+// exactly; the served rows equal the committed evidence file, so a stale or edited copy fails,
+// and a second application is a no-op, so the record is derived from the pack.
 #[tokio::test]
 async fn the_2026_11_25_acceptance_record_is_regenerated() {
     let f = arch::fixture().await;
@@ -554,22 +497,40 @@ async fn the_2026_11_25_acceptance_record_is_regenerated() {
         })
         .collect();
     served.sort();
-    let mut record: Vec<(String, String, String, String, bool)> = PACK
+    let committed = std::fs::read_to_string(ACCEPTANCE_RECORD).unwrap_or_else(|error| {
+        panic!("the committed acceptance record {ACCEPTANCE_RECORD} is unreadable: {error}")
+    });
+    let document: serde_json::Value = serde_json::from_str(&committed)
+        .unwrap_or_else(|error| panic!("the committed acceptance record is not JSON: {error}"));
+    let mut record: Vec<(String, String, String, String, bool)> = document["rows"]
+        .as_array()
+        .expect("the committed acceptance record names its rows")
         .iter()
-        .map(|(key, kind, phase, plateau, mandatory)| {
+        .map(|row| {
             (
-                (*key).to_owned(),
-                (*kind).to_owned(),
-                (*phase).to_owned(),
-                (*plateau).to_owned(),
-                *mandatory,
+                row["key"].as_str().expect("a committed key").to_owned(),
+                row["artifact_kind"]
+                    .as_str()
+                    .expect("a committed kind")
+                    .to_owned(),
+                row["phase_code"]
+                    .as_str()
+                    .expect("a committed phase")
+                    .to_owned(),
+                row["plateau"]
+                    .as_str()
+                    .expect("a committed plateau")
+                    .to_owned(),
+                row["mandatory"]
+                    .as_bool()
+                    .expect("a committed mandatory flag"),
             )
         })
         .collect();
     record.sort();
     assert_eq!(
         served, record,
-        "the served pack differs from the acceptance record"
+        "the served pack differs from the committed acceptance record at {ACCEPTANCE_RECORD}"
     );
 
     // The record regenerates: re-applying the pack inserts nothing and changes nothing.

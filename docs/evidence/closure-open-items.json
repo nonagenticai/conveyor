@@ -50,6 +50,16 @@
         "source": "nonagenticai/conveyor#2092 P2.6; tr3 closure open items",
         "date": "2026-12-10"
       }
+    },
+    {
+      "id": "life-11-cadence-refinement-tick",
+      "title": "The cadence cycle's refinement is the worker tick",
+      "carrier": {
+        "kind": "decision",
+        "decision": "The cadence cycle's refinement executes as the worker tick (apps/server/src/cadence.rs) through conveyor_store::spine::refine_backlog_tx (D-T10-6). ADR 0030 section 3 records the cadence execution actions built from the #2090 cadence design.",
+        "source": "docs/decisions/0030-package-b-governance-contracts.md section 3 (Decision 3); nonagenticai/conveyor#2090 cadence design",
+        "date": "2026-12-10"
+      }
     }
   ]
 }

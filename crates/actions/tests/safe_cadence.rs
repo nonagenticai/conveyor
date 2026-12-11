@@ -623,4 +623,35 @@ async fn a_stale_item_read_implements_refinement() {
     assert_eq!(outcome.flagged, 0, "both rows now score inside the window");
     assert_eq!(refinement_flag(&pg, unscored).await, None);
     assert_eq!(refinement_flag(&pg, aged).await, None);
+
+    // The cadence decision this test exercises is recorded as a typed carrier: refinement is the
+    // worker tick, which runs `spine::refine_backlog_tx`, per ADR 0030 section 3.
+    let ledger = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/evidence/closure-open-items.json"
+    ))
+    .expect("the decision ledger is readable");
+    let document: serde_json::Value =
+        serde_json::from_str(&ledger).expect("the decision ledger is JSON");
+    let decision = document["items"]
+        .as_array()
+        .expect("the ledger names its items")
+        .iter()
+        .find(|item| item["id"] == "life-11-cadence-refinement-tick")
+        .expect("the cadence refinement decision is recorded");
+    assert_eq!(decision["carrier"]["kind"], "decision", "{decision}");
+    let text = decision["carrier"]["decision"]
+        .as_str()
+        .expect("the decision carries its text");
+    assert!(
+        text.contains("worker tick") && text.contains("refine_backlog_tx"),
+        "the recorded cadence decision does not name what this test exercises: {text}"
+    );
+    assert!(
+        decision["carrier"]["source"]
+            .as_str()
+            .expect("the decision names its source")
+            .contains("0030"),
+        "{decision}"
+    );
 }
