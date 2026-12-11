@@ -705,7 +705,7 @@
     "review_at": "2026-12-15",
     "severity": "medium",
     "status": "open",
-    "response": "If RM's modelling tables become populated, re-run the three-consumer extract and record the kinds actually seen; add an in-profile kind rather than widen the renderer silently.",
+    "response": "Trigger: RM's modelling tables become populated. Re-run the three-consumer extract verbatim: `psql \"$RM_READONLY_URL\" -c \"BEGIN READ ONLY; SELECT kind,count(*) FROM architecture_elements GROUP BY 1; COMMIT;\"`, repeat for `uml_elements`, then fr's library switch; record the kinds actually seen and add an in-profile kind rather than widen the renderer silently. Review date 2026-12-15.",
     "meta": {
      "owner": "the programme architect (conveyor-e2e)",
      "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"

@@ -1391,6 +1391,7 @@ const META_ROLES: [&str; 5] = ["pm", "coach", "kata", "delivery", "ops"];
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct JobAuthoritiesGetIn {
     /// The §6.7 meta-role whose stored overrides are returned.
+    #[schemars(extend("enum" = ["pm", "coach", "kata", "delivery", "ops"]))]
     pub meta_role: String,
 }
 

@@ -72,7 +72,7 @@ async function seedMeeting(request: APIRequestContext, title: string): Promise<M
   return { id: meeting.id, title, cardId: detail.meeting.card_id };
 }
 
-test("the Meetings destination lists the forum and the room renders its record", async ({
+test("@verify=UI.12 the Meetings destination lists the forum and the room renders its record", async ({
   page,
   request,
 }) => {
