@@ -96,6 +96,18 @@ rewritten `registry.example.com:5000` → `registry.internal:5000` (digests and 
 unchanged; 50 rows; verified 50/50). The seed's placeholder host is a code defect recorded for a
 follow-up unit.
 
+### The missing inference entitlement (measured 2026-12-11T00:30Z)
+
+With the image host repaired, the one-case probe pulled the image (37.7 s, 1.15 GB) and its session
+started — then the producer recorded `no_attempt` with the note
+`action-external-refused: inference refused the call with 401 (entitlement)`. The model is healthy
+(a 0.3 s completion as the probe user); the kata tenant lacks the **inference-router** licence the
+router requires (it accepts only a 43-character licence token whose app is `inference-router`). The
+owner-approved chain that registers the tenant in the licences service, ensures the
+`inference-router` bundle and mints the conveyor token is being applied; the probe re-runs after it.
+This is the third estate fault the earlier closure never touched: a kata tenant had never been
+given an inference licence because a kata had never run there.
+
 ### The deploy path
 
 `ghcr.io/nonagenticai/conveyor:latest` had not published since 17:11Z, so #2042's 32-turn cap
