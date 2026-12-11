@@ -174,6 +174,10 @@ The 32-turn run exposed four defects, measured in its rows and fixed in #2257:
 - `benchmark_runs.start` had no way to declare the tool-call budget the run actually spends; it
   accepts `max_tool_calls` (1–50) and the producer passes it to the step input.
 
+One cosmetic issue stays recorded, not fixed: the screen renders a p below 0.0005 as `0.000`
+(`{p:.3}`); the API row carries the exact value, and no seeded or live verdict has a p in that
+band yet.
+
 ### The screen
 
 Live `/evals/improvement` in tenant `kata` (screenshot `/tmp/s14-kata-v5.png`, captured
