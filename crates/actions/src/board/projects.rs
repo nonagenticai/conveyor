@@ -632,6 +632,11 @@ async fn projects_close_request(
             ),
         ));
     }
+    // Fail fast: a review that still carries an open item cannot become a closure, so the request
+    // refuses before a gate opens or a draft asset is written (owner ruling 2026-12-11). The close
+    // gate calls the same check, so a review edited after the request is caught there too.
+    crate::programme::assert_closure_reviews_carry_no_open_items(&mut *tx, ctx.tenant, project.id)
+        .await?;
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, input.delegation_ref).await?;
     let since = crate::programme::reopened_at(&project);
     let mut superseded_gate: Option<Uuid> = None;

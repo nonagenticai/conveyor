@@ -457,6 +457,37 @@ pub async fn published_document_provenance_tx(
     Ok(rows)
 }
 
+/// The published text bodies of one project's documents in one category, newest first.
+///
+/// The close gate reads this for `closure-review`: a review that still records an open item is not
+/// a closure (owner ruling 2026-12-11). Publication is `published_at IS NOT NULL AND status =
+/// 'active'`, the same predicate the output gate uses — a draft review does not govern a close. A
+/// row whose bytes live in the object store has no body and is not returned; the close gate cannot
+/// parse a review it cannot read, and inventing a clean answer for it would be worse.
+pub async fn published_bodies_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    category: &str,
+) -> Result<Vec<(Uuid, String, String)>, DocumentStoreError> {
+    let rows: Vec<(Uuid, String, String)> = sqlx::query_as(
+        "SELECT id, title, body FROM document
+          WHERE tenant_id = $1
+            AND project_id = $2
+            AND category = $3
+            AND published_at IS NOT NULL
+            AND status = 'active'
+            AND body IS NOT NULL
+          ORDER BY updated_at DESC, id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(category)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 /// Every published, active output a public reader can serve, oldest first.
 ///
 /// This is the publish path's read: the filter is the publication decision (`published_at IS NOT
