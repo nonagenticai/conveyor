@@ -235,38 +235,205 @@ workflows:
             max_tool_calls: 20
             timeout_ms: 300000
             tools:
-              - type: function
-                function:
+              - function:
                   name: research.repo_snapshot
-                  parameters: {type: object, properties: {}}
-              - type: function
-                function:
+                  parameters:
+                    "$schema": https://json-schema.org/draft/2020-12/schema
+                    additionalProperties: false
+                    description: "`research.repo_snapshot`'s input."
+                    properties:
+                      paths:
+                        default: []
+                        description: Exact paths or trailing-`*` prefixes; empty means [`RESEARCH_PATHS`].
+                        items:
+                          type: string
+                        type: array
+                      ref:
+                        description: The branch to pin.
+                        type: string
+                      repo:
+                        description: "`owner/name` or a `github.com` URL."
+                        type: string
+                    required:
+                    - repo
+                    - ref
+                    title: RepoSnapshotIn
+                    type: object
+                type: function
+              - function:
                   name: research.repo_read
-                  parameters: {type: object, properties: {}}
-              - type: function
-                function:
+                  parameters:
+                    "$schema": https://json-schema.org/draft/2020-12/schema
+                    additionalProperties: false
+                    description: "`research.repo_read`'s input."
+                    properties:
+                      commit:
+                        description: The commit SHA to read at; a branch is never accepted as the
+                          pin.
+                        type: string
+                      path:
+                        description: A path under `docs/blog/`.
+                        type: string
+                      repo:
+                        description: "`owner/name` or a `github.com` URL."
+                        type: string
+                    required:
+                    - repo
+                    - commit
+                    - path
+                    title: RepoReadIn
+                    type: object
+                type: function
+              - function:
                   name: research.book_query
-                  parameters: {type: object, properties: {}}
-              - type: function
-                function:
+                  parameters:
+                    "$schema": https://json-schema.org/draft/2020-12/schema
+                    additionalProperties: false
+                    description: "`research.book_query`'s input. It has **no** tenant field: the
+                      tenant is the caller's."
+                    properties:
+                      leaf_ids:
+                        default: []
+                        description: The books leaf ids; empty uses the configured default leaf.
+                        items:
+                          type: string
+                        type: array
+                      query:
+                        description: The question.
+                        type: string
+                      source_ids:
+                        default: []
+                        description: Edition / source ids to restrict the query to.
+                        items:
+                          type: string
+                        type: array
+                      top_k:
+                        default:
+                        description: The passage cap; defaults to 8.
+                        format: uint32
+                        minimum: 0
+                        type:
+                        - integer
+                        - 'null'
+                    required:
+                    - query
+                    title: BookQueryIn
+                    type: object
+                type: function
+              - function:
                   name: research.media_search
-                  parameters: {type: object, properties: {}}
-              - type: function
-                function:
+                  parameters:
+                    "$schema": https://json-schema.org/draft/2020-12/schema
+                    additionalProperties: false
+                    description: "`research.media_search`'s input."
+                    properties:
+                      limit:
+                        default:
+                        description: The item cap; defaults to 20.
+                        format: uint32
+                        minimum: 0
+                        type:
+                        - integer
+                        - 'null'
+                      query:
+                        description: The search query.
+                        type: string
+                    required:
+                    - query
+                    title: MediaSearchIn
+                    type: object
+                type: function
+              - function:
                   name: research.media_transcript
-                  parameters: {type: object, properties: {}}
-              - type: function
-                function:
+                  parameters:
+                    "$schema": https://json-schema.org/draft/2020-12/schema
+                    additionalProperties: false
+                    description: "`research.media_transcript`'s input."
+                    properties:
+                      item_id:
+                        description: The media item id.
+                        type: string
+                    required:
+                    - item_id
+                    title: MediaTranscriptIn
+                    type: object
+                type: function
+              - function:
                   name: research.papers_search
-                  parameters: {type: object, properties: {}}
-              - type: function
-                function:
+                  parameters:
+                    "$schema": https://json-schema.org/draft/2020-12/schema
+                    additionalProperties: false
+                    description: "`research.papers_search`'s input."
+                    properties:
+                      query:
+                        description: The search query.
+                        type: string
+                    required:
+                    - query
+                    title: PapersSearchIn
+                    type: object
+                type: function
+              - function:
                   name: research.web_capture
-                  parameters: {type: object, properties: {}}
-              - type: function
-                function:
+                  parameters:
+                    "$schema": https://json-schema.org/draft/2020-12/schema
+                    additionalProperties: false
+                    description: "`research.web_capture`'s input."
+                    properties:
+                      url:
+                        description: The URL to capture.
+                        type: string
+                    required:
+                    - url
+                    title: WebCaptureIn
+                    type: object
+                type: function
+              - function:
                   name: research.artifact_lookup
-                  parameters: {type: object, properties: {}}
+                  parameters:
+                    "$defs":
+                      ArtifactKind:
+                        description: The four artefact kinds a claim can cite.
+                        oneOf:
+                        - const: pr
+                          description: A pull request, referenced by number.
+                          type: string
+                        - const: file
+                          description: A file, referenced by path (at `pin`, or the default branch).
+                          type: string
+                        - const: commit
+                          description: A commit, referenced by SHA or ref.
+                          type: string
+                        - const: branch
+                          description: A branch, referenced by name.
+                          type: string
+                    "$schema": https://json-schema.org/draft/2020-12/schema
+                    additionalProperties: false
+                    description: "`research.artifact_lookup`'s input."
+                    properties:
+                      kind:
+                        "$ref": "#/$defs/ArtifactKind"
+                        description: What to look up.
+                      pin:
+                        default:
+                        description: 'For `file`: the commit or branch to read at; absent means
+                          the default branch.'
+                        type:
+                        - string
+                        - 'null'
+                      reference:
+                        description: A PR number, a path, a commit SHA or a branch name.
+                        type: string
+                      repo:
+                        description: "`owner/name` or a `github.com` URL."
+                        type: string
+                    required:
+                    - repo
+                    - kind
+                    - reference
+                    title: ArtifactLookupIn
+                    type: object
+                type: function
             messages:
               - role: system
                 content: 'You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Return one JSON research reference: {"source_id": string, "kind": "secondary", "claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. An artefact names one of this source''s claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question.'
