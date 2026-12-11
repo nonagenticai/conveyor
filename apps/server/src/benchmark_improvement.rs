@@ -58,6 +58,9 @@ struct CandidateView {
     error: Option<String>,
     #[serde(default)]
     improvement_verdict: Option<String>,
+    /// The run's declared options; `verdict_metric` selects the pairing (default `graded`).
+    #[serde(default)]
+    options: Value,
 }
 
 /// One call of the loop: observe, or compare and record.
@@ -140,26 +143,82 @@ pub async fn run(
         )
         .await;
     }
-    let a_only = compare.get("a_only").and_then(Value::as_u64).unwrap_or(0);
-    let b_only = compare.get("b_only").and_then(Value::as_u64).unwrap_or(0);
-    let p = compare
+    let graded_p = compare
         .get("p_value")
         .and_then(Value::as_f64)
         .unwrap_or(1.0);
+    let all_cases_p = compare
+        .get("all_cases")
+        .and_then(|all| all.get("p_value"))
+        .and_then(Value::as_f64);
+    let metric = candidate
+        .options
+        .get("verdict_metric")
+        .and_then(Value::as_str)
+        .unwrap_or("graded");
+    // The declared metric decides the pairing: `all_cases` counts every suite instance, so a
+    // candidate that withheld cases from the graded view still moves the full-suite result. The
+    // note always names the metric and both p-values, so a reader sees what the verdict was based
+    // on and what the other view said.
+    let (a_only, b_only, p, metric_name, other_note) = if metric == "all_cases" {
+        let Some(all) = compare.get("all_cases") else {
+            let reason = compare
+                .get("all_cases_reason")
+                .and_then(Value::as_str)
+                .unwrap_or("no reason recorded");
+            return record(
+                pool,
+                tenant,
+                run_id,
+                baseline_run_id,
+                "inconclusive",
+                &format!("the all-cases view is unavailable: {reason}"),
+            )
+            .await;
+        };
+        (
+            all.get("a_only").and_then(Value::as_u64).unwrap_or(0),
+            all.get("b_only").and_then(Value::as_u64).unwrap_or(0),
+            all.get("p_value").and_then(Value::as_f64).unwrap_or(1.0),
+            "all_cases",
+            format!("graded p = {graded_p:.4}"),
+        )
+    } else {
+        let other = match all_cases_p {
+            Some(p) => format!("all_cases p = {p:.4}"),
+            None => "all_cases p = n/a".to_owned(),
+        };
+        (
+            compare.get("a_only").and_then(Value::as_u64).unwrap_or(0),
+            compare.get("b_only").and_then(Value::as_u64).unwrap_or(0),
+            graded_p,
+            "graded",
+            other,
+        )
+    };
     let (verdict, note) = if p >= ALPHA {
         (
             "inconclusive",
-            format!("p = {p:.4} is not below {ALPHA}: the candidate has not moved the result"),
+            format!(
+                "{metric_name} p = {p:.4} is not below {ALPHA}: the candidate has not moved the \
+                 result ({other_note})"
+            ),
         )
     } else if a_only > b_only {
         (
             "keep",
-            format!("p = {p:.4} with a positive delta ({a_only} candidate-only vs {b_only})"),
+            format!(
+                "{metric_name} p = {p:.4} with a positive delta ({a_only} candidate-only vs \
+                 {b_only}; {other_note})"
+            ),
         )
     } else {
         (
             "revert",
-            format!("p = {p:.4} with a negative delta ({b_only} baseline-only vs {a_only})"),
+            format!(
+                "{metric_name} p = {p:.4} with a negative delta ({b_only} baseline-only vs \
+                 {a_only}; {other_note})"
+            ),
         )
     };
     record(pool, tenant, run_id, baseline_run_id, verdict, &note).await

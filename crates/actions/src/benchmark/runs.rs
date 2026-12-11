@@ -76,6 +76,45 @@ fn declared_max_tool_calls(arm: &str, calls: Option<u32>) -> Result<Option<u32>,
     Ok(Some(calls))
 }
 
+/// The verdict metric a candidate declares (S18, #2274): `graded` compares only the cases both
+/// runs graded; `all_cases` counts every suite instance. It is a candidate's lever against a
+/// baseline, so it is declared only with `baseline_run_id`; the all-cases view needs the whole
+/// suite, so it cannot be combined with `only`.
+fn declared_verdict_metric(
+    metric: Option<&str>,
+    has_baseline: bool,
+    only: Option<&[String]>,
+) -> Result<Option<&'static str>, ActionError> {
+    let Some(metric) = metric else {
+        return Ok(None);
+    };
+    if !has_baseline {
+        return Err(invalid(
+            "verdict_metric",
+            "invalid_value",
+            "verdict_metric is declared only with baseline_run_id",
+        ));
+    }
+    match metric {
+        "graded" => Ok(Some("graded")),
+        "all_cases" => {
+            if only.is_some_and(|only| !only.is_empty()) {
+                return Err(invalid(
+                    "verdict_metric",
+                    "invalid_value",
+                    "all_cases measures the complete suite and cannot be combined with only",
+                ));
+            }
+            Ok(Some("all_cases"))
+        }
+        _ => Err(invalid(
+            "verdict_metric",
+            "invalid_value",
+            "verdict_metric must be graded or all_cases",
+        )),
+    }
+}
+
 /// One page of suites, newest first.
 #[crate::action(
     name = "benchmark_suites.list",
@@ -275,6 +314,11 @@ async fn benchmark_runs_start(
     // agent hit the fixed 24 before the turn cap). It is bounded by the workflow agent's own
     // wire bound, and only a conveyor run spends tool calls.
     let max_tool_calls = declared_max_tool_calls(&input.arm, input.max_tool_calls)?;
+    let verdict_metric = declared_verdict_metric(
+        input.verdict_metric.as_deref(),
+        input.baseline_run_id.is_some(),
+        input.only.as_deref(),
+    )?;
     if !sandbox_configured() {
         return Err(ActionError::new(
             503,
@@ -325,6 +369,9 @@ async fn benchmark_runs_start(
     });
     if let Some(calls) = max_tool_calls {
         options["max_tool_calls"] = json!(calls);
+    }
+    if let Some(metric) = verdict_metric {
+        options["verdict_metric"] = json!(metric);
     }
     if let Some(snapshot) = agent_snapshot {
         options["agent_snapshot"] = snapshot;

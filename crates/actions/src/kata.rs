@@ -1801,30 +1801,84 @@ async fn benchmark_measure(
             ));
         }
     };
-    let candidate_score = f64::from(candidate.n_resolved) / f64::from(candidate.n_graded);
-    let baseline_score = f64::from(baseline.n_resolved) / f64::from(baseline.n_graded);
+    // The candidate's declared verdict metric decides which pairing is measured: the graded
+    // intersection (default) or the complete-suite all-cases table. `comparison` carries both.
+    let metric = candidate
+        .options
+        .get("verdict_metric")
+        .and_then(|value| value.as_str())
+        .unwrap_or("graded");
+    let (
+        metric_key,
+        candidate_cases,
+        baseline_cases,
+        candidate_score,
+        baseline_score,
+        p_value,
+        a_only,
+        b_only,
+    ) = if metric == "all_cases" {
+        let Some(all) = comparison.all_cases.as_ref() else {
+            return Err(ActionError::new(
+                409,
+                "benchmark_not_compared",
+                format!(
+                    "{action}: the candidate declared the all-cases verdict metric but the \
+                     all-cases view is unavailable: {}",
+                    comparison
+                        .all_cases_reason
+                        .as_deref()
+                        .unwrap_or("no reason recorded")
+                ),
+            ));
+        };
+        if all.cases == 0 {
+            return Err(ActionError::new(
+                409,
+                "benchmark_not_compared",
+                format!("{action}: the all-cases view paired no case"),
+            ));
+        }
+        let cases = all.cases as i32;
+        (
+            "resolved_rate_all_cases",
+            cases,
+            cases,
+            all.a_resolved as f64 / f64::from(cases),
+            all.b_resolved as f64 / f64::from(cases),
+            all.p_value,
+            all.a_only,
+            all.b_only,
+        )
+    } else {
+        (
+            "resolved_rate",
+            candidate.n_graded,
+            baseline.n_graded,
+            f64::from(candidate.n_resolved) / f64::from(candidate.n_graded),
+            f64::from(baseline.n_resolved) / f64::from(baseline.n_graded),
+            comparison.p_value.unwrap_or(1.0),
+            comparison.a_only.unwrap_or(0),
+            comparison.b_only.unwrap_or(0),
+        )
+    };
     let delta = candidate_score - baseline_score;
-    let (p_value, a_only, b_only) = (
-        comparison.p_value.unwrap_or(1.0),
-        comparison.a_only.unwrap_or(0),
-        comparison.b_only.unwrap_or(0),
-    );
     let result = json!({
         "split": HELD_OUT_SPLIT,
         "instrument_kind": "benchmark",
         "instrument_id": suite_id,
         "instrument_version": kata.instrument_version,
-        "metric_key": "resolved_rate",
+        "metric_key": metric_key,
         "better": "higher",
         "threshold": threshold,
         "candidate": {
             "run_id": candidate.id,
-            "cases": candidate.n_graded,
+            "cases": candidate_cases,
             "score": candidate_score,
         },
         "baseline": {
             "run_id": baseline.id,
-            "cases": baseline.n_graded,
+            "cases": baseline_cases,
             "score": baseline_score,
         },
         "delta": delta,
@@ -1841,11 +1895,12 @@ async fn benchmark_measure(
             kata_id: kata.id,
             candidate_run_id: candidate.id,
             baseline_run_id: baseline.id,
-            candidate_cases: candidate.n_graded,
-            baseline_cases: baseline.n_graded,
+            candidate_cases,
+            baseline_cases,
             candidate_score,
             baseline_score,
             delta,
+            metric_key: metric_key.to_owned(),
             result,
         },
     )
@@ -1864,7 +1919,7 @@ async fn benchmark_measure(
          vs {b_only} baseline-only); the candidate was reverted"
     );
     let evidence = json!({
-        "metric_key": "resolved_rate",
+        "metric_key": metric_key,
         "better": "higher",
         "delta": delta,
         "directed_delta": delta,

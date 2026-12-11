@@ -136,6 +136,95 @@ async fn finished_run(
     run.id
 }
 
+/// The all-cases suite: every instance is in the denominator, so a case the baseline withheld
+/// from the graded view still pairs in the all-cases table.
+const N8: usize = 8;
+
+fn instance_ids8() -> Vec<String> {
+    (0..N8).map(|index| format!("repo__i-{index}")).collect()
+}
+
+fn document8(slug: &str) -> SeedDocument {
+    SeedDocument {
+        instances: (0..N8).map(instance).collect(),
+        ..document(slug)
+    }
+}
+
+/// One finished run whose case outcomes are given per instance index.
+async fn custom_run(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    suite: Uuid,
+    agent: Uuid,
+    options: &Value,
+    case: impl Fn(usize) -> (&'static str, &'static str),
+) -> Uuid {
+    let ids = instance_ids8();
+    let run = benchmark::create_run_tx(
+        &mut *tx,
+        tenant,
+        &NewRun {
+            suite_id: suite,
+            arm: "conveyor",
+            subject_kind: "capability_agent",
+            capability_agent_id: Some(agent),
+            process_id: None,
+            subject_version: Some(1),
+            label: LABEL,
+            options,
+            instance_ids: &ids,
+        },
+    )
+    .await
+    .expect("create the run");
+    let detail = json!({"improvement": true});
+    for index in 0..N8 {
+        let (produce_status, verdict) = case(index);
+        let patch = if produce_status == "no_attempt" {
+            None
+        } else {
+            Some("diff --git a/x b/x\n")
+        };
+        benchmark::finalise_case_tx(
+            &mut *tx,
+            tenant,
+            run.id,
+            &format!("repo__i-{index}"),
+            &CaseOutcome {
+                produce_status,
+                patch,
+                patch_sha256: None,
+                verdict,
+                attempts: 1,
+                seconds: None,
+                sandbox_ref: None,
+                log_document_id: None,
+                detail: &detail,
+            },
+        )
+        .await
+        .expect("finalise the case");
+    }
+    benchmark::refresh_run_counts_tx(&mut *tx, tenant, run.id)
+        .await
+        .expect("refresh the counts");
+    benchmark::finish_run_tx(&mut *tx, tenant, run.id, "succeeded", None, Some(true))
+        .await
+        .expect("finish the run");
+    run.id
+}
+
+/// Read one run back through the store.
+async fn read_run(db: &common::TestDb, tenant: TenantId, run: Uuid) -> benchmark::Run {
+    let mut tx = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("a scoped transaction");
+    benchmark::get_run_tx(&mut tx, tenant, run)
+        .await
+        .expect("the run")
+}
+
 async fn fixture(db: &common::TestDb) -> Fixture {
     let slug = format!("improvement-{}", Uuid::now_v7());
     let tenant_id: Uuid =
@@ -370,4 +459,107 @@ async fn a_stuck_candidate_is_closed_inconclusive_at_the_tick_cap() {
     .await
     .expect("count the improvement jobs");
     assert_eq!(queued, 0, "the chain scheduled no further check");
+}
+
+/// @verify=S18COV.4 (#2274) — a candidate declared `all_cases` is judged on the full-suite pairing.
+///
+/// The baseline resolves one of eight instances and makes no attempt on seven, so the graded
+/// intersection is one both-resolved case (p = 1.0) while the all-cases pairing is seven
+/// candidate-only against that one both-resolved case (p = 0.015625). The same candidate judged
+/// graded is inconclusive: only the declared metric turns the withheld seven into a keep.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_all_cases_candidate_keeps_on_the_full_suite_pairing() {
+    let db = common::TestDb::fresh().await;
+    let f = fixture(&db).await;
+
+    let mut tx = begin_scoped(&db.runtime, f.tenant)
+        .await
+        .expect("a scoped transaction");
+    let (suite, _) = benchmark::seed_suite_tx(
+        &mut tx,
+        f.tenant,
+        &document8(&format!("all-cases-{}", Uuid::now_v7())),
+    )
+    .await
+    .expect("the eight-instance suite");
+    let baseline = custom_run(&mut tx, f.tenant, suite.id, f.agent, &json!({}), |index| {
+        if index == 0 {
+            ("ok", "resolved")
+        } else {
+            ("no_attempt", "pending")
+        }
+    })
+    .await;
+    let candidate = custom_run(
+        &mut tx,
+        f.tenant,
+        suite.id,
+        f.agent,
+        &json!({"verdict_metric": "all_cases"}),
+        |_| ("ok", "resolved"),
+    )
+    .await;
+    tx.commit().await.expect("commit the suite and runs");
+
+    run(
+        &db.runtime,
+        f.tenant,
+        APP_KEY,
+        &json!({"run_id": candidate, "baseline_run_id": baseline}),
+    )
+    .await
+    .expect("the improvement job");
+
+    let after = read_run(&db, f.tenant, candidate).await;
+    assert_eq!(
+        after.improvement_verdict.as_deref(),
+        Some("keep"),
+        "the all-cases delta of seven is below alpha: {after:?}"
+    );
+    let note = after.improvement_note.as_deref().unwrap_or_default();
+    assert!(
+        note.contains("all_cases"),
+        "the note names the metric: {note}"
+    );
+    assert!(
+        note.contains("0.0156"),
+        "the note carries the all-cases p: {note}"
+    );
+    assert!(
+        note.contains("1.0000"),
+        "the note carries the graded p: {note}"
+    );
+
+    // An undeclared candidate keeps the graded behaviour: the graded intersection is one case at
+    // p = 1.0, so the same run is inconclusive when it does not declare the metric.
+    let mut tx = begin_scoped(&db.runtime, f.tenant)
+        .await
+        .expect("a scoped transaction");
+    let graded = custom_run(&mut tx, f.tenant, suite.id, f.agent, &json!({}), |_| {
+        ("ok", "resolved")
+    })
+    .await;
+    tx.commit().await.expect("commit the graded candidate");
+    run(
+        &db.runtime,
+        f.tenant,
+        APP_KEY,
+        &json!({"run_id": graded, "baseline_run_id": baseline}),
+    )
+    .await
+    .expect("the graded improvement job");
+    let graded_after = read_run(&db, f.tenant, graded).await;
+    assert_eq!(
+        graded_after.improvement_verdict.as_deref(),
+        Some("inconclusive"),
+        "the graded p of 1.0 is not below alpha: {graded_after:?}"
+    );
+    assert!(
+        graded_after
+            .improvement_note
+            .as_deref()
+            .is_some_and(|note| note.contains("graded p = 1.0000")),
+        "the graded note: {:?}",
+        graded_after.improvement_note
+    );
 }
