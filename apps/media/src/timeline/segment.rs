@@ -336,9 +336,14 @@ pub async fn render_one(
             "fade_in_s": ticks_to_seconds(clip.fade_in_ticks),
             "fade_out_s": ticks_to_seconds(clip.fade_out_ticks),
         });
-        let bed_path = process::resolve_input(&config.work_dir, &clip.source)?;
         let bed = music::MusicBed::parse(&bed_json, &config.work_dir)?;
-        let args = music::mix_args(&film, &bed, &bed_path, segment.seconds(), output);
+        // No voice-over level: this bed is built from the clip's absolute knobs only
+        // (`gain_db` from `volume`, `duck_db`, the fades). The timeline contract parses no
+        // `music_offset_lu` or `duck_open_lu_below_vo`, so `mix_args` takes its documented
+        // absolute fallback instead of deriving gain/threshold from a measured narration level.
+        // Loudness is measured once, on the joined film, by the final master pass in
+        // `timeline::audio` — never per segment.
+        let args = music::mix_args(&film, &bed, segment.seconds(), None, output);
         let finished = process::run("ffmpeg", &args).await?;
         if !finished.ok() {
             return Err(failed(format!(
