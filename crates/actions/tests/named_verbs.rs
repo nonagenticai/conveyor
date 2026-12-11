@@ -319,7 +319,8 @@ async fn jobs_retire_retires_the_position() {
     let (job_id, version) = create_job(&fixture, "retired_job").await;
     let active = activate(&fixture, &job_id, version).await;
 
-    // Another tenant cannot retire it: 404, never a cross-tenant write.
+    // Another tenant's id matches no row: the update writes nothing and is the same 412 a
+    // stale version gets, never a cross-tenant write (the store's tenant-scoped UPDATE).
     let (status, foreign) = fixture
         .running
         .invoke(
@@ -331,7 +332,7 @@ async fn jobs_retire_retires_the_position() {
             None,
         )
         .await;
-    assert_eq!(status, 404, "{foreign}");
+    assert_eq!(status, 412, "{foreign}");
 
     // A stale version writes nothing.
     let (status, stale) = fixture
