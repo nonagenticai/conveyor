@@ -248,6 +248,10 @@ DATA=(
   # mutation test proves each check fails by naming its page.
   "node docs/design/scripts/check-seo.cjs"
   "bash scripts/ci/tests/design_page_seo.sh"
+  # #2165: the studio screens' offline half — the probe records exercised controls and their
+  # API outcomes, the verifier proves only from one or a declared snapshot, the static
+  # destinations are labelled, meetings reads the tenant, and the toast-only controls are gone.
+  "bash scripts/ci/tests/screen_truth.sh"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
