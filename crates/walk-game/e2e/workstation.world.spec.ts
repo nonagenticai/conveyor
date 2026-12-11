@@ -627,15 +627,18 @@ test("@verify=G1970.P2.1 a player sits at a station and takes its role", async (
   await clickNode(page, SEAT_TAKE);
 
   // Sitting walks the player to the chair; only an occupying player is offered the stand
-  // control, and only then does the keyed line name the role the seat carries.
+  // control, and only then does the keyed line name the role the seat carries. The walk to
+  // the chair is the same frame-degradation budget as the offer above: in a long batch the
+  // warm browser slows it past a 20 s poll (measured: P2.1 reds on SEAT_STAND in the batch,
+  // green in 14 s in isolation).
   await expect
     .poll(async () => (await inspect(page, "ui")).nodes?.[SEAT_STAND], {
-      timeout: t(20_000),
+      timeout: t(45_000),
     })
     .toBeDefined();
   await expect
     .poll(async () => (await inspect(page, "ui")).texts?.[SEAT_ROLE] ?? "", {
-      timeout: t(20_000),
+      timeout: t(45_000),
     })
     .toMatch(/^You are seated as .+$/);
 
@@ -654,7 +657,7 @@ test("@verify=G1970.P2.1 a player sits at a station and takes its role", async (
   await clickNode(page, SEAT_STAND);
   await expect
     .poll(async () => (await inspect(page, "ui")).nodes?.[SEAT_ROLE], {
-      timeout: t(20_000),
+      timeout: t(45_000),
     })
     .toBeUndefined();
 
