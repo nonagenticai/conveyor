@@ -129,6 +129,7 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 /// P1 — a two-slide input becomes one stored `.pptx` holding both slides' text.
+// @verify=M5A-DK-2.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_two_slide_deck_is_stored_as_a_pptx_document() {
     let pg = support::Pg::fresh().await;
@@ -188,6 +189,7 @@ async fn a_two_slide_deck_is_stored_as_a_pptx_document() {
 }
 
 /// P2 — zero slides is the model's own `empty_deck` refusal, and nothing is stored.
+// @verify=M5A-DK-2.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn zero_slides_is_a_typed_refusal() {
     let pg = support::Pg::fresh().await;
@@ -218,6 +220,7 @@ async fn zero_slides_is_a_typed_refusal() {
 }
 
 /// P2 — a layout outside `conveyor-deck`'s set is a typed refusal naming the field.
+// @verify=M5A-DK-2.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unknown_layout_is_a_typed_refusal() {
     let pg = support::Pg::fresh().await;
@@ -242,6 +245,66 @@ async fn an_unknown_layout_is_a_typed_refusal() {
     assert_eq!(error.status, 422, "{}", error.detail);
     assert_eq!(error.errors[0].field, "slides[0].layout");
     assert_eq!(error.errors[0].code, "unknown_layout");
+
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM document")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the documents");
+    assert_eq!(rows, 0, "a refused deck stores nothing");
+}
+
+/// P2 — a theme the writer cannot apply and notes on a layout that cannot carry them are typed
+/// refusals before anything is written (`media.generate_deck` emits one fixed `conveyor` theme;
+/// speaker notes exist only on the `notes` layout).
+// @verify=M5A-DK-2.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unsupported_theme_or_misplaced_notes_is_a_typed_refusal() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.generate_deck",
+            seeded.user_id,
+            json!({
+                "title": "Themed",
+                "theme": "midnight",
+                "slides": [{"layout": "title", "title": "One"}]
+            }),
+        ),
+    )
+    .await
+    .expect_err("a theme the writer cannot apply is refused");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.errors[0].field, "theme");
+    assert_eq!(error.errors[0].code, "unsupported");
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.generate_deck",
+            seeded.user_id,
+            json!({
+                "title": "Notes",
+                "slides": [{
+                    "layout": "bullets",
+                    "title": "One",
+                    "bullets": ["a bullet"],
+                    "notes": "the bullets layout carries no speaker notes"
+                }]
+            }),
+        ),
+    )
+    .await
+    .expect_err("notes on a layout that cannot carry them are refused");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.errors[0].field, "slides[0].notes");
+    assert_eq!(error.errors[0].code, "invalid_value");
 
     let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM document")
         .fetch_one(&pg.super_pool)

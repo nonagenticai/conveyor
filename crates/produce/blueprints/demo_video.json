@@ -6,6 +6,7 @@
     { "id": "brief", "action": "produce.brief", "params": {} },
     { "id": "screen_capture", "action": "media.record_browser", "params": {} },
     { "id": "narration", "action": "produce.speech", "params": {} },
+    { "id": "slides", "action": "decks.render", "params": {} },
     { "id": "render", "action": "media.compile_video", "params": {} },
     { "id": "publish", "action": "youtube.upload", "params": {} }
   ],
