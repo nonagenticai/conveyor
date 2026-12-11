@@ -463,6 +463,14 @@ async fn a_promoted_conveyor_baseline_is_accepted() {
     let seed_sha = "a".repeat(64);
     let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
     let baseline = graded_run(&pg, &anchor.seeded, suite, "conveyor", 0, agent).await;
+    // S18DEF.4: the conveyor baseline must be the suite's promoted run.
+    let mut tx = store::begin_scoped(&pg.owner, anchor.seeded.tenant)
+        .await
+        .expect("scope the promotion");
+    store::benchmark::promote_baseline_tx(&mut tx, anchor.seeded.tenant, suite, baseline)
+        .await
+        .expect("promote the baseline");
+    tx.commit().await.expect("commit the promotion");
     let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 8, agent).await;
     record_verdict(
         &pg,
@@ -538,6 +546,69 @@ async fn a_control_baseline_is_refused() {
             .unwrap_or_default()
             .contains("neither the promoted conveyor run"),
         "the refusal names the arm: {refused}"
+    );
+    running.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_conveyor_baseline_that_is_not_promoted_is_refused() {
+    // @verify=S18DEF.4 — a conveyor run that is not the suite's promoted baseline is refused.
+    // Before #2257 any conveyor run was accepted as the baseline side, so a measurement could
+    // name a pair nobody promoted while the trend and screen read the promoted one.
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let seed_sha = "a".repeat(64);
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let promoted = graded_run(&pg, &anchor.seeded, suite, "conveyor", 0, agent).await;
+    let mut tx = store::begin_scoped(&pg.owner, anchor.seeded.tenant)
+        .await
+        .expect("scope the promotion");
+    store::benchmark::promote_baseline_tx(&mut tx, anchor.seeded.tenant, suite, promoted)
+        .await
+        .expect("promote the baseline");
+    tx.commit().await.expect("commit the promotion");
+    // A second conveyor run that nobody promoted is offered as the baseline.
+    let unpromoted = graded_run(&pg, &anchor.seeded, suite, "conveyor", 1, agent).await;
+    let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 8, agent).await;
+    record_verdict(
+        &pg,
+        &anchor.seeded,
+        candidate,
+        unpromoted,
+        "keep",
+        "p = 0.0078 with a positive delta (7 candidate-only vs 0)",
+    )
+    .await;
+
+    let running = support::Running::start(&pg).await;
+    let kata = proposed_kata(
+        &running,
+        &anchor,
+        suite,
+        &seed_sha,
+        "benchmark-unpromoted-baseline",
+    )
+    .await;
+    let (status, refused) = running
+        .invoke(
+            "kata.measure",
+            anchor.token,
+            json!({"kata_id": kata, "candidate_run_id": candidate, "baseline_run_id": unpromoted}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    // `kata.measure`'s typed refusals answer with a flat `detail` (not the 422 `errors` array).
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("not the suite's promoted run"),
+        "the refusal names the rule: {refused}"
+    );
+    assert!(
+        detail.contains(&promoted.to_string()),
+        "the refusal names the promoted run: {refused}"
     );
     running.shutdown().await;
 }

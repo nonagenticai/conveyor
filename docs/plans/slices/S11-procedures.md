@@ -1,7 +1,7 @@
 ---
 slice: S11
 title: Processes, steps and SOPs — executable documentation
-status: built 2026-11-09 (steps 1–12); amended 2026-11-09 (process/step/SOP split — migration 0033)
+status: built 2026-11-09 (steps 1–12); amended 2026-11-09 (process/step/SOP split — migration 0035)
 depends_on: [S03, S04, S06, S07]   # S07 owns `migrate --seed`: the card_type and gate codes this gate reads
 spec_sections: ["§3 D10", "§4", "§6", "§8 S11"]
 adds_tables: [process, process_step, procedure, process_map, run_step]
@@ -11,13 +11,17 @@ adds_modules: []
 parity_ids: PENDING-S0
 ---
 
-⚠️ **Amended 2026-11-09 (process model).** The artifact is a **process** — an ordered list of **steps**, no graph. Migration `0033` **renames `procedure` → `process` and `procedure_step` → `process_step`**, and adds a **new `procedure` table as the SOP** plus **`process_map`** (the user-facing DAG). A step carries `kind ∈ agent|computed|gate|call`, `actor ∈ process_agent|tool_agent|system|human`, `capability_id`, `process_agent_id` (the worker), `procedure_id` (the SOP) and `child_process_key` (a call). A **procedure (SOP)** is versioned: `definition_of_ready`, `definition_of_done`, `acceptance_criteria`, `inspection` (laya/eval/checker) and `outputs`. A **process** declares its **user-facing outputs** and is tenant-authored or from the default catalogue. Publish validation adds: every computed/tool step names a registered action; every agent step names a `capability_agent(role='process_agent')` whose `allowed_actions` are registered; every step's SOP resolves; every call names a published process and depth ≤3; every map node resolves. The per-type 280 default processes, the run tree, the judge and the bus are S13's.
+⚠️ **Amended 2026-11-09 (process model).** The artifact is a **process** — an ordered list of **steps**, no graph. Migration `0035` **renames `procedure` → `process` and `procedure_step` → `process_step`**, and adds a **new `procedure` table as the SOP** plus **`process_map`** (the user-facing DAG). A step carries `kind ∈ agent|computed|gate|call`, `actor ∈ process_agent|tool_agent|system|human`, `capability_id`, `process_agent_id` (the worker), `procedure_id` (the SOP) and `child_process_key` (a call). A **procedure (SOP)** is versioned: `definition_of_ready`, `definition_of_done`, `acceptance_criteria`, `inspection` (laya/eval/checker) and `outputs`. A **process** declares its **user-facing outputs** and is tenant-authored or from the default catalogue. Publish validation adds: every computed/tool step names a registered action; every agent step names a `capability_agent(role='process_agent')` whose `allowed_actions` are registered; every step's SOP resolves; every call names a published process and depth ≤3; every map node resolves. The per-type 280 default processes, the run tree, the judge and the bus are S13's.
 
 # S11 — Procedures (redesigned)
 
 Programme project: S11 · issues #15
 
 **Gate (SPEC §8 S11):** author → publish → execute a procedure run; §7 adds the gate, refusal, retry and publish-time proofs.
+
+**Tranche 6 authorisation:** recorded by the tranche-5 review `01a2285b-00fa-78f9-890a-168e7d74ff24` (which
+authorised tranche 6) and the tranche-6 exit review approval `01a2289f-1739-7856-8d14-2a7cfd6ad86d`; both are
+recorded in `docs/evidence/tranche-review/tranche-6.md`.
 
 ## 1. Objective
 
@@ -88,11 +92,11 @@ Syntax `{{` _path_ `}}`, optional spaces. A whole-string reference substitutes t
 
 **A mutating step carries its precondition as the reserved member `_version`** — `"{\"id\":\"{{card.id}}\",\"_version\":\"{{card.version}}\"}"` — which the executor strips before schema validation and passes as the invocation's `If-Match` (CONTRACT §6). The action itself gains no `version` input: a stale value is a `412` to the step, handled by `on_error`.
 
-One resolver: `crates/domain/src/template.rs::resolve(&Value, &TemplateCtx) -> Result<Value, TemplateError>`, once per step inside the step transaction. Missing root, unknown path, out-of-range index, illegal interpolation, or `steps.<n> >= position` is a **refusal** — 422 `procedure.template_unresolved` with the JSON pointer in `errors[]`, never an empty string. A path existing with value `null` resolves to `null` (absent ≠ null). The result is validated against the action's schema and persisted as `run_step.input`.
+One resolver: `crates/domain/src/template.rs::resolve(&Value, &TemplateCtx) -> Result<Value, TemplateError>`, once per step inside the step transaction. Missing root, unknown path, out-of-range index, illegal interpolation, or `steps.<n> >= position` is a **refusal** — 422 `process.template_unresolved` with the JSON pointer in `errors[]`, never an empty string. A path existing with value `null` resolves to `null` (absent ≠ null). The result is validated against the action's schema and persisted as `run_step.input`.
 
 ### 5.5 Execution
 
-- **Start** (one tx): card matches the procedure's `card_type` (else 409 `procedure.card_type_mismatch`), procedure `published`; insert `run` with `inputs`; one `run_step(position, action, status='queued', attempt=1)` per step; `queued→running`; enqueue `procedure.step` with `dedupe_key="<run_id>:<position>:<attempt>"`.
+- **Start** (one tx): card matches the procedure's `card_type` (else 409 `process.card_type_mismatch`), procedure `published`; insert `run` with `inputs`; one `run_step(position, action, status='queued', attempt=1)` per step; `queued→running`; enqueue `procedure.step` with `dedupe_key="<run_id>:<position>:<attempt>"`.
 - **Step**: claim `UPDATE run_step SET status='running' WHERE id=$1 AND status='queued'` (0 rows ⇒ stored result); resolve, validate, invoke; the record tx writes result, `action_invocation`, `audit_event`, `run_step.changed`. The call sits between the transactions with `Idempotency-Key` = uuidv5 of `run_id:position:attempt`.
 - **Gate**: `gate_kind` K creates `approval(gate=K, kind='procedure', required_decisions/expires_at` from `catalogue_entry(kind='gate').meta)` in the `run_step` tx, transitions `running→waiting_approval`, enqueues nothing; `approved` enqueues the step and resumes, `rejected|expired` applies `on_error`. A gate authorises the step, never its outcome.
 - **Retry and cancel**: `failed` + `on_error='retry'` + `attempt < max_attempts` inserts `run_step(position, attempt+1)` and enqueues — only the failed position re-enters; `fail` ends the run, `continue` marks `skipped`. Cancel is `running|waiting_approval → cancelled`, approval `voided`, open steps `skipped`.
@@ -106,7 +110,7 @@ One resolver: `crates/domain/src/template.rs::resolve(&Value, &TemplateCtx) -> R
 | the process executed on one card | `procedure` + `procedure_step` | **S11** |
 | the 280 flows | matrix rows × event, one lookup | S03 |
 
-A **process** (stored as `procedure` before migration `0033`, renamed to `process` by it) is an ordered sequence of **steps** on one card of one `card_type`, what one of the 51 capability flows did ("development phase": claim → work → gate → move to done). ⚠️ **Superseded 2026-11-09 by the amendment above:** a *procedure* now means the **SOP** attached to a step; the sequence is the process. The 280 flows are the **default catalogue**: one process per `(card_type, list)`, tenant-overridable, and matrix data for the moves.
+A **process** (stored as `procedure` before migration `0035`, renamed to `process` by it) is an ordered sequence of **steps** on one card of one `card_type`, what one of the 51 capability flows did ("development phase": claim → work → gate → move to done). ⚠️ **Superseded 2026-11-09 by the amendment above:** a *procedure* now means the **SOP** attached to a step; the sequence is the process. The 280 flows are the **default catalogue**: one process per `(card_type, list)`, tenant-overridable, and matrix data for the moves.
 
 `migrate --seed` writes `card_type` from `pm_card_types`, `catalogue_entry` from the `pm_catalogue` routers and the matrix from `pm_project_type_card_types`. **The procedure seed is DEFERRED (George 2026-11-09)** — the S11 slice closes with zero seeded procedures. The follow-up data task is: one procedure per S0-evidenced `cap.*` flow, steps = the actions that flow calls in order, derived from `parity/evidence/executions.tsv` (C1 evidence) plus a read-only census of the live n8n `workflow_entity.nodes`, recorded as `parity/evidence/cap-flow-census.tsv`, then a `seed/procedures.json` imported by `migrate --seed`. Zero-evidence procedures are not seeded; RM counts are estimates and must be re-counted.
 
@@ -175,8 +179,8 @@ test "$(Q "select count(*) from run_step where run_id='$RUN' and status='succeed
 
 Green when three `run_step` rows are `succeeded` with non-empty `input`/`output`, the run is `succeeded`, one `approval` exists. Negatives:
 
-- unresolved variable: `{{run.inputs.nope}}` returns **422** `procedure.template_unresolved` with a problem+json `type` — not `""`, not 500.
-- unknown action: `{"action":"cards.nope"}` makes `procedures.publish` return 422 `procedure.action_unknown`; no run, no `run_step`.
+- unresolved variable: `{{run.inputs.nope}}` returns **422** `process.template_unresolved` with a problem+json `type` — not `""`, not 500.
+- unknown action: `{"action":"cards.nope"}` makes `procedures.publish` return 422 `process.action_unknown`; no run, no `run_step`.
 - retry: step 2 failing once (`on_error=retry`) leaves position 1 = 1 row, position 2 = 2 rows, `action_invocation` for `cards.claim` = 1.
 
 ## 8. Traps
@@ -212,7 +216,7 @@ Green when three `run_step` rows are `succeeded` with non-empty `input`/`output`
 5. `run.inputs` lives on `run`; one published row per `(tenant_id, key)`; an edit forks v+1.
 6. **Publishing runs a prompt audit of the draft (S16, George 2026-11-09).** `procedures.publish` calls S16's
    `prompt_audits.check` on the version it is publishing; a `high`-confidence finding refuses with
-   `422 procedure_audit_findings`, and `acknowledge_findings: true` overrides it with the override written to the
+   `422 process_audit_findings`, and `acknowledge_findings: true` overrides it with the override written to the
    publish's `audit_event`. This is the one change S16 makes to a built action: a new optional input member, no new
    state and no change to the publish rules themselves.
 7. **A procedure step is a prompt surface and a join target (S16).** `procedure_step.input` is what the prompt
@@ -236,9 +240,9 @@ file's front-matter and §5.2 amended: the step event is **`run_step.changed`**,
 CONTRACT §7 (`01-CONTRACT.md:146`) requires `<aggregate>.<verb>` with exactly one dot and
 `store::outbox::valid_event_type` enforces it, so the two-dot name would have made every emit roll its
 transaction back. Same adjudication as S10's `conversation.turn.created` → `conversation_turn.created`.
-Step 8 also records two interpretations taken while building: a gated step fails closed
-(`procedure_gate_unimplemented`) until step 9 builds gates — **superseded 2026-11-09 by step 9's approval park
-(§6 step 9)** — and `procedures.publish` refuses (403 `procedure.action_forbidden`) a step action the publisher's
+Step 8 also records two interpretations taken while building: a gated step failed closed until step 9 built gates
+(**superseded 2026-11-09 by step 9's approval park (§6 step 9)**) — the code was never shipped — and
+`procedures.publish` refuses (403 `process.action_forbidden`) a step action the publisher's
 role cannot invoke, because the executor runs as an internal `service` principal with the `kata_executor`
 tenant-admin role (CCR 5) and `cards:write` is admin-only while `procedures:write` is member.
 

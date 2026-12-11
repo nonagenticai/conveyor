@@ -117,18 +117,23 @@ const ARCHIMATE_ELEMENT_TYPES: &[(&str, &str)] = &[
 ];
 
 /// ArchiMate relationship kind → the exchange format's `xsi:type`.
+///
+/// The ArchiMate 3.1 exchange XSD names these types WITHOUT a "Relationship" suffix
+/// (`Serving`, not `ServingRelationship`); Archi 5.12.1 validates the document against that
+/// XSD and refused the suffixed names (#2100/STD.1, measured 2026-12-10). The names here are
+/// the schema's own complexType names, not the prose term the model uses.
 const ARCHIMATE_RELATIONSHIP_TYPES: &[(&str, &str)] = &[
-    ("composition", "CompositionRelationship"),
-    ("aggregation", "AggregationRelationship"),
-    ("assignment", "AssignmentRelationship"),
-    ("realization", "RealizationRelationship"),
-    ("serving", "ServingRelationship"),
-    ("access", "AccessRelationship"),
-    ("influence", "InfluenceRelationship"),
-    ("triggering", "TriggeringRelationship"),
-    ("flow", "FlowRelationship"),
-    ("specialization", "SpecializationRelationship"),
-    ("association", "AssociationRelationship"),
+    ("composition", "Composition"),
+    ("aggregation", "Aggregation"),
+    ("assignment", "Assignment"),
+    ("realization", "Realization"),
+    ("serving", "Serving"),
+    ("access", "Access"),
+    ("influence", "Influence"),
+    ("triggering", "Triggering"),
+    ("flow", "Flow"),
+    ("specialization", "Specialization"),
+    ("association", "Association"),
 ];
 
 /// UML element kind → the `xmi:type` local name (written as `uml:<name>`).
@@ -1614,7 +1619,16 @@ fn read_archimate(root: &Node) -> Result<ImportedModel, RenderError> {
                 continue;
             };
             let xmi_type = node.attribute("type").unwrap_or("");
-            let Some(kind) = reverse(ARCHIMATE_RELATIONSHIP_TYPES, bare_type(xmi_type)) else {
+            // The exchange XSD names the relationship types without a suffix, but documents
+            // written by older Archi releases (and this repository's own fixtures) spell the
+            // prose name `ServingRelationship`. Accept both: export the schema name, import
+            // either, so a round trip does not silently drop a relationship.
+            let local = bare_type(xmi_type);
+            let Some(kind) = reverse(ARCHIMATE_RELATIONSHIP_TYPES, local).or_else(|| {
+                local
+                    .strip_suffix("Relationship")
+                    .and_then(|bare| reverse(ARCHIMATE_RELATIONSHIP_TYPES, bare))
+            }) else {
                 unsupported.push(Unsupported {
                     construct: "relationship",
                     id: raw,
@@ -2392,4 +2406,38 @@ fn read_uml_view(
         objects,
         connections,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ARCHIMATE_RELATIONSHIP_TYPES;
+
+    /// The relationship complexType names in the ArchiMate 3.1 exchange XSD
+    /// (`archimate3_Model.xsd`, the schema shipped with Archi 5.12.1). The exporter writes these
+    /// names verbatim as `xsi:type`; a prose name such as `ServingRelationship` is not a schema
+    /// type, and Archi refuses the whole document rather than the single element
+    /// (#2100/STD.1, measured 2026-12-10).
+    const XSD_RELATIONSHIP_TYPES: &[&str] = &[
+        "Composition",
+        "Aggregation",
+        "Assignment",
+        "Realization",
+        "Serving",
+        "Access",
+        "Influence",
+        "Triggering",
+        "Flow",
+        "Specialization",
+        "Association",
+    ];
+
+    #[test]
+    fn every_archimate_relationship_type_is_a_schema_type() {
+        for (kind, xmi_type) in ARCHIMATE_RELATIONSHIP_TYPES {
+            assert!(
+                XSD_RELATIONSHIP_TYPES.contains(xmi_type),
+                "relationship kind {kind:?} exports {xmi_type:?}, which is not an ArchiMate 3.1 XSD type"
+            );
+        }
+    }
 }
