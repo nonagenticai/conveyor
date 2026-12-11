@@ -218,20 +218,6 @@ pub fn is_demo() -> bool {
     source() == Source::Demo
 }
 
-/// Whether the open screen's reads were settled by the live path while the demo now answers.
-/// A deep link opens during `Booting` (not yet `SignedOut`), so its reads arrive denied; once
-/// the boot settles the demo must load them, not leave the denial state behind the banner.
-pub fn demo_pending() -> bool {
-    is_demo()
-        && with(|state| {
-            state.open.is_some()
-                && state
-                    .reads
-                    .iter()
-                    .any(|read| matches!(read, ReadStatus::Denied))
-        })
-}
-
 /// The open destination's instance path, if one is open.
 pub fn open_path() -> Option<String> {
     with(|state| state.open.as_ref().map(|open| open.path.clone()))
@@ -404,6 +390,11 @@ pub fn load_reads(generation: u64) {
         state.revision += 1;
         state.read_request
     });
+    // The session is not known yet: a read now would guess — and a GET read would issue an
+    // `/api` request with nobody signed in. The route sync reloads once the boot settles.
+    if runtime::status() == crate::platform::runtime::Status::Booting {
+        return;
+    }
     let demo = is_demo();
     spawn_local(async move {
         let mut outputs: Vec<Option<Value>> = vec![None; specs.len()];

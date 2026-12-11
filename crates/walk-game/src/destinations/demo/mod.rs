@@ -13,13 +13,13 @@ use serde_json::{Value, json};
 
 thread_local! {
     /// Action name (`portfolios.list`, …) -> whole envelope (`{"output":{"items":[...]}}`).
-    static OUTPUTS: RefCell<Option<BTreeMap<String, Value>>> = RefCell::new(None);
+    static OUTPUTS: RefCell<Option<BTreeMap<String, Value>>> = const { RefCell::new(None) };
     /// The raw `projects.boards.json` body, parsed on first use.
-    static BOARDS: RefCell<Option<Value>> = RefCell::new(None);
+    static BOARDS: RefCell<Option<Value>> = const { RefCell::new(None) };
     /// The demo decisions created through `decisions.create` (no file backs this list).
-    static DECISIONS: RefCell<Vec<Value>> = RefCell::new(Vec::new());
+    static DECISIONS: RefCell<Vec<Value>> = const { RefCell::new(Vec::new()) };
     /// Deterministic id source for the uuid-shaped demo ids.
-    static ID_COUNTER: Cell<u64> = Cell::new(0);
+    static ID_COUNTER: Cell<u64> = const { Cell::new(0) };
 }
 
 /// The whole envelope for one action (`{"output":{"items":[...]}}`), or None if the demo does not know it.

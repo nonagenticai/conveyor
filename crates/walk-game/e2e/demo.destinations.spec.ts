@@ -413,6 +413,30 @@ test("@verify=DEMO.6 the demo tour is network-free", async ({ page }, testInfo) 
     if (request.url().includes("/api/")) apiRequests.push(request.url());
   });
 
+  // The boot path, first: the document loads WITH the deep link, so the screen opens while the
+  // session is still `Booting`. The withheld read must load from the demo — and `/boards` is a
+  // raw GET read, so a leak here would be a real `/api/projects` request while signed out.
+  await page.goto("/#/floor/5/dest/boards");
+  await waitForSignedOut(page);
+  await page.waitForFunction(
+    () => window.__walkGame?.destinations?.()?.open === "/boards",
+    undefined,
+    { timeout: t(30_000) },
+  );
+  await waitForNode(page, "dest.demo.label");
+  await page.waitForFunction(
+    () => {
+      const state = window.__walkGame?.destinations?.();
+      return (
+        state !== undefined &&
+        state.reads.length > 0 &&
+        state.reads.every((read) => read.status === "ready")
+      );
+    },
+    undefined,
+    { timeout: t(30_000) },
+  );
+
   await page.goto("/");
   await waitForSignedOut(page);
 
