@@ -311,6 +311,21 @@ jobs:
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 
+      # The closure record's own controls are source, so CI runs them: the carrier ledger and
+      # the frozen reopen-debt list (#2088), T13's unit ledger (TOOL.6), the duplicate-group claim
+      # record (T9) and the T9 live-proof judges with their committed receipts (T9).
+      - name: closure-review carrier and reopen-debt gate
+        run: bash scripts/ci/tests/closure_reviews.sh
+
+      - name: T13 open-item ledger
+        run: python3 -I scripts/ci/tests/t13_open_items.py --check
+
+      - name: duplicate-group claim record
+        run: bash scripts/ci/tests/duplicate_group_claim.sh
+
+      - name: T9 live-proof judges and receipts
+        run: bash scripts/ci/tests/ops_live_proof.sh
+
       - name: BDD-gap census fixtures
         run: bash scripts/ci/tests/classify_bdd_gaps.sh
 

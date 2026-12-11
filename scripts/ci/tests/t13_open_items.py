@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """T13 closure ledger — every open v1 item is carried by a result or a decision.
 
-conveyor#2092 P1.6 (TOOL.6). The ledger is ``docs/evidence/closure-open-items.json``; this
+conveyor#2092 P1.6 (TOOL.6). The ledger is ``docs/evidence/decisions-2092.json``; this
 checker refuses an item that has no carrier, a carrier of an unknown kind, or a carrier that
 names no evidence. A carried item resolves to exactly one of:
 
@@ -27,7 +27,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_LEDGER = ROOT / "docs/evidence/closure-open-items.json"
+DEFAULT_LEDGER = ROOT / "docs/evidence/decisions-2092.json"
 
 # The five items the T13 brief names (#2092 Baseline / P1.6).
 REQUIRED = (
