@@ -36,6 +36,8 @@ done
 # (`issue:<n>`, `decision:<id>` or `historical:<reason>`). Section presence alone is not a
 # carrier; the checker compares the ledger row's item text with the published review.
 ledger=docs/evidence/closure-open-items.json
+# @verify=GUARD.2 — every open item of a fully carried review resolves, and the check exits zero.
+# @verify=GUARD.3 — the committed ledger seeds every published closure review with open items.
 if [ ! -s "$ledger" ]; then
   bad "the carrier ledger $ledger is missing or empty"
 elif ! python3 scripts/closure-open-items.py --check --seed "$ledger"; then
@@ -43,6 +45,8 @@ elif ! python3 scripts/closure-open-items.py --check --seed "$ledger"; then
 fi
 
 # The negative arm: remove one carrier entry and the check must fail, naming the review.
+# @verify=GUARD.1 — an uncarried item is refused, naming the review and the item.
+# @verify=GUARD.4 — the closure test reds on a review whose carrier map is missing an entry.
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/closure-carriers.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 review="$(python3 - "$ledger" "$tmp/holed.json" <<'PY'

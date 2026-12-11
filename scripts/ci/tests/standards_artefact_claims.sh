@@ -91,5 +91,10 @@ chk "the repaired names pass" "$(run --root "$root" --only s11)" "0"
 # ── the real tree: every rule passes ─────────────────────────────────────────────────────────
 chk "the real tree passes every claim rule" "$(run)" "0"
 
+# ── STD.2: the S08 register row and every register claim agree with the tree ────────────────
+# @verify=STD.2 — the register carries the S08-R2 row and `--check` reports no findings.
+if python3 -I scripts/check-registers.py --check >"$tmp/registers" 2>&1; then reg=0; else reg=1; fi
+chk "the real tree's register claims pass --check" "$reg" "0"
+
 echo "standards_artefact_claims: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]

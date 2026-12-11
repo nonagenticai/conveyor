@@ -276,6 +276,16 @@ expect_ok "real tree --check-references (study is snapshot-primary)" \
   -- python3 "$script" --check-references
 expect_ok "real tree --check-hygiene (BCM seat + homepage gate recorded)" \
   -- python3 "$script" --check-hygiene
+# FRESH.3's live arm is the design-pack publish (#2237): the index is generated from the deployed
+# app, so a committed page main added without a publish keeps the reconcile red until that publish.
+# The unit's DoD records FRESH.3's command and result; this suite does not fabricate the index.
+# @verify=FRESH.4 — a required output resolves in the live index and its source is committed.
+expect_ok "real tree --require-output" \
+  -- python3 "$script" --require-output "DESIGN-PUBLISH project brief" \
+  --require-output "T0 project brief"
+# @verify=FRESH.5 — the generated registry snapshot and the seed statuses match the live snapshot.
+expect_ok "real tree --check-generated --check-seeds" \
+  -- python3 "$script" --check-generated --check-seeds
 
 echo "record_freshness: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
