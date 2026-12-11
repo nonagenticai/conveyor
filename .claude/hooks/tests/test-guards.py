@@ -496,6 +496,8 @@ def main() -> int:
     # @verify=gatepr.4 a stamp older than the TTL denies and names its age
     # @verify=gatepr.5 a reasoned GATE_OVERRIDE is admitted and one audit line names it
     # @verify=gatepr.7 merge, another repo, an unbalanced quote and a plain echo all fail open
+    # @verify=gatepr.8 a separate clone of this repository is governed by its remote; another
+    # repository's clone is out of scope
     def fresh_worktree() -> str:
         path = tempfile.mkdtemp(prefix="gate-pr-")
         os.rmdir(path)  # `worktree add` wants an absent target
