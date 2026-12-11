@@ -602,8 +602,8 @@ async fn the_publish_procedure_delivers_then_uploads() {
     let running = support::Running::start(&pg).await;
 
     // The tenant's channel and the two documents the procedure consumes.
-    configure_client(&running, "dev:alice").await;
-    let (status, body) = connect(&running, "dev:alice", "a-consent-code").await;
+    configure_client(&running).await;
+    let (status, body) = connect(&running).await;
     assert_eq!(status, 200, "{body}");
     let video = seed_document(&pg, seeded.tenant_id, "The rendered demo").await;
     let snippet = seed_document(&pg, seeded.tenant_id, "The growth snippet").await;
