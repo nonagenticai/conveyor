@@ -4,8 +4,9 @@
 //! of it. This test holds the two against each other in both directions, because a table checked
 //! only one way always passes: an operation missing from the table, or a table row naming an
 //! operation no capture has, is a failure. A `kind` row must name a capability some image actually
-//! implements, a `drop` row must carry a reason, and every implemented kind must be reachable from
-//! the table — otherwise a binary could grow a capability nobody agreed to.
+//! implements, a `drop` row must carry a reason, a `declared_out` row must carry a reason and its
+//! owner decision, and every implemented kind must be reachable from the table — otherwise a
+//! binary could grow a capability nobody agreed to.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,6 +20,8 @@ struct Row {
     disposition: String,
     #[serde(default)]
     kind: Option<String>,
+    #[serde(default)]
+    owner: Option<String>,
     #[serde(default)]
     reason: Option<String>,
 }
@@ -142,8 +145,85 @@ fn a_served_row_names_an_implemented_kind_and_a_drop_says_why() {
                     row.operation
                 );
             }
+            "declared_out" => {
+                let owner = row.owner.unwrap_or_else(|| {
+                    panic!(
+                        "{} {} is declared out with no owner decision",
+                        row.service, row.operation
+                    )
+                });
+                assert!(
+                    !owner.trim().is_empty(),
+                    "{} {} is declared out with an empty owner decision",
+                    row.service,
+                    row.operation
+                );
+                let reason = row.reason.unwrap_or_else(|| {
+                    panic!(
+                        "{} {} is declared out with no reason",
+                        row.service, row.operation
+                    )
+                });
+                assert!(
+                    !reason.trim().is_empty(),
+                    "{} {} is declared out with an empty reason",
+                    row.service,
+                    row.operation
+                );
+            }
             other => panic!(
                 "{} {} has an unknown disposition {other:?}",
+                row.service, row.operation
+            ),
+        }
+    }
+}
+
+#[test]
+fn every_analysis_row_is_implemented_or_declared_out_with_its_owner() {
+    // CI-D29: the retired measurement service's captured operations are the analysis family. Each
+    // is served by a kind, or declared out with a reason and the owner decision — never dropped
+    // without one, so an analysis operation cannot quietly lose its accounting.
+    let analysis: Vec<Row> = table()
+        .operation
+        .into_iter()
+        .filter(|row| row.service == "video_analyzer_service")
+        .collect();
+    assert_eq!(
+        analysis.len(),
+        14,
+        "the analysis capture's operation count moved"
+    );
+    for row in analysis {
+        match row.disposition.as_str() {
+            "kind" => assert!(
+                row.kind
+                    .as_deref()
+                    .is_some_and(|kind| kind.starts_with("media.")),
+                "{} {} must name the media kind that serves it",
+                row.service,
+                row.operation
+            ),
+            "declared_out" => {
+                assert!(
+                    row.owner
+                        .as_deref()
+                        .is_some_and(|owner| !owner.trim().is_empty()),
+                    "{} {} is declared out with no owner decision",
+                    row.service,
+                    row.operation
+                );
+                assert!(
+                    row.reason
+                        .as_deref()
+                        .is_some_and(|reason| !reason.trim().is_empty()),
+                    "{} {} is declared out with no reason",
+                    row.service,
+                    row.operation
+                );
+            }
+            other => panic!(
+                "{} {} has analysis disposition {other:?}; it must be `kind` or `declared_out`",
                 row.service, row.operation
             ),
         }

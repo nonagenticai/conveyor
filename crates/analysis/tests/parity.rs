@@ -479,6 +479,8 @@ mod video {
         #[serde(default)]
         kind: Option<String>,
         #[serde(default)]
+        owner: Option<String>,
+        #[serde(default)]
         reason: Option<String>,
     }
 
@@ -519,7 +521,7 @@ mod video {
                         row.operation
                     );
                 }
-                "drop" => {
+                "drop" | "declared_out" => {
                     drops += 1;
                     assert!(
                         row.reason
@@ -528,6 +530,15 @@ mod video {
                         "{}: a drop names a reason",
                         row.operation
                     );
+                    if row.disposition == "declared_out" {
+                        assert!(
+                            row.owner
+                                .as_deref()
+                                .is_some_and(|owner| !owner.trim().is_empty()),
+                            "{}: a declared-out analysis row names its owner decision",
+                            row.operation
+                        );
+                    }
                 }
                 other => panic!("{}: `{other}` is not a disposition", row.operation),
             }
@@ -535,7 +546,7 @@ mod video {
         assert_eq!(
             (kinds, drops),
             (3, 11),
-            "three operations are served as kinds and eleven are dropped"
+            "three operations are served as kinds and eleven are declared out"
         );
 
         // Two kinds are new, not ported; both say so, and neither is claimed as parity.
