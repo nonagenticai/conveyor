@@ -127,7 +127,10 @@ async function walkUntil(
   try {
     await expect.poll(async () => reached(await inspect(page, "state")), {
       intervals: [35, 40, 50],
-      timeout: t(10_000),
+      // The walk is ~1-2 m at WALK_SPEED 1.62, so ~1 s of game time. This budget
+      // exists for frame degradation under CPU contention; CI's x6 scale already
+      // covers the slow runner.
+      timeout: t(30_000),
     }).toBe(true);
   } finally {
     await page.keyboard.up(key);
@@ -614,9 +617,11 @@ test("@verify=G1970.P2.1 a player sits at a station and takes its role", async (
   await walkNearColleague(page);
 
   // The seat control is offered by the floor: within reach of a station that carries a role.
+  // The offer needs the avatar walked into reach first; under contention the walk
+  // eats the budget.
   await expect
     .poll(async () => (await inspect(page, "ui")).nodes?.[SEAT_TAKE], {
-      timeout: t(20_000),
+      timeout: t(45_000),
     })
     .toBeDefined();
   await clickNode(page, SEAT_TAKE);
