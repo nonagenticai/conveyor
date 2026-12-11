@@ -2,10 +2,11 @@
 //!
 //! The standard carries a template per category; a text output may not become public without its
 //! required headings, whichever action sets the public bit (`documents.publish`, or a
-//! `documents.compose`/`documents.update` that asks for `publishable: true`). An unpublish and an
-//! already-published row are never re-checked, so the outputs that predate the templates stay
-//! public. An admin can return a requested draft with a note; the request clears and the order
-//! lands in `meta.rework` in one UPDATE. The preview is the public page's own renderer.
+//! `documents.update` that asks for `publishable: true`). A compose that asks for public is
+//! refused outright (#2083): creation is never publication. An unpublish and an already-published
+//! row are never re-checked, so the outputs that predate the templates stay public. An admin can
+//! return a requested draft with a note; the request clears and the order lands in `meta.rework`
+//! in one UPDATE. The preview is the public page's own renderer.
 
 mod support;
 
@@ -142,7 +143,7 @@ async fn an_incomplete_output_cannot_be_published() {
 #[tokio::test(flavor = "multi_thread")]
 // @verify=AGEST.4
 async fn a_dormancy_decision_needs_the_category_headings() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (status, created) = compose(
         &running,
         "dev:alice",
@@ -180,6 +181,8 @@ async fn a_dormancy_decision_needs_the_category_headings() {
     let document = output(&created);
     let id = document["id"].as_str().expect("id").to_owned();
     let version = etag(document);
+    // #2083: a completed decision enters the public window only on its approving gate.
+    support::publish_gate(&pg, seeded.tenant, &id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -196,7 +199,7 @@ async fn a_dormancy_decision_needs_the_category_headings() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_complete_output_publishes_and_unpublish_never_blocks() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (status, created) = compose(
         &running,
         "dev:alice",
@@ -208,6 +211,8 @@ async fn a_complete_output_publishes_and_unpublish_never_blocks() {
     let id = document["id"].as_str().expect("id").to_owned();
     let v1 = etag(document);
 
+    // #2083: a complete draft publishes on its approving gate.
+    support::publish_gate(&pg, seeded.tenant, &id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -252,28 +257,12 @@ async fn a_complete_output_publishes_and_unpublish_never_blocks() {
     assert_eq!(output(&unpublished)["publishable"], false);
 }
 
-/// The CLI's bulk path composes straight to public; it must meet the same gate.
+/// #2083: a compose that asks for public is refused by name — creation is never publication —
+/// and the complete body still publishes through the governed path, under its approving gate.
 #[tokio::test(flavor = "multi_thread")]
-async fn an_output_composed_straight_to_public_is_checked() {
+async fn an_output_composed_straight_to_public_is_refused() {
     let (pg, running, seeded) = fixture().await;
     let (status, refused) = compose(
-        &running,
-        "dev:alice",
-        json!({
-            "title": "Vision",
-            "body": INCOMPLETE_VISION,
-            "category": "vision",
-            "publishable": true
-        }),
-    )
-    .await;
-    assert_eq!(status, 409, "{refused}");
-    assert!(
-        refused.to_string().contains("output_incomplete"),
-        "{refused}"
-    );
-
-    let (status, created) = compose(
         &running,
         "dev:alice",
         json!({
@@ -284,31 +273,66 @@ async fn an_output_composed_straight_to_public_is_checked() {
         }),
     )
     .await;
-    assert_eq!(status, 201, "{created}");
-    assert_eq!(output(&created)["publishable"], true);
+    assert_eq!(status, 409, "{refused}");
     assert!(
-        output(&created)["published_at"].is_string(),
-        "a compose straight to public stamps published_at: {created}"
+        refused.to_string().contains("publish_requires_gate"),
+        "{refused}"
     );
-    let id = output(&created)["id"].as_str().expect("id");
+    let documents: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document WHERE tenant_id = $1 AND title = 'Vision'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the refused documents");
+    assert_eq!(documents, 0, "a refused compose writes no document row");
+
+    // The same body as a draft publishes through the governed path: its approval, then the
+    // publication event `documents.publish` writes.
+    let (status, created) = compose(
+        &running,
+        "dev:alice",
+        json!({"title": "Vision", "body": COMPLETE_VISION, "category": "vision"}),
+    )
+    .await;
+    assert_eq!(status, 201, "{created}");
+    let document = output(&created);
+    let id = document["id"].as_str().expect("id").to_owned();
+    let version = etag(document);
+    support::publish_gate(&pg, seeded.tenant, &id).await;
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": id, "publish": true}),
+            Some(&version),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    assert!(
+        output(&published)["published_at"].is_string(),
+        "the approved draft enters the public window: {published}"
+    );
     let events: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM event
           WHERE tenant_id = $1 AND topic = 'document:' || $2 AND type = 'document.published'",
     )
     .bind(seeded.tenant_id)
-    .bind(id)
+    .bind(&id)
     .fetch_one(&pg.super_pool)
     .await
     .expect("count the publication events");
     assert_eq!(
         events, 1,
-        "a compose straight to public emits document.published"
+        "the publication emits exactly one document.published"
     );
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_publishable_but_unpublished_row_is_checked_on_transition() {
-    let (pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
 
     // The incomplete row carries the bit but was never published: publishing it is exactly
     // the transition the headings gate exists for.
@@ -385,6 +409,9 @@ async fn a_publishable_but_unpublished_row_is_checked_on_transition() {
     let id = document["id"].as_str().expect("id").to_owned();
     let version = etag(document);
     make_limbo(&pg, &id).await;
+    // #2083: the complete row is still a draft for the public window (no published_at), so the
+    // transition needs its approved gate as well as its headings.
+    support::publish_gate(&pg, seeded.tenant, &id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -563,7 +590,7 @@ async fn a_return_clears_the_request_and_records_the_note() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_published_draft_cannot_be_returned() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (status, created) = compose(
         &running,
         "dev:alice",
@@ -574,6 +601,8 @@ async fn a_published_draft_cannot_be_returned() {
     let document = output(&created);
     let id = document["id"].as_str().expect("id").to_owned();
     let version = etag(document);
+    // #2083: the publish is the decision the test publishes on the way to the return refusal.
+    support::publish_gate(&pg, seeded.tenant, &id).await;
     let (status, _) = running
         .invoke(
             "documents.publish",

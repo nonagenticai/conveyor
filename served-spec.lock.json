@@ -286,7 +286,7 @@
     "POST /api/actions/discovery.references/invocations": "a3d652e31c4d3a6a7fa736e8fc65ff3d47f99854a2ae5c342917bf75253ffb77",
     "POST /api/actions/discovery.search/invocations": "a50c1088aa82c1b1a4f63876c206676fb78bd59c13524600edc4facaf4c2fdc0",
     "POST /api/actions/discovery.sources/invocations": "68ce82bd6f3016ee950d6e36ce2fc11ff081ef3baadda171de3c085193932379",
-    "POST /api/actions/documents.compose/invocations": "9850e3ed5987418b906b3499c531eb8d41dacf84d80498b2838f49145763cc56",
+    "POST /api/actions/documents.compose/invocations": "93720b7f0d864a8af0ecbadcfa47aa64b73eb591681511d3a88ad2382fc9195e",
     "POST /api/actions/documents.create/invocations": "3156478239b063e77dedc9a742c9094166f02f52b41bab597e3711018b27b9a6",
     "POST /api/actions/documents.delete/invocations": "9da414d5fdb5700c2106e9a20417e61a6ee2510c2d36f535551ea307907df1b6",
     "POST /api/actions/documents.download/invocations": "ba761aae7e761e70d63f27d9aa601906297e44b1e2de15a17d2ded127d759380",

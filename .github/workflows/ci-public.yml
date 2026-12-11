@@ -379,6 +379,12 @@ jobs:
       - name: T20 model-source determination
         run: bash scripts/ci/tests/t20_model_source.sh
 
+      # conveyor#2083: the governed publish path. GATE.3, GATE.4 and GATE.6 run offline in the
+      # two scripts' own harnesses; this wrapper is the DoD command the issue binds, so a tag
+      # with no execution cannot stand in for evidence.
+      - name: governed publish path fixtures
+        run: bash scripts/ci/tests/reauthor_outputs.sh
+
       - name: release fetches retry (self-test + scan + 618 proof)
         run: |
           set -euo pipefail
