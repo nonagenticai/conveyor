@@ -1,14 +1,12 @@
 //! Composition and source mapping, proven through the crate's public API with a real ffmpeg.
 //!
+//! @verify=MED.P4.1 — cursor and focus tracks render, an alpha overlay clip composites per its
+//!   transform and opacity, split screen renders, and a transition is present at the join.
 //! @verify=MED.P4.2 — `fit=scroll` pans a tall source, `clip_anchor=end` shows the settled tail,
 //!   both retimers render their shot, and the request's tags and delivery colourspace are written
 //!   into the container.
 //! @verify=MED.P6.1 — `fit=contain` letterboxes a 4:3 source inside a 16:9 frame and `fit=cover`
 //!   fills it by cropping, neither distorted nor left at the source's dimensions.
-//!
-//! The split-screen and transition branches are asserted here too (their own `@verify` ids are
-//! not in the issue's scenario table; MED.P4.1 stays NOT-RUN while the cursor/focus/overlay-clip
-//! compositors keep their named refusals).
 //!
 //! Frame probes decode one RGB24 frame out of the delivered film and read the pixel the branch
 //! must have produced; container tags and cadence are read back with ffprobe.
@@ -88,6 +86,72 @@ async fn red_then_blue(directory: &Path, name: &str) {
         "libx264",
         "-pix_fmt",
         "yuv420p",
+        &directory.join(name).display().to_string(),
+    ]))
+    .await;
+}
+
+/// A one-second 320x180 clip: red on the left half, blue on the right. The vertical boundary is
+/// the feature a focus punch-in must move.
+async fn red_and_blue_halves(directory: &Path, name: &str) {
+    run(strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=red:s=160x180:d=1:r=30",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=blue:s=160x180:d=1:r=30",
+        "-filter_complex",
+        "[0:v][1:v]hstack",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        &directory.join(name).display().to_string(),
+    ]))
+    .await;
+}
+
+/// A 160x90 VP9 WebM with a real alpha channel: opaque green on the left half, transparent on
+/// the right. The container reports `pix_fmt=yuv420p` and `alpha_mode=1` with the alpha plane in
+/// side data, exactly the producer's shape.
+async fn green_alpha_overlay(directory: &Path, name: &str) {
+    let png = directory.join("overlay-source.png");
+    run(strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=black:s=160x90,format=rgba",
+        "-vf",
+        "geq=r=0:g=255:b=0:a='if(lt(X,80),255,0)'",
+        "-frames:v",
+        "1",
+        &png.display().to_string(),
+    ]))
+    .await;
+    run(strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        &png.display().to_string(),
+        "-c:v",
+        "libvpx-vp9",
+        "-pix_fmt",
+        "yuva420p",
+        "-auto-alt-ref",
+        "0",
         &directory.join(name).display().to_string(),
     ]))
     .await;
@@ -184,6 +248,35 @@ fn is_blue(pixel: (u8, u8, u8)) -> bool {
     pixel.2 > 140 && pixel.0 < 90 && pixel.1 < 90
 }
 
+/// The brand amber the cursor and callout compositors draw (`#F5A623`).
+fn is_amber(pixel: (u8, u8, u8)) -> bool {
+    pixel.0 > 150 && (90..=210).contains(&pixel.1) && pixel.2 < 100
+}
+
+/// A green/blue blend: the 0.5-opacity green overlay composited over the blue shot.
+fn is_teal(pixel: (u8, u8, u8)) -> bool {
+    pixel.1 > 60 && pixel.2 > 60 && pixel.0 < 90
+}
+
+fn count_in(
+    rgb: &[u8],
+    x0: usize,
+    y0: usize,
+    x1: usize,
+    y1: usize,
+    test: fn((u8, u8, u8)) -> bool,
+) -> usize {
+    let mut count = 0;
+    for y in y0..y1.min(180) {
+        for x in x0..x1.min(320) {
+            if test(pixel(rgb, x, y)) {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
 /// The number of channel bytes that differ by more than `threshold` between two frames.
 fn differing_bytes(left: &[u8], right: &[u8], threshold: u8) -> usize {
     left.iter()
@@ -200,31 +293,57 @@ async fn ffprobe_line(path: &Path, args: &[&str]) -> String {
     String::from_utf8_lossy(&finished.stdout).trim().to_string()
 }
 
-// The split-screen and transition closure proof (MED.P4.1 remains NOT-RUN: the cursor, focus and
-// overlay-clip compositors are still refused by name).
+// @verify=MED.P4.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn split_screen_and_transition_render() {
+async fn tracks_overlays_split_and_transitions_render() {
     if !(process::available("ffmpeg") && process::available("ffprobe")) {
         eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
         return;
     }
-    let config = scratch("split-transition");
+    let config = scratch("tracks-overlays");
+    red_and_blue_halves(&config.work_dir, "halves.mp4").await;
     colour_clip(&config.work_dir, "red.mp4", "red").await;
     colour_clip(&config.work_dir, "blue.mp4", "blue").await;
+    green_alpha_overlay(&config.work_dir, "green.webm").await;
 
     let params = json!({
-        "name": "split-transition.mp4",
+        "name": "tracks-overlays.mp4",
         "width": 320,
         "height": 180,
+        "cadence": 30,
         "shots": [
             {
-                "id": "s1",
+                "id": "tracks",
                 "seconds": 1.0,
+                "video_url": "halves.mp4",
+                "cursor_track": [
+                    {"t": 0.0, "x": 80, "y": 90},
+                    {"t": 0.8, "x": 240, "y": 90, "click": true}
+                ],
+                "focus_track": [{"t": 0.15, "bbox": [0, 0, 160, 180]}]
+            },
+            {
+                "id": "overlay",
+                "seconds": 1.0,
+                "video_url": "blue.mp4",
+                "overlay_clips": [{
+                    "url": "green.webm",
+                    "start_seconds": 0.2,
+                    "duration_seconds": 0.6,
+                    "opacity": 0.5,
+                    "scale": "fit",
+                    "x": "0",
+                    "y": "0"
+                }]
+            },
+            {
+                "id": "split",
+                "seconds": 0.5,
                 "video_url": "red.mp4",
                 "split": {"layout": "h", "second_source_url": "blue.mp4"}
             },
             {
-                "id": "s2",
+                "id": "joined",
                 "seconds": 1.0,
                 "video_url": "blue.mp4",
                 "transition": {"type": "fade", "duration": 0.5}
@@ -233,16 +352,80 @@ async fn split_screen_and_transition_render() {
     });
     let result = compile(&params, &config)
         .await
-        .expect("the split and transition render");
+        .expect("tracks, overlays, split and transition render");
     assert_eq!(result["status"], json!("completed"));
     assert_eq!(
         result["duration_seconds"],
-        json!(1.5),
-        "the 0.5s xfade overlap shortens the two 1s shots to 1.5s"
+        json!(3.0),
+        "1 + 1 + 0.5 + 1 seconds minus the 0.5s xfade overlap"
     );
 
-    let output = config.out_dir.join("split-transition.mp4");
-    let split_frame = frame_rgb(&output, 0.2).await;
+    let output = config.out_dir.join("tracks-overlays.mp4");
+
+    // ── cursor track: the disc eases from the first keyframe toward the second ────────────────
+    let early = frame_rgb(&output, 0.1).await;
+    let late = frame_rgb(&output, 0.7).await;
+    let early_cursor = count_in(&early, 70, 78, 105, 104, is_amber);
+    let late_cursor = count_in(&late, 215, 78, 252, 104, is_amber);
+    eprintln!("cursor amber pixels: t=0.1 {early_cursor}, t=0.7 {late_cursor}");
+    assert!(
+        early_cursor > 10,
+        "the cursor disc draws at the first keyframe (found {early_cursor})"
+    );
+    assert!(
+        late_cursor > 5,
+        "the cursor has eased toward the second keyframe (found {late_cursor})"
+    );
+
+    // ── focus track: the punch-in magnifies the left half, then eases back out ────────────────
+    let zoomed = frame_rgb(&output, 0.5).await;
+    let settled = frame_rgb(&output, 0.9).await;
+    let boundary_before = pixel(&early, 200, 40);
+    let boundary_zoomed = pixel(&zoomed, 200, 40);
+    let boundary_after = pixel(&settled, 200, 40);
+    eprintln!(
+        "focus boundary at x=200: before {boundary_before:?}, zoomed {boundary_zoomed:?}, after \
+         {boundary_after:?}"
+    );
+    assert!(
+        is_blue(boundary_before),
+        "before the punch-in the source boundary sits at the canvas centre: {boundary_before:?}"
+    );
+    assert!(
+        is_red(boundary_zoomed),
+        "the punch-in magnifies the focused left half past x=200: {boundary_zoomed:?}"
+    );
+    assert!(
+        is_blue(boundary_after),
+        "the punch-in eases back out by the shot's end: {boundary_after:?}"
+    );
+
+    // ── overlay clip: two regions, the graphic's alpha and the 0.5 opacity ────────────────────
+    let overlaid = frame_rgb(&output, 1.5).await;
+    let before_overlay = frame_rgb(&output, 1.1).await;
+    let after_overlay = frame_rgb(&output, 1.9).await;
+    let inside = pixel(&overlaid, 80, 90);
+    let transparent = pixel(&overlaid, 240, 90);
+    eprintln!("overlay: inside {inside:?}, transparent {transparent:?}");
+    assert!(
+        is_teal(inside),
+        "the 0.5-opacity green graphic composites over the blue shot: {inside:?}"
+    );
+    assert!(
+        is_blue(transparent),
+        "the graphic's transparent half leaves the shot untouched: {transparent:?}"
+    );
+    assert!(
+        is_blue(pixel(&before_overlay, 80, 90)),
+        "the overlay is absent before its start"
+    );
+    assert!(
+        is_blue(pixel(&after_overlay, 80, 90)),
+        "the overlay is gone after its declared duration"
+    );
+
+    // ── split screen: the primary fills the left half, the second source the right ────────────
+    let split_frame = frame_rgb(&output, 2.1).await;
     let left = pixel(&split_frame, 80, 90);
     let right = pixel(&split_frame, 240, 90);
     eprintln!("split frame: left {left:?}, right {right:?}");
@@ -255,21 +438,20 @@ async fn split_screen_and_transition_render() {
         "the second source fills the right half: {right:?}"
     );
 
-    let joined = frame_rgb(&output, 0.75).await;
+    // ── transition: the join blends both shots, and later only the second remains ─────────────
+    let joined = frame_rgb(&output, 2.25).await;
     let blended = pixel(&joined, 80, 90);
-    eprintln!("transition frame at 0.75s: {blended:?}");
+    eprintln!("transition frame at 2.25s: {blended:?}");
     assert!(
         blended.0 > 30 && blended.2 > 30,
-        "a fade join must blend both shots' red and blue: {blended:?}"
+        "a fade join must blend the split shot's red and the incoming blue: {blended:?}"
     );
     assert!(
         differing_bytes(&split_frame, &joined, 24) > 20_000,
         "the transition frame must differ from the pre-join frame"
     );
-
-    let settled = frame_rgb(&output, 1.3).await;
     assert!(
-        is_blue(pixel(&settled, 80, 90)),
+        is_blue(pixel(&frame_rgb(&output, 2.7).await, 80, 90)),
         "after the transition only the second (blue) shot remains"
     );
 }

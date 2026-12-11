@@ -4,14 +4,15 @@
 //! `contract/video_compiler_service/openapi.lock.json`, with its `Shot` objects carrying every
 //! field the capture pins. This port renders the captured request: each shot's source, in-point
 //! and duration, the master cadence, the concat (or xfade) join, the request-level music bed and
-//! ambient cues, burned-in or overlay captions, drawn text, per-shot colour adjustments and audio,
-//! narration, SFX, split screen, the two retimers, scroll fits, end anchors, transitions, the
-//! loudness master and container tags.
+//! ambient cues, burned-in or overlay captions, drawn text, callouts, synthetic cursor and focus
+//! tracks, alpha overlay clips, per-shot colour adjustments and audio, narration, SFX, split
+//! screen, the two retimers, scroll fits, end anchors, transitions, the loudness master and
+//! container tags.
 //!
 //! A branch this port cannot render is refused **by name** with a stable
-//! [`CapabilityError::refused`] code, never accepted and silently ignored: cursor and focus tracks,
-//! callouts and overlay clips keep their codes until their compositor lands, and karaoke highlight
-//! is declared out of v1 (the delivered caption is the whole cue).
+//! [`CapabilityError::refused`] code, never accepted and silently ignored: callouts, cursor and
+//! focus tracks and alpha-video overlay clips are rendered by the compositors below, and karaoke
+//! highlight is declared out of v1 (the delivered caption is the whole cue).
 //!
 //! Every input is already a file in the job's work directory (the runner fetches named inputs
 //! before dispatch), so `video_url` and `image_url` are read as **file names** inside
@@ -113,6 +114,17 @@ const DEFAULT_TRUE_PEAK: f64 = -1.5;
 
 /// The loudness master's default loudness range (LU) when `mastering` names none.
 const DEFAULT_LRA: f64 = 11.0;
+
+/// The tint the callout badges/arrows and the synthetic cursor draw (brand amber).
+const CALLOUT_TINT: &str = "0xF5A623";
+
+/// The focus punch-in's peak zoom and the seconds it eases in (and out) over.
+const FOCUS_ZOOM: f64 = 1.4;
+const FOCUS_EASE: f64 = 0.4;
+
+/// The captured per-shot limits (`Callout` maxItems 6, `OverlayClip` maxItems 2).
+const MAX_CALLOUTS: usize = 6;
+const MAX_OVERLAY_CLIPS: usize = 2;
 
 /// Compile one request into the video it names.
 pub async fn compile(params: &Value, config: &Config) -> Result<Value, CapabilityError> {
@@ -677,6 +689,272 @@ impl Default for Transition {
     }
 }
 
+/// The captured `Callout`: a per-shot marker bound to a recorded element.
+///
+/// `bbox` is `(x, y, w, h)` in **recorded source pixels** — the same convention as
+/// `FocusKey.bbox` — so [`map_bbox`] remaps it through the shot's fit transform before the
+/// compositor draws it. Callouts ride the pre-zoom canvas, so a focus punch-in magnifies them with
+/// the element they name.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Callout {
+    /// Shot-local onset seconds.
+    at: f64,
+    /// `badge`, `label`, `spotlight` or `arrow`.
+    #[serde(rename = "type")]
+    kind: String,
+    /// Clicked-element region, recorded source pixels.
+    bbox: [f64; 4],
+    /// The badge number or the label copy.
+    #[serde(default)]
+    label: String,
+}
+
+impl Callout {
+    fn validate(&self, index: usize, callout_index: usize) -> Result<(), CapabilityError> {
+        let field = |name: &str| format!("shots.{index}.callouts.{callout_index}.{name}");
+        if !(self.at.is_finite() && self.at >= 0.0 && self.at <= 3600.0) {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: must be a number in [0, 3600]",
+                field("at")
+            )));
+        }
+        if !matches!(
+            self.kind.as_str(),
+            "badge" | "label" | "spotlight" | "arrow"
+        ) {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: {:?} is not one of badge, label, spotlight, arrow",
+                field("type"),
+                self.kind
+            )));
+        }
+        if self.bbox.iter().any(|value| !value.is_finite())
+            || self.bbox[2] < 0.0
+            || self.bbox[3] < 0.0
+        {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: must be four finite numbers with non-negative width and height",
+                field("bbox")
+            )));
+        }
+        if self.label.len() > 120 {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: must be at most 120 characters",
+                field("label")
+            )));
+        }
+        Ok(())
+    }
+}
+
+/// The captured `CursorKey`: one keyframe of the synthetic cursor path.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CursorKey {
+    /// Shot-local time of this keyframe, seconds.
+    t: f64,
+    /// Cursor-tip x in render-frame pixels.
+    x: f64,
+    /// Cursor-tip y in render-frame pixels.
+    y: f64,
+    /// A click fires here: a click-pulse ring is drawn.
+    #[serde(default)]
+    click: bool,
+}
+
+impl CursorKey {
+    fn validate(&self, index: usize, key_index: usize) -> Result<(), CapabilityError> {
+        let field = |name: &str| format!("shots.{index}.cursor_track.{key_index}.{name}");
+        if !(self.t.is_finite() && self.t >= 0.0 && self.t <= 3600.0) {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: must be a number in [0, 3600]",
+                field("t")
+            )));
+        }
+        // The captured key allows the tip off-frame; only a non-finite coordinate is refused.
+        for (name, value) in [("x", self.x), ("y", self.y)] {
+            if !value.is_finite() {
+                return Err(CapabilityError::Invalid(format!(
+                    "{}: must be a finite number",
+                    field(name)
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The captured `FocusKey`: one keyframe of the auto-zoom track.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FocusKey {
+    /// Shot-local time of this keyframe, seconds.
+    t: f64,
+    /// Focus region `(x, y, w, h)` in render-frame pixels.
+    bbox: [f64; 4],
+}
+
+impl FocusKey {
+    fn validate(&self, index: usize, key_index: usize) -> Result<(), CapabilityError> {
+        let field = |name: &str| format!("shots.{index}.focus_track.{key_index}.{name}");
+        if !(self.t.is_finite() && self.t >= 0.0 && self.t <= 3600.0) {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: must be a number in [0, 3600]",
+                field("t")
+            )));
+        }
+        if self.bbox.iter().any(|value| !value.is_finite())
+            || self.bbox[2] < 0.0
+            || self.bbox[3] < 0.0
+        {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: must be four finite numbers with non-negative width and height",
+                field("bbox")
+            )));
+        }
+        Ok(())
+    }
+}
+
+/// The captured `OverlayClip`: an alpha graphic composited on the shot after grade and titles.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OverlayClip {
+    /// The asset, as a file name inside the job's work directory.
+    url: String,
+    /// Shot-local onset seconds (on the source timeline when `retime_with_speed`).
+    #[serde(default)]
+    start_seconds: f64,
+    /// How long the overlay stays on screen; absent means its natural length.
+    #[serde(default)]
+    duration_seconds: Option<f64>,
+    /// Uniform multiplier on the graphic's own alpha.
+    #[serde(default = "default_overlay_opacity")]
+    opacity: f64,
+    /// Whether `start_seconds`/`duration_seconds` are on the source (pre-`speed`) timeline.
+    #[serde(default = "default_true")]
+    retime_with_speed: bool,
+    /// `fit` scales the graphic inside the canvas; `native` keeps its authored size.
+    #[serde(default = "default_overlay_scale")]
+    scale: String,
+    /// ffmpeg overlay x expression, canvas pixels; the captured charset is enforced.
+    #[serde(default = "default_overlay_origin")]
+    x: String,
+    /// ffmpeg overlay y expression, canvas pixels; the captured charset is enforced.
+    #[serde(default = "default_overlay_origin")]
+    y: String,
+    /// Resolved by `parse` from `url`; absent when the asset could not be fetched (the captured
+    /// contract drops such an overlay rather than failing the compile).
+    #[serde(skip)]
+    path: Option<PathBuf>,
+    /// The asset's codec (`vp9` needs the libvpx decoder to read its alpha side stream).
+    #[serde(skip)]
+    codec: Option<String>,
+    /// The asset's natural duration, probed in `prepare`; a still has none.
+    #[serde(skip)]
+    natural_seconds: Option<f64>,
+}
+
+fn default_overlay_opacity() -> f64 {
+    1.0
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_overlay_scale() -> String {
+    "fit".to_string()
+}
+
+fn default_overlay_origin() -> String {
+    "0".to_string()
+}
+
+impl OverlayClip {
+    fn validate(&self, index: usize, clip_index: usize) -> Result<(), CapabilityError> {
+        let field = |name: &str| format!("shots.{index}.overlay_clips.{clip_index}.{name}");
+        if self.url.trim().is_empty() {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: must not be empty",
+                field("url")
+            )));
+        }
+        if !(self.opacity.is_finite() && (0.0..=1.0).contains(&self.opacity)) {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: must be a number in [0, 1]",
+                field("opacity")
+            )));
+        }
+        if !(self.start_seconds.is_finite()
+            && self.start_seconds >= 0.0
+            && self.start_seconds <= 3600.0)
+        {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: must be a number in [0, 3600]",
+                field("start_seconds")
+            )));
+        }
+        if let Some(duration) = self.duration_seconds
+            && !(duration.is_finite() && duration > 0.0 && duration <= 3600.0)
+        {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: must be a number in (0, 3600]",
+                field("duration_seconds")
+            )));
+        }
+        if !matches!(self.scale.as_str(), "fit" | "native") {
+            return Err(CapabilityError::Invalid(format!(
+                "{}: {:?} is not one of fit, native",
+                field("scale"),
+                self.scale
+            )));
+        }
+        for (name, expression) in [("x", &self.x), ("y", &self.y)] {
+            if expression.len() > 64
+                || !expression.chars().all(|character| {
+                    character.is_ascii_alphanumeric()
+                        || matches!(
+                            character,
+                            ' ' | '_' | '.' | '(' | ')' | '+' | '*' | '/' | '-'
+                        )
+                })
+            {
+                return Err(CapabilityError::Invalid(format!(
+                    "{}: must match ^[A-Za-z0-9_ .()+*/-]*$ and be at most 64 characters",
+                    field(name)
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// The overlay's window on the shot's delivered timeline.
+    ///
+    /// `retime_with_speed` defaults true, and the capture's rule is explicit: the overlay is a
+    /// separate input that the shot's `speed` retime does not touch, so source-timeline times are
+    /// divided by the speed; `false` pins the window to the delivered wall-clock time instead.
+    fn delivered_window(&self, shot: &Shot) -> (f64, f64) {
+        let divisor = if self.retime_with_speed && shot.speed > 0.0 {
+            shot.speed
+        } else {
+            1.0
+        };
+        let start = (self.start_seconds / divisor).max(0.0);
+        let natural = match self.duration_seconds {
+            Some(seconds) => Some(seconds),
+            None => self.natural_seconds,
+        };
+        let duration = match natural {
+            Some(seconds) => seconds / divisor,
+            // A still has no natural length; hold it to the shot's cut.
+            None => (shot.duration - start).max(0.0),
+        };
+        (start, duration.clamp(0.001, shot.duration.max(0.001)))
+    }
+}
+
 /// A resolved `AccentCue` (SFX at an offset within the shot).
 struct AccentCue {
     path: PathBuf,
@@ -759,6 +1037,16 @@ struct Shot {
     transition_sfx: Option<SoundCue>,
     /// A second source composited beside the primary.
     split: Option<SplitSource>,
+    /// The captured callouts, drawn from their onset on the pre-zoom canvas.
+    callouts: Vec<Callout>,
+    /// The callouts' bboxes, mapped from recorded source pixels into canvas pixels by `prepare`.
+    callout_boxes: Vec<[f64; 4]>,
+    /// The synthetic cursor path, sorted by time.
+    cursor_track: Vec<CursorKey>,
+    /// The auto-zoom track, sorted by time.
+    focus_track: Vec<FocusKey>,
+    /// Alpha graphics composited on the shot after the grade and titles.
+    overlay_clips: Vec<OverlayClip>,
 }
 
 /// One shot's caption cues (captured `ShotCaptions`), timed on the shot's local timeline.
@@ -1113,6 +1401,34 @@ impl Plan {
                 self.overlaps[index] = declared.min(previous).min(current);
             }
         }
+
+        // The callout bboxes are recorded in source pixels: map them through the same fit
+        // transform the picture takes so the compositor draws them over the element they name.
+        for index in 0..self.shots.len() {
+            if !self.shots[index].callouts.is_empty() {
+                let source_size = match &self.shots[index].source {
+                    Source::Video(path) | Source::Image(path) => probe_dimensions(path).await?,
+                    Source::Card => (self.width, self.height),
+                };
+                let fit = self.shots[index].fit;
+                let (width, height) = (self.width, self.height);
+                let boxes = self.shots[index]
+                    .callouts
+                    .iter()
+                    .map(|callout| map_bbox(callout.bbox, source_size, fit, width, height))
+                    .collect();
+                self.shots[index].callout_boxes = boxes;
+            }
+            // The overlay's alpha decoder and natural length are properties of the asset.
+            for clip in &mut self.shots[index].overlay_clips {
+                let Some(path) = clip.path.clone() else {
+                    continue;
+                };
+                let info = probe_media_info(&path).await?;
+                clip.codec = Some(info.codec);
+                clip.natural_seconds = info.duration;
+            }
+        }
         Ok(())
     }
 
@@ -1232,60 +1548,16 @@ impl Shot {
             ))
         })?;
 
-        // The refusal pass runs before any path is resolved, so an unsupported parameter is
+        // The field pass runs before any path is resolved, so an unsupported parameter is
         // reported even when the named source is not present.
-        for (key, value) in map {
+        for key in map.keys() {
             match key.as_str() {
                 "id" | "seconds" | "video_url" | "image_url" | "clip_lead_seconds"
                 | "clip_out_seconds" | "speed" | "fit" | "target_fps" | "retime"
                 | "clip_anchor" | "line_id" | "footage_viewport" | "adjust" | "audio"
                 | "audio_url" | "caption" | "description" | "max_seconds" | "overlays" | "sfx"
-                | "split" | "transition" | "transition_sfx" => {}
-                // The compositor for these three branches is not in v1: keep the named refusal.
-                "callouts" => {
-                    if !value.is_null() && !is_empty_list(value) {
-                        return Err(refuse(
-                            code::CALLOUTS,
-                            format!(
-                                "shots.{index}.callouts is not implemented: the callout compositor \
-                                 (badge/label/spotlight/arrow) is out of v1"
-                            ),
-                        ));
-                    }
-                }
-                "cursor_track" => {
-                    if !value.is_null() && !is_empty_list(value) {
-                        return Err(refuse(
-                            code::CURSOR_TRACK,
-                            format!(
-                                "shots.{index}.cursor_track is not implemented: the synthetic \
-                                 cursor compositor is out of v1"
-                            ),
-                        ));
-                    }
-                }
-                "focus_track" => {
-                    if !value.is_null() && !is_empty_list(value) {
-                        return Err(refuse(
-                            code::FOCUS_TRACK,
-                            format!(
-                                "shots.{index}.focus_track is not implemented: the zoompan \
-                                 punch-in compositor is out of v1"
-                            ),
-                        ));
-                    }
-                }
-                "overlay_clips" => {
-                    if !value.is_null() && !is_empty_list(value) {
-                        return Err(refuse(
-                            code::OVERLAY_CLIPS,
-                            format!(
-                                "shots.{index}.overlay_clips is not implemented: the alpha-video \
-                                 overlay compositor is out of v1"
-                            ),
-                        ));
-                    }
-                }
+                | "split" | "transition" | "transition_sfx" | "callouts" | "cursor_track"
+                | "focus_track" | "overlay_clips" => {}
                 other => {
                     return Err(CapabilityError::Invalid(format!(
                         "shots.{index}: unknown field {other:?}"
@@ -1500,6 +1772,53 @@ impl Shot {
             overlay.validate(index, overlay_index)?;
         }
 
+        let callouts = parse_list::<Callout>(map, "callouts", index)?;
+        if callouts.len() > MAX_CALLOUTS {
+            return Err(CapabilityError::Invalid(format!(
+                "shots.{index}.callouts: at most {MAX_CALLOUTS} items are composited"
+            )));
+        }
+        for (callout_index, callout) in callouts.iter().enumerate() {
+            callout.validate(index, callout_index)?;
+        }
+
+        let mut cursor_track = parse_list::<CursorKey>(map, "cursor_track", index)?;
+        for (key_index, key) in cursor_track.iter().enumerate() {
+            key.validate(index, key_index)?;
+        }
+        // The path eases between keys in time order, whatever order the request declared them in.
+        cursor_track.sort_by(|left, right| left.t.total_cmp(&right.t));
+
+        let mut focus_track = parse_list::<FocusKey>(map, "focus_track", index)?;
+        for (key_index, key) in focus_track.iter().enumerate() {
+            key.validate(index, key_index)?;
+        }
+        focus_track.sort_by(|left, right| left.t.total_cmp(&right.t));
+
+        let mut overlay_clips = parse_list::<OverlayClip>(map, "overlay_clips", index)?;
+        if overlay_clips.len() > MAX_OVERLAY_CLIPS {
+            return Err(CapabilityError::Invalid(format!(
+                "shots.{index}.overlay_clips: at most {MAX_OVERLAY_CLIPS} items are composited"
+            )));
+        }
+        for (clip_index, clip) in overlay_clips.iter_mut().enumerate() {
+            clip.validate(index, clip_index)?;
+            // The captured contract drops an unfetchable overlay and logs; it never fails the
+            // compile over one graphic.
+            match process::resolve_input(work_dir, &clip.url) {
+                Ok(path) => clip.path = Some(path),
+                Err(error) => {
+                    tracing::warn!(
+                        shot = %id,
+                        overlay = %clip.url,
+                        %error,
+                        "media: dropping an unfetchable overlay clip"
+                    );
+                }
+            }
+        }
+        overlay_clips.retain(|clip| clip.path.is_some());
+
         let sfx = match map.get("sfx").filter(|value| !value.is_null()) {
             None => Vec::new(),
             Some(value) => {
@@ -1603,6 +1922,11 @@ impl Shot {
             transition,
             transition_sfx,
             split,
+            callouts,
+            callout_boxes: Vec::new(),
+            cursor_track,
+            focus_track,
+            overlay_clips,
         })
     }
 }
@@ -2077,15 +2401,42 @@ async fn encode_shot(shot: &Shot, plan: &Plan, output: &Path) -> Result<(), Capa
     };
 
     // ── picture ─────────────────────────────────────────────────────────────────────────────
+    // The overlay graphic is one more input. A VP9 WebM carries its alpha as a side stream that
+    // the native decoder drops (measured on ffmpeg 4.4: the transparent half composites opaque),
+    // so the libvpx decoder is forced for it.
+    let mut overlay_inputs = Vec::with_capacity(shot.overlay_clips.len());
+    for clip in &shot.overlay_clips {
+        if clip.opacity <= 0.0 {
+            continue;
+        }
+        let path = clip.path.as_ref().ok_or_else(|| {
+            CapabilityError::Failed(format!(
+                "shot {:?}: the overlay clip was not resolved",
+                shot.id
+            ))
+        })?;
+        let index = next_index(&args);
+        if clip.codec.as_deref() == Some("vp9") {
+            args.push("-c:v".to_string());
+            args.push("libvpx-vp9".to_string());
+        }
+        args.push("-i".to_string());
+        args.push(path.display().to_string());
+        overlay_inputs.push((index, clip));
+    }
+
+    // The picture is assembled as labelled stages: the retimed base, then the per-shot elements
+    // in their captured order (callouts ride the pre-zoom canvas, the focus punch-in magnifies
+    // them, then the look, cursor, titles, caption and finally the alpha overlays), then the pad.
+    let mut stage = 0usize;
     if let Some(split_index) = split_input {
         let layout = shot.split.as_ref().map(|split| split.layout);
         let (left, right, stack) =
             split_half_filters(layout.unwrap_or(SplitLayout::Horizontal), plan);
         filters.push(format!(
             "[0:v]{left}[left];[{split_index}:v]{right}[right];[left][right]{stack},\
-             setsar=1,fps={},tpad=stop_mode=clone:stop_duration={}[v]",
-            plan.cadence,
-            seconds_text(shot.duration)
+             setsar=1,fps={}[v0]",
+            plan.cadence
         ));
     } else {
         let mut chain = String::new();
@@ -2102,28 +2453,60 @@ async fn encode_shot(shot: &Shot, plan: &Plan, output: &Path) -> Result<(), Capa
                 }
             }
         }
-        if let Some(adjust) = &shot.adjust
-            && let Some(eq) = adjust.filter()
-        {
-            chain.push(',');
-            chain.push_str(&eq);
-        }
-        for overlay in &shot.overlays {
-            chain.push(',');
-            chain.push_str(&overlay.drawtext());
-        }
-        if let Some(caption) = &shot.caption {
-            chain.push(',');
-            chain.push_str(&lower_third(caption, plan));
-        }
+        // Every per-shot element is timed on the shot's delivered timeline, so the source is
+        // retimed before anything is drawn on it.
+        chain.push_str(&format!(",setpts=PTS/{}", number_text(shot.speed)));
         chain.push(',');
-        chain.push_str(&retime_chain(shot, plan));
-        chain.push_str(&format!(
-            ",tpad=stop_mode=clone:stop_duration={}",
-            seconds_text(shot.duration)
-        ));
-        filters.push(format!("[0:v]{chain}[v]"));
+        chain.push_str(&resample_chain(shot, plan));
+        filters.push(format!("[0:v]{chain}[v0]"));
     }
+    let mut current = "[v0]".to_string();
+
+    let callouts = callout_filters(shot, plan);
+    if !callouts.is_empty() {
+        let out = next_stage(&mut stage);
+        filters.push(format!("{current}{}{out}", callouts.join(",")));
+        current = out;
+    }
+    if let Some(focus) = focus_filter(shot, plan) {
+        let out = next_stage(&mut stage);
+        filters.push(format!("{current}{focus}{out}"));
+        current = out;
+    }
+    let mut drawn: Vec<String> = Vec::new();
+    if let Some(adjust) = &shot.adjust
+        && let Some(eq) = adjust.filter()
+    {
+        drawn.push(eq);
+    }
+    drawn.extend(cursor_filters(shot, plan));
+    for overlay in &shot.overlays {
+        drawn.push(overlay.drawtext());
+    }
+    if let Some(caption) = &shot.caption {
+        drawn.push(lower_third(caption, plan));
+    }
+    if !drawn.is_empty() {
+        let out = next_stage(&mut stage);
+        filters.push(format!("{current}{}{out}", drawn.join(",")));
+        current = out;
+    }
+    for (index, clip) in &overlay_inputs {
+        let out = next_stage(&mut stage);
+        filters.push(overlay_stage(plan, shot, *index, clip, &current, &out));
+        current = out;
+    }
+
+    // The encoder wants yuv420p; an alpha overlay's rgba output is flattened before the pad.
+    let mut tail = String::new();
+    if !overlay_inputs.is_empty() {
+        tail.push_str("format=yuv420p,");
+    }
+    tail.push_str(&format!(
+        "tpad=stop_mode=clone:stop_duration={}",
+        seconds_text(shot.duration)
+    ));
+    filters.push(format!("{current}{tail}[v]"));
     maps.push("[v]".to_string());
 
     // ── sound ───────────────────────────────────────────────────────────────────────────────
@@ -2246,33 +2629,330 @@ fn next_index(args: &[String]) -> usize {
     args.iter().filter(|arg| arg.as_str() == "-i").count()
 }
 
-/// Fit/scale/pad a footage (or still) frame, retime it onto the master cadence, and pad a short
-/// source by cloning its last frame so every intermediate is exactly `shot.duration` long.
-fn retime_chain(shot: &Shot, plan: &Plan) -> String {
-    let mut chain = format!("setpts=PTS/{}", number_text(shot.speed));
+/// The next labelled stage in a shot's picture graph.
+fn next_stage(stage: &mut usize) -> String {
+    *stage += 1;
+    format!("[v{stage}]")
+}
+
+/// A filter-expression number: three decimals, which the expression parser accepts everywhere.
+fn coord(value: f64) -> String {
+    format!("{value:.3}")
+}
+
+/// A smoothstep-eased value path over `(time, value)` points, as a filter expression over
+/// `variable` (`t` in drawtext, `in_time` in zoompan).
+///
+/// Before the first keyframe the first value is held; between keys the value follows
+/// `u*u*(3-2*u)` (the captured smoothstep); after the last keyframe the last value is held.
+fn smoothstep_path(points: &[(f64, f64)], variable: &str) -> String {
+    let Some(&(first_t, first_value)) = points.first() else {
+        return "0".to_string();
+    };
+    let last_value = points.last().map(|point| point.1).unwrap_or(first_value);
+    let mut expression = coord(last_value);
+    for pair in points.windows(2).rev() {
+        let (from_t, from_value) = pair[0];
+        let (to_t, to_value) = pair[1];
+        let span = to_t - from_t;
+        if span <= 1e-9 {
+            expression = coord(to_value);
+            continue;
+        }
+        let u = format!("(({variable}-{})/{})", coord(from_t), coord(span));
+        let eased = format!("({u}*{u}*(3-2*{u}))");
+        expression = format!(
+            "if(lt({variable},{}),{}+({}-{})*{}, {})",
+            coord(to_t),
+            coord(from_value),
+            coord(to_value),
+            coord(from_value),
+            eased,
+            expression
+        );
+    }
+    format!(
+        "if(lt({variable},{}),{}, {})",
+        coord(first_t),
+        coord(first_value),
+        expression
+    )
+}
+
+/// The focus punch-in's zoom expression over `in_time`: ease in from the first keyframe, hold
+/// until the hold point, ease back out, and settle at 1.
+fn focus_zoom_expr(first: f64, hold_end: f64) -> String {
+    let ease = FOCUS_EASE;
+    let ease_in_end = first + ease;
+    let ease_out_end = hold_end + ease;
+    let ramp = |start: f64, from: f64, to: f64| {
+        let u = format!("((in_time-{})/{})", coord(start), coord(ease));
+        format!(
+            "{}+({}-{})*({u}*{u}*(3-2*{u}))",
+            coord(from),
+            coord(to),
+            coord(from)
+        )
+    };
+    let zoom_in = ramp(first, 1.0, FOCUS_ZOOM);
+    let zoom_out = ramp(hold_end, FOCUS_ZOOM, 1.0);
+    format!(
+        "if(lt(in_time,{}),1, if(lt(in_time,{}), {zoom_in}, \
+         if(lt(in_time,{}), {}, if(lt(in_time,{}), {zoom_out}, 1))))",
+        coord(first),
+        coord(ease_in_end),
+        coord(hold_end),
+        number_text(FOCUS_ZOOM),
+        coord(ease_out_end)
+    )
+}
+
+/// The callout compositor: badge/label/spotlight/arrow drawn at the mapped bbox from their onset.
+fn callout_filters(shot: &Shot, plan: &Plan) -> Vec<String> {
+    let badge = (plan.height / 18).clamp(14, 60);
+    let mut filters = Vec::new();
+    for (index, callout) in shot.callouts.iter().enumerate() {
+        let Some(&[x, y, width, height]) = shot.callout_boxes.get(index) else {
+            continue;
+        };
+        let at = coord(callout.at);
+        let enable = format!("enable='gte(t,{at})'");
+        match callout.kind.as_str() {
+            "badge" => {
+                filters.push(format!(
+                    "drawbox=x={}:y={}:w={badge}:h={badge}:color={CALLOUT_TINT}:t=fill:{enable}",
+                    coord(x),
+                    coord(y)
+                ));
+                if !callout.label.is_empty() {
+                    let size = (badge * 3 / 5).max(8);
+                    filters.push(format!(
+                        "drawtext=text='{}':font=DejaVu Sans:fontsize={size}:fontcolor=white:\
+                         x={}+({badge}-text_w)/2:y={}+({badge}-text_h)/2:expansion=none:{enable}",
+                        escape_drawtext(&callout.label),
+                        coord(x),
+                        coord(y)
+                    ));
+                }
+            }
+            "label" => {
+                if !callout.label.is_empty() {
+                    let size = (plan.height / 48).max(10);
+                    filters.push(format!(
+                        "drawtext=text='{}':font=DejaVu Sans:fontsize={size}:fontcolor=white:\
+                         x={}:y={}+{}+8:expansion=none:box=1:boxcolor={CALLOUT_TINT}@0.85:\
+                         boxborderw=6:{enable}",
+                        escape_drawtext(&callout.label),
+                        coord(x),
+                        coord(y),
+                        coord(height)
+                    ));
+                }
+            }
+            "spotlight" => {
+                // Four boxes dim the bbox's complement, leaving the element itself lit.
+                let x0 = x.clamp(0.0, f64::from(plan.width));
+                let y0 = y.clamp(0.0, f64::from(plan.height));
+                let x1 = (x + width).clamp(x0, f64::from(plan.width));
+                let y1 = (y + height).clamp(y0, f64::from(plan.height));
+                for (bx, by, bw, bh) in [
+                    (0.0, 0.0, f64::from(plan.width), y0),
+                    (0.0, y1, f64::from(plan.width), f64::from(plan.height) - y1),
+                    (0.0, y0, x0, y1 - y0),
+                    (x1, y0, f64::from(plan.width) - x1, y1 - y0),
+                ] {
+                    if bw <= 0.0 || bh <= 0.0 {
+                        continue;
+                    }
+                    filters.push(format!(
+                        "drawbox=x={}:y={}:w={}:h={}:color=black@0.55:t=fill:{enable}",
+                        coord(bx),
+                        coord(by),
+                        coord(bw),
+                        coord(bh)
+                    ));
+                }
+            }
+            "arrow" => {
+                let size = (plan.height / 20).clamp(16, 96);
+                filters.push(format!(
+                    "drawtext=text='▼':font=DejaVu Sans:fontsize={size}:\
+                     fontcolor={CALLOUT_TINT}:x={}+({}-text_w)/2:y={}-{size}:{enable}",
+                    coord(x),
+                    coord(width),
+                    coord(y)
+                ));
+            }
+            _ => {}
+        }
+    }
+    filters
+}
+
+/// The synthetic cursor compositor: a tinted disc eased between the keyframes, with an expanding
+/// click-pulse ring at each click key.
+fn cursor_filters(shot: &Shot, plan: &Plan) -> Vec<String> {
+    let Some(first) = shot.cursor_track.first() else {
+        return Vec::new();
+    };
+    let size = (plan.height / 12).clamp(16, 96);
+    let xs: Vec<(f64, f64)> = shot.cursor_track.iter().map(|key| (key.t, key.x)).collect();
+    let ys: Vec<(f64, f64)> = shot.cursor_track.iter().map(|key| (key.t, key.y)).collect();
+    let mut filters = vec![format!(
+        "drawtext=text='●':font=DejaVu Sans:fontsize={size}:fontcolor={CALLOUT_TINT}:\
+         x='({})-text_w/2':y='({})-text_h/2':enable='gte(t,{})'",
+        smoothstep_path(&xs, "t"),
+        smoothstep_path(&ys, "t"),
+        coord(first.t)
+    )];
+    for key in shot.cursor_track.iter().filter(|key| key.click) {
+        // Three short-lived rings at increasing size: the pulse expands and fades by cut-out.
+        for (step, (offset, length)) in [(0.0_f64, 0.14_f64), (0.10, 0.14), (0.20, 0.16)]
+            .iter()
+            .enumerate()
+        {
+            let ring = size * (2 + step as u32);
+            let start = key.t + offset;
+            let end = start + length;
+            filters.push(format!(
+                "drawtext=text='○':font=DejaVu Sans:fontsize={ring}:fontcolor={CALLOUT_TINT}:\
+                 x='{}-text_w/2':y='{}-text_h/2':enable='between(t,{}, {})'",
+                coord(key.x),
+                coord(key.y),
+                coord(start),
+                coord(end)
+            ));
+        }
+    }
+    filters
+}
+
+/// The focus compositor: an eased `zoompan` punch-in centred on the track's bbox keys.
+///
+/// The picture has already been retimed and resampled onto the master cadence, so `in_time` is
+/// the shot's delivered timeline and the `fps` output rate matches the input: one frame in, one
+/// frame out, duration preserved.
+fn focus_filter(shot: &Shot, plan: &Plan) -> Option<String> {
+    let first = shot.focus_track.first()?;
+    let last = shot.focus_track.last()?;
+    let hold_end = last.t.max(first.t + FOCUS_EASE);
+    let centres_x: Vec<(f64, f64)> = shot
+        .focus_track
+        .iter()
+        .map(|key| (key.t, key.bbox[0] + key.bbox[2] / 2.0))
+        .collect();
+    let centres_y: Vec<(f64, f64)> = shot
+        .focus_track
+        .iter()
+        .map(|key| (key.t, key.bbox[1] + key.bbox[3] / 2.0))
+        .collect();
+    Some(format!(
+        "zoompan=z='{}':x='max(0,min({}-(iw/zoom/2),iw-iw/zoom))':\
+         y='max(0,min({}-(ih/zoom/2),ih-ih/zoom))':d=1:s={}x{}:fps={}",
+        focus_zoom_expr(first.t, hold_end),
+        smoothstep_path(&centres_x, "in_time"),
+        smoothstep_path(&centres_y, "in_time"),
+        plan.width,
+        plan.height,
+        plan.cadence
+    ))
+}
+
+/// One alpha-video overlay stage: the graphic's own alpha (scaled by `opacity`), scaled into the
+/// canvas when `scale=fit`, composited at the declared expression position for its window.
+fn overlay_stage(
+    plan: &Plan,
+    shot: &Shot,
+    input: usize,
+    clip: &OverlayClip,
+    base: &str,
+    out: &str,
+) -> String {
+    let mut chain = String::new();
+    if clip.scale == "fit" {
+        chain.push_str(&format!(
+            "scale={}:{}:force_original_aspect_ratio=decrease,",
+            plan.width, plan.height
+        ));
+    }
+    chain.push_str(&format!(
+        "format=rgba,colorchannelmixer=aa={}",
+        number_text(clip.opacity.clamp(0.0, 1.0))
+    ));
+    let (start, duration) = clip.delivered_window(shot);
+    let end = start + duration;
+    format!(
+        "[{input}:v]{chain}[ov{input}];{base}[ov{input}]overlay=x='{}':y='{}':\
+         enable='between(t,{}, {})':eof_action=repeat{out}",
+        clip.x,
+        clip.y,
+        coord(start),
+        coord(end)
+    )
+}
+
+/// Map a recorded-source `(x, y, w, h)` through the shot's fit transform into canvas pixels.
+///
+/// `contain` letterboxes, `cover` crops the overhang, and `scroll` fits the canvas width from the
+/// source's top — the same transforms [`fit_filter`] hands ffmpeg.
+fn map_bbox(bbox: [f64; 4], source: (u32, u32), fit: Fit, width: u32, height: u32) -> [f64; 4] {
+    let source_width = f64::from(source.0).max(1.0);
+    let source_height = f64::from(source.1).max(1.0);
+    let canvas_width = f64::from(width);
+    let canvas_height = f64::from(height);
+    let (scale, offset_x, offset_y) = match fit {
+        Fit::Contain => {
+            let scale = (canvas_width / source_width).min(canvas_height / source_height);
+            (
+                scale,
+                (canvas_width - source_width * scale) / 2.0,
+                (canvas_height - source_height * scale) / 2.0,
+            )
+        }
+        Fit::Cover => {
+            let scale = (canvas_width / source_width).max(canvas_height / source_height);
+            (
+                scale,
+                (canvas_width - source_width * scale) / 2.0,
+                (canvas_height - source_height * scale) / 2.0,
+            )
+        }
+        Fit::Scroll => (canvas_width / source_width, 0.0, 0.0),
+    };
+    let x = (bbox[0] * scale + offset_x).clamp(0.0, canvas_width);
+    let y = (bbox[1] * scale + offset_y).clamp(0.0, canvas_height);
+    let w = (bbox[2] * scale).clamp(0.0, canvas_width - x);
+    let h = (bbox[3] * scale).clamp(0.0, canvas_height - y);
+    [x, y, w, h]
+}
+
+/// The retime's frame resample: the declared `target_fps` picks a motion interpolator, otherwise
+/// the clean drop/dup `fps` filter lands the frames on the master cadence.
+///
+/// The `setpts` half is applied separately by [`encode_shot`] so the per-shot compositors
+/// (callouts, focus, cursor) are timed on the shot's delivered timeline: the picture is retimed,
+/// then drawn on, then padded.
+fn resample_chain(shot: &Shot, plan: &Plan) -> String {
     if let Some(fps) = shot.target_fps
         && !integer_ratio(fps, plan.cadence)
     {
         match shot.retime {
             Retime::Motion => {
-                chain.push_str(&format!(
-                    ",minterpolate=fps={}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1",
+                return format!(
+                    "minterpolate=fps={}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1",
                     plan.cadence
-                ));
-                return chain;
+                );
             }
             Retime::Budget => {
-                chain.push_str(&format!(
-                    ",framerate=fps={}:interp_start=0:interp_end=255:scene=100",
+                return format!(
+                    "framerate=fps={}:interp_start=0:interp_end=255:scene=100",
                     plan.cadence
-                ));
-                return chain;
+                );
             }
             Retime::Clean => {}
         }
     }
-    chain.push_str(&format!(",fps={}", plan.cadence));
-    chain
+    format!("fps={}", plan.cadence)
 }
 
 /// Whether `fps` divides the master cadence (or the cadence divides it): an exact ratio is always
@@ -2453,6 +3133,86 @@ async fn probe_duration(path: &Path) -> Result<f64, CapabilityError> {
         })
 }
 
+/// The first video stream's dimensions, for the callouts' source-to-canvas remap.
+async fn probe_dimensions(path: &Path) -> Result<(u32, u32), CapabilityError> {
+    let args = strings(&[
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=width,height",
+        "-of",
+        "csv=p=0:s=x",
+        &path.display().to_string(),
+    ]);
+    let finished = process::run("ffprobe", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffprobe could not read the dimensions of {path:?}: {}",
+            finished.tail()
+        )));
+    }
+    let raw = String::from_utf8_lossy(&finished.stdout);
+    let (width, height) = raw
+        .trim()
+        .split_once('x')
+        .and_then(|(width, height)| Some((width.parse::<u32>().ok()?, height.parse::<u32>().ok()?)))
+        .ok_or_else(|| {
+            CapabilityError::Failed(format!(
+                "ffprobe reported no dimensions for {path:?}: {raw:?}"
+            ))
+        })?;
+    Ok((width, height))
+}
+
+/// The overlay asset's codec and natural length.
+struct MediaInfo {
+    codec: String,
+    /// Absent for a still image, which has no timeline of its own.
+    duration: Option<f64>,
+}
+
+/// Read an overlay asset's codec and duration in one ffprobe call.
+async fn probe_media_info(path: &Path) -> Result<MediaInfo, CapabilityError> {
+    let args = strings(&[
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=codec_name:format=duration",
+        "-of",
+        "json",
+        &path.display().to_string(),
+    ]);
+    let finished = process::run("ffprobe", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffprobe could not read {path:?}: {}",
+            finished.tail()
+        )));
+    }
+    let report: Value = serde_json::from_slice(&finished.stdout).map_err(|error| {
+        CapabilityError::Failed(format!(
+            "ffprobe's report for {path:?} is not JSON: {error}"
+        ))
+    })?;
+    let codec = report["streams"]
+        .as_array()
+        .and_then(|streams| streams.first())
+        .and_then(|stream| stream["codec_name"].as_str())
+        .ok_or_else(|| {
+            CapabilityError::Failed(format!("ffprobe found no video stream in {path:?}"))
+        })?
+        .to_string();
+    let duration = report["format"]["duration"]
+        .as_str()
+        .and_then(|raw| raw.parse::<f64>().ok())
+        .filter(|seconds| seconds.is_finite() && *seconds > 0.0);
+    Ok(MediaInfo { codec, duration })
+}
+
 /// The concat join. `output` is the requested file when no post-join feature runs, or the
 /// intermediate film the features read.
 fn concat_args(list: &Path, output: &Path) -> Vec<String> {
@@ -2492,6 +3252,11 @@ fn transition_video_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<S
     let mut length = plan.shots[0].duration;
     for index in 1..parts.len() {
         let overlap = plan.overlaps[index];
+        // Both `xfade` and `concat` require matching link timebases. A film that mixes a cut join
+        // with a transition otherwise fails on a microsecond-vs-stream timebase mismatch
+        // (measured on ffmpeg 4.4: a cut join before a transition). Normalize both operands.
+        graph.push(format!("[{index}:v]settb=AVTB[p{index}]"));
+        graph.push(format!("{video}settb=AVTB[l{index}]"));
         if overlap > 0.0 {
             let kind = plan.shots[index]
                 .transition
@@ -2500,10 +3265,11 @@ fn transition_video_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<S
                 .unwrap_or("fade");
             let offset = (length - overlap).max(0.0);
             graph.push(format!(
-                "{video}[{index}:v]xfade=transition={kind}:duration={overlap}:offset={offset}[v{index}]"
+                "[l{index}][p{index}]xfade=transition={kind}:duration={overlap}:\
+                 offset={offset}[v{index}]"
             ));
         } else {
-            graph.push(format!("{video}[{index}:v]concat=n=2:v=1:a=0[v{index}]"));
+            graph.push(format!("[l{index}][p{index}]concat=n=2:v=1:a=0[v{index}]"));
         }
         video = format!("[v{index}]");
         length += plan.shots[index].duration - overlap;
@@ -3227,10 +3993,6 @@ fn decorate_output(mut args: Vec<String>, plan: &Plan) -> Vec<String> {
     args
 }
 
-fn is_empty_list(value: &Value) -> bool {
-    value.as_array().is_some_and(|items| items.is_empty())
-}
-
 fn is_empty_object(value: &Value) -> bool {
     value.as_object().is_some_and(|map| map.is_empty())
 }
@@ -3678,38 +4440,106 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_remaining_compositors_keep_their_named_refusals() {
-        let config = scratch("refusals");
-        for (params, code) in [
-            (
-                json!({"shots": [{"id": "s1", "seconds": 1.0, "callouts": [{"label": "x"}]}]}),
-                code::CALLOUTS,
-            ),
-            (
-                json!({"shots": [{"id": "s1", "seconds": 1.0, "cursor_track": [{"t": 0.0}]}]}),
-                code::CURSOR_TRACK,
-            ),
-            (
-                json!({"shots": [{"id": "s1", "seconds": 1.0, "focus_track": [{"t": 0.0}]}]}),
-                code::FOCUS_TRACK,
-            ),
-            (
-                json!({"shots": [{"id": "s1", "seconds": 1.0, "overlay_clips": [{}]}]}),
-                code::OVERLAY_CLIPS,
-            ),
-            (
-                json!({"shots": [{"id": "s1", "seconds": 1.0}], "captions_karaoke": true}),
-                code::CAPTIONS,
-            ),
-        ] {
-            let error = compile(&params, &config)
-                .await
-                .expect_err("the out-of-v1 compositor must be refused");
-            assert!(
-                error.to_string().contains(code),
-                "expected {code} in {error}"
-            );
-        }
+    async fn karaoke_keeps_its_named_refusal_and_the_compositors_parse() {
+        let config = scratch("compositors");
+        std::fs::write(config.work_dir.join("badge.webm"), b"placeholder")
+            .expect("a placeholder overlay");
+
+        let mut plan = Plan::parse(
+            &json!({
+                "shots": [{
+                    "id": "s1",
+                    "seconds": 1.0,
+                    "callouts": [
+                        {"at": 0.2, "type": "badge", "bbox": [10, 10, 40, 20], "label": "1"},
+                        {"at": 0.4, "type": "spotlight", "bbox": [10, 10, 40, 20]}
+                    ],
+                    "cursor_track": [
+                        {"t": 0.8, "x": 160, "y": 90},
+                        {"t": 0.0, "x": 20, "y": 20, "click": true}
+                    ],
+                    "focus_track": [{"t": 0.1, "bbox": [0, 0, 160, 180]}],
+                    "overlay_clips": [{"url": "badge.webm", "opacity": 0.5}]
+                }]
+            }),
+            &config.work_dir,
+        )
+        .expect("the compositor request parses");
+        // The parse is pure; the async `prepare` maps the bboxes through the fit transform. The
+        // unit case is a solid card, whose recorded frame is the canvas.
+        let boxes: Vec<[f64; 4]> = plan.shots[0]
+            .callouts
+            .iter()
+            .map(|callout| map_bbox(callout.bbox, (320, 180), plan.shots[0].fit, 320, 180))
+            .collect();
+        plan.shots[0].callout_boxes = boxes;
+        let shot = &plan.shots[0];
+        assert_eq!(shot.callouts.len(), 2, "the callouts are parsed");
+        assert_eq!(
+            shot.cursor_track.first().map(|key| key.t),
+            Some(0.0),
+            "the cursor path is sorted into time order"
+        );
+        assert_eq!(shot.focus_track.len(), 1, "the focus track is parsed");
+        assert_eq!(shot.overlay_clips.len(), 1, "the overlay clip is resolved");
+
+        // Callout bboxes are recorded-source pixels; the identity fit keeps them, and a contain
+        // fit into a wider canvas pillar-boxes them.
+        assert_eq!(
+            map_bbox([16.0, 9.0, 32.0, 18.0], (320, 180), Fit::Contain, 320, 180),
+            [16.0, 9.0, 32.0, 18.0]
+        );
+        assert_eq!(
+            map_bbox([0.0, 0.0, 320.0, 180.0], (320, 240), Fit::Contain, 320, 180),
+            [40.0, 0.0, 240.0, 135.0],
+            "a 4:3 source is pillarboxed by 40px and scaled to 0.75"
+        );
+
+        // The filter builders emit the declared positions and styles.
+        let callouts = callout_filters(shot, &plan);
+        assert!(
+            callouts
+                .iter()
+                .any(|filter| filter.contains("drawbox") && filter.contains("gte(t,0.200)")),
+            "the badge is a tinted box from its onset: {callouts:?}"
+        );
+        assert!(
+            callouts
+                .iter()
+                .filter(|filter| filter.contains("black@0.55"))
+                .count()
+                == 4,
+            "the spotlight dims the bbox complement with four boxes: {callouts:?}"
+        );
+        let cursor = cursor_filters(shot, &plan);
+        assert!(
+            cursor[0].contains("●"),
+            "the cursor disc is drawn: {:?}",
+            cursor[0]
+        );
+        assert_eq!(
+            cursor.len(),
+            4,
+            "one disc plus three expanding click-pulse rings: {cursor:?}"
+        );
+        let focus = focus_filter(shot, &plan).expect("the focus compositor");
+        assert!(
+            focus.starts_with("zoompan=") && focus.contains("in_time"),
+            "the punch-in is a zoompan on the delivered timeline: {focus}"
+        );
+
+        // Karaoke is declared out of v1 and keeps its named refusal.
+        let error = compile(
+            &json!({"shots": [{"id": "s1", "seconds": 1.0}], "captions_karaoke": true}),
+            &config,
+        )
+        .await
+        .expect_err("karaoke must be refused");
+        assert!(
+            error.to_string().contains(code::CAPTIONS),
+            "expected {} in {error}",
+            code::CAPTIONS
+        );
     }
 
     #[test]
@@ -3785,7 +4615,7 @@ mod tests {
             &config.work_dir,
         )
         .expect("the motion plan parses");
-        let chain = retime_chain(&plan.shots[0], &plan);
+        let chain = resample_chain(&plan.shots[0], &plan);
         assert!(chain.contains("minterpolate="), "retime=motion: {chain}");
 
         let plan = Plan::parse(
@@ -3796,7 +4626,7 @@ mod tests {
             &config.work_dir,
         )
         .expect("the budget plan parses");
-        let chain = retime_chain(&plan.shots[0], &plan);
+        let chain = resample_chain(&plan.shots[0], &plan);
         assert!(chain.contains("framerate=fps="), "retime=budget: {chain}");
 
         let plan = Plan::parse(
@@ -3807,11 +4637,8 @@ mod tests {
             &config.work_dir,
         )
         .expect("the clean plan parses");
-        let chain = retime_chain(&plan.shots[0], &plan);
-        assert!(
-            chain.ends_with(",fps=30"),
-            "the clean path is the fps filter: {chain}"
-        );
+        let chain = resample_chain(&plan.shots[0], &plan);
+        assert_eq!(chain, "fps=30", "the clean path is the fps filter: {chain}");
     }
 
     #[test]
