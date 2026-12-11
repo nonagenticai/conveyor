@@ -1003,9 +1003,16 @@
    "expires": "2027-06-10"
   },
   {
+   "surface": "annotations.apply",
+   "disposition": "exempt",
+   "reason": "web-only: the /review screen's annotation decision (conveyor#2122); the walk hosts no run-stage review surface",
+   "signer": "conveyor#2122 delivery author",
+   "expires": "2027-06-11"
+  },
+  {
    "surface": "review.request",
    "disposition": "exempt",
-   "reason": "web-only: the run-detail review pane (conveyor#2112) is the console's request surface; the walk's review destination is read-only (#2122)",
+   "reason": "web-only: the run-detail review pane (conveyor#2112) is the console-s request surface; the walk-s review destination is read-only (#2122)",
    "signer": "conveyor#2112 delivery author",
    "expires": "2027-06-11"
   }

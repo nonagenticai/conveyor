@@ -725,6 +725,7 @@ mod tests {
         );
     }
 
+    // @verify=M5A-DK-1.3
     #[test]
     fn a_base_that_escapes_is_refused_before_the_deck_is_read() {
         for base in ["/etc", "..", "a/../b"] {
