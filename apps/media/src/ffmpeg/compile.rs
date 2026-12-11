@@ -590,24 +590,13 @@ impl Default for ColorAdjust {
 }
 
 /// The captured per-shot `ShotAudio`.
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct ShotAudio {
     fade_in_s: f64,
     fade_out_s: f64,
     gain_db: f64,
     mute: bool,
-}
-
-impl Default for ShotAudio {
-    fn default() -> Self {
-        Self {
-            fade_in_s: 0.0,
-            fade_out_s: 0.0,
-            gain_db: 0.0,
-            mute: false,
-        }
-    }
 }
 
 /// The captured `TextOverlay` (a burned-in `drawtext` title).
@@ -2753,8 +2742,6 @@ fn write_caption_tracks(plan: &Plan, work_dir: &Path) -> Result<(), CapabilityEr
 
 /// Render the cues as one SRT file on the film's absolute timeline.
 fn config_srt(plan: &Plan) -> String {
-    use std::fmt::Write;
-
     let mut srt = String::new();
     let mut number = 0;
     let starts = plan.film_starts();
@@ -2767,13 +2754,12 @@ fn config_srt(plan: &Plan) -> String {
             for cue in &entry.cues {
                 number += 1;
                 let (start, end) = cue_film_window(starts[index], shot, cue);
-                let _ = write!(
-                    srt,
+                srt.push_str(&format!(
                     "{number}\n{} --> {}\n{}\n\n",
                     srt_time(start),
                     srt_time(end),
                     cue.text
-                );
+                ));
             }
         }
     }
