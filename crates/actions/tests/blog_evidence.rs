@@ -204,9 +204,13 @@ fn researcher_tool_gate_refuses() {
     assert!(registry().get("research.forged").is_none());
 }
 
-/// @verify=R07.4 — each researcher tool carries its registered action's closed input schema: the
-/// one `schemars::schema_for!` projection of the shared `conveyor-domain` type both crates use
-/// (#2013), not a permissive empty object.
+/// @verify=TOOLSCHEMA.1 — each researcher tool carries its registered action's closed input
+/// schema: the one `schemars::schema_for!` projection of the shared `conveyor-domain` type both
+/// crates use (#2013), not a permissive empty object.
+/// @verify=TOOLSCHEMA.2 — each schema is a closed object: `additionalProperties` is false and
+/// `properties` is non-empty, as the registered action's schema is.
+/// @verify=TOOLSCHEMA.4 — the moved structs keep the actions' deserialization; the actions suites
+/// in the checks shards prove the handlers still accept and refuse the same inputs.
 #[test]
 fn researcher_tool_schemas_are_the_registered_input_schemas() {
     let tools = researcher_tools();
@@ -426,7 +430,8 @@ fn claim_cap_split() {
     );
 }
 
-/// @verify=R07.4 — the executor's own predicate refuses a name outside the resolved surface.
+/// @verify=R07.4, @verify=TOOLSCHEMA.3 — the executor's own predicate refuses a name outside the
+/// resolved surface, so the schema map's `unreachable!` is unreachable through the tool array.
 ///
 /// The test above asserts the surface and the refusal code; this one takes the executor's
 /// production predicate (`tool_permitted`, the exact function `drive` uses before dispatch) and
