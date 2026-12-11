@@ -441,6 +441,27 @@ else
   fi
 fi
 
+# ── 1c. the served-spec lock matches the document the built binary emits ─────────────────────
+# CI's `checks-fast` job regenerates the lock from the built binary and fails when the committed
+# file differs (#1396). Before this check a schema change passed the local gate and reded only in
+# CI (the 2026-11-30 shape; #2164/#2173 and #2192/#2197 needed a local build). The same script and
+# flags run on both sides — scripts/ci/served-spec-lock.sh is the one source.
+SPEC_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
+  grep -E '^(crates/(actions|api)/|apps/server/|served-spec\.lock\.json$)' || true)"
+if [ -n "$SPEC_SURFACE" ]; then
+  echo "check 1c: served-spec lock — $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' ')"
+  if [ "${CARGO_RUN[0]}" != "$GUARD" ]; then
+    echo "REFUSED check 1c: cargo-guard.py is required to build the lock writer; install it or use gate.sh"
+    failed=1
+  elif run_guarded build --locked -q -p conveyor-server --bin conveyor; then
+    bash scripts/ci/served-spec-lock.sh --binary "$TARGET/debug/conveyor" --check || failed=1
+  else
+    failed=1
+  fi
+else
+  echo "check 1c: skipped — the diff changes no served-spec source"
+fi
+
 # ── 2. a changed constant's old value still expected by a test ───────────────────────────────
 CONSTS="$(git diff "$BASE...$HEAD" --unified=0 -- 'crates/**/*.rs' 'apps/**/*.rs' | changed_consts)"
 if [ -n "$CONSTS" ]; then
@@ -615,4 +636,5 @@ if [ "$failed" -ne 0 ]; then
   echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
   exit 1
 fi
+bash scripts/ci/gate-stamp.sh
 echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"

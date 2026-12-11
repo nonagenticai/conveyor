@@ -5,11 +5,16 @@ Every test here runs the command the issue's scenario names, or asserts the reco
 scenario rests on. The tags are the PR contract's bindings; a tag with no execution would be the
 name-only evidence the contract exists to refuse.
 
+The `PRJ.*` tests are issue #2224's acceptance: the project probe reads each committed
+`docs/evidence/rework/<KEY>.json` receipt, the ledger keeps the static status beside the verdict,
+and a correct closure does not red its manifest's status pin.
+
     python3 scripts/ci/tests/test_verify_claims.py
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import importlib.util
 import json
@@ -22,6 +27,9 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 LEDGER = ROOT / "docs" / "evidence" / "claims.json"
 SCREENS = ROOT / "docs" / "evidence" / "claim-screens" / "screens.json"
+RECEIPT_SCHEMA = "project-acceptance/v1"
+# The probe-time window's fixture clock: a receipt dated 2026-12-08 is inside it, 2026-11-10 is not.
+NOW = dt.datetime(2026, 12, 11, 12, 0, tzinfo=dt.timezone.utc)
 
 
 def run(*command: str) -> subprocess.CompletedProcess:
@@ -37,6 +45,82 @@ def load_verify_claims():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def load_verify_project():
+    spec = importlib.util.spec_from_file_location("verify_project", ROOT / "scripts" / "verify-project.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def receipt(
+    root: pathlib.Path,
+    key: str = "FIXTURE",
+    *,
+    verdict: str = "green",
+    generated_at: str = "2026-12-08T10:00:00+00:00",
+    failures: list[str] | None = None,
+    checks: list[dict] | None = None,
+) -> pathlib.Path:
+    """One `project-acceptance/v1` receipt in the shape `verify-project.py` writes."""
+    path = root / "docs" / "evidence" / "rework" / f"{key}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    document = {
+        "schema": RECEIPT_SCHEMA,
+        "project": key,
+        "name": key,
+        "gate": "the fixture gate",
+        "generated_at": generated_at,
+        "snapshot": {"path": "docs/design/data", "git_sha": "0" * 40, "generated_at": generated_at},
+        "manifest": f"acceptance/programme/{key}.toml",
+        "kind": "all",
+        "checks": checks
+        if checks is not None
+        else [
+            {
+                "id": f"{key}-project",
+                "check": "project",
+                "kind": "snapshot",
+                "severity": "P0",
+                "description": "",
+                "result": "pass",
+                "detail": "",
+            }
+        ],
+        "failures": failures or [],
+        "warnings": [],
+        "verdict": verdict,
+    }
+    path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return path
+
+
+def claim_row(key: str = "FIXTURE") -> dict:
+    """One blank project claim, as `verify-claims.py --build` mints it."""
+    return {
+        "id": f"project:{key}",
+        "kind": "project",
+        "subject": key,
+        "title": key,
+        "source": "seed/programme.json",
+        "claim": f"the project {key} is delivered to its acceptance row",
+        "probe": "fixture",
+        "claimed_status": "built",
+        "verdict": "UNPROVEN",
+        "reason": "no probe recorded",
+        "evidence": None,
+        "verified_by": None,
+        "remediation_issue": None,
+    }
+
+
+def project_ledger(key: str = "FIXTURE") -> dict:
+    return {
+        "schema": "claims/v1",
+        "evidence_window_days": 30,
+        "rows": [claim_row(key)],
+    }
 
 
 def sha256(path: pathlib.Path) -> str:
@@ -152,7 +236,9 @@ class Claims(unittest.TestCase):
         verdicts = {row["subject"]: row["verdict"] for row in document["rows"]}
         self.assertEqual(verdicts["fixture"], "FALSE")
         self.assertEqual(verdicts["snap"], "UNPROVEN")
-        self.assertEqual(verdicts["live"], "PROVEN")
+        # A load-time API read with no exercised control is not proof the page works: only an
+        # exercised control (or a declared snapshot) earns PROVEN, so this stays UNPROVEN.
+        self.assertEqual(verdicts["live"], "UNPROVEN")
         evidence_file.unlink()
 
     # @verify=CLAIM.9
@@ -188,6 +274,143 @@ class Claims(unittest.TestCase):
         pack = (ROOT / "scripts" / "ci" / "design-pack.sh").read_text(encoding="utf-8")
         self.assertIn("scripts/verify-claims.py --check", gate)
         self.assertIn("scripts/verify-claims.py --check", pack)
+
+
+class ProjectProbe(unittest.TestCase):
+    """#2224 — the project probe executor, the static status and the acceptance pin."""
+
+    # @verify=PRJ.1
+    def test_a_green_receipt_proves_its_project(self) -> None:
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            evidence = receipt(root)
+            digest = sha256(evidence)
+            ledger = project_ledger()
+            unproven = module.probe_projects(ledger, root, now=NOW)
+        row = ledger["rows"][0]
+        self.assertEqual(unproven, 0)
+        self.assertEqual(row["verdict"], "PROVEN")
+        self.assertEqual(row["evidence"]["sha256"], digest)
+        self.assertTrue(row["verified_by"], "a PROVEN project row has no verifier")
+        self.assertEqual(
+            dt.datetime.fromisoformat(row["evidence"]["recorded_at"]),
+            dt.datetime(2026, 12, 8, 10, tzinfo=dt.timezone.utc),
+            "recorded_at is not the receipt's own probe time",
+        )
+
+    # @verify=PRJ.2
+    def test_a_red_receipt_is_unproven_with_its_reason(self) -> None:
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            receipt(root, verdict="red", failures=["FIXTURE-project (P0): boom"])
+            ledger = project_ledger()
+            unproven = module.probe_projects(ledger, root, now=NOW)
+        row = ledger["rows"][0]
+        self.assertEqual(unproven, 1)
+        self.assertEqual(row["verdict"], "UNPROVEN")
+        self.assertIn("red", row["reason"])
+        self.assertIn("boom", row["reason"])
+        self.assertTrue(row["evidence"]["sha256"], "the red receipt was not hashed as evidence")
+
+    # @verify=PRJ.3
+    def test_a_receipt_outside_the_window_is_unproven(self) -> None:
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            receipt(root, generated_at="2026-11-10T10:00:00+00:00")  # 31 days before NOW
+            ledger = project_ledger()
+            unproven = module.probe_projects(ledger, root, now=NOW)
+        row = ledger["rows"][0]
+        self.assertEqual(unproven, 1)
+        self.assertEqual(row["verdict"], "UNPROVEN")
+        self.assertIn("re-probe", row["reason"])
+        self.assertIsNone(row["evidence"]["recorded_at"])
+
+    # @verify=PRJ.4
+    def test_every_seed_project_has_a_row_and_the_static_status(self) -> None:
+        seed = json.loads((ROOT / "seed" / "programme.json").read_text(encoding="utf-8"))
+        seed_keys = {project["key"] for project in seed["projects"]}
+        rows = {row["id"]: row for row in ledger()["rows"] if row["kind"] == "project"}
+        self.assertEqual(
+            set(rows),
+            {f"project:{key}" for key in seed_keys},
+            "the ledger and the seed name different projects",
+        )
+        # M5V joins the seed on the open #1749 lane; on main the invariant above is the whole
+        # claim: a project the seed carries has exactly one row, so a seed addition without a
+        # ledger rebuild fails this test by name.
+        if "M5V" in seed_keys:
+            self.assertIn("project:M5V", rows)
+        statuses = load_verify_claims().measured_statuses(ROOT)
+        for row_id, row in rows.items():
+            self.assertEqual(
+                row["claimed_status"],
+                statuses[row_id],
+                f"{row_id}: claimed_status is not the static measurement",
+            )
+        # The row source is the seed: a seed carrying M5V (the #1749 lane) gets its row on the
+        # next project-probe run without a full --build, and without a hand edit.
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "seed").mkdir()
+            (root / "seed" / "programme.json").write_text(
+                json.dumps({"projects": [{"key": "M5V", "name": "Video editing studio"}]}),
+                encoding="utf-8",
+            )
+            fixture = {"schema": "claims/v1", "evidence_window_days": 30, "rows": []}
+            added = module.enumerate_project_claims(fixture, root)
+        self.assertEqual(added, 1)
+        self.assertEqual([row["id"] for row in fixture["rows"]], ["project:M5V"])
+        self.assertEqual(fixture["rows"][0]["verdict"], "UNPROVEN")
+
+    # @verify=PRJ.5
+    def test_a_recorded_claim_keeps_the_probes_time(self) -> None:
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = receipt(pathlib.Path(tmp), generated_at="2026-12-08T10:00:00+00:00")
+            row = module.record(
+                project_ledger(), "project:FIXTURE", "PROVEN", evidence, "verifier", "fixture", None
+            )
+            explicit = module.record(
+                project_ledger(),
+                "project:FIXTURE",
+                "PROVEN",
+                evidence,
+                "verifier",
+                "fixture",
+                None,
+                "2026-12-01T00:00:00Z",
+            )
+        self.assertEqual(
+            dt.datetime.fromisoformat(row["evidence"]["recorded_at"]),
+            dt.datetime(2026, 12, 8, 10, tzinfo=dt.timezone.utc),
+            "record() stamped the record time, not the receipt's generated_at",
+        )
+        self.assertEqual(
+            dt.datetime.fromisoformat(explicit["evidence"]["recorded_at"]),
+            dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc),
+            "--recorded-at was not honoured",
+        )
+
+    # @verify=PRJ.6
+    def test_an_active_pin_does_not_red_a_correct_closure(self) -> None:
+        module = load_verify_project()
+
+        class Snapshot:
+            def __init__(self, status: str) -> None:
+                self.status = status
+
+            def project(self, key: str) -> dict:
+                return {"key": key, "status": self.status}
+
+        passed, detail = module.check_project(Snapshot("closed"), "S05", {"status": "active"})
+        self.assertTrue(passed, detail)
+        self.assertIn("closure", detail)
+        passed, _detail = module.check_project(Snapshot("active"), "S04", {"status": "closed"})
+        self.assertFalse(passed, "a closed pin passed against an active row")
 
 
 if __name__ == "__main__":

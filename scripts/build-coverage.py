@@ -34,6 +34,7 @@ coverage reads it without ever writing it back.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import pathlib
 import re
@@ -41,6 +42,8 @@ import sys
 
 STATUSES = ("built", "partial", "planned", "absent", "proposed", "archived", "standing", "unproven")
 SCREEN_STATUSES = ("live", "mixed", "proposed", "legacy", "unproven")
+# The ledger's own default; `claims.json` carries the authoritative value and build() reads it.
+EVIDENCE_WINDOW_DAYS = 30
 
 # A declared module absorbed under another name. The evidence is the code that carries it;
 # the gate verifies every path exists.
@@ -409,35 +412,73 @@ def titles_map(text: str) -> dict[str, str]:
     return titles
 
 
-def claim_proofs(root: pathlib.Path) -> dict[str, dict]:
-    """The claim ledger's observations, by id. No ledger means no proof for anything.
+def claim_proofs(root: pathlib.Path) -> tuple[dict[str, dict], int]:
+    """The claim ledger's observations by id, and the ledger's evidence window.
 
-    The direction is one-way: `docs/evidence/claims.json` records what an agent observed, and a
-    delivered status (`live`, `built`) survives only on a `PROVEN` row. A status can therefore be
-    lost here by a missing probe, never gained by a committed file.
+    No ledger means no proof for anything. The direction is one-way:
+    `docs/evidence/claims.json` records what an agent observed, and a delivered status
+    (`live`, `built`) survives only on a `PROVEN` row whose probe is inside the window. A status
+    can therefore be lost here by a missing or stale probe, never gained by a committed file.
     """
     path = root / "docs" / "evidence" / "claims.json"
     if not path.exists():
-        return {}
+        return {}, EVIDENCE_WINDOW_DAYS
     try:
         document = json.loads(read(path))
     except (json.JSONDecodeError, OSError):
-        return {}
-    return {
+        return {}, EVIDENCE_WINDOW_DAYS
+    try:
+        window = int(document.get("evidence_window_days", EVIDENCE_WINDOW_DAYS))
+    except (TypeError, ValueError):
+        window = EVIDENCE_WINDOW_DAYS
+    proofs = {
         row["id"]: row
         for row in document.get("rows", [])
         if isinstance(row, dict) and row.get("id")
     }
+    return proofs, window
 
 
-def proven(proofs: dict[str, dict], row_id: str, claimed: str) -> tuple[str, str | None, str]:
-    """Return `(status, gap, proof)` for a claim the record would otherwise call delivered."""
+def proven(
+    proofs: dict[str, dict],
+    row_id: str,
+    claimed: str,
+    *,
+    window: int = EVIDENCE_WINDOW_DAYS,
+    now: dt.datetime | None = None,
+) -> tuple[str, str | None, str]:
+    """Return `(status, gap, proof)` for a claim the record would otherwise call delivered.
+
+    The proof is the probe's own timestamp, so it ages out on the date it ran, not on the date
+    the row was recorded: a green 2026-11-29 receipt recorded today is no younger for it. A
+    `PROVEN` row outside the window is published `unproven` with the age, so a delivered status
+    never outlives its evidence.
+    """
     row = proofs.get(row_id) or {}
     verdict = row.get("verdict")
-    if verdict == "PROVEN":
-        return claimed, None, "PROVEN"
-    reason = row.get("reason") or "no probe recorded"
-    return "unproven", f"not proven live: {reason}", verdict or "NONE"
+    if verdict != "PROVEN":
+        reason = row.get("reason") or "no probe recorded"
+        return "unproven", f"not proven live: {reason}", verdict or "NONE"
+    recorded = (row.get("evidence") or {}).get("recorded_at")
+    try:
+        at = dt.datetime.fromisoformat(str(recorded).replace("Z", "+00:00"))
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=dt.timezone.utc)
+    except (TypeError, ValueError):
+        return (
+            "unproven",
+            "not proven live: the PROVEN row carries no valid recorded_at",
+            verdict,
+        )
+    now = now or dt.datetime.now(dt.timezone.utc)
+    age = (now - at).days
+    if age > window:
+        return (
+            "unproven",
+            f"not proven live: the probe is {age} days old (window {window}); re-probe",
+            verdict,
+        )
+    return claimed, None, "PROVEN"
 
 
 def screen_contract(root: pathlib.Path, contract: dict) -> tuple[bool, list[str], str]:
@@ -481,7 +522,12 @@ def screen_contract(root: pathlib.Path, contract: dict) -> tuple[bool, list[str]
     return True, evidence, ""
 
 
-def screens(root: pathlib.Path, proofs: dict[str, dict] | None = None) -> tuple[list[dict], list[dict]]:
+def screens(
+    root: pathlib.Path,
+    proofs: dict[str, dict] | None = None,
+    window: int = EVIDENCE_WINDOW_DAYS,
+    apply_proofs: bool = True,
+) -> tuple[list[dict], list[dict]]:
     proofs = proofs or {}
     text = read(root / "docs" / "design" / "v2.js")
     pages = page_map(text)
@@ -505,7 +551,7 @@ def screens(root: pathlib.Path, proofs: dict[str, dict] | None = None) -> tuple[
         if status not in SCREEN_STATUSES:
             raise SystemExit(f"coverage: screen {key} has unknown status {status}")
         proof = "NONE"
-        if status == "live":
+        if apply_proofs and status == "live":
             contract = SCREEN_APP_CONTRACTS.get(key)
             if contract is not None:
                 contract_ok, contract_evidence, contract_missing = screen_contract(root, contract)
@@ -517,7 +563,7 @@ def screens(root: pathlib.Path, proofs: dict[str, dict] | None = None) -> tuple[
                 evidence = contract_evidence + evidence
                 proof = "REAL-APP"
             else:
-                status, gap, proof = proven(proofs, f"screen:{key}", status)
+                status, gap, proof = proven(proofs, f"screen:{key}", status, window=window)
                 if contract is not None and status == "unproven":
                     gap = (
                         "not proven live: the real-app contract is incomplete — "
@@ -809,7 +855,13 @@ def tranches(projects: list[dict]) -> tuple[dict[str, int], list[list[str]]]:
     return level, cycles
 
 
-def build(root: pathlib.Path) -> dict:
+def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
+    """The measured coverage record, with the claim ledger's proof rule applied by default.
+
+    `apply_proofs=False` stops before the proof rule and returns the static measurement; the
+    claim ledger reads those statuses as `claimed_status`, so a downgrade stays visible beside
+    the verdict that caused it.
+    """
     seed = json.loads(read(root / "seed" / "programme.json"))
     registry_path = root / "docs" / "design" / "data" / "issues.json"
     registry = {issue["number"]: issue for issue in json.loads(read(registry_path))["issues"]}
@@ -914,13 +966,19 @@ def build(root: pathlib.Path) -> dict:
 
     # The proof rule runs after the dependency edges are computed: `blocked_by` asks whether the
     # dependency delivered, which is the measured fact, not the proof state of this record.
-    proofs = claim_proofs(root)
+    proofs: dict[str, dict] = {}
+    window = EVIDENCE_WINDOW_DAYS
     for row in rows:
         row["proof"] = "NONE"
-        if row["status"] == "built":
-            row["status"], row["gap"], row["proof"] = proven(proofs, f"project:{row['key']}", "built")
+    if apply_proofs:
+        proofs, window = claim_proofs(root)
+        for row in rows:
+            if row["status"] == "built":
+                row["status"], row["gap"], row["proof"] = proven(
+                    proofs, f"project:{row['key']}", "built", window=window
+                )
 
-    page_rows, invoked = screens(root, proofs)
+    page_rows, invoked = screens(root, proofs, window, apply_proofs)
     action_names = {item["name"] for item in invoked}
     summary_projects = {
         "total": len(rows),
@@ -958,8 +1016,22 @@ def build(root: pathlib.Path) -> dict:
     }
 
 
+def measured_statuses(root: pathlib.Path) -> dict[str, str]:
+    """Every screen and project's status before the proof rule, keyed by claim id.
+
+    The claim ledger records these as `claimed_status`. That is the claim the static record makes
+    (`built` from a plan's declared artefacts, `live` from a page), so a project the ledger
+    downgrades shows `claimed_status: built` beside `verdict: UNPROVEN` — the downgrade and its
+    cause, rather than a row that only says `unproven`.
+    """
+    document = build(root, apply_proofs=False)
+    statuses = {f"screen:{row['key']}": row["status"] for row in document["screens"]}
+    statuses.update({f"project:{row['key']}": row["status"] for row in document["projects"]})
+    return statuses
+
+
 def self_test() -> None:
-    """The live-attachment union and its orphan control, on fixtures (no files, no network)."""
+    """The live-attachment union, the orphan control, and the probe window, on fixtures."""
     project = {"key": "T99", "meta": {"issues": [1]}}
     registry = {
         1: {"state": "CLOSED", "labels": [{"name": "T99"}]},
@@ -1018,9 +1090,25 @@ def self_test() -> None:
             "a spec that never names the route does not prove it"
         )
 
+    now = dt.datetime(2026, 12, 10, tzinfo=dt.timezone.utc)
+    fresh = {
+        "id": "project:X",
+        "verdict": "PROVEN",
+        "evidence": {"sha256": "0" * 64, "recorded_at": "2026-12-09T10:00:00+00:00"},
+    }
+    assert proven({fresh["id"]: fresh}, "project:X", "built", window=30, now=now) == (
+        "built",
+        None,
+        "PROVEN",
+    )
+    stale = {**fresh, "evidence": {**fresh["evidence"], "recorded_at": "2026-11-01T10:00:00+00:00"}}
+    status, gap, proof = proven({stale["id"]: stale}, "project:X", "built", window=30, now=now)
+    assert status == "unproven" and "re-probe" in (gap or "") and proof == "PROVEN", (status, gap)
+    missing = proven({}, "project:X", "built", window=30, now=now)
+    assert missing == ("unproven", "not proven live: no probe recorded", "NONE"), missing
     print(
-        "build-coverage: self-test OK — the seed+label union, the orphan control and the "
-        "real-app screen contract"
+        "build-coverage: self-test OK — the seed+label union, the orphan control, the real-app "
+        "screen contract and the probe window"
     )
 
 
