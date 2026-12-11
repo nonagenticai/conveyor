@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "71cfed7e2c6054ef56d3955c43852c41a4c9e44ebb572e1e8b7267f73c72a6a7",
+    "GET /api/actions": "772b49f4777a155df10888a52b2e44aa07ea69fdfdb9426337539fbbdc861057",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -48,6 +48,9 @@
     "POST /api/actions/annotations.dismiss/invocations": "460f2c569bc3f3dd1b525add61ad1c3dad1d3db1eeaf0ae0ce3415c609abfad0",
     "POST /api/actions/annotations.list/invocations": "46d4aaf21342a34ad942c4486eb82a21d69aaa2c11d2dc7f97d346ff6dd6a609",
     "POST /api/actions/annotations.update/invocations": "8136603f9fa3dfeed155af516472dd8b95cf5f89c884e8017938a1f64f3984e7",
+    "POST /api/actions/app_review.capture/invocations": "4b6dff13568f80fb0d39fe6a316314efd009594e8142751a0f8c0a3da6e3944f",
+    "POST /api/actions/app_review.report/invocations": "f58127d3ffa9e31c8e25f6be0db30392c299975e7b68cc59cbebf7aae3e1fd35",
+    "POST /api/actions/app_review.start/invocations": "d7bf95ced3a17857a44dd62acce81a0a2930693397590bfd3c035b9f9142efea",
     "POST /api/actions/approval_policies.get/invocations": "f58c55c23032880f14a37b14e0fe025fa92a9a75f87de895aa93e3059a904fa3",
     "POST /api/actions/approval_policies.list/invocations": "8ba4dd1391c0c04b45cbf37f544284dcf039f0e59c5852abba49af608d194dad",
     "POST /api/actions/approval_policies.set/invocations": "d1a7dc8f61e985813dc87ba45985c050140bd7af3c69f03d9421c3c1f3c4e5d3",

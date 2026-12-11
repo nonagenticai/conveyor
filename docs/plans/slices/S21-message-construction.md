@@ -861,3 +861,15 @@ second laya client; a second prompt compiler; UI; PDDL storage; a job-driven eva
 **Acceptance.** The issue #697 P1–P5 scenarios at the PR head; `--check-lock` exit 0; the rework
 audit clears `v1-p77-1`, `v1-p77-2` and `v1-w1a-2`; the receipts are
 `docs/evidence/S21-EXECUTION.md` and `docs/evidence/T0-RELEASE-LAYERS.md`.
+
+## Gate
+
+One command reproduces the slice's offline verdict for the receipt (#2094, REL.4):
+
+    bash scripts/ci/tests/licence_gated_proofs.sh
+
+It checks that this section is present, that `v1-p66-1`'s delivery-card marker (the named refusal
+test `moving_an_unbound_delivery_card_into_active_is_refused`) exists, and that the two live legs
+are recorded as MEASURED or GATED with their refusal and the exact command. Exit 0 is the offline
+verdict; the live verdict is the two recorded runs. The per-step receipts in §§9–23 remain the
+detail behind it.

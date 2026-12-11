@@ -175,8 +175,11 @@ use serde_json::{Value, json};
 /// family joined at the 2026-12-09 merge. Main's 851 at `fa258e3ec8` plus #1802's five internal
 /// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
 /// `youtube.token_import`) make 856; #2030 adds the internal `service_endpoint.test` and #1976
-/// adds the internal `decks.animate`. The merged head: **858 actions, 821 internal + 37 external**.
-const EXPECTED: [&str; 861] = [
+/// adds the internal `decks.animate`. On main's 860 (823 internal + 37 external) #1992 adds the
+/// three internal `app_review.*` actions (`capture`, `start`, `report`): 863 actions, 826 internal
+/// + 37 external. #2188 adds the internal `storyboards.export` read: **864 actions, 827 internal +
+/// 37 external**.
+const EXPECTED: [&str; 864] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -199,6 +202,9 @@ const EXPECTED: [&str; 861] = [
     "annotations.dismiss",
     "annotations.list",
     "annotations.update",
+    "app_review.capture",
+    "app_review.report",
+    "app_review.start",
     "approval_policies.get",
     "approval_policies.list",
     "approval_policies.set",
@@ -1181,18 +1187,16 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
-    // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
-    // 36 external; 782 -> 790 total.
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
     // joined at the 2026-12-09 merge. Main's 851 actions (814 internal + 37 external) plus
     // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test and
-    // #1976 adds the internal decks.animate at the 2026-12-10 merge.
-    // Merged head: 821 internal + 37 external = 858.
-    // #2188 adds the internal `storyboards.export` read: 823 -> 824 internal; external stays 37;
-    // total 860 -> 861.
-    assert_eq!((internal, external), (824, 37));
+    // #1976 adds the internal decks.animate and main's later lanes reach 823 internal at the
+    // 2026-12-10 merge; #1992 adds three internal `app_review.*` actions: 826 internal + 37
+    // external = 863. #2188 adds the internal `storyboards.export` read: 827 internal + 37
+    // external = 864.
+    assert_eq!((internal, external), (827, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

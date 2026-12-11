@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-10",
-    "git_sha": "75fd451eef",
+    "date": "2026-12-11",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 861,
-    "attrs": 816,
+    "actions": 864,
+    "attrs": 819,
     "manual": 45
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "2fc59b574b2c14f2f22e94078654743baaf4b8d248524c3c9197cbdc0694db99",
-    "actions_json_sha256": "db881f293f8896fabe1d07d4b4e20c08d8e4d1374c2f6aa906f39b2bddb43d93",
+    "actions_sha256": "92d090cec40af25c8a200753141fef454321565a4f65892d541c51e0f3ed04e4",
+    "actions_json_sha256": "4ccef84858a0cd9ccd63505d1e0d1c5bce6ab74b3cf0d445a4114d5a075c300b",
     "scope_map_entries": 80
   },
   "routes": [
@@ -942,6 +942,51 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "app_review.capture",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "app_review.report",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "app_review.start",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"
