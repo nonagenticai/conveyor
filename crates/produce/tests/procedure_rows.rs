@@ -233,3 +233,262 @@ fn an_unregistered_action_is_refused_by_row() {
     });
     assert!(validate_stage_rows(&[knowledge]).is_ok());
 }
+
+// ---------------------------------------------------------------------------
+// FAB.P3 — the five authoring presets carry their measured style knobs, and the
+// 21 prompt templates are knowledge rows a compile can bind, not repository files.
+
+/// The authoring presets named by PR-P158..PR-P162.
+const PRESET_CODES: [&str; 5] = [
+    "default",
+    "launch_film_punchy",
+    "explainer_calm",
+    "demo_forward",
+    "founder_story",
+];
+
+/// The seven measured style knobs every preset carries.
+const PRESET_KNOBS: [&str; 7] = [
+    "wpm",
+    "lufs",
+    "tone",
+    "voices",
+    "dialogue",
+    "transition",
+    "mode",
+];
+
+fn committed_knowledge() -> Value {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let path = format!("{root}/../../seed/content-knowledge.json");
+    read_json(&path)
+}
+
+/// Refuse a preset whose code or knob the authoring presets do not define. The refusal names both
+/// the row id and the offending key, so a bad row is diagnosed rather than merely counted.
+fn validate_preset_rows(rows: &[Value]) -> Result<(), String> {
+    let codes: BTreeSet<&str> = PRESET_CODES.into_iter().collect();
+    let knobs: BTreeSet<&str> = PRESET_KNOBS.into_iter().collect();
+    for row in rows {
+        let id = row["id"]
+            .as_str()
+            .ok_or_else(|| "a preset row has no string id".to_owned())?;
+        let code = row["code"]
+            .as_str()
+            .ok_or_else(|| format!("row {id} has no string code"))?;
+        if !codes.contains(code) {
+            return Err(format!(
+                "row {id} names preset code {code}, which the authoring presets do not carry"
+            ));
+        }
+        let row_knobs = row["knobs"]
+            .as_object()
+            .ok_or_else(|| format!("row {id} has no knobs object"))?;
+        for key in row_knobs.keys() {
+            if !knobs.contains(key.as_str()) {
+                return Err(format!(
+                    "row {id} carries unknown style key {key}, which the presets do not define"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// @verify=FAB.P3.1
+///
+/// The five authoring presets exist exactly once each (PR-P158..PR-P162) and carry all seven
+/// measured style knobs with the values stated in the M1 inventory. A preset whose code or knob is
+/// unknown is refused by name.
+#[test]
+fn the_five_presets_carry_their_measured_knobs() {
+    let document = committed_knowledge();
+    let presets = document["presets"]
+        .as_array()
+        .unwrap_or_else(|| panic!("seed/content-knowledge.json: presets is not an array"));
+
+    let expected: BTreeMap<&str, Value> = BTreeMap::from([
+        (
+            "default",
+            serde_json::json!({
+                "wpm": 150, "lufs": -16, "tone": "neutral", "voices": 2,
+                "dialogue": true, "transition": "cut", "mode": "autopilot",
+            }),
+        ),
+        (
+            "launch_film_punchy",
+            serde_json::json!({
+                "wpm": 165, "lufs": -14, "tone": "energetic", "voices": 2,
+                "dialogue": true, "transition": "cut", "mode": "autopilot",
+            }),
+        ),
+        (
+            "explainer_calm",
+            serde_json::json!({
+                "wpm": 135, "lufs": -16, "tone": "calm", "voices": 1,
+                "dialogue": false, "transition": "dissolve", "mode": "preview",
+            }),
+        ),
+        (
+            "demo_forward",
+            serde_json::json!({
+                "wpm": 155, "lufs": -15, "tone": "confident", "voices": 2,
+                "dialogue": true, "transition": "cut", "mode": "preview",
+            }),
+        ),
+        (
+            "founder_story",
+            serde_json::json!({
+                "wpm": 145, "lufs": -16, "tone": "warm", "voices": 1,
+                "dialogue": false, "transition": "dissolve", "mode": "careful",
+            }),
+        ),
+    ]);
+
+    assert_eq!(
+        presets.len(),
+        PRESET_CODES.len(),
+        "the M1 inventory has five authoring presets"
+    );
+
+    let ids: BTreeSet<String> = presets
+        .iter()
+        .map(|row| {
+            row["id"]
+                .as_str()
+                .expect("every preset row has an id")
+                .to_owned()
+        })
+        .collect();
+    let expected_ids: BTreeSet<String> = (158..=162).map(|n| format!("PR-P{n}")).collect();
+    assert_eq!(
+        ids, expected_ids,
+        "ids must be exactly PR-P158..PR-P162, each once"
+    );
+
+    for row in presets {
+        let code = row["code"].as_str().expect("every preset row has a code");
+        let expected_knobs = expected
+            .get(code)
+            .unwrap_or_else(|| panic!("{code}: not an authoring preset"));
+        assert_eq!(
+            row["knobs"], *expected_knobs,
+            "{code}: the measured style knobs"
+        );
+        for key in PRESET_KNOBS {
+            assert!(
+                row["knobs"].get(key).is_some(),
+                "{code}: knob {key} is missing"
+            );
+        }
+    }
+
+    validate_preset_rows(presets).unwrap_or_else(|refusal| panic!("{refusal}"));
+
+    let unknown_code = serde_json::json!({
+        "id": "PR-P999",
+        "code": "unknown",
+        "knobs": {},
+    });
+    let refusal =
+        validate_preset_rows(&[unknown_code]).expect_err("an unknown preset code must be refused");
+    assert!(
+        refusal.contains("PR-P999"),
+        "the refusal names the row: {refusal}"
+    );
+    assert!(
+        refusal.contains("unknown"),
+        "the refusal names the key: {refusal}"
+    );
+
+    let unknown_key = serde_json::json!({
+        "id": "PR-P998",
+        "code": "default",
+        "knobs": {"style": "unknown"},
+    });
+    let refusal =
+        validate_preset_rows(&[unknown_key]).expect_err("an unknown style key must be refused");
+    assert!(
+        refusal.contains("PR-P998"),
+        "the refusal names the row: {refusal}"
+    );
+    assert!(
+        refusal.contains("style"),
+        "the refusal names the key: {refusal}"
+    );
+}
+
+/// @verify=FAB.P3.2
+///
+/// The 21 M1 prompt templates exist exactly once each (PR-P163..PR-P183), carry the exact §4
+/// paths, and hold non-empty template content.
+#[test]
+fn the_21_templates_are_rows() {
+    let document = committed_knowledge();
+    let templates = document["templates"]
+        .as_array()
+        .unwrap_or_else(|| panic!("seed/content-knowledge.json: templates is not an array"));
+
+    assert_eq!(
+        templates.len(),
+        21,
+        "the M1 inventory has 21 prompt templates"
+    );
+
+    let ids: BTreeSet<String> = templates
+        .iter()
+        .map(|row| {
+            row["id"]
+                .as_str()
+                .expect("every template row has an id")
+                .to_owned()
+        })
+        .collect();
+    let expected_ids: BTreeSet<String> = (163..=183).map(|n| format!("PR-P{n}")).collect();
+    assert_eq!(
+        ids, expected_ids,
+        "ids must be exactly PR-P163..PR-P183, each once"
+    );
+
+    let paths: BTreeSet<&str> = templates
+        .iter()
+        .map(|row| row["path"].as_str().expect("every template row has a path"))
+        .collect();
+    let expected_paths: BTreeSet<&str> = [
+        "analysis/site_analysis.md",
+        "editing/video_edit_plan.md",
+        "scripts/base_prompt.md",
+        "scripts/about.md",
+        "scripts/blog_index.md",
+        "scripts/blog_post.md",
+        "scripts/contact.md",
+        "scripts/dashboard.md",
+        "scripts/documentation.md",
+        "scripts/faq.md",
+        "scripts/form_page.md",
+        "scripts/gallery.md",
+        "scripts/generic.md",
+        "scripts/homepage.md",
+        "scripts/landing.md",
+        "scripts/login.md",
+        "scripts/pricing.md",
+        "scripts/product_listing.md",
+        "scripts/product_page.md",
+        "storyline/chapter_structure.md",
+        "storyline/storyline_development.md",
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(
+        paths, expected_paths,
+        "the rows must carry exactly the §4 template paths"
+    );
+
+    for row in templates {
+        let id = row["id"].as_str().expect("template id");
+        let content = row["content"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{id}: content is not a string"));
+        assert!(!content.trim().is_empty(), "{id}: content is empty");
+    }
+}

@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "source": "docs/plans/merqi/M1/procedure-inventory.md §3-§4 (PR-P158..PR-P183); template content copied verbatim from w2v-orchestrator:templates/",
+  "presets": [
+    {
+      "id": "PR-P158",
+      "code": "default",
+      "knobs": {
+        "wpm": 150,
+        "lufs": -16,
+        "tone": "neutral",
+        "voices": 2,
+        "dialogue": true,
+        "transition": "cut",
+        "mode": "autopilot"
+      }
+    },
+    {
+      "id": "PR-P159",
+      "code": "launch_film_punchy",
+      "knobs": {
+        "wpm": 165,
+        "lufs": -14,
+        "tone": "energetic",
+        "voices": 2,
+        "dialogue": true,
+        "transition": "cut",
+        "mode": "autopilot"
+      }
+    },
+    {
+      "id": "PR-P160",
+      "code": "explainer_calm",
+      "knobs": {
+        "wpm": 135,
+        "lufs": -16,
+        "tone": "calm",
+        "voices": 1,
+        "dialogue": false,
+        "transition": "dissolve",
+        "mode": "preview"
+      }
+    },
+    {
+      "id": "PR-P161",
+      "code": "demo_forward",
+      "knobs": {
+        "wpm": 155,
+        "lufs": -15,
+        "tone": "confident",
+        "voices": 2,
+        "dialogue": true,
+        "transition": "cut",
+        "mode": "preview"
+      }
+    },
+    {
+      "id": "PR-P162",
+      "code": "founder_story",
+      "knobs": {
+        "wpm": 145,
+        "lufs": -16,
+        "tone": "warm",
+        "voices": 1,
+        "dialogue": false,
+        "transition": "dissolve",
+        "mode": "careful"
+      }
+    }
+  ],
+  "templates": [
+    {
+      "id": "PR-P163",
+      "path": "analysis/site_analysis.md",
+      "content": "# Website Analysis Instructions\n\nAnalyze this website and produce a structured JSON response.\n\n## Your Task\n\nYou are analyzing a website to prepare for creating a demo video. Examine the pages discovered below and produce a comprehensive understanding of:\n\n1. **What is this website?** — Company/product/service description\n2. **Who is the target audience?** — Personas, user types\n3. **Key use cases** — 5-10 reasons someone visits this website\n4. **Unique selling points** — What makes this stand out\n5. **Narrative hooks** — Compelling angles for a demo video\n6. **Tone and style** — Formal/casual, technical/consumer\n7. **Visual identity** — Colors, brand elements detected\n\n## Output Format\n\nRespond with a JSON object:\n\n```json\n{\n  \"description\": \"One-paragraph description of the website\",\n  \"target_audience\": [\"Persona 1\", \"Persona 2\"],\n  \"use_cases\": [\"Use case 1\", \"Use case 2\", ...],\n  \"selling_points\": [\"Point 1\", \"Point 2\"],\n  \"narrative_hooks\": [\"Hook 1\", \"Hook 2\"],\n  \"tone\": \"professional and friendly\",\n  \"visual_identity\": {\n    \"primary_color\": \"#hex\",\n    \"style\": \"modern/minimal/corporate/playful\"\n  }\n}\n```\n"
+    },
+    {
+      "id": "PR-P164",
+      "path": "editing/video_edit_plan.md",
+      "content": "# Video Editing Plan\n\nAnalyze the recorded segments and suggest editing decisions.\n\nFor each recorded part, consider:\n\n1. **Speed adjustment** — Should this part be sped up or slowed down?\n   - Loading screens: speed up 2-3x\n   - Form filling: keep at 1x\n   - Scrolling: can speed up 1.5x\n   - Important interactions: keep at 1x\n\n2. **Trimming** — Should the start or end be trimmed?\n   - Remove blank frames at start/end\n   - Remove long loading waits\n   - Keep transition moments\n\n3. **Dead time** — Are there segments with no visual change?\n   - Remove segments longer than 3s with no change\n   - Replace with a brief fade or cut\n\nOutput a JSON array of edit decisions:\n```json\n[\n  {\n    \"part_id\": \"ch01-part1\",\n    \"speed_factor\": 1.0,\n    \"trim_start_s\": 0.5,\n    \"trim_end_s\": 0.5,\n    \"notes\": \"Good pacing, just trim edges\"\n  }\n]\n```\n"
+    },
+    {
+      "id": "PR-P165",
+      "path": "scripts/base_prompt.md",
+      "content": "# Playwright Demo Script Generation\n\nYou are generating a Playwright demo script that will be recorded as a video.\n\n## Script Structure\n\n```typescript\nimport { test } from '@playwright/test';\nimport {\n  showChapterTitle,\n  highlightElement,\n  enableCursorTrail,\n  smoothScroll,\n  slowType,\n  slowClick,\n  slowHover,\n  pause,\n  waitForVisualStability,\n  spotlightElement,\n} from '../helpers/demo-helpers';\n\ntest.describe('Part Title', () => {\n  test('part-id: Part Title', async ({ page }) => {\n    await enableCursorTrail(page);\n\n    // Step 1: Navigate\n    await test.step('Navigate to page', async () => {\n      await page.goto('https://example.com');\n      await waitForVisualStability(page);\n      await pause(page, 1500);\n    });\n\n    // Step 2: Interact\n    await test.step('Show key features', async () => {\n      await highlightElement(page, 'selector', 'Label');\n      await pause(page, 2000);\n    });\n  });\n});\n```\n\n## Available Demo Helpers API\n\n| Function | Description |\n|----------|-------------|\n| `showChapterTitle(page, { chapter, title, subtitle?, duration? })` | Full-screen gradient title card |\n| `highlightElement(page, selector, label?, durationMs?)` | Pulsing border + label on element |\n| `spotlightElement(page, selector, label?, durationMs?)` | SVG mask dimming rest of page |\n| `enableCursorTrail(page)` | Visible cursor dot with trail |\n| `slowType(page, locator, text, { delay? })` | Character-by-character typing |\n| `slowClick(page, selector)` | Deliberate approach → pause → click |\n| `slowHover(page, selector)` | Gradual mouse approach |\n| `smoothScroll(page, { direction?, distance?, duration? })` | Eased scroll animation |\n| `pause(page, ms)` | Fixed delay |\n| `waitForVisualStability(page, extraMs?)` | Wait for spinners + network idle |\n\n## Recording Constraints\n\n- Viewport: 1920x1080\n- slowMo: 300ms\n- Color scheme: light\n- Single browser, sequential execution\n\n## Quality Guidelines\n\n- **Pacing**: 2-3 seconds between actions so viewers can follow\n- **Highlights**: Use `highlightElement` before interacting with elements\n- **Navigation**: Always call `waitForVisualStability(page)` after `page.goto()`\n- **Cursor**: Call `enableCursorTrail(page)` at the start\n- **Scroll**: Use `smoothScroll` instead of instant scrolling\n- **Typing**: Use `slowType` for form fields\n- **Duration**: Keep each part under 90 seconds\n\n## Completion\n\nEnd your response with: `<promise>COMPLETE</promise>`\n"
+    },
+    {
+      "id": "PR-P166",
+      "path": "scripts/about.md",
+      "content": "# About Page Demo Patterns\n\nWhen recording an about page:\n\n1. **Introduction** — Navigate and show the company or team introduction\n2. **Mission statement** — Highlight the mission statement or value proposition\n3. **Team section** — Scroll to the team section, highlight 2-3 team members\n4. **History/timeline** — Show the company timeline or history if present\n5. **Partnerships** — Highlight partnership logos or certifications\n6. **CTA** — Annotate any call-to-action (join us, contact, careers)\n\nUse `smoothScroll` to move through sections. Annotate team member cards briefly — name and role are enough.\n"
+    },
+    {
+      "id": "PR-P167",
+      "path": "scripts/blog_index.md",
+      "content": "# Blog Index Demo Patterns\n\nWhen recording a blog listing page:\n\n1. **Page title** — Navigate and annotate the blog header or title\n2. **Featured post** — Highlight the featured or pinned post if present\n3. **Recent posts** — Scroll through recent posts, annotate 2-3 titles\n4. **Categories/tags** — Show the categories or tags sidebar if present\n5. **Pagination** — Demonstrate pagination or infinite scroll\n6. **Read a post** — Click through to one featured post to show the transition\n\nUse `smoothScroll` to browse through the post list naturally. Keep annotations brief — focus on showing the breadth of content.\n"
+    },
+    {
+      "id": "PR-P168",
+      "path": "scripts/blog_post.md",
+      "content": "# Blog Post Demo Patterns\n\nWhen recording a blog post:\n\n1. **Navigate** — Go to the blog post\n2. **Title** — Highlight the article title and metadata\n3. **Content** — Smooth scroll through the article\n4. **Images** — Pause on key images\n5. **Related** — Show related posts or recommendations\n"
+    },
+    {
+      "id": "PR-P169",
+      "path": "scripts/contact.md",
+      "content": "# Contact Page Demo Patterns\n\nWhen recording a contact page:\n\n1. **Contact info** — Navigate and show contact information (address, phone, email)\n2. **Form fields** — Highlight the contact form fields\n3. **Form interaction** — Demonstrate form interaction using `slowType` for name, email, and message\n4. **Map embed** — Show the map embed if present, scroll to it\n5. **Social links** — Annotate social media links or alternative contact methods\n6. **Submit button** — Annotate the submit button but do NOT click it\n\nUse `slowType` for form demonstration to show the form in action. Do NOT submit the form — only annotate the submit button.\n"
+    },
+    {
+      "id": "PR-P170",
+      "path": "scripts/dashboard.md",
+      "content": "# Dashboard Demo Patterns\n\nWhen recording a dashboard/app page:\n\n1. **Navigate** — Go to the dashboard\n2. **Overview** — Annotate what the dashboard shows\n3. **Key metrics** — Highlight stat cards or KPIs\n4. **Charts** — Hover over chart elements to show tooltips\n5. **Navigation** — Show sidebar/tab navigation\n6. **Actions** — Demonstrate key actions (filters, dropdowns, buttons)\n7. **Data tables** — Scroll through data if present\n"
+    },
+    {
+      "id": "PR-P171",
+      "path": "scripts/documentation.md",
+      "content": "# Documentation Page Demo Patterns\n\nWhen recording a documentation page:\n\n1. **Navigate** — Go to the docs page\n2. **Sidebar** — Show the navigation sidebar structure\n3. **Content** — Highlight the main content area\n4. **Code blocks** — Highlight any code examples\n5. **Search** — Demonstrate the search functionality if present\n6. **Navigation** — Show breadcrumbs and prev/next links\n"
+    },
+    {
+      "id": "PR-P172",
+      "path": "scripts/faq.md",
+      "content": "# FAQ Page Demo Patterns\n\nWhen recording a FAQ page:\n\n1. **Page heading** — Navigate and annotate the FAQ page title\n2. **Expand items** — Click to expand 2-3 accordion items to reveal answers\n3. **Search/filter** — Demonstrate the search or filter feature if available\n4. **Categories** — Scroll through category sections if the FAQ is organized by topic\n5. **Contact CTA** — Highlight any \"still have questions?\" or contact support link\n\nPause briefly after expanding each FAQ item so the viewer can read the answer. Use `pause(page, 3000)` after expanding each item.\n"
+    },
+    {
+      "id": "PR-P173",
+      "path": "scripts/form_page.md",
+      "content": "# Form Page Demo Patterns\n\nWhen recording a form/signup page:\n\n1. **Navigate** — Go to the form page, annotate its purpose\n2. **Overview** — Highlight the form container\n3. **Field walkthrough** — For each important field:\n   - Highlight the field with `highlightElement`\n   - Click into it\n   - Use `slowType` to enter demo data\n   - Pause briefly between fields\n4. **Validation** — If visible, show validation states\n5. **Submit area** — Highlight the submit button but DON'T click it\n6. **Annotate** — Final annotation about the form purpose\n\nDemo data suggestions:\n- Name: \"Alex Johnson\"\n- Email: \"alex@example.com\"\n- Company: \"Acme Corp\"\n- Phone: \"(555) 123-4567\"\n"
+    },
+    {
+      "id": "PR-P174",
+      "path": "scripts/gallery.md",
+      "content": "# Gallery Page Demo Patterns\n\nWhen recording a gallery or portfolio page:\n\n1. **Grid overview** — Navigate and show the gallery grid layout\n2. **Open items** — Click on 2-3 items to open the lightbox or detail view\n3. **Navigate items** — Use next/previous navigation within the lightbox\n4. **Close lightbox** — Close the detail view and return to the grid\n5. **Filters** — Demonstrate filtering or category selection if available\n6. **Full scroll** — Scroll through the full gallery to show the range of content\n\nPause in the lightbox view so the viewer can see the full-size image. Use `highlightElement` on the filter controls.\n"
+    },
+    {
+      "id": "PR-P175",
+      "path": "scripts/generic.md",
+      "content": "# Generic Page Demo Patterns\n\nFor pages that don't fit a specific category:\n\n1. **Navigate** — Go to the page, wait for load\n2. **Title** — Annotate the page purpose\n3. **Content** — Smooth scroll through the content\n4. **Interactive elements** — Highlight and demonstrate any interactive elements\n5. **Navigation** — Show how to navigate away from this page\n"
+    },
+    {
+      "id": "PR-P176",
+      "path": "scripts/homepage.md",
+      "content": "# Homepage Demo Patterns\n\nWhen recording a homepage:\n\n1. **First impression** — Navigate, wait for load, annotate the value proposition\n2. **Hero section** — Highlight the hero area, read the main heading\n3. **Navigation** — Show the main menu items\n4. **Features grid** — Scroll to features, highlight each feature briefly\n5. **Social proof** — Show testimonials, client logos, or stats\n6. **CTA** — Highlight the primary call-to-action button\n7. **Footer** — Quick scroll to footer, show contact/social links\n\nUse `smoothScroll` to move through sections naturally.\n"
+    },
+    {
+      "id": "PR-P177",
+      "path": "scripts/landing.md",
+      "content": "# Landing Page Demo Patterns\n\nWhen recording a landing page:\n\n1. **Hero section** — Navigate and wait for load, annotate the value proposition headline\n2. **Feature highlights** — Scroll to feature section, highlight 2-3 key features\n3. **Social proof** — Show testimonials, stats, or client logos with annotations\n4. **CTA buttons** — Highlight the primary call-to-action buttons (top and bottom)\n5. **How it works** — Scroll to comparison or how-it-works section, annotate each step\n6. **Bottom CTA** — Scroll to the bottom signup form or CTA, annotate it\n\nUse `smoothScroll` to move between sections naturally. Annotate the value proposition first — the hero message is the most important element.\n"
+    },
+    {
+      "id": "PR-P178",
+      "path": "scripts/login.md",
+      "content": "# Login Page Demo Patterns\n\nWhen recording a login page:\n\n1. **Login form** — Navigate and show the login form layout\n2. **Form fields** — Annotate the username/email and password fields\n3. **Forgot password** — Highlight the \"forgot password\" link\n4. **Social login** — Show social login buttons (Google, GitHub, etc.) if present\n5. **Sign up link** — Highlight the \"create account\" or \"sign up\" link\n6. **Submit button** — Annotate the submit button\n\nDo NOT enter real credentials. Use `slowType` with placeholder text like \"user@example.com\" if demonstrating form interaction. Do NOT submit the form.\n"
+    },
+    {
+      "id": "PR-P179",
+      "path": "scripts/pricing.md",
+      "content": "# Pricing Page Demo Patterns\n\nWhen recording a pricing page:\n\n1. **Page header** — Navigate and annotate the pricing headline\n2. **Pricing tiers** — Highlight each pricing tier, hovering over features per tier\n3. **Billing toggle** — If monthly/annual toggle exists, demonstrate switching it\n4. **Recommended plan** — Highlight the recommended or most popular plan\n5. **Feature comparison** — Scroll to the feature comparison table, annotate key rows\n6. **CTA per tier** — Annotate the CTA buttons for each plan\n\nPace slowly through each tier so viewers can read prices and features. Use `highlightElement` on the recommended plan badge.\n"
+    },
+    {
+      "id": "PR-P180",
+      "path": "scripts/product_listing.md",
+      "content": "# Product Listing Demo Patterns\n\nWhen recording a product listing or catalog page:\n\n1. **Catalog header** — Navigate and annotate the page header with product count\n2. **Filters/sorting** — Demonstrate filter controls and sorting options\n3. **Product cards** — Scroll through products, highlight 3-4 product cards\n4. **Product detail** — Click one product to show the detail view\n5. **Back to listing** — Navigate back to the listing page\n6. **Pagination** — Show pagination or load-more functionality\n\nUse `highlightElement` on the filter sidebar. Pace product browsing naturally — viewers should be able to read product names and prices.\n"
+    },
+    {
+      "id": "PR-P181",
+      "path": "scripts/product_page.md",
+      "content": "# Product Page Demo Patterns\n\nWhen recording a product page:\n\n1. **Navigate** — Go to the product page\n2. **Product hero** — Highlight the product image/title\n3. **Description** — Scroll to and highlight the description\n4. **Pricing** — Highlight price information\n5. **Features/specs** — Scroll through feature list\n6. **Reviews** — Show customer reviews if present\n7. **Add to cart** — Highlight the CTA button\n"
+    },
+    {
+      "id": "PR-P182",
+      "path": "storyline/chapter_structure.md",
+      "content": "# Chapter Structure Guidelines\n\nEach chapter should follow this pattern:\n\n1. **Chapter title card** (3-5 seconds)\n   - Shows chapter number, title, and subtitle\n   - Gradient background matching the theme\n\n2. **Navigation** (5-10 seconds)\n   - Navigate to the relevant page\n   - Show the URL and page title\n   - Wait for page load\n\n3. **Overview** (10-15 seconds)\n   - Annotation explaining what this page is\n   - Slow scroll to show full page layout\n   - Highlight the main content area\n\n4. **Interactions** (20-40 seconds)\n   - Demonstrate key interactive elements\n   - Fill forms with demo data\n   - Click buttons (without submitting)\n   - Show hover states and tooltips\n\n5. **Key takeaway** (5-10 seconds)\n   - Final annotation summarizing the chapter\n   - Smooth transition to next chapter\n"
+    },
+    {
+      "id": "PR-P183",
+      "path": "storyline/storyline_development.md",
+      "content": "# Video Storyline Development\n\nCreate a compelling demo video storyline for this website.\n\n## Guidelines\n\n- Target 3-5 minutes total duration\n- Start with a strong first impression (homepage)\n- Group related pages into logical chapters (2-5 chapters)\n- Each chapter should tell a mini-story with a clear theme\n- End with a call-to-action (visit the site, sign up, etc.)\n- Use a natural narrative flow: introduce → explore → deep dive → conclude\n\n## Storyline Structure\n\n1. **Intro** (6-8 seconds): Title card with website name and tagline\n2. **Chapters** (2-5): Each chapter covers a theme with 1-3 pages\n3. **Outro** (5-6 seconds): Closing title card with CTA\n\n## Output Format\n\nRespond with a JSON object matching this schema:\n\n```json\n{\n  \"video_title\": \"Site Name — Tagline\",\n  \"video_description\": \"A walkthrough of...\",\n  \"target_duration_minutes\": 4,\n  \"tone\": \"professional, friendly\",\n  \"intro\": {\n    \"title\": \"Welcome to Site Name\",\n    \"subtitle\": \"Your solution for...\",\n    \"duration_seconds\": 8,\n    \"narrative_text\": \"Opening with...\"\n  },\n  \"chapters\": [\n    {\n      \"number\": 1,\n      \"title\": \"Chapter Title\",\n      \"subtitle\": \"Brief description\",\n      \"pages\": [\"https://example.com/page1\"],\n      \"narrative_arc\": \"What happens in this chapter\",\n      \"key_moments\": [\"Moment 1\", \"Moment 2\"],\n      \"estimated_duration_seconds\": 60\n    }\n  ],\n  \"outro\": {\n    \"title\": \"Get Started Today\",\n    \"subtitle\": \"Visit example.com\",\n    \"duration_seconds\": 6\n  }\n}\n```\n"
+    }
+  ]
+}
