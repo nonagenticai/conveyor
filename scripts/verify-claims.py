@@ -2295,6 +2295,10 @@ def probe_outputs(
     tenant: str | None = None,
 ) -> tuple[int, dict]:
     status, payload = fetch(f"{base}/design/docs/outputs.js")
+    if status == 0:
+        # The page fetch retries a transient transport read; the index deserves the same
+        # (measured 2026-12-11: two of five live runs answered 0 on the first read).
+        status, payload = fetch(f"{base}/design/docs/outputs.js")
     if status != 200:
         raise ClaimError(f"outputs index {base}/design/docs/outputs.js answered {status}")
     index = parse_outputs(payload.decode("utf-8", "replace"))
@@ -2361,6 +2365,10 @@ def probe_outputs(
             row["evidence"] = {
                 "probe_id": "outputs-live",
                 "recorded_at": iso_now(),
+                # `--check` requires a PROVEN row to carry its content digest at the top of
+                # the evidence; the rest of the observation rides in `detail` (measured
+                # 2026-12-11: the digest lived only in detail and check 1b refused the gate).
+                "sha256": detail.get("sha256"),
                 "detail": detail,
             }
             if verdict in ("MISSING", "FALSE"):
