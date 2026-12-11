@@ -383,6 +383,10 @@ gate.
 
 - Commit freely on the issue branch (commits are free; branch pushes run no CI — the workflow
   triggers on `pull_request` and `push: main` only).
+- A push carries a **completed** slice whose own check exited 0 at that HEAD; the claim marker is
+  the only push before the work. A push is never a checkpoint, and pushing to "see CI" is banned —
+  branch pushes run no CI. A pushed branch you will not resume is named, with the next step, in the
+  handoff.
 - Run the diff-scoped pre-PR gate `bash scripts/ci/gate-affected.sh` at the exact head before any
   PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
   only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at
