@@ -119,6 +119,9 @@ call `channels.*` — a grant change is a person's act, made once by the operato
    deploy, live_verify` (`409 steps_missing` lists what is absent). The closure names
    `pr_url`, `ci_run_id`, `reviewer_id`, `merge_sha`, `deployed_digest` and `live_check` — paste
    that row in the issue's evidence table. Read it back with `development_projects.get`.
+   **No closure with an open item** (owner ruling 2026-12-11): any open scenario, question,
+   dependency, risk or missing evidence keeps the unit open; a closure review carrying an open
+   item is not a closure.
 
 9. **Fault path.** A deploy that must be reverted is an **exercised rollback**: `rollback` with
    `{"development_project_id":"…","deployed_digest":"…","restored_digest":"…",
