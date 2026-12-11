@@ -6,6 +6,29 @@ Deployed: `a1c2463f22575a160ac0f1fc17c7fe962745bccb`, image `sha256:07b55a45…`
 pass, with its output), GATED (the missing prerequisite and the exact command), HANDED-OFF (an
 owner decision) or DECISION-REQUIRED. A GATED row is never counted as met.
 
+## Re-measured at the 2026-12-11T16:28Z deployment
+
+The deployed revision moved from `a1c2463f22` (image `07b55a45`) to **`1edfb055e7ca`** (image
+`sha256:a69d16d5…`, GHCR tags `main-006474`, `sha-1edfb05`, `latest`), 2/2 ready
+(`deployed-revision.json`). This section refreshes only the read-only legs at that revision; the
+rows above keep their original measurement and this section supersedes where they disagree.
+
+- **Identity** — `kubectl -n conveyor exec deploy/conveyor -c conveyor -- printenv
+  CONVEYOR_GIT_SHA` → `1edfb055e7ca0dfd308ca68cb98f1383915954df`, MEASURED 2026-12-11T16:47Z.
+- **RESL.4 health/auth matrix** — MEASURED: `/health` 200 `{"status":"ok"}`, `/health/ready` 200
+  `{"status":"ok"}`, `/mcp` 401, `/api/me` 401, `/api/issues` 401, `/design` 308,
+  `/design/data/coverage.json` 200. The native acceptance run and the rollback drill are not
+  re-run here: the rollback target `conveyor-84cf78cf69` carries a DIFFERENT image
+  (`fdb55cfb…`), so an undo would deploy older code and needs a scheduled window plus a forward
+  re-deploy — GATED, not attempted.
+- **RESL.7 T7a prerequisite** — MEASURED: `git merge-base --is-ancestor fa0ba44ace 1edfb055`
+  exits 0, so the deployed revision contains the lane content. The remaining gate is unchanged:
+  the human approval the destructive `ops.mitigate` needs.
+- **RESL.3 S07** — the PASS (17/17 snapshot checks) recorded above stands; the three packages the
+  issue's P3 row named are not open work (the earlier run omitted the rendered pages).
+- **RESL.5 / RESL.6** — unchanged: the licence-gated legs need sealed `inference.token` /
+  `laya.token` on a scratch tenant, and T12's P7/budget/benefit need owner decisions. GATED.
+
 <!-- probe: RESL.1 -->
 ## RESL.1 — the superseded T19 approval
 

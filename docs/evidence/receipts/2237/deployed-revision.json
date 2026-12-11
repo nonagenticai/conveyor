@@ -1,16 +1,26 @@
 {
   "unit": "conveyor#2237",
-  "measured_at": "2026-12-11T10:47:14Z",
-  "sha": "a1c2463f22575a160ac0f1fc17c7fe962745bccb",
-  "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:07b55a452ba6f85eb3eb6c20046f5a1210a58a903f1c093c6f09c10ddf5bed1a",
-  "image_digest": "sha256:07b55a452ba6f85eb3eb6c20046f5a1210a58a903f1c093c6f09c10ddf5bed1a",
+  "measured_at": "2026-12-11T16:48:00Z",
+  "sha": "1edfb055e7ca0dfd308ca68cb98f1383915954df",
+  "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:a69d16d5626b393abd01ecec6bbb4c67c6a32eb9fd46931c266c66dac684ad07",
+  "image_digest": "sha256:a69d16d5626b393abd01ecec6bbb4c67c6a32eb9fd46931c266c66dac684ad07",
   "pods": {
-    "conveyor-655b6498b7-f7ms5": "2026-12-11T09:07:48Z",
-    "conveyor-655b6498b7-mncrv": "2026-12-11T09:08:33Z"
+    "conveyor-84d9fd66f-bchnl": "2026-12-11T16:28:00Z",
+    "conveyor-84d9fd66f-jrrj4": "2026-12-11T16:29:00Z"
   },
   "ready": "2/2",
   "on_origin_main": true,
   "carries_t7_content": true,
-  "t7_content_check": "crates/actions/tests/destructive_gate.rs is tracked at the deployed sha; its source commit ca155fada is unreachable from main, and the identical tree ca639fe64b is on the rescue branch; the #526 rework merge fa0ba44ace is an ancestor of a1c2463f22",
-  "command": "ssh -i ~/.ssh/strato-vps admin@100.81.177.99 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor get deploy conveyor -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[*].image,REPLICAS:.status.readyReplicas; kubectl -n conveyor get pods; kubectl -n conveyor exec deploy/conveyor -- printenv CONVEYOR_GIT_SHA'"
+  "t7_content_check": "the #526 rework merge fa0ba44ace is an ancestor of the deployed 1edfb055 (git merge-base --is-ancestor exit 0); crates/actions/tests/destructive_gate.rs is tracked at the deployed sha",
+  "command": "ssh -i ~/.ssh/strato-vps admin@100.81.177.99 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor get deploy conveyor -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[*].image,REPLICAS:.status.readyReplicas; kubectl -n conveyor get pods; kubectl -n conveyor exec deploy/conveyor -- printenv CONVEYOR_GIT_SHA'",
+  "ghcr_tags": [
+    "main-006474",
+    "sha-1edfb05",
+    "latest"
+  ],
+  "previous": {
+    "sha": "a1c2463f22575a160ac0f1fc17c7fe962745bccb",
+    "image": "sha256:07b55a45",
+    "measured_at": "2026-12-11T10:47:14Z"
+  }
 }
