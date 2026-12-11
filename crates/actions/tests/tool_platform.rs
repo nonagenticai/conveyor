@@ -139,6 +139,31 @@ impl Fixture {
             handler_action,
             effect,
             ceiling,
+            "none",
+            input_schema,
+            None,
+            0,
+        )
+        .await
+    }
+
+    /// [`Fixture::new`] for a toolkit whose published version requires a tenant credential.
+    /// The adapter is written with the insert: a published toolkit version is immutable.
+    async fn new_with_auth_adapter(
+        toolkit_key: &str,
+        tool_key: &str,
+        handler_action: &str,
+        effect: &str,
+        ceiling: &str,
+        input_schema: Value,
+    ) -> Fixture {
+        Fixture::build(
+            toolkit_key,
+            tool_key,
+            handler_action,
+            effect,
+            ceiling,
+            "bearer",
             input_schema,
             "none",
             None,
@@ -191,6 +216,7 @@ impl Fixture {
             handler_action,
             effect,
             ceiling,
+            "none",
             input_schema,
             "none",
             None,
@@ -217,6 +243,7 @@ impl Fixture {
             handler_action,
             effect,
             ceiling,
+            "none",
             input_schema,
             "none",
             Some(reply),
@@ -232,6 +259,7 @@ impl Fixture {
         handler_action: &str,
         effect: &str,
         ceiling: &str,
+        auth_adapter: &str,
         input_schema: Value,
         auth_adapter: &str,
         reply: Option<Value>,
@@ -256,6 +284,7 @@ impl Fixture {
             handler_action,
             effect,
             ceiling,
+            auth_adapter,
             input_schema,
             auth_adapter,
             run_id,
@@ -465,6 +494,7 @@ async fn seed_tool(
     handler_action: &str,
     effect: &str,
     ceiling: &str,
+    auth_adapter: &str,
     input_schema: Value,
     auth_adapter: &str,
     run_id: Uuid,

@@ -31,8 +31,9 @@ const DESIGN_CATALOGUE: &[(&str, &str)] = &[
 
 /// The design's alternate spellings and the T14/T15 action that carries each one.
 const RECORDED_HOMES: &[(&str, &str)] = &[
-    // Publication/promotion are the T15 authoring actions, not a second `tools.*` pair.
-    ("tools.publish", "tool_authoring.publish"),
+    // Publication/promotion are the T15 authoring actions; #1811 renamed the published gate to
+    // the exported `tools.publish`.
+    ("tools.publish", "tools.publish"),
     ("toolkits.promote", "tool_authoring.promote"),
     // The design's `toolkits.import_mcp`; the exported registration action is `register_mcp`.
     ("toolkits.import_mcp", "toolkits.register_mcp"),

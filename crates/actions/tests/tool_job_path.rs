@@ -18,18 +18,22 @@ const ADR: &str = include_str!(concat!(
 
 #[test]
 fn the_job_path_decision_is_recorded() {
+    // The ADR wraps at 88 columns, so a phrase can span lines; compare against the unwrapped
+    // decision text. The source file itself is not edited: its registered content hash is
+    // refreshed by the design-pack DB half, not by a whitespace change.
+    let decision = ADR.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        ADR.contains("**The broker is the only job path.**"),
+        decision.contains("**The broker is the only job path.**"),
         "ADR 0030 carries no typed job-path decision row"
     );
     assert!(
-        ADR.contains(
+        decision.contains(
             "`tools.call` (§11.3) is the only way a conveyor-internal run reaches a job backend"
         ),
         "the decision row does not name the chosen path"
     );
     assert!(
-        ADR.contains("the twelve V1 external actions migrate onto toolkit operations"),
+        decision.contains("the twelve V1 external actions migrate onto toolkit operations"),
         "the decision row does not record the V1 migration"
     );
 
