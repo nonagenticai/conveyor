@@ -576,6 +576,36 @@ def approvals_list_body(cursor: str | None = None) -> dict:
     return body
 
 
+def approval_page(payload: bytes) -> tuple[list[str], str | None] | None:
+    """One `approvals.list` page: its ids and next cursor, or None when unreadable.
+
+    The live invocation route wraps the action's value under `output`
+    (`{"duration_ms":…,"output":{"items":[…],"next_cursor":…}}`); an in-process caller and the
+    fixtures write `data`. Accept both, then the bare document. Measured 2026-12-11: only
+    `data` was accepted, every live page parsed as empty, and 258 gated outputs read UNPROVEN
+    with a reason that blamed the bearer.
+    """
+    try:
+        document = json.loads(payload)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return None
+    if isinstance(document, dict):
+        data = document.get("output")
+        if data is None:
+            data = document.get("data", document)
+    else:
+        return None
+    if not isinstance(data, dict):
+        return None
+    items = data.get("items")
+    if not isinstance(items, list):
+        return None
+    ids = [
+        str(item["id"]) for item in items if isinstance(item, dict) and item.get("id")
+    ]
+    return ids, data.get("next_cursor")
+
+
 def approval_ids(token: str, base: str, tenant: str | None) -> set[str] | None:
     """Every approval id `approvals.list` serves, or None when the run cannot see them all.
 
@@ -595,18 +625,11 @@ def approval_ids(token: str, base: str, tenant: str | None) -> set[str] | None:
         )
         if status != 200:
             return None
-        try:
-            document = json.loads(payload)
-        except json.JSONDecodeError:
+        page = approval_page(payload)
+        if page is None:
             return None
-        data = document.get("data", document) if isinstance(document, dict) else None
-        if not isinstance(data, dict):
-            return None
-        items = data.get("items")
-        if not isinstance(items, list):
-            return None
-        ids.update(item["id"] for item in items if isinstance(item, dict) and item.get("id"))
-        cursor = data.get("next_cursor")
+        ids.update(page[0])
+        cursor = page[1]
         if not cursor:
             return ids
     return None
@@ -1219,6 +1242,13 @@ def self_test() -> None:
     # fires. Assert the exact flat shape the client sends.
     assert approvals_list_body() == {"limit": 200}, approvals_list_body()
     assert approvals_list_body("cursor-2") == {"limit": 200, "cursor": "cursor-2"}, approvals_list_body("cursor-2")
+    # The RESPONSE envelope: the live route wraps the page under `output`, the fixtures under
+    # `data`. Both must parse — a live page that parsed as empty left every recorded gate
+    # UNPROVEN on 2026-12-11, with a reason that blamed the bearer.
+    assert approval_page(b'{"output":{"items":[{"id":"ap-1"}],"next_cursor":null}}') == (["ap-1"], None)
+    assert approval_page(b'{"data":{"items":[{"id":"ap-2"}],"next_cursor":"c2"}}') == (["ap-2"], "c2")
+    assert approval_page(b'{"duration_ms":1}') is None
+    assert approval_page(b"not json") is None
     print(
         "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
         "the output gate rules and the approvals page envelope"
