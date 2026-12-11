@@ -29,13 +29,14 @@ on:
   push:
     branches: ['issue/**', 'bevy/**']
     paths:
+      # A dependency bump must not schedule the walk-game suite.
+      # Its `e2e` job is documented as a 240-minute job.
+      # The workspace build is already covered by `checks`.
       - "crates/walk-game/**"
       - "crates/walk-world/**"
       - "web/**"
       - "scripts/ci/strip-wasm.py"
       - "scripts/ci/tests/walk_game_e2e.sh"
-      - "Cargo.toml"
-      - "Cargo.lock"
       - ".github/workflows/bevy.yml"
 
 concurrency:
