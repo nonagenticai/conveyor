@@ -11,7 +11,7 @@ use conveyor_actions::{invoke, registry};
 use conveyor_store::begin_scoped;
 use conveyor_store::blog_evidence::{self, DossierIdentity, NewClaim, NewOpenQuestion};
 use conveyor_store::document::{NewDocument, create_document_tx};
-use conveyor_workflow::blog_research::{RESEARCH_TOOLS, research_tool_permitted};
+use conveyor_workflow::blog_research::{RESEARCH_TOOLS, research_tool_permitted, researcher_tools};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -202,6 +202,53 @@ fn researcher_tool_gate_refuses() {
 
     // The registry is the second gate: a name outside research.* has nothing to resolve.
     assert!(registry().get("research.forged").is_none());
+}
+
+/// @verify=R07.4 — each researcher tool carries its registered action's closed input schema: the
+/// one `schemars::schema_for!` projection of the shared `conveyor-domain` type both crates use
+/// (#2013), not a permissive empty object.
+#[test]
+fn researcher_tool_schemas_are_the_registered_input_schemas() {
+    let tools = researcher_tools();
+    assert_eq!(
+        tools.len(),
+        RESEARCH_TOOLS.len(),
+        "one tool entry per research action"
+    );
+    for (tool, name) in tools.iter().zip(RESEARCH_TOOLS) {
+        assert_eq!(
+            tool["function"]["name"].as_str(),
+            Some(name),
+            "the entry names its action"
+        );
+        let registered = registry()
+            .get(name)
+            .unwrap_or_else(|| panic!("{name} is a registered action"))
+            .input_schema();
+        let parameters = tool["function"]["parameters"]
+            .as_object()
+            .expect("the tool parameters are a JSON object");
+        assert_eq!(
+            Value::Object(parameters.clone()),
+            registered,
+            "{name}: the tool parameters are the registered action's input schema"
+        );
+        assert_eq!(
+            parameters
+                .get("additionalProperties")
+                .and_then(Value::as_bool),
+            Some(false),
+            "{name}: the schema refuses unknown fields"
+        );
+        let properties = parameters
+            .get("properties")
+            .and_then(Value::as_object)
+            .expect("the closed schema names its input members");
+        assert!(
+            !properties.is_empty(),
+            "{name}: the schema names at least one input member"
+        );
+    }
 }
 
 /// @verify=R09.4 — `blog.dossier_merge` writes the dossier document and the typed evidence rows in
