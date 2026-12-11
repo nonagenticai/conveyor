@@ -31,6 +31,9 @@ BIN="$SB/bin"
 mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scripts" \
   "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$REPO/crates/conveyor-actions/src" "$BIN"
 cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
+# The gate writes its stamp on success (#2162); the sandbox must carry the writer it calls, or
+# every "must pass" case dies at the last line for a missing dependency rather than a gate verdict.
+cp scripts/ci/gate-stamp.sh "$REPO/scripts/ci/gate-stamp.sh"
 
 # ── stubs: everything the gate calls outside the selection ──────────────────────────────────
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/design-pack.sh"
