@@ -10,7 +10,7 @@
 #
 # Modes:
 #   (default) --read-only   list the toolkit's live rows and record what is observed; no write
-#   --execute               run the proof: scale up, tools.publish, tools.probe, tools.call,
+#   --execute               run the proof: scale up, toolkits.publish, tools.probe, tools.call,
 #                           scale back; every step and response is recorded
 #   --self-test             offline: a fake transport exercises the read-only, execute and
 #                           refusal paths; never touches the estate
@@ -138,8 +138,8 @@ execute_proof() {
 
   bash -c "$scale_up" >"$tmp/scale-up.log" 2>&1 || die "scale_up failed: $(cat "$tmp/scale-up.log")"
   scale_ran=1
-  invoke tools.publish "$publish" >"$tmp/publish.json" || die "tools.publish transport failed"
-  check_ok "$(cat "$tmp/publish.json")" tools.publish
+  invoke toolkits.publish "$publish" >"$tmp/publish.json" || die "toolkits.publish transport failed"
+  check_ok "$(cat "$tmp/publish.json")" toolkits.publish
   invoke tools.probe "$probe" >"$tmp/probe.json" || die "tools.probe transport failed"
   check_ok "$(cat "$tmp/probe.json")" tools.probe
   invoke tools.call "$call" >"$tmp/call.json" || die "tools.call transport failed"
@@ -196,7 +196,7 @@ FAKE
 printf '%s' '{"items":[]}'
 FAKE
   cat >"$tmp/inputs.json" <<'JSON'
-{"publish":{"toolkit":"scientific_processor"},"probe":{"toolkit":"scientific_processor"},"call":{"tool":"scientific.verify"},"scale_up":"true","scale_back":"true"}
+{"publish":{},"probe":{"toolkit":"scientific"},"call":{"tool":"scientific.meta_analysis"},"scale_up":"true","scale_back":"true"}
 JSON
   chmod +x "$tmp/fake" "$tmp/fake-empty"
 

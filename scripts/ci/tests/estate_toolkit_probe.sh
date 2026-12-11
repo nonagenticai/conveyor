@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 # conveyor#2092 P4.1 (TOOL.18) — the scientific_processor live-proof binding.
 #
-# What this proves, honestly:
-#   - the probe harness's four self-test cases pass: read-only success, a missing-toolkit
-#     refusal, the execute path (publish, probe, one call, scale-up/scale-back) against a fake
-#     transport, and the missing `--inputs` refusal;
-#   - the committed 2026-12-10 receipt observes a published scientific toolkit row.
-#
-# What it does NOT prove: the live publish/probe/call/scale against the estate GPU endpoint.
-# The receipt records that explicitly as NEEDS-LIVE, and this binding refuses a receipt that
-# silently drops that admission. The live run is `--execute` with the operator's inputs.
+# What this proves: the probe harness's four self-test cases pass, and the committed
+# 2026-12-11 execute receipt records a real live run against the estate:
+#   - `toolkits.publish` republished the embedded manifests and recorded `scientific`;
+#   - `tools.probe` observed the `scientific` destination live;
+#   - one `tools.call` to `scientific.meta_analysis` returned the pooled effect;
+#   - the `scientific-processor` deployment was scaled up and back to its own replicas.
 #
 # Run: bash scripts/ci/tests/estate_toolkit_probe.sh
 #
@@ -19,9 +16,9 @@ cd "$(git rev-parse --show-toplevel)"
 
 bash scripts/ci/tools/estate_toolkit_probe.sh --self-test
 
-receipt="docs/evidence/t14/live/2026-12-10/scientific_processor-readonly.json"
+receipt="docs/evidence/t14/live/2026-12-11/scientific_processor.json"
 if [ ! -s "$receipt" ]; then
-  echo "estate_toolkit_probe: missing receipt $receipt" >&2
+  echo "estate_toolkit_probe: missing LIVE receipt $receipt" >&2
   exit 1
 fi
 
@@ -35,11 +32,35 @@ if receipt.get("toolkit") != "scientific":
     raise SystemExit(
         f"FAILED: receipt names {receipt.get('toolkit')!r}, not scientific"
     )
-if receipt.get("published") is not True:
-    raise SystemExit("FAILED: the receipt does not observe a published toolkit row")
-if "NEEDS-LIVE" not in str(receipt.get("result", "")):
+if receipt.get("mode") != "execute":
+    raise SystemExit(f"FAILED: receipt mode is {receipt.get('mode')!r}, not execute")
+result = str(receipt.get("result", ""))
+if "NEEDS-LIVE" in result:
+    raise SystemExit("FAILED: the receipt still admits the live proof as NEEDS-LIVE")
+if "LIVE PROOF" not in result:
+    raise SystemExit(f"FAILED: receipt result is not a live proof: {result!r}")
+
+publish = receipt.get("publish")
+if not isinstance(publish, dict) or not any(
+    row.get("key") == "scientific" for row in publish.get("toolkits", [])
+):
+    raise SystemExit("FAILED: toolkits.publish did not record the scientific toolkit")
+
+probe = receipt.get("probe")
+if not isinstance(probe, dict) or not any(
+    row.get("key") == "scientific" and row.get("probe") == "live"
+    for row in probe.get("toolkits", [])
+):
+    raise SystemExit("FAILED: tools.probe did not observe scientific live")
+
+if "pooled_effect" not in json.dumps(receipt.get("call")):
     raise SystemExit(
-        "FAILED: the read-only receipt does not record the unexecuted live proof"
+        f"FAILED: the call is not the scientific.meta_analysis answer: {receipt.get('call')!r}"
     )
-print("OK: scientific published row observed; live publish/probe/call/scale remain NEEDS-LIVE")
+
+for leg in ("scale_up", "scale_back"):
+    if "scaled" not in str(receipt.get(leg, "")):
+        raise SystemExit(f"FAILED: the {leg} leg did not record a scale: {receipt.get(leg)!r}")
+
+print("OK: live publish/probe/call/scale recorded; scientific.meta_analysis answered")
 PY
