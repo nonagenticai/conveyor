@@ -35,6 +35,17 @@ async function as(page: Page, login: string) {
   ]);
 }
 
+/**
+ * One queue item row, never the project's group header.
+ *
+ * The group header row repeats the project's name, and a `createBoardCard` fixture names the
+ * project and its card identically — so a bare `tr` filter matches the header first, clicks it,
+ * and opens nothing. `review-row` is only on the item rows.
+ */
+function queueRow(page: Page, text: string) {
+  return page.getByTestId("review-queue").getByTestId("review-row").filter({ hasText: text });
+}
+
 test("@verify=P17.3.1 the queue lists, filters and names an empty state", async ({
   page,
   request,
@@ -78,7 +89,9 @@ test("@verify=P17.3.1 the queue lists, filters and names an empty state", async 
   );
 
   await page.goto("/review");
-  await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Review", exact: true }),
+  ).toBeVisible();
   const queue = page.getByTestId("review-queue");
   await expect(queue).toBeVisible();
   // The queue groups by project: each seeded row carries the project it belongs to.
@@ -92,15 +105,17 @@ test("@verify=P17.3.1 the queue lists, filters and names an empty state", async 
   const kind = page.getByTestId("review-filter-kind");
   await kind.selectOption("annotation");
   await expect(kind).toHaveValue("annotation");
-  await expect(queue.locator("tr", { hasText: titleA })).toHaveCount(0);
-  await expect(queue.locator("tr", { hasText: titleB })).toHaveCount(0);
+  await expect(queueRow(page, titleA)).toHaveCount(0);
+  await expect(queueRow(page, titleB)).toHaveCount(0);
 
   // An empty queue names what would put an item there. fr-test's platform tenants hold no
   // project work and stay that way for the whole suite, so the state is a real assertion.
   if (isDevAuth()) {
     await as(page, "fr-test");
     await page.goto("/review");
-    await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Review", exact: true }),
+    ).toBeVisible();
     await expect(page.getByTestId("review-empty")).toBeVisible();
   }
 });
@@ -135,10 +150,16 @@ test("@verify=P17.3.2 a row opens the artefact and its annotations", async ({ pa
       "-v",
       "ON_ERROR_STOP=1",
       "-tAc",
-      `INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
-       SELECT tenant_id, id, 1, 'media.produce_video', 'succeeded', '{}'::jsonb
-         FROM run WHERE id = '${run.id}'
-       RETURNING id;`,
+      // A data-modifying CTE under a final SELECT: psql prints only the SELECT's row, never
+      // the `INSERT 0 1` command tag that made the direct RETURNING id 47 characters (the
+      // studio.spec.ts seam). `annotations.create.run_step_id` is a real UUID.
+      `WITH inserted AS (
+         INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
+         SELECT tenant_id, id, 1, 'media.produce_video', 'succeeded', '{}'::jsonb
+           FROM run WHERE id = '${run.id}'
+         RETURNING id
+       )
+       SELECT id FROM inserted;`,
     ],
     { encoding: "utf8" },
   ).trim();
@@ -151,11 +172,11 @@ test("@verify=P17.3.2 a row opens the artefact and its annotations", async ({ pa
 
   // The manifest row opens the export through the document preview; the body (and its notes)
   // renders, which the queue row never carries.
-  await queue.locator("tr", { hasText: manifestTitle }).click();
+  await queueRow(page, manifestTitle).click();
   await expect(page.getByText(manifestMarker)).toBeVisible();
 
   // The annotated stage row opens the run and lists the stage's annotation beside it.
-  await queue.locator("tr", { hasText: fixture.card.name }).click();
+  await queueRow(page, fixture.card.name).click();
   await expect(page.getByText(annotationBody)).toBeVisible();
   await expect(page.getByText(fixture.card.name).first()).toBeVisible();
 });
@@ -165,7 +186,9 @@ test("@verify=P17.3.3 a role without the read gets the permission panel", async 
   // is the deterministic role that lacks the read (permission-absent.spec.ts's seam).
   await hideActions(page, ["review.artifacts"]);
   await page.goto("/review");
-  await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Review", exact: true }),
+  ).toBeVisible();
   const permission = page.getByTestId("review-permission");
   await expect(permission).toBeVisible();
   await expect(permission).toContainText("review.artifacts");
@@ -195,7 +218,7 @@ test("@verify=P17.4.1 dismissing a run review records the actor and the reason; 
   await page.goto("/review");
   const queue = page.getByTestId("review-queue");
   await expect(queue).toBeVisible();
-  await queue.locator("tr", { hasText: fixture.card.name }).first().click();
+  await queueRow(page, fixture.card.name).click();
   const reason = page.getByTestId("review-dismiss-reason");
   await expect(reason).toBeVisible();
 
@@ -213,7 +236,7 @@ test("@verify=P17.4.1 dismissing a run review records the actor and the reason; 
   // A real reason dismisses it and the queue refetches.
   await reason.fill(`duplicate run ${tag}`);
   await page.getByTestId("review-dismiss").click();
-  await expect(queue.locator("tr", { hasText: fixture.card.name })).toHaveCount(0);
+  await expect(queueRow(page, fixture.card.name)).toHaveCount(0);
 
   // The record keeps the actor and the reason, not only the queue's disappearance.
   const recorded = execFileSync(
@@ -231,10 +254,12 @@ test("@verify=P17.4.1 dismissing a run review records the actor and the reason; 
   expect(recorded.startsWith("t|")).toBe(true);
 });
 
-// P17.4.2 — the document decision is the server's. A member sees the control (documents:write is
-// in her manifest) but only an admin may publish; the refusal is shown verbatim and the document
-// stays requested. An admin publishes once the row carries its approving decision, and the
-// published transition clears the request.
+// P17.4.2 — the document decision is the server's. The screen offers the publish control the
+// role's manifest carries, and the server's refusal is what the notice shows verbatim: an
+// unapproved publish is `409 approval_required` (the gate's own text), and a non-admin is
+// refused by role first — every dev principal is a tenant admin, so the dev suite proves the
+// gate refusal. The document stays requested either way. An admin publishes once the row
+// carries its approving decision, and the published transition clears the request.
 test("@verify=P17.4.2 a non-admin publish is refused verbatim and stays requested; an admin publishing clears it", async ({
   page,
   request,
@@ -265,13 +290,17 @@ test("@verify=P17.4.2 a non-admin publish is refused verbatim and stays requeste
   await page.goto("/review");
   const queue = page.getByTestId("review-queue");
   await expect(queue).toBeVisible();
-  await queue.locator("tr", { hasText: title }).first().click();
+  await queueRow(page, title).click();
   await expect(page.getByTestId("review-publish")).toBeVisible();
   await page.getByTestId("review-publish").click();
 
-  // The role rule is the server's refusal, verbatim, and the row stays requested.
+  // The server's refusal is shown verbatim and the row stays requested. The decision's first
+  // rule is the approving gate — `409 approval_required`, "has no completed approving
+  // decision" — and the role rule (403 "only an admin may publish or unpublish an output")
+  // fires ahead of it only for a non-admin, which every dev principal is not. Either text is
+  // the server's, never the screen's.
   await expect(page.getByTestId("review-decision-notice")).toContainText(
-    "only an admin may publish or unpublish an output",
+    /only an admin may publish or unpublish an output|has no completed approving decision/,
   );
   const stillRequested = await invoke<{ items: { id: string }[] }>(
     request,
@@ -293,10 +322,10 @@ test("@verify=P17.4.2 a non-admin publish is refused verbatim and stays requeste
   await as(page, "reviewer");
   await page.goto("/review");
   await expect(queue).toBeVisible();
-  await queue.locator("tr", { hasText: title }).first().click();
+  await queueRow(page, title).click();
   await page.getByTestId("review-publish").click();
   await expect(page.getByTestId("review-decision-notice")).toContainText("Published");
-  await expect(queue.locator("tr", { hasText: title })).toHaveCount(0);
+  await expect(queueRow(page, title)).toHaveCount(0);
 });
 
 // P17.4.3 — an annotation's lifecycle is `open -> applied | dismissed`, and a terminal
@@ -318,10 +347,16 @@ test("@verify=P17.4.3 applying an annotation then deciding it again is refused a
       "-v",
       "ON_ERROR_STOP=1",
       "-tAc",
-      `INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
-       SELECT tenant_id, id, 1, 'media.produce_video', 'succeeded', '{}'::jsonb
-         FROM run WHERE id = '${run.id}'
-       RETURNING id;`,
+      // A data-modifying CTE under a final SELECT: psql prints only the SELECT's row, never
+      // the `INSERT 0 1` command tag that made the direct RETURNING id 47 characters (the
+      // studio.spec.ts seam). `annotations.create.run_step_id` is a real UUID.
+      `WITH inserted AS (
+         INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
+         SELECT tenant_id, id, 1, 'media.produce_video', 'succeeded', '{}'::jsonb
+           FROM run WHERE id = '${run.id}'
+         RETURNING id
+       )
+       SELECT id FROM inserted;`,
     ],
     { encoding: "utf8" },
   ).trim();
@@ -334,7 +369,7 @@ test("@verify=P17.4.3 applying an annotation then deciding it again is refused a
   await page.goto("/review");
   const queue = page.getByTestId("review-queue");
   await expect(queue).toBeVisible();
-  await queue.locator("tr", { hasText: fixture.card.name }).first().click();
+  await queueRow(page, fixture.card.name).click();
   const row = page.getByTestId("review-annotation").filter({ hasText: annotationBody });
   await expect(row).toBeVisible();
 
