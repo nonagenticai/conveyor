@@ -319,12 +319,19 @@ fi
 
 # route.8 — the commit/push card is the one copy and is reachable (#2242): issue-deliver points
 # at it, the card names its doctor dispatch, and CLAUDE.md indexes the doctor.
+# @verify=git.1 the pointer is installed, so a session on issue-deliver reaches the git card
+# @verify=git.2 the doctor is dispatched from the card and indexed in CLAUDE.md
+# @verify=route.1 removing the pointer reds the checker (fixture, route.8n below)
+# @verify=route.2 the card carries its five pinned tokens and the doctor dispatch
 route8_missing=""
 grep -qF 'conveyor-git' .claude/skills/issue-deliver/SKILL.md || route8_missing="$route8_missing issue-deliver:conveyor-git"
 grep -qF 'dispatch conveyor-git-doctor' .claude/skills/conveyor-git/SKILL.md || route8_missing="$route8_missing conveyor-git:doctor-dispatch"
 grep -qE '^\|.*conveyor-git-doctor' CLAUDE.md || route8_missing="$route8_missing CLAUDE.md:doctor-row"
+for token in 'commit-with-retry.sh' 'Signed-off-by' 'push-check.sh' 'never force-push' 'to see CI'; do
+  grep -qF "$token" .claude/skills/conveyor-git/SKILL.md || route8_missing="$route8_missing token:$token"
+done
 if [ -z "$route8_missing" ]; then
-  ok "route.8 the git card, its doctor and the pointer are reachable"
+  ok "route.8 the git card, its doctor, the pointer and the five tokens are present"
 else
   bad "route.8 missing:$route8_missing"
 fi

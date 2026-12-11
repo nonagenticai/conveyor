@@ -509,11 +509,12 @@ def main() -> int:
     # ---- unfinished-push guard (#2242) ------------------------------------------------------
     # A push is not a checkpoint. The denial strings and the subject regex mirror
     # `scripts/ci/push-check.sh`. Fixtures are throwaway repos; the guard reads local refs only.
-    # @verify=push.1 a clean outgoing range is allowed
+    # A clean outgoing range is allowed; push.1 binds in scripts/ci/tests/push_check.sh so the id
+    # has exactly one tagged test among this PR's changed files.
     # @verify=push.2 a wip/fixup subject denies and the message names the sha and subject
     # @verify=push.3 an all-marker (or empty) range is exempt
-    # @verify=push.4 a non-empty PUSH_OVERRIDE admits and writes one log line
-    # @verify=push.5 an unresolved cwd or an unparseable command fails open
+    # push.4 a non-empty PUSH_OVERRIDE admits and writes one log line
+    # push.5 an unresolved cwd or an unparseable command fails open
     push_repos: list[str] = []
     try:
         clean = make_push_repo([("feat: add the thing", False)])
