@@ -824,8 +824,8 @@ async fn reviews_get_reads_the_review_with_its_delegation() {
     assert_eq!(body["type"], "not_found", "{body}");
 }
 
-/// OPEN.1 — the owner ruling (2026-12-11): a closure review carrying ANY open item is not a
-/// closure. A published review with one blocks the close even though every other gate is met.
+/// @verify=OPEN.1 — the owner ruling (2026-12-11): a closure review carrying ANY open item is not
+/// a closure. A published review with one blocks the close even though every other gate is met.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn close_refuses_open_item() {
     let (pg, running, seeded) = fixture().await;
@@ -838,7 +838,7 @@ async fn close_refuses_open_item() {
     assert_eq!(project_status(&running, &project).await, "active");
 }
 
-/// OPEN.2 — the closed set passes: an explicit "No open items." beside the fixture's own
+/// @verify=OPEN.2 — the closed set passes: an explicit "No open items." beside the fixture's own
 /// "None." review refuses nothing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn closure_review_with_no_open_items_passes() {
@@ -851,8 +851,8 @@ async fn closure_review_with_no_open_items_passes() {
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 }
 
-/// OPEN.3 — fail fast: the closure request refuses while the review carries an open item, and it
-/// writes nothing (no closure gate, no draft closure asset).
+/// @verify=OPEN.3 — fail fast: the closure request refuses while the review carries an open item,
+/// and it writes nothing (no closure gate, no draft closure asset).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn close_request_refuses_open_item() {
     let (pg, running, seeded) = fixture().await;
@@ -897,8 +897,8 @@ async fn close_request_refuses_open_item() {
     assert_eq!(gates, 0, "a refused request opens no closure gate");
 }
 
-/// OPEN.4 — this gate is about open items only: a project with no published closure review is not
-/// refused by it (the existing published-output and artefact checks still decide).
+/// @verify=OPEN.4 — this gate is about open items only: a project with no published closure review
+/// is not refused by it (the existing published-output and artefact checks still decide).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn close_without_closure_review_is_unaffected() {
     let (pg, running, seeded) = fixture().await;
