@@ -110,13 +110,14 @@ def self_test(today: date) -> int:
             failures += 1
             print(f"FAIL {label}{': ' + detail if detail else ''}")
 
-    # Dates relative to `today`, never literals: a fixed date turns "live" into "expired" at
-    # midnight and reds every PR (measured 2026-12-11 on the 2026-12-10 fixtures).
-    live_review = (today + timedelta(days=7)).isoformat()
-    past_review = (today - timedelta(days=3)).isoformat()
+    # The fixtures are relative to the review clock: a hardcoded date silently becomes
+    # "expired" the day after it is written, reddening the design-pack gate for every PR
+    # (measured 2026-12-11, the day after the previous fixtures' review_at).
+    live_review = (today + timedelta(days=30)).isoformat()
+    expired_review = (today - timedelta(days=1)).isoformat()
     live = {"reason": "fixture", "owner": "#1925", "review_at": live_review}
     closed = {"reason": "fixture", "owner": "#9001", "review_at": live_review}
-    expired = {"reason": "fixture", "owner": "#1925", "review_at": past_review}
+    expired = {"reason": "fixture", "owner": "#1925", "review_at": expired_review}
     undated = {"reason": "fixture", "owner": "#1925"}
     malformed = {"reason": "fixture", "owner": "1925", "review_at": live_review}
     states = {1925: "OPEN", 9001: "CLOSED"}

@@ -342,19 +342,6 @@ async fn policy_tx(conn: &mut PgConnection, tenant: conveyor_domain::TenantId) -
     }
 }
 
-/// The remedy a triage class implies, before the confidence floor is applied.
-fn remedy_for(triage_class: &str) -> &'static str {
-    match triage_class {
-        "transient" => "retry",
-        "conveyor_defect" => "block",
-        "job_defect" => "repull",
-        "project_decision" => "ask",
-        // `external` and anything the policy admits later: note it, do not act on a third
-        // party's behalf.
-        _ => "note",
-    }
-}
-
 /// Whether a remedy's effect refused because the interruption or the card cannot carry it —
 /// the refusals that route the run to the human ask instead of failing inside the effect
 /// (#1645). Any other failure is a real defect and propagates.
@@ -1087,7 +1074,17 @@ async fn coach_interrupt(
         },
     )
     .await
-    .map_err(|error| store_failure("coach.interrupt: insert the interruption", error))?;
+    .map_err(|error| match error {
+        // The concurrent-signature race: the other evaluation opened this signature first.
+        // The loser is a typed duplicate (P1.3), and this transaction's card rolls back with
+        // it, so exactly one open interruption and one coach card remain.
+        store::coach::CoachStoreError::Duplicate { signature } => ActionError::new(
+            409,
+            "coach.duplicate_signature",
+            format!("a concurrent evaluation opened the {signature:?} interruption first"),
+        ),
+        error => store_failure("coach.interrupt: insert the interruption", error),
+    })?;
 
     // The coach run, on the coach card. Its agent step triages; its computed step remedies.
     let started = crate::process::runs::process_runs_start(
@@ -1445,35 +1442,48 @@ async fn coach_remedy(
         .confidence
         .map(|value| value.to_string().parse::<f64>().unwrap_or(0.0))
         .unwrap_or(0.0);
-    // P1.3: below the floor the coach asks a human, never retries.
-    let derived = if confidence < policy.floor {
-        "ask"
-    } else {
-        remedy_for(&triage_class)
-    };
-    let mut remedy_class = input
-        .remedy_class
-        .as_deref()
-        .map(str::trim)
-        .unwrap_or(derived);
-    let named_class = input.remedy_class.is_some();
-    if !store::coach::REMEDY_CLASSES.contains(&remedy_class) {
+    let named = input.remedy_class.as_deref().map(str::trim);
+    if let Some(remedy) = named
+        && !store::coach::REMEDY_CLASSES.contains(&remedy)
+    {
         return Err(invalid(
             "remedy_class",
             "invalid_value",
             format!(
-                "{remedy_class:?} is not one of {}",
+                "{remedy:?} is not one of {}",
                 store::coach::REMEDY_CLASSES.join(", ")
             ),
         ));
     }
-    if confidence < policy.floor && remedy_class != "ask" {
-        return Err(ActionError::new(
+    // T4-AM-01: after the closed set, the class→remedy matrix and the confidence floor are the
+    // only gates. A refused cell is a typed refusal naming the cell; below the floor the coach
+    // asks a human, never acts (P1.1, P1.2).
+    let mut remedy_class = store::coach::resolve_remedy(
+        &triage_class,
+        named,
+        confidence,
+        policy.floor,
+    )
+    .map_err(|resolution| match resolution {
+        store::coach::RemedyResolution::BelowFloor { floor } => ActionError::new(
             409,
             "coach.low_confidence",
-            "a triage below the confidence floor routes to ask, never to an action",
-        ));
-    }
+            format!(
+                "a triage below the {floor} confidence floor routes to ask, never to an action"
+            ),
+        ),
+        store::coach::RemedyResolution::Refused {
+            triage_class,
+            remedy_class,
+        } => ActionError::new(
+            409,
+            "coach.remedy_refused",
+            format!(
+                "the ({triage_class}, {remedy_class}) cell is refused by the T4-AM-01 remedy matrix"
+            ),
+        ),
+    })?;
+    let named_class = named.is_some();
     let mut detail = input.detail.unwrap_or_else(|| json!({}));
     if !detail.is_object() {
         return Err(invalid(

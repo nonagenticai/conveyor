@@ -115,6 +115,12 @@ CONTEXT_OVERRIDES = {
     # #1821: the needs-review queue a run enters belongs to the work context; it is not a `run_`
     # child table, so no prefix rule sees it.
     "review_item": "work",
+    # #1992 (W2V gap U6): a capture is stored media content — a screenshot or recording document —
+    # the same bounded context as the document, storyboard and music families; the review over it
+    # is a review run/result, the same context as the needs-review queue. Neither name is a
+    # `document_`/`run_` child, so no prefix rule sees them.
+    "app_capture": "knowledge",
+    "app_review": "work",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

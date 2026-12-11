@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! The typed blog evidence ledger (R09, conveyor#1979).
 //!
-//! The five tables `migrations/0165_blog_evidence.sql` creates are the authoritative dossier
+//! The five tables `migrations/0167_blog_evidence.sql` creates are the authoritative dossier
 //! record: [`insert_merged_dossier_tx`] writes a merged dossier's claims, artefacts and open
 //! questions in the caller's one transaction, [`read_dossier_tx`] reads it back by
 //! `(tenant, dossier_id)`, the three `claims_by_*_tx` reads serve cross-article queries, and

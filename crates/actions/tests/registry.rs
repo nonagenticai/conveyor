@@ -172,15 +172,16 @@ use serde_json::{Value, json};
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
-/// family joins at the 2026-12-09 merge; #2030 adds the internal `service_endpoint.test` at the
-/// 2026-12-10 merge.
-/// **#1953 adds 4 internal** (`storyboards.fork|branches|diff|merge`) and **#1802 adds 5
-/// internal** (`produce.walkthrough`, `media.mux_video`, `media.generate_deck`,
-/// `youtube.consent_url`, `youtube.token_import`); **#1979 (R09)
-/// adds 7 internal** (`blog.claims_query|cores_compose|split_refuse|research_plan|
-/// research_compose|review_plan|review_converge`); **#1976 adds the internal `decks.animate`**.
-/// The merged head: **865 actions, 828 internal + 37 external**.
-const EXPECTED: [&str; 867] = [
+/// family joined at the 2026-12-09 merge. #2030 adds the internal `service_endpoint.test` at the
+/// 2026-12-10 merge; main's later lanes add #1953's four internal
+/// (`storyboards.fork|branches|diff|merge`), #1802's five internal (`produce.walkthrough`,
+/// `media.mux_video`, `media.generate_deck`, `youtube.consent_url`, `youtube.token_import`) and
+/// #1976's internal `decks.animate`, and #1811 renames the old `tool_authoring.publish` gate to
+/// the internal `tools.publish`. #1992 adds the three internal `app_review.*` actions
+/// (`capture`, `start`, `report`), and #1979 (R09) adds seven internal blog actions
+/// (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|review_plan|
+/// review_converge`). The merged head: **870 actions, 833 internal + 37 external**.
+const EXPECTED: [&str; 870] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -203,6 +204,9 @@ const EXPECTED: [&str; 867] = [
     "annotations.dismiss",
     "annotations.list",
     "annotations.update",
+    "app_review.capture",
+    "app_review.report",
+    "app_review.start",
     "approval_policies.get",
     "approval_policies.list",
     "approval_policies.set",
@@ -960,7 +964,6 @@ const EXPECTED: [&str; 867] = [
     "tenants.update_settings",
     "tool_authoring.draft",
     "tool_authoring.promote",
-    "tool_authoring.publish",
     "tool_authoring.review",
     "tool_authoring.test",
     "tool_authoring.validate",
@@ -980,6 +983,7 @@ const EXPECTED: [&str; 867] = [
     "tools.get",
     "tools.list",
     "tools.probe",
+    "tools.publish",
     "tools.resume",
     "tools.retire",
     "tools.usage",
@@ -1191,20 +1195,17 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
-    // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
-    // 36 external; 782 -> 790 total.
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joins at the 2026-12-09 merge; #2030 adds the internal service_endpoint.test at the
-    // 2026-12-10 merge.
-    // #1953/#1802 add nine internal actions (storyboards.fork|branches|diff|merge,
-    // produce.walkthrough, media.mux_video|generate_deck, youtube.consent_url|token_import);
-    // #1979 (R09) adds seven internal blog actions; #1976 adds the internal decks.animate.
-    // The 2026-12-10 merge of main adds #2050's router surface, #2063's crm actions, #2064's
-    // produce.blueprints and the media/reviews actions: merged head 830 internal + 37 external.
-    // Merged head: 830 internal + 37 external = 867.
-    assert_eq!((internal, external), (830, 37));
+    // joined at the 2026-12-09 merge. #2030 adds the internal service_endpoint.test at the
+    // 2026-12-10 merge; #1953/#1802 add nine internal actions (storyboards.fork|branches|diff|
+    // merge, produce.walkthrough, media.mux_video|generate_deck, youtube.consent_url|
+    // token_import), #1976 adds the internal decks.animate and #1811 renames the old
+    // tool_authoring.publish gate to the internal tools.publish. Main's later lanes reach 823
+    // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
+    // #1979 (R09) adds seven internal blog actions: 833 internal + 37 external = 870.
+    assert_eq!((internal, external), (833, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

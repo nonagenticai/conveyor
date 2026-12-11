@@ -1,0 +1,14 @@
+{
+  "unit": "conveyor#2094",
+  "measured_at": "2026-12-10T20:57:03Z",
+  "sha": "a2c2b72af481a41b06967e6f69a7be176d568863",
+  "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:e08ffda7124921e65fec6f8a9695c9424fad944cde21dff4a16d1d996087d2c2",
+  "image_digest": "sha256:e08ffda7124921e65fec6f8a9695c9424fad944cde21dff4a16d1d996087d2c2",
+  "pods": {
+    "conveyor-6bf679fc9-hpcl5": "2026-12-10T17:12:23Z",
+    "conveyor-6bf679fc9-tb4vc": "2026-12-10T17:13:09Z"
+  },
+  "on_origin_main": true,
+  "carries_ca155fada": false,
+  "command": "ssh -i ~/.ssh/deploy-key admin@192.0.2.10 'sudo KUBECONFIG=<kubeconfig> kubectl -n conveyor get deploy conveyor -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[*].image,REPLICAS:.status.readyReplicas; kubectl -n conveyor get pods -o custom-columns=NAME:.metadata.name,IMAGEID:.status.containerStatuses[*].imageID,START:.status.startTime; kubectl -n conveyor exec deploy/conveyor -- printenv CONVEYOR_GIT_SHA'"
+}

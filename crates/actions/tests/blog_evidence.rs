@@ -229,7 +229,7 @@ chapters = "ch. 4"
 [[artefact]]
 claim = "c-does-not-exist"
 kind = "migration"
-ref = "migrations/0165_blog_evidence.sql"
+ref = "migrations/0167_blog_evidence.sql"
 date = "2026-12-09"
 "#;
     let refusal = invoke(
