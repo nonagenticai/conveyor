@@ -1065,6 +1065,14 @@ impl Login {
             .await
             .map_err(login_failed)?;
         let driven = self.drive(&mut browser, work_dir, otp_document).await;
+        // Before the close, re-stamp the authenticated cookie jar: the frame launches are NEW
+        // browser processes over this profile, and a cookie the site minted as a session cookie
+        // (no expiry) is discarded when this browser exits. Without the rewrite every frame
+        // would record the unauthenticated page — the silent loss this flow exists to prevent.
+        let persisted = match &driven {
+            Ok(()) => persist_jar(&mut browser).await,
+            Err(_) => Ok(()),
+        };
         // Close whatever the flow's verdict: the shutdown is the profile's flush.
         let closed = close_and_wait(
             &mut child,
@@ -1074,6 +1082,7 @@ impl Login {
         )
         .await;
         driven?;
+        persisted?;
         closed
     }
 
@@ -1405,6 +1414,59 @@ async fn close_and_wait(
             ))
         }
     }
+}
+
+/// Re-stamp the authenticated cookie jar so it survives the login browser's close.
+///
+/// The frame launches are new browser processes over the same profile, so every cookie must be
+/// persistent: a cookie the site minted with no expiry (a session cookie) is discarded at shutdown
+/// and the frames would record the unauthenticated page while the login reported success. Each
+/// cookie is re-set with the same bounded expiry [`SESSION_COOKIE_SECS`] the storage-state path
+/// gives its bootstrap cookie — the jar dies with the profile [`SessionProfile`] deletes, so it
+/// never outlives the recording. A jar that cannot be re-stamped is a typed login failure, never a
+/// silent unauthenticated recording.
+async fn persist_jar(browser: &mut cdp::Session) -> Result<(), CapabilityError> {
+    let jar = browser
+        .call("Storage.getCookies", json!({}))
+        .await
+        .map_err(login_failed)?;
+    let cookies = jar
+        .get("cookies")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if cookies.is_empty() {
+        return Ok(());
+    }
+    let session_expiry = chrono::Utc::now().timestamp() + SESSION_COOKIE_SECS;
+    let rewritten: Vec<Value> = cookies
+        .iter()
+        .map(|cookie| {
+            // The `Network.CookieParam` shape only: the extra fields `Storage.getCookies`
+            // reports (`size`, `session`, `priority`, `sourceScheme`, …) are not parameters.
+            let mut object = Map::new();
+            for key in [
+                "name", "value", "domain", "path", "httpOnly", "secure", "sameSite",
+            ] {
+                if let Some(value) = cookie.get(key).filter(|value| !value.is_null()) {
+                    object.insert(key.to_owned(), value.clone());
+                }
+            }
+            let expires = cookie
+                .get("expires")
+                .and_then(Value::as_f64)
+                .filter(|expires| *expires > 0.0)
+                .map(|expires| expires as i64)
+                .unwrap_or(session_expiry);
+            object.insert("expires".to_owned(), json!(expires));
+            Value::Object(object)
+        })
+        .collect();
+    browser
+        .call("Storage.setCookies", json!({"cookies": rewritten}))
+        .await
+        .map_err(login_failed)?;
+    Ok(())
 }
 
 /// The inner CDP failure, named as the session application's own refusal.

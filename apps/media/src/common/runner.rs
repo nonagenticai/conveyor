@@ -1446,6 +1446,8 @@ mod tests {
         config: Config,
     ) -> BoxFuture<'static, Result<JsonValue, CapabilityError>> {
         Box::pin(async move {
+            std::fs::create_dir_all(&config.out_dir).expect("out dir");
+            std::fs::write(config.out_dir.join("page.png"), b"recorded").expect("write output");
             std::fs::write(config.work_dir.join(OTP_PENDING_FILE), b"awaiting\n")
                 .expect("write the pause marker");
             let path = config.work_dir.join("inputs/otp.json");
@@ -1474,6 +1476,8 @@ mod tests {
         config: Config,
     ) -> BoxFuture<'static, Result<JsonValue, CapabilityError>> {
         Box::pin(async move {
+            std::fs::create_dir_all(&config.out_dir).expect("out dir");
+            std::fs::write(config.out_dir.join("page.png"), b"recorded").expect("write output");
             std::fs::write(config.work_dir.join(OTP_PENDING_FILE), b"awaiting\n")
                 .expect("write the pause marker");
             tokio::time::sleep(Duration::from_millis(2000)).await;

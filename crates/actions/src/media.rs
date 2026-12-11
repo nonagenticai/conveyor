@@ -1980,7 +1980,7 @@ mod tests {
                 },
             }))
             .expect("the outer login shape is valid");
-            let error = input.params().err().expect("the otp block is refused");
+            let error = input.params().expect_err("the otp block is refused");
             assert_eq!(error.status, 422, "{otp}: {}", error.detail);
             assert!(
                 error.detail.contains("otp"),
