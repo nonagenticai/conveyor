@@ -21,8 +21,7 @@ pub struct RepoSnapshotIn {
     /// The branch to pin.
     #[serde(rename = "ref")]
     pub ref_name: String,
-    /// Exact paths or trailing-`*` prefixes; empty means the default research register list
-    /// (`RESEARCH_PATHS` in the actions crate).
+    /// Exact paths or trailing-`*` prefixes; empty means [`RESEARCH_PATHS`].
     #[serde(default)]
     pub paths: Vec<String>,
 }
