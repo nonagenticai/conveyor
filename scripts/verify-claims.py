@@ -495,11 +495,18 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
     if status == 401:
         return "UNPROVEN", "bearer refused (401)"
     if status == 403:
-        # Two different refusals arrive as 403. `internal_action` is the dispatch boundary,
+        # Three different refusals arrive as 403. `internal_action` is the dispatch boundary,
         # not a grant gap: the action is real and broker-only, and no role grant can make it
         # directly callable, so the row must say that rather than blame a scope.
-        if problem_type(payload) == "internal_action":
+        marker = problem_type(payload)
+        if marker == "internal_action":
             return "UNPROVEN", "broker-only internal action (403 internal_action)"
+        if marker == "action-upstream-unauthenticated":
+            # The action reached an upstream provider that refused the *credential*; a local role
+            # grant cannot fix it, so it is an entitlement gap, not a grant gap (#2200).
+            return "UNPROVEN", (
+                "upstream entitlement refusal (403 action-upstream-unauthenticated)"
+            )
         return "UNPROVEN", "grant gap (403)"
     if status in (400, 422):
         return "UNPROVEN", f"schema gate only ({status})"
@@ -1230,6 +1237,11 @@ def probe_actions(
             if marker == "internal_action":
                 # The dispatch boundary, not a grant gap: the action is broker-only.
                 verdict, reason = "UNPROVEN", "broker-only internal action (403 internal_action)"
+            elif marker == "action-upstream-unauthenticated":
+                # An upstream provider refused the credential; no local grant fixes it (#2200).
+                verdict, reason = "UNPROVEN", (
+                    "upstream entitlement refusal (403 action-upstream-unauthenticated)"
+                )
             else:
                 verdict, reason = "UNPROVEN", "grant gap (403)"
         elif code in (400, 422):
@@ -1628,6 +1640,11 @@ def self_test() -> None:
     assert classify(403, b"") == ("UNPROVEN", "grant gap (403)")
     assert classify(403, b'{"type":"internal_action"}') == (
         "UNPROVEN", "broker-only internal action (403 internal_action)")
+    assert classify(403, b'{"type":"action-upstream-unauthenticated"}') == (
+        "UNPROVEN", "upstream entitlement refusal (403 action-upstream-unauthenticated)")
+    assert classify(403, b'{"type":"action-upstream-unauthenticated","status":403}')[1].startswith(
+        "upstream entitlement refusal")
+    assert classify(403, b'{"type":"other_denied"}') == ("UNPROVEN", "grant gap (403)")
     assert classify(503, b'{"type":"action-service-unconfigured"}')[0] == "HONEST-EMPTY"
     assert classify(503, b"")[0] == "FALSE"
     assert classify(500, b"")[0] == "FALSE"

@@ -111,6 +111,13 @@ class Claims(unittest.TestCase):
         self.assertEqual(
             module.classify(503, b'{"type":"action-service-unconfigured"}')[0], "HONEST-EMPTY"
         )
+        # #2200: an upstream provider's credential refusal is an entitlement gap, distinct
+        # from a grant gap; only an untyped 403 is the grant gap.
+        self.assertEqual(
+            module.classify(403, b'{"type":"action-upstream-unauthenticated"}'),
+            ("UNPROVEN", "upstream entitlement refusal (403 action-upstream-unauthenticated)"),
+        )
+        self.assertEqual(module.classify(403, b"")[1], "grant gap (403)")
 
     # @verify=CLAIM.7
     def test_a_signed_in_screen_is_observed(self) -> None:
