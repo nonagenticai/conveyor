@@ -480,14 +480,23 @@ fn spawn(
                 "Choose a tenant".to_string(),
             );
             for m in runtime::memberships() {
-                let id = m.slug.clone();
+                // The key carries the slug (the readable name); the click carries the id,
+                // because `choose_tenant` re-checks the id against the caller's own rows
+                // (#1546) and a slug is not an id.
+                let slug = m.slug.clone();
+                let id = m.id.clone();
+                let name = if m.name.is_empty() {
+                    m.slug.clone()
+                } else {
+                    m.name.clone()
+                };
                 let tenant = button::spawn_button(
                     commands,
                     root,
                     tokens,
                     &ButtonSpec {
-                        key: format!("dest.tenant.{id}"),
-                        label: format!("{} ({})", m.name, m.role),
+                        key: format!("dest.tenant.{slug}"),
+                        label: format!("{name} ({})", m.role),
                         kind: ButtonKind::Default,
                     },
                 );
