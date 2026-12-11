@@ -91,3 +91,10 @@ REVOKE UPDATE, DELETE ON development_step, development_closure FROM conveyor_run
 -- once and never edited. A re-verification re-reads the row; neither UPDATE nor DELETE is granted,
 -- because either would make a stored certificate describable as something the prover never said.
 REVOKE UPDATE, DELETE ON proof FROM conveyor_runtime;
+
+-- ⚠️ Never name a table here that a migration later than the oldest `TestDb::fresh_at(N)` caller
+-- creates, unless it is a REVOKE of an existing table's grant. This file is re-applied by the
+-- partial-migration harness against a prior release's schema, so `GRANT … ON <new table>` fails
+-- 42P01 (`relation "<table>" does not exist`) in every backfill test below that migration
+-- (#1992/#2025: `app_capture` broke the 0124 and 0141 backfills this way). New tables are covered
+-- by the schema-wide GRANT at the top; a table that must stay mutable needs no line here.
