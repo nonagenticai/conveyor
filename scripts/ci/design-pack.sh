@@ -89,6 +89,10 @@ DATA=(
   "bash scripts/ci/tests/model_artefacts_destructive_view.sh"
   # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
   "bash scripts/ci/tests/prepush_actionlint.sh"
+  # conveyor#2316: §9's verification assets stay safe and byte-exact — the smoke profile's
+  # read-only, bounded shape and the checked-in golden-byte manifest's offline integrity.
+  "bash load/tests/smoke_contract.sh"
+  "bash scripts/ci/tests/golden_bytes.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
   "bash scripts/ci/tests/acceptance_pages.sh"
   # #1 instrument defect (measured 2026-12-10, main 75fd451e): a duplicate context is judged on
