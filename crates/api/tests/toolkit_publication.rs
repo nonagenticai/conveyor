@@ -2,7 +2,7 @@
 //!
 //! `crates/api/tests/toolkit_publication.rs::a_published_toolkit_row_is_immutable` is the
 //! scenario's `Verify:` target. The trigger is `toolkit_published_is_immutable`
-//! (migrations/0165_toolkit_publication_invariants.sql): a content write on a published row is
+//! (migrations/0166_toolkit_publication_invariants.sql): a content write on a published row is
 //! refused with the toolkit named; the status transition stays the one allowed write.
 
 // @verify=TOOL.8

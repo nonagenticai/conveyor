@@ -3,7 +3,7 @@
 //! `crates/api/tests/tool_promotion.rs::a_promotion_stamps_the_platform_version` is the
 //! scenario's `Verify:` target. The design record's "no authoring action stamps a platform
 //! version" refusal is replaced by `tool_authoring.promote`'s `accepted` row carrying the
-//! stamped version (migrations/0165_toolkit_publication_invariants.sql).
+//! stamped version (migrations/0166_toolkit_publication_invariants.sql).
 
 // @verify=TOOL.9
 #[path = "../../actions/tests/support/mod.rs"]

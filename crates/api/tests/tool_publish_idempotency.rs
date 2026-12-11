@@ -3,7 +3,7 @@
 //!
 //! `crates/api/tests/tool_publish_idempotency.rs::publishing_twice_returns_the_same_version` is
 //! the scenario's `Verify:` target. The key is the input's `idempotency_key`; its record is
-//! `toolkit_publication` (migrations/0165_toolkit_publication_invariants.sql).
+//! `toolkit_publication` (migrations/0166_toolkit_publication_invariants.sql).
 
 // @verify=TOOL.12
 #[path = "../../actions/tests/support/mod.rs"]

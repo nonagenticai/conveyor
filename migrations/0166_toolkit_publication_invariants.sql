@@ -1,4 +1,4 @@
--- 0165_toolkit_publication_invariants.sql — T13 toolkit catalogue (#2168, #2092 slice B).
+-- 0166_toolkit_publication_invariants.sql — T13 toolkit catalogue (#2168, #2092 slice B).
 --
 -- Three publication invariants that the record carried as refusals and this unit enforces and
 -- proves (TOOL.8, TOOL.9, TOOL.12):
