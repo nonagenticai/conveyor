@@ -714,6 +714,12 @@ mod tests {
                 // 0164_capability_max_iterations_32 and 0165_app_review set; the ledger
                 // is gapless, so no buffer number is possible).
                 (166, "tools publish gate".to_owned()),
+                // #1979 R09: the typed evidence ledger — blog_claim, blog_artefact,
+                // blog_open_question, blog_article_evidence and blog_review, each tenant-RLS'd
+                // with a dossier identity in its unique key (0167_blog_evidence.sql; renumbered
+                // from 0165 above main's 0165_app_review and 0166_tools_publish_gate at the
+                // 2026-12-11 merge).
+                (167, "blog evidence".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

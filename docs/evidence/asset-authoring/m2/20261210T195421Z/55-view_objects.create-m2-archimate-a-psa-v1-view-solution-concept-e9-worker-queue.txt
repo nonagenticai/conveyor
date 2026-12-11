@@ -1,0 +1,3 @@
+# e9-worker-queue on M2 — Solution concept
+
+Action `view_objects.create`.

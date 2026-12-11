@@ -13,10 +13,10 @@ use conveyor_workflow::blog::{
     ArgumentCore, ArticleDraft, AxisScores, BeatAssignment, BeatSource, CORE_BEATS, CoreSection,
     DRAFT_BEATS, DraftSection, FRAMING_CAP, FRAMINGS, FramingsPlanIn, FramingsPlanResult,
     Judgement, MAX_ANSWER_WORDS, MergeVerdict, PROMPT_OVER_BUDGET, QaPair, RUBRIC_AXES,
-    WORKFLOW_KEY, WriterSlice, check_merge_plan, check_shape, core_node_ids,
-    divergent_authoring_definition, framings_plan, render_judge_prompt, render_writer_prompt,
+    WORKFLOW_KEY, WriterSlice, check_merge_plan, check_shape, divergent_authoring_definition,
+    framings_plan, render_judge_prompt, render_writer_prompt,
 };
-use conveyor_workflow::engine::{RecordedStatus, RecordedStep};
+use conveyor_workflow::engine::{NodeOutcome, RecordedStatus, RecordedStep};
 use conveyor_workflow::scheduler::{Plan, Positions};
 use conveyor_workflow::{AGENT_ACTION, Definition, Engine, NodeKindTag, RunStatus};
 use uuid::Uuid;
@@ -53,15 +53,16 @@ fn plan_once(definition: &Definition, rows: &[RecordedStep]) -> Plan {
         board: serde_json::json!({}),
         process: serde_json::json!({"key": WORKFLOW_KEY, "version": 1}),
         loops: serde_json::json!({}),
+        nodes: serde_json::json!({}),
         position: rows.len() + 1,
     };
     conveyor_workflow::scheduler::plan(definition, &mut engine, Uuid::nil(), &ctx, &positions)
         .expect("plans")
 }
 
-/// Prove a guard condition takes its false branch and the graph then stops: the condition is
-/// recorded `false`, and the next plan is Finished with no child node executed.
-fn assert_guard_stops(definition: &Definition, rows: &[RecordedStep], condition: &str) {
+/// Prove a false guard routes to the terminal `blog.split_refuse` and the run ends `Failed` — never
+/// `Succeeded` with every downstream node still Pending.
+fn assert_split_fails(definition: &Definition, rows: &[RecordedStep], condition: &str) {
     match plan_once(definition, rows) {
         Plan::Recorded(row) => {
             assert_eq!(row.node_id, condition);
@@ -80,26 +81,26 @@ fn assert_guard_stops(definition: &Definition, rows: &[RecordedStep], condition:
         serde_json::json!(false),
     ));
     match plan_once(definition, &stopped) {
-        Plan::Finished(status) => assert_eq!(status, RunStatus::Succeeded),
         Plan::Execute(request) => {
-            panic!("the graph ran {} on a stopped branch", request.node_id)
+            assert_eq!(
+                request.node_id, "split_refuse",
+                "a false guard must reach the terminal refusal"
+            );
         }
-        _ => panic!("unexpected plan after a false guard"),
+        _ => panic!("expected the graph to run split_refuse on the false branch"),
     }
-}
-
-/// The recorded trace up to a failing `merge.guard`: framings plan, the true guard, the three
-/// cores, the judge, and the merge guard's `ok:false` verdict.
-fn merge_guard_rows(output: serde_json::Value) -> Vec<RecordedStep> {
-    vec![
-        recorded(1, "framings", serde_json::json!({"kind": "plan"})),
-        recorded(2, "framings.ok", serde_json::json!(true)),
-        recorded(3, "core.a", serde_json::json!({"output": "core A"})),
-        recorded(4, "core.b", serde_json::json!({"output": "core B"})),
-        recorded(5, "core.c", serde_json::json!({"output": "core C"})),
-        recorded(6, "judge", serde_json::json!({"output": "judgement"})),
-        recorded(7, "merge.guard", output),
-    ]
+    let mut refused = stopped;
+    let mut failed = recorded(
+        rows.len() as u32 + 2,
+        "split_refuse",
+        serde_json::json!(null),
+    );
+    failed.status = RecordedStatus::Failed;
+    refused.push(failed);
+    match plan_once(definition, &refused) {
+        Plan::Finished(status) => assert_eq!(status, RunStatus::Failed),
+        _ => panic!("expected the run to end Failed at split_refuse"),
+    }
 }
 
 /// A commission requesting `framings` framings and a seven-beat slice map.
@@ -203,14 +204,14 @@ fn three_framings_core_only() {
         FramingsPlanResult::Plan { plan } => plan,
         other => panic!("a three-framing commission must produce a plan: {other:?}"),
     };
-    assert_eq!(plan.slots.len(), 3, "slots A, B and C");
-    let slot_ids: Vec<&str> = plan.slots.iter().map(|slot| slot.slot.as_str()).collect();
+    assert_eq!(plan.seeds.len(), 3, "seeds A, B and C");
+    let slot_ids: Vec<&str> = plan.seeds.iter().map(|slot| slot.slot.as_str()).collect();
     assert_eq!(slot_ids, ["A", "B", "C"]);
     for beat in CORE_BEATS {
         assert!(plan.beat_slices.contains_key(beat), "slice for {beat}");
     }
 
-    // Each slot's core carries exactly the four core beats, in order.
+    // Each framing's core carries exactly the four core beats, in order.
     for slot in ["A", "B", "C"] {
         let core = core(
             slot,
@@ -230,51 +231,55 @@ fn three_framings_core_only() {
         }
     }
 
-    // Three fixed procedure nodes, each one agent.run; no loop.
+    // R06: the framings fan out into one loop (`cores`) whose body is one writer agent (`core`).
     let definition = divergent_authoring_definition();
-    assert_eq!(core_node_ids(&definition), ["core.a", "core.b", "core.c"]);
-    let core_runs = definition
-        .nodes
-        .iter()
-        .filter(|node| node.id.starts_with("core."))
-        .filter(|node| node.action.as_deref() == Some(AGENT_ACTION))
-        .count();
-    assert_eq!(core_runs, 3, "every slot is exactly one agent.run");
+    let loop_node = definition
+        .node("cores")
+        .expect("the cores loop is declared");
+    assert_eq!(loop_node.kind, NodeKindTag::Loop);
+    assert_eq!(
+        loop_node.items,
+        Some(serde_json::json!("{{steps.1.output.plan.seeds}}"))
+    );
+    assert_eq!(loop_node.max_iterations, Some(FRAMING_CAP));
+    let body = definition
+        .node("core")
+        .expect("the loop body writer is declared");
+    assert_eq!(body.action.as_deref(), Some(AGENT_ACTION));
     assert!(
-        !definition
-            .nodes
-            .iter()
-            .any(|node| node.kind == NodeKindTag::Loop),
-        "the v1 shape is three fixed nodes, not a loop"
+        definition.edges.iter().any(|edge| edge.from == "cores"
+            && edge.to == "core"
+            && edge.when.map(|when| when.as_str()) == Some("each")),
+        "cores enters its body once per seed"
     );
 
-    // The three writer prompts differ in substance (not just the A/B/C label), and each carries
-    // its own slot guidance: the divergence is real, not cosmetic.
-    let user_prompt = |node_id: &str| {
-        definition
-            .node(node_id)
-            .and_then(|node| node.input_template.as_ref())
-            .and_then(|input| input.get("messages"))
-            .and_then(|messages| messages.get(1))
-            .and_then(|message| message.get("content"))
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_else(|| panic!("{node_id} has a writer user prompt"))
-            .to_owned()
-    };
-    let prompts: Vec<String> = ["core.a", "core.b", "core.c"]
+    // The single writer prompt binds its own seed and the four core-beat slice ids.
+    let user_prompt = definition
+        .node("core")
+        .and_then(|node| node.input_template.as_ref())
+        .and_then(|input| input.get("messages"))
+        .and_then(|messages| messages.get(1))
+        .and_then(|message| message.get("content"))
+        .and_then(serde_json::Value::as_str)
+        .expect("core has a writer user prompt")
+        .to_owned();
+    assert!(user_prompt.contains("{{loops.cores.item.slot}}"));
+    assert!(user_prompt.contains("{{loops.cores.item.argument_from}}"));
+
+    // The five framings differ in substance, not just in the slot label.
+    let mut guidance: Vec<&str> = FRAMINGS
         .iter()
-        .map(|id| user_prompt(id))
+        .map(|(_, _, argument_from)| *argument_from)
         .collect();
-    assert_ne!(prompts[0], prompts[1], "A and B differ in substance");
-    assert_ne!(prompts[0], prompts[2], "A and C differ in substance");
-    assert_ne!(prompts[1], prompts[2], "B and C differ in substance");
-    for (index, prompt) in prompts.iter().enumerate() {
-        let (slot, framing, guidance) = FRAMINGS[index];
-        assert!(
-            prompt.contains(guidance),
-            "the {slot} ({framing}) prompt carries its slot guidance"
-        );
-    }
+    let declared = guidance.len();
+    guidance.sort_unstable();
+    guidance.dedup();
+    assert_eq!(
+        guidance.len(),
+        declared,
+        "every framing argues from something distinct"
+    );
+
     // No draft producer precedes the synthesiser node.
     let synthesis = definition
         .nodes
@@ -292,9 +297,12 @@ fn three_framings_core_only() {
 }
 
 /// @verify=B05.2
+/// @verify=R06.2 — a commission above the frame cap (six requested, five allowed) is a typed
+/// split: NEEDS-SPLIT carrying requested and cap, and no writer/judge/synthesiser starts.
 #[test]
 fn fourth_framing_returns_needs_split() {
-    let result = framings_plan(&input(4));
+    // R06 lifted the cap to five; above five is still a terminal split, never a partial batch.
+    let result = framings_plan(&input(6));
     assert!(result.is_needs_split());
     assert!(
         !result.is_plan(),
@@ -302,34 +310,31 @@ fn fourth_framing_returns_needs_split() {
     );
     match &result {
         FramingsPlanResult::NeedsSplit { requested, cap } => {
-            assert_eq!(*requested, 4);
+            assert_eq!(*requested, 6);
             assert_eq!(*cap, FRAMING_CAP);
         }
-        other => panic!("a fourth framing returns NEEDS-SPLIT: {other:?}"),
+        other => panic!("an above-cap request returns NEEDS-SPLIT: {other:?}"),
     }
+    assert_eq!(FRAMING_CAP, 5);
 
-    // The workflow declares three fixed A/B/C nodes and no loop; no item-binding loop exists.
+    // The workflow's loop caps at five and no writer runs off a needs_split plan.
     let definition = divergent_authoring_definition();
     assert_eq!(
-        core_node_ids(&definition),
-        ["core.a", "core.b", "core.c"],
-        "three fixed procedure nodes A, B and C"
-    );
-    assert!(
-        !definition
-            .nodes
-            .iter()
-            .any(|node| node.kind == NodeKindTag::Loop)
+        definition
+            .node("cores")
+            .and_then(|node| node.max_iterations),
+        Some(5)
     );
 
-    // Genuine graph stop: with a needs_split framings output the guard condition is false and
-    // the next plan is Finished — no core.a/b/c, judge or synthesiser step executes.
+    // Genuine terminal refusal: with a needs_split framings output the guard condition is false,
+    // the graph runs `blog.split_refuse`, and the run ends Failed — no loop, judge or synthesiser
+    // step executes and the run is never reported Succeeded.
     let rows = [recorded(
         1,
         "framings",
         serde_json::to_value(&result).expect("serialises"),
     )];
-    assert_guard_stops(&definition, &rows, "framings.ok");
+    assert_split_fails(&definition, &rows, "framings.ok");
 }
 
 /// @verify=B05.3
@@ -387,10 +392,7 @@ fn fresh_judge_ranks_cores() {
         .filter(|node| node.action.as_deref() == Some(AGENT_ACTION))
         .map(|node| node.id.as_str())
         .collect();
-    assert_eq!(
-        agent_nodes,
-        ["core.a", "core.b", "core.c", "judge", "synthesise"]
-    );
+    assert_eq!(agent_nodes, ["core", "judge", "synthesise"]);
 }
 
 /// @verify=B05.4
@@ -450,11 +452,21 @@ fn transfer_boundary_missing_rejected() {
             .iter()
             .any(|entry| entry.slot == "A" && entry.reason == "boundary_missing")
     );
-    // Genuine graph stop: the guard's ok:false takes the false branch, and the next plan is
-    // Finished — no synthesiser step runs and no draft exists.
+    // The guard's ok:false takes merge.ok's false branch to the terminal `merge_refuse`; the
+    // synthesiser is only on the true branch, so a rejected core never reaches a draft.
     let definition = divergent_authoring_definition();
-    let rows = merge_guard_rows(serde_json::to_value(&result).expect("serialises"));
-    assert_guard_stops(&definition, &rows, "merge.ok");
+    assert!(definition.edges.iter().any(|edge| edge.from == "merge.ok"
+        && edge.to == "merge_refuse"
+        && edge.when.map(|when| when.as_str()) == Some("false")));
+    assert!(
+        !definition
+            .edges
+            .iter()
+            .any(|edge| edge.from == "merge.ok" && edge.to == "shape_guard")
+    );
+    assert!(definition.edges.iter().any(|edge| edge.from == "merge.ok"
+        && edge.to == "synthesise"
+        && edge.when.map(|when| when.as_str()) == Some("true")));
 }
 
 /// @verify=B05.6
@@ -472,14 +484,26 @@ fn claim_falsifier_missing_rejected() {
             .iter()
             .any(|entry| entry.slot == "A" && entry.reason == "falsifier_missing")
     );
-    // No falsifier is not publishable; the guard takes the false branch and the graph stops
-    // before the synthesiser, so no draft reaches the review handoff.
+    // No falsifier is not publishable; merge.ok's false branch stops at the terminal
+    // `merge_refuse`, so no draft reaches the review handoff.
     let definition = divergent_authoring_definition();
-    let rows = merge_guard_rows(serde_json::to_value(&result).expect("serialises"));
-    assert_guard_stops(&definition, &rows, "merge.ok");
+    assert!(definition.edges.iter().any(|edge| edge.from == "merge.ok"
+        && edge.to == "merge_refuse"
+        && edge.when.map(|when| when.as_str()) == Some("false")));
+    assert!(
+        !definition
+            .edges
+            .iter()
+            .any(|edge| edge.from == "merge.ok" && edge.to == "shape_guard")
+    );
+    assert!(definition.edges.iter().any(|edge| edge.from == "merge.ok"
+        && edge.to == "synthesise"
+        && edge.when.map(|when| when.as_str()) == Some("true")));
 }
 
 /// @verify=B05.7
+/// @verify=R06.3 — an over-budget composed prompt is refused with the typed `prompt_over_budget`
+/// error before the agent runs; this test drives the shared prompt-budget refusal.
 #[test]
 fn writer_slice_context_and_budget_refusal() {
     let mut slices = BTreeMap::new();
@@ -560,6 +584,10 @@ fn definition_in_seed_matches_the_rust_builder() {
                     node.timeout_ms,
                     node.input_template.clone(),
                     node.predicate.clone(),
+                    node.items.clone(),
+                    node.max_iterations,
+                    node.on_error.clone(),
+                    node.max_attempts,
                 )
             })
             .collect::<Vec<_>>()
@@ -567,9 +595,130 @@ fn definition_in_seed_matches_the_rust_builder() {
     assert_eq!(
         shape(&seeded),
         shape(&rust),
-        "node ids/kinds/actions/timeouts/input_templates/predicates drift"
+        "node ids/kinds/actions/timeouts/input_templates/predicates/loop fields drift"
     );
     assert_eq!(seeded.edges, rust.edges, "edges drift");
+}
+
+/// A split framings plan is a terminal refusal: the run ends Failed at `blog.split_refuse`, and no
+/// writer, judge, synthesiser or shape guard runs.
+#[test]
+fn a_split_framings_plan_fails_the_run() {
+    let definition = divergent_authoring_definition();
+    let mut engine = Engine::new(&definition).expect("the authoring graph has one start");
+    let mut emitted = Vec::new();
+    let status;
+    loop {
+        let advance = engine.advance(&definition);
+        if advance.status.is_terminal() {
+            status = advance.status;
+            break;
+        }
+        let Some(step) = advance.steps.first() else {
+            status = advance.status;
+            break;
+        };
+        let id = step.node_id.clone();
+        emitted.push(id.clone());
+        match id.as_str() {
+            "framings.ok" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(false)))
+                .expect("advance"),
+            "split_refuse" => engine
+                .failed(&definition, &id, "needs_split")
+                .expect("advance"),
+            _ => engine.succeeded(&definition, &id, None).expect("advance"),
+        }
+    }
+    assert_eq!(status, RunStatus::Failed, "{emitted:?}");
+    assert!(
+        emitted.contains(&"split_refuse".to_string()),
+        "the split reaches the terminal refusal node: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "synthesise"),
+        "no synthesiser runs on a split: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "shape_guard"),
+        "no draft is shaped on a split: {emitted:?}"
+    );
+}
+
+/// Drive the authoring graph with a scripted merge verdict: `merge_ok` selects the merge guard's
+/// outcome. Conditions and the loop are supplied by hand, so the graph runs without a model.
+fn drive_merge(merge_ok: bool) -> (Vec<String>, RunStatus) {
+    let definition = divergent_authoring_definition();
+    let mut engine = Engine::new(&definition).expect("the authoring graph has one start");
+    let mut emitted = Vec::new();
+    loop {
+        let advance = engine.advance(&definition);
+        if advance.status.is_terminal() {
+            return (emitted, advance.status);
+        }
+        let Some(step) = advance.steps.first() else {
+            return (emitted, advance.status);
+        };
+        let id = step.node_id.clone();
+        emitted.push(id.clone());
+        match id.as_str() {
+            "framings.ok" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(true)))
+                .expect("advance"),
+            "cores" => engine
+                .succeeded(
+                    &definition,
+                    &id,
+                    Some(NodeOutcome::LoopItems(vec![serde_json::json!({
+                        "slot": "A",
+                        "framing_id": "A"
+                    })])),
+                )
+                .expect("advance"),
+            "merge.ok" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(merge_ok)))
+                .expect("advance"),
+            "merge_refuse" => engine
+                .failed(&definition, &id, "merge_disqualified")
+                .expect("advance"),
+            _ => engine.succeeded(&definition, &id, None).expect("advance"),
+        }
+    }
+}
+
+/// A disqualified merge plan is a terminal refusal: the run ends Failed at `merge_refuse`, and no
+/// synthesiser or render runs.
+#[test]
+fn a_disqualified_merge_fails_the_run() {
+    let (emitted, status) = drive_merge(false);
+    assert_eq!(status, RunStatus::Failed, "{emitted:?}");
+    assert!(
+        emitted.contains(&"merge_refuse".to_string()),
+        "the disqualified merge reaches the terminal refusal node: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "synthesise"),
+        "no synthesiser runs on a disqualified merge: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "render"),
+        "nothing renders on a disqualified merge: {emitted:?}"
+    );
+}
+
+/// A qualifying merge plan still runs the synthesiser; the refusal branch is not taken.
+#[test]
+fn a_qualifying_merge_reaches_the_synthesiser() {
+    let (emitted, status) = drive_merge(true);
+    assert!(
+        emitted.contains(&"synthesise".to_string()),
+        "a qualifying plan reaches the synthesiser: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "merge_refuse"),
+        "a qualifying plan never reaches the refusal node: {emitted:?}"
+    );
+    assert_eq!(status, RunStatus::Succeeded, "{emitted:?}");
 }
 
 /// R01 (#1941): the render node sits between the synthesiser and the shape guard.
@@ -598,14 +747,14 @@ fn render_node_follows_the_synthesiser() {
         definition
             .edges
             .iter()
-            .any(|edge| edge.from == "render" && edge.to == "shape.guard"),
-        "render feeds shape.guard"
+            .any(|edge| edge.from == "render" && edge.to == "shape_guard"),
+        "render feeds shape_guard"
     );
     assert!(
         !definition
             .edges
             .iter()
-            .any(|edge| edge.from == "synthesise" && edge.to == "shape.guard"),
-        "synthesise no longer edges directly to shape.guard"
+            .any(|edge| edge.from == "synthesise" && edge.to == "shape_guard"),
+        "synthesise no longer edges directly to shape_guard"
     );
 }

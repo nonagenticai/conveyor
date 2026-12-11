@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-222 tables in 13 bounded contexts; 28 core entities.
+227 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -375,6 +375,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `app_capture` | knowledge | force | mutable (updated in place) | `0165_app_review.sql` |
 | `authoring_asset` | knowledge | force | mutable (updated in place) | `0064_authoring.sql` |
 | `authoring_intake` | knowledge | force | mutable (updated in place) | `0064_authoring.sql` |
+| `blog_artefact` | knowledge | force | append-only (created, never updated) | `0167_blog_evidence.sql` |
+| `blog_article_evidence` | knowledge | force | append-only (created, never updated) | `0167_blog_evidence.sql` |
+| `blog_claim` | knowledge | force | append-only (created, never updated) | `0167_blog_evidence.sql` |
+| `blog_open_question` | knowledge | force | append-only (created, never updated) | `0167_blog_evidence.sql` |
+| `blog_review` | knowledge | force | append-only (created, never updated) | `0167_blog_evidence.sql` |
 | `document` | knowledge | force | mutable (updated in place) | `0013_documents.sql` |
 | `knowledge_retrieval` | knowledge | force | append-only (created, never updated) | `0104_knowledge_retrieval_ledger.sql` |
 | `music_attachment` | knowledge | force | mutable (updated in place) | `0155_music_track.sql` |
