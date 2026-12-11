@@ -44,12 +44,13 @@ use super::render;
 /// the #1595 lane merge (the SAFe 6.0 pin: §8.2 rewritten to the tranche-as-ART model, §8.6,
 /// D79), and at the studio lane (§10.5, the Content studio destination and its nav group), and at
 /// the #1694 read-model change (§5.8: the ordered step structure, outline substitution and the
-/// stored-spec refusal code), and at the 2026-12-10 §10.6 correction (the adopted Redis bus from
-/// V1 §5.6 replaces the "No Redis" contradiction). The Lean
+/// stored-spec refusal code), at the 2026-12-10 §10.6 correction (the adopted Redis bus from
+/// V1 §5.6 replaces the "No Redis" contradiction), and at the #2099 amendment (§15.2 questions
+/// #6/#14/#15/#16/#18/#20/#21 decided and D61–D63 accepted). The Lean
 /// model (`DeliveryModel.lean`) is unchanged,
 /// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
 /// remain valid against the model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "fe438e8c52622f149facfbb015094561903d3d73050eb001c572fbcc4f0d7809";
+pub const SPEC_V2_SHA256: &str = "c5c15fbcee2b8aea06a4c7e63872ded30506fafb3cea0843929cd967cb343bed";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

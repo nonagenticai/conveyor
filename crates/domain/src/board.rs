@@ -6,7 +6,11 @@
 //! caller (API, action, process runner) uses it.
 //!
 //! `archived_at` and `list.kind='archive'` are two depths of one idea (S3-D2): the kind is a
-//! positionable lane, the stamp is exclusion from every hot index. The invariant, proptested
+//! positionable lane; the stamp excludes a card from the two board-scan indexes
+//! (`card_board_list_position_idx` and `card_board_position_idx`, both `WHERE archived_at IS NULL`).
+//! `card_assignee_lease_idx` (the lease sweep) and `card_tsv_idx` (search) deliberately include
+//! stamped cards; `archived_at IS NULL` is added only where exclusion is intended. The invariant,
+//! proptested
 //! below, is `archived_at.is_some() ⇒ the card's list is an archive list`. A stamped card is
 //! not draggable — it is restored (stamp cleared) and then moved — so the invariant cannot be
 //! broken by a move racing a sweep.
@@ -191,7 +195,9 @@ pub struct Card {
     pub card_type_id: uuid::Uuid,
     /// Denormalised from `list.board_id`; every move keeps them equal.
     pub board_id: uuid::Uuid,
-    /// The exclusion stamp. `Some` means the card is out of every hot index.
+    /// The exclusion stamp. `Some` means the card is stamped out of the two board-scan
+    /// indexes (`card_board_list_position_idx`, `card_board_position_idx`); the lease sweep
+    /// (`card_assignee_lease_idx`) and search (`card_tsv_idx`) still include it.
     pub archived_at: Option<Timestamp>,
     /// The current claimer, when leased.
     pub assignee_id: Option<uuid::Uuid>,
