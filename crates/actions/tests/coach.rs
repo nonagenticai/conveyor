@@ -1051,6 +1051,180 @@ async fn a_refused_matrix_cell_is_refused_by_the_action() {
     assert_eq!(text(output(&body), "remedy_class"), "block");
 }
 
+/// `@verify=COACH.1` — T4-AM-01's 5×6 matrix classifies every one of its thirty cells: exactly
+/// one `Default` per row and it is the class's documented instrument, `ask`/`note` (which never
+/// act) and `move` (a card placement) are `Allowed` everywhere, and the three fault instruments
+/// are `Refused` outside their own class. Every `Default`/`Allowed` cell proceeds and every
+/// `Refused` cell is the typed refusal `resolve_remedy` returns.
+#[test]
+fn the_remedy_matrix_classifies_every_cell() {
+    use conveyor_store::coach::{
+        REMEDY_CLASSES, REMEDY_MATRIX, RemedyCell, TRIAGE_CLASSES, matrix_default,
+        remedy_matrix_cell,
+    };
+
+    // The instrument each class's row defaults to (SPEC_V2 §6.2 / T4-AM-01).
+    const DOCUMENTED: [(&str, &str); 5] = [
+        ("transient", "retry"),
+        ("conveyor_defect", "block"),
+        ("job_defect", "repull"),
+        ("project_decision", "ask"),
+        ("external", "note"),
+    ];
+    // The fault instruments: each is `Default` in its own class and `Refused` in every other.
+    const INSTRUMENTS: [(&str, &str); 3] = [
+        ("transient", "retry"),
+        ("conveyor_defect", "block"),
+        ("job_defect", "repull"),
+    ];
+
+    assert_eq!(
+        REMEDY_MATRIX.len(),
+        TRIAGE_CLASSES.len(),
+        "one matrix row per triage class"
+    );
+    let mut cells = 0;
+    for (row, triage) in TRIAGE_CLASSES.iter().enumerate() {
+        assert_eq!(
+            REMEDY_MATRIX[row].len(),
+            REMEDY_CLASSES.len(),
+            "{triage}: one matrix column per remedy"
+        );
+        let defaults: Vec<&str> = REMEDY_CLASSES
+            .iter()
+            .enumerate()
+            .filter(|(column, _)| REMEDY_MATRIX[row][*column] == RemedyCell::Default)
+            .map(|(_, remedy)| *remedy)
+            .collect();
+        assert_eq!(
+            defaults.len(),
+            1,
+            "{triage} has exactly one Default cell: {defaults:?}"
+        );
+        let documented = DOCUMENTED
+            .iter()
+            .find(|(class, _)| class == triage)
+            .map(|(_, instrument)| *instrument)
+            .unwrap_or_else(|| panic!("{triage} is a documented triage class"));
+        assert_eq!(
+            defaults[0], documented,
+            "{triage}'s Default is its documented instrument"
+        );
+        assert_eq!(matrix_default(triage), Some(documented));
+
+        for (column, remedy) in REMEDY_CLASSES.iter().enumerate() {
+            cells += 1;
+            let cell = REMEDY_MATRIX[row][column];
+            assert_eq!(
+                remedy_matrix_cell(triage, remedy),
+                Some(cell),
+                "({triage}, {remedy}) resolves to its recorded cell"
+            );
+            match *remedy {
+                // `ask` and `note` never act; `move` is a bounded card placement. All three are
+                // lawful whatever the class.
+                "ask" | "note" | "move" => assert_eq!(
+                    cell,
+                    RemedyCell::Allowed,
+                    "({triage}, {remedy}) is a bounded remedy and must be Allowed"
+                ),
+                // A fault instrument belongs to exactly one class: Default there, Refused
+                // everywhere else.
+                instrument => {
+                    let owner = INSTRUMENTS
+                        .iter()
+                        .find(|(_, named)| *named == instrument)
+                        .map(|(class, _)| *class)
+                        .unwrap_or_else(|| panic!("{instrument} is a fault instrument"));
+                    if owner == *triage {
+                        assert_eq!(
+                            cell,
+                            RemedyCell::Default,
+                            "({triage}, {remedy}) is the class's own instrument"
+                        );
+                    } else {
+                        assert_eq!(
+                            cell,
+                            RemedyCell::Refused,
+                            "({triage}, {remedy}) is another class's instrument and must be Refused"
+                        );
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(
+        cells, 30,
+        "the matrix is exactly 5 triage classes × 6 remedies"
+    );
+}
+
+/// `@verify=COACH.2` — a `Refused` cell is refused by the action as the typed
+/// `coach.remedy_refused`, naming both the triage class and the remedy, and no remedy is written;
+/// an `Allowed` cell (`transient` may `ask`) proceeds.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_cell_is_refused_naming_class_and_remedy() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+
+    let refused_pairs = [
+        ("transient", "repull"),
+        ("conveyor_defect", "retry"),
+        ("job_defect", "block"),
+        ("project_decision", "retry"),
+        ("external", "block"),
+    ];
+    let mut transient_interruption = None;
+    for (index, (class, remedy_class)) in refused_pairs.iter().enumerate() {
+        let card = create_card(
+            &running,
+            &board,
+            &active,
+            "feature",
+            &format!("refused cell {index}"),
+        )
+        .await;
+        let run = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+        err_card(&pg, &seeded, &run).await;
+        let (interruption, _, _, _, _) = interruption_row(&pg, &seeded, &card).await;
+        let (status, body) = triage(&running, interruption, class, 0.9).await;
+        assert_eq!(status, 200, "{body}");
+
+        let (status, body) = remedy(&running, interruption, Some(*remedy_class)).await;
+        assert_eq!(
+            status, 409,
+            "({class}, {remedy_class}) is a refused cell: {body}"
+        );
+        assert_eq!(
+            body["type"], "coach.remedy_refused",
+            "({class}, {remedy_class}) is a typed refusal: {body}"
+        );
+        let detail = body["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains(*class) && detail.contains(*remedy_class),
+            "the refusal names both terms of the cell: {body}"
+        );
+        assert_eq!(
+            remedy_count(&pg, &seeded, interruption).await,
+            0,
+            "the refused ({class}, {remedy_class}) cell wrote no remedy"
+        );
+        if *class == "transient" {
+            transient_interruption = Some(interruption);
+        }
+    }
+
+    // An Allowed cell proceeds: `ask` never acts on the fault and is lawful for a transient.
+    let interruption = transient_interruption.expect("the transient interruption");
+    let (status, body) = remedy(&running, interruption, Some("ask")).await;
+    assert_eq!(
+        status, 201,
+        "the allowed (transient, ask) cell proceeds: {body}"
+    );
+    assert_eq!(text(output(&body), "remedy_class"), "ask");
+}
+
 /// The narrative guard: `coach.triage` refuses a blank diagnosis. With the closed-set and
 /// confidence guards this is the action-side enforcement the triage SOP's criterion names —
 /// which is why the SOP's inspection is a deterministic checker (#1609) and a laya verdict on
