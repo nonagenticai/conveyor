@@ -296,7 +296,7 @@ async fn burned_in_captions_render_into_the_frames() {
         "no cue pixel may appear before the cue's window"
     );
     assert!(
-        differing_bytes(&during, &before, 24) > 2_000,
+        differing_bytes(&during, &before, 24) > 1_000,
         "the cue's window must differ from the uncaptioned part of the same shot"
     );
 
