@@ -133,7 +133,8 @@ printf '\nGATE_GREEN\n'
 ```
 
 The end-to-end proof is one real katas-tenant iteration: a candidate `capability_agent` version, one run, a
-comparison against the promoted baseline, and a recorded keep/revert — with the screen showing the same numbers.
+comparison against the promoted baseline under a metric declared on the run before it starts (`graded` or
+`all_cases`), and a recorded keep/revert — with the screen showing the same numbers.
 
 ## 8. Traps
 
