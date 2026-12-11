@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a1ff45-b2ce-7276-8a88-cf3d744e7976 approved by board decision 01a1ff45-c6f7-7a7d-ab9f-0c9c8293147e about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a23d06-3046-70df-8be3-371709edc644 approved by board decision 01a23d06-39d4-7ad4-8b4e-8c4df9595645 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "T0-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a2420e-5b15-799e-89c3-8112e16c127d (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
       "id": "T0-review",
       "kind": "snapshot",
       "result": "pass",
@@ -115,58 +115,44 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "3 mandatory artefact package(s) open: mandatory_artefacts:T0, std-pmp-project-registers-t0:T0, std-togaf-architecture-artifact-t0:T0",
+      "detail": "no open standard artefact package for this project",
       "id": "T0-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): mandatory_artefacts:T0 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "T0-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T0-artefact-standard' did not pass; the gate check 'T0-rework' did not pass",
+      "detail": "gate discharged by executable checks: T0-project, T0-baseline, T0-charter, T0-closure-outputs, T0-contract, T0-review, T0-closure-gate, T0-waivers, T0-pi-cadence, T0-wsjf, T0-demo-credits, T0-product, T0-artefact-standard, T0-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T0-artefact-standard (P1): 3 mandatory artefact package(s) open: mandatory_artefacts:T0, std-pmp-project-registers-t0:T0, std-togaf-architecture-artifact-t0:T0",
-    "T0-rework (P0): 1 unresolved P0/P1 package(s): mandatory_artefacts:T0 (P1)",
-    "gate (P0): the gate check 'T0-artefact-standard' did not pass; the gate check 'T0-rework' did not pass",
-    "closed-on-red (P0): the project is closed on a red manifest"
-  ],
+  "failures": [],
   "gate": "The A\u2013D set is approved; the project re-closes through the one gate.",
-  "generated_at": "2026-11-29T08:02:11.950490+00:00",
+  "generated_at": "2026-12-11T04:48:37.758593+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T0.toml",
   "name": "Model and contracts",
   "project": "T0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T21:46:42.497739+00:00",
-    "git_sha": "453978fc0785d03dc70969755f8d641aed261fab",
+    "generated_at": "2026-12-10T19:55:38.892775+00:00",
+    "git_sha": "eb58c8854766a5ce21d1f64d08aee1d4c63ae0cc",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

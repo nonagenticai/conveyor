@@ -34,16 +34,16 @@
     {
       "check": "closure_outputs",
       "description": "the declared closure outputs are declared and published",
-      "detail": "the project declares no closure_outputs",
+      "detail": "2 closure outputs published",
       "id": "SPEC-V2-closure-outputs",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a1ff41-19f9-77bb-aa4a-f416f0d758e3 approved by board decision 01a1ff41-2c98-7646-b835-7c7a96e1ca6e about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a23d05-95e0-7ddc-8a7d-ee113a8f850e approved by board decision 01a23d05-9ecd-779d-a9e3-dca7dc159b4b about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "SPEC-V2-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a1ff43-a1bc-758d-89dc-c97d0fb0265a (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a2420e-56c3-7ed9-8dda-3d5b44926043 (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
       "id": "SPEC-V2-review",
       "kind": "snapshot",
       "result": "pass",
@@ -115,7 +115,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "11 mandatory artefact package(s) open: closure_outputs_undeclared:SPEC-V2, std-pmp-project-brief-spec-v2:SPEC-V2, std-togaf-benefits-diagram-spec-v2:SPEC-V2, std-togaf-candidate-solutions-spec-v2:SPEC-V2, std-togaf-project-context-diagram-spec-v2:SPEC-V2, std-pmp-project-registers-spec-v2:SPEC-V2, std-togaf-architecture-artifact-spec-v2:SPEC-V2, std-togaf-gap-analysis-spec-v2:SPEC-V2, +3 more",
+      "detail": "3 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a24d76-ea8e-7212-90fa-854be1fe7151:SPEC-V2, std-togaf-architecture-artifact-instance-01a2521f-56e0-70be-b0fe-51aff70e6c73:SPEC-V2, std-togaf-architecture-artifact-instance-01a25220-c225-734f-b320-ee4a43170ba5:SPEC-V2",
       "id": "SPEC-V2-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -124,16 +124,16 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "5 unresolved P0/P1 package(s): closure_outputs_undeclared:SPEC-V2 (P1), std-pmp-project-brief-spec-v2:SPEC-V2 (P1), std-togaf-benefits-diagram-spec-v2:SPEC-V2 (P1), std-togaf-candidate-solutions-spec-v2:SPEC-V2 (P1), std-togaf-project-context-diagram-spec-v2:SPEC-V2 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "SPEC-V2-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'SPEC-V2-closure-outputs' did not pass; the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass",
+      "detail": "the gate check 'SPEC-V2-artefact-standard' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -150,22 +150,20 @@
     }
   ],
   "failures": [
-    "SPEC-V2-closure-outputs (P0): the project declares no closure_outputs",
-    "SPEC-V2-artefact-standard (P1): 11 mandatory artefact package(s) open: closure_outputs_undeclared:SPEC-V2, std-pmp-project-brief-spec-v2:SPEC-V2, std-togaf-benefits-diagram-spec-v2:SPEC-V2, std-togaf-candidate-solutions-spec-v2:SPEC-V2, std-togaf-project-context-diagram-spec-v2:SPEC-V2, std-pmp-project-registers-spec-v2:SPEC-V2, std-togaf-architecture-artifact-spec-v2:SPEC-V2, std-togaf-gap-analysis-spec-v2:SPEC-V2, +3 more",
-    "SPEC-V2-rework (P0): 5 unresolved P0/P1 package(s): closure_outputs_undeclared:SPEC-V2 (P1), std-pmp-project-brief-spec-v2:SPEC-V2 (P1), std-togaf-benefits-diagram-spec-v2:SPEC-V2 (P1), std-togaf-candidate-solutions-spec-v2:SPEC-V2 (P1), std-togaf-project-context-diagram-spec-v2:SPEC-V2 (P1)",
-    "gate (P0): the gate check 'SPEC-V2-closure-outputs' did not pass; the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass",
+    "SPEC-V2-artefact-standard (P1): 3 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a24d76-ea8e-7212-90fa-854be1fe7151:SPEC-V2, std-togaf-architecture-artifact-instance-01a2521f-56e0-70be-b0fe-51aff70e6c73:SPEC-V2, std-togaf-architecture-artifact-instance-01a25220-c225-734f-b320-ee4a43170ba5:SPEC-V2",
+    "gate (P0): the gate check 'SPEC-V2-artefact-standard' did not pass",
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-11-29T08:02:09.814222+00:00",
+  "generated_at": "2026-12-11T05:44:57.877819+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/SPEC-V2.toml",
   "name": "SPEC V2 \u2014 the organisational operating model",
   "project": "SPEC-V2",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T21:46:42.497739+00:00",
-    "git_sha": "453978fc0785d03dc70969755f8d641aed261fab",
+    "generated_at": "2026-12-10T19:55:38.892775+00:00",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
     "path": "docs/design/data"
   },
   "verdict": "red",

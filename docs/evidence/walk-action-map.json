@@ -553,7 +553,10 @@
         "annotations.create",
         "annotations.dismiss",
         "annotations.list",
-        "annotations.update"
+        "annotations.update",
+        "app_review.capture",
+        "app_review.report",
+        "app_review.start"
       ]
     },
     {
@@ -1971,7 +1974,7 @@
       "actions": [
         "tool_authoring.draft",
         "tool_authoring.promote",
-        "tool_authoring.publish",
+        "tools.publish",
         "tool_authoring.review",
         "tool_authoring.test",
         "tool_authoring.validate"

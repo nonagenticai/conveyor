@@ -14,9 +14,11 @@
 //! The adoption key is the snapshot SHA — a canonical hash over the base branch, every path and
 //! its content digest — carried in the PR body. That is the #1158 adoption shape, reused here.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
+use conveyor_domain::TenantId;
 use conveyor_store as store;
+use conveyor_store::blog_evidence::NewArticleEvidence;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
@@ -131,7 +133,27 @@ fn valid_slug(slug: &str) -> bool {
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'))
 }
 
-/// Validate the plan's shape and require all four artefacts.
+/// Is `path` one of the publish plan's allowed artefacts for `slug`?
+///
+/// The allowed set is exactly the four artefacts plus the figure set R02 splices: a figure's
+/// committed source under `docs/blog/figures/<slug>/` and its committed render under
+/// `assets/blog/figures/<slug>/`. A path outside this set is refused, so the plan cannot publish
+/// an arbitrary file (R10.2).
+fn allowed_plan_path(path: &str, slug: &str) -> bool {
+    let article = format!("blog/{slug}.html");
+    let research = format!("docs/blog/research/{slug}.toml");
+    let og = format!("assets/og/blog-{slug}.png");
+    let figure_source = format!("docs/blog/figures/{slug}/");
+    let figure_render = format!("assets/blog/figures/{slug}/");
+    path == article
+        || path == research
+        || path == og
+        || path == BACKLOG_PATH
+        || (path.starts_with(&figure_source) && path.len() > figure_source.len())
+        || (path.starts_with(&figure_render) && path.len() > figure_render.len())
+}
+
+/// Validate the plan's shape, its allowed artefact set, and require all four artefacts.
 fn check_plan(input: &BlogPublishIn) -> Result<(), ActionError> {
     if !valid_slug(&input.slug) {
         return Err(invalid(
@@ -157,6 +179,17 @@ fn check_plan(input: &BlogPublishIn) -> Result<(), ActionError> {
                 &format!("files[{index}].repo_path"),
                 "invalid_path",
                 "the path is repository-relative and has no '..' or leading '/'",
+            ));
+        }
+        if !allowed_plan_path(&file.repo_path, &input.slug) {
+            return Err(invalid(
+                &format!("files[{index}].repo_path"),
+                "invalid_path",
+                format!(
+                    "{} is outside the publish plan: the four artefacts plus the figure set \
+                     under docs/blog/figures/<slug>/ and assets/blog/figures/<slug>/",
+                    file.repo_path
+                ),
             ));
         }
         if seen.insert(file.repo_path.as_str(), ()).is_some() {
@@ -283,6 +316,141 @@ fn base_entry<'a>(remote: &'a [TreeEntry], path: &str) -> Option<&'a TreeEntry> 
     remote.iter().find(|entry| entry.path == path)
 }
 
+/// Split the rendered article into `(beat, inner-html)` pairs from its
+/// `<section class="block" id="<beat>">` blocks, in document order.
+fn beat_sections(html: &str) -> Vec<(String, String)> {
+    const OPEN: &str = "<section class=\"block";
+    const CLOSE: &str = "</section>";
+    let mut out = Vec::new();
+    let mut cursor = 0usize;
+    while let Some(rel) = html[cursor..].find(OPEN) {
+        let start = cursor + rel;
+        let Some(gt) = html[start..].find('>') else {
+            break;
+        };
+        let tag = &html[start..start + gt];
+        let beat = tag
+            .split("id=\"")
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
+            .map(str::to_owned);
+        let body_start = start + gt + 1;
+        let Some(close) = html[body_start..].find(CLOSE) else {
+            break;
+        };
+        if let Some(beat) = beat {
+            out.push((beat, html[body_start..body_start + close].to_owned()));
+        }
+        cursor = body_start + close + CLOSE.len();
+    }
+    out
+}
+
+/// Write the article's beat-to-claim evidence rows from the plan's article and dossier (R09.8).
+///
+/// The dossier identity derives from the exact plan bytes (`dossier_identity`). A passing
+/// `blog_review` for `(tenant, slug, dossier sha256)` is required first, so a publish with no
+/// review is a typed `review_not_passed` refusal that writes nothing. Each rendered beat section
+/// runs the claim map against the merged dossier rows; every resolved sentence whose stable id
+/// names a `blog_claim` row inserts one `blog_article_evidence` row, idempotently. A resolved
+/// stable id with no merged row is a typed `claim_unresolved` refusal, never a silent skip.
+/// Returns how many rows were new.
+pub async fn write_article_evidence(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    slug: &str,
+    article_html: &str,
+    dossier_toml: &str,
+) -> Result<usize, ActionError> {
+    let (dossier_id, dossier_sha256) = super::dossier_identity(tenant, dossier_toml);
+
+    // A pass over exactly these bytes is the gate; no pass, no evidence row.
+    let passed = store::blog_evidence::review_passed_tx(&mut *tx, tenant, slug, &dossier_sha256)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the passing review");
+            ActionError::internal()
+        })?;
+    if !passed {
+        return Err(ActionError::new(
+            422,
+            "review_not_passed",
+            format!(
+                "article '{slug}' has no passing review of dossier {dossier_sha256}; run \
+                 blog.review_certify first"
+            ),
+        ));
+    }
+
+    // The merged rows are the authority the claim map joins against.
+    let dossier_id = dossier_id.to_string();
+    let rows = store::blog_evidence::read_dossier_tx(&mut *tx, tenant, &dossier_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the dossier evidence rows");
+            ActionError::internal()
+        })?;
+    if rows.claims.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "dossier_not_merged",
+            format!("dossier {dossier_id} has no evidence rows; run blog.dossier_merge first"),
+        ));
+    }
+    let meta = conveyor_blog::model::Dossier::parse_toml(dossier_toml)
+        .map_err(|error| ActionError::new(422, "dossier_invalid_toml", error.to_string()))?
+        .meta;
+    let dossier = super::dossier_from_rows(meta, &rows);
+    let by_stable: BTreeMap<&str, Uuid> = rows
+        .claims
+        .iter()
+        .map(|claim| (claim.stable_id.as_str(), claim.id))
+        .collect();
+
+    // One row per resolved (beat, claim); a resolved stable id with no row refuses.
+    let mut seen: BTreeSet<(String, Uuid)> = BTreeSet::new();
+    let mut evidence: Vec<NewArticleEvidence> = Vec::new();
+    for (beat, body) in beat_sections(article_html) {
+        let map = conveyor_blog::claim_map_dossier(slug, &body, &dossier);
+        for sentence in map.sentences {
+            if sentence.state != conveyor_blog::claim_map::ClaimState::Resolved {
+                continue;
+            }
+            let stable_id = sentence.claim_id.ok_or_else(ActionError::internal)?;
+            let claim_id = *by_stable.get(stable_id.as_str()).ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "claim_unresolved",
+                    format!(
+                        "the article's '{beat}' beat resolves claim '{stable_id}', which the \
+                         merged dossier {dossier_id} does not carry"
+                    ),
+                )
+            })?;
+            if seen.insert((beat.clone(), claim_id)) {
+                evidence.push(NewArticleEvidence {
+                    claim_id,
+                    beat: beat.clone(),
+                });
+            }
+        }
+    }
+
+    store::blog_evidence::insert_article_evidence_tx(&mut *tx, tenant, slug, &evidence)
+        .await
+        .map_err(|error| match error {
+            store::blog_evidence::BlogEvidenceError::UnknownClaim(claim_id) => ActionError::new(
+                422,
+                "claim_unresolved",
+                format!("claim {claim_id} does not exist in this tenant"),
+            ),
+            other => {
+                tracing::error!(%other, "write the article evidence rows");
+                ActionError::internal()
+            }
+        })
+}
+
 /// Run the publish.
 #[crate::action(
     name = "blog.publish",
@@ -301,6 +469,8 @@ async fn blog_publish(
     input: BlogPublishIn,
 ) -> Result<HandlerOutput<BlogPublishOut>, ActionError> {
     let action = "blog.publish";
+    // R10.2: validate the plan first — before the evidence write and before any transport call —
+    // so a plan outside the four artefacts plus the figure set leaves no branch, commit or PR.
     check_plan(&input)?;
 
     // The write credential is the target repository's sealed secret; it never appears in input.
@@ -351,11 +521,25 @@ async fn blog_publish(
 
     // Read every document's bytes and compute each file's digest for the snapshot.
     let mut planned: Vec<PlannedFile> = Vec::with_capacity(input.files.len());
+    let mut article_html: Option<String> = None;
+    let mut dossier_toml: Option<String> = None;
     for file in &input.files {
         let source = match (&file.document_id, &file.backlog_edit) {
             (Some(id), None) => {
                 let loaded = fetch_bytes(&mut *tx, ctx.tenant, *id, action).await?;
                 let digest = digest(&loaded.bytes);
+                // The evidence write (R09.8) reads the article and its dossier from the plan.
+                if file.repo_path.starts_with("blog/") && file.repo_path.ends_with(".html") {
+                    article_html = Some(String::from_utf8(loaded.bytes.clone()).map_err(|_| {
+                        invalid("files", "article_not_text", "the article HTML is not UTF-8")
+                    })?);
+                } else if file.repo_path.starts_with("docs/blog/research/")
+                    && file.repo_path.ends_with(".toml")
+                {
+                    dossier_toml = Some(String::from_utf8(loaded.bytes.clone()).map_err(|_| {
+                        invalid("files", "dossier_not_text", "the dossier TOML is not UTF-8")
+                    })?);
+                }
                 PlannedSource::Document {
                     bytes: loaded.bytes,
                     digest,
@@ -381,6 +565,33 @@ async fn blog_publish(
             source,
         });
     }
+
+    // R09.8: write the article's beat-to-claim evidence before any GitHub transport call. A plan
+    // without its article and dossier documents, or an article without a passing review, refuses
+    // here — leaving no branch, commit or PR.
+    let article_html = article_html.ok_or_else(|| {
+        invalid(
+            "files",
+            "article_document_required",
+            "the plan must carry the article HTML as a stored document",
+        )
+    })?;
+    let dossier_toml = dossier_toml.ok_or_else(|| {
+        invalid(
+            "files",
+            "dossier_document_required",
+            "the plan must carry the dossier TOML as a stored document",
+        )
+    })?;
+    write_article_evidence(
+        &mut *tx,
+        ctx.tenant,
+        &input.slug,
+        &article_html,
+        &dossier_toml,
+    )
+    .await?;
+
     let snapshot = snapshot_sha(&input.base, &planned);
     let branch = format!("blog/{}", input.slug);
 
