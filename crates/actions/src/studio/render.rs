@@ -148,6 +148,13 @@ fn extension(content_type: &str) -> Option<&'static str> {
         "image/png" => Some("png"),
         "image/jpeg" => Some("jpg"),
         "image/gif" => Some("gif"),
+        // Audio containers the final render mixes into its output.
+        "audio/wav" => Some("wav"),
+        "audio/mpeg" => Some("mp3"),
+        "audio/aac" => Some("aac"),
+        "audio/mp4" => Some("m4a"),
+        "audio/x-m4a" => Some("m4a"),
+        "audio/flac" => Some("flac"),
         _ => None,
     }
 }
