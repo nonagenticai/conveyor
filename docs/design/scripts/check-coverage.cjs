@@ -241,7 +241,24 @@ function validate(document, context) {
     if (screen.status !== "live") {
       assert(screen.gap, `${screen.key} is ${screen.status} with no gap`);
     } else {
-      assert.equal(screen.proof, "PROVEN", `${screen.key} is live without a PROVEN claim row`);
+      // A live screen proves itself one of two ways: a PROVEN browser probe of the design pack,
+      // or the production contract — route + action-wired module + route-tested spec in apps/web
+      // (SPEC_V2 §10.5.2). The evidence paths are resolved above; a REAL-APP row must name all
+      // three legs, so a hand-typed live cannot drop one.
+      assert(
+        screen.proof === "PROVEN" || screen.proof === "REAL-APP",
+        `${screen.key} is live without a proof (PROVEN claim row or REAL-APP contract)`,
+      );
+      if (screen.proof === "REAL-APP") {
+        assert(
+          screen.evidence.includes("apps/web/src/app.rs") &&
+            screen.evidence.some((file) => file.startsWith("apps/web/src/screens/")) &&
+            screen.evidence.some(
+              (file) => file.startsWith("apps/web/e2e/") && file.endsWith(".spec.ts"),
+            ),
+          `${screen.key} claims the real app without route, module and spec evidence`,
+        );
+      }
     }
   }
   for (const key of pageKeys(v2)) {
@@ -311,6 +328,15 @@ function main() {
     refuse("a missing evidence path", (copy) =>
       copy.projects[0].evidence.push("no/such/evidence.json"),
     );
+    // The new live proof is a contract, not a word: a REAL-APP row that drops a leg is refused.
+    // The fixture takes any live row, so the refusal is tested even when the record carries no
+    // REAL-APP row of its own.
+    refuse("a REAL-APP screen without its three legs", (copy) => {
+      const screen = copy.screens.find((row) => row.status === "live");
+      assert(screen, "self-test: no live screen is in coverage.json");
+      screen.proof = "REAL-APP";
+      screen.evidence = ["docs/design/v2.js"];
+    });
     refuse("a V2 slice built with a missing artefact", (copy) => {
       const row = copy.projects.find((project) => project.key === "T0");
       assert(row, "self-test: T0 is not in coverage.json");
@@ -340,7 +366,7 @@ function main() {
         "check-coverage: self-test refused a curated built slice without a delivered proof",
       );
     }
-    console.log("check-coverage: self-test 6/6 refusals");
+    console.log("check-coverage: self-test 7/7 refusals");
   }
 }
 
