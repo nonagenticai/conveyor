@@ -20,17 +20,12 @@ fn one_input_per_phase(blueprint: &Blueprint) -> BTreeMap<String, Value> {
         .iter()
         // A params-bearing phase (conveyor#2107's `store`) carries its own template and refuses
         // a caller-supplied input; only the empty-param phases take one.
-        .filter(|phase| params_empty(phase))
+        .filter(|phase| match phase.params.as_object() {
+            Some(params) => params.is_empty(),
+            None => true,
+        })
         .map(|phase| (phase.id.clone(), json!({})))
         .collect()
-}
-
-/// Whether a phase leaves its input to the caller.
-fn params_empty(phase: &Phase) -> bool {
-    match &phase.params {
-        Value::Object(map) => map.is_empty(),
-        _ => false,
-    }
 }
 
 /// The registry facts `validate_publish` needs, from the live action set.
@@ -92,15 +87,18 @@ fn every_committed_blueprint_compiles_and_publishes() {
             assert_eq!(node.id, phase.id);
             assert_eq!(node.kind, NodeKindTag::Action);
             assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
-            assert_eq!(
-                node.input_template,
-                Some(if params_empty(phase) {
-                    json!(format!("{{{{ run.inputs.phases.{} }}}}", phase.id))
-                } else {
-                    // A params-bearing phase's declared params ARE its input template.
-                    phase.params.clone()
-                })
-            );
+            // An empty-params phase carries the caller's whole input; a phase with committed
+            // fields carries its own document (which may itself read the caller's input).
+            let expected = if phase
+                .params
+                .as_object()
+                .is_some_and(|params| !params.is_empty())
+            {
+                phase.params.clone()
+            } else {
+                json!(format!("{{{{ run.inputs.phases.{} }}}}", phase.id))
+            };
+            assert_eq!(node.input_template, Some(expected), "{}", phase.id);
             assert!(node.scenario_keys.is_empty());
         }
         // Serial edges: n-1, each pairing consecutive nodes.
@@ -219,6 +217,46 @@ fn committed_params_become_the_literal_template() {
     let error = define::build(&pinned_blueprint, &inputs)
         .expect_err("a caller input for a pinned phase is refused, never ignored");
     assert!(matches!(error, DefineError::PhaseInputNotAccepted { .. }));
+}
+
+#[test]
+fn a_templated_phase_requires_and_carries_the_caller_input() {
+    // #2109 P5.1: a capture phase names its fields as references to the caller's phase input,
+    // so the values travel per run and the committed document is the node's template.
+    let capture = Phase {
+        id: "site_capture".to_owned(),
+        action: "media.record_browser".to_owned(),
+        params: json!({
+            "url": "{{ run.inputs.phases.site_capture.url }}",
+            "session": "{{ run.inputs.phases.site_capture.session }}",
+        }),
+    };
+    let capture_blueprint = blueprint("generic", vec![capture]);
+
+    let error = define::build(&capture_blueprint, &BTreeMap::new())
+        .expect_err("a templated phase still needs the caller's input");
+    assert_eq!(
+        error,
+        DefineError::PhaseInputMissing {
+            blueprint: "generic".to_owned(),
+            phase: "site_capture".to_owned(),
+        }
+    );
+
+    let mut inputs = BTreeMap::new();
+    inputs.insert(
+        "site_capture".to_owned(),
+        json!({"url": "https://example.test/"}),
+    );
+    let definition =
+        define::build(&capture_blueprint, &inputs).expect("the templated phase compiles");
+    assert_eq!(
+        definition.nodes[0].input_template,
+        Some(json!({
+            "url": "{{ run.inputs.phases.site_capture.url }}",
+            "session": "{{ run.inputs.phases.site_capture.session }}",
+        }))
+    );
 }
 
 #[test]
