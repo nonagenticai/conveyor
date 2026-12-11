@@ -932,6 +932,7 @@ fn controls_node(bottom: f32) -> Node {
 /// within reach of a station that carries a role, the stand button and the role line while they
 /// occupy the chair (#2147 G1970.P2.1). The offer's arguments are written here, from the floor's
 /// own facts, so the click cannot claim a seat the model did not offer.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn sync_seat_controls(
     mut commands: Commands,
     theme: Res<Theme>,
@@ -964,17 +965,11 @@ pub(super) fn sync_seat_controls(
     };
     // The offer's arguments are written here, from the floor's own facts, so the click cannot
     // claim a seat the model did not offer.
-    match &offer_result {
-        Some((chair, room, role_name)) => {
-            offer.home = position;
-            offer.seat = *chair;
-            offer.role = role_name.clone();
-            offer.room = room.clone();
-        }
-        None => {
-            offer.room.clear();
-            offer.role.clear();
-        }
+    if let Some((chair, room, role_name)) = &offer_result {
+        offer.home = position;
+        offer.seat = *chair;
+        offer.role = role_name.clone();
+        offer.room = room.clone();
     }
     // Which control family the layer wears this frame — `None` for no control at all. The decision
     // is the model's; the shell only reads it.

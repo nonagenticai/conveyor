@@ -7,7 +7,7 @@
 use bevy_math::Vec2;
 use walk_game::model::building::{Building, chip_state_value, zone_chip_key, zone_chip_state_key};
 use walk_game::model::seating::{
-    PlayerSeat, PlayerSeatPhase, SeatFamily, seat_family, seatable_stations,
+    PlayerSeat, PlayerSeatPhase, SeatFamily, seat_family, seat_offer, seatable_stations,
 };
 
 // ---------------------------------------------------------------------------
@@ -161,4 +161,114 @@ fn every_palette_zone_has_its_chip_keys() {
             zone.id
         );
     }
+}
+
+// ---------------------------------------------------------------------------
+// 4. seat_offer: the nearest station within range that carries a role
+// ---------------------------------------------------------------------------
+
+/// seat_offer returns the nearest station within range whose room carries a non-empty role.
+#[test]
+fn seat_offer_picks_nearest_station_with_role_within_range() {
+    let position = Vec2::new(0.0, 0.0);
+    let stations: &[(Vec2, String, String)] = &[
+        (
+            Vec2::new(3.0, 0.0),
+            "op9".to_string(),
+            "Solution design agent".to_string(),
+        ),
+        (
+            Vec2::new(1.0, 0.0),
+            "op8".to_string(),
+            "Data pipeline agent".to_string(),
+        ),
+        (Vec2::new(2.0, 0.0), "empty".to_string(), String::new()), // no role
+    ];
+    let result = seat_offer(position, stations, 5.0);
+    let (chair, room, role) = result.expect("nearest station with role within range");
+    assert_eq!(chair, Vec2::new(1.0, 0.0), "op8 is nearer than op9");
+    assert_eq!(room, "op8");
+    assert_eq!(role, "Data pipeline agent");
+}
+
+/// seat_offer returns None when no station is within range.
+#[test]
+fn seat_offer_returns_none_when_out_of_range() {
+    let position = Vec2::new(0.0, 0.0);
+    let stations: &[(Vec2, String, String)] = &[(
+        Vec2::new(10.0, 0.0),
+        "op9".to_string(),
+        "Solution design agent".to_string(),
+    )];
+    assert!(
+        seat_offer(position, stations, 5.0).is_none(),
+        "station at 10 m is out of range"
+    );
+}
+
+/// seat_offer returns None when all stations within range carry an empty role.
+#[test]
+fn seat_offer_returns_none_when_no_station_carries_a_role() {
+    let position = Vec2::new(0.0, 0.0);
+    let stations: &[(Vec2, String, String)] = &[
+        (Vec2::new(1.0, 0.0), "room_a".to_string(), String::new()),
+        (Vec2::new(2.0, 0.0), "room_b".to_string(), String::new()),
+    ];
+    assert!(
+        seat_offer(position, stations, 5.0).is_none(),
+        "no role means no offer"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// 5. PlayerSeat lifecycle: claim refused unless Free, release restores walking
+// ---------------------------------------------------------------------------
+
+/// A Free player can claim; a non-Free player cannot.
+#[test]
+fn player_seat_claim_is_refused_unless_free() {
+    let mut seat = PlayerSeat::default();
+    assert!(seat.walks(), "a default seat is Free and walks");
+    let home = Vec2::new(1.0, 2.0);
+    let chair = Vec2::new(3.0, 4.0);
+    assert!(seat.claim(home, chair, "agent"), "claim from Free succeeds");
+    assert_eq!(seat.phase, PlayerSeatPhase::Sitting);
+    assert!(!seat.walks(), "a Sitting player does not walk");
+    assert!(
+        !seat.claim(home, chair, "other"),
+        "claim from Sitting is refused"
+    );
+}
+
+/// release from Seated restores the Standing phase and clears the role; release from non-Seated
+/// is refused.
+#[test]
+fn player_seat_release_restores_walking_and_clears_role() {
+    let mut seat = PlayerSeat::default();
+    seat.claim(Vec2::ZERO, Vec2::ONE, "agent");
+    // Sitting -> Seated (advance to the chair)
+    // We test release directly from Seated by setting the phase.
+    seat.phase = PlayerSeatPhase::Seated;
+    assert!(seat.seated());
+    assert!(seat.release(), "release from Seated succeeds");
+    assert_eq!(seat.phase, PlayerSeatPhase::Standing);
+    assert!(seat.role.is_empty(), "release clears the role");
+    assert!(!seat.release(), "release from Standing is refused");
+}
+
+/// While an offer exists and the player can walk, the family is Take — the shell must not clear
+/// the offered facts out from under a pending Take.
+#[test]
+fn offer_survives_until_the_player_claims() {
+    let mut seat = PlayerSeat::default();
+    let make_offer = || Some((Vec2::new(1.0, 2.0), "op9".to_string(), "agent".to_string()));
+    // Before claim: Free + offer -> Take.
+    assert_eq!(seat_family(&seat, make_offer()), Some(SeatFamily::Take));
+    // After claim: Sitting -> no family (the walk to the chair holds the keys).
+    seat.claim(Vec2::ZERO, Vec2::new(1.0, 2.0), "agent");
+    assert_eq!(
+        seat_family(&seat, make_offer()),
+        None,
+        "Sitting phase yields no family"
+    );
 }

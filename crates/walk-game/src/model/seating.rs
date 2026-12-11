@@ -153,7 +153,7 @@ impl SeatAssignment {
 /// and the cycles arrive as mutable references so the caller decides which figures they belong
 /// to (the wasm scene hands over the colleagues it spawned). The native tests drive the exact
 /// boundary steps (#2147 G1970.P4.2).
-pub fn advance_paces<'a>(cycles: &mut [&'a mut WorkCycle], clock: &WallClock) -> usize {
+pub fn advance_paces(cycles: &mut [&mut WorkCycle], clock: &WallClock) -> usize {
     let mut flipped = 0;
     for cycle in cycles.iter_mut() {
         if cycle.tick(clock) {
@@ -338,7 +338,7 @@ pub fn seat_offer(
             let b = (right.0 - position).length();
             a.partial_cmp(&b).unwrap_or(std::cmp::Ordering::Equal)
         })
-        .map(|(chair, room, role)| (chair.clone(), room.clone(), role.clone()))
+        .map(|(chair, room, role)| (*chair, room.clone(), role.clone()))
 }
 
 /// Whether the seat control's stand control is offered: only an occupying player stands,
