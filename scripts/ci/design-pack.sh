@@ -258,6 +258,9 @@ DATA=(
   # #1780/#2242: a closure review carries NO open item (owner ruling 2026-12-11). The eleven
   # record-only closures are listed as reopen debt, not as closures; the list may only shrink.
   "bash scripts/ci/tests/closure_reviews.sh"
+  # #2150: the T0 project brief carries the output standard's eight headings, its cited paths
+  # resolve, and its committed live receipt shows the published row and the live output page.
+  "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
