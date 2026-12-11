@@ -925,7 +925,7 @@ async fn a_duplicate_remedy_is_refused() {
 /// interruption, and the loser meets `uq_coach_interruption_open` as a typed duplicate, never a
 /// database error.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn coach_concurrent_signature() {
+async fn coach_concurrent_signature_store_duplicate() {
     use chrono::{Duration, Utc};
     use conveyor_store::begin_scoped;
     use conveyor_store::coach::{CoachStoreError, NewInterruption, insert_interruption_tx};
