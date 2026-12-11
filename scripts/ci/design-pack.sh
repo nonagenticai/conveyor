@@ -250,6 +250,9 @@ DATA=(
   # The fixture proves a stale lock is refused with the named operation, a write regenerates from
   # a provided binary without a compile, and the workflow carries no inline lock command.
   "bash scripts/ci/tests/served_spec_lock.sh"
+  # #2012: the stale-entitlement refusal names the sanctioned resync route, and the runbook
+  # documents the job, its schedule and the manual trigger with every cited path present.
+  "bash scripts/ci/tests/licence_resync_runbook.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
