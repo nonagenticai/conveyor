@@ -21,6 +21,7 @@ type Game = {
   state: () => {
     floor: number;
     avatar: [number, number];
+    speed: number;
     prompt: string;
     dialogue: string;
     speakingRoom: string | null;
@@ -439,10 +440,16 @@ test("@verify=WALK-STATIONS.1 a physical colleague and their monitor open differ
   );
   // The camera trails the avatar: wait for the monitor's projection to settle before aiming,
   // or the click lands where the monitor was mid-drift and the ray answers silence (measured).
+  // "Settled" is the body at rest with three identical projections — a projection that agrees
+  // with itself once while the avatar still decelerates is not settled (measured 2026-12-11:
+  // two runs clicked a mid-drift point and the read never fired).
   let settlePoint = "";
-  for (let i = 0; i < 20; i++) {
-    const point = (await inspect(page, "state")).devices[ROOM]?.join(",") ?? "";
-    if (point !== "" && point === settlePoint) break;
+  let still = 0;
+  for (let i = 0; i < 40; i++) {
+    const view = await inspect(page, "state");
+    const point = view.devices[ROOM]?.join(",") ?? "";
+    still = point !== "" && point === settlePoint && view.speed < 0.05 ? still + 1 : 0;
+    if (still >= 2) break;
     settlePoint = point;
     await page.waitForTimeout(150);
   }

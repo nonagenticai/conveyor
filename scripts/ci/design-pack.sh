@@ -238,6 +238,10 @@ DATA=(
   # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
   # walk/publish scope and the sanctioned publisher dispatch.
   "bash scripts/ci/tests/pre_merge_validation.sh"
+  # #2201: the served-spec lock writer — one shared command that CI and both local gates call.
+  # The fixture proves a stale lock is refused with the named operation, a write regenerates from
+  # a provided binary without a compile, and the workflow carries no inline lock command.
+  "bash scripts/ci/tests/served_spec_lock.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -248,6 +252,10 @@ DATA=(
   # mutation test proves each check fails by naming its page.
   "node docs/design/scripts/check-seo.cjs"
   "bash scripts/ci/tests/design_page_seo.sh"
+  # #2165: the studio screens' offline half — the probe records exercised controls and their
+  # API outcomes, the verifier proves only from one or a declared snapshot, the static
+  # destinations are labelled, meetings reads the tenant, and the toast-only controls are gone.
+  "bash scripts/ci/tests/screen_truth.sh"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
@@ -255,9 +263,12 @@ DATA=(
   # #1754: the CI timing step's parse — a raw timestamp yields the true wait, a quoted, null
   # or unreadable one yields no number, and the step runs the same helper the fixture does.
   "bash scripts/ci/tests/ci_timing.sh"
-  # #1780: the ten record-only closures' reviews are on main, titled and carrying their open
-  # items — a closure whose review loses them is not terminal.
+  # #1780/#2242: a closure review carries NO open item (owner ruling 2026-12-11). The eleven
+  # record-only closures are listed as reopen debt, not as closures; the list may only shrink.
   "bash scripts/ci/tests/closure_reviews.sh"
+  # #2150: the T0 project brief carries the output standard's eight headings, its cited paths
+  # resolve, and its committed live receipt shows the published row and the live output page.
+  "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4

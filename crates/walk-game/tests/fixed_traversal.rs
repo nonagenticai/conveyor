@@ -19,7 +19,7 @@ use walk_game::model::traversal::{
     LIFT_DOOR, LIFT_X, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, STOREY_HEIGHT,
     StairFlight, StairLinks, floor_base,
 };
-use walk_stairs::{BUILDING_JSON, Mouth};
+use walk_stairs::{BUILDING_JSON, Mouth, rails};
 
 const O1: u32 = 5;
 const B1: u32 = 6;
@@ -571,4 +571,38 @@ fn traversal_presses_survive_substeps_and_arrivals() {
             .collect::<Vec<_>>(),
         [O1]
     );
+}
+
+// WALK-STAIR-ADAPTER.1's game half: the shared rails band must pin the controller, matching
+// the world consumer's clamp for the same on-flight lateral push.
+#[test]
+fn an_on_flight_lateral_push_stays_between_the_rails() {
+    let rails = rails(AVATAR_RADIUS);
+    let mid_z = (STAIR_TOP + STAIR_BOTTOM) / 2.0;
+    // Start inside the flight beside the right-hand rail so the push must be clamped.
+    let mut replay = Replay::new(Vec3::new(*rails.end() - 0.2, floor_base(O1), mid_z), O1);
+    replay.stairs = Some(StairFlight { upper: O1 });
+    assert!(replay.position.x < *rails.end());
+
+    let mut app = clock(replay);
+    app.add_systems(FixedUpdate, live_controls);
+    frame(&mut app, Duration::ZERO);
+    hold(&mut app, Vec2::X);
+    for _ in 0..30 {
+        frame(&mut app, STEP);
+        let replay = app.world().resource::<Replay>();
+        assert_eq!(
+            replay.stairs,
+            Some(StairFlight { upper: O1 }),
+            "the lateral push must not leave the flight"
+        );
+        assert!(
+            replay.position.x <= *rails.end(),
+            "x {} exceeded the rail {}",
+            replay.position.x,
+            rails.end()
+        );
+    }
+    let replay = app.world().resource::<Replay>();
+    close_to(replay.position.x, *rails.end());
 }
