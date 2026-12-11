@@ -73,6 +73,29 @@ fn pods_platform_list_still_serialises_items() {
     assert_eq!(body.get("items"), Some(&json!(items)));
 }
 
+/// @verify=PODS.3 — the local precondition for the live re-probe: the declared `ops.stack`
+/// output schema requires `pods.items`, so a deployment carrying this fix can only answer a
+/// conforming 200 for the withheld tier. The live row itself is re-probed after deployment.
+#[test]
+fn the_ops_stack_schema_requires_pods_items() {
+    let schema = registry()
+        .get("ops.stack")
+        .expect("ops.stack is registered")
+        .output_schema();
+    let pods = schema
+        .pointer("/$defs/StackPodsOut")
+        .or_else(|| schema.pointer("/properties/pods"))
+        .expect("the ops.stack output schema defines its pods section");
+    let required = pods
+        .get("required")
+        .and_then(|value| value.as_array())
+        .expect("the pods section declares required members");
+    assert!(
+        required.iter().any(|member| member == "items"),
+        "the pods section must require `items`, so the withheld 200 must carry it: {schema}"
+    );
+}
+
 /// @verify=SCH.2 — a passthrough action accepts a list. `GET /api/search/sources` and
 /// `GET /api/collections` answer a top-level array, so the declared output schema must carry no
 /// `type` constraint (`{}`) and admit the document the service actually returns.
