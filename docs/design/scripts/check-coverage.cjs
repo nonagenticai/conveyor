@@ -22,6 +22,9 @@
  * project, a missing evidence path and a V2 slice that claims `built` with a missing
  * artefact each exit non-zero.
  *
+ * @verify=covpath.1 — the self-test exits 0 on a clean, unbuilt checkout (7/7 refusals).
+ * @verify=covpath.2 — the `refuse("a missing evidence path")` fixture proves the refusal.
+ *
  * Run: node docs/design/scripts/check-coverage.cjs [--self-test]
  */
 "use strict";
