@@ -1262,8 +1262,9 @@ def load_ledger() -> dict:
     return json.loads(read(LEDGER))
 
 
-def write_ledger(ledger: dict) -> None:
+def write_ledger(ledger: dict, path: pathlib.Path | None = None) -> None:
     """One row per line: two agents recording different claims never conflict in a merge."""
+    target = path or LEDGER
     rows = sorted(ledger["rows"], key=lambda row: row["id"])
     header = {
         key: ledger[key]
@@ -1280,7 +1281,8 @@ def write_ledger(ledger: dict) -> None:
     lines.append("  ]")
     lines.append("}")
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
-    LEDGER.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def claim_check(claim_id: str) -> None:

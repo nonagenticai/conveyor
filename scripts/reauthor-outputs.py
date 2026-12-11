@@ -611,7 +611,10 @@ def rekey_rows(ledger: dict, mapping: dict) -> tuple[int, list[str]]:
     for row in ledger.get("rows", []):
         if row.get("kind") != "output":
             continue
-        source = str(row.get("subject") or "")
+        # A re-run reads the ORIGINAL source from `reauth` when the row already moved, so
+        # the same command is idempotent and reports the rows it covers, never uncovered.
+        prior = row.get("reauth") or {}
+        source = str(prior.get("source_document_id") or row.get("subject") or "")
         entry = mapping.get(source)
         if entry is None:
             uncovered.append(source)
@@ -1035,6 +1038,11 @@ def self_test() -> int:
     assert rekeyed["id"] == "output:doc-1" and rekeyed["subject"] == "new-1", rekeyed
     assert rekeyed["reauth"]["source_document_id"] == "doc-1", rekeyed
     assert ledger["rows"][2]["subject"] == "x", "a non-output row moved"
+    # The same command re-run is idempotent: the source is read from `reauth`, the subject
+    # does not move again, and the row is still covered (never reported uncovered).
+    again, again_uncovered = rekey_rows(ledger, mapping)
+    assert (again, again_uncovered) == (1, ["doc-3"]), (again, again_uncovered)
+    assert ledger["rows"][0]["subject"] == "new-1", ledger["rows"][0]
     # --dry-run invokes no write; --limit bounds one tranche.
     dry = FakeTransport(documents)
     planned = run_batch(dry, rows, categories=categories, limit=0, dry_run=True)
@@ -1205,7 +1213,7 @@ def main(argv=None) -> int:
         mapping = rekey_map(receipts, args.rekey)
         ledger = load_ledger(args.ledger)
         rewritten, uncovered = rekey_rows(ledger, mapping)
-        _verify_claims().write_ledger(ledger)
+        _verify_claims().write_ledger(ledger, path=args.ledger)
         print(
             f"reauthor-outputs: rekey wrote {rewritten} output row(s) to their successors; "
             f"{len(uncovered)} without a successor"
