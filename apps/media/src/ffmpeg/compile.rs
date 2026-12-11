@@ -2458,7 +2458,7 @@ fn transition_join_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<St
         args.push("-i".to_string());
         args.push(part.display().to_string());
     }
-    let mut graph = String::new();
+    let mut graph: Vec<String> = Vec::new();
     let mut video = "[0:v]".to_string();
     let mut audio = "[0:a]".to_string();
     let mut length = plan.shots[0].duration;
@@ -2470,18 +2470,20 @@ fn transition_join_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<St
             .map(Transition::xfade_name)
             .unwrap_or("fade");
         let offset = (length - overlap).max(0.0);
-        graph.push_str(&format!(
-            "{video}[{index}:v]xfade=transition={kind}:duration={overlap}:offset={offset}[v{index}];"
+        graph.push(format!(
+            "{video}[{index}:v]xfade=transition={kind}:duration={overlap}:offset={offset}[v{index}]"
         ));
-        graph.push_str(&format!(
-            "{audio}[{index}:a]acrossfade=d={overlap}:c1=tri:c2=tri[a{index}];"
+        graph.push(format!(
+            "{audio}[{index}:a]acrossfade=d={overlap}:c1=tri:c2=tri[a{index}]"
         ));
         video = format!("[v{index}]");
         audio = format!("[a{index}]");
         length += plan.shots[index].duration - overlap;
     }
     args.push("-filter_complex".to_string());
-    args.push(graph);
+    // A trailing `;` makes ffmpeg 4.4 parse an empty filter ("No such filter: ''"), so the
+    // chains are joined, never appended with a trailing separator.
+    args.push(graph.join(";"));
     args.push("-map".to_string());
     args.push(video);
     args.push("-map".to_string());
