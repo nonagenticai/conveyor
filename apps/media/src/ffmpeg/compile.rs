@@ -3752,7 +3752,16 @@ mod tests {
         )
         .expect("the tagged plan parses");
         let args = decorate_output(
-            strings(&["-y", "-c", "copy", "-f", "mp4", "out.mp4"]),
+            strings(&[
+                "-y",
+                "-c",
+                "copy",
+                "-movflags",
+                "+faststart",
+                "-f",
+                "mp4",
+                "out.mp4",
+            ]),
             &plan,
         );
         let joined = args.join(" ");
