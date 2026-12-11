@@ -22,16 +22,16 @@
 #   scripts/ops-live-proof.sh cleanup     # delete the fixture Deployment
 #
 #   scripts/ops-live-proof.sh --claim architecture-reads  # ART.17, read-only
-#   scripts/ops-live-proof.sh --claim pf1                 # ART.14, read-only; the human board
-#                                                         # decision is named NEEDS-LIVE
-#   scripts/ops-live-proof.sh --claim phase-advance       # ART.13, read-only end-state; the
-#                                                         # advance itself is a NEEDS-LIVE write
-#   scripts/ops-live-proof.sh --self-test                 # fixtures: PASS, NEEDS-LIVE, refusal
+#   scripts/ops-live-proof.sh --claim pf1                 # ART.14, read-only end state; the
+#                                                         # recorded board approval is asserted
+#   scripts/ops-live-proof.sh --claim phase-advance       # ART.13, read-only end state; the
+#                                                         # recorded advance/close/archive is asserted
+#   scripts/ops-live-proof.sh --self-test                 # fixtures: PASS, NEEDS-LIVE-only, refusal
 #
 # A `--claim` run only invokes read actions (`read_action` below is the only invoke path) and
-# fetches the live snapshot. It writes nothing: every write leg is printed NEEDS-LIVE with the
-# command that performs it. The claim line names the canonical receipt in docs/evidence/t9-live/;
-# the mode never duplicates it. Exit 0 only when every printed line is PASS.
+# fetches the live snapshot. It writes nothing: each claim re-reads the live end state and asserts
+# the values the canonical receipt in docs/evidence/t9-live/ records. A receipt that carries only
+# a NEEDS-LIVE marker is a FAIL, never a pass. Exit 0 only when every printed line is PASS.
 #
 # State (ids) is kept in a state file so the steps can run in separate invocations around the
 # human decision.
@@ -277,12 +277,27 @@ elif read_back.get("document_id") != document_id or read_back.get("status") != "
 else:
     emit("PASS", "artifacts_get", f"{read_back.get('id')} approved, document_id matches")
 
-emit(
-    "NEEDS-LIVE", "human board approval",
-    "the fresh board approval is a human decision, never the requesting actor; "
-    f"recorded by conveyor-approver under gate {approved_gate}. Command: "
-    f"{ssh_command} --tenant {tenant} --name architecture.board_decide --approval-id <gate-id> --input /dev/stdin",
-)
+recorded_approval = load(receipt)
+approval = recorded_approval.get("approval") if isinstance(recorded_approval, dict) else None
+if (
+    isinstance(approval, dict)
+    and approval.get("id") == approved_gate
+    and approval.get("decided_actor")
+    and isinstance(read_back, dict)
+    and read_back.get("status") == "approved"
+    and read_back.get("reviewed_at")
+):
+    emit(
+        "PASS", "human board approval",
+        f"recorded by {approval.get('decided_actor')} under gate {approval.get('id')}; "
+        f"artefact {read_back.get('id')} approved at {read_back.get('reviewed_at')}",
+    )
+else:
+    emit(
+        "FAIL", "human board approval",
+        f"the receipt records no approval under gate {approved_gate} beside an approved artefact: "
+        f"{str(approval)[:160]}",
+    )
 print(f"CLAIM pf1: {'PASS' if all(row == 'PASS' for row in rows) else 'NOT-PROVEN'} (receipt: {receipt})")
 sys.exit(0 if all(row == "PASS" for row in rows) else 1)
 PY
@@ -348,13 +363,27 @@ if (
 else:
     emit("FAIL", "phase-advance trace receipt", f"{receipt_p} does not record an approved preliminary -> a advance")
 
-emit(
-    "NEEDS-LIVE", "live phase advance",
-    "the advance is a write chain (projects.create -> documents.compose x2 -> "
-    "architecture.artifacts_create+approve x3 -> architecture.phases_advance -> projects.close -> "
-    f"projects.archive) under an approved gate. Decisive command: {ssh_command} --tenant {tenant} "
-    "--name architecture.phases_advance --approval-id <gate-id> --input /dev/stdin",
-)
+archive = receipt.get("archive", {}) if isinstance(receipt, dict) else {}
+artifact_ids = advance.get("artifact_ids") if isinstance(advance, dict) else None
+if (
+    isinstance(receipt, dict)
+    and advance.get("closed_phase") == "preliminary"
+    and advance.get("next_phase") == "a"
+    and isinstance(artifact_ids, list) and artifact_ids
+    and close.get("decision") == "approve"
+    and close.get("approval_id")
+    and archive.get("status") == "archived"
+):
+    emit(
+        "PASS", "live phase advance",
+        f"recorded preliminary -> a under approval {close.get('approval_id')}, "
+        f"{len(artifact_ids)} artefact(s), archived v{archive.get('version')}",
+    )
+else:
+    emit(
+        "FAIL", "live phase advance",
+        "the receipt records no approved preliminary -> a advance with its artefacts, close and archive",
+    )
 print(f"CLAIM phase-advance: {'PASS' if all(row == 'PASS' for row in rows) else 'NOT-PROVEN'} (receipt: {receipt_p})")
 sys.exit(0 if all(row == "PASS" for row in rows) else 1)
 PY
@@ -404,7 +433,7 @@ PY
     : > "$tmp/artifact.json"
   fi
   judge_pf1 "$tmp/search.json" "$tmp/docs.json" "$tmp/artifact.json" \
-    "$EVIDENCE_DIR/pf1-20261210T200252Z.json" "$(invoke_shape)" "$TENANT"
+    "$EVIDENCE_DIR/pf1-20261211T114712Z.json" "$(invoke_shape)" "$TENANT"
   local rc=$?
   rm -rf "$tmp"
   return "$rc"
@@ -415,7 +444,7 @@ cmd_claim_phase_advance() {
   local project_id=01a261bc-c5c6-7f96-a596-26dae0a56d1c
   say "== ART.13 phase-advance (read-only): the recorded live advance's end state"
   read_action projects.get "{\"id\":\"$project_id\"}" "$tmp/project.json"
-  judge_phase_advance "$tmp/project.json" "$EVIDENCE_DIR/phase-advance-live-20261210T205459Z.json" \
+  judge_phase_advance "$tmp/project.json" "$EVIDENCE_DIR/phase-advance-20261211T114712Z.json" \
     "$project_id" "$(invoke_shape)" "$TENANT"
   local rc=$?
   rm -rf "$tmp"
@@ -460,13 +489,22 @@ JSON
 {"items": [{"id": "doc1", "title": "Architecture principles", "status": "active", "publishable": true}]}
 JSON
   cat > "$tmp/artifact.json" <<'JSON'
-{"id": "new", "status": "approved", "document_id": "doc1"}
+{"id": "new", "status": "approved", "document_id": "doc1", "reviewed_at": "2026-12-11T00:00:00Z", "reviewer_id": "board1"}
+JSON
+  cat > "$tmp/pf1-receipt.json" <<'JSON'
+{"status": "ok", "mode": "pf1", "approval": {"decided_actor": "conveyor-approver", "id": "01a26183-157d-7eab-8c25-e83e2fd48b4f"}}
+JSON
+  cat > "$tmp/pf1-needs-live.json" <<'JSON'
+{"status": "ok", "mode": "pf1", "needs_live": "human board approval NEEDS-LIVE"}
 JSON
   cat > "$tmp/project.json" <<'JSON'
 {"project": {"id": "proj1", "status": "closed", "version": 2, "archived": "archived v3"}}
 JSON
   cat > "$tmp/receipt.json" <<'JSON'
-{"status": "ok", "mode": "phase-advance", "advance": {"closed_phase": "preliminary", "next_phase": "a"}, "close": {"decision": "approve", "approval_id": "g1"}}
+{"status": "ok", "mode": "phase-advance", "advance": {"closed_phase": "preliminary", "next_phase": "a", "artifact_ids": ["a1", "a2", "a3"]}, "close": {"decision": "approve", "approval_id": "g1"}, "archive": {"status": "archived", "version": 3}}
+JSON
+  cat > "$tmp/receipt-needs-live.json" <<'JSON'
+{"status": "ok", "mode": "phase-advance", "needs_live": "live phase advance NEEDS-LIVE"}
 JSON
 
   judge_architecture_reads "$tmp/profile.json" "$tmp/skills.json" "$tmp/maturity.json" "$tmp/snapshot.js" receipt > "$tmp/ar-good"
@@ -485,20 +523,36 @@ JSON
     fail "architecture-reads FAIL fixture (exit $rc)"
   fi
 
-  judge_pf1 "$tmp/search.json" "$tmp/docs.json" "$tmp/artifact.json" receipt "ssh-cmd" nonagentic > "$tmp/pf1-good"
+  judge_pf1 "$tmp/search.json" "$tmp/docs.json" "$tmp/artifact.json" "$tmp/pf1-receipt.json" "ssh-cmd" nonagentic > "$tmp/pf1-good"
   rc=$?
-  if [ "$rc" -eq 1 ] && grep -q '^PASS.*pf1 supersede' "$tmp/pf1-good" && grep -q '^NEEDS-LIVE.*board approval' "$tmp/pf1-good"; then
-    pass "pf1: read-only state PASS, the human board decision NEEDS-LIVE, exit 1"
+  if [ "$rc" -eq 0 ] && grep -q '^PASS.*pf1 supersede' "$tmp/pf1-good" && grep -q '^PASS.*human board approval' "$tmp/pf1-good" && grep -q 'CLAIM pf1: PASS' "$tmp/pf1-good"; then
+    pass "pf1: supersession and recorded board approval PASS, exit 0"
   else
-    fail "pf1 NEEDS-LIVE fixture (exit $rc)"
+    fail "pf1 PASS fixture (exit $rc): $(tr '\n' '|' < "$tmp/pf1-good")"
+  fi
+
+  judge_pf1 "$tmp/search.json" "$tmp/docs.json" "$tmp/artifact.json" "$tmp/pf1-needs-live.json" "ssh-cmd" nonagentic > "$tmp/pf1-only" 2>&1
+  rc=$?
+  if [ "$rc" -eq 1 ] && grep -q '^FAIL.*human board approval' "$tmp/pf1-only"; then
+    pass "pf1: a NEEDS-LIVE-only receipt FAILs, exit 1"
+  else
+    fail "pf1 NEEDS-LIVE-only fixture (exit $rc)"
   fi
 
   judge_phase_advance "$tmp/project.json" "$tmp/receipt.json" proj1 "ssh-cmd" nonagentic > "$tmp/pa-good"
   rc=$?
-  if [ "$rc" -eq 1 ] && grep -q '^PASS.*phase-advance project' "$tmp/pa-good" && grep -q '^NEEDS-LIVE.*live phase advance' "$tmp/pa-good"; then
-    pass "phase-advance: end state PASS, the write chain NEEDS-LIVE, exit 1"
+  if [ "$rc" -eq 0 ] && grep -q '^PASS.*phase-advance project' "$tmp/pa-good" && grep -q '^PASS.*live phase advance' "$tmp/pa-good" && grep -q 'CLAIM phase-advance: PASS' "$tmp/pa-good"; then
+    pass "phase-advance: recorded advance, close and archive PASS, exit 0"
   else
-    fail "phase-advance NEEDS-LIVE fixture (exit $rc)"
+    fail "phase-advance PASS fixture (exit $rc): $(tr '\n' '|' < "$tmp/pa-good")"
+  fi
+
+  judge_phase_advance "$tmp/project.json" "$tmp/receipt-needs-live.json" proj1 "ssh-cmd" nonagentic > "$tmp/pa-only" 2>&1
+  rc=$?
+  if [ "$rc" -eq 1 ] && grep -q '^FAIL.*live phase advance' "$tmp/pa-only"; then
+    pass "phase-advance: a NEEDS-LIVE-only receipt FAILs, exit 1"
+  else
+    fail "phase-advance NEEDS-LIVE-only fixture (exit $rc)"
   fi
 
   if claim_supported architecture-reads && ! claim_supported duplicate-group; then
@@ -540,7 +594,7 @@ JSON
     say "self-test: $fails failure(s)"
     return 1
   fi
-  say "self-test: PASS — 9 checks (PASS, NEEDS-LIVE, refusal, read-only allow-list)"
+  say "self-test: PASS — 11 checks (PASS, NEEDS-LIVE-only, refusal, read-only allow-list)"
 }
 
 cmd_inject() {
