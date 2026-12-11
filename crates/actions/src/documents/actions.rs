@@ -1398,6 +1398,11 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         "application/json" => {
             std::str::from_utf8(bytes).is_ok() && serde_json::from_slice::<Value>(bytes).is_ok()
         }
+        // XML has no signature, so the check is UTF-8 plus an opening tag — the same reasoning as
+        // the text types below, with the one structural tell every XML document has.
+        "application/xml" => {
+            std::str::from_utf8(bytes).is_ok_and(|text| text.trim_start().starts_with('<'))
+        }
         "text/csv" | "text/markdown" | "text/plain" | "text/vtt" | "application/x-subrip" => {
             std::str::from_utf8(bytes).is_ok()
         }
