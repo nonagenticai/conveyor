@@ -5,8 +5,9 @@
 //!
 //! 1. **resolve** the run's binding and the pinned tool version — missing is `409 tool_not_ready`
 //!    before any network call;
-//! 2. **check effect** against the binding's ceiling — `403 tool_effect_forbidden` — and, for a
-//!    `spend` tool, the run's spend budget — `429 budget_exceeded` with zero network calls.
+//! 2. **check effect** against the binding's ceiling — `403 tool_effect_forbidden` — the run's
+//!    spend budget for a `spend` tool — `429 budget_exceeded` — and the binding's per-minute
+//!    call ceiling — `429 rate_limit_exceeded` — all with zero network calls.
 //!    The budget is declared by the job release (`anatomy.limits.cost_budget_usd`), the binding's
 //!    `meta.limits` override or a lower `run.inputs.limits`; **a spend call with no declared
 //!    budget is refused**, never treated as unlimited (D45: spend calls need a budget);
@@ -89,6 +90,43 @@ fn field(field: &str, detail: impl Into<String>) -> FieldError {
 /// The SPEC's typed spend refusal (§11.3 step 2): nothing is dispatched, so nothing is charged.
 fn budget_exceeded(detail: String) -> ActionError {
     ActionError::new(429, "budget_exceeded", detail)
+}
+
+/// The binding's per-minute ceiling was reached (TOOL.16): nothing is dispatched. The reason is
+/// distinct from `budget_exceeded`, which is the run's spend budget, so a caller can tell a
+/// burst from an exhausted wallet.
+fn rate_limit_exceeded(detail: String) -> ActionError {
+    ActionError::new(429, "rate_limit_exceeded", detail)
+}
+
+/// Refuse a call when its granting binding has already used its per-minute allowance.
+///
+/// The limit is a property of the grant (`tool_binding.rate_limit_per_min`), not the run or the
+/// tool, and the window is the trailing sixty seconds over the binding's own `tool_call` rows. A
+/// grant that declares no limit is unthrottled. The check runs before dispatch, so a refusal
+/// writes neither a ledger row nor a charge.
+async fn check_rate_limit(
+    conn: &mut sqlx::PgConnection,
+    tenant: conveyor_domain::TenantId,
+    tool: &store::tool::ResolvedTool,
+) -> Result<(), ActionError> {
+    let Some(limit) = tool.rate_limit_per_min else {
+        return Ok(());
+    };
+    let calls = store::tool::calls_in_last_minute(conn, tenant, tool.binding_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, binding = %tool.binding_id, "broker: read the rate window");
+            ActionError::internal()
+        })?;
+    if calls >= i64::from(limit) {
+        return Err(rate_limit_exceeded(format!(
+            "binding {} allows {} calls per minute for {}; {} were made in the last minute, so \
+             the call was refused before dispatch",
+            tool.binding_id, limit, tool.tool_key, calls
+        )));
+    }
+    Ok(())
 }
 
 /// Refuse a `spend` call whose run has no budget or has already spent it.
@@ -458,6 +496,10 @@ async fn invoke_call(
     if effect == Effect::Spend {
         check_spend_budget(&mut tx, ctx.tenant, &run).await?;
     }
+
+    // TOOL.16: the grant's per-minute ceiling, counted over its committed ledger rows in the
+    // trailing minute. This is the same pre-dispatch gate; a refusal leaves no ledger row.
+    check_rate_limit(&mut tx, ctx.tenant, &tool).await?;
 
     // The transaction was read-only; close it before the network call so no lock or connection
     // is held across the destination's latency.

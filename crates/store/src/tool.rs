@@ -53,6 +53,8 @@ pub struct ResolvedTool {
     pub toolkit_id: Uuid,
     /// The grant that made this tool callable (T15: the ledger names it).
     pub binding_id: Uuid,
+    /// The grant's per-minute call ceiling (TOOL.16), when it declares one.
+    pub rate_limit_per_min: Option<i32>,
     /// The toolkit's key (`coding`).
     pub toolkit_key: String,
     /// The toolkit's semantic version (not the row lock).
@@ -143,9 +145,9 @@ pub async fn step_belongs_to_run(
 }
 
 const RESOLVED_COLUMNS: &str = "t.id AS tool_id, k.id AS toolkit_id, b.id AS binding_id, \
-     k.key AS toolkit_key, k.toolkit_version, t.key AS tool_key, t.input_schema, t.effect, \
-     t.idempotency, t.timeout_secs, t.redact, t.handler_action, t.verify, t.source_id, \
-     t.destination, b.effect_ceiling, b.credential_alias, k.auth_adapter, \
+     b.rate_limit_per_min, k.key AS toolkit_key, k.toolkit_version, t.key AS tool_key, \
+     t.input_schema, t.effect, t.idempotency, t.timeout_secs, t.redact, t.handler_action, \
+     t.verify, t.source_id, t.destination, b.effect_ceiling, b.credential_alias, k.auth_adapter, \
      b.meta->>'namespace' AS namespace";
 
 #[derive(sqlx::FromRow)]
@@ -153,6 +155,7 @@ struct ResolvedRow {
     tool_id: Uuid,
     toolkit_id: Uuid,
     binding_id: Uuid,
+    rate_limit_per_min: Option<i32>,
     toolkit_key: String,
     toolkit_version: i64,
     tool_key: String,
@@ -177,6 +180,7 @@ impl From<ResolvedRow> for ResolvedTool {
             tool_id: row.tool_id,
             toolkit_id: row.toolkit_id,
             binding_id: row.binding_id,
+            rate_limit_per_min: row.rate_limit_per_min,
             toolkit_key: row.toolkit_key,
             toolkit_version: row.toolkit_version,
             tool_key: row.tool_key,
@@ -384,6 +388,29 @@ pub struct PendingToolCall {
     pub toolkit_key: String,
     /// The SHA-256 of the original input.
     pub input_hash: String,
+}
+
+/// How many calls this grant made in the trailing minute (TOOL.16).
+///
+/// The window is sliding, not a wall-clock bucket: a binding that has already logged `limit`
+/// calls within the last sixty seconds refuses the next one. Counting the append-only
+/// `tool_call` ledger keeps the limit on the existing schema (indexed by
+/// `tool_call_binding_idx`) instead of adding a counter table.
+pub async fn calls_in_last_minute(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    binding_id: Uuid,
+) -> Result<i64, ToolStoreError> {
+    let (count,): (i64,) = sqlx::query_as(
+        "SELECT count(*) FROM tool_call
+          WHERE tenant_id = $1 AND binding_id = $2
+            AND created_at >= now() - interval '1 minute'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(binding_id)
+    .fetch_one(conn)
+    .await?;
+    Ok(count)
 }
 
 /// The pending call a resume token names, when the token is live.
