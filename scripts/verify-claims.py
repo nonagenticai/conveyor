@@ -2214,6 +2214,58 @@ def print_summary(ledger: dict, domain: str | None = None) -> None:
     for kind in sorted(table):
         print(kind.ljust(18) + "".join(str(table[kind][v]).ljust(14) for v in VERDICTS))
 
+def claim_check(claim_id: str) -> None:
+    """Check one release/live-proof claim against its recorded receipts (#2094 REL.1, REL.3)."""
+    import os
+    import subprocess
+
+    receipts = ROOT / "docs" / "evidence"
+
+    def need_live(message: str, command: str) -> None:
+        print(f"claims: {claim_id} NEEDS-LIVE — {message}", file=sys.stderr)
+        print(f"claims:   {command}", file=sys.stderr)
+        sys.exit(1)
+
+    if claim_id == "REL.1":
+        receipt = receipts / "v4-release-receipt.json"
+        validator = ROOT / "scripts" / "release-receipt.py"
+        cmd = [sys.executable, "-I", str(validator), "check", "--receipt", str(receipt)]
+        deployed = os.environ.get("CONVEYOR_DEPLOYED_SHA", "").strip()
+        if deployed:
+            cmd += ["--deployed", deployed]
+        result = subprocess.run(cmd)
+        if result.returncode != 0:
+            sys.exit(result.returncode)
+        bound = "against the deployed revision" if deployed else "shape only; set CONVEYOR_DEPLOYED_SHA to bind the live revision"
+        print(f"claims: REL.1 — the V4 receipt validates ({bound})")
+        return
+
+    # @verify=REL.3 — the licence-gated model leg and router-plus-laya leg, each read from its
+    # recorded receipt; absent legs refuse as NEEDS-LIVE rather than passing on shape.
+    if claim_id == "REL.3":
+        legs = {
+            "model": receipts / "rel3-model-leg.json",
+            "router-laya": receipts / "rel3-router-laya-leg.json",
+        }
+        for name, path in legs.items():
+            if not path.exists():
+                need_live(
+                    f"the {name} leg has no recorded run receipt",
+                    "run the owner-approved scratch-tenant chain (#2084) and record "
+                    + str(path.relative_to(ROOT)),
+                )
+            try:
+                leg = json.loads(path.read_text())
+            except json.JSONDecodeError as error:
+                raise ClaimError(f"{path.relative_to(ROOT)} is not JSON: {error}")
+            for field in ("request", "provider_response", "token_tenant"):
+                if not leg.get(field):
+                    raise ClaimError(f"{path.relative_to(ROOT)} does not record {field}")
+        print("claims: REL.3 — both licence-gated legs recorded (request, provider response, token tenant)")
+        return
+
+    raise ClaimError(f"unknown claim {claim_id!r}; known: REL.1, REL.3")
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -2287,7 +2339,16 @@ def main() -> None:
     parser.add_argument("--outputs-file", type=pathlib.Path, help="an offline outputs index")
     parser.add_argument("--limit", type=int, help="cap the rows a live probe touches")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument(
+        "--claim",
+        metavar="ID",
+        help="check one release/live-proof claim (REL.1, REL.3) against its recorded receipts",
+    )
     args = parser.parse_args()
+
+    if args.claim:
+        claim_check(args.claim)
+        return
 
     if args.self_test:
         self_test()
