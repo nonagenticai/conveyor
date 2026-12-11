@@ -46,10 +46,9 @@ use super::render;
 /// the #1694 read-model change (§5.8: the ordered step structure, outline substitution and the
 /// stored-spec refusal code), and again for #1749 (M5V W1: the `studio` action family in §10.4),
 /// and again at the M5V lane's 2026-12-10 merge with main (the lane's §10.4 studio family met
-/// main's §10.5/decks and #1802 edits), at the 2026-12-10 §10.6 correction (the adopted
+/// main's §10.5/decks and #1802 edits), and at the 2026-12-10 §10.6 correction (the adopted
 /// Redis bus from V1 §5.6 replaces the "No Redis" contradiction), and at the #2099 amendment
-/// (§15.2 questions #6/#14/#15/#16/#18/#20/#21 decided and D61–D63 accepted), and at the
-/// 2026-12-11 merge of main into the lane (the merged §10.4/§10.5/§10.6/§15.2 text). The Lean
+/// (§15.2 questions #6/#14/#15/#16/#18/#20/#21 decided and D61–D63 accepted). The Lean
 /// model (`DeliveryModel.lean`) is unchanged,
 /// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
 /// remain valid against the model they were proven on and are never re-rendered.
