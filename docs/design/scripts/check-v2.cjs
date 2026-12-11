@@ -249,17 +249,36 @@ const controlStaleFixture = {
     // on the PR run). Wait, bounded, for the expected text; a genuine failure still fails the
     // check that follows.
     // @verify=qa-override.2
-    const waitForText = async (text, timeout = 20000) => {
-      try {
-        await page.waitForFunction(
+    // The bound is 45 s, and a timeout reloads once before it fails. Raised from 20 s on
+    // 2026-12-10: `design-pack` redded on #2102 and #2130 within 16 minutes of each other, both
+    // at this wait, while the same pack content passed on a merge-group run at 18:25 — and
+    // neither branch touches `docs/design/`. The surfaces runner drives FOUR browser workers at
+    // once (219 s wall for 8 commands), so the shell's h1 lands long before the route's text and
+    // a cold, contended runner can lose a 20 s race. A reload re-runs the SPA boot against a
+    // warm bundle, which is the difference between the #1176/#1328/#1962 class of false reds and
+    // a real one: a genuine failure still fails every assertion that follows.
+    const waitForText = async (text, timeout = 45000) => {
+      const seen = () =>
+        page.waitForFunction(
           (t) => (document.querySelector("#main")?.innerText || "").includes(t),
           text,
           { timeout },
         );
+      try {
+        await seen();
       } catch {
         // A swallowed timeout is indistinguishable from success and the next read then sees
-        // stale text — the #1176, #1328 and #1962 false reds. Name what was waited for.
-        throw new Error(`timed out after ${timeout}ms waiting for ${JSON.stringify(text)}`);
+        // stale text — the #1176, #1328 and #1962 false reds. Retry once on a fresh boot, then
+        // name exactly what was waited for.
+        await page.reload();
+        await page.waitForSelector("h1");
+        try {
+          await seen();
+        } catch {
+          throw new Error(
+            `timed out after ${timeout}ms (twice, once after a reload) waiting for ` +
+              `${JSON.stringify(text)}`);
+        }
       }
     };
     const sidebar = async () => page.locator("#sidebar").innerText();

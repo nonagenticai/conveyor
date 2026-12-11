@@ -28,12 +28,14 @@ grep -q 'bash scripts/ci/tests/session_review.sh' .github/workflows/ci-public.ym
 # #2086: the service-image publish must not be replaceable by a later push. The workflow-level
 # group is one per ref, and `cancel-in-progress: false` only protects a RUNNING run -- a PENDING
 # one in the same group is replaced by design (measured 2026-12-10: two main publishes cancelled,
-# the commits' images never built). The publish job therefore owns a group keyed on github.sha.
+# the commits' images never built). The publish job therefore owns a group keyed on the ref, the
+# sha AND the matrix package, so a later push can replace neither a running nor a pending publish
+# of any single image.
 publish_block="$(awk '/^  publish-service-images:/{f=1;next} f&&/^  [A-Za-z0-9_-]+:$/{exit} f' \
   .github/workflows/ci-public.yml)"
 grep -qx '    concurrency:' <<<"$publish_block" \
   || { echo "FAIL: publish-service-images carries no job-level concurrency"; fail=1; }
-grep -qx '      group: publish-${{ github.ref }}-${{ github.sha }}' <<<"$publish_block" \
+grep -qx '      group: publish-${{ github.ref }}-${{ github.sha }}-${{ matrix.package }}' <<<"$publish_block" \
   || { echo "FAIL: the publish group does not name github.sha"; fail=1; }
 grep -qx '      cancel-in-progress: false' <<<"$publish_block" \
   || { echo "FAIL: the publish group does not disable cancelling"; fail=1; }

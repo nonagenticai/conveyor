@@ -952,6 +952,55 @@
    "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "blog.claims_query",
+   "disposition": "exempt",
+   "reason": "agent-facing ledger read: cross-article claim query; no walk route",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.cores_compose",
+   "disposition": "exempt",
+   "reason": "workflow-internal: composes the N framing cores for the judge",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.research_compose",
+   "disposition": "exempt",
+   "reason": "workflow-internal: flattens the research loop's collected agent outputs",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.research_plan",
+   "disposition": "exempt",
+   "reason": "workflow-internal: partitions a commission brief; no walk route or UI",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.review_converge",
+   "disposition": "exempt",
+   "reason": "workflow-internal: reduces per-sentence verdicts",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.review_plan",
+   "disposition": "exempt",
+   "reason": "workflow-internal: filters the claim map to unresolved sentences",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.split_refuse",
+   "disposition": "exempt",
+   "reason": "workflow-internal: the terminal typed refusal for a split plan",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
   }
  ]
 }
