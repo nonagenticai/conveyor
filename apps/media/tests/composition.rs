@@ -214,6 +214,8 @@ async fn split_screen_and_transition_render() {
 
     let params = json!({
         "name": "split-transition.mp4",
+        "width": 320,
+        "height": 180,
         "shots": [
             {
                 "id": "s1",

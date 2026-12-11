@@ -144,23 +144,47 @@ pub async fn compile(params: &Value, config: &Config) -> Result<Value, Capabilit
         config.work_dir.join("compile-join.mp4")
     };
 
-    // The join: the fast stream-copy concat, or a re-encoding xfade chain when any non-first shot
+    // The join: the fast stream-copy concat, or the two-pass xfade join when any non-first shot
     // declares a transition. The stage that writes the requested file carries its tags.
-    let join = if plan.has_transitions() {
-        Pass {
-            what: "join the shots with transitions",
-            args: transition_join_args(&plan, &parts, &current),
-        }
+    // The xfade/acrossfade join is two passes: ffmpeg 4.4's acrossfade in the same filtergraph
+    // as an xfade corrupts the video transition (measured: the picture jumps to the second input
+    // at the audio overlap), so the video join is encoded first and the audio crossfade is muxed
+    // onto it. Both passes run before any measured feature is built.
+    if plan.has_transitions() {
+        let video = config.work_dir.join("compile-join-video.mp4");
+        run_pass(
+            Pass {
+                what: "join the shots with transitions",
+                args: transition_video_args(&plan, &parts, &video),
+            },
+            &output,
+            &plan,
+        )
+        .await?;
+        run_pass(
+            Pass {
+                what: "crossfade the joined audio",
+                args: transition_audio_args(&plan, &parts, &video, &current),
+            },
+            &output,
+            &plan,
+        )
+        .await?;
     } else {
         let list = config.work_dir.join("compile-concat.txt");
         write_concat_list(&list, &parts)?;
-        Pass {
-            what: "join the shots",
-            args: concat_args(&list, &current),
-        }
-    };
-    let mut passes = vec![join];
+        run_pass(
+            Pass {
+                what: "join the shots",
+                args: concat_args(&list, &current),
+            },
+            &output,
+            &plan,
+        )
+        .await?;
+    }
 
+    // Every measured feature reads its input at build time, so the join has already run.
     let total = features.len();
     for (index, feature) in features.iter().enumerate() {
         let is_last = index + 1 == total;
@@ -170,28 +194,8 @@ pub async fn compile(params: &Value, config: &Config) -> Result<Value, Capabilit
             config.work_dir.join(format!("compile-stage-{index}.mp4"))
         };
         let pass = stage_args(&plan, config, *feature, &current, &stage_output).await?;
-        passes.push(pass);
+        run_pass(pass, &output, &plan).await?;
         current = stage_output;
-    }
-
-    for pass in passes {
-        let args = if pass
-            .args
-            .last()
-            .is_some_and(|last| Path::new(last) == output.as_path())
-        {
-            decorate_output(pass.args, &plan)
-        } else {
-            pass.args
-        };
-        let finished = process::run("ffmpeg", &args).await?;
-        if !finished.ok() {
-            return Err(CapabilityError::Failed(format!(
-                "ffmpeg could not {}: {}",
-                pass.what,
-                finished.tail()
-            )));
-        }
     }
 
     let bytes = std::fs::read(&output).map_err(|error| {
@@ -219,6 +223,29 @@ pub async fn compile(params: &Value, config: &Config) -> Result<Value, Capabilit
         &hex(&Sha256::digest(&bytes)),
         mastered_lufs,
     ))
+}
+
+/// Run one pass, decorating the stage that writes the requested file with the request's tags
+/// and delivery colourspace.
+async fn run_pass(pass: Pass, output: &Path, plan: &Plan) -> Result<(), CapabilityError> {
+    let args = if pass
+        .args
+        .last()
+        .is_some_and(|last| Path::new(last) == output)
+    {
+        decorate_output(pass.args, plan)
+    } else {
+        pass.args
+    };
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not {}: {}",
+            pass.what,
+            finished.tail()
+        )));
+    }
+    Ok(())
 }
 
 /// One ffmpeg invocation. `what` completes "ffmpeg could not …", so a failure names the step
@@ -2450,9 +2477,11 @@ fn concat_args(list: &Path, output: &Path) -> Vec<String> {
     ])
 }
 
-/// The xfade/acrossfade join when any non-first shot carries a transition. Every segment is
-/// re-encoded because an xfade cannot stream-copy.
-fn transition_join_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<String> {
+/// The video half of the xfade join: one re-encoding pass over the parts, joined by xfade at
+/// each declared transition and by a hard `concat` cut where a shot declares none. The audio is
+/// added by [`transition_audio_args`]; the two passes exist because ffmpeg 4.4's `acrossfade`
+/// corrupts an `xfade` in the same filtergraph.
+fn transition_video_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<String> {
     let mut args = strings(&["-y", "-hide_banner", "-loglevel", "error"]);
     for part in parts {
         args.push("-i".to_string());
@@ -2460,24 +2489,23 @@ fn transition_join_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<St
     }
     let mut graph: Vec<String> = Vec::new();
     let mut video = "[0:v]".to_string();
-    let mut audio = "[0:a]".to_string();
     let mut length = plan.shots[0].duration;
     for index in 1..parts.len() {
         let overlap = plan.overlaps[index];
-        let kind = plan.shots[index]
-            .transition
-            .as_ref()
-            .map(Transition::xfade_name)
-            .unwrap_or("fade");
-        let offset = (length - overlap).max(0.0);
-        graph.push(format!(
-            "{video}[{index}:v]xfade=transition={kind}:duration={overlap}:offset={offset}[v{index}]"
-        ));
-        graph.push(format!(
-            "{audio}[{index}:a]acrossfade=d={overlap}:c1=tri:c2=tri[a{index}]"
-        ));
+        if overlap > 0.0 {
+            let kind = plan.shots[index]
+                .transition
+                .as_ref()
+                .map(Transition::xfade_name)
+                .unwrap_or("fade");
+            let offset = (length - overlap).max(0.0);
+            graph.push(format!(
+                "{video}[{index}:v]xfade=transition={kind}:duration={overlap}:offset={offset}[v{index}]"
+            ));
+        } else {
+            graph.push(format!("{video}[{index}:v]concat=n=2:v=1:a=0[v{index}]"));
+        }
         video = format!("[v{index}]");
-        audio = format!("[a{index}]");
         length += plan.shots[index].duration - overlap;
     }
     args.push("-filter_complex".to_string());
@@ -2486,8 +2514,7 @@ fn transition_join_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<St
     args.push(graph.join(";"));
     args.push("-map".to_string());
     args.push(video);
-    args.push("-map".to_string());
-    args.push(audio);
+    args.push("-an".to_string());
     args.extend(strings(&[
         "-c:v",
         "libx264",
@@ -2497,6 +2524,56 @@ fn transition_join_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<St
         &plan.crf().to_string(),
         "-pix_fmt",
         "yuv420p",
+        "-r",
+        &plan.cadence.to_string(),
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4",
+    ]));
+    args.push(output.display().to_string());
+    args
+}
+
+/// The audio half of the transition join: the same parts' audio, crossfaded by `acrossfade` at
+/// each declared transition and hard-joined by `concat` elsewhere, muxed onto the video-joined
+/// film with the picture stream copied.
+fn transition_audio_args(
+    plan: &Plan,
+    parts: &[PathBuf],
+    video: &Path,
+    output: &Path,
+) -> Vec<String> {
+    let mut args = strings(&["-y", "-hide_banner", "-loglevel", "error", "-i"]);
+    args.push(video.display().to_string());
+    for part in parts {
+        args.push("-i".to_string());
+        args.push(part.display().to_string());
+    }
+    let mut graph: Vec<String> = Vec::new();
+    let mut audio = "[1:a]".to_string();
+    for index in 1..parts.len() {
+        let overlap = plan.overlaps[index];
+        let next = format!("[a{index}]");
+        if overlap > 0.0 {
+            graph.push(format!(
+                "{audio}[{}:a]acrossfade=d={overlap}:c1=tri:c2=tri{next}",
+                index + 1
+            ));
+        } else {
+            graph.push(format!("{audio}[{}:a]concat=n=2:v=0:a=1{next}", index + 1));
+        }
+        audio = next;
+    }
+    args.push("-filter_complex".to_string());
+    args.push(graph.join(";"));
+    args.push("-map".to_string());
+    args.push("0:v".to_string());
+    args.push("-map".to_string());
+    args.push(audio);
+    args.extend(strings(&[
+        "-c:v",
+        "copy",
         "-c:a",
         "aac",
         "-b:a",
@@ -2505,13 +2582,11 @@ fn transition_join_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<St
         "48000",
         "-ac",
         "2",
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4",
     ]));
-    args.push("-r".to_string());
-    args.push(plan.cadence.to_string());
-    args.push("-movflags".to_string());
-    args.push("+faststart".to_string());
-    args.push("-f".to_string());
-    args.push("mp4".to_string());
     args.push(output.display().to_string());
     args
 }
