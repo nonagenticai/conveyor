@@ -17,5 +17,5 @@ pub use error::CapabilityError;
 /// site's one-time-code challenge appears, and the runner — which holds the token — watches for
 /// it, posts `{"capability":"awaiting_otp"}` on the job's progress route and then polls the late
 /// `inputs/otp.json` secret into the work directory the executor reads. Nothing about this file
-/// is a secret: it is empty, and its presence is the whole message.
+/// is a secret: it carries only the word `awaiting`, and its presence is the whole message.
 pub const OTP_PENDING_FILE: &str = "otp.pending";

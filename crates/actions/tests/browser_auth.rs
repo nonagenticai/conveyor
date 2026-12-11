@@ -406,6 +406,11 @@ fn otp_login() -> Value {
 async fn an_otp_gate_is_served_once() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    // `projects.create` resolves the code against the tenant's active catalogue, and the dev
+    // principal seed alone carries no project_type row; install the shipped catalogue first.
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
 
     // The gate's parent. Slice 3 requires the walkthrough's caller to name a project when an OTP

@@ -1982,15 +1982,23 @@ mod tests {
             .expect("the outer login shape is valid");
             let error = input.params().expect_err("the otp block is refused");
             assert_eq!(error.status, 422, "{otp}: {}", error.detail);
+            // The field-level message rides `errors[]` (#2164): `detail` is the shared schema
+            // refusal, so the block's own name is asserted where it is carried.
             assert!(
-                error.detail.contains("otp"),
-                "the refusal names the block: {otp}: {}",
-                error.detail
+                error
+                    .errors
+                    .iter()
+                    .any(|field| field.detail.contains("otp")),
+                "the refusal names the block: {otp}: {:?}",
+                error.errors
             );
             assert!(
-                !error.detail.contains("password-secret-value"),
-                "no refusal may echo the password: {}",
-                error.detail
+                error
+                    .errors
+                    .iter()
+                    .all(|field| !field.detail.contains("password-secret-value")),
+                "no refusal may echo the password: {:?}",
+                error.errors
             );
         }
     }
