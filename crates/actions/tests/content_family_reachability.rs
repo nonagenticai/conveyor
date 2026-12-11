@@ -29,15 +29,10 @@ const MANIFEST: &str = "../../apps/web/e2e/content-families.json";
 
 /// The family an action name belongs to, if it is one the sweep covers.
 fn family_of(name: &str) -> Option<&'static str> {
-    for family in FAMILIES {
-        if name
-            .strip_prefix(family)
+    FAMILIES.into_iter().find(|family| {
+        name.strip_prefix(family)
             .is_some_and(|rest| rest.starts_with('.'))
-        {
-            return Some(family);
-        }
-    }
-    None
+    })
 }
 
 /// A unit token the register uses: a GitHub issue (`#N`), an unowned unit (`U#`) or `main`.
