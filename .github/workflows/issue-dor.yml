@@ -12,7 +12,8 @@ name: issue-dor
 
 on:
   issues:
-    types: [opened, edited]
+    # A label or assignment change does not change the contract the job reads.
+    types: [opened, edited, reopened]
 
 permissions:
   contents: read

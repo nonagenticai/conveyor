@@ -268,6 +268,8 @@ impl Fixture {
 
 /// The submit leg and the poll leg reach the generic v1 paths, both carry the sealed bearer, and
 /// the succeeded clip is stored as the tenant's `video/mp4` document.
+/// @verify=M5A-SV-5.2 — the generic stub contract is the only verdict; the live leg is blocked
+/// with the tool-estate spec §8 measurement (no local video service, no provider designated).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_submit_and_two_polls_store_the_clip() {
     let _serial = SERIAL.lock().await;
@@ -387,12 +389,42 @@ async fn a_submit_and_two_polls_store_the_clip() {
 
 /// An always-pending provider is bounded by the action's own poll budget: the typed 504 timeout,
 /// and nothing stored (the transaction rolls back).
+// The 200 ms budget was consumed by `submit` before the first poll under load (measured
+// 2026-12-10, main 75fd451e); the timeout invariant is asserted here, and the poll-provenance
+// claim is its own test so neither depends on wall-clock headroom.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_exhausted_poll_budget_is_the_typed_timeout() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new(Mode::AlwaysPending).await;
     fixture.seal_token().await;
-    support::set_env(POLL_BUDGET, "200");
+    support::set_env(POLL_BUDGET, "1000");
+    support::set_env(POLL_INTERVAL, "10");
+
+    let (status, body) = fixture.invoke(json!({"prompt": "an endless wave"})).await;
+    assert_eq!(status, 504, "{body}");
+    assert_eq!(body["type"], "action-timeout", "{body}");
+    assert_eq!(fixture.stub.submits(), 1, "the job was submitted once");
+
+    let documents: i64 = sqlx::query_scalar("SELECT count(*) FROM document")
+        .fetch_one(&fixture.pg.super_pool)
+        .await
+        .expect("the document count");
+    assert_eq!(documents, 0, "a timeout stores nothing");
+
+    support::unset_env(POLL_BUDGET);
+    support::unset_env(POLL_INTERVAL);
+    support::unset_env(VIDEO_URL);
+}
+
+/// An always-pending provider is polled before the budget expires: the timeout is budget
+/// exhaustion, not a refusal before the backend is ever contacted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_always_pending_provider_is_polled_before_the_budget_expires() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new(Mode::AlwaysPending).await;
+    fixture.seal_token().await;
+    support::set_env(POLL_BUDGET, "1000");
+    support::set_env(POLL_INTERVAL, "10");
 
     let (status, body) = fixture.invoke(json!({"prompt": "an endless wave"})).await;
     assert_eq!(status, 504, "{body}");
@@ -410,5 +442,6 @@ async fn an_exhausted_poll_budget_is_the_typed_timeout() {
     assert_eq!(documents, 0, "a timeout stores nothing");
 
     support::unset_env(POLL_BUDGET);
+    support::unset_env(POLL_INTERVAL);
     support::unset_env(VIDEO_URL);
 }

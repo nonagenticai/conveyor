@@ -59,6 +59,9 @@ never change an approved baseline without a change request, never do the deliver
 6. **Change.** A scope or baseline change is `changes.request`, never an edit in place.
 7. **Close.** `pm.close` only with the evidence and the open-risk and benefit status; read it back
    with `pm.get`. Closure names the PR, the deploy, the live check and the residual risks.
+   **No closure with an open item:** an open risk, benefit, dependency or missing evidence keeps
+   the project open — a residual risk is recorded, never waived into a closure. A closure review
+   carrying any open item is not a closure (owner ruling 2026-12-11).
 
 ## Record
 

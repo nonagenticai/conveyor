@@ -793,6 +793,57 @@ async fn a_linked_authorisation_review_authorises_a_closed_tranche() {
     assert_eq!(row["projects"]["closed"], 1);
 }
 
+/// #2253: a paused or draft project is in flight. The reconciliation's `active` bucket is every
+/// non-closed, non-archived project; the paused and draft counts are kept as detail, and the three
+/// buckets are exhaustive over the project status vocabulary.
+/// @verify=RECONPAUSE.1
+#[tokio::test]
+async fn a_paused_project_is_in_flight_in_the_reconciliation() {
+    let (db, tenant, programme, _project) = programme_fixture().await;
+    sqlx::query(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
+         VALUES ($1, $2, 14, 'planned')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert tranche 14");
+    for (key, status) in [
+        ("inflight-active", "active"),
+        ("inflight-paused", "paused"),
+        ("inflight-draft", "draft"),
+        ("inflight-closed", "closed"),
+        ("inflight-archived", "archived"),
+    ] {
+        let id = project_row(&db, tenant, programme, key).await;
+        sqlx::query("UPDATE project SET status = $1, meta = $2 WHERE id = $3")
+            .bind(status)
+            .bind(serde_json::json!({"tranche": 14}))
+            .bind(id)
+            .execute(&db.super_pool)
+            .await
+            .expect("set the project status and tranche");
+    }
+    let data = snapshot(&db, tenant).await;
+    let row = data.msp["tranche_reconciliation"]
+        .as_array()
+        .expect("tranche_reconciliation is an array")
+        .iter()
+        .find(|row| row["number"] == serde_json::json!(14))
+        .expect("tranche 14 row");
+    assert_eq!(row["projects"]["total"], 5, "{row}");
+    assert_eq!(row["projects"]["active"], 3, "{row}");
+    assert_eq!(row["projects"]["paused"], 1, "{row}");
+    assert_eq!(row["projects"]["draft"], 1, "{row}");
+    assert_eq!(row["projects"]["closed"], 1, "{row}");
+    assert_eq!(row["projects"]["archived"], 1, "{row}");
+    let active = row["projects"]["active"].as_u64().expect("active");
+    let closed = row["projects"]["closed"].as_u64().expect("closed");
+    let archived = row["projects"]["archived"].as_u64().expect("archived");
+    assert_eq!(active + closed + archived, 5, "{row}");
+}
+
 /// A declared ADM phase reports every phase `a..h`, the contract and compliance row that evidence
 /// one phase, and the next phase that still lacks evidence.
 #[tokio::test]
