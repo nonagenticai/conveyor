@@ -75,9 +75,13 @@ async fn a_destructive_tool_executes_under_its_gate() {
     );
 
     // The execution left its audit row; the unauthorised invocation is recorded as refused.
+    // A destructive gate runs a dry pass first (the engine records it as an `ok` invocation
+    // with no actor and a dry-run input); the executed call is the one carrying the caller's
+    // actor. The version assertion above proves exactly one rotation.
     let executed: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM action_invocation
-          WHERE tenant_id = $1 AND action = 'secrets.rotate' AND outcome = 'ok'",
+          WHERE tenant_id = $1 AND action = 'secrets.rotate' AND outcome = 'ok'
+            AND actor_id IS NOT NULL",
     )
     .bind(seeded.tenant_id)
     .fetch_one(&pg.super_pool)
