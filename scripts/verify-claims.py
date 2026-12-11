@@ -1194,6 +1194,8 @@ def claim_check(claim_id: str) -> None:
         print(f"claims: REL.1 — the V4 receipt validates ({bound})")
         return
 
+    # @verify=REL.3 — the licence-gated model leg and router-plus-laya leg, each read from its
+    # recorded receipt; absent legs refuse as NEEDS-LIVE rather than passing on shape.
     if claim_id == "REL.3":
         legs = {
             "model": receipts / "rel3-model-leg.json",

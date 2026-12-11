@@ -15,6 +15,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 MODE="${1:-}"
 
 case "$MODE" in
+  # @verify=SEED.1 — the shipped workflow catalogue is read from the tree and counted.
   ""|--catalogue)
     cat_file="$ROOT/seed/processes/workflows/catalogue.yaml"
     [ -f "$cat_file" ] || { echo "FAIL: $cat_file absent" >&2; exit 1; }
@@ -22,12 +23,14 @@ case "$MODE" in
     [ "${count:-0}" -ge 1 ] || { echo "FAIL: no workflows in $cat_file" >&2; exit 1; }
     echo "SEED.1 shipped workflow catalogue count: $count"
     ;;
+  # @verify=SEED.4 — the committed bus proof carries its marker beside the build.
   --bus-proof)
     proof="$ROOT/docs/evidence/seed-workflows/bus-proof.md"
     [ -f "$proof" ] || { echo "FAIL: bus proof absent at ${proof#$ROOT/}" >&2; exit 1; }
     grep -q 'BUS-PROOF' "$proof" || { echo "FAIL: ${proof#$ROOT/} lacks the BUS-PROOF marker" >&2; exit 1; }
     echo "SEED.4 committed bus proof beside the build: ${proof#$ROOT/}"
     ;;
+  # @verify=SEED.8 — the RLS probe is a named CI test with its recorded receipt.
   --rls)
     rls_test="$ROOT/crates/api/tests/benchmark_rls.rs"
     receipt="$ROOT/docs/evidence/S17-CORE.md"
@@ -38,6 +41,7 @@ case "$MODE" in
     echo "SEED.8 RLS CI test: ${rls_test#$ROOT/}"
     echo "SEED.8 recorded receipt: docs/evidence/S17-CORE.md (benchmark_rls 1/1)"
     ;;
+  # @verify=SEED.10 — both ninety-day prune schedule rows are present and printed.
   --retention)
     ret="$ROOT/docs/evidence/seed-workflows/retention.json"
     [ -f "$ret" ] || { echo "FAIL: ${ret#$ROOT/} absent" >&2; exit 1; }
@@ -54,6 +58,8 @@ for r in rows:
 print(f"SEED.10 retention_days={doc['retention_days']} rows={len(rows)}")
 PY
     ;;
+  # @verify=SEED.6 — the live router rehearsal; refuses with NEEDS-LIVE until a token and a
+  # provider answer, so the local suite never fabricates its receipt.
   --router-rehearsal)
     echo "NEEDS-LIVE: SEED.6 needs a router token and a provider that answers." >&2
     echo "  CONVEYOR_ROUTER_TOKEN=\$TOKEN CONVEYOR_ROUTER_URL=https://conveyor.nonagentic.ai \\" >&2

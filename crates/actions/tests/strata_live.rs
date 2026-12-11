@@ -110,6 +110,30 @@ async fn a_document_is_ingested_queried_and_pruned_for_one_source() {
 // `knowledge_degraded`, `apps/server/tests/memory_consolidate.rs`).
 // ---------------------------------------------------------------------------------------------
 
+/// @verify=STRATA.6 — the deployed registry serves `documents.ingest`, the action the live
+/// strata path invokes. A manifest that omits it refuses every call that would use it.
+#[tokio::test]
+#[ignore = "reads the deployed conveyor registry (CONVEYOR_TOKEN)"]
+async fn deployed_registry_serves_documents_ingest() {
+    let token = std::env::var("CONVEYOR_TOKEN").expect("CONVEYOR_TOKEN");
+    let base = std::env::var("CONVEYOR_BASE_URL")
+        .unwrap_or_else(|_| "https://conveyor.nonagentic.ai".to_owned());
+    let body = reqwest::Client::new()
+        .get(format!("{base}/api/actions"))
+        .bearer_auth(token)
+        .header("accept", "application/json")
+        .send()
+        .await
+        .expect("the deployed actions manifest")
+        .text()
+        .await
+        .expect("manifest body");
+    assert!(
+        body.contains("\"documents.ingest\""),
+        "the deployed registry omits documents.ingest"
+    );
+}
+
 /// One call to strata as the platform owner (bearer + owner tenant header), the shape its own
 /// owner routes require.
 async fn owner_call(
@@ -266,6 +290,7 @@ async fn pinned_version_does_not_change_pinned_hits() {
 }
 
 /// @verify=STRATA.2 — two cards citing the same source stay two documents.
+/// @verify=STRATA.5 — the live path ingests both cards and returns two documents, not one.
 ///
 /// Two card digests carry the same note body and differ only in the `work-package: <card>`
 /// header, so the upstream holds two documents with two `source_id`s and no merged document;

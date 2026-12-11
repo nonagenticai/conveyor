@@ -257,6 +257,7 @@ def run_validation(parquet: Path | None) -> dict:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="SEED.7 seed-benchmark reproduction verifier")
     mode = parser.add_mutually_exclusive_group()
+    # @verify=SEED.7 — the reproduction validates, hashes and writes its byte-comparison receipt.
     mode.add_argument("--byte-compare", action="store_true", help="validate, hash and write the receipt")
     mode.add_argument("--check", action="store_true", help="compare recomputed hashes to the committed receipt")
     parser.add_argument("--parquet", type=Path, help="byte-compare a downloaded parquet to the pin")

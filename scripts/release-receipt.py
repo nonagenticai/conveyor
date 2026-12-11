@@ -60,6 +60,8 @@ def normalize_sha(value: str) -> str:
     return (value or "").strip().lower()
 
 
+# @verify=REL.1 — the V4 release receipt validates against the deployed revision (the digest
+# binds when --deployed/CONVEYOR_DEPLOYED_SHA is set; shape-only otherwise).
 def validate(receipt: dict, deployed: str | None = None) -> list[str]:
     """Return the failures that refuse this receipt (empty = valid)."""
     failures: list[str] = []

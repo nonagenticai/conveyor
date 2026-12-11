@@ -175,16 +175,22 @@ def main() -> None:
     g.add_argument("--decisions", action="store_true", help="programme decisions recorded (SEED.13)")
     args = ap.parse_args()
 
+    # @verify=SEED.2 — a built claim resolves to a commit and a test/evidence, or is refused.
     if args.ledger:
         check_ledger(args.ledger)
+    # @verify=SEED.5 — each map question resolves to a recorded decision id.
     elif args.map_decisions:
         check_map_decisions()
+    # @verify=SEED.9 — the absent sandbox proof is carried by a named gap, never claimed met.
     elif args.sandbox:
         check_sandbox()
+    # @verify=SEED.11 — the zero procedure default and the two-process gate are recorded.
     elif args.procedure_defaults:
         check_procedure_defaults()
+    # @verify=SEED.12 — the plan's refusal codes and migration reference match the tree.
     elif args.plan_drift:
         check_plan_drift()
+    # @verify=SEED.13 — the S15 arm and the Tranche 6 authorisation are recorded decisions.
     elif args.decisions:
         check_decisions()
 

@@ -43,6 +43,7 @@ EOF
   exit 3
 fi
 
+# @verify=REL.7 — the drill's measured duration is asserted against the fifteen-minute ceiling.
 python3 - "$RECEIPT" <<'PY' || { echo "FAIL: the rollback drill receipt does not satisfy REL.8" >&2; exit 1; }
 import json, sys
 r = json.load(open(sys.argv[1]))
