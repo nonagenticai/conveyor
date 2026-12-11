@@ -50,6 +50,40 @@ struct Compare {
     b_only: Option<usize>,
     #[serde(default)]
     p_value: Option<f64>,
+    /// The all-cases comparison: every case counts, a withheld `no_attempt` as unresolved.
+    #[serde(default)]
+    all_cases: Option<AllCases>,
+    /// Why the all-cases view was refused, when it exists and `all_cases` does not.
+    #[serde(default)]
+    all_cases_reason: Option<String>,
+}
+
+/// The all-cases view of one comparison. The graded view drops withheld cases from both sides;
+/// this one keeps them and counts a `no_attempt` as unresolved, so it can see an improvement the
+/// graded denominator hides.
+#[derive(Clone, Debug, Deserialize)]
+#[allow(dead_code)]
+struct AllCases {
+    #[serde(default)]
+    a_resolved: usize,
+    #[serde(default)]
+    b_resolved: usize,
+    #[serde(default)]
+    both: usize,
+    #[serde(default)]
+    neither: usize,
+    #[serde(default)]
+    a_only: usize,
+    #[serde(default)]
+    b_only: usize,
+    #[serde(default)]
+    discordant: usize,
+    #[serde(default)]
+    p_value: Option<f64>,
+    #[serde(default)]
+    cases: usize,
+    #[serde(default)]
+    excluded: usize,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -76,6 +110,9 @@ struct Point {
     improvement_verdict: Option<String>,
     #[serde(default)]
     improvement_note: Option<String>,
+    /// Which metric the recorded verdict used: `graded` (the default) or `all_cases`.
+    #[serde(default)]
+    verdict_metric: Option<String>,
     /// The server's significance-gated regression flag (S18 §10 Q3), never recomputed here.
     #[serde(default)]
     regression: bool,
@@ -181,6 +218,34 @@ fn verdict_label(verdict: Option<&str>) -> (&'static str, &'static str) {
         Some("inconclusive") => ("inconclusive", "muted"),
         _ => ("—", "muted"),
     }
+}
+
+/// A p-value that never renders `0.000`: below 0.001 it is shown in scientific notation.
+fn fmt_p(p: f64) -> String {
+    if p < 0.001 {
+        format!("{p:.1e}")
+    } else {
+        format!("{p:.3}")
+    }
+}
+
+/// The graded comparison, as the row has always shown it.
+fn graded_cell(compare: &Compare) -> String {
+    format!(
+        "a-only {} · b-only {} · p {}",
+        compare.a_only.unwrap_or(0),
+        compare.b_only.unwrap_or(0),
+        compare.p_value.map(fmt_p).unwrap_or_else(|| "—".to_owned()),
+    )
+}
+
+/// The all-cases comparison, labelled with the metric that produced the recorded verdict.
+fn all_cases_cell(all: &AllCases) -> String {
+    let p = all.p_value.map(fmt_p).unwrap_or_else(|| "—".to_owned());
+    format!(
+        "all-cases {}/{} vs {}/{} · a-only {} · b-only {} · p {}",
+        all.a_resolved, all.cases, all.b_resolved, all.cases, all.a_only, all.b_only, p,
+    )
 }
 
 #[component]
@@ -419,12 +484,20 @@ pub fn Improvement() -> impl IntoView {
                                                                 </td>
                                                                 <td class="mono">
                                                                     {match &point.vs_baseline {
-                                                                        Some(compare) if compare.comparable => format!(
-                                                                            "a-only {} · b-only {} · p {}",
-                                                                            compare.a_only.unwrap_or(0),
-                                                                            compare.b_only.unwrap_or(0),
-                                                                            compare.p_value.map(|p| format!("{p:.3}")).unwrap_or_else(|| "—".to_owned()),
-                                                                        ),
+                                                                        Some(compare) if compare.comparable => {
+                                                                            if point.verdict_metric.as_deref() == Some("all_cases") {
+                                                                                match &compare.all_cases {
+                                                                                    Some(all) => all_cases_cell(all),
+                                                                                    None => compare
+                                                                                        .all_cases_reason
+                                                                                        .clone()
+                                                                                        .map(|reason| format!("all-cases not plotted — {reason}"))
+                                                                                        .unwrap_or_else(|| graded_cell(compare)),
+                                                                                }
+                                                                            } else {
+                                                                                graded_cell(compare)
+                                                                            }
+                                                                        }
                                                                         Some(compare) => format!("not plotted — {}", compare.reason.clone().unwrap_or_default()),
                                                                         None if is_baseline => "this is the baseline".to_owned(),
                                                                         None => "no baseline".to_owned(),
