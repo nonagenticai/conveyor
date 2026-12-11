@@ -720,6 +720,9 @@ mod tests {
                 // from 0165 above main's 0165_app_review and 0166_tools_publish_gate at the
                 // 2026-12-11 merge).
                 (167, "blog evidence".to_owned()),
+                // conveyor#2014: the UML class and sequence diagram types, non-mandatory at
+                // C/HLD, backfilled for every existing tenant (0168_uml_class_sequence_artifacts.sql).
+                (168, "uml class sequence artifacts".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

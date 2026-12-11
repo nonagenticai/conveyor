@@ -1,0 +1,127 @@
+{
+  "action": "ops.restart",
+  "approval": "required",
+  "approval_decide": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T19:06:27.982622Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: ops.restart 20261210T190505Z",
+      "expires_at": null,
+      "gate": "ops.restart",
+      "id": "01a26159-8b26-7861-9af2-0b1f6b987200",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "deployment": "conveyor",
+        "dry_run": true,
+        "namespace": "conveyor"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "conveyor/deployment/conveyor/restart",
+      "version": 2
+    }
+  },
+  "approval_id": "01a26159-8b26-7861-9af2-0b1f6b987200",
+  "approval_request": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-10T19:06:27.982622Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: ops.restart 20261210T190505Z",
+      "expires_at": null,
+      "gate": "ops.restart",
+      "id": "01a26159-8b26-7861-9af2-0b1f6b987200",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "deployment": "conveyor",
+        "dry_run": true,
+        "namespace": "conveyor"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "conveyor/deployment/conveyor/restart",
+      "version": 1
+    }
+  },
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": true,
+  "invoke": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approval_id": "01a26159-8b26-7861-9af2-0b1f6b987200",
+      "checks": [
+        {
+          "detail": "no write was made; the body above is what would be sent",
+          "name": "dry_run",
+          "ok": true
+        }
+      ],
+      "deployment": "conveyor",
+      "dry_run": true,
+      "namespace": "conveyor",
+      "operation": "restart",
+      "request": {
+        "body": {
+          "spec": {
+            "template": {
+              "metadata": {
+                "annotations": {
+                  "kubectl.kubernetes.io/restartedAt": "2026-12-10T19:06:28.833057314+00:00"
+                }
+              }
+            }
+          }
+        },
+        "method": "PATCH",
+        "path": "/apis/apps/v1/namespaces/conveyor/deployments/conveyor",
+        "query": [
+          "dryRun=All"
+        ]
+      },
+      "target": "conveyor/deployment/conveyor/restart"
+    }
+  },
+  "mode": "live",
+  "note": "dry run only: ops/writes.rs returns the request body and calls no cluster client",
+  "proven": true,
+  "read_back": {
+    "detail": "dry-run reply carries dry_run, the approval id and a dry_run check",
+    "observed": {
+      "approval_id": "01a26159-8b26-7861-9af2-0b1f6b987200",
+      "checks": [
+        {
+          "detail": "no write was made; the body above is what would be sent",
+          "name": "dry_run",
+          "ok": true
+        }
+      ],
+      "dry_run": true,
+      "target": "conveyor/deployment/conveyor/restart"
+    },
+    "proven": true
+  },
+  "residual": null,
+  "setup": [],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

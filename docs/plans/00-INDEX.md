@@ -130,6 +130,11 @@ reviewed and changed by data PR; the live rows are the record after install:
   takes no runtime dependency, and the old applications stay untouched. The increment's delivery
   projects stay dossier candidates until their first unit is opened — the design-pack gate refuses a
   non-built project with no open unit.
+- M2 — Full capability design: the content workspace and fabric orchestration
+  (`docs/plans/merqi/M2/architecture-design.md`, issue #2104): the capability map over the 183 M1
+  rows, the procedure/process/knowledge conversion, the orchestration mapping (no second
+  scheduler), the BYO connection model, the client-surface map and a live delivery contract; the
+  single design for M5A–M5C (D6). Tranche 14.
 - M5T — Content tool estate — content analysis and creation (`docs/plans/merqi/M5T/tool-estate-spec.md`,
   issue #1725): D10's delivery project. The per-tenant service endpoint registry, the production and
   analysis tools, and the platform exposure and conveyor-tenant licences, run as a full SAFe project

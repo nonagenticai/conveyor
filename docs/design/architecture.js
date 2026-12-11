@@ -1245,7 +1245,7 @@ erDiagram
     };
     const docLink = (d) =>
       `<a href="docs/output-${E(d.id)}.html" target="_blank" rel="noopener">${E(d.title || d.kind || d.id)}</a>`;
-    const UML_KEYS = ["business_use_case", "application_use_case"];
+    const UML_KEYS = ["business_use_case", "application_use_case", "class_diagram", "sequence_diagram"];
     const archimate = artifacts.filter(
       (a) => a.artifact_kind === "diagram" && !UML_KEYS.includes(keyOf(a)) && keyOf(a) !== "process_flow",
     );

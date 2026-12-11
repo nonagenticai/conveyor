@@ -1,0 +1,169 @@
+{
+  "action": "registers.delete",
+  "approval": "required",
+  "approval_decide": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T19:05:20.248542Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: registers.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "registers.delete",
+      "id": "01a26158-8283-7bdf-8b8a-b2cc4d93c325",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26158-812e-7cc0-bf90-feb966fc78d0"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "register/01a26158-812e-7cc0-bf90-feb966fc78d0",
+      "version": 2
+    }
+  },
+  "approval_id": "01a26158-8283-7bdf-8b8a-b2cc4d93c325",
+  "approval_request": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-10T19:05:20.248542Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: registers.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "registers.delete",
+      "id": "01a26158-8283-7bdf-8b8a-b2cc4d93c325",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26158-812e-7cc0-bf90-feb966fc78d0"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "register/01a26158-812e-7cc0-bf90-feb966fc78d0",
+      "version": 1
+    }
+  },
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "error": null,
+    "ok": true,
+    "value": null
+  },
+  "mode": "live",
+  "note": null,
+  "proven": true,
+  "read_back": {
+    "detail": "the read answers not-found (the row is gone)",
+    "observed": {
+      "action": "registers.get",
+      "error": "error: registers.get refused (404): no such register item in this tenant\ncommand terminated with exit code 1",
+      "input": {
+        "id": "01a26158-812e-7cc0-bf90-feb966fc78d0"
+      },
+      "ok": false,
+      "value": null
+    },
+    "proven": true
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "projects.create",
+      "input": {
+        "description": "scratch probe fixture (#2084 P3)",
+        "title": "scratch probe register 20261210T190505Z"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "description": "scratch probe fixture (#2084 P3)",
+          "id": "01a26158-7eba-77c5-9319-de4e23b80b16",
+          "key": "SCRATCH-PROBE-REGISTER-20261210T-5",
+          "meta": {},
+          "name": "scratch probe register 20261210T190505Z",
+          "owner_user_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "phase_code": null,
+          "portfolio_id": "01a26140-c27a-765f-aa0b-38ce380f1471",
+          "programme_id": null,
+          "project_type_code": null,
+          "repo_url": null,
+          "status": "active",
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "registers.create",
+      "input": {
+        "kind": "assumption",
+        "project_id": "01a26158-7eba-77c5-9319-de4e23b80b16",
+        "title": "scratch probe assumption"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "action_owner_job_id": null,
+          "baseline_ref": null,
+          "body": "",
+          "category": null,
+          "change_item_id": null,
+          "code": "",
+          "created_at": "2026-12-10T19:05:19.910550Z",
+          "expected_value": null,
+          "id": "01a26158-812e-7cc0-bf90-feb966fc78d0",
+          "impact": null,
+          "impact_after": null,
+          "kind": "assumption",
+          "lessons": null,
+          "links": {
+            "cards": [],
+            "decisions": [],
+            "requirements": []
+          },
+          "meta": {},
+          "owner_job_id": null,
+          "probability": null,
+          "probability_after": null,
+          "programme_id": null,
+          "project_id": "01a26158-7eba-77c5-9319-de4e23b80b16",
+          "proximity_on": null,
+          "raised_by_job_id": null,
+          "raised_on": null,
+          "residual_note": null,
+          "resolution": null,
+          "resolved_on": null,
+          "response": null,
+          "response_category": null,
+          "review_at": null,
+          "severity": null,
+          "status": "open",
+          "title": "scratch probe assumption",
+          "updated_at": "2026-12-10T19:05:19.910550Z",
+          "version": 1
+        }
+      }
+    }
+  ],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}
