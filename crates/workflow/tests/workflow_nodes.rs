@@ -31,6 +31,7 @@ fn ctx() -> TemplateCtx {
         board: json!({}),
         process: json!({"key": "wf", "version": 1}),
         loops: json!({}),
+        nodes: serde_json::json!({}),
         position: 1,
     }
 }
@@ -242,6 +243,7 @@ fn the_closed_predicate_set_evaluates() {
         board: json!({}),
         process: json!({"key": "wf", "version": 1}),
         loops: json!({}),
+        nodes: serde_json::json!({}),
         position: 1,
     };
     // Only `eq` reads the context here; `in`'s operands are literals and stay true by construction.

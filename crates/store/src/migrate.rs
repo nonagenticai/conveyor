@@ -704,17 +704,34 @@ mod tests {
                 // conveyor#2042 P1: the turn ceiling is the estate's 32
                 // (0164_capability_max_iterations_32.sql; 0161-0163 are on main).
                 (164, "capability max iterations 32".to_owned()),
+                // #1992 W2V gap U6: a mobile-app screen capture bound to one store document and
+                // the running -> complete review that scores it (0165_app_review.sql; renumbered
+                // from 0164 after conveyor#2042 took 0164 on main).
+                (165, "app review".to_owned()),
+                // #1811: the publication gate's approval_policy row moves from the old key
+                // `tool_authoring.publish` to the documented `tools.publish`
+                // (0166_tools_publish_gate.sql; renumbered from 0164 behind main's
+                // 0164_capability_max_iterations_32 and 0165_app_review set; the ledger
+                // is gapless, so no buffer number is possible).
+                (166, "tools publish gate".to_owned()),
+                // #1979 R09: the typed evidence ledger — blog_claim, blog_artefact,
+                // blog_open_question, blog_article_evidence and blog_review, each tenant-RLS'd
+                // with a dossier identity in its unique key (0167_blog_evidence.sql; renumbered
+                // from 0165 above main's 0165_app_review and 0166_tools_publish_gate at the
+                // 2026-12-11 merge).
+                (167, "blog evidence".to_owned()),
                 // conveyor#2090 (LIFE.2): the transition's own typed baseline/post values,
-                // written from the measurement readings (0165_benefit_transition_typed_values.sql;
-                // 0164 is main's, adopted above this lane at the merge).
-                (165, "benefit transition typed values".to_owned()),
+                // written from the measurement readings (0168_benefit_transition_typed_values.sql;
+                // renumbered from 0165 above main's 0165-0167 at the 2026-12-11 merge).
+                (168, "benefit transition typed values".to_owned()),
                 // conveyor#2090 (LIFE.12): the cadence that planned a WBS item, so a later PI
-                // does not re-select it (0166_wbs_node_planned_cadence.sql).
-                (166, "wbs node planned cadence".to_owned()),
+                // does not re-select it (0169_wbs_node_planned_cadence.sql; renumbered from 0166).
+                (169, "wbs node planned cadence".to_owned()),
                 // conveyor#2092 (TOOL.8): a published toolkit version is immutable — the
                 // database refuses a rewrite of its defining columns, so a changed manifest is
-                // a new `toolkit_version`, never an edit (0167_toolkit_publication_immutable.sql).
-                (167, "toolkit publication immutable".to_owned()),
+                // a new `toolkit_version`, never an edit (0170_toolkit_publication_immutable.sql;
+                // renumbered from 0167).
+                (170, "toolkit publication immutable".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

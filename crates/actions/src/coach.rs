@@ -342,19 +342,6 @@ async fn policy_tx(conn: &mut PgConnection, tenant: conveyor_domain::TenantId) -
     }
 }
 
-/// The remedy a triage class implies, before the confidence floor is applied.
-fn remedy_for(triage_class: &str) -> &'static str {
-    match triage_class {
-        "transient" => "retry",
-        "conveyor_defect" => "block",
-        "job_defect" => "repull",
-        "project_decision" => "ask",
-        // `external` and anything the policy admits later: note it, do not act on a third
-        // party's behalf.
-        _ => "note",
-    }
-}
-
 /// Whether a remedy's effect refused because the interruption or the card cannot carry it —
 /// the refusals that route the run to the human ask instead of failing inside the effect
 /// (#1645). Any other failure is a real defect and propagates.
@@ -1070,11 +1057,11 @@ async fn coach_interrupt(
                 })?;
             interruption
         }
-        // COACH.3: a concurrent admission of this signature won the partial unique index. Undo
-        // our coach card, read the winner's open row (committed under READ COMMITTED) and take
-        // the same escalation path a sequential repeat takes. A typed non-created outcome, never
-        // an internal error.
-        Err(store::coach::CoachStoreError::Database(error)) if open_signature_conflict(&error) => {
+        // COACH.3: a concurrent admission of this signature won the partial unique index. The
+        // store reports the loser as the typed `Duplicate` (P1.3); undo our coach card, read the
+        // winner's open row (committed under READ COMMITTED) and take the same escalation path a
+        // sequential repeat takes. A typed non-created outcome, never an internal error.
+        Err(store::coach::CoachStoreError::Duplicate { .. }) => {
             sqlx::query("ROLLBACK TO SAVEPOINT coach_admit")
                 .execute(&mut *tx)
                 .await
@@ -1171,20 +1158,6 @@ async fn coach_interrupt(
         escalated: false,
         approval_id: None,
     }))
-}
-
-/// True when the database refused the insert because another admission already holds the open
-/// interruption for this `(card, signature)` — `uq_coach_interruption_open`, SQLSTATE 23505.
-///
-/// COACH.3: the concurrent admission loses the partial unique index and must become the typed
-/// escalation, not a 500.
-fn open_signature_conflict(error: &sqlx::Error) -> bool {
-    matches!(
-        error,
-        sqlx::Error::Database(database)
-            if database.code().as_deref() == Some("23505")
-                && database.constraint() == Some("uq_coach_interruption_open")
-    )
 }
 
 /// Escalate a repeat signature inside its window: raise the human gate, mark the interruption
@@ -1552,35 +1525,48 @@ async fn coach_remedy(
         .confidence
         .map(|value| value.to_string().parse::<f64>().unwrap_or(0.0))
         .unwrap_or(0.0);
-    // P1.3: below the floor the coach asks a human, never retries.
-    let derived = if confidence < policy.floor {
-        "ask"
-    } else {
-        remedy_for(&triage_class)
-    };
-    let mut remedy_class = input
-        .remedy_class
-        .as_deref()
-        .map(str::trim)
-        .unwrap_or(derived);
-    let named_class = input.remedy_class.is_some();
-    if !store::coach::REMEDY_CLASSES.contains(&remedy_class) {
+    let named = input.remedy_class.as_deref().map(str::trim);
+    if let Some(remedy) = named
+        && !store::coach::REMEDY_CLASSES.contains(&remedy)
+    {
         return Err(invalid(
             "remedy_class",
             "invalid_value",
             format!(
-                "{remedy_class:?} is not one of {}",
+                "{remedy:?} is not one of {}",
                 store::coach::REMEDY_CLASSES.join(", ")
             ),
         ));
     }
-    if confidence < policy.floor && remedy_class != "ask" {
-        return Err(ActionError::new(
+    // T4-AM-01: after the closed set, the class→remedy matrix and the confidence floor are the
+    // only gates. A refused cell is a typed refusal naming the cell; below the floor the coach
+    // asks a human, never acts (P1.1, P1.2).
+    let mut remedy_class = store::coach::resolve_remedy(
+        &triage_class,
+        named,
+        confidence,
+        policy.floor,
+    )
+    .map_err(|resolution| match resolution {
+        store::coach::RemedyResolution::BelowFloor { floor } => ActionError::new(
             409,
             "coach.low_confidence",
-            "a triage below the confidence floor routes to ask, never to an action",
-        ));
-    }
+            format!(
+                "a triage below the {floor} confidence floor routes to ask, never to an action"
+            ),
+        ),
+        store::coach::RemedyResolution::Refused {
+            triage_class,
+            remedy_class,
+        } => ActionError::new(
+            409,
+            "coach.remedy_refused",
+            format!(
+                "the ({triage_class}, {remedy_class}) cell is refused by the T4-AM-01 remedy matrix"
+            ),
+        ),
+    })?;
+    let named_class = named.is_some();
     let mut detail = input.detail.unwrap_or_else(|| json!({}));
     if !detail.is_object() {
         return Err(invalid(

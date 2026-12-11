@@ -340,7 +340,7 @@
       "actions": [
         "tool_authoring.draft",
         "tool_authoring.promote",
-        "tool_authoring.publish",
+        "tools.publish",
         "tool_authoring.review",
         "tool_authoring.test",
         "tool_authoring.validate",

@@ -18,6 +18,8 @@ This script is the record and the gate:
   * `--summary` prints the truth table by kind and verdict;
   * `--actions --live` runs the Tier-A reachability sweep against the deployed API;
   * `--outputs --live` reads the published output index and probes the governance pages;
+  * `--projects` reads each project's committed acceptance receipt
+    (`docs/evidence/rework/<KEY>.json`) and records its verdict;
   * `--screens` emits one job card per screen claim for a browser agent;
   * `--self-test` runs the pure rules on fixtures (no file, no network).
 
@@ -50,7 +52,6 @@ LEDGER = ROOT / "docs" / "evidence" / "claims.json"
 SEED = ROOT / "seed" / "programme.json"
 ACTIONS_DUMP = ROOT / "docs" / "design" / "data" / "actions.json"
 V2_JS = ROOT / "docs" / "design" / "v2.js"
-COVERAGE_RECORD = ROOT / "docs" / "design" / "data" / "coverage.json"
 OUTPUTS_INDEX = ROOT / "docs" / "design" / "docs" / "outputs.js"
 LIVE = "https://conveyor.nonagentic.ai"
 
@@ -87,6 +88,17 @@ def read(path: pathlib.Path) -> str:
 
 def iso_now() -> str:
     return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+
+
+def parse_time(value: object) -> dt.datetime | None:
+    """An ISO timestamp from a receipt or a flag, or None when it is absent or malformed."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        at = dt.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return at if at.tzinfo is not None else at.replace(tzinfo=dt.timezone.utc)
 
 
 def sha256_file(path: pathlib.Path) -> str:
@@ -151,8 +163,10 @@ def project_claims(root: pathlib.Path) -> list[dict]:
                 "title": project.get("name", key),
                 "source": "seed/programme.json",
                 "claim": f"the project {key} is delivered to its acceptance row",
-                "probe": "the project's SPEC_V2 section-12 acceptance command or test at the "
-                "deployed build",
+                "probe": "run scripts/verify-project.py — the project's acceptance manifest "
+                "(acceptance/programme/<KEY>.toml) executed against the committed snapshot; the "
+                "committed receipt docs/evidence/rework/<KEY>.json is read by --projects and must "
+                "be green, every check pass, and generated within the 30-day window",
             }
         )
     return sorted(rows, key=lambda row: row["id"])
@@ -259,23 +273,72 @@ def instrument_claims() -> list[dict]:
     ]
 
 
-def claimed_statuses(root: pathlib.Path, coverage: pathlib.Path | None) -> dict[str, str]:
-    path = coverage or COVERAGE_RECORD
-    if not path.exists():
-        return {}
-    try:
-        record = json.loads(read(path))
-    except json.JSONDecodeError:
-        return {}
+def measured_statuses(root: pathlib.Path) -> dict[str, str]:
+    """The status every screen and project measures from the committed artefacts, before proof.
+
+    The ledger's `claimed_status` is the claim, not the verdict: `built` beside an `UNPROVEN`
+    verdict is exactly the gap this ledger exists to record. Reading the published
+    `coverage.json` was circular — the coverage downgrades a row on the ledger's own verdict, so
+    once a row was downgraded the ledger said `unproven` and the downgrade disappeared (measured
+    2026-12-10: all 52 unproven project rows recorded `unproven`, none recorded `built`).
+    `build-coverage.py`'s measurement is imported, never copied, so the two instruments cannot
+    disagree about the static status.
+    """
+    module = load_build_coverage(root)
+    document = module.build(root, apply_proofs=False)
     statuses: dict[str, str] = {}
-    for screen in record.get("screens", []):
+    for screen in document.get("screens", []):
         statuses[f"screen:{screen.get('key')}"] = screen.get("status", "unrecorded")
-    for project in record.get("projects", []):
+    for project in document.get("projects", []):
         statuses[f"project:{project.get('key')}"] = project.get("status", "unrecorded")
     return statuses
 
 
 # --------------------------------------------------------------------------- the ledger
+
+
+def enumerate_project_claims(ledger: dict, root: pathlib.Path) -> int:
+    """Add a blank row for every seed project the ledger does not yet carry.
+
+    The seed is the project claim source. `--build` enumerates everything, but it also needs the
+    built design pack (the publish-derived outputs index) to avoid pruning output observations,
+    so a project registration that lands without that pack would otherwise wait for a full
+    rebuild. The project probe owns its own row set: it adds the missing row and never drops one,
+    so the next `--projects` run records its receipt. A vanished source row is still `--build`'s
+    prune, not the probe's.
+    """
+    existing = {row.get("id") for row in ledger["rows"]}
+    added = 0
+    for claim in project_claims(root):
+        if claim["id"] not in existing:
+            ledger["rows"].append(blank_row(claim, "unrecorded"))
+            added += 1
+    return added
+
+
+def refresh_claims(ledger: dict, root: pathlib.Path, kinds: tuple[str, ...]) -> None:
+    """Refresh each existing row's declaration and static status, in place.
+
+    Only rows the ledger already carries are touched: `--build` owns enumeration (adding a source
+    claim and pruning a vanished one), and a refresh must never invent or drop an observation.
+    `claimed_status` is `build-coverage.py`'s measurement before the proof rule, so a project the
+    ledger downgrades keeps the status the instrument claimed (`built`) beside the verdict.
+    """
+    declarations = {
+        claim["id"]: claim for claim in screen_claims(root) + project_claims(root)
+    }
+    statuses = measured_statuses(root)
+    for row in ledger["rows"]:
+        if row.get("kind") not in kinds:
+            continue
+        claim = declarations.get(row.get("id"))
+        if claim:
+            for key in ("claim", "probe", "title", "source", "subject"):
+                if key in claim:
+                    row[key] = claim[key]
+        row["claimed_status"] = statuses.get(
+            row["id"], row.get("claimed_status", "unrecorded")
+        )
 
 
 def blank_row(claim: dict, claimed: str) -> dict:
@@ -290,8 +353,8 @@ def blank_row(claim: dict, claimed: str) -> dict:
     }
 
 
-def build(root: pathlib.Path, index: dict | None, coverage: pathlib.Path | None) -> dict:
-    statuses = claimed_statuses(root, coverage)
+def build(root: pathlib.Path, index: dict | None) -> dict:
+    statuses = measured_statuses(root)
     claims = (
         screen_claims(root)
         + project_claims(root)
@@ -430,6 +493,18 @@ def http(
         return 0, str(error.reason).encode()
 
 
+def problem_type(payload: bytes) -> str:
+    """The RFC 9457 problem `type` a refused invocation carries, or `""` for any other body."""
+    try:
+        document = json.loads(payload)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return ""
+    if not isinstance(document, dict):
+        return ""
+    marker = document.get("type")
+    return marker if isinstance(marker, str) else ""
+
+
 def classify(status: int, payload: bytes) -> tuple[str, str]:
     """The Tier-A class of one invocation. A class, never a behaviour claim."""
     if status == 0:
@@ -437,12 +512,22 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
     if status == 401:
         return "UNPROVEN", "bearer refused (401)"
     if status == 403:
+        # Two different refusals arrive as 403. `internal_action` is the dispatch boundary,
+        # not a grant gap: the action is real and broker-only, and no role grant can make it
+        # directly callable, so the row must say that rather than blame a scope.
+        if problem_type(payload) == "internal_action":
+            return "UNPROVEN", "broker-only internal action (403 internal_action)"
         return "UNPROVEN", "grant gap (403)"
     if status in (400, 422):
         return "UNPROVEN", f"schema gate only ({status})"
     if status == 404:
         return "FALSE", "served in the manifest but the route is 404"
     if status >= 500:
+        # A typed unconfigured refusal is an honest absence of a deployment credential, not a
+        # server fault: the action is served, the refusal names what is missing, and no call
+        # was made. Anything else at 5xx stays FALSE.
+        if problem_type(payload) == "action-service-unconfigured":
+            return "HONEST-EMPTY", f"typed not configured ({status} action-service-unconfigured)"
         return "FALSE", f"server error ({status})"
     if status == 200:
         try:
@@ -711,6 +796,116 @@ def probe_instruments(ledger: dict, root: pathlib.Path) -> int:
     return failures
 
 
+def project_receipt_problem(
+    receipt: object, key: str, now: dt.datetime, window: int
+) -> str | None:
+    """Why a project's acceptance receipt does not prove the project, or None when it does.
+
+    Pure, so the self-test and the ledger's own tests drive it with fixtures. The receipt is
+    `scripts/verify-project.py`'s `project-acceptance/v1` document: the manifest's checks, their
+    results and the snapshot they ran against.
+    """
+    if not isinstance(receipt, dict):
+        return "the acceptance receipt is not a JSON object"
+    named = receipt.get("project")
+    if named and named != key:
+        return f"the receipt names project {named!r}, not {key!r}"
+    verdict = receipt.get("verdict")
+    if verdict != "green":
+        failures = receipt.get("failures") or []
+        first = str(failures[0]) if failures else "no failure text recorded"
+        return f"the acceptance receipt is {verdict or 'without a verdict'}: {first}"
+    checks = receipt.get("checks") or []
+    if not checks:
+        return "the receipt records no check; a green verdict with no check is not a probe"
+    not_passed = [
+        str((check or {}).get("id") or "?")
+        for check in checks
+        if str((check or {}).get("result")) != "pass"
+    ]
+    if not_passed:
+        return (
+            f"the receipt is green but {len(not_passed)} check(s) did not pass: "
+            + ", ".join(not_passed[:3])
+        )
+    generated = parse_time(receipt.get("generated_at"))
+    if generated is None:
+        return "the receipt carries no valid generated_at; the probe time is unknown"
+    age = (now - generated).days
+    if age > window:
+        return f"the acceptance receipt is {age} days old (window {window}); re-probe"
+    return None
+
+
+def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = None) -> int:
+    """Read each project's committed acceptance receipt; the receipt is the project's probe.
+
+    `docs/evidence/rework/<KEY>.json` is written by `scripts/verify-project.py` when the project's
+    acceptance manifest runs. A green receipt whose every check passed and whose `generated_at`
+    is inside the ledger's window proves the project. `recorded_at` is that probe time, never
+    the time this reader ran: a 2026-11-29 receipt read on 2026-12-10 is eleven days old, not
+    zero, and must age out of the thirty-day window on its own date. A red, absent, malformed or
+    expired receipt is `UNPROVEN` with the reason it fails. Nothing here re-runs the harness or
+    invents a run: the executor reads what the harness committed.
+    """
+    now = now or dt.datetime.now(dt.timezone.utc)
+    window = int(ledger.get("evidence_window_days", EVIDENCE_WINDOW_DAYS))
+    unproven = 0
+    for row in ledger["rows"]:
+        if row.get("kind") != "project":
+            continue
+        key = row.get("subject") or row["id"].split(":", 1)[1]
+        relative = pathlib.PurePosixPath("docs", "evidence", "rework", f"{key}.json")
+        receipt_path = root / relative
+        row["verified_by"] = "verify-project.py (acceptance manifest)"
+        row["remediation_issue"] = None
+        if not receipt_path.exists():
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = f"no acceptance receipt at {relative}"
+            row["evidence"] = None
+            unproven += 1
+            continue
+        try:
+            receipt = json.loads(read(receipt_path))
+        except (json.JSONDecodeError, OSError, UnicodeDecodeError) as error:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = f"the acceptance receipt is unreadable: {error}"
+            row["evidence"] = None
+            unproven += 1
+            continue
+        checks = receipt.get("checks") if isinstance(receipt, dict) else []
+        evidence = {
+            "probe_id": "projects",
+            "sha256": sha256_file(receipt_path),
+            "recorded_at": None,
+            "file": str(relative),
+            "detail": {
+                "schema": receipt.get("schema") if isinstance(receipt, dict) else None,
+                "snapshot_sha": (
+                    (receipt.get("snapshot") or {}).get("git_sha")
+                    if isinstance(receipt, dict)
+                    else None
+                ),
+                "checks": len(checks or []),
+            },
+        }
+        row["evidence"] = evidence
+        problem = project_receipt_problem(receipt, key, now, window)
+        if problem is not None:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = problem
+            unproven += 1
+            continue
+        generated = parse_time(receipt.get("generated_at"))
+        evidence["recorded_at"] = generated.isoformat()
+        row["verdict"] = "PROVEN"
+        row["reason"] = (
+            f"acceptance receipt green: {len(checks)} checks passed; "
+            f"probed {generated.isoformat()}"
+        )
+    return unproven
+
+
 def probe_screens(
     ledger: dict,
     root: pathlib.Path,
@@ -812,8 +1007,33 @@ def record_screens(
 # --------------------------------------------------------------------------- recording
 
 
+def evidence_time(evidence: pathlib.Path | None, recorded_at: str | None) -> str:
+    """When the observation was made: the flag, the evidence's own generated_at, else now.
+
+    A recorded claim is not a fresh probe. Stamping record time let a 2026-11-29 receipt recorded
+    on 2026-12-10 buy thirty days of proof from an eleven-day-old snapshot; the window measures
+    when the probe ran. `--recorded-at` is for evidence that carries no timestamp of its own.
+    """
+    if recorded_at:
+        at = parse_time(recorded_at)
+        if at is None:
+            raise ClaimError(f"--recorded-at {recorded_at!r} is not an ISO timestamp")
+        return at.isoformat()
+    if evidence is not None:
+        try:
+            document = json.loads(read(evidence))
+        except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+            document = None
+        if isinstance(document, dict):
+            at = parse_time(document.get("generated_at"))
+            if at is not None:
+                return at.isoformat()
+    return iso_now()
+
+
 def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | None,
-           verified_by: str, reason: str, remediation: str | None) -> dict:
+           verified_by: str, reason: str, remediation: str | None,
+           recorded_at: str | None = None) -> dict:
     row = next((item for item in ledger["rows"] if item["id"] == subject), None)
     if row is None:
         raise ClaimError(f"{subject}: no such claim in the ledger")
@@ -828,7 +1048,7 @@ def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | No
     row["evidence"] = {
         "probe_id": subject,
         "sha256": sha256_file(evidence) if evidence is not None else None,
-        "recorded_at": iso_now(),
+        "recorded_at": evidence_time(evidence, recorded_at),
         "file": str(evidence) if evidence is not None else None,
     }
     return row
@@ -874,6 +1094,10 @@ def self_test() -> None:
 
     assert classify(422, b"") == ("UNPROVEN", "schema gate only (422)")
     assert classify(403, b"") == ("UNPROVEN", "grant gap (403)")
+    assert classify(403, b'{"type":"internal_action"}') == (
+        "UNPROVEN", "broker-only internal action (403 internal_action)")
+    assert classify(503, b'{"type":"action-service-unconfigured"}')[0] == "HONEST-EMPTY"
+    assert classify(503, b"")[0] == "FALSE"
     assert classify(500, b"")[0] == "FALSE"
     assert classify(404, b"")[0] == "FALSE"
     assert classify(0, b"")[0] == "UNPROVEN"
@@ -883,7 +1107,35 @@ def self_test() -> None:
     index = parse_outputs('window.CONVEYOR_OUTPUTS = {"outputs":[{"id":"1","category":"closure-review"}]};')
     assert index["outputs"][0]["id"] == "1", index
     assert parse_outputs("// placeholder\n") is None
-    print("verify-claims: self-test OK — verdict rules, staleness, evidence and the Tier-A classes")
+
+    # The project receipt rule: a green receipt inside the window proves; red, checkless,
+    # mismatched and expired receipts are refused with their own reason.
+    green_receipt = {
+        "schema": "project-acceptance/v1",
+        "project": "X",
+        "gate": "the fixture gate",
+        "generated_at": "2026-12-09T10:00:00+00:00",
+        "snapshot": {"git_sha": "0" * 40},
+        "checks": [{"id": "X-project", "result": "pass"}],
+        "failures": [],
+        "verdict": "green",
+    }
+    assert project_receipt_problem(green_receipt, "X", now, 30) is None
+    red = {**green_receipt, "verdict": "red", "failures": ["X-project (P0): boom"]}
+    assert "red" in (project_receipt_problem(red, "X", now, 30) or "")
+    assert "boom" in (project_receipt_problem(red, "X", now, 30) or "")
+    expired = {**green_receipt, "generated_at": "2026-11-01T10:00:00+00:00"}
+    assert "re-probe" in (project_receipt_problem(expired, "X", now, 30) or "")
+    checkless = {**green_receipt, "checks": []}
+    assert "no check" in (project_receipt_problem(checkless, "X", now, 30) or "")
+    assert "names project" in (
+        project_receipt_problem({**green_receipt, "project": "Y"}, "X", now, 30) or ""
+    )
+    assert parse_time("2026-12-09T10:00:00Z") == dt.datetime(
+        2026, 12, 9, 10, tzinfo=dt.timezone.utc
+    )
+    print("verify-claims: self-test OK — verdict rules, staleness, evidence, the project receipt "
+          "and the Tier-A classes")
 
 
 # --------------------------------------------------------------------------- CLI
@@ -928,9 +1180,19 @@ def main() -> None:
     parser.add_argument("--verified-by", default="", help="with --record: who observed it")
     parser.add_argument("--reason", default="", help="with --record: the observation")
     parser.add_argument("--remediation", help="with --record: the unit that fixes a FALSE")
+    parser.add_argument(
+        "--recorded-at",
+        help="with --record: the probe's ISO timestamp (default: the evidence's generated_at, "
+        "else now)",
+    )
     parser.add_argument("--actions", action="store_true", help="Tier-A sweep over the served actions")
     parser.add_argument("--outputs", action="store_true", help="probe the published governance outputs")
     parser.add_argument("--instruments", action="store_true", help="mutation-test the claim-bearing checks")
+    parser.add_argument(
+        "--projects",
+        action="store_true",
+        help="read every project's committed acceptance receipt into the ledger",
+    )
     parser.add_argument("--screens", action="store_true", help="emit one browser card per screen claim")
     parser.add_argument(
         "--screens-record-only",
@@ -970,7 +1232,7 @@ def main() -> None:
             index = parse_outputs(read(args.outputs_file))
         elif OUTPUTS_INDEX.exists():
             index = parse_outputs(read(OUTPUTS_INDEX))
-        ledger = build(ROOT, index, COVERAGE_RECORD if COVERAGE_RECORD.exists() else None)
+        ledger = build(ROOT, index)
         write_ledger(ledger)
         counts: dict[str, int] = {}
         for row in ledger["rows"]:
@@ -991,6 +1253,7 @@ def main() -> None:
             args.verified_by,
             args.reason,
             args.remediation,
+            args.recorded_at,
         )
         write_ledger(ledger)
         print(f"claims: {row['id']} = {row['verdict']} ({row['reason'] or 'no reason'})")
@@ -1016,6 +1279,20 @@ def main() -> None:
         failures = probe_instruments(ledger, ROOT)
         write_ledger(ledger)
         print(f"claims: instrument probes wrote {len(INSTRUMENTS)} rows; {failures} FALSE")
+        return
+
+    if args.projects:
+        added = enumerate_project_claims(ledger, ROOT)
+        unproven = probe_projects(ledger, ROOT)
+        # The probe owns the rows it observed: its declaration (the manifest and receipt, not a
+        # SPEC_V2 prose command) and the static status the downgrade is measured against.
+        refresh_claims(ledger, ROOT, ("project",))
+        written = sum(1 for row in ledger["rows"] if row["kind"] == "project")
+        write_ledger(ledger)
+        print(
+            f"claims: project probe read {written} receipts ({added} added); "
+            f"{unproven} unproven"
+        )
         return
 
     if args.screens:

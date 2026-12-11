@@ -43,8 +43,10 @@ pub struct FigureIn {
 pub struct RenderIn {
     /// The article contract (the manifest keys the renderer emits).
     pub contract: RenderContract,
-    /// The one article draft: the seven beats and the question block.
-    pub draft: conveyor_workflow::blog::ArticleDraft,
+    /// The one article draft: the seven beats and the question block. An `ArticleDraft` object, or
+    /// the model's JSON text for it (the production `{{nodes.synthesise.output.output}}` string).
+    /// [`super::parse_object_or_text`] accepts both.
+    pub draft: serde_json::Value,
     /// The figures to splice, each carrying its committed render as stored document bytes.
     #[serde(default)]
     pub figures: Vec<FigureIn>,
@@ -78,9 +80,10 @@ async fn blog_render(
     ctx: HandlerCtx,
     input: RenderIn,
 ) -> Result<HandlerOutput<RenderOut>, ActionError> {
+    let draft_in: conveyor_workflow::blog::ArticleDraft =
+        super::parse_object_or_text(&input.draft, "draft")?;
     let draft = Draft {
-        beats: input
-            .draft
+        beats: draft_in
             .sections
             .into_iter()
             .map(|section| Beat {
@@ -88,8 +91,7 @@ async fn blog_render(
                 prose: section.text,
             })
             .collect(),
-        questions: input
-            .draft
+        questions: draft_in
             .questions
             .into_iter()
             .map(|pair| Question {

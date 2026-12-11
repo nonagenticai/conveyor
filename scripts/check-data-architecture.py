@@ -94,6 +94,9 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # The tenant's attested music library and the run's attached bed are authored content too:
     # a track is a stored audio document plus its recorded rights claim (conveyor#1820).
     (r"^music_", "knowledge"),
+    # The blog programme's dossier, evidence and review ledger is authored content, the same
+    # bounded context as the document family it exports to (conveyor#1979, R09).
+    (r"^blog_", "knowledge"),
     (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$", "knowledge"),
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"
      r"^host_registry$|^audit_event$|^event$|^message$|^delivery$|^idempotency_key$|"
@@ -112,6 +115,12 @@ CONTEXT_OVERRIDES = {
     # #1821: the needs-review queue a run enters belongs to the work context; it is not a `run_`
     # child table, so no prefix rule sees it.
     "review_item": "work",
+    # #1992 (W2V gap U6): a capture is stored media content — a screenshot or recording document —
+    # the same bounded context as the document, storyboard and music families; the review over it
+    # is a review run/result, the same context as the needs-review queue. Neither name is a
+    # `document_`/`run_` child, so no prefix rule sees them.
+    "app_capture": "knowledge",
+    "app_review": "work",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

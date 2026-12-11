@@ -33,7 +33,7 @@ product's own instrument answers the same question and is the one used here.
 - Minutes `01a2426a-dc7c-7ca2-872f-ccf66dd7c86a` published and approved; the earlier inquorate
   convening (`01a24269-16b7-7a3c-90a4-80a558c32ce1`) is closed with minutes
   `01a2426b-2be2-7a4b-aec0-1fab9c083c88`.
-- Post `01a249be-43e0-7fd6-b9b7-e87836dadb71` (1.0 meeting); `benefits.transition_list` B7
+- Post `01a2426b-4fcb-7bfc-ac2c-7378bf1e14c2` (1.0 meeting); `benefits.transition_list` B7
   `post_measured_at: 2026-12-04T18:57:30Z` (transition `01a22618-9415-7b47-9945-fec119a57b23` v6).
 
 ## @verify=BEN.P3.1 — B3's development run reaches live verification

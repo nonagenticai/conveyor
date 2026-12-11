@@ -622,6 +622,27 @@ impl ActionError {
         )
     }
 
+    /// `403` when an upstream service refused the engine's own call with an **entitlement**
+    /// status (401/402/403/407) — a missing or unusable credential, not the caller's input.
+    ///
+    /// A distinct code from [`Self::external_refused`]: a 401 from a service the engine calls
+    /// without a tenant credential (`auth: None`) is a configuration gap the caller cannot fix by
+    /// changing its input, so it must not be reported as a 422 schema refusal (#2199). `403`, not
+    /// `502`: the upstream is answering, not failing, the API keeps an upstream 4xx a 4xx, and the
+    /// claim ledger classes 403 as an access gap rather than a server error. The upstream body is
+    /// never echoed — the call site logs the (truncated) body like every other external refusal.
+    pub fn upstream_unauthenticated(service: &str, status: u16) -> Self {
+        Self::new(
+            403,
+            "action-upstream-unauthenticated",
+            format!(
+                "upstream service {service:?} refused the engine's call with {status} \
+                 (entitlement); its credential or configuration does not admit this call, not \
+                 the caller's input"
+            ),
+        )
+    }
+
     /// `503` for an external service that answered with a WAIT, not a refusal: 408 (request
     /// timeout), 425 (too early) and 429 (too many requests).
     ///
@@ -687,6 +708,21 @@ impl ActionError {
                 "tenant {tenant} has no sealed \"licence.token\"; the licence-gated service \
                  refuses an unauthenticated call, so nothing was sent"
             ),
+        )
+    }
+
+    /// `503` when the platform's CI credential is not configured.
+    ///
+    /// The same `action-service-unconfigured` family as an unset base URL — the action is
+    /// served, but this deployment carries no `CONVEYOR_CI_TOKEN`, so the GitHub read cannot
+    /// run. The detail names the variable: the generic "no base URL" wording is untrue here,
+    /// because `ops.ci_status` reads GitHub directly and never opens a service base URL.
+    pub fn ci_unconfigured() -> Self {
+        Self::new(
+            503,
+            "action-service-unconfigured",
+            "the platform's CONVEYOR_CI_TOKEN is not configured for this deployment; \
+             ops.ci_status reads GitHub Actions with it, so nothing was sent",
         )
     }
 
@@ -955,6 +991,19 @@ pub(crate) fn licence_refusal_marker(
         403 => Some("the destination refused the credential"),
         _ => None,
     }
+}
+
+/// The typed problem an upstream **entitlement** refusal earns, or `None` for the generic
+/// mapping.
+///
+/// Only an `Entitlement` answer (401/402/403/407) is typed: it is the service refusing the
+/// engine's own credential, which the caller's input cannot fix (#2199). Every other status keeps
+/// the generic `external_refused` / `upstream_throttled` / `upstream_failed` mapping, so a genuine
+/// caller-input refusal still names the caller.
+fn upstream_entitlement(service: &str, status: u16) -> Option<ActionError> {
+    (conveyor_domain::inference::classify_upstream_status(Some(status))
+        == conveyor_domain::inference::RefusalCause::Entitlement)
+        .then(|| ActionError::upstream_unauthenticated(service, status))
 }
 
 // ── the engine ──────────────────────────────────────────────────────────────────────────
@@ -2999,6 +3048,31 @@ async fn invoke_external(
         )
         .await;
     }
+    // An upstream 401/402/403/407 is the service refusing the ENGINE's own call — a missing or
+    // unusable credential on the service side — not the caller's input. Classify it here, before
+    // the generic client-error arm would hide the cause behind `action-external-refused` 422
+    // (#2199). The body is logged, never echoed.
+    if let Some(error) = upstream_entitlement(service, status.as_u16()) {
+        let detail = String::from_utf8_lossy(&body).to_string();
+        tracing::warn!(
+            action = call.name,
+            service,
+            status = status.as_u16(),
+            upstream = %truncate(&detail),
+            "the upstream refused the engine's credential"
+        );
+        // Never trip the breaker: the host is answering; the credential/config is what is wrong,
+        // and an open breaker would keep refusing the call after the service is fixed.
+        return failure(
+            error,
+            false,
+            Some((
+                Some(status.as_u16()),
+                conveyor_domain::inference::RefusalCause::Entitlement.as_str(),
+            )),
+        )
+        .await;
+    }
     if status.is_client_error() {
         let detail = String::from_utf8_lossy(&body).to_string();
         // The upstream's body is logged, never echoed: an inference or ingest service can put a
@@ -4100,5 +4174,30 @@ mod tests {
         let document: serde_json::Value =
             serde_json::from_slice(&body).expect("a document, not an error body");
         assert_eq!(document["choices"][0]["message"]["content"], "par");
+    }
+
+    /// #2199: an upstream entitlement refusal (401/402/403/407) is a typed 403 that names the
+    /// service's credential, never the caller; a caller-input 4xx keeps the generic 422.
+    #[test]
+    fn an_entitlement_refusal_is_typed_and_a_caller_input_refusal_is_not() {
+        for status in [401_u16, 402, 403, 407] {
+            let error =
+                upstream_entitlement("svc", status).expect("an entitlement answer is typed");
+            assert_eq!(error.status, 403, "{status}");
+            assert_eq!(error.code, "action-upstream-unauthenticated", "{status}");
+            assert!(
+                error.detail.contains("not the caller's input"),
+                "{status}: {}",
+                error.detail
+            );
+        }
+        for status in [
+            400_u16, 404, 405, 409, 410, 415, 422, 408, 425, 429, 500, 503,
+        ] {
+            assert!(
+                upstream_entitlement("svc", status).is_none(),
+                "{status} must keep the generic mapping"
+            );
+        }
     }
 }

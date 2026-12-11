@@ -55,6 +55,16 @@ AGENT_BOUNCE_BACK = "NEEDS-SPLIT"
 # zero dispatches while their names sat in a table. The token is compared against the installed
 # set, so the heading "dispatch the one that answers the question" names nothing.
 AGENT_DISPATCH = re.compile(r"\bdispatch\s+`?([a-z][a-z0-9-]+)`?", re.I)
+# The typed-dispatch rule lives in CLAUDE.md, so it needs a pin of its own (#2145): an unpinned
+# instruction is the state that produced 48 Agent calls with no subagent_type, and the fifth
+# commit's claim that "pins keep all four from regressing" was false for this one.
+AGENT_TYPE_RULE = "Every dispatch names a type the session already lists"
+# Text that must NOT appear: the one owner of a command is its card, and a second live copy has
+# already drifted once (#2145). `issue-deliver` routes to `issue-verify`; it does not restate the
+# gate command, because a session that can copy the command runs it and never loads the card.
+CONTENT_ABSENT: dict[str, tuple[str, ...]] = {
+    "issue-deliver": ("bash scripts/ci/gate-affected.sh",),
+}
 # The one number that must not be restated in prose (#2048): the active-lane cap lives in
 # `scripts/ci/wip.py` and is enforced by `block-over-cap-lane.py`. Two of the three highest-load
 # delivery skills said four while the code enforced eight, so a session at 5-7 lanes was told to
@@ -132,6 +142,9 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "register",
         "review_at",
         "10 min",
+        "issue-verify",
+        "conveyor-ship",
+        "conveyor-lane-handoff",
     ),
     "issue-sweep": (
         "register",
@@ -185,7 +198,21 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
     # the exact failing test locally. This is the process failure that let #1090 push twice. Split
     # at the write/judge seam (#2017): the proof lives in `issue-verify`, the mutations in
     # `issue-deliver`.
-    "issue-verify": ("gate-affected.sh", "exact failing test", "10 min"),
+    "issue-verify": (
+        "gate-affected.sh",
+        "exact failing test",
+        "10 min",
+        "conveyor-ship",
+        "conveyor-acceptance",
+    ),
+    # The wait and its triage are one card (#2145): 1,924 waits across 58 sessions were
+    # hand-rolled while the instrument existed. The route must name the dispatch, and the
+    # single `--wait` stays the command it runs.
+    "queue-operations": ("conveyor-ship", "--wait 600"),
+    # The claim card ends at the claim; the delivery card must be named or the session at 231
+    # pickups a cycle never reaches the 57 deliveries (#2145).
+    "issue-pickup": ("issue-deliver", "conveyor-lane-handoff"),
+    "issue-create": ("issue-deliver",),
     # The failure catalog (#2032): one row per measured shape -- the thrash guard's three
     # refusals, the busy gate, and the CLI failures that are not refusals. A row without its
     # route is a complaint; the pin is the route.
@@ -454,9 +481,26 @@ def check_set(
     failures += check_agents(agents_dir)
     failures += check_agent_table(agents_dir, claude_md)
     failures += check_agent_routing(agents_dir, skills_dir, claude_md)
+    failures += check_dispatch_type_rule(claude_md)
     failures += check_lane_cap(skills_dir, claude_md, root)
     failures += check_refusal_catalog(skills_dir, root)
     return failures, warnings
+
+
+def check_dispatch_type_rule(claude_md: Path) -> list[str]:
+    """A CLAUDE.md with an Agents section must carry the typed-dispatch rule (#2145)."""
+    try:
+        text = claude_md.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    if "## Agents" not in text:
+        return []
+    if AGENT_TYPE_RULE not in text:
+        return [
+            f"{claude_md.name}: the Agents section carries no typed-dispatch rule "
+            f"({AGENT_TYPE_RULE!r})"
+        ]
+    return []
 
 
 def check_skills(
@@ -503,6 +547,12 @@ def check_skills(
         for required in content_rules.get(name, ()):
             if required not in text:
                 failures.append(f"{name}: the required content {required!r} is missing")
+
+        for forbidden in CONTENT_ABSENT.get(name, ()):
+            if forbidden in text:
+                failures.append(
+                    f"{name}: restates {forbidden!r}; the step that owns it is the routed card"
+                )
 
     return failures, warnings
 
@@ -554,7 +604,8 @@ def self_test() -> int:
         )
         (root / "CLAUDE.md").write_text(
             f"## Roles — load the skill\n\n{index}\n\n"
-            f"## Agents — dispatch one\n\n| Question | Agent |\n|---|---|\n{agent_index}",
+            f"## Agents — dispatch one\n\n| Question | Agent |\n|---|---|\n{agent_index}\n\n"
+            f"{AGENT_TYPE_RULE}.\n",
             encoding="utf-8",
         )
         return root
@@ -697,6 +748,24 @@ def self_test() -> int:
         # A relative link that does not resolve fails.
         root = tree({"alpha": "See [the plan](../plans/missing.md)."})
         assert any("missing.md" in finding for finding in run(root)), run(root)
+        passed += 1
+
+        # A restated command is a failure; the routed card is its one owner (#2145).
+        root = tree({"issue-deliver": "Run `bash scripts/ci/gate-affected.sh`."})
+        assert any("restates" in finding for finding in run(root)), run(root)
+        passed += 1
+        root = tree({"issue-deliver": "The gate is `issue-verify` §1."})
+        assert not any("restates" in finding for finding in run(root)), run(root)
+        passed += 1
+
+        # The typed-dispatch rule is pinned, not advice (#2145): dropping it reddens the check.
+        root = tree({"alpha": "Run `scripts/real.sh`."})
+        assert not any("typed-dispatch" in finding for finding in run(root)), run(root)
+        passed += 1
+        (root / "CLAUDE.md").write_text(
+            "## Agents — dispatch one\n\n| q | `alpha` |\n", encoding="utf-8"
+        )
+        assert any("typed-dispatch" in finding for finding in run(root)), run(root)
         passed += 1
 
     print(f"check-skills: self-test OK ({passed} checks)")
