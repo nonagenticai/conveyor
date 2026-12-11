@@ -697,13 +697,18 @@ fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
     };
     let mut operations = Vec::new();
     let mut keys = std::collections::BTreeSet::new();
-    for (path, item) in paths {
-        let item = crate::ingest::resolve(item, document, 0);
+    for (path, raw_item) in paths {
+        let item = crate::ingest::resolve(raw_item, document, 0);
         for method in ["get", "post", "put", "patch", "delete"] {
             let Some(operation) = item.get(method).filter(|value| value.is_object()) else {
                 continue;
             };
-            if let Some(reference) = typed_ref(operation) {
+            // The typed-ref check reads the RAW operation: `resolve` replaces a `$ref` object
+            // with its target and drops the sibling `type`, so checking the resolved tree could
+            // never see the defect this refuses.
+            if let Some(raw_operation) = raw_item.get(method).filter(|value| value.is_object())
+                && let Some(reference) = typed_ref(raw_operation)
+            {
                 return Err(invalid(
                     "document.paths",
                     "openapi_typed_ref",
