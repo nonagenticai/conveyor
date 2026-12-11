@@ -696,7 +696,7 @@ mod tests {
     fn the_colleague_paces_flip_at_the_clocks_work_and_idle_boundaries() {
         use crate::model::simulation::{Pace, STEP};
         let mut clock = WallClock::default();
-        let mut cycles = vec![WorkCycle::new(), WorkCycle::new()];
+        let mut cycles = [WorkCycle::new(), WorkCycle::new()];
         assert_eq!(cycles[0].pace(), Pace::Working);
         assert_eq!(cycles[1].pace(), Pace::Working);
 
