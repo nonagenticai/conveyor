@@ -45,15 +45,25 @@ the panel did not gate. Three code paths produced it at `a1c2463f22`:
 
 ## Verification
 
+Head measured: `25a9382213`. Run [48770879319](https://github.com/nonagenticai/conveyor/actions/runs/48770879319)
+(`bevy.yml`, `e2e_profile=full`, `e2e_project=interaction`, `e2e_grep=@verify=(GATE|TENANT)`):
+jobs **native success · wasm success · e2e success**.
+
 | Scenario | Command / test | Result |
 |---|---|---|
-| GATE.1 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.1` | to fill |
-| GATE.2 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.2` | to fill |
-| GATE.3 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.3` | to fill |
-| GATE.4 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.4` | to fill |
-| GATE.5 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.5` | to fill |
-| GATE.6 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.6` | to fill |
+| GATE.1 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.1` | PASS 31.5 s — 1 control drawn, no read/write nodes, reads denied, no `/api/actions` |
+| GATE.2 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.2` | PASS 2.5 min — no manifest before the choice; the choice names the tenant and the three reads settle |
+| GATE.3 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.3` | PASS 1.6 min — error state, retry control, no read/write nodes |
+| GATE.4 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.4` | PASS 1.6 min — signed-in with 0 manifest entries draws the honest line, no read/write nodes |
+| GATE.5 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.5` | PASS 2.4 min — failed manifest ends in error, retry control, no read/write nodes |
+| GATE.6 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.6` | PASS 1.8 min — 401 with a credential is an error the player can read |
 | GATE.7 | deployed sign-in → `#/floor/2/dest/jobs` | post-merge release receipt |
+
+The three pre-existing `TENANT.1`–`TENANT.3` scenarios passed at the same head (1.4 / 2.0 / 1.4 min),
+so the #1546 pre-choice guard is unchanged. Two defects were caught by this loop before the PR:
+`choose_tenant` had lost the synchronous `SignedIn` that `session_key()` requires (the manifest
+call became a silent no-op), and the destination picker passed the slug where `choose_tenant`
+re-checks the id.
 
 Non-compiling local gates at the unit head: `cargo fmt --all -- --check` 0 ·
 `cargo metadata --locked` 0 · `python3 scripts/build-walk-coverage.py --check --game` 0
