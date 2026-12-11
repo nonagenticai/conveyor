@@ -292,16 +292,29 @@ async fn an_unregistered_stage_action_refuses_before_dispatch() {
     let refusal = conveyor_actions::produce::load_blueprint(&names, "website_review")
         .expect_err("the missing action yields the typed refusal");
     assert_eq!(refusal.status, 422, "the refusal is a 422: {refusal:?}");
+    // `stage_action_unknown` is built through `invalid()`, so the union code is the schema
+    // refusal and the stage's own code and message live on its one typed field error.
     assert_eq!(
-        refusal.code, "produce.stage_action_unknown",
-        "the refusal carries its own code: {refusal:?}"
+        refusal.code, "action-invalid-input",
+        "the refusal is the typed schema refusal: {refusal:?}"
+    );
+    assert_eq!(
+        refusal.errors.len(),
+        1,
+        "the refusal carries one field error: {refusal:?}"
+    );
+    let error = &refusal.errors[0];
+    assert_eq!(error.field, "definition", "{refusal:?}");
+    assert_eq!(
+        error.code, "produce.stage_action_unknown",
+        "the field error carries the stage refusal's own code: {refusal:?}"
     );
     assert!(
-        refusal.detail.contains("report"),
+        error.detail.contains("report"),
         "the refusal names the stage: {refusal:?}"
     );
     assert!(
-        refusal.detail.contains("analyse.report"),
+        error.detail.contains("analyse.report"),
         "the refusal names the action: {refusal:?}"
     );
 
@@ -409,7 +422,9 @@ async fn the_audit_video_blueprint_runs_on_tenant_evidence() {
 
     // ── compile the committed audit_video blueprint and start the run ──────────────────────
     // The four audit phases have committed empty params, so each reads its input from here. The
-    // store phase added to the blueprint carries committed params and takes no input.
+    // store phase carries committed params (two of which read the run and the report step's
+    // output), and a templated phase still names the caller's input key — its committed document
+    // stays the node's template.
     let (status, body) = running
         .invoke(
             "produce.run",
@@ -423,7 +438,8 @@ async fn the_audit_video_blueprint_runs_on_tenant_evidence() {
                     // would segment the frame, so the same stored bytes stand in for the frame.
                     "ocr": {"documents": {"frame.png": video}, "input": "frame.png"},
                     "vision_verification": evidence,
-                    "report": {"document_id": video, "claims": []}
+                    "report": {"document_id": video, "claims": []},
+                    "store": {}
                 }
             }),
             None,

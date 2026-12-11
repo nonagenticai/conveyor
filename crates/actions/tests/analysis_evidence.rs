@@ -173,13 +173,16 @@ async fn a_stored_video_is_measured_and_scored() {
         "the document map never reaches the dispatcher: {payload}"
     );
     assert_eq!(payload["inputs"][0]["name"], "track.wav", "{payload}");
-    let text = payload.to_string();
-    assert!(
-        !text.contains(&audio),
-        "the job payload carries the document name, not its id: {payload}"
+    // As with the video above: the scenario's claim is the document NAME, never a URL, and the
+    // document id is the job's own key for the stored bytes — so it appears as `document_id`
+    // (the route `GET /api/jobs/{job_id}/inputs/{name}` resolves it); only a locator is forbidden.
+    assert_eq!(
+        payload["inputs"][0]["document_id"],
+        audio.as_str(),
+        "{payload}"
     );
     assert!(
-        !text.contains("://") && !text.contains("http"),
+        !payload.to_string().contains("://") && !payload.to_string().contains("http"),
         "the job payload carries no URL: {payload}"
     );
 
