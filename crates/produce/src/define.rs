@@ -10,9 +10,12 @@
 //! **One definition per blueprint, not one per call.** A phase whose committed `params` are empty
 //! carries the template `{{ run.inputs.phases.<id> }}`; the caller's input for that phase travels
 //! as a run input, so repeating the same blueprint reuses the published workflow instead of
-//! churning a version per input set. A phase whose committed `params` are non-empty carries them
-//! verbatim, and a caller key for that phase is refused rather than silently ignored: the
-//! manifest is the one source of truth for what a phase says.
+//! churning a version per input set. A phase whose committed `params` name capture fields as
+//! templates (e.g. `"url": "{{ run.inputs.phases.site_capture.url }}"`) carries that document as
+//! its template and still requires the caller's phase input — this is how a capture stage names
+//! the fields it needs without pinning their values. A phase whose committed `params` are
+//! entirely literal carries them verbatim, and a caller key for that phase is refused rather than
+//! silently ignored: the manifest is the one source of truth for what a phase says.
 //!
 //! Only serial `action` nodes are emitted. There are no conditions, loops, predicates or output
 //! threading — a blueprint is an ordering, not a control-flow language, and the engine's richer
@@ -74,6 +77,21 @@ fn params_empty(phase: &Phase) -> bool {
     matches!(&phase.params, Value::Object(map) if map.is_empty())
 }
 
+/// Whether a phase's committed params read the caller's phase input: they carry at least one
+/// `{{ ... }}` reference anywhere in the document. Such a phase names the fields it needs while
+/// the caller supplies their values, so its caller input is required, never refused.
+fn params_templated(phase: &Phase) -> bool {
+    fn has_reference(value: &Value) -> bool {
+        match value {
+            Value::String(text) => text.contains("{{"),
+            Value::Array(items) => items.iter().any(has_reference),
+            Value::Object(map) => map.values().any(has_reference),
+            _ => false,
+        }
+    }
+    has_reference(&phase.params)
+}
+
 /// Compile one blueprint into the workflow definition its runs start from.
 ///
 /// `phases` is the caller's per-phase input map. Every empty-param phase needs one entry; a key
@@ -105,14 +123,20 @@ pub fn build(
                 phase: phase.id.clone(),
             });
         }
-        let input_template = if params_empty(phase) {
+        let input_template = if params_empty(phase) || params_templated(phase) {
             if !phases.contains_key(&phase.id) {
                 return Err(DefineError::PhaseInputMissing {
                     blueprint: blueprint.key.clone(),
                     phase: phase.id.clone(),
                 });
             }
-            phase_template(&phase.id)
+            if params_empty(phase) {
+                phase_template(&phase.id)
+            } else {
+                // The committed document is the template: its capture fields read the caller's
+                // phase input, so the phase names the fields without pinning their values.
+                phase.params.clone()
+            }
         } else {
             if phases.contains_key(&phase.id) {
                 return Err(DefineError::PhaseInputNotAccepted {

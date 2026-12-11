@@ -758,6 +758,7 @@
     "storyboards.branches",
     "storyboards.create",
     "storyboards.diff",
+    "storyboards.export",
     "storyboards.fork",
     "storyboards.get",
     "storyboards.list",

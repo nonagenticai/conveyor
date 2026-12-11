@@ -1,75 +1,1337 @@
 {
   "schema": 1,
-  "unit": "conveyor#2092",
-  "updated_at": "2026-12-11",
-  "items": [
+  "generated_from": "the published closure-review outputs in docs/design/docs; carriers from the package-A issue References and each review's own text (2026-12-10)",
+  "reviews": [
     {
-      "id": "v1-w4a-5",
-      "title": "Long operations are unbounded: timeout_secs ignored, no pending status and no resume_token",
-      "carrier": {
-        "kind": "closed_result",
-        "result": "The tr3 closure records v1-w4a-5 implemented with named tests: timeout from timeout_secs, pending status and resume_token.",
-        "evidence": "docs/evidence/record/inputs/t13-closure/close-request-t13.json"
-      }
+      "review": "output-01a1f2c9-e132-74b7-8922-596631411063",
+      "title": "T4 — Closure review",
+      "items": [
+        {
+          "text": "Class→remedy matrix. T4-AM-01 fixes 5×6 cells as default/allowed/refused; `coach_remedy` enforces closed-set membership and the confidence floor only, with a class-derived default. No cell is refused in code. Owner: a T4 follow-up; no issue, branch or PR verified.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a1f2c9-e132-74b7-8922-596631411063"
+        },
+        {
+          "text": "Concurrency. The design's `coach_concurrent_signature` scenario has no test; `uq_coach_interruption_open` is the enforcement and the race is unproven. Owner: T4 follow-up.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a1f2c9-e132-74b7-8922-596631411063"
+        },
+        {
+          "text": "Seed records disagree. `seed/organisation.json` (`kanban_coach.definition.grants`) lists `coach.remedy`, while the v2 process `allowed_actions` exclude it. The process list is the runtime gate; the two records should be reconciled by the seed release owner.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a1f2c9-e132-74b7-8922-596631411063"
+        },
+        {
+          "text": "Design deviations. Migration name (`0057_coach.sql` vs `0052_t4_coach.sql`), column (`state`/`closed_at` vs `status`), card type (`coach` vs `coach_interruption`) and placement (interrupted card's lane, no parent, vs `waiting`-lane child). Recorded as decision Q1 in the migration, not as a §12 failure.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a1f2c9-e132-74b7-8922-596631411063"
+        },
+        {
+          "text": "Flow/WIP exclusion. D-T4-3 relies on coach cards being excluded from flow and WIP reads; this review did not verify such a read predicate.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a1f2c9-e132-74b7-8922-596631411063"
+        },
+        {
+          "text": "Kata boundary. The handoff starts `kata.open`; the six Gets are T5 and are not delivered here.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a1f2c9-e132-74b7-8922-596631411063"
+        }
+      ]
     },
     {
-      "id": "v1-p111-3",
-      "title": "Redaction is unreachable: no tool can declare a field to redact",
-      "carrier": {
-        "kind": "closed_result",
-        "result": "The tr3 closure records v1-p111-3 implemented with named tests on the binding/release-grant/redaction row.",
-        "evidence": "docs/evidence/record/inputs/t13-closure/close-request-t13.json"
-      }
+      "review": "output-01a1f2ca-31ea-7341-a725-4c4492c7d3f7",
+      "title": "T10 — Closure review",
+      "items": [
+        {
+          "text": "Realized-status bypass — add a guard at `benefits.update` or route `realized` through the transition; until then clause 5 is policy only on one path. No code or action for it exists at this baseline.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a1f2ca-31ea-7341-a725-4c4492c7d3f7"
+        },
+        {
+          "text": "Cadence execution actions absent — `cadences.plan|demo|retro|refine` and `benefits.strategy|realization_plan|report` are not in the action registry; execution is the tick. Decide whether the design is amended to the tick or the actions are built.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a1f2ca-31ea-7341-a725-4c4492c7d3f7"
+        },
+        {
+          "text": "Refinement unbuilt — no stale-item read exists, so D-T10-6 has no implementation.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a1f2ca-31ea-7341-a725-4c4492c7d3f7"
+        },
+        {
+          "text": "`wbs_node.planned_cadence_id` unbuilt — no row records which cadence planned an item; a later PI period re-selects unplanned backlog.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a1f2ca-31ea-7341-a725-4c4492c7d3f7"
+        },
+        {
+          "text": "Lesson ownership — T10 built the `lesson` table its analysis assigned to T8; reconcile with T8/T5 before a second lesson store appears.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a1f2ca-31ea-7341-a725-4c4492c7d3f7"
+        },
+        {
+          "text": "Demo gate shape — `programme_demo_credit` replaces the designed `approval` row; either is a gate, but only one is the architecture of record.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a1f2ca-31ea-7341-a725-4c4492c7d3f7"
+        },
+        {
+          "text": "`crates/actions/tests/cadence_t10.rs` — named by the design, absent at baseline.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a1f2ca-31ea-7341-a725-4c4492c7d3f7"
+        }
+      ]
     },
     {
-      "id": "v1-p118-2",
-      "title": "tool.output_schema is never stored or read",
-      "carrier": {
-        "kind": "decision",
-        "decision": "Carried by this TOOL.6 ledger as #2092 P2.6 states; the publish/idempotency work is TOOL.12, and the item stays open until that result is recorded.",
-        "source": "nonagenticai/conveyor#2092 P2.6",
-        "date": "2026-12-10"
-      }
+      "review": "output-01a1f2cc-f364-7653-91bd-73c3c8915fb8",
+      "title": "T13 — Closure review",
+      "items": [
+        {
+          "text": "Catalogue actions: eleven of the design's twelve are unbuilt. No claim checked — `gh issue list`/`git ls-remote` were not run by this review. Candidate homes: T14 for import, T15 for authoring/publication; the design assigned them to T13.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a1f2cc-f364-7653-91bd-73c3c8915fb8"
+        },
+        {
+          "text": "The coding and kag-era toolkits as published rows with probes: absent; T14's row is the import wave.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a1f2cc-f364-7653-91bd-73c3c8915fb8"
+        },
+        {
+          "text": "Direct invocation of the external actions: still possible; decide whether the broker is the only job path or the externals remain engine actions. The guard covers handlers, not callers.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a1f2cc-f364-7653-91bd-73c3c8915fb8"
+        },
+        {
+          "text": "Credential-profile resolution from `secret` by alias and the `sealed-profile` auth adapter: unimplemented; `credential_alias` has no consumer.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a1f2cc-f364-7653-91bd-73c3c8915fb8"
+        },
+        {
+          "text": "Spend budget (`429 tool_budget_exceeded`) and `rate_limit_per_min`: unimplemented and unenforced.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a1f2cc-f364-7653-91bd-73c3c8915fb8"
+        },
+        {
+          "text": "Job-facing storage: no action or tool calls `JobStorage`; the round-trip is in-process (in-memory by default) and the prompt proof is a static compile.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a1f2cc-f364-7653-91bd-73c3c8915fb8"
+        },
+        {
+          "text": "`input_schema` need not be closed (`additionalProperties:false` unenforced by the migration); published-toolkit immutability has no trigger.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a1f2cc-f364-7653-91bd-73c3c8915fb8"
+        }
+      ]
     },
     {
-      "id": "v1-w4a-6",
-      "title": "No BYO surface: the publishable catalogue is a compile-time seed",
-      "carrier": {
-        "kind": "decision",
-        "decision": "Homed to the T15 BYO publication surface and measured by TOOL.11 (P2.5 of #2092): the toolkit publishes end to end or a waiver row with an approver and a date is found; it is never both unbuilt and unwaived.",
-        "source": "nonagenticai/conveyor#2092 P2.5; tr3 closure open items",
-        "date": "2026-12-10"
-      }
+      "review": "output-01a1f35f-4630-715e-84d0-93d37760e0ac",
+      "title": "T9 — Closure review",
+      "items": [
+        {
+          "text": "PF-1 artefact document link — owner: project owner (decision); next step: decide the supersede plus fresh board approval, then set `document_id` to the published principles page.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a1f35f-4630-715e-84d0-93d37760e0ac"
+        },
+        {
+          "text": "Type-create and E–H sets — owner: architecture capability follow-up; next step: an action that adds an artefact type, mandatory sets for phases E–H, and a non-empty Phase E requirement set.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a1f35f-4630-715e-84d0-93d37760e0ac"
+        },
+        {
+          "text": "Board lifecycle — owner: architecture capability follow-up; next step: a transition action so an approved board leaves `draft` (#395 concerns board/contract coverage, not this transition).",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a1f35f-4630-715e-84d0-93d37760e0ac"
+        },
+        {
+          "text": "Duplicate assessment group `01a1f2ca-fdf6-7698-b685-e1e94dd454be` — owner: architecture capability follow-up; next step: add an assessment delete or supersede action, then remove the duplicate.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a1f35f-4630-715e-84d0-93d37760e0ac"
+        },
+        {
+          "text": "Pack writes — owner: design-pack unit; next step: decide whether the pack must write; if so, a separate unit. The app screen remains the write surface.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a1f35f-4630-715e-84d0-93d37760e0ac"
+        },
+        {
+          "text": "D5 selector correction — owner: plan and test owner; next step: implement `a_systemic_finding_produces_a_kata_candidate` or amend the plan to the existing selector, which covers the substance.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a1f35f-4630-715e-84d0-93d37760e0ac"
+        },
+        {
+          "text": "Lifecycle event literals — owner: architecture capability follow-up; next step: find or add the emission sites for `architecture_artifact.changed`, `architecture_phase.closed`, `compliance_review.recorded` and `architecture_waiver.granted`, assert one in a test, or correct the plan's event claim.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a1f35f-4630-715e-84d0-93d37760e0ac"
+        },
+        {
+          "text": "Live phase advance — owner: architecture project owner; next step: exercise one advance on a real architecture project and record the trace, closing D3's tests-only status.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a1f35f-4630-715e-84d0-93d37760e0ac"
+        },
+        {
+          "text": "Image roll and live verification — owner: the release path for #401; next step: roll the image, then verify the snapshot contains the `architecture` section and the three read actions register live.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a1f35f-4630-715e-84d0-93d37760e0ac"
+        }
+      ]
     },
     {
-      "id": "v1-u5a-tool-idempotency-publish-1",
-      "title": "No publish path can declare a tool's idempotency policy",
-      "carrier": {
-        "kind": "decision",
-        "decision": "Homed to TOOL.12 (P2.6 of #2092): publishing twice with one idempotency key returns the same version and leaves one publication row.",
-        "source": "nonagenticai/conveyor#2092 P2.6; tr3 closure open items",
-        "date": "2026-12-10"
-      }
+      "review": "output-01a1ff31-9ce6-76cb-8bfc-1812a99646e3",
+      "title": "Closure review — S01 UI spike",
+      "items": [
+        {
+          "text": "Metrics 5–7 are not recoverable : metric 5 was captured once for CSR and never for SSR; metric 6 was skipped by the time-box; metric 7's SSR set is two runs, stated not averaged. Re-running the spike would be a new project and is not claimed here.",
+          "carrier": "historical:Metrics 5-7 are not recoverable: metric 5 was captured once for CSR and never for SSR, metric 6 was skipped by the time-box, and metric 7's SSR set is stated, not averaged; re-running the spike would be a new project (review text).",
+          "evidence": "the review text records no actionable carrier"
+        }
+      ]
     },
     {
-      "id": "life-11-cadence-refinement-tick",
-      "title": "The cadence cycle's refinement is the worker tick",
-      "carrier": {
-        "kind": "decision",
-        "decision": "The cadence cycle's refinement executes as the worker tick (apps/server/src/cadence.rs) through conveyor_store::spine::refine_backlog_tx (D-T10-6). ADR 0030 section 3 records the cadence execution actions built from the #2090 cadence design.",
-        "source": "docs/decisions/0030-package-b-governance-contracts.md section 3 (Decision 3); nonagenticai/conveyor#2090 cadence design",
-        "date": "2026-12-10"
-      }
+      "review": "output-01a1ff39-b527-7056-a57f-300ed217f58d",
+      "title": "Closure review — S00 usage inventory",
+      "items": [
+        {
+          "text": "The samples are dated 2026-11-07/08 and the live sources have moved on; a re-measurement is not recoverable from the estate and is not claimed.",
+          "carrier": "historical:The samples are dated 2026-11-07/08 and the live sources have moved on; a re-measurement is not recoverable from the estate and is not claimed (review text).",
+          "evidence": "the review text records no actionable carrier"
+        }
+      ]
     },
     {
-      "id": "art-15-t9-design-pack-writes",
-      "title": "The T9 design pack under docs/design/ is written by this unit",
-      "carrier": {
-        "kind": "decision",
-        "decision": "Yes: this unit writes the T9 design pack under docs/design/ and regenerates it in this PR; the write is authorised by #2124.",
-        "source": "nonagenticai/conveyor#2124",
-        "date": "2026-12-11"
-      }
+      "review": "output-01a1ff3e-7ef1-717a-8854-c5883a8b68f5",
+      "title": "Closure review — DESIGN-PUBLISH (retrospective, 2026-11-21)",
+      "items": [
+        {
+          "text": "The live window is narrower than the committed pack — 102 live outputs against 165 committed pages at 2026-11-21T17:36Z, and this project's `project-brief` (01a1e007-1347-7298-8987-ea4c3b739d02) 404s live. Owner: the tenant admin publisher with the design-pack unit. Next step: establish whether the brief was unpublished or the window was regenerated from a narrower row set, then republish or record the unpublish as a decision.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a1ff3e-7ef1-717a-8854-c5883a8b68f5"
+        },
+        {
+          "text": "The committed data lags the tree — the committed snapshot is generated at a33e6562 while origin/main is 7314a2d0 (2026-11-21); the issue-registry workflow regenerates it on a generated-data PR. Owner: design-pack unit. Next step: confirm the next generated PR carries the current registry.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a1ff3e-7ef1-717a-8854-c5883a8b68f5"
+        },
+        {
+          "text": "The study pages still read the snapshot, not the tenant rows — the project's own recorded gap, \"published by PR today; P4 makes it live from the tenant rows\". Owner: P4. Next step: P4's unit replaces the fixture path.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a1ff3e-7ef1-717a-8854-c5883a8b68f5"
+        },
+        {
+          "text": "B1's baseline is unmeasured — \"not measured - no instrument exists (recorded as a kata on the kata project)\", and the tranche-0 review names the BCM unstaffed. Owner: B1's owner job with the tranche-1 review. Next step: staff the BCM and take the first decision-row count from the action ledger.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a1ff3e-7ef1-717a-8854-c5883a8b68f5"
+        },
+        {
+          "text": "The assignment's `index/v2` path does not exist — no commit on any ref ever added a file under `docs/design/index/`; the tree carries `studio.html` (the entry) and `v2.js` / `v2.css` (the V2 study), which are the corresponding surfaces. Owner: the rework's content author. Next step: none in the pack; recorded as not recoverable.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a1ff3e-7ef1-717a-8854-c5883a8b68f5"
+        },
+        {
+          "text": "The first close's timestamp is not in the snapshot — the project row carries `updated_at` 2026-11-21T01:04:58Z and no closed-at field; the closure date is not recoverable from the pack.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a1ff3e-7ef1-717a-8854-c5883a8b68f5"
+        }
+      ]
+    },
+    {
+      "review": "output-01a1ff42-e535-700c-a69d-2eed86524486",
+      "title": "Closure review — SPEC-V2 (retrospective, 2026-11-21)",
+      "items": [
+        {
+          "text": "§15.2 open questions: #6 the first job set; #14 the tenant-asset authoring first wave; #15 the w2v migration order; #16 programme shared-config keys; #18 the `mlx-api` consolidation; #20 the `discovery` :8807 build slice; #21 the runtime split until D61 is accepted.",
+          "carrier": "issue:2099",
+          "evidence": "issue #2099's table References name output-01a1ff42-e535-700c-a69d-2eed86524486"
+        },
+        {
+          "text": "D61 is proposed, not accepted; D62 and D63 are proposed 2026-11-16. The document is complied against as written, including their status.",
+          "carrier": "issue:2099",
+          "evidence": "issue #2099's table References name output-01a1ff42-e535-700c-a69d-2eed86524486"
+        },
+        {
+          "text": "B1's baseline is `not measured - no instrument exists (recorded as a kata on the kata project)`; the benefit profile's operational area is empty, and no improvement is claimed.",
+          "carrier": "issue:2099",
+          "evidence": "issue #2099's table References name output-01a1ff42-e535-700c-a69d-2eed86524486"
+        },
+        {
+          "text": "Not recoverable: who closed the project on 2026-11-17 and why (no approval row or closure asset); the contemporaneous WSJF inputs; B1's baseline value; any contemporaneous Statement of Architecture Work or compliance review (neither was recorded).",
+          "carrier": "issue:2099",
+          "evidence": "issue #2099's table References name output-01a1ff42-e535-700c-a69d-2eed86524486"
+        }
+      ]
+    },
+    {
+      "review": "output-01a1ff47-7d5c-7431-9a56-63b73c739d92",
+      "title": "Closure review — T0 Model and contracts (retrospective, 2026-11-21)",
+      "items": [
+        {
+          "text": "Original governance record: not recoverable. No charter, statement of architecture work, delivery contract, Phase-G review or closure review was authored before the 2026-11-14 close. The contemporaneous record is the published evidence document and the git history; the records in this set are retrospective.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a1ff47-7d5c-7431-9a56-63b73c739d92"
+        },
+        {
+          "text": "`project-brief` output: the expected output has no published document at this snapshot; the published evidence page links `output-01a1e008-0d4f-7170-8a5e-0e89861340fe`, which is absent from the published index. It remains an open item, not a T0 gate clause.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a1ff47-7d5c-7431-9a56-63b73c739d92"
+        },
+        {
+          "text": "Execution behaviour: the `Executor` trait deliberately has no step-execution method in T0; T2 adds it so no second dispatch path can grow in the meantime. The decision-ladder tables likewise have no evaluation path until T2.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a1ff47-7d5c-7431-9a56-63b73c739d92"
+        },
+        {
+          "text": "Two `job` concepts: V1's `job` work queue and `job_catalogue` the position are distinct by design. The next slice that touches either must not merge them.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a1ff47-7d5c-7431-9a56-63b73c739d92"
+        }
+      ]
+    },
+    {
+      "review": "output-01a1ff86-2637-75e8-827c-b6d67684ad78",
+      "title": "Closure review — S02 Skeleton (retrospective, 2026-11-21)",
+      "items": [
+        {
+          "text": "The PR's CI shards have not yet run `jobs_lease_two_workers`, and the deployed image is not this branch; the merge and deploy gates are the delivery path. Issue #2 closes with the PR. No other item.",
+          "carrier": "issue:2",
+          "evidence": "the item text cites issue #2"
+        }
+      ]
+    },
+    {
+      "review": "output-01a1ff8a-de18-764f-bb02-5596e1d373d5",
+      "title": "Closure review — T1 Plan spine (retrospective, 2026-11-21)",
+      "items": [
+        {
+          "text": "Original governance record: not recoverable. No charter, Statement of Architecture Work, delivery contract, Phase-G review or closure review was authored before the 2026-11-17 close. The records in this set are retrospective.",
+          "carrier": "issue:2095",
+          "evidence": "issue #2095's Doc References name output-01a1ff8a-de18-764f-bb02-5596e1d373d5"
+        },
+        {
+          "text": "Out-of-sequence closure. T1 closed on 2026-11-17, before tranche 1 was authorised on 2026-11-21; the live register carries the accepted P0 issue `U3-EXC-T1` describing the retrospective exception. This review re-closes the project under the standing delegation and does not claim the original close met the tranche entry criteria.",
+          "carrier": "issue:2095",
+          "evidence": "issue #2095's Doc References name output-01a1ff8a-de18-764f-bb02-5596e1d373d5"
+        },
+        {
+          "text": "The baseline is recorded by the rework. The gate clause \"one project with a baseline\" was proved by P1.1 but the live project had no baseline row at the snapshot; the rework takes the scope baseline from the one WBS deliverable.",
+          "carrier": "issue:2095",
+          "evidence": "issue #2095's Doc References name output-01a1ff8a-de18-764f-bb02-5596e1d373d5"
+        },
+        {
+          "text": "T10 deferrals. Cadence materialisation, PI planning and the benefits-realization procedure are T10. T1 stores the rows and the refusals; the Portfolio page's WSJF-backlog, cadence and capacity tabs remain fixtures, and only `portfolio.in_flight` is live.",
+          "carrier": "issue:2095",
+          "evidence": "issue #2095's Doc References name output-01a1ff8a-de18-764f-bb02-5596e1d373d5"
+        },
+        {
+          "text": "Manifest result not asserted. `acceptance/programme/T1.toml` is the rework's acceptance instrument; this retrospective review does not assert a manifest run that the facts do not record.",
+          "carrier": "issue:2095",
+          "evidence": "issue #2095's Doc References name output-01a1ff8a-de18-764f-bb02-5596e1d373d5"
+        }
+      ]
+    },
+    {
+      "review": "output-01a1ff8f-7245-70e2-9235-97f45bd0196b",
+      "title": "Closure review — T11 Metrics, metering and maturity (retrospective, 2026-11-21)",
+      "items": [
+        {
+          "text": "Original governance record: not recoverable. No charter, Statement of Architecture Work, delivery contract, Phase-G review or closure review was authored before the project closed. This set is retrospective and does not claim contemporaneous intent.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a1ff8f-7245-70e2-9235-97f45bd0196b"
+        },
+        {
+          "text": "Eval- and benchmark-backed quality metrics: first-pass yield, rework rate, defect escapes, eval score and benchmark delta remain with S17–S20, which own the `eval*` and `benchmark*` ledgers; T11 delivers the approval- and run-derived quality figures only.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a1ff8f-7245-70e2-9235-97f45bd0196b"
+        },
+        {
+          "text": "Knowledge metrics: pack hit rate and lesson promotion rate are unavailable until T8's ledgers exist and are reported with that reason, never zero.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a1ff8f-7245-70e2-9235-97f45bd0196b"
+        },
+        {
+          "text": "Threshold calibration: the versioned configuration and its closed evidence vocabulary are delivered and tested; this record does not assert a live tenant threshold row, because none is visible in the 2026-11-21 snapshot.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a1ff8f-7245-70e2-9235-97f45bd0196b"
+        },
+        {
+          "text": "Per-tool health and retirement: the per-tool calls, success rate, p95 latency and zero-use retirement of SPEC_V2 §11.9 belong to the tool platform, not T11.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a1ff8f-7245-70e2-9235-97f45bd0196b"
+        },
+        {
+          "text": "Measurement window: the snapshot's inference aggregates are all-time at 2026-11-21T18:50:29Z; a bounded period is an API parameter, not a stored roll-up.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a1ff8f-7245-70e2-9235-97f45bd0196b"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2005c-8c03-716a-b6c1-a6389e3a337c",
+      "title": "Closure review — T2 Decision ladder (retrospective, 2026-11-21)",
+      "items": [
+        {
+          "text": "`v1-t2-3` (P1) — `refinements.publish` is ungated although §7.2 calls a refinement change a gated policy change. Owned by T2, package scheduled behind this tranche.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a2005c-8c03-716a-b6c1-a6389e3a337c"
+        },
+        {
+          "text": "`v1-t2-6` (P1) — a human decision may cite any approved approval on the card rather than the gate that posed its question. Owned by T2.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a2005c-8c03-716a-b6c1-a6389e3a337c"
+        },
+        {
+          "text": "`v1-t2-5` (P2) — the budget refusal ships as `tool_budget_exceeded` where §7.5 names `budget_exceeded`.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a2005c-8c03-716a-b6c1-a6389e3a337c"
+        }
+      ]
+    },
+    {
+      "review": "output-01a20063-a624-7290-bae6-dd903dea37f0",
+      "title": "Closure review — S03 Domain and schema (retrospective, 2026-11-21)",
+      "items": [
+        {
+          "text": "v1-s03-1 (P1, package owned by S03). Either add a race of 32 distinct `app_user`s against one live lease and assert exactly one grant, or remove the same-assignee arm from `claim_card_tx`; restate property (b) to match the renewal semantics. A P1 does not block closure under this programme's manifest.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a20063-a624-7290-bae6-dd903dea37f0"
+        },
+        {
+          "text": "v1-s03-2 (P2, package owned by S03). Restate the archive claim to name the two board-scan indexes and list the lease and search indexes that deliberately include stamped cards; add `archived_at IS NULL` only where exclusion is intended.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a20063-a624-7290-bae6-dd903dea37f0"
+        },
+        {
+          "text": "The run-tree amendment is later than the plan says. The 2026-11-09 amendment places the tree in migration 0033; the repository settles it in `0037_run_tree_workflow_step.sql` around `parent_run_id` with `workflow_step_id` rather than the plan's `step_id`.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a20063-a624-7290-bae6-dd903dea37f0"
+        },
+        {
+          "text": "No contemporaneous schema-review record. The plan requires a second reader against §2.3/§2.4; none exists at the snapshot. This retrospective review re-performs the check and admits the two findings.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a20063-a624-7290-bae6-dd903dea37f0"
+        },
+        {
+          "text": "Tranche 2 is `planned` and unauthorised at the 2026-11-21T19:24:46Z snapshot (`authorised_at` null, `authorisation_review_id` null). The closure stands on the standing delegation and the accepted P0 exception U3-EXC-S03, not on a tranche-2 review.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a20063-a624-7290-bae6-dd903dea37f0"
+        },
+        {
+          "text": "No project-brief document existed ; this rework publishes it. The plan frontmatter remains `status: planned` although `meta.measured_status` is `built`.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a20063-a624-7290-bae6-dd903dea37f0"
+        }
+      ]
+    },
+    {
+      "review": "output-01a20ca8-2a1f-75bb-8dd2-fdde95e78a09",
+      "title": "T19 — Decision forums: closure review",
+      "items": [
+        {
+          "text": "The `meeting_type` authoring route (a policy change is a new version through a governance route) programme-architect a versioned follow-up unit; not part of D1–D8",
+          "carrier": "issue:2095",
+          "evidence": "issue #2095's table References name output-01a20ca8-2a1f-75bb-8dd2-fdde95e78a09"
+        },
+        {
+          "text": "The T9 board / T10 cadence binding to meeting types programme-architect the plan's declared follow-up integration unit",
+          "carrier": "issue:2095",
+          "evidence": "issue #2095's table References name output-01a20ca8-2a1f-75bb-8dd2-fdde95e78a09"
+        },
+        {
+          "text": "T19's wider MSP chain (charter, approved baseline, WBS/WSJF, SoAW + delivery contract, Phase-G review, demo credit) the #526 programme-rework lane recorded there under its own verdict; this closure does not claim it",
+          "carrier": "issue:2095",
+          "evidence": "issue #2095's table References name output-01a20ca8-2a1f-75bb-8dd2-fdde95e78a09"
+        },
+        {
+          "text": "The homepage mirror of the design pack programme-manager a separate gated `make verify` + PR in the homepage repository",
+          "carrier": "issue:2095",
+          "evidence": "issue #2095's table References name output-01a20ca8-2a1f-75bb-8dd2-fdde95e78a09"
+        },
+        {
+          "text": "The superseded approval `t19_live_gate_web` (the first request, made by the seat itself) programme-manager rejected with a note so the queue shows it was replaced by `t19_live_gate_web_v2`",
+          "carrier": "issue:2095",
+          "evidence": "issue #2095's table References name output-01a20ca8-2a1f-75bb-8dd2-fdde95e78a09"
+        }
+      ]
+    },
+    {
+      "review": "output-01a21219-ccba-7349-ad69-53093e798c8c",
+      "title": "T5 — Kata: closure review",
+      "items": [
+        {
+          "text": "The tranche-10 authorisation is not claimed here: the tranche's state is `planned` and its authorisation is the #526 programme chain. This review records delivery, not authority.",
+          "carrier": "issue:526",
+          "evidence": "the item text cites issue #526"
+        },
+        {
+          "text": "No open delivery item is named by the issue record.",
+          "carrier": "historical:No open delivery item is named by the issue record; the tranche authorisation is the #526 programme chain's separate act (review text).",
+          "evidence": "the review text records no actionable carrier"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2121a-3199-77ba-8325-11aec48b9a1c",
+      "title": "T6 — Development project: closure review",
+      "items": [
+        {
+          "text": "The tranche-11 authorisation is not claimed here: the tranche is `planned` and its authorisation is the #526 programme chain.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a2121a-3199-77ba-8325-11aec48b9a1c"
+        },
+        {
+          "text": "The rollback evidence was not final at #658 and was corrected by #672; this review cites the corrected record.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a2121a-3199-77ba-8325-11aec48b9a1c"
+        },
+        {
+          "text": "No production deploy applier is claimed; the record proves the refusals and the recorded steps.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a2121a-3199-77ba-8325-11aec48b9a1c"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2121a-9742-7122-920e-f4a051cff757",
+      "title": "T8 — Organisational memory: closure review",
+      "items": [
+        {
+          "text": "This closure review is the project's first; no earlier closure record existed.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's table References name output-01a2121a-9742-7122-920e-f4a051cff757"
+        },
+        {
+          "text": "Incident-reference lessons are a typed `422` until T7's table — T7's scope, not a T8 gap.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's table References name output-01a2121a-9742-7122-920e-f4a051cff757"
+        },
+        {
+          "text": "`strata_rag` publishing/embeddings were never in T8's scope; #84's promotion rate and #82's retro authoring are separate units; the live loop is #88/T12.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's table References name output-01a2121a-9742-7122-920e-f4a051cff757"
+        },
+        {
+          "text": "The tranche-11 authorisation is not claimed here; it is the #526 programme chain's act.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's table References name output-01a2121a-9742-7122-920e-f4a051cff757"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2121b-2e58-7407-84a3-3329dc2c1a8c",
+      "title": "T15 — Tool authoring and BYO: closure review",
+      "items": [
+        {
+          "text": "`/tools` is the V1 legacy surface; it is not evidence for T15 (`v2-coverage.md`).",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a2121b-2e58-7407-84a3-3329dc2c1a8c"
+        },
+        {
+          "text": "A promotion returns `requested`; it does not stamp a platform version — not claimed.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a2121b-2e58-7407-84a3-3329dc2c1a8c"
+        },
+        {
+          "text": "Caller-supplied URLs are refused by design; an archived-kag binding is not claimed.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a2121b-2e58-7407-84a3-3329dc2c1a8c"
+        },
+        {
+          "text": "The tranche-12 authorisation is not claimed here; it is the #526 programme chain's act.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a2121b-2e58-7407-84a3-3329dc2c1a8c"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2121b-930f-7634-b3a6-2344a165371a",
+      "title": "T17 — Tenant asset authoring: closure review",
+      "items": [
+        {
+          "text": "The dependency order is refused at the draft attempt (`v2-coverage.md`), not at publish — this review does not claim a publish-time check.",
+          "carrier": "issue:2100",
+          "evidence": "issue #2100's table References name output-01a2121b-930f-7634-b3a6-2344a165371a"
+        },
+        {
+          "text": "The intake brief's readability before #655 is corrected by #655/PR #687; this review cites the corrected record.",
+          "carrier": "issue:2100",
+          "evidence": "issue #2100's table References name output-01a2121b-930f-7634-b3a6-2344a165371a"
+        },
+        {
+          "text": "The tranche-5 authorisation is not claimed here; it is the #526 programme chain's act.",
+          "carrier": "issue:2100",
+          "evidence": "issue #2100's table References name output-01a2121b-930f-7634-b3a6-2344a165371a"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2121c-2155-7444-a8b9-842dff28cf56",
+      "title": "T19F — Forum bindings: closure review",
+      "items": [
+        {
+          "text": "The tranche-6 review owns the closure row and the benefit B7's incremental realisation.",
+          "carrier": "historical:Project closure is deferred to the tranche-6 review; this review closes the rework project, not the programme row (review Decision).",
+          "evidence": "the review text records no actionable carrier"
+        },
+        {
+          "text": "The strict conformance publish is the follow-on conformance unit (#726): it reconciles the programme-wide ledger and the declared records, and this review does not claim it.",
+          "carrier": "issue:726",
+          "evidence": "the item text cites issue #726"
+        },
+        {
+          "text": "The tranche 2→4 authorisation chain is #526's unit; T19F adds no ledger entry of its own.",
+          "carrier": "issue:526",
+          "evidence": "the item text cites issue #526"
+        }
+      ]
+    },
+    {
+      "review": "output-01a219fb-d3d1-771a-b03c-345e9e6e8ebe",
+      "title": "T3 — Closure review (record completed, 2026-11-22)",
+      "items": [
+        {
+          "text": "None owned by T3. The programme-level B3 benefit profile waits on T6's approved baseline (a T6 dependency, recorded on the programme benefit evaluation); the tr4 review will read it.",
+          "carrier": "historical:None owned by T3; the B3 benefit profile waits on T6's approved baseline (review text).",
+          "evidence": "the review text records no actionable carrier"
+        }
+      ]
+    },
+    {
+      "review": "output-01a21a0e-d5a5-712f-8a20-1f40552eb3b7",
+      "title": "Closure review — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-22)",
+      "items": [
+        {
+          "text": "`v1-p83-1` (P1) — tranche authorisation and review evidence are presence-only. Owned by T10.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a21a0e-d5a5-712f-8a20-1f40552eb3b7"
+        },
+        {
+          "text": "`v1-p83-2` (P1) — benefit measurement has no typed baseline/post values. Owned by T10.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a21a0e-d5a5-712f-8a20-1f40552eb3b7"
+        },
+        {
+          "text": "`v1-p83-3` (P1) — BCM and benefit ownership are free text. Owned by T10.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a21a0e-d5a5-712f-8a20-1f40552eb3b7"
+        },
+        {
+          "text": "`v1-p83-4` (P1) — tranche baselines are nullable and unapproved. Owned by T10.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a21a0e-d5a5-712f-8a20-1f40552eb3b7"
+        },
+        {
+          "text": "`v1-p83-5` (P1) — `programmes.update` closes without a review or plan. Owned by T10.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a21a0e-d5a5-712f-8a20-1f40552eb3b7"
+        },
+        {
+          "text": "`v1-p83-6` (P2) — PMP closure reads only the scope baseline.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a21a0e-d5a5-712f-8a20-1f40552eb3b7"
+        },
+        {
+          "text": "`v1-p82-5` (P2) — the PI backlog is one project's WBS.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a21a0e-d5a5-712f-8a20-1f40552eb3b7"
+        },
+        {
+          "text": "`v1-p82-6` (P2) — lessons need no evidence and emit no kata candidates.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a21a0e-d5a5-712f-8a20-1f40552eb3b7"
+        }
+      ]
+    },
+    {
+      "review": "output-01a21a10-2c1d-72de-8de6-52a6b55bfb09",
+      "title": "S04 — Closure review (2026-11-22)",
+      "items": [
+        {
+          "text": "The nine work packages under the two deliverables remain `open` as planning rows; they are the deliverables' decomposition, not outstanding scope. The v1 verdict's 36 absent slices are the programme's product backlog, not S04's, and are carried on the rework board.",
+          "carrier": "historical:The nine work packages are planning rows, not outstanding scope; the v1 verdict's 36 absent slices are the programme's backlog, carried on the rework board (review text).",
+          "evidence": "the review text records no actionable carrier"
+        }
+      ]
+    },
+    {
+      "review": "output-01a21a10-c8d5-726c-b33a-66601b709369",
+      "title": "Closure review — T4 Kanban coach (retrospective, 2026-11-22)",
+      "items": [
+        {
+          "text": "`v1-p6-2` (P1) — the systemic path stops at a process-run id; no kata record, instrument, threshold, measurement or adoption gate. Owned by T4.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a21a10-c8d5-726c-b33a-66601b709369"
+        },
+        {
+          "text": "`v1-p6-4` (P1) — the per-card cap and the live-run skip drop distinct signatures. Owned by T4.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a21a10-c8d5-726c-b33a-66601b709369"
+        },
+        {
+          "text": "`v1-p6-5` (P1) — only failed runs produce interruptions. Owned by T4.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a21a10-c8d5-726c-b33a-66601b709369"
+        },
+        {
+          "text": "`v1-p6-6` (P2) — `cards.create` can mint an orphan coach card. Owned by T4.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a21a10-c8d5-726c-b33a-66601b709369"
+        }
+      ]
+    },
+    {
+      "review": "output-01a21a10-efcb-7264-9b08-17b16f7d2dee",
+      "title": "Closure review — T9 TOGAF ADM capability (retrospective, 2026-11-22)",
+      "items": [
+        {
+          "text": "v1-p81-4 (P1) — a draft Board can govern with an empty charter. Owned by T9.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a21a10-efcb-7264-9b08-17b16f7d2dee"
+        },
+        {
+          "text": "v1-p81-5 (P1) — untyped or unprojected artefacts and links with no tenant/project consistency. Owned by T9.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a21a10-efcb-7264-9b08-17b16f7d2dee"
+        },
+        {
+          "text": "v1-p81-6 (P2) — Phase H enforces existence, not exactly one typed outcome; the plan's systemic-finding test is absent. Owned by T9.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a21a10-efcb-7264-9b08-17b16f7d2dee"
+        },
+        {
+          "text": "v1-w2a-3 (P1) — profile adoption accepts any UUID as its board decision. Owned by T9.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a21a10-efcb-7264-9b08-17b16f7d2dee"
+        },
+        {
+          "text": "v1-w2a-4 (P1) — `contracts_request` can retire another project's live contract. Owned by T9.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a21a10-efcb-7264-9b08-17b16f7d2dee"
+        },
+        {
+          "text": "v1-w2a-6 (P2) — `phase_progress` accepts draft artefacts and superseded contracts. Owned by T9.",
+          "carrier": "issue:2089",
+          "evidence": "issue #2089's table References name output-01a21a10-efcb-7264-9b08-17b16f7d2dee"
+        }
+      ]
+    },
+    {
+      "review": "output-01a21a13-bb80-71b6-8903-4ffa0ccd01ea",
+      "title": "T13 — Closure review (rework, 2026-11-22)",
+      "items": [
+        {
+          "text": "`v1-w4a-6` — the BYO tool publication surface is T15's mechanism.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a21a13-bb80-71b6-8903-4ffa0ccd01ea"
+        },
+        {
+          "text": "`v1-p119-1`, kata half — the schema-drift kata is re-anchored to T5 by the programme approver: T5 must add a contract-test instrument class before it can open that kata.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a21a13-bb80-71b6-8903-4ffa0ccd01ea"
+        },
+        {
+          "text": "`v1-u5a-tool-idempotency-publish-1` and `v1-p118-2` — two P2s remain open.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a21a13-bb80-71b6-8903-4ffa0ccd01ea"
+        }
+      ]
+    },
+    {
+      "review": "output-01a21a17-6427-71c1-af30-f74e08021058",
+      "title": "T16 — Closure review (record completed, 2026-11-23)",
+      "items": [
+        {
+          "text": "None owned by T16. The tranche-4 review and the programme-level benefits are recorded separately.",
+          "carrier": "historical:None owned by T16; the tranche-4 review and the programme-level benefits are recorded separately (review text).",
+          "evidence": "the review text records no actionable carrier"
+        }
+      ]
+    },
+    {
+      "review": "output-01a21a19-3843-7633-965e-9413272fa1d1",
+      "title": "T7 — Closure review (record completed, 2026-11-24)",
+      "items": [
+        {
+          "text": "The cluster live proof is deploy-bound: `scripts/ops-live-proof.sh` needs the operator CLI (`$HOME/.claude/skills/conveyor-api/scripts/conveyor-ctl`), which is absent on this box, and the deployed conveyor is digest `sha256:60898434…` (rollout 2026-11-21T04:38Z). `the_live_read_returns_the_pod_list` is skipped by its own harness env gate. Neither is claimed as executed.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a21a19-3843-7633-965e-9413272fa1d1"
+        }
+      ]
+    },
+    {
+      "review": "output-01a21ca3-bfd4-739f-828d-4972d2b801ea",
+      "title": "Closure review — T14 Estate toolkits",
+      "items": [
+        {
+          "text": "`scientific_processor` probe and one live call. The toolkit is not in the live catalogue; its draft (#560) is closed but unpublished. Owner: the T14/T15 estate lane. Next step: publish the scientific toolkit, run its probe and one live call, scale it up and back, and record the result. This is the one gate clause the closure carries as a condition.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a21ca3-bfd4-739f-828d-4972d2b801ea"
+        },
+        {
+          "text": "The four draft toolkits (`worker_management`, `billing`, `artifacts`, `retrieval`) remain drafts by design; they are not part of the published estate this gate scores.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a21ca3-bfd4-739f-828d-4972d2b801ea"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22220-ca0a-7084-8ac6-d5a14c3c842b",
+      "title": "Closure review — S04 action registry (retrospective, 2026-11-26)",
+      "items": [
+        {
+          "text": "Two items remain visible. First, the slice's parity contract from S00 still carries `parity_ids: PENDING-S0`; the S04 gate does not depend on it, but it is an open S00 trace obligation and is recorded as such rather than repaired from here. Second, the record is reconstructed from the snapshot facts and the existing receipt; it evidences the lifecycle and its gate decisions rather than replaying every construction step. Neither item is a scope gap and neither is waived.",
+          "carrier": "issue:2100",
+          "evidence": "issue #2100's table References name output-01a22220-ca0a-7084-8ac6-d5a14c3c842b"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22225-f558-7422-83f0-0bc6b266757e",
+      "title": "Closure review — T13 tool platform (retrospective, 2026-11-26)",
+      "items": [
+        {
+          "text": "v1-p116-1, the P1 package on the project receipt, is resolved at commit 68a38449a with `crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published`: the missing operation opens a `tool_request` card naming the operation, the process and its steps, and a re-validation after a toolkit publication reports the pin with no open request. The following remain open and are not waived by this review: no production tool_binding writer (v1-p111-1); the storage round trip falling back to the in-memory store when no endpoint is configured (v1-p1110-1); the destructive execution path proved only for its refusal; the kag-era toolkit and V1 external-action migration recorded but not exercised by a live call; and the sub-features of v1-w4a-5, v1-p111-3, v1-p118-2 and v1-w4a-6. Each carries an owner in the registers and a review date of 2026-12-15, so the tranche-3 review sees them rather than a closure that hides them.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a22225-f558-7422-83f0-0bc6b266757e"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2222d-2d54-7402-bc64-146a1bb2572a",
+      "title": "Closure review — T3 PM job (retrospective, 2026-11-26)",
+      "items": [
+        {
+          "text": "Two items remain visible. First, the record is reconstructed from the snapshot facts, the SPEC_V2 row and the existing receipt; it does not replay each PM run that preceded the rework, so it evidences the lifecycle and its gate decisions rather than every execution step. Second, the pre-rework receipt named seed_live_drift:T3 among its unresolved P0/P1 packages; the factory's live publish of this record clears it, and this review does not claim that publish has already happened. Neither item is a scope gap, and neither is waived: both are stated as limits of the retrospective record.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a2222d-2d54-7402-bc64-146a1bb2572a"
+        }
+      ]
+    },
+    {
+      "review": "output-01a223a0-ae4b-7140-9d46-346e4d071d1b",
+      "title": "Closure Review — T14 Estate toolkits (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "`scientific_processor` probe and one live call. Owner: the T14/T15 estate lane. Next step: publish the scientific toolkit, run its probe and one live call, scale it up and back, and record the result. 2. The four draft toolkits (`worker_management`, `billing`, `artifacts`, `retrieval`) remain drafts by design and are outside the published gate. 3. The 2026-11-26 receipts record the executed run's six-toolkit catalogue; the live closure re-measured four published toolkits, and the difference is the replay/live divergence this record now carries.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a223a0-ae4b-7140-9d46-346e4d071d1b"
+        }
+      ]
+    },
+    {
+      "review": "output-01a223c0-f5c4-770b-a138-9f0aa69597c1",
+      "title": "Closure review — CI, runners and platform (PLATFORM)",
+      "items": [
+        {
+          "text": "#16, the queue sweep and merged-branch cleanup, is still open; its evidence document `docs/evidence/2026-11-12-delivery-system.md` is the unit's record, and this review does not claim it complete.",
+          "carrier": "issue:2097",
+          "evidence": "issue #2097's table References name output-01a223c0-f5c4-770b-a138-9f0aa69597c1"
+        },
+        {
+          "text": "The plan's speed budgets with no recorded measurement at tranche 0: heavy-runner queue p95 under two minutes, warm full validation under fifteen minutes (19m33s on shard 1 is the best measured), and docs-only PR feedback under two minutes.",
+          "carrier": "issue:2097",
+          "evidence": "issue #2097's table References name output-01a223c0-f5c4-770b-a138-9f0aa69597c1"
+        },
+        {
+          "text": "The plan's pilots not evidenced as accepted: sccache hit rates, Cargo and Docker cache persistence, one disposable Postgres 18 per job with cross-process setup coordinated by a database advisory lock, nextest with bounded concurrency, and the section 1.3 always-running change classifier with its final gate.",
+          "carrier": "issue:2097",
+          "evidence": "issue #2097's table References name output-01a223c0-f5c4-770b-a138-9f0aa69597c1"
+        },
+        {
+          "text": "The 2026-11-20 owner direction supersedes the plan's local-hook budget: no Rust compilation on local hardware; the compile verdict is the GitHub-hosted `preflight.yml`, and the non-compiling hooks remain only as fast local checks.",
+          "carrier": "issue:2097",
+          "evidence": "issue #2097's table References name output-01a223c0-f5c4-770b-a138-9f0aa69597c1"
+        },
+        {
+          "text": "PLATFORM stays `active`; the programme's remaining tranches and the tranche-6 member packs continue in #838 and its successors and may return platform changes to this row.",
+          "carrier": "issue:2097",
+          "evidence": "issue #2097's table References name output-01a223c0-f5c4-770b-a138-9f0aa69597c1"
+        }
+      ]
+    },
+    {
+      "review": "output-01a223ec-ff03-76c2-9f2b-119459d6a8e9",
+      "title": "Closure review — S07 Requirements and search (retrospective, 2026-11-24)",
+      "items": [
+        {
+          "text": "Functional gate: plan §7 properties (a)–(g) have no recorded run. Owner: the programme architect. Next step: run the six targets and the EXPLAIN block in the lane and attach the output to the project's evidence page.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a223ec-ff03-76c2-9f2b-119459d6a8e9"
+        },
+        {
+          "text": "Relevance eval: no A/B/C/D numbers and no completion record exist. Owner: the programme architect. Next step: run `search_eval` with `BASELINE=ab`, `BASELINE=c` and `GRID=1`, then record the §5.6 decision on pgvector.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a223ec-ff03-76c2-9f2b-119459d6a8e9"
+        },
+        {
+          "text": "Artefact standard (P1): the seven A–D artefacts are supplied by this pack; `S07-artefact-standard` must be re-run after publication.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a223ec-ff03-76c2-9f2b-119459d6a8e9"
+        },
+        {
+          "text": "Lessons (P1): the tranche retro holds no S07 lesson; the unrecorded gate is the candidate lesson.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a223ec-ff03-76c2-9f2b-119459d6a8e9"
+        },
+        {
+          "text": "Stale plan question: §10.3 assumes `outline`/`outline_node` still exist, but 0011 dropped them; S08 must not recreate them by assumption.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a223ec-ff03-76c2-9f2b-119459d6a8e9"
+        },
+        {
+          "text": "No linked issues: any defect found on the gate run needs a new issue, not a silent fix.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a223ec-ff03-76c2-9f2b-119459d6a8e9"
+        }
+      ]
+    },
+    {
+      "review": "output-01a223f2-fe43-757d-b4d7-a7c12a7b3076",
+      "title": "Closure review — S09 Documents and integrations (retrospective, 2026-11-24)",
+      "items": [
+        {
+          "text": "Proving properties a to g on a recorded run is owned by the programme architect (conveyor-e2e) against acceptance/programme/S09.toml. The deployed MinIO endpoint, credentials and bucket policy are owned by operators; the live strata_ingest call behind documents.ingest is a follow-up with a live target, and documents.ingest remains the one unregistered action of 27. Reconciling plan status planned with measured_status built is owned by the plan owner. The nine linked issues are closed, but their acceptance is not re-verified here.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a223f2-fe43-757d-b4d7-a7c12a7b3076"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22401-146c-773a-8d12-f7a22be4f633",
+      "title": "T16 — Closure review (v4 retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "Delivery contract. The live 2026-11-28 record carries no live delivery contract for T16. This retrospective raises the contract request; the approval is the Board's, not this session's.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a22401-146c-773a-8d12-f7a22be4f633"
+        },
+        {
+          "text": "Phase-G review. No Phase-G review was live for T16 on 2026-11-28. This retrospective records the Phase-G review under the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a22401-146c-773a-8d12-f7a22be4f633"
+        },
+        {
+          "text": "Superseded claim. The 2026-11-23 review's statement that a delivery contract was live with its Board decision and that a compliant Phase-G review existed under delegation `01a1fb9f-ac2d-732d-b274-1079be3dd2b3` is named as superseded. It is not repeated and not edited in place; it stands as history.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a22401-146c-773a-8d12-f7a22be4f633"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22409-8ae3-71c5-be18-b041a4bea6e5",
+      "title": "Closure review — T19 Decision forums (meetings) (retrospective, 2026-11-24)",
+      "items": [
+        {
+          "text": "No open P0 or P1 item is visible in the captured issue list: #605 and #606 are both CLOSED and the facts carry no unresolved rework package for T19. The eight meetings suites and meetings.spec.ts must still be run at a future rework head if a verdict above consistent is wanted, and the /meetings console, the T18 UI shell and the T9 governance_body and T10 programme_cadence bindings remain follow-up integration units owned by the programme, not conditions of this close.",
+          "carrier": "issue:2095",
+          "evidence": "issue #2095's Doc References name output-01a22409-8ae3-71c5-be18-b041a4bea6e5"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2275d-7b31-765b-abb0-76da467e57c3",
+      "title": "GEMBA-WALK — Closure review (GW-A9)",
+      "items": [
+        {
+          "text": "Primacy is not claimed — it is the owner's decision (D-S4-3), and the default stands: the walk remains an alternative client and `apps/web` stays normative. Closed by the owner's recorded decision.",
+          "carrier": "historical:The review records the owner's decision D-S4-3: primacy is not claimed and the walk remains an alternative client (review text).",
+          "evidence": "the review text records no actionable carrier"
+        },
+        {
+          "text": "GW-A8 and GW-A9 are unpublished. Closed by the live publish and a hash-equal read-back.",
+          "carrier": "historical:The review records the owner's decision D-S4-3: primacy is not claimed and the walk remains an alternative client (review text).",
+          "evidence": "the review text records no actionable carrier"
+        },
+        {
+          "text": "#910 and #912 are open follow-ons. Closed by the owning wings' units.",
+          "carrier": "issue:910",
+          "evidence": "the item text cites issue #910"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2279c-8949-708a-94e4-61b703782d7c",
+      "title": "Closure review — P0 programme definition (retrospective, 2026-11-26)",
+      "items": [
+        {
+          "text": "The mandatory artefact packages were red at the 2026-11-25 acceptance record: the eight E–H artefacts and the four Phase-E category documents did not exist. This content pack supplies them, but the packages clear only when the batch applies the pack and the acceptance record is regenerated. The benefit baselines are measured; no transition or post-transition measurement is claimed by this project.",
+          "carrier": "issue:2100",
+          "evidence": "issue #2100's table References name output-01a2279c-8949-708a-94e4-61b703782d7c"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22837-1aa9-756f-9586-8e44a4f3f2f6",
+      "title": "Closure review — S08 Governance, Modelling and Render (retrospective, 2026-11-27)",
+      "items": [
+        {
+          "text": "Two items remain open and are named rather than rounded up. First, the Archi 5.10 XMI round-trip is a manual check: the automated codec tests prove the canonical multiset and the unsupported[] reporting, but no third-party Archi import is recorded. Second, the profiles were derived from an empty RM modelling dataset, so consumer fit is argued from the registry, fr's render map and the standard; if RM's tables become populated, the three-consumer extract must be re-run. Neither item blocks the close; both are registers S08-R1 and S08-R2.",
+          "carrier": "issue:2100",
+          "evidence": "issue #2100's table References name output-01a22837-1aa9-756f-9586-8e44a4f3f2f6"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22852-c8fe-7085-9c40-7d1ba5c7d657",
+      "title": "Closure review — T7 Operations (retrospective, 2026-11-27)",
+      "items": [
+        {
+          "text": "Two items remain open and are named rather than rounded up. First, the live cluster proof scripts/ops-live-proof.sh did not run: the operator CLI is absent on this box and the deployed image predated the lane, so the manifest's gate is the executed suite and the live clause awaits a deployment carrying ca155fada. Second, the residual v1-u5-copilot-gate-quorum finding (a copilot proposal gate ignoring the tenant quorum) remains open and owned by S10; it is not part of the T7 fix. Neither item blocks this close; both are recorded as T7-R1/T7-R2 and S10's ledger entry.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a22852-c8fe-7085-9c40-7d1ba5c7d657"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22864-728a-7353-8270-5bee0f3366db",
+      "title": "Closure Review — S06b Agent Direct Interface (retrospective, 2026-11-27)",
+      "items": [
+        {
+          "text": "The deployed agent-app task and the agent's importer check are S14's gate. The licences service's availability risk and the token-hash cache's blast radius stay registered as S06b-R2. The S06a retirement receipt depends on this receipt being green, and it is produced after this one on the same snapshot, so the ordering is recorded and not circular.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a22864-728a-7353-8270-5bee0f3366db"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22869-2b8f-7691-a61b-6d6a8f4c6549",
+      "title": "Closure Review — S10 Copilot / AG-UI (retrospective, 2026-11-27)",
+      "items": [
+        {
+          "text": "The chat UI, the deployed copilot run and the production router proof are S12 and S14 work. The AG-UI adapter's live consumer remains an open question and is registered as S10-R4. The plan's stale deliverable paths and the agent-surface module header contradiction are carried as S10-I2 and S10-I3. The extra suites, including the S16 W7 identity tests, are recorded in S10-I4 and are not re-scoped to this project.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a22869-2b8f-7691-a61b-6d6a8f4c6549"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2286e-0cb4-763b-85ef-48cd19a33b91",
+      "title": "Closure Review — S11 Processes, Steps and SOPs (retrospective, 2026-11-27)",
+      "items": [
+        {
+          "text": "The default procedure seed is zero under George's 2026-11-09 decision (S11-R2). The plan's §7 two-process gate is not executed here (S11-R1). The S15 executor-scoping arm is unresolved by design (S11-R3). The plan's §7 refusal-code names and its migration reference drift from the tree (S11-I2). Tranche 6's authorisation is carried by the standing delegation and the tranche review, not by a tranche approval in the record (S11-I3).",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a2286e-0cb4-763b-85ef-48cd19a33b91"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2290d-6eb5-7392-93e1-450e2f0eca22",
+      "title": "Closure Review — S06c MCP Tasks (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "None in this project's scope. The push channel and progress percentage are separate units by the slice plan's boundary; the agent's own task support is a separate plan; and `statusMessage` is S13's to populate.",
+          "carrier": "historical:None in this project's scope; the push channel, progress percentage and statusMessage are separate units by the slice plan's boundary (review text).",
+          "evidence": "the review text records no actionable carrier"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22919-9073-766f-bcc7-1598eddbfcc5",
+      "title": "Closure Review — S16 Inference Ledger and Prompt Audit (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "The live-router rehearsal, which needs a router token and a real provider response. The two prune schedule rows the ninety-day retention needs, which S17 carries. The `unknown` cache bucket's separation in any downstream aggregate, which is a report rule rather than a schema one and therefore has no check yet.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a22919-9073-766f-bcc7-1598eddbfcc5"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2292f-e646-7089-bc6b-bb470c22ef79",
+      "title": "Closure Review — S06d Interaction Connector Standard (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "Three items stay open. The full workspace suite was not re-run end to end after the five-failure fix, and S06d-I3 carries that until a pull request runs it. The close sweep's notification half can lose a closure notice if the worker stops between the status guard and the sweep, which S06d-R1 records with a bounded impact. And a future connector kind can replay a command if it returns a retryable status for a business refusal, which S06d-R2 records against the webhook retry rule.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a2292f-e646-7089-bc6b-bb470c22ef79"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22939-2d00-7627-990f-01c67bbfe235",
+      "title": "Closure Review — S13 Process Engine, Judge, Map and Care-Bus (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "`v1-s13-1` is open: `seed/processes/workflows/` is not shipped, and the route is a minimal catalogue with a test or a withdrawn built claim, with the ledger resolved_by requiring commit, test and evidence. The first live laya call has not pinned the request shape. The bus proof lives in CI rather than beside the build. The map's live-status source and the tenant map node remain the plan's open questions with defaults.",
+          "carrier": "issue:2098",
+          "evidence": "issue #2098's table References name output-01a22939-2d00-7627-990f-01c67bbfe235"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22b30-3498-70cb-8829-d432900c3344",
+      "title": "Closure Review — S20 Eval Hillclimb (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "Three items stay open. `project_in_unauthorised_tranche:S20` is P0 and clears only on the sponsoring group's authorisation of tranche 9, not on anything this pack authors. The plan's §7 gate text still names `rbuild --gate`, retired by the owner on 2026-11-20; the replacement instrument is the repository's GitHub-hosted `preflight.yml` workflow for the compile and lint verdict, and this closure records the retirement rather than claiming either command ran for this slice. And the factory declares only `closure-review` in `meta.closure_outputs`, while `project-brief` and `evidence` are the project's `meta.expected_outputs`: this pack supplies all three, and the close remains conditioned on the sponsoring group's authorisation of tranche 9.",
+          "carrier": "issue:2090",
+          "evidence": "issue #2090's table References name output-01a22b30-3498-70cb-8829-d432900c3344"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22b5b-bd8c-71af-be64-03ffb4a1c219",
+      "title": "Closure Review — S12 UI Build-out (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "None in code. The record's two closure packages (`closed_without_closure_review`, `closure_outputs_undeclared`) clear at the factory's steps 3 (declare), 8 (publish) and 11 (decide by a distinct approver); the tranche authorisation (#755) is the programme review's separate act.",
+          "carrier": "issue:755",
+          "evidence": "the item text cites issue #755"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22b68-5487-736e-a9f0-1b0cbe2e31cc",
+      "title": "Closure Review — T5 Kata (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "The two P1 packages `v1-p119-1:T5` and `v1-w1b-3:T5` are open and carried by #976 and #975, with test-shaped definitions of done; `v1-p93-1:T5` landed at `8588c1edf` (#962, PR #978). The receipt's rework check stays red until they land, and the receipt's closure gate is the factory's step 11; the tranche-10 exit waits on both, plus the authorisation (S12's #965 has landed).",
+          "carrier": "issue:976",
+          "evidence": "the item text cites issue #976"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22ba6-5ef8-73e3-9b9a-7bc7f28bcba4",
+      "title": "Closure Review — T6 Development project (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "The live rollback was exercised through the deployment repository and the GitOps reconcile path, not through conveyor's own deploy applier; the applier gap stands and is another unit's scope.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a22ba6-5ef8-73e3-9b9a-7bc7f28bcba4"
+        },
+        {
+          "text": "The rollback proof covers one migration boundary; a destructive boundary has the refusal test but no live exercise.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a22ba6-5ef8-73e3-9b9a-7bc7f28bcba4"
+        },
+        {
+          "text": "The tranche-11 authorisation is not claimed here; it is the programme chain's act.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a22ba6-5ef8-73e3-9b9a-7bc7f28bcba4"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22bb2-39ee-72d4-ade2-aec735b7a045",
+      "title": "Closure Review — T8 Organisational memory (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "Incident-reference lessons are a typed 422 until T7's table — T7's scope, not a T8 gap.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a22bb2-39ee-72d4-ade2-aec735b7a045"
+        },
+        {
+          "text": "`strata_rag` publishing and embeddings were never in T8's scope; #84's promotion rate and #82's retro authoring are separate units; the live loop is #88/T12.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a22bb2-39ee-72d4-ade2-aec735b7a045"
+        },
+        {
+          "text": "The tranche-11 authorisation is not claimed here; it is the programme chain's act.",
+          "carrier": "issue:2091",
+          "evidence": "issue #2091's Doc References name output-01a22bb2-39ee-72d4-ade2-aec735b7a045"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22c70-7697-75c4-87fd-5c43735b7b14",
+      "title": "Closure Review — T15 Tool authoring and BYO (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "The V1 `/tools` surface is the legacy surface and is not evidence for T15. A promotion returns `requested` and does not stamp a platform version, which is a design refusal. Caller-supplied URLs are refused and an archived-kag binding is not claimed. The design's dedicated 3.1 fixture (`crates/actions/tests/openapi31.rs`) was not created: the parse half is exercised by the 3.1 samples in `tool_authoring.rs`, the typed-refusal half is unproven, and risk T15-R1 remains open in the register. Tranche 12's authorisation is not claimed here; it is the #1044 programme chain's act, and the P0 package remains until that decision is recorded.",
+          "carrier": "issue:2092",
+          "evidence": "issue #2092's table References name output-01a22c70-7697-75c4-87fd-5c43735b7b14"
+        }
+      ]
+    },
+    {
+      "review": "output-01a22d2b-5a21-7656-9bd0-79bd97e1ca76",
+      "title": "Closure review — T12 One organisation loop (retrospective, 2026-11-28)",
+      "items": [
+        {
+          "text": "Four items are open and carried, not resolved. First, P7's live half was not exercised (owner ruling 2026-11-24). Second, the rollback exercise was not run. Third, the budget binding is an open question — tenant, programme or job binding, with tenant defaults and per-binding defaults — and the observed refusal is the inference router's `429 budget_exceeded`, not a conveyor-side spend gate. Fourth, no live benefit delta is claimed; `architecture_and_benefits_acceptance` is a harness test.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a22d2b-5a21-7656-9bd0-79bd97e1ca76"
+        }
+      ]
+    },
+    {
+      "review": "output-01a23fc1-81ed-7209-b807-bc6abbd006c8",
+      "title": "Closure Review — S05 Board",
+      "items": [
+        {
+          "text": "The k6 1k-card load run has no recorded receipt on the record. The script is checked in and the threshold is declared; the run is deferred to the release acceptance harness rather than claimed here.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a23fc1-81ed-7209-b807-bc6abbd006c8"
+        },
+        {
+          "text": "The plan frontmatter still reads `status: planned` while the measured coverage and the live row read `built`; the measured record is authoritative and the frontmatter is stale.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a23fc1-81ed-7209-b807-bc6abbd006c8"
+        }
+      ]
+    },
+    {
+      "review": "output-01a23fc4-e85f-70f1-8f11-9f6e3f1cfbd8",
+      "title": "Closure Review — S06 Control plane",
+      "items": [
+        {
+          "text": "The no-timers gate has no recorded run receipt. Measured at the 2026-12-04 head, the plan's literal command matches five `setInterval` calls under `apps/walk/`, a later application. The conveyor product crates and `apps/server` measure empty, so the control plane's property holds; the plan's gate line needs narrowing to the product crates before it can be a standing check.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a23fc4-e85f-70f1-8f11-9f6e3f1cfbd8"
+        },
+        {
+          "text": "The plan frontmatter still reads `status: planned` while the live register carries zero open packages and the delivered code is present. The measured register is authoritative and the frontmatter is stale.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a23fc4-e85f-70f1-8f11-9f6e3f1cfbd8"
+        }
+      ]
+    },
+    {
+      "review": "output-01a23fc5-7def-7493-855f-39ca6f38a600",
+      "title": "Closure Review — S14 Independent deployment",
+      "items": [
+        {
+          "text": "The V4 release receipt is absent. The plan's own rule is that a receipt not in-tree is unmet, never asserted, so the release is not claimed here.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600"
+        },
+        {
+          "text": "The live native acceptance run, the health and auth probes, the andon probes and the coexistence verification have no recorded receipt at this head.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600"
+        },
+        {
+          "text": "The rollback drill has no recorded receipt. The plan's ceiling is 15 minutes; no measured duration is in the tree.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600"
+        },
+        {
+          "text": "The search-relevance check is an `#[ignore]`d test; its recorded run receipt is absent.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600"
+        },
+        {
+          "text": "The acceptance workflow is scheduled or dispatched, not a merge gate, so its self-test is not part of the delivered head's CI. No per-revision self-test receipt is in the tree.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600"
+        }
+      ]
+    },
+    {
+      "review": "output-01a23fc5-de4e-7259-8a6a-984d5528e755",
+      "title": "Closure Review — S15 Capability, knowledge and memory",
+      "items": [
+        {
+          "text": "The live strata proof for (a) is a checked-in ignored test with no recorded run receipt. The plan's (b) pinned-version and (f) dedupe properties have no dedicated test target at this head: the live action proof covers the bound hit, not a version move or two identical cards. These are recorded as unproved, not as passes. The plan's 2026-11-28 build record cites the merge of `strata_live_action.rs` (#949) as property (a) proved; that is a merge record, not a recorded run.",
+          "carrier": "issue:2093",
+          "evidence": "issue #2093's table References name output-01a23fc5-de4e-7259-8a6a-984d5528e755"
+        },
+        {
+          "text": "The runtime `knowledge_degraded` case for (c) has no dedicated test target at this head; the CI-resident proof covers the readiness refusal, not an unreachable pack after start.",
+          "carrier": "issue:2093",
+          "evidence": "issue #2093's table References name output-01a23fc5-de4e-7259-8a6a-984d5528e755"
+        },
+        {
+          "text": "The (i) no-second-vector-store gate line is a grep, not a CI test, and its literal form now matches prose in comments and tests. The property holds — no vector extension, column or index exists in `crates/` or `migrations/` — but the plan's check needs narrowing before it is a standing gate.",
+          "carrier": "issue:2093",
+          "evidence": "issue #2093's table References name output-01a23fc5-de4e-7259-8a6a-984d5528e755"
+        }
+      ]
+    },
+    {
+      "review": "output-01a23fc6-38f4-74d0-8b5d-b4a2578a5bde",
+      "title": "Closure Review — S17 Native benchmark harness",
+      "items": [
+        {
+          "text": "The seed tool's reproduction and byte-comparison gate has no recorded run receipt. The pinned parquet is not in the tree, so the reproduction cannot be re-run from the repository alone.",
+          "carrier": "issue:2098",
+          "evidence": "issue #2098's table References name output-01a23fc6-38f4-74d0-8b5d-b4a2578a5bde"
+        },
+        {
+          "text": "The RLS `psql` probe is a development-database observation, not a CI test; it has no recorded run receipt. The property is also asserted in `benchmark_rls.rs`, which runs in CI.",
+          "carrier": "issue:2098",
+          "evidence": "issue #2098's table References name output-01a23fc6-38f4-74d0-8b5d-b4a2578a5bde"
+        },
+        {
+          "text": "The live sandbox proof is absent, not merely unrecorded: no `sandbox_live` test and no grading node exist at this baseline. The plan records this as a named gap, and this review does not claim it.",
+          "carrier": "issue:2098",
+          "evidence": "issue #2098's table References name output-01a23fc6-38f4-74d0-8b5d-b4a2578a5bde"
+        }
+      ]
+    },
+    {
+      "review": "output-01a23fc6-98ee-77f2-a3a2-56dce1e4a49a",
+      "title": "Closure Review — S19 Eval builder",
+      "items": [
+        {
+          "text": "The plan frontmatter still reads `status: planned` while the live register carries zero open packages and every gate item is delivered. The measured register is authoritative and the frontmatter is stale.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a23fc6-98ee-77f2-a3a2-56dce1e4a49a"
+        },
+        {
+          "text": "The plan's gate commands are `rbuild` lines. `rbuild` was retired on 2026-11-20; the gate is met through its CI equivalents (fmt, clippy, the workspace suite and the served-spec lock), not by re-running the historical wrapper.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a23fc6-98ee-77f2-a3a2-56dce1e4a49a"
+        }
+      ]
+    },
+    {
+      "review": "output-01a23fc6-f560-708b-8e64-672e816ef1db",
+      "title": "Closure Review — S21 Message construction (the compiled prompt)",
+      "items": [
+        {
+          "text": "The two live proofs — the model leg and the full router-plus-laya leg — have no recorded run receipt. `docs/evidence/S21-RUN.md` records the 2026-11-22 attempt blocked on a caller licence: the router is reachable, but a throwaway tenant has no sealed `inference.token`/`laya.token`, and minting one is a production licensing act. The commands and the unblock condition are recorded there; this review does not claim the live run.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a23fc6-f560-708b-8e64-672e816ef1db"
+        },
+        {
+          "text": "The plan has no `## Gate` section. Its acceptance is §9 plus the per-step receipts; there is no single command that reproduces the whole slice's verdict, and the closure review is the first place the five §9 criteria are collected into one table.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a23fc6-f560-708b-8e64-672e816ef1db"
+        },
+        {
+          "text": "`v1-p66-1`'s lane-refusal clause needs a delivery-card marker that does not exist. The receipt records it as a residual outside this slice's scope; it is not counted here as met.",
+          "carrier": "issue:2094",
+          "evidence": "issue #2094's table References name output-01a23fc6-f560-708b-8e64-672e816ef1db"
+        }
+      ]
+    },
+    {
+      "review": "output-01a23fc7-92b6-72d5-89f8-b1e1b5f6909d",
+      "title": "Closure Review — T18 The real V2 UI",
+      "items": [
+        {
+          "text": "The plan's four-state assertion (empty, error, happy, one refusal) is not uniform across the ten destination specs. The spec test names carry the missing empty-state cases for Organisation, Procedures, Authoring and Improve; the states that are present run in CI. The missing states are not claimed as met.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a23fc7-92b6-72d5-89f8-b1e1b5f6909d"
+        },
+        {
+          "text": "The no-production-fixture condition is asserted by the portfolio, programme and ADM specs, not by a destination-generic check. The plan's sentence is a design rule; the coverage instrument does not test it.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a23fc7-92b6-72d5-89f8-b1e1b5f6909d"
+        },
+        {
+          "text": "The checked-in programme snapshot records T18's measured status as `proposed` while the five units are merged and the coverage record is green. The live register is authoritative and the snapshot is stale.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a23fc7-92b6-72d5-89f8-b1e1b5f6909d"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2572b-f8fe-7633-af2b-4472b72f8033",
+      "title": "Closure Review — S18 Kata continuous improvement",
+      "items": [
+        {
+          "text": "The verdict's 34 withheld cases are `no_attempt`, not failures of the measured pipeline: the agent exhausted its 20-turn budget on those instances, the sandbox tools were healthy run-wide, and one case hit the concurrency-6 session start bound. The run is decisive on the 16 graded cases; widening the turn budget is the benchmark's own next candidate, not a gap in S18's acceptance.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a2572b-f8fe-7633-af2b-4472b72f8033"
+        },
+        {
+          "text": "The earlier Phase-G review of 2026-11-30 recorded four open packages against the 2026-11-28 snapshot (three P1, one P2). Each was answered by the rework record — the tranche authorisation, the declared outputs, the artefact set and the WBS deliverable — and the live register now derives zero.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a2572b-f8fe-7633-af2b-4472b72f8033"
+        },
+        {
+          "text": "The programme seed still reads `active` for S18. Flipping it before a live pack publish raises a P1 `seed_live_drift`; the reconciliation is a live snapshot publish followed by the seed row, recorded as a follow-up and not claimed by this closure.",
+          "carrier": "issue:2096",
+          "evidence": "issue #2096's Document References name output-01a2572b-f8fe-7633-af2b-4472b72f8033"
+        }
+      ]
     }
   ]
 }

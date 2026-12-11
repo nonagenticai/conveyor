@@ -19,9 +19,10 @@
 //!   whose input the broker binds to the tenant's namespace.
 //!
 //! The projection **omits** rather than refuses (fr's `SurfaceRefusal`): an action outside the
-//! surface is absent from the list, and calling it is `action-not-found`, never `403` (S04-D6).
-//! The cluster verbs are the one omission whose call is a typed `403 internal_action`: the name
-//! resolves, but no direct lane may dispatch it (#958).
+//! surface is absent from the list, and calling an ordinary omission is `action-not-found`
+//! (S04-D6). The cluster verbs are the one exception: the nine Kubernetes verbs are absent from
+//! every model-facing surface, but a direct call to one is a typed `403 internal_action`, so the
+//! name resolves and no direct lane may dispatch it (#958).
 
 use conveyor_auth::{ChannelAuthority, PrincipalKind, Role};
 use serde::{Deserialize, Serialize};

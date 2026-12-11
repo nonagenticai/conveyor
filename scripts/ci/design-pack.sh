@@ -45,6 +45,11 @@ DATA=(
   "python3 -I scripts/model-artefacts.py --coverage --check"
   # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
   "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
+  # #2099: every SPEC-V2 §15.2 open question this slice decides (#6, #14, #15, #16, #18, #20,
+  # #21) and D61–D63 carry a recorded decision in docs/evidence/spec-v2-decisions.json, the
+  # ledger's question set equals the document's, and no ADR row reads "proposed" only. A missing
+  # or mismatched decision is refused naming the question; the negative fixtures run in-script.
+  "python3 -I scripts/ci/tests/spec_v2_open_questions.py"
   # #1987: the corpus finish line — every approved diagram row is backed or authored+evidenced,
   # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
   # self-test above proves the refusal's negative arm.
@@ -79,6 +84,9 @@ DATA=(
   "bash scripts/ci/tests/t20_artefact_pack.sh"
   # #1737: a process-backed head is current only when it verifies; a retired journal row is not resumed.
   "bash scripts/ci/tests/model_artefacts_stale_process.sh"
+  # #2011: a placed-view rebuild is destructive — it refuses without an approval, the delete
+  # carries the approval id into the journal, and the live proof's receipt is asserted.
+  "bash scripts/ci/tests/model_artefacts_destructive_view.sh"
   # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
   "bash scripts/ci/tests/prepush_actionlint.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
@@ -235,6 +243,9 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #2285: the database-derived data bundle — verified install, refusals, the no-input carry and
+  # the --data-only producer — plus the PACK_DATA_REF materialisation order.
+  "bash scripts/ci/tests/design_pack_data.sh"
   # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
   # walk/publish scope and the sanctioned publisher dispatch.
   "bash scripts/ci/tests/pre_merge_validation.sh"
@@ -242,6 +253,9 @@ DATA=(
   # The fixture proves a stale lock is refused with the named operation, a write regenerates from
   # a provided binary without a compile, and the workflow carries no inline lock command.
   "bash scripts/ci/tests/served_spec_lock.sh"
+  # #2012: the stale-entitlement refusal names the sanctioned resync route, and the runbook
+  # documents the job, its schedule and the manual trigger with every cited path present.
+  "bash scripts/ci/tests/licence_resync_runbook.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -505,6 +519,17 @@ run_parallel_list() {
 
 build_pack() {
   [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
+  # PACK_DATA_REF — the publish dispatch's `data_ref` (#2285) — installs the database-derived
+  # bundle between the carried ref's fetch and the source-derived build. The fetch runs here
+  # (rather than inside build-design-pack.sh) so the installer layers the bundle on exactly the
+  # ref it read; --no-fetch then builds without a second network read. Push and schedule runs
+  # carry no PACK_DATA_REF and keep the byte-identical single-build path.
+  if [ -n "${PACK_DATA_REF:-}" ]; then
+    bash scripts/ci/fetch-design-pack.sh
+    bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"
+    bash scripts/ci/build-design-pack.sh --no-fetch
+    return 0
+  fi
   bash scripts/ci/build-design-pack.sh
 }
 

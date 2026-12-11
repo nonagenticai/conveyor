@@ -25,11 +25,13 @@ const DURATION: f64 = 0.10;
 const COMMUNITY: f64 = 0.15;
 const SOURCE: f64 = 0.10;
 
-/// Source baselines. Keys are adapter `.name` values — `podcast` and `web_scraper`, never
-/// `podcast_rss` or `web`; an unknown source falls through to 0.5 rather than failing.
+/// Source baselines. Keys are adapter `.name` values — `podcast`, `web_scraper` and `openverse`,
+/// never `podcast_rss` or `web`; an unknown source falls through to 0.5 rather than failing.
+/// Openverse sits level with YouTube (0.8): its hits are curated, openly licensed media.
 fn source_reliability(source: &str) -> f64 {
     match source {
         "youtube" => 0.8,
+        "openverse" => 0.8,
         "vimeo" => 0.85,
         "podcast" => 0.7,
         "wikimedia" => 0.9,

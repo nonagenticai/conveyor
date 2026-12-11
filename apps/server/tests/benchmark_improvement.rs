@@ -291,3 +291,83 @@ async fn the_loop_reads_and_compares_through_the_public_actions() {
         "the loop judged through benchmark_runs.compare"
     );
 }
+
+/// @verify=S18DEF.3 (#2257): the re-check chain is bounded.
+///
+/// A candidate stuck `queued`/`running` used to be re-checked every 60 s for ever (measured
+/// 2026-12-11: 281 improvement rows on one live candidate). At the cap the loop records the
+/// inconclusive verdict with the reason and enqueues nothing further.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stuck_candidate_is_closed_inconclusive_at_the_tick_cap() {
+    use conveyor_server::benchmark_improvement::MAX_TICKS;
+
+    let db = common::TestDb::fresh().await;
+    let f = fixture(&db).await;
+
+    // A candidate that never finishes: the run and its pending cases, never finalised.
+    let mut tx = begin_scoped(&db.runtime, f.tenant)
+        .await
+        .expect("a scoped transaction");
+    let candidate = benchmark::create_run_tx(
+        &mut tx,
+        f.tenant,
+        &NewRun {
+            suite_id: f.suite,
+            arm: "conveyor",
+            subject_kind: "capability_agent",
+            capability_agent_id: Some(f.agent),
+            process_id: None,
+            subject_version: Some(1),
+            label: LABEL,
+            options: &json!({"concurrency": 2}),
+            instance_ids: &instance_ids(),
+        },
+    )
+    .await
+    .expect("create the stuck candidate");
+    tx.commit().await.expect("commit the candidate");
+
+    run(
+        &db.runtime,
+        f.tenant,
+        APP_KEY,
+        &json!({
+            "run_id": candidate.id,
+            "baseline_run_id": f.baseline,
+            "tick": MAX_TICKS,
+        }),
+    )
+    .await
+    .expect("the improvement job");
+
+    let mut tx = begin_scoped(&db.runtime, f.tenant)
+        .await
+        .expect("a scoped transaction");
+    let after = benchmark::get_run_tx(&mut tx, f.tenant, candidate.id)
+        .await
+        .expect("the candidate");
+    tx.commit().await.expect("commit the read");
+    assert_eq!(
+        after.improvement_verdict.as_deref(),
+        Some("inconclusive"),
+        "a candidate over the cap is closed, not re-queued: {after:?}"
+    );
+    assert!(
+        after
+            .improvement_note
+            .as_deref()
+            .is_some_and(|note| note.contains("checks") && note.contains("without a comparison")),
+        "the note names the cap and the missing comparison: {:?}",
+        after.improvement_note
+    );
+
+    let queued: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job
+          WHERE tenant_id = $1 AND kind = 'benchmark.improvement.run'",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the improvement jobs");
+    assert_eq!(queued, 0, "the chain scheduled no further check");
+}

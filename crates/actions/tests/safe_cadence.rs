@@ -628,7 +628,7 @@ async fn a_stale_item_read_implements_refinement() {
     // worker tick, which runs `spine::refine_backlog_tx`, per ADR 0030 section 3.
     let ledger = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../docs/evidence/closure-open-items.json"
+        "/../../docs/evidence/decisions-2092.json"
     ))
     .expect("the decision ledger is readable");
     let document: serde_json::Value =
