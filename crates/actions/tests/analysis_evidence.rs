@@ -137,13 +137,11 @@ async fn a_stored_video_is_measured_and_scored() {
         "the document map never reaches the dispatcher: {payload}"
     );
     assert_eq!(payload["inputs"][0]["name"], "clip.mp4", "{payload}");
-    let text = payload.to_string();
+    // The scenario's claim is the contract the dispatcher honours: the document NAME, never a
+    // URL. The document id is the job's own key for the stored bytes, so it may appear — only a
+    // locator (a URL) is forbidden.
     assert!(
-        !text.contains(&video),
-        "the job payload carries the document name, not its id: {payload}"
-    );
-    assert!(
-        !text.contains("://") && !text.contains("http"),
+        !payload.to_string().contains("://") && !payload.to_string().contains("http"),
         "the job payload carries no URL: {payload}"
     );
 

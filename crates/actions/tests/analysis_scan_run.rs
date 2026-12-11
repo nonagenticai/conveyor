@@ -160,6 +160,9 @@ async fn answer(
 async fn a_scan_assess_report_run_stores_its_findings() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
 
     let source = "https://example.com/page";
@@ -259,6 +262,9 @@ async fn a_scan_assess_report_run_stores_its_findings() {
 async fn an_unregistered_stage_action_refuses_before_dispatch() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
 
     // Drive the handler's OWN load-and-refuse path (`produce.run` calls exactly this): give it
     // the live registry minus the action the committed `website_review` report phase names, and
@@ -300,6 +306,9 @@ async fn the_source_ingest_actions_are_proven() {
     let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
     seal_licence_token(&pg, &seeded).await;
 
     let hits = Arc::new(AtomicUsize::new(0));
@@ -360,6 +369,9 @@ async fn the_source_ingest_actions_are_proven() {
 async fn the_audit_video_blueprint_runs_on_tenant_evidence() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
 
     let video = create_video_document(&running).await;

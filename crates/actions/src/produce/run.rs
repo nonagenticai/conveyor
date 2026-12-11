@@ -106,10 +106,19 @@ pub fn unresolved_refusal(
 /// through the handler's own code: call it with a registry that omits a phase's action and the
 /// refusal names that stage and that action.
 pub fn load_blueprint(names: &[&str], key: &str) -> Result<manifest::Blueprint, ActionError> {
-    let loaded = manifest::load_all(names).map_err(|error| {
-        // A manifest that does not load is a build defect; keep the refusal honest and loud.
-        tracing::error!(%error, action = ACTION, "load the committed blueprints");
-        ActionError::internal()
+    let loaded = manifest::load_all(names).map_err(|error| match error {
+        // A committed phase naming an action this build does not register is the stage
+        // refusal, not an internal fault: name the stage and the action.
+        manifest::ManifestError::UnknownAction {
+            blueprint: _,
+            phase,
+            action,
+        } => stage_action_unknown(&phase, &action),
+        other => {
+            // A manifest that does not load is a build defect; keep the refusal honest and loud.
+            tracing::error!(%other, action = ACTION, "load the committed blueprints");
+            ActionError::internal()
+        }
     })?;
 
     let blueprint = loaded
