@@ -26,6 +26,8 @@ failure the hook exists to stop.
 | `Refused: this waits on nothing …` | `block-session-thrash.py`: a `sleep` with only a filler (`echo`, `true`) after it | name the condition and wait on it with `Monitor`; a `sleep 2 && <real command>` is still allowed |
 | `Refused: this exact command would run its N time …` | `block-session-thrash.py`: the same command 8 times among the last 12 Bash calls | change the input, read the file once, or `Monitor`. A justified repeat carries `THRASH_OVERRIDE="why"` and is logged |
 | `GATE BUSY: both build slots held; waited Ns` (exit 75) | `gate-affected.sh`/`gate.sh`: the machine-wide build queue was saturated for the bound | not a failing gate: hand off or wait on a condition. Never retry in a loop; the default bound is 600 s |
+| `Refused: git push carries unfinished commits — a push is not a checkpoint.` | `block-unfinished-push.py`: the outgoing range carries a `wip`/`tmp`/`temp`/`partial`/`checkpoint`/`fixup!`/`amend!` subject | finish or squash the named commits, then `bash scripts/ci/push-check.sh`. For a cause the table cannot express, `PUSH_OVERRIDE="why"` (logged); anything else `dispatch conveyor-git-doctor` |
+| `Refused: the index has unmerged paths — resolve the merge before pushing.` | `block-unfinished-push.py`: the index has unmerged entries | resolve the conflict locally, re-run the exact failing test, then `bash scripts/ci/push-check.sh` |
 
 ## Command failures that are not refusals
 

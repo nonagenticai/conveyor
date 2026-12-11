@@ -20,9 +20,8 @@ a PR before `issue-verify` has signed the head off.
    owned, dated register row (or a coach card), with the PMO opening one when it is absent; a
    blocker with no owner and no `review_at` is not managed.
 2. **Work only in the issue's worktree** (`.worktrees/issue-N`). Never commit in the shared root
-   checkout (a hook denies it). Commits are free; branch pushes run no CI (the workflow triggers
-   on `pull_request` and `push: main` only). Use `~/.claude/scripts/commit-with-retry.sh "msg"`;
-   never `--no-verify` or `SKIP=`.
+   checkout (a hook denies it). The commit, push, pre-push check and failure-triage contract is
+   `conveyor-git` — load it before the first delivery commit and before every delivery push.
 3. **Prove the head** — load `issue-verify` §1: the exact-sha gate, the docs checks and what
    each must show. **No PR until that exit is 0.**
 4. **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from

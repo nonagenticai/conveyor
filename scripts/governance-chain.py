@@ -25,6 +25,15 @@ Acts, in order:
   8. `documents.compose` + `documents.publish` again — idempotent; a published document is
      skipped.
 
+Publication is governed (conveyor#2083 P1): `documents.publish` refuses an unpublished row
+with 409 `approval_required` unless a completed approving `documents.publish` gate exists for
+`document/<id>`, and the handler finds that gate itself. This chain therefore attempts the
+publish — the attempt is the approved-gate check — and, when none exists, opens the gate with
+`approvals.request`, prints its id and the next step, and stops that document's publication.
+It NEVER calls `approvals.decide`; a person decides, and a later `--apply` publishes because
+the handler finds the approved gate by its target. `--check` reports the document as not yet
+published until then, which is the honest state.
+
 The approver is the tenant's `conveyor-approver` member, acting under the published standing
 delegation; the requester/writer is the operator's default tenant actor, so the contract's
 requester is never its approver. Every write needs an evidence file first; the script writes one
@@ -46,6 +55,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -60,6 +70,16 @@ APPROVER = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
 # B7 is a programme-level benefit; the programme manager is its owner and business-change owner
 # in this tenant's job model (organisation.jobs).
 BENEFIT_OWNER_JOB = "01a1db6b-4f17-7e76-838d-590d71578ad1"
+
+# The gate `documents.publish` reads before a row enters the public window (conveyor#2083 P1):
+# a completed approving gate for the literal target `document/<id>`. The handler finds it; the
+# publish input carries no approval id. This script opens the gate and stops — it never decides.
+PUBLISH_GATE = "documents.publish"
+GATE_SCAN_PAGES = 4
+GATE_SCAN_LIMIT = 200
+# The engine's 409 detail for a publish with no approving decision. The CLI prints the detail,
+# not the error code, so this sentence distinguishes it from the other 409s (a stale version).
+APPROVAL_MISSING = "has no completed approving decision"
 
 REQUIRED_TYPES = [
     "stakeholder_map",
@@ -1013,14 +1033,137 @@ def evidence_file(name, header):
 def write_with_evidence(action, payload, *, name, header, actor=None, if_match=None,
                         read_action=None, read_input=None, read_id_from_output=None):
     path = evidence_file(name, header)
-    parts, raw = run_recorder(
-        action, payload, evidence=path, actor=actor, if_match=if_match,
-        read_action=read_action, read_input=read_input,
-        read_id_from_output=read_id_from_output,
-    )
+    try:
+        parts, raw = run_recorder(
+            action, payload, evidence=path, actor=actor, if_match=if_match,
+            read_action=read_action, read_input=read_input,
+            read_id_from_output=read_id_from_output,
+        )
+    except RecorderError as error:
+        # A refusal is evidence too: the governed publish reads the engine's 409, and the
+        # evidence file must carry the engine's own words rather than only a raised trace.
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write("\n```\n" + (error.detail or "").rstrip() + "\n```\n")
+        raise
     with path.open("a", encoding="utf-8") as handle:
         handle.write("\n```\n" + raw.rstrip() + "\n```\n")
     return parts.get("write", {}), parts.get("read-back", {})
+
+
+def engine_refusal(text: str) -> tuple[int, str] | None:
+    """The engine's own `(status, detail)` from the recorder's output, or None.
+
+    The CLI prints `… refused (409): <detail>`; `programme-record` surfaces that stderr.
+    """
+    match = re.search(r"refused \((\d{3})\):\s*(.*)", text or "")
+    if match is None:
+        return None
+    return int(match.group(1)), match.group(2).strip()
+
+
+def pending_publish_gate(document_id: str) -> dict | None:
+    """The already-open `documents.publish` gate for this document, if there is one.
+
+    `approvals.list` cannot filter by gate or target, so the pending set is scanned
+    newest-first (a prior run's gate is the newest) within a bounded number of pages.
+    """
+    target = f"document/{document_id}"
+    cursor = None
+    for _ in range(GATE_SCAN_PAGES):
+        payload = {"status": "pending", "limit": GATE_SCAN_LIMIT}
+        if cursor is not None:
+            payload["cursor"] = cursor
+        page = read("approvals.list", payload)
+        gate = next(
+            (row for row in page.get("items", [])
+             if row.get("gate") == PUBLISH_GATE and row.get("target") == target),
+            None,
+        )
+        if gate is not None:
+            return gate
+        cursor = page.get("next_cursor")
+        if cursor is None:
+            return None
+    return None
+
+
+def request_publish_gate(document_id: str) -> str:
+    """Open the gate that authorises publishing `document_id`; return the approval id.
+
+    The request names the literal `document/<id>` target the handler looks up
+    (`approved_for_target_tx`); `proposed_input` is what the approver's screen shows. The
+    approver is a person: this script never calls `approvals.decide`.
+    """
+    existing = pending_publish_gate(document_id)
+    if existing is not None:
+        return str(existing["id"])
+    payload = {
+        "gate": PUBLISH_GATE,
+        "kind": "gate",
+        "target": f"document/{document_id}",
+        "proposed_input": {"id": document_id, "publish": True},
+        "description": (
+            f"Publish the `architecture-artifact` output {DOCUMENT_TITLE} ({document_id}) — "
+            f"the project's published TOGAF record."
+        ),
+    }
+    try:
+        gate, _ = write_with_evidence(
+            "approvals.request", payload,
+            name="artifact-document-approval.md",
+            header=(
+                f"# {DOCUMENT_TITLE} — the publication gate\n\n"
+                f"Action `approvals.request` for gate `{PUBLISH_GATE}` with target "
+                f"`document/{document_id}`. The approver decides; a later run's "
+                f"`documents.publish` finds the approved gate by that target.\n"
+            ),
+            read_action="approvals.list", read_input={"status": "pending"},
+            read_id_from_output="id",
+        )
+    except RecorderError as error:
+        refused = engine_refusal(error.detail)
+        if refused is not None and refused[0] == 409:
+            # A concurrent run opened this target's gate first; reuse it rather than fail.
+            existing = pending_publish_gate(document_id)
+            if existing is not None:
+                return str(existing["id"])
+        raise
+    if not gate.get("id"):
+        raise RuntimeError(
+            f"approvals.request returned no approval id for document {document_id}: {gate}"
+        )
+    return str(gate["id"])
+
+
+def publish_document(document, *, name, header):
+    """Publish `document`, or open its gate and stop for the approver.
+
+    `documents.publish` looks the approval up itself, so the attempt IS the approved-gate
+    check: it succeeds only with a completed approving decision, and a 409 naming a missing
+    decision means none exists. The gate is requested and None is returned — the chain stops
+    at the human gate, and a later `--apply` publishes. Never decides.
+    """
+    try:
+        published, _ = write_with_evidence(
+            "documents.publish", {"id": document["id"], "publish": True},
+            name=name, header=header, if_match=document["version"],
+            read_action="documents.get", read_input={"id": document["id"]},
+        )
+    except RecorderError as error:
+        refused = engine_refusal(error.detail)
+        if refused is None or refused[0] != 409 or not (
+            APPROVAL_MISSING in refused[1] or "approval_required" in refused[1]
+        ):
+            raise
+        approval_id = request_publish_gate(document["id"])
+        print(
+            f"AWAIT document: approval {approval_id} is open; the approver decides "
+            f"{approval_id}; re-run after"
+        )
+        return None
+    if not (published.get("published_at") or published.get("publishable")):
+        raise RuntimeError(f"document did not read back published: {published}")
+    return published
 
 
 def contract_body(body):
@@ -1637,8 +1780,10 @@ def document_body(state, contract, artefacts):
 
 
 def ensure_document(state, contract):
-    # Re-read: the chain calls this twice per apply (before and after approval), so the second
-    # call must see the document the first one just published and return early.
+    # Re-read: the chain calls this twice per apply (before and after the artefact approval).
+    # The second call sees either the document the first one published, or — while the
+    # publication gate is pending — the composed draft, whose gate the pending scan reuses
+    # instead of opening a second one.
     documents = read(
         "documents.list", {"project_id": PROJECT, "category": "architecture-artifact"}
     ).get("items", [])
@@ -1678,15 +1823,13 @@ def ensure_document(state, contract):
             f"{updated['version']}. The body now carries the approved artefact rows; the "
             f"republish advances the served record to the refreshed content.\n"
         )
-        republished, refreshed = write_with_evidence(
-            "documents.publish", {"id": document_id, "publish": True},
-            name="artifact-document-republish.md", header=header,
-            if_match=updated["version"],
-            read_action="documents.get", read_input={"id": document_id},
+        republished = publish_document(
+            updated, name="artifact-document-republish.md", header=header
         )
-        republished = refreshed or republished
-        if not (republished.get("published_at") or republished.get("publishable")):
-            raise RuntimeError(f"refreshed document did not read back published: {republished}")
+        if republished is None:
+            # A row someone unpublished before this refresh: the update stands and the
+            # publication waits on the approver, exactly like a first publication.
+            return current
         rows = []
         in_entries = False
         for line in (republished.get("body") or "").splitlines():
@@ -1742,13 +1885,13 @@ def ensure_document(state, contract):
         f"{document['version']}. Publication moves the output into the public window; the template "
         f"check covers the four required headings.\n"
     )
-    published_doc, _ = write_with_evidence(
-        "documents.publish", {"id": document["id"], "publish": True},
-        name="artifact-document-publish.md", header=header, if_match=document["version"],
-        read_action="documents.get", read_input={"id": document["id"]},
+    published_doc = publish_document(
+        document, name="artifact-document-publish.md", header=header
     )
-    if not (published_doc.get("published_at") or published_doc.get("publishable")):
-        raise RuntimeError(f"document did not read back published: {published_doc}")
+    if published_doc is None:
+        # The draft stands, composed and unpublished, for the run after the decision: the
+        # handler then finds the approved gate by `document/<id>` and publishes it.
+        return document
     print(f"PUBLISH document: {document['id']} is published")
     return published_doc
 

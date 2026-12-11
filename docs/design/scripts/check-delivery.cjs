@@ -919,6 +919,98 @@ if (
 // and the browser check confirms the 17 tranche rows, the Unassigned row and the live project
 // total.
 
+// @verify=RECONPAUSE.3 live: after a snapshot publish carrying #2253, tranche 14 reports
+// `active: 2` of `total: 2` and the Delivery portfolio shows no reconciliation-mismatch warning
+// for it. The offline suite cannot fetch the served snapshot; the live Verify is the msp.json
+// read and the browser check.
+
+// @verify=RECONPAUSE.2 the reconciliation warning is about a real mismatch: the engine now counts
+// a paused or draft project as in flight, so equal buckets clear it; a genuine difference warns.
+const reconPauseIndex = new Map([
+  [
+    "ra",
+    {
+      id: "ra",
+      tranche: 14,
+      state: "in_progress",
+      start: Date.parse("2026-12-06T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+  [
+    "rb",
+    {
+      id: "rb",
+      tranche: 14,
+      state: "in_progress",
+      start: Date.parse("2026-12-06T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+  [
+    "rc",
+    {
+      id: "rc",
+      tranche: 15,
+      state: "in_progress",
+      start: Date.parse("2026-12-06T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+  [
+    "rd",
+    {
+      id: "rd",
+      tranche: 15,
+      state: "in_progress",
+      start: Date.parse("2026-12-07T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+]);
+const reconPauseMsp = {
+  tranches: [
+    { number: 14, state: "planned", created_at: "2026-12-06T00:00:00Z" },
+    { number: 15, state: "planned", created_at: "2026-12-06T00:00:00Z" },
+  ],
+  tranche_reconciliation: [
+    {
+      number: 14,
+      declared_state: "planned",
+      flags: [],
+      projects: { total: 2, active: 2, paused: 1, draft: 0, closed: 0, archived: 0 },
+      review: null,
+    },
+    {
+      number: 15,
+      declared_state: "planned",
+      flags: [],
+      projects: { total: 1, active: 1, paused: 0, draft: 0, closed: 0, archived: 0 },
+      review: null,
+    },
+  ],
+};
+const reconPauseRows = D.trancheTimelineRows(
+  {},
+  reconPauseMsp,
+  reconPauseIndex,
+  pinnedClock,
+);
+const agreeing = reconPauseRows.find((row) => row.id === "tranche-14");
+const differing = reconPauseRows.find((row) => row.id === "tranche-15");
+if (
+  agreeing &&
+  !agreeing.warnings.some((warning) => warning.startsWith("reconciliation says")) &&
+  differing &&
+  differing.warnings.some((warning) =>
+    /reconciliation says 1 project \(1 active\); 2 live \(2 active\)/.test(warning),
+  )
+) {
+  ok("RECONPAUSE.2 equal in-flight buckets clear the warning; a real difference still warns");
+} else {
+  bad("RECONPAUSE.2 the reconciliation warning does not track the real mismatch");
+}
+
 // @verify=DELIVVIEW.6 the served page is deployment-gated: this offline suite cannot reach the
 // network. The post-merge probe is
 //   curl -s -o /dev/null -w '%{http_code}' https://conveyor.nonagentic.ai/design/studio.html
