@@ -1,6 +1,6 @@
 import { expect, test } from "./fixture";
 
-import { invoke } from "./helpers";
+import { authFor, decideAsReviewer, invoke, isDevAuth } from "./helpers";
 
 // conveyor#1702 D3 — the first-class /documents destination: the list and its filters, the
 // Markdown body, the revisions and the publish window. Every document is created through the
@@ -42,7 +42,7 @@ test("@verify=D3.2 the detail, revisions and publish window operate", async ({
 }) => {
   const tag = Date.now();
   const title = `Revision note ${tag}`;
-  await invoke(request, "documents.compose", {
+  const composed = await invoke<{ id: string }>(request, "documents.compose", {
     title,
     body: `# ${title}\n\nfirst body`,
     publishable: false,
@@ -66,7 +66,8 @@ test("@verify=D3.2 the detail, revisions and publish window operate", async ({
   await update.getByRole("button", { name: "Close" }).click();
   await expect(page.getByTestId("documents-revisions")).toContainText("updated");
 
-  // Publish (alice is an admin of dev-a): the server stamps the public window and the revision.
+  // #2083/#2174: publication is a decision, not a click. With no approving gate the sheet shows
+  // the server's refusal verbatim and the row stays out of the public window.
   await page.getByTestId("document-publish").click();
   const publish = page.getByTestId("action-sheet");
   // `publish` is a required boolean: the operator ticks the box to publish, clear to unpublish.
@@ -76,9 +77,47 @@ test("@verify=D3.2 the detail, revisions and publish window operate", async ({
     .locator("input[type=checkbox]")
     .check();
   await publish.getByRole("button", { name: "Invoke" }).click();
+  await expect(publish.getByRole("alert")).toContainText("no completed approving decision");
+  await expect(page.getByTestId("documents-detail")).toContainText("published —");
   await publish.getByRole("button", { name: "Close" }).click();
-  // The publish writer stamps the row's public window; the detail shows the timestamp.
-  await expect(page.getByTestId("documents-detail")).toContainText(/published \d{4}-/);
+
+  // The author's signal is recorded on the row; the detail shows the requested timestamp.
+  await page.getByTestId("document-request-publish").click();
+  const requested = page.getByTestId("action-sheet");
+  await requested.getByRole("button", { name: "Invoke" }).click();
+  await requested.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("documents-detail")).toContainText(/requested \d{4}-/);
+
+  // The requester opens the gate for this document; a second principal decides it. The handler
+  // accepts only a decision created at or after the row's last change, so the gate follows the
+  // request above. The deployed suite has one seat and cannot decide its own gate.
+  test.skip(
+    !isDevAuth(),
+    "the governed publish needs a second principal; the deployed suite has one seat",
+  );
+  const gate = await invoke<{ id: string }>(request, "approvals.request", {
+    gate: "documents.publish",
+    kind: "gate",
+    target: `document/${composed.id}`,
+    proposed_input: { id: composed.id, publish: true },
+    description: `e2e: publish ${title} under its gate`,
+  });
+  await decideAsReviewer(request, "approvals.decide", gate.id);
+
+  // The approved publish stamps the row's public window and clears the request flag, so the
+  // label leaves the requested state ("published <timestamp> · requested —").
+  await page.getByTestId("document-publish").click();
+  const approved = page.getByTestId("action-sheet");
+  await approved
+    .locator("label.form-row")
+    .filter({ hasText: /^publish\b/ })
+    .locator("input[type=checkbox]")
+    .check();
+  await approved.getByRole("button", { name: "Invoke" }).click();
+  await approved.getByRole("button", { name: "Close" }).click();
+  const detail = page.getByTestId("documents-detail");
+  await expect(detail).toContainText(/published \d{4}-/);
+  await expect(detail).toContainText("requested —");
 
   // Download returns the bytes the row hashes; the screen hands them over as a data link.
   await page.getByTestId("document-download").click();
@@ -88,11 +127,37 @@ test("@verify=D3.2 the detail, revisions and publish window operate", async ({
 test("@verify=D3.3 refusals and empty states are honest", async ({ page, request }) => {
   const tag = Date.now();
   const title = `Published note ${tag}`;
-  await invoke(request, "documents.compose", {
+
+  // #2083/#2174: creation is never publication. A compose that asks for public at creation is
+  // refused by name and names the governed path, so no row can be born public.
+  const refused = await request.post("/api/actions/documents.compose/invocations", {
+    headers: authFor(),
+    data: { input: { title, body: "published body", publishable: true } },
+  });
+  expect(refused.status()).toBe(409);
+  const problem = (await refused.json()) as { type?: string; detail?: string };
+  expect(problem.type).toBe("publish_requires_gate");
+  expect(problem.detail).toContain("documents.publish");
+
+  // Publish a draft through its approved gate, so the already-public refusal below is exercised
+  // on a genuinely public row instead of one composed public (which the gate now refuses).
+  const draft = await invoke<{ id: string; version: number }>(request, "documents.compose", {
     title,
     body: "published body",
-    publishable: true,
   });
+  test.skip(
+    !isDevAuth(),
+    "the governed publish needs a second principal; the deployed suite has one seat",
+  );
+  const gate = await invoke<{ id: string }>(request, "approvals.request", {
+    gate: "documents.publish",
+    kind: "gate",
+    target: `document/${draft.id}`,
+    proposed_input: { id: draft.id, publish: true },
+    description: `e2e: publish ${title} under its gate`,
+  });
+  await decideAsReviewer(request, "approvals.decide", gate.id);
+  await invoke(request, "documents.publish", { id: draft.id, publish: true }, draft.version);
 
   await page.goto("/documents");
   // An unmatched filter says what would create a document, never a fake row.
