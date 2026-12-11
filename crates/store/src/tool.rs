@@ -464,7 +464,7 @@ pub async fn reserve_call(
     .bind(call.input_hash)
     .fetch_one(conn)
     .await?;
-    Ok(Some(id.0))
+    Ok(Some(id))
 }
 
 /// Finalise a [`reserve_call`] reservation with the call's outcome, in place.
