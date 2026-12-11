@@ -33,7 +33,7 @@ pub const SWEEP_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// How long a computed action-registry fingerprint answers before it is refreshed off-path.
 ///
-/// The fingerprint is one scoped transaction per active tenant; on the mf1 node those reads
+/// The fingerprint is one scoped transaction per active tenant; on the compute node those reads
 /// cross the site uplink, so six tenants cost ~26 round-trips and the probe blew its 1 s kubelet
 /// deadline, the replica flapped NotReady and the Deployment sat `Available=False` (#2206). The
 /// probe now answers from this slot and the fingerprint is recomputed off the request path. The
