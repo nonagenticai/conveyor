@@ -585,3 +585,87 @@ fn the_six_predecessor_processes_have_rows() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// FAB.P5 — a project type row serves the phase list a run reads, and each phase
+// maps to a registered action.
+
+/// @verify=FAB.P5.1
+///
+/// Every active content `project_type` row in `seed/catalogue.json` offers a `meta.phases` list
+/// that resolves, phase id by phase id, against its blueprint loaded through the production
+/// manifest loader. Each such phase maps to an action `conveyor_actions::registry()` serves, and
+/// the loaded manifest's unresolved list stays empty: a phase with no registered action would be
+/// reported there rather than silently dropped, so a run never reads a phase it cannot execute.
+///
+/// `showcase` refactors onto `demo_video`, so that is the blueprint its phase list is checked
+/// against.
+#[test]
+fn a_project_type_row_serves_its_phase_list() {
+    let catalogue_path = format!("{}/../../seed/catalogue.json", env!("CARGO_MANIFEST_DIR"));
+    let catalogue = read_json(&catalogue_path);
+    let entries = catalogue["entries"]
+        .as_array()
+        .expect("seed/catalogue.json has an entries array");
+
+    let registered = conveyor_actions::registry().names();
+    let served: BTreeSet<&str> = registered.iter().copied().collect();
+    let loaded = conveyor_produce::manifest::load_all(&registered)
+        .expect("every committed blueprint loads against the live registry");
+    assert!(
+        loaded.unresolved.is_empty(),
+        "the loaded manifest's unresolved list must be empty, but declares: {}",
+        loaded
+            .unresolved
+            .iter()
+            .map(|phase| format!("{}:{}", phase.blueprint, phase.phase))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+
+    for code in CONTENT_CODES {
+        let entry = entries
+            .iter()
+            .find(|entry| {
+                entry["kind"] == "project_type"
+                    && entry["code"] == code
+                    && entry["is_active"] == true
+            })
+            .unwrap_or_else(|| panic!("{code}: no active project_type catalogue row"));
+
+        // `showcase` has no blueprint of its own; it refactors onto `demo_video`.
+        let blueprint_code = if code == "showcase" {
+            "demo_video"
+        } else {
+            code
+        };
+        let blueprint = loaded
+            .blueprints
+            .iter()
+            .find(|blueprint| blueprint.key == blueprint_code)
+            .unwrap_or_else(|| panic!("{code}: blueprint `{blueprint_code}` was not loaded"));
+
+        for phase in entry["meta"]["phases"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{code}: meta.phases is not an array"))
+        {
+            let phase_id = phase
+                .as_str()
+                .unwrap_or_else(|| panic!("{code}: meta.phases holds a non-string"));
+            let blueprint_phase = blueprint
+                .phases
+                .iter()
+                .find(|candidate| candidate.id == phase_id)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{code}: phase `{phase_id}` is not a phase of blueprint `{blueprint_code}`"
+                    )
+                });
+            assert!(
+                served.contains(blueprint_phase.action.as_str()),
+                "{code}: phase `{phase_id}` maps to action `{}`, which conveyor_actions::registry() does not serve",
+                blueprint_phase.action
+            );
+        }
+    }
+}
