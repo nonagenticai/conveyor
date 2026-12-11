@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-11",
-    "git_sha": "dfa05f6c25f6767ece85de6c112f87c7678c7850",
+    "git_sha": "a54c74a59dab0a9c16d61a1c9a45cdfe389eea31",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 66,
-    "actions": 870,
-    "attrs": 825,
+    "actions": 871,
+    "attrs": 826,
     "manual": 45
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "0aa2a37b76dd545ad544b93a9d1bfb447a8a27e9c8770acc7922a47fd5c70fcf",
-    "actions_json_sha256": "363b2c4c813a4bafb8f10e4cfd86a089bc7946ed011670d46b1a856bb80a6cff",
+    "actions_sha256": "4efc00f48eb6bd56d9050e5d0ae127c79dd341cd4a4a76003dcea92c5f4d5a8c",
+    "actions_json_sha256": "ce220173ea6e10f29de75ad4163c14edb3cf33dea11225dcdf413cc29ae12cb1",
     "scope_map_entries": 80
   },
   "routes": [
@@ -11904,6 +11904,21 @@
     },
     {
       "name": "storyboards.diff",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "storyboards.export",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
