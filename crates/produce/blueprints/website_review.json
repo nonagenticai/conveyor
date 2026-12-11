@@ -5,6 +5,8 @@
   "phases": [
     { "id": "capture", "action": "analyse.site", "params": {} },
     { "id": "analyse", "action": "analyse.assess", "params": {} },
+    { "id": "slide_plan", "action": "analyse.assess", "params": {} },
+    { "id": "slides", "action": "decks.render", "params": {} },
     { "id": "report", "action": "analyse.report", "params": {} }
   ],
   "unresolved": []
