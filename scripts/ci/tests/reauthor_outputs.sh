@@ -25,4 +25,10 @@ probe="$(python3 -I scripts/verify-claims.py --self-test 2>&1)"
 printf '%s\n' "$probe"
 grep -q "the output gate rules" <<<"$probe" || { echo "the output gate rules did not run" >&2; exit 1; }
 
-echo "reauthor_outputs: GATE.3, GATE.4 and GATE.6 pass"
+# #2156 — the approved-gate publish driver: it publishes under the recorded gate, skips a
+# public row, refuses to decide, and surfaces a gate refusal.
+driver="$(python3 -I scripts/publish-reauth.py --self-test 2>&1)"
+printf '%s\n' "$driver"
+grep -q "never decides" <<<"$driver" || { echo "the publish driver self-test did not run" >&2; exit 1; }
+
+echo "reauthor_outputs: GATE.3, GATE.4 and GATE.6 pass; the publish driver passes"
