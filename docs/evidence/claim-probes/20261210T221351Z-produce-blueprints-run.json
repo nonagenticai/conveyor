@@ -19,8 +19,9 @@
     "status": 200
   },
   "deployment": {
-    "command": "ssh strato-vps kubectl -n conveyor get deploy conveyor -o jsonpath / rollout status --timeout=8s",
+    "command": "kubectl -n conveyor get deploy conveyor -o jsonpath / rollout status --timeout=8s",
     "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:e08ffda7124921e65fec6f8a9695c9424fad944cde21dff4a16d1d996087d2c2",
+    "redaction": "the admin host was removed from the recorded command; the rollout and image are unchanged",
     "rollout": "1 of 2 updated replicas available (rollout status timed out at 8s)"
   },
   "manifest": {
