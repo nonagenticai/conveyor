@@ -84,6 +84,89 @@ fn b64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
 }
 
+/// The dossier the publish plan carries and the review certifies: one claim and an artefact that
+/// resolves to it by text, so the article's `evidence` beat can join to it.
+const DOSSIER_TOML: &str = r#"
+[meta]
+slug = "lineage-article"
+title = "Lineage article"
+
+[[source]]
+id = "src-1"
+kind = "primary"
+
+[[source.claim]]
+text = "A bounded queue sets the pace of the line."
+
+[[artefact]]
+claim = "A bounded queue sets the pace of the line."
+kind = "repo_path"
+ref = "crates/queue.rs@abc123"
+date = "2026-12-01"
+"#;
+
+/// The rendered article whose `evidence` beat states a claim the dossier carries.
+const ARTICLE_HTML: &str = "<!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
+     bounded queue sets the pace of the line.</p></section></main>";
+
+/// Merge the plan's dossier and certify a pass over its exact bytes, so `blog.publish` has the
+/// passing review R09.8 requires. Returns the canonical dossier TOML the plan must carry.
+async fn certified_dossier(pg: &support::Pg, seeded: &support::Seeded) -> String {
+    let merged = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.dossier_merge",
+            seeded.user_id,
+            json!({"documents": [{"toml": DOSSIER_TOML}]}),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.dossier_merge refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the merged dossier TOML")
+        .to_owned();
+
+    let certified = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.review_certify",
+            seeded.user_id,
+            json!({
+                "writer_run": Uuid::now_v7().to_string(),
+                "verifier_run": Uuid::now_v7().to_string(),
+                "verdict": {
+                    "row": "transfer",
+                    "verdict": "pass",
+                    "quote": "the boundary is named",
+                    "reason": "the transfer section states what does not transfer"
+                },
+                "convergence": {"ok": true, "failing": [], "resolved": 1},
+                "dossier_toml": toml,
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.review_certify refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(certified.status, 200, "{}", certified.body);
+    toml
+}
+
 /// The reviewed file plan: the four artefacts the plan always carries.
 async fn plan(pg: &support::Pg, seeded: &support::Seeded, repository_id: Uuid) -> Value {
     let html = document(
@@ -91,15 +174,16 @@ async fn plan(pg: &support::Pg, seeded: &support::Seeded, repository_id: Uuid) -
         seeded,
         "article",
         "text/html",
-        &b64(b"<!doctype html><h1>Lineage</h1>"),
+        &b64(ARTICLE_HTML.as_bytes()),
     )
     .await;
+    let dossier_toml = certified_dossier(pg, seeded).await;
     let toml = document(
         pg,
         seeded,
         "research",
         "text/plain",
-        &b64(b"[[claim]]\nid = \"c1\"\n"),
+        &b64(dossier_toml.as_bytes()),
     )
     .await;
     let png = document(pg, seeded, "og", "image/png", PNG_1X1).await;
@@ -208,6 +292,155 @@ async fn one_pr_no_merge() {
     assert_eq!(status.status, 200, "{}", status.body);
     assert_eq!(status.body["output"]["state"], json!("open"));
     assert_eq!(status.body["output"]["merged"], json!(false));
+}
+
+/// A four-artefact plan plus one path outside the allowed set (R10.2).
+async fn plan_with_out_of_set_path(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    repository_id: Uuid,
+) -> Value {
+    let stray = document(pg, seeded, "stray", "text/plain", &b64(b"not an artefact")).await;
+    let mut input = plan(pg, seeded, repository_id).await;
+    input["files"]
+        .as_array_mut()
+        .expect("files")
+        .push(json!({"repo_path": "secrets/leak.txt", "document_id": stray}));
+    input
+}
+
+/// @verify=R10.2 — a plan naming a path outside the artefacts plus the figure set is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn plan_outside_artefacts_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.publish",
+            seeded.user_id,
+            plan_with_out_of_set_path(&pg, &seeded, repository_id).await,
+        ),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect_err("a path outside the plan is refused");
+
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused.errors.iter().any(|error| {
+            error.field.ends_with(".repo_path")
+                && error.code == "invalid_path"
+                && error.detail.contains("secrets/leak.txt")
+        }),
+        "the refusal names the out-of-set path with the existing code: {refused:?}"
+    );
+    assert!(
+        github.calls().is_empty(),
+        "the plan is refused before any transport call: {:?}",
+        github.calls()
+    );
+}
+
+/// @verify=R10.3 — a compliant plan of the four artefacts and two figure files is accepted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn compliant_plan_accepted() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    // R02's committed source-and-render pair: both are part of the allowed figure set.
+    let source = document(
+        &pg,
+        &seeded,
+        "figure source",
+        "text/plain",
+        &b64(b"graph TD; A-->B;"),
+    )
+    .await;
+    let render = document(
+        &pg,
+        &seeded,
+        "figure render",
+        "text/plain",
+        &b64(b"<svg></svg>"),
+    )
+    .await;
+    let source_path = format!("docs/blog/figures/{SLUG}/diagram.txt");
+    let render_path = format!("assets/blog/figures/{SLUG}/diagram.svg");
+    let mut input = plan(&pg, &seeded, repository_id).await;
+    {
+        let files = input["files"].as_array_mut().expect("files");
+        files.push(json!({"repo_path": source_path, "document_id": source}));
+        files.push(json!({"repo_path": render_path, "document_id": render}));
+    }
+
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, input),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    let tree_paths = github.created_tree_paths();
+    for path in [&source_path, &render_path] {
+        assert!(
+            tree_paths.contains(path),
+            "the figure path reaches the tree: {path} in {tree_paths:?}"
+        );
+    }
+    assert_eq!(
+        github.count("POST", "/pulls"),
+        1,
+        "the transport was reached"
+    );
+}
+
+/// @verify=R10.4 — the refusal precedes the transport: no branch ref, commit or PR exists.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn refusal_precedes_transport() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.publish",
+            seeded.user_id,
+            plan_with_out_of_set_path(&pg, &seeded, repository_id).await,
+        ),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect_err("a path outside the plan is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+
+    // Refusal is proven by absence: no branch ref, no commit, no pull request, no call at all.
+    assert_eq!(github.count("POST", "/git/refs"), 0, "no branch ref");
+    assert_eq!(github.count("POST", "/git/commits"), 0, "no commit");
+    assert_eq!(github.count("POST", "/pulls"), 0, "no pull request");
+    assert!(
+        github.calls().is_empty(),
+        "no transport call precedes the refusal: {:?}",
+        github.calls()
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

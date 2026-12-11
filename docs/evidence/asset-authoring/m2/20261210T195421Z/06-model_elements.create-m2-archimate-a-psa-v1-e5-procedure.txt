@@ -1,0 +1,3 @@
+# procedure
+
+Action `model_elements.create` (application_component) in model 01a26185-6a85-7c25-a82d-615ec6c79e4d. Source docs/architecture/m2/models/solution_concept.archimate.json.

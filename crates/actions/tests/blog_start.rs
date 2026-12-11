@@ -476,8 +476,9 @@ async fn brief_document_attached() {
     );
 }
 
-/// @verify=B02.6 — a row outside the fixed shape, or with more than three claim batches, moves
-/// to NEEDS-SPLIT and starts no run.
+/// @verify=B02.6 — a row outside the fixed shape, or with more than eight claim
+/// batches, moves to NEEDS-SPLIT and starts no run (R07 raised the cap from three to eight). The
+/// R07.5 scenario's dedicated test is `crates/actions/tests/blog_evidence.rs::claim_cap_split`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn needs_split_without_run() {
     let fixture = fixture(true, false).await;
@@ -493,7 +494,7 @@ async fn needs_split_without_run() {
             "backlog_row": ROW,
             "slug": SLUG,
             "series": "research",
-            "claim_batches": 4
+            "claim_batches": 9
         }),
     )
     .await

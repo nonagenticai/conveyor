@@ -1,0 +1,3 @@
+# Supersede BLOG-PROGRAMME — Application communication
+
+Action `architecture.artifacts_supersede` at If-Match 2.
