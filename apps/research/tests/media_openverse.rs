@@ -1,3 +1,4 @@
+// Acceptance tags: MEDIAIMG-1..4 (the PR contract binds each @verify id to this file).
 //! The Openverse image adapter, proven against a local stub.
 //!
 //! No test reaches the network. The adapter's API base points at a local axum stub that answers a
