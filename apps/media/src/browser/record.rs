@@ -2292,7 +2292,7 @@ mod tests {
         // The internal-service suffix, built from parts so this public test carries no private
         // hostname suffix itself.
         let internal = concat!("http://app.", "internal");
-        let error = network_target(&internal, false)
+        let error = network_target(internal, false)
             .expect_err("an internal-service host is refused without the flag");
         assert!(error.to_string().contains("egress_denied"), "{error}");
         for url in [
