@@ -57,7 +57,10 @@ jobs **native success · wasm success · e2e success**.
 | GATE.4 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.4` | PASS 1.6 min — signed-in with 0 manifest entries draws the honest line, no read/write nodes |
 | GATE.5 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.5` | PASS 2.4 min — failed manifest ends in error, retry control, no read/write nodes |
 | GATE.6 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.6` | PASS 1.8 min — 401 with a credential is an error the player can read |
-| GATE.7 | deployed sign-in → `#/floor/2/dest/jobs` | post-merge release receipt |
+
+The **deployed receipt** is post-merge and is not an acceptance id: the 2026-12-11 measurement
+above, plus a happy-path re-run (`conveyor-e2e` → `#/floor/2/dest/jobs`) once the image that
+carries this merge is published. This PR deploys nothing to the game host.
 
 The three pre-existing `TENANT.1`–`TENANT.3` scenarios passed at the same head (1.4 / 2.0 / 1.4 min),
 so the #1546 pre-choice guard is unchanged. Two defects were caught by this loop before the PR:
