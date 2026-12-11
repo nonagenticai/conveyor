@@ -191,6 +191,25 @@ def _repo_root() -> str | None:
     return os.path.dirname(os.path.realpath(common))
 
 
+def _remote_is_ours(cwd: str) -> bool:
+    """A separate clone of this repository is governed too (#2162's validator found the hole).
+
+    The common git dir only identifies a linked worktree; a fresh `git clone` of conveyor has a
+    different one and would have failed open. The remote names the repository, so it decides.
+    A fork whose origin is not this slug stays out of scope.
+    """
+    for name in ("origin", "upstream"):
+        lines = _git(["remote", "get-url", name], cwd)
+        if not lines:
+            continue
+        url = lines[0].strip().rstrip("/")
+        if url.endswith(".git"):
+            url = url[:-4]
+        if url.endswith(REPO):
+            return True
+    return False
+
+
 def _flag(tokens: list[str], *names: str) -> str | None:
     for i, tok in enumerate(tokens):
         for name in names:
@@ -372,7 +391,9 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
             path = common[0].strip()
             if not os.path.isabs(path):
                 path = os.path.join(current, path)
-            if os.path.realpath(os.path.dirname(path)) != _repo_root():
+            if os.path.realpath(os.path.dirname(path)) != _repo_root() and not _remote_is_ours(
+                current
+            ):
                 continue  # a different repository
         ok, reason = _stamp_verdict(current or cwd)
         if ok and reason == "cannot resolve the worktree or HEAD" and repo_arg is not None:

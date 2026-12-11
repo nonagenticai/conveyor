@@ -620,6 +620,29 @@ def main() -> int:
             gate_check("gatepr.7e-bypass-deny", not ok, f"allowed={ok} {command[:48]}")
         help_ok, _ = gate_pr_guard.decide("echo '$(gh pr create --help)'", gate_wt)
         gate_check("gatepr.7f-help-allow", help_ok, f"allowed={help_ok}")
+
+        # gatepr.8 — a separate clone of this repository is governed by its remote (the common
+        # git dir does not match); a clone of another repository stays out of scope. Neither has
+        # a stamp, so the first must deny and the second must allow.
+        import shutil as _shutil
+
+        for name, remote, want in (
+            ("gatepr.8a-clone-denies", "https://github.com/nonagenticai/conveyor.git", False),
+            ("gatepr.8b-other-repo-allows", "https://github.com/nonagenticai/other.git", True),
+        ):
+            clone = tempfile.mkdtemp(prefix="gate-clone-")
+            try:
+                subprocess.run(["git", "-C", clone, "init", "-q"], check=True)
+                subprocess.run(
+                    ["git", "-C", clone, "-c", "user.email=t@e", "-c", "user.name=t",
+                     "commit", "--allow-empty", "-q", "-m", "x"],
+                    check=True,
+                )
+                subprocess.run(["git", "-C", clone, "remote", "add", "origin", remote], check=True)
+                ok, _ = gate_pr_guard.decide("gh pr create --fill", clone)
+                gate_check(name, ok == want, f"allowed={ok}")
+            finally:
+                _shutil.rmtree(clone, ignore_errors=True)
     finally:
         import shutil
 
@@ -659,8 +682,8 @@ def main() -> int:
     if not registered:
         failures += 1
 
-    total = len(cases) + len(lane_cases) + 29  # pings above: deny, override, unknown, cap-surface,
-    # settings, cap-fallback, cap-documents, +4 thrash, +18 ungated-PR (gatepr.1-5, 7a-d, 7e-f)
+    total = len(cases) + len(lane_cases) + 31  # pings above: deny, override, unknown, cap-surface,
+    # settings, cap-fallback, cap-documents, +4 thrash, +20 ungated-PR (gatepr.1-5, 7a-f, 8a-b)
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
