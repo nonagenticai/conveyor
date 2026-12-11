@@ -674,7 +674,7 @@
     {
       "table": "blog_artefact",
       "context": "knowledge",
-      "created_in": "0164_blog_evidence.sql",
+      "created_in": "0165_blog_evidence.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -693,7 +693,7 @@
     {
       "table": "blog_article_evidence",
       "context": "knowledge",
-      "created_in": "0164_blog_evidence.sql",
+      "created_in": "0165_blog_evidence.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -712,7 +712,7 @@
     {
       "table": "blog_claim",
       "context": "knowledge",
-      "created_in": "0164_blog_evidence.sql",
+      "created_in": "0165_blog_evidence.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -727,7 +727,7 @@
     {
       "table": "blog_open_question",
       "context": "knowledge",
-      "created_in": "0164_blog_evidence.sql",
+      "created_in": "0165_blog_evidence.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -742,7 +742,7 @@
     {
       "table": "blog_review",
       "context": "knowledge",
-      "created_in": "0164_blog_evidence.sql",
+      "created_in": "0165_blog_evidence.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
