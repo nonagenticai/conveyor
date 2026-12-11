@@ -1,0 +1,1479 @@
+{
+  "actions": [
+    {
+      "action": "architecture.profile_get",
+      "input": {},
+      "output": {
+        "profile": {
+          "adopted_at": "2026-11-19T07:50:26.220655Z",
+          "artifact_requirements": {
+            "a": {
+              "psa": [
+                "stakeholder_map",
+                "driver_goal_objective",
+                "requirements_catalog",
+                "solution_concept"
+              ]
+            },
+            "b": {
+              "hld": [
+                "business_capability_map"
+              ]
+            },
+            "c": {
+              "hld": [
+                "data_entity_catalog"
+              ]
+            },
+            "d": {
+              "hld": [
+                "technology_standards"
+              ]
+            },
+            "preliminary": {
+              "psa": [
+                "principles_catalog",
+                "principle_derivation",
+                "principle_realization"
+              ]
+            }
+          },
+          "board_decision_id": "01a1f2c8-e26f-79ce-a082-5526648a47c5",
+          "contract_kinds": {
+            "a": "statement_of_architecture_work",
+            "f": "delivery_contract",
+            "g": "statement_of_intent",
+            "h": "request_for_architecture"
+          },
+          "id": "01a1f2c1-14c1-74c5-a078-eef117c4f82c",
+          "key": "conveyor-software-delivery",
+          "name": "Conveyor software delivery \u2014 tailored ADM",
+          "phase_set": [
+            "preliminary",
+            "a",
+            "b",
+            "c",
+            "d",
+            "e",
+            "f",
+            "g",
+            "h"
+          ],
+          "status": "adopted",
+          "version": 3
+        },
+        "standard": [
+          {
+            "artifact_kind": "matrix",
+            "id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+            "key": "stakeholder_map",
+            "mandatory": true,
+            "name": "Stakeholder Map",
+            "phase_code": "a",
+            "plateau": "psa",
+            "position": 3
+          },
+          {
+            "artifact_kind": "catalog",
+            "id": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+            "key": "driver_goal_objective",
+            "mandatory": true,
+            "name": "Driver/Goal/Objective Catalog",
+            "phase_code": "a",
+            "plateau": "psa",
+            "position": 4
+          },
+          {
+            "artifact_kind": "catalog",
+            "id": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+            "key": "requirements_catalog",
+            "mandatory": true,
+            "name": "Requirements Catalog",
+            "phase_code": "a",
+            "plateau": "psa",
+            "position": 5
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+            "key": "solution_concept",
+            "mandatory": true,
+            "name": "Solution Concept Diagram",
+            "phase_code": "a",
+            "plateau": "psa",
+            "position": 6
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+            "key": "business_capability_map",
+            "mandatory": true,
+            "name": "Business Capability Map",
+            "phase_code": "b",
+            "plateau": "hld",
+            "position": 7
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a22e43-1d9c-7050-a941-97ab76e82aca",
+            "key": "business_use_case",
+            "mandatory": false,
+            "name": "Business Use Case Diagram",
+            "phase_code": "b",
+            "plateau": "hld",
+            "position": 34
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a22e43-1d9d-7108-97bc-0812b5c59ced",
+            "key": "process_flow",
+            "mandatory": false,
+            "name": "Process Flow Diagram",
+            "phase_code": "b",
+            "plateau": "hld",
+            "position": 35
+          },
+          {
+            "artifact_kind": "catalog",
+            "id": "01a1f2c1-1470-71d6-a5a8-2e7d0d615178",
+            "key": "data_entity_catalog",
+            "mandatory": true,
+            "name": "Data Entity/Data Component Catalog",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 8
+          },
+          {
+            "artifact_kind": "matrix",
+            "id": "01a22d94-a766-706c-b71e-7560af4e613f",
+            "key": "data_entity_business_function",
+            "mandatory": false,
+            "name": "Data Entity/Business Function Matrix",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 18
+          },
+          {
+            "artifact_kind": "matrix",
+            "id": "01a22d94-a766-7769-81a1-7e132c7546a0",
+            "key": "application_data",
+            "mandatory": false,
+            "name": "Application/Data Matrix",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 19
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a22d94-a766-7835-97dd-ffe51e85cb22",
+            "key": "conceptual_data",
+            "mandatory": false,
+            "name": "Conceptual Data Diagram",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 20
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a22d94-a766-7891-a3a3-3b5c6ccd9882",
+            "key": "logical_data",
+            "mandatory": false,
+            "name": "Logical Data Diagram",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 21
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a22d94-a766-7905-8342-3785967e058b",
+            "key": "data_dissemination",
+            "mandatory": false,
+            "name": "Data Dissemination Diagram",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 22
+          },
+          {
+            "artifact_kind": "catalog",
+            "id": "01a22d94-a766-794f-a280-1f9c485b51ce",
+            "key": "application_portfolio",
+            "mandatory": false,
+            "name": "Application Portfolio Catalog",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 23
+          },
+          {
+            "artifact_kind": "catalog",
+            "id": "01a22d94-a766-7994-8744-002e07f633d7",
+            "key": "interface_catalog",
+            "mandatory": false,
+            "name": "Interface Catalog",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 24
+          },
+          {
+            "artifact_kind": "matrix",
+            "id": "01a22d94-a766-7a09-b821-b3e5d5d0faa8",
+            "key": "application_organization",
+            "mandatory": false,
+            "name": "Application/Organization Matrix",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 25
+          },
+          {
+            "artifact_kind": "matrix",
+            "id": "01a22d94-a766-7a77-ae65-0193cf420137",
+            "key": "role_application",
+            "mandatory": false,
+            "name": "Role/Application Matrix",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 26
+          },
+          {
+            "artifact_kind": "matrix",
+            "id": "01a22d94-a766-7ad2-85e3-9a7a02f46f37",
+            "key": "application_function",
+            "mandatory": false,
+            "name": "Application/Function Matrix",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 27
+          },
+          {
+            "artifact_kind": "matrix",
+            "id": "01a22d94-a766-7b52-a27b-de8444f0e17b",
+            "key": "application_interaction",
+            "mandatory": false,
+            "name": "Application Interaction Matrix",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 28
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a22d94-a766-7bbd-a4c8-4f92534c2cff",
+            "key": "application_communication",
+            "mandatory": false,
+            "name": "Application Communication Diagram",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 29
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a22d94-a766-7c03-93ac-46076643b2f9",
+            "key": "application_use_case",
+            "mandatory": false,
+            "name": "Application Use Case Diagram",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 30
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a22d94-a766-7c46-9add-f100f00d44c7",
+            "key": "process_application_realization",
+            "mandatory": false,
+            "name": "Process/Application Realization Diagram",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 31
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a22d94-a766-7c8b-a15f-50d2edb8329e",
+            "key": "application_migration",
+            "mandatory": false,
+            "name": "Application Migration Diagram",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 32
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a22d94-a766-7d00-a411-64e9b01b504e",
+            "key": "software_distribution",
+            "mandatory": false,
+            "name": "Software Distribution Diagram",
+            "phase_code": "c",
+            "plateau": "hld",
+            "position": 33
+          },
+          {
+            "artifact_kind": "catalog",
+            "id": "01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2",
+            "key": "technology_standards",
+            "mandatory": true,
+            "name": "Technology Standards Catalog",
+            "phase_code": "d",
+            "plateau": "hld",
+            "position": 9
+          },
+          {
+            "artifact_kind": "matrix",
+            "id": "01a2219e-133b-731e-a487-a3b8a5f2fdb9",
+            "key": "gap_analysis",
+            "mandatory": true,
+            "name": "Gap Analysis Matrix",
+            "phase_code": "e",
+            "plateau": "hld",
+            "position": 10
+          },
+          {
+            "artifact_kind": "catalog",
+            "id": "01a2219e-133b-76a4-a0c6-485c2d6a560a",
+            "key": "candidate_solutions",
+            "mandatory": true,
+            "name": "Candidate Solutions Catalog",
+            "phase_code": "e",
+            "plateau": "hld",
+            "position": 11
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a2219e-133b-7708-afe0-aeec9b746631",
+            "key": "project_context_diagram",
+            "mandatory": true,
+            "name": "Project Context Diagram",
+            "phase_code": "e",
+            "plateau": "hld",
+            "position": 12
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a2219e-133b-7755-a08c-86ce47a27d5c",
+            "key": "benefits_diagram",
+            "mandatory": true,
+            "name": "Benefits Diagram",
+            "phase_code": "e",
+            "plateau": "hld",
+            "position": 13
+          },
+          {
+            "artifact_kind": "catalog",
+            "id": "01a2219e-133b-779d-8676-764b385c8085",
+            "key": "implementation_migration_plan",
+            "mandatory": true,
+            "name": "Implementation and Migration Plan",
+            "phase_code": "f",
+            "plateau": "hld",
+            "position": 14
+          },
+          {
+            "artifact_kind": "catalog",
+            "id": "01a2219e-133b-77e5-ac40-88b309fd84db",
+            "key": "compliance_review",
+            "mandatory": true,
+            "name": "Phase-G Compliance Review",
+            "phase_code": "g",
+            "plateau": "hld",
+            "position": 15
+          },
+          {
+            "artifact_kind": "catalog",
+            "id": "01a2219e-133b-782b-8dd1-a95ebe832cc8",
+            "key": "architecture_change_request",
+            "mandatory": true,
+            "name": "Architecture Change Request",
+            "phase_code": "h",
+            "plateau": "hld",
+            "position": 16
+          },
+          {
+            "artifact_kind": "catalog",
+            "id": "01a2219e-133b-7871-87f6-80bbe8138568",
+            "key": "architecture_requirement",
+            "mandatory": true,
+            "name": "Architecture Requirement",
+            "phase_code": "h",
+            "plateau": "hld",
+            "position": 17
+          },
+          {
+            "artifact_kind": "principles_catalog",
+            "id": "01a1f2c1-1399-75fe-b9ec-33018daf4067",
+            "key": "principles_catalog",
+            "mandatory": true,
+            "name": "Principles Catalog",
+            "phase_code": "preliminary",
+            "plateau": "psa",
+            "position": 0
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a1f2c1-13b5-758c-8473-21d0f3e26c90",
+            "key": "principle_derivation",
+            "mandatory": true,
+            "name": "Principle Derivation Diagram",
+            "phase_code": "preliminary",
+            "plateau": "psa",
+            "position": 1
+          },
+          {
+            "artifact_kind": "diagram",
+            "id": "01a1f2c1-13d0-723a-9330-27acb8dda30c",
+            "key": "principle_realization",
+            "mandatory": true,
+            "name": "Principle Realization Diagram",
+            "phase_code": "preliminary",
+            "plateau": "psa",
+            "position": 2
+          }
+        ]
+      }
+    },
+    {
+      "action": "architecture.skills_list",
+      "input": {},
+      "output": {
+        "items": [
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 0
+              },
+              {
+                "key": "business",
+                "score": 0
+              },
+              {
+                "key": "general",
+                "score": 0
+              },
+              {
+                "key": "it_knowledge",
+                "score": 0
+              },
+              {
+                "key": "legal",
+                "score": 0
+              },
+              {
+                "key": "programme_management",
+                "score": 0
+              },
+              {
+                "key": "technical",
+                "score": 0
+              }
+            ],
+            "role": "business change manager (position, unstaffed)"
+          },
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 0
+              },
+              {
+                "key": "business",
+                "score": 0
+              },
+              {
+                "key": "general",
+                "score": 0
+              },
+              {
+                "key": "it_knowledge",
+                "score": 0
+              },
+              {
+                "key": "legal",
+                "score": 0
+              },
+              {
+                "key": "programme_management",
+                "score": 0
+              },
+              {
+                "key": "technical",
+                "score": 0
+              }
+            ],
+            "role": "programme manager (position, unstaffed)"
+          },
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 1
+              },
+              {
+                "key": "business",
+                "score": 1
+              },
+              {
+                "key": "general",
+                "score": 1
+              },
+              {
+                "key": "it_knowledge",
+                "score": 3
+              },
+              {
+                "key": "legal",
+                "score": 1
+              },
+              {
+                "key": "programme_management",
+                "score": 0
+              },
+              {
+                "key": "technical",
+                "score": 3
+              }
+            ],
+            "role": "outside contributor"
+          },
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 3
+              },
+              {
+                "key": "business",
+                "score": 1
+              },
+              {
+                "key": "general",
+                "score": 3
+              },
+              {
+                "key": "it_knowledge",
+                "score": 5
+              },
+              {
+                "key": "legal",
+                "score": 0
+              },
+              {
+                "key": "programme_management",
+                "score": 1
+              },
+              {
+                "key": "technical",
+                "score": 5
+              }
+            ],
+            "role": "maintainer sessions (AI)"
+          },
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 5
+              },
+              {
+                "key": "business",
+                "score": 2
+              },
+              {
+                "key": "general",
+                "score": 3
+              },
+              {
+                "key": "it_knowledge",
+                "score": 4
+              },
+              {
+                "key": "legal",
+                "score": 1
+              },
+              {
+                "key": "programme_management",
+                "score": 2
+              },
+              {
+                "key": "technical",
+                "score": 5
+              }
+            ],
+            "role": "programme architect (maintainer sessions under the owner's authority)"
+          },
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 3
+              },
+              {
+                "key": "business",
+                "score": 5
+              },
+              {
+                "key": "general",
+                "score": 5
+              },
+              {
+                "key": "it_knowledge",
+                "score": 3
+              },
+              {
+                "key": "legal",
+                "score": 1
+              },
+              {
+                "key": "programme_management",
+                "score": 3
+              },
+              {
+                "key": "technical",
+                "score": 1
+              }
+            ],
+            "role": "sponsor / owner"
+          }
+        ]
+      }
+    },
+    {
+      "action": "architecture.maturity_list",
+      "input": {},
+      "output": {
+        "items": [
+          {
+            "assessment_id": "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+            "dimensions": [
+              {
+                "key": "architecture_communication",
+                "score": 2
+              },
+              {
+                "key": "architecture_development",
+                "score": 2
+              },
+              {
+                "key": "architecture_governance",
+                "score": 2
+              },
+              {
+                "key": "architecture_process",
+                "score": 3
+              },
+              {
+                "key": "business_linkage",
+                "score": 2
+              },
+              {
+                "key": "investment_strategy",
+                "score": 2
+              },
+              {
+                "key": "it_security",
+                "score": 3
+              },
+              {
+                "key": "operating_unit_participation",
+                "score": 1
+              },
+              {
+                "key": "senior_management",
+                "score": 3
+              }
+            ],
+            "stage": "under development (baseline 2026-11-19)"
+          },
+          {
+            "assessment_id": "01a1f2c2-3e8c-730f-906d-cd2baf65722a",
+            "dimensions": [
+              {
+                "key": "architecture_communication",
+                "score": 2
+              },
+              {
+                "key": "architecture_development",
+                "score": 2
+              },
+              {
+                "key": "architecture_governance",
+                "score": 2
+              },
+              {
+                "key": "architecture_process",
+                "score": 3
+              },
+              {
+                "key": "business_linkage",
+                "score": 2
+              },
+              {
+                "key": "investment_strategy",
+                "score": 2
+              },
+              {
+                "key": "it_security",
+                "score": 3
+              },
+              {
+                "key": "operating_unit_participation",
+                "score": 1
+              },
+              {
+                "key": "senior_management",
+                "score": 3
+              }
+            ],
+            "stage": "under development (baseline 2026-11-19)"
+          }
+        ]
+      }
+    }
+  ],
+  "mode": "architecture-reads",
+  "read_back": {
+    "maturity_list": {
+      "items": [
+        {
+          "assessment_id": "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+          "dimensions": [
+            {
+              "key": "architecture_communication",
+              "score": 2
+            },
+            {
+              "key": "architecture_development",
+              "score": 2
+            },
+            {
+              "key": "architecture_governance",
+              "score": 2
+            },
+            {
+              "key": "architecture_process",
+              "score": 3
+            },
+            {
+              "key": "business_linkage",
+              "score": 2
+            },
+            {
+              "key": "investment_strategy",
+              "score": 2
+            },
+            {
+              "key": "it_security",
+              "score": 3
+            },
+            {
+              "key": "operating_unit_participation",
+              "score": 1
+            },
+            {
+              "key": "senior_management",
+              "score": 3
+            }
+          ],
+          "stage": "under development (baseline 2026-11-19)"
+        },
+        {
+          "assessment_id": "01a1f2c2-3e8c-730f-906d-cd2baf65722a",
+          "dimensions": [
+            {
+              "key": "architecture_communication",
+              "score": 2
+            },
+            {
+              "key": "architecture_development",
+              "score": 2
+            },
+            {
+              "key": "architecture_governance",
+              "score": 2
+            },
+            {
+              "key": "architecture_process",
+              "score": 3
+            },
+            {
+              "key": "business_linkage",
+              "score": 2
+            },
+            {
+              "key": "investment_strategy",
+              "score": 2
+            },
+            {
+              "key": "it_security",
+              "score": 3
+            },
+            {
+              "key": "operating_unit_participation",
+              "score": 1
+            },
+            {
+              "key": "senior_management",
+              "score": 3
+            }
+          ],
+          "stage": "under development (baseline 2026-11-19)"
+        }
+      ]
+    },
+    "profile_get": {
+      "profile": {
+        "adopted_at": "2026-11-19T07:50:26.220655Z",
+        "artifact_requirements": {
+          "a": {
+            "psa": [
+              "stakeholder_map",
+              "driver_goal_objective",
+              "requirements_catalog",
+              "solution_concept"
+            ]
+          },
+          "b": {
+            "hld": [
+              "business_capability_map"
+            ]
+          },
+          "c": {
+            "hld": [
+              "data_entity_catalog"
+            ]
+          },
+          "d": {
+            "hld": [
+              "technology_standards"
+            ]
+          },
+          "preliminary": {
+            "psa": [
+              "principles_catalog",
+              "principle_derivation",
+              "principle_realization"
+            ]
+          }
+        },
+        "board_decision_id": "01a1f2c8-e26f-79ce-a082-5526648a47c5",
+        "contract_kinds": {
+          "a": "statement_of_architecture_work",
+          "f": "delivery_contract",
+          "g": "statement_of_intent",
+          "h": "request_for_architecture"
+        },
+        "id": "01a1f2c1-14c1-74c5-a078-eef117c4f82c",
+        "key": "conveyor-software-delivery",
+        "name": "Conveyor software delivery \u2014 tailored ADM",
+        "phase_set": [
+          "preliminary",
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          "h"
+        ],
+        "status": "adopted",
+        "version": 3
+      },
+      "standard": [
+        {
+          "artifact_kind": "matrix",
+          "id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+          "key": "stakeholder_map",
+          "mandatory": true,
+          "name": "Stakeholder Map",
+          "phase_code": "a",
+          "plateau": "psa",
+          "position": 3
+        },
+        {
+          "artifact_kind": "catalog",
+          "id": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+          "key": "driver_goal_objective",
+          "mandatory": true,
+          "name": "Driver/Goal/Objective Catalog",
+          "phase_code": "a",
+          "plateau": "psa",
+          "position": 4
+        },
+        {
+          "artifact_kind": "catalog",
+          "id": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+          "key": "requirements_catalog",
+          "mandatory": true,
+          "name": "Requirements Catalog",
+          "phase_code": "a",
+          "plateau": "psa",
+          "position": 5
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+          "key": "solution_concept",
+          "mandatory": true,
+          "name": "Solution Concept Diagram",
+          "phase_code": "a",
+          "plateau": "psa",
+          "position": 6
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+          "key": "business_capability_map",
+          "mandatory": true,
+          "name": "Business Capability Map",
+          "phase_code": "b",
+          "plateau": "hld",
+          "position": 7
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a22e43-1d9c-7050-a941-97ab76e82aca",
+          "key": "business_use_case",
+          "mandatory": false,
+          "name": "Business Use Case Diagram",
+          "phase_code": "b",
+          "plateau": "hld",
+          "position": 34
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a22e43-1d9d-7108-97bc-0812b5c59ced",
+          "key": "process_flow",
+          "mandatory": false,
+          "name": "Process Flow Diagram",
+          "phase_code": "b",
+          "plateau": "hld",
+          "position": 35
+        },
+        {
+          "artifact_kind": "catalog",
+          "id": "01a1f2c1-1470-71d6-a5a8-2e7d0d615178",
+          "key": "data_entity_catalog",
+          "mandatory": true,
+          "name": "Data Entity/Data Component Catalog",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 8
+        },
+        {
+          "artifact_kind": "matrix",
+          "id": "01a22d94-a766-706c-b71e-7560af4e613f",
+          "key": "data_entity_business_function",
+          "mandatory": false,
+          "name": "Data Entity/Business Function Matrix",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 18
+        },
+        {
+          "artifact_kind": "matrix",
+          "id": "01a22d94-a766-7769-81a1-7e132c7546a0",
+          "key": "application_data",
+          "mandatory": false,
+          "name": "Application/Data Matrix",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 19
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a22d94-a766-7835-97dd-ffe51e85cb22",
+          "key": "conceptual_data",
+          "mandatory": false,
+          "name": "Conceptual Data Diagram",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 20
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a22d94-a766-7891-a3a3-3b5c6ccd9882",
+          "key": "logical_data",
+          "mandatory": false,
+          "name": "Logical Data Diagram",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 21
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a22d94-a766-7905-8342-3785967e058b",
+          "key": "data_dissemination",
+          "mandatory": false,
+          "name": "Data Dissemination Diagram",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 22
+        },
+        {
+          "artifact_kind": "catalog",
+          "id": "01a22d94-a766-794f-a280-1f9c485b51ce",
+          "key": "application_portfolio",
+          "mandatory": false,
+          "name": "Application Portfolio Catalog",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 23
+        },
+        {
+          "artifact_kind": "catalog",
+          "id": "01a22d94-a766-7994-8744-002e07f633d7",
+          "key": "interface_catalog",
+          "mandatory": false,
+          "name": "Interface Catalog",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 24
+        },
+        {
+          "artifact_kind": "matrix",
+          "id": "01a22d94-a766-7a09-b821-b3e5d5d0faa8",
+          "key": "application_organization",
+          "mandatory": false,
+          "name": "Application/Organization Matrix",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 25
+        },
+        {
+          "artifact_kind": "matrix",
+          "id": "01a22d94-a766-7a77-ae65-0193cf420137",
+          "key": "role_application",
+          "mandatory": false,
+          "name": "Role/Application Matrix",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 26
+        },
+        {
+          "artifact_kind": "matrix",
+          "id": "01a22d94-a766-7ad2-85e3-9a7a02f46f37",
+          "key": "application_function",
+          "mandatory": false,
+          "name": "Application/Function Matrix",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 27
+        },
+        {
+          "artifact_kind": "matrix",
+          "id": "01a22d94-a766-7b52-a27b-de8444f0e17b",
+          "key": "application_interaction",
+          "mandatory": false,
+          "name": "Application Interaction Matrix",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 28
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a22d94-a766-7bbd-a4c8-4f92534c2cff",
+          "key": "application_communication",
+          "mandatory": false,
+          "name": "Application Communication Diagram",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 29
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a22d94-a766-7c03-93ac-46076643b2f9",
+          "key": "application_use_case",
+          "mandatory": false,
+          "name": "Application Use Case Diagram",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 30
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a22d94-a766-7c46-9add-f100f00d44c7",
+          "key": "process_application_realization",
+          "mandatory": false,
+          "name": "Process/Application Realization Diagram",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 31
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a22d94-a766-7c8b-a15f-50d2edb8329e",
+          "key": "application_migration",
+          "mandatory": false,
+          "name": "Application Migration Diagram",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 32
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a22d94-a766-7d00-a411-64e9b01b504e",
+          "key": "software_distribution",
+          "mandatory": false,
+          "name": "Software Distribution Diagram",
+          "phase_code": "c",
+          "plateau": "hld",
+          "position": 33
+        },
+        {
+          "artifact_kind": "catalog",
+          "id": "01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2",
+          "key": "technology_standards",
+          "mandatory": true,
+          "name": "Technology Standards Catalog",
+          "phase_code": "d",
+          "plateau": "hld",
+          "position": 9
+        },
+        {
+          "artifact_kind": "matrix",
+          "id": "01a2219e-133b-731e-a487-a3b8a5f2fdb9",
+          "key": "gap_analysis",
+          "mandatory": true,
+          "name": "Gap Analysis Matrix",
+          "phase_code": "e",
+          "plateau": "hld",
+          "position": 10
+        },
+        {
+          "artifact_kind": "catalog",
+          "id": "01a2219e-133b-76a4-a0c6-485c2d6a560a",
+          "key": "candidate_solutions",
+          "mandatory": true,
+          "name": "Candidate Solutions Catalog",
+          "phase_code": "e",
+          "plateau": "hld",
+          "position": 11
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a2219e-133b-7708-afe0-aeec9b746631",
+          "key": "project_context_diagram",
+          "mandatory": true,
+          "name": "Project Context Diagram",
+          "phase_code": "e",
+          "plateau": "hld",
+          "position": 12
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a2219e-133b-7755-a08c-86ce47a27d5c",
+          "key": "benefits_diagram",
+          "mandatory": true,
+          "name": "Benefits Diagram",
+          "phase_code": "e",
+          "plateau": "hld",
+          "position": 13
+        },
+        {
+          "artifact_kind": "catalog",
+          "id": "01a2219e-133b-779d-8676-764b385c8085",
+          "key": "implementation_migration_plan",
+          "mandatory": true,
+          "name": "Implementation and Migration Plan",
+          "phase_code": "f",
+          "plateau": "hld",
+          "position": 14
+        },
+        {
+          "artifact_kind": "catalog",
+          "id": "01a2219e-133b-77e5-ac40-88b309fd84db",
+          "key": "compliance_review",
+          "mandatory": true,
+          "name": "Phase-G Compliance Review",
+          "phase_code": "g",
+          "plateau": "hld",
+          "position": 15
+        },
+        {
+          "artifact_kind": "catalog",
+          "id": "01a2219e-133b-782b-8dd1-a95ebe832cc8",
+          "key": "architecture_change_request",
+          "mandatory": true,
+          "name": "Architecture Change Request",
+          "phase_code": "h",
+          "plateau": "hld",
+          "position": 16
+        },
+        {
+          "artifact_kind": "catalog",
+          "id": "01a2219e-133b-7871-87f6-80bbe8138568",
+          "key": "architecture_requirement",
+          "mandatory": true,
+          "name": "Architecture Requirement",
+          "phase_code": "h",
+          "plateau": "hld",
+          "position": 17
+        },
+        {
+          "artifact_kind": "principles_catalog",
+          "id": "01a1f2c1-1399-75fe-b9ec-33018daf4067",
+          "key": "principles_catalog",
+          "mandatory": true,
+          "name": "Principles Catalog",
+          "phase_code": "preliminary",
+          "plateau": "psa",
+          "position": 0
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a1f2c1-13b5-758c-8473-21d0f3e26c90",
+          "key": "principle_derivation",
+          "mandatory": true,
+          "name": "Principle Derivation Diagram",
+          "phase_code": "preliminary",
+          "plateau": "psa",
+          "position": 1
+        },
+        {
+          "artifact_kind": "diagram",
+          "id": "01a1f2c1-13d0-723a-9330-27acb8dda30c",
+          "key": "principle_realization",
+          "mandatory": true,
+          "name": "Principle Realization Diagram",
+          "phase_code": "preliminary",
+          "plateau": "psa",
+          "position": 2
+        }
+      ]
+    },
+    "skills_list": {
+      "items": [
+        {
+          "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+          "categories": [
+            {
+              "key": "architecture",
+              "score": 0
+            },
+            {
+              "key": "business",
+              "score": 0
+            },
+            {
+              "key": "general",
+              "score": 0
+            },
+            {
+              "key": "it_knowledge",
+              "score": 0
+            },
+            {
+              "key": "legal",
+              "score": 0
+            },
+            {
+              "key": "programme_management",
+              "score": 0
+            },
+            {
+              "key": "technical",
+              "score": 0
+            }
+          ],
+          "role": "business change manager (position, unstaffed)"
+        },
+        {
+          "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+          "categories": [
+            {
+              "key": "architecture",
+              "score": 0
+            },
+            {
+              "key": "business",
+              "score": 0
+            },
+            {
+              "key": "general",
+              "score": 0
+            },
+            {
+              "key": "it_knowledge",
+              "score": 0
+            },
+            {
+              "key": "legal",
+              "score": 0
+            },
+            {
+              "key": "programme_management",
+              "score": 0
+            },
+            {
+              "key": "technical",
+              "score": 0
+            }
+          ],
+          "role": "programme manager (position, unstaffed)"
+        },
+        {
+          "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+          "categories": [
+            {
+              "key": "architecture",
+              "score": 1
+            },
+            {
+              "key": "business",
+              "score": 1
+            },
+            {
+              "key": "general",
+              "score": 1
+            },
+            {
+              "key": "it_knowledge",
+              "score": 3
+            },
+            {
+              "key": "legal",
+              "score": 1
+            },
+            {
+              "key": "programme_management",
+              "score": 0
+            },
+            {
+              "key": "technical",
+              "score": 3
+            }
+          ],
+          "role": "outside contributor"
+        },
+        {
+          "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+          "categories": [
+            {
+              "key": "architecture",
+              "score": 3
+            },
+            {
+              "key": "business",
+              "score": 1
+            },
+            {
+              "key": "general",
+              "score": 3
+            },
+            {
+              "key": "it_knowledge",
+              "score": 5
+            },
+            {
+              "key": "legal",
+              "score": 0
+            },
+            {
+              "key": "programme_management",
+              "score": 1
+            },
+            {
+              "key": "technical",
+              "score": 5
+            }
+          ],
+          "role": "maintainer sessions (AI)"
+        },
+        {
+          "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+          "categories": [
+            {
+              "key": "architecture",
+              "score": 5
+            },
+            {
+              "key": "business",
+              "score": 2
+            },
+            {
+              "key": "general",
+              "score": 3
+            },
+            {
+              "key": "it_knowledge",
+              "score": 4
+            },
+            {
+              "key": "legal",
+              "score": 1
+            },
+            {
+              "key": "programme_management",
+              "score": 2
+            },
+            {
+              "key": "technical",
+              "score": 5
+            }
+          ],
+          "role": "programme architect (maintainer sessions under the owner's authority)"
+        },
+        {
+          "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+          "categories": [
+            {
+              "key": "architecture",
+              "score": 3
+            },
+            {
+              "key": "business",
+              "score": 5
+            },
+            {
+              "key": "general",
+              "score": 5
+            },
+            {
+              "key": "it_knowledge",
+              "score": 3
+            },
+            {
+              "key": "legal",
+              "score": 1
+            },
+            {
+              "key": "programme_management",
+              "score": 3
+            },
+            {
+              "key": "technical",
+              "score": 1
+            }
+          ],
+          "role": "sponsor / owner"
+        }
+      ]
+    },
+    "snapshot": {
+      "architecture_keys": [
+        "artifacts",
+        "board",
+        "compliance_reviews",
+        "contracts",
+        "iterations",
+        "links",
+        "maturity",
+        "nonfunctional_requirements",
+        "phase_progress",
+        "profiles",
+        "skills",
+        "standard",
+        "waivers"
+      ],
+      "generated_at": "2026-12-10T18:49:00.420526+00:00",
+      "git_sha": "a2c2b72af481a41b06967e6f69a7be176d568863",
+      "maturity_groups": 2,
+      "skills_groups": 6
+    }
+  },
+  "status": "ok",
+  "tenant": "nonagentic",
+  "timestamp": "2026-12-10T19:42:01Z"
+}

@@ -1,0 +1,357 @@
+{
+  "actions": [
+    {
+      "action": "architecture.maturity_list",
+      "input": {},
+      "output": {
+        "items": [
+          {
+            "assessment_id": "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+            "dimensions": [
+              {
+                "key": "architecture_communication",
+                "score": 2
+              },
+              {
+                "key": "architecture_development",
+                "score": 2
+              },
+              {
+                "key": "architecture_governance",
+                "score": 2
+              },
+              {
+                "key": "architecture_process",
+                "score": 3
+              },
+              {
+                "key": "business_linkage",
+                "score": 2
+              },
+              {
+                "key": "investment_strategy",
+                "score": 2
+              },
+              {
+                "key": "it_security",
+                "score": 3
+              },
+              {
+                "key": "operating_unit_participation",
+                "score": 1
+              },
+              {
+                "key": "senior_management",
+                "score": 3
+              }
+            ],
+            "stage": "under development (baseline 2026-11-19)"
+          },
+          {
+            "assessment_id": "01a1f2c2-3e8c-730f-906d-cd2baf65722a",
+            "dimensions": [
+              {
+                "key": "architecture_communication",
+                "score": 2
+              },
+              {
+                "key": "architecture_development",
+                "score": 2
+              },
+              {
+                "key": "architecture_governance",
+                "score": 2
+              },
+              {
+                "key": "architecture_process",
+                "score": 3
+              },
+              {
+                "key": "business_linkage",
+                "score": 2
+              },
+              {
+                "key": "investment_strategy",
+                "score": 2
+              },
+              {
+                "key": "it_security",
+                "score": 3
+              },
+              {
+                "key": "operating_unit_participation",
+                "score": 1
+              },
+              {
+                "key": "senior_management",
+                "score": 3
+              }
+            ],
+            "stage": "under development (baseline 2026-11-19)"
+          }
+        ]
+      }
+    },
+    {
+      "action": "architecture.skills_list",
+      "input": {},
+      "output": {
+        "items": [
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 0
+              },
+              {
+                "key": "business",
+                "score": 0
+              },
+              {
+                "key": "general",
+                "score": 0
+              },
+              {
+                "key": "it_knowledge",
+                "score": 0
+              },
+              {
+                "key": "legal",
+                "score": 0
+              },
+              {
+                "key": "programme_management",
+                "score": 0
+              },
+              {
+                "key": "technical",
+                "score": 0
+              }
+            ],
+            "role": "business change manager (position, unstaffed)"
+          },
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 0
+              },
+              {
+                "key": "business",
+                "score": 0
+              },
+              {
+                "key": "general",
+                "score": 0
+              },
+              {
+                "key": "it_knowledge",
+                "score": 0
+              },
+              {
+                "key": "legal",
+                "score": 0
+              },
+              {
+                "key": "programme_management",
+                "score": 0
+              },
+              {
+                "key": "technical",
+                "score": 0
+              }
+            ],
+            "role": "programme manager (position, unstaffed)"
+          },
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 1
+              },
+              {
+                "key": "business",
+                "score": 1
+              },
+              {
+                "key": "general",
+                "score": 1
+              },
+              {
+                "key": "it_knowledge",
+                "score": 3
+              },
+              {
+                "key": "legal",
+                "score": 1
+              },
+              {
+                "key": "programme_management",
+                "score": 0
+              },
+              {
+                "key": "technical",
+                "score": 3
+              }
+            ],
+            "role": "outside contributor"
+          },
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 3
+              },
+              {
+                "key": "business",
+                "score": 1
+              },
+              {
+                "key": "general",
+                "score": 3
+              },
+              {
+                "key": "it_knowledge",
+                "score": 5
+              },
+              {
+                "key": "legal",
+                "score": 0
+              },
+              {
+                "key": "programme_management",
+                "score": 1
+              },
+              {
+                "key": "technical",
+                "score": 5
+              }
+            ],
+            "role": "maintainer sessions (AI)"
+          },
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 5
+              },
+              {
+                "key": "business",
+                "score": 2
+              },
+              {
+                "key": "general",
+                "score": 3
+              },
+              {
+                "key": "it_knowledge",
+                "score": 4
+              },
+              {
+                "key": "legal",
+                "score": 1
+              },
+              {
+                "key": "programme_management",
+                "score": 2
+              },
+              {
+                "key": "technical",
+                "score": 5
+              }
+            ],
+            "role": "programme architect (maintainer sessions under the owner's authority)"
+          },
+          {
+            "assessment_id": "9ce8e8d6-d665-47b6-bde7-4dcf33411686",
+            "categories": [
+              {
+                "key": "architecture",
+                "score": 3
+              },
+              {
+                "key": "business",
+                "score": 5
+              },
+              {
+                "key": "general",
+                "score": 5
+              },
+              {
+                "key": "it_knowledge",
+                "score": 3
+              },
+              {
+                "key": "legal",
+                "score": 1
+              },
+              {
+                "key": "programme_management",
+                "score": 3
+              },
+              {
+                "key": "technical",
+                "score": 1
+              }
+            ],
+            "role": "sponsor / owner"
+          }
+        ]
+      }
+    },
+    {
+      "action": "approvals.request",
+      "input": {
+        "description": "Supersede the duplicate assessment group 01a1f2ca-fdf6-7698-b685-e1e94dd454be against its identical retained group 01a1f2c2-3e8c-730f-906d-cd2baf65722a",
+        "gate": "architecture.assessments_supersede",
+        "kind": "architecture",
+        "proposed_input": {
+          "assessment_id": "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+          "superseded_by_assessment_id": "01a1f2c2-3e8c-730f-906d-cd2baf65722a"
+        },
+        "target": "architecture_skill_assessment/01a1f2ca-fdf6-7698-b685-e1e94dd454be"
+      },
+      "output": {
+        "approvals": 0,
+        "card_id": null,
+        "created_at": "2026-12-10T19:42:21.393971Z",
+        "decisions": [],
+        "description": "Supersede the duplicate assessment group 01a1f2ca-fdf6-7698-b685-e1e94dd454be against its identical retained group 01a1f2c2-3e8c-730f-906d-cd2baf65722a",
+        "expires_at": null,
+        "gate": "architecture.assessments_supersede",
+        "id": "01a2617a-66dc-7cae-9ff8-1bc584a03cc8",
+        "kind": "architecture",
+        "project_id": null,
+        "proposed_input": {
+          "assessment_id": "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+          "superseded_by_assessment_id": "01a1f2c2-3e8c-730f-906d-cd2baf65722a"
+        },
+        "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "requested_by_label": "FR Test",
+        "required_decisions": 1,
+        "requires_answer": false,
+        "run_id": null,
+        "status": "pending",
+        "target": "architecture_skill_assessment/01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+        "version": 1
+      }
+    }
+  ],
+  "approval": {
+    "decided_actor": null,
+    "id": "01a2617a-66dc-7cae-9ff8-1bc584a03cc8"
+  },
+  "mode": "duplicate-group",
+  "read_back": {
+    "duplicate": "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+    "retained": "01a1f2c2-3e8c-730f-906d-cd2baf65722a"
+  },
+  "status": "awaiting-approval",
+  "tenant": "nonagentic",
+  "timestamp": "2026-12-10T19:42:21Z"
+}

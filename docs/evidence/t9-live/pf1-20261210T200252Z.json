@@ -1,0 +1,664 @@
+{
+  "actions": [
+    {
+      "action": "architecture.repository_search",
+      "input": {
+        "query": "PF-1"
+      },
+      "output": {
+        "items": [
+          {
+            "artifact_kind": "principles_catalog",
+            "artifact_type_id": "01a1f2c1-1399-75fe-b9ec-33018daf4067",
+            "artifact_version": 2,
+            "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+            "change_initiative": "The conveyor programme's ADM capability adoption (T9)",
+            "contract_id": null,
+            "document_id": "01a2024a-c166-744e-8934-e64f6027c08a",
+            "id": "01a2024a-b65e-7ac0-85ae-9d5faa632ab0",
+            "meta": {
+              "author": "programme architect (maintainer sessions)",
+              "related_initiative": "T9 capability adoption",
+              "review_date": "pending board decision",
+              "reviewer": "the Architecture Board",
+              "status": "draft for board approval",
+              "version": 1
+            },
+            "phase_code": "preliminary",
+            "plateau": "psa",
+            "project_id": null,
+            "purpose": "The principles every delivery project designs under, adopted by the Architecture Board.",
+            "reviewed_at": "2026-11-22T08:06:31.910504Z",
+            "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+            "scope": "The conveyor programme and every project in it; the estate services it absorbs.",
+            "stakeholders": {
+              "consumers": [
+                "every delivery project's inception"
+              ],
+              "owner": "programme architect",
+              "reviewer": "the Architecture Board"
+            },
+            "status": "approved",
+            "superseded_by_id": null,
+            "supersedes_id": "01a1f2c1-5717-75e7-9b3d-1d7707648c09",
+            "title": "Conveyor architecture principles \u2014 PF-1",
+            "version": 3
+          },
+          {
+            "artifact_kind": "diagram",
+            "artifact_type_id": "01a1f2c1-13d0-723a-9330-27acb8dda30c",
+            "artifact_version": 1,
+            "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+            "change_initiative": "",
+            "contract_id": null,
+            "document_id": "01a249dd-5ac7-753d-9f05-1816072f5521",
+            "id": "01a249dd-a224-7921-a842-1f7f2a2ad4e6",
+            "meta": {
+              "artifact_type_key": "principle_realization",
+              "authoring_key": "p0-principle_realization-v1",
+              "authoring_source_sha256": "808b6dfd8a7dcdf4a31bc03f891e009f8a69502a74f5262d0d22d3bccfafcd1f",
+              "building_block": "implementation",
+              "graph_hash": "3336cb7eaa5af5251504567c8904a2125e2747024b94743d13574e8245843e22",
+              "metamodel": "ArchiMate 3.2",
+              "model_id": "01a249d5-54de-758e-aedf-a67c406fa4d6",
+              "notation": "ArchiMate 3.2",
+              "render_sha256": "013ae5383285781579b42ca7e937a913db7dd2a5e0a0643e48f6a1969f332263",
+              "renderer_version": "conveyor-render/2",
+              "ruleset": "conveyor-archimate-3.2-v1",
+              "view_id": "01a249da-a3ab-7a3c-ab76-eb3f3b5ed1a3",
+              "viewpoint": "Motivation"
+            },
+            "phase_code": "preliminary",
+            "plateau": "psa",
+            "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+            "purpose": "Show which of P0's governance elements realize each PF-1 principle, so a principle without a realizing element is visible.",
+            "reviewed_at": "2026-12-06T05:41:05.209689Z",
+            "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+            "scope": "P0 \u2014 the conveyor image, the governance record, the definition set, the unit ledger and architecture assurance against P1\u2013P10.",
+            "stakeholders": [
+              "The Architecture Board",
+              "the programme office",
+              "the delivery team"
+            ],
+            "status": "approved",
+            "superseded_by_id": null,
+            "supersedes_id": null,
+            "title": "P0 \u2014 Principle realization",
+            "version": 2
+          },
+          {
+            "artifact_kind": "diagram",
+            "artifact_type_id": "01a1f2c1-13b5-758c-8473-21d0f3e26c90",
+            "artifact_version": 1,
+            "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+            "change_initiative": "",
+            "contract_id": null,
+            "document_id": "01a249dc-e401-7702-98d3-001bfe9c87e4",
+            "id": "01a249dd-2c20-771f-bffa-766cc304ca12",
+            "meta": {
+              "artifact_type_key": "principle_derivation",
+              "authoring_key": "p0-principle_derivation-v1",
+              "authoring_source_sha256": "320e64e781c4bc3c2eac0f3d196a4415a4d2039cac3b8d40fc6d7680d7363caf",
+              "building_block": "motivation",
+              "graph_hash": "3336cb7eaa5af5251504567c8904a2125e2747024b94743d13574e8245843e22",
+              "metamodel": "ArchiMate 3.2",
+              "model_id": "01a249d5-54de-758e-aedf-a67c406fa4d6",
+              "notation": "ArchiMate 3.2",
+              "render_sha256": "216b12ec9184704462a53c46703a64aa9013756052f8ff537260ca13cf1086fc",
+              "renderer_version": "conveyor-render/2",
+              "ruleset": "conveyor-archimate-3.2-v1",
+              "view_id": "01a249d8-a70e-7f22-98ab-7be85aa777dc",
+              "viewpoint": "Motivation"
+            },
+            "phase_code": "preliminary",
+            "plateau": "psa",
+            "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+            "purpose": "Show how the PF-1 principles P1\u2013P10 derive from the programme's driver and record assessment against B1 auditable decisions and the outcome the decision can be reviewed after the fact.",
+            "reviewed_at": "2026-12-06T05:40:58.399661Z",
+            "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+            "scope": "P0 \u2014 the PF-1 principle set against B1 (the record's benefits row; the PF-1 catalogue row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0).",
+            "stakeholders": [
+              "The Architecture Board",
+              "the programme office",
+              "the delivery team"
+            ],
+            "status": "approved",
+            "superseded_by_id": null,
+            "supersedes_id": null,
+            "title": "P0 \u2014 Principle derivation",
+            "version": 2
+          }
+        ]
+      }
+    },
+    {
+      "action": "documents.list",
+      "input": {
+        "category": "architecture-principles",
+        "publishable": true
+      },
+      "output": {
+        "items": [
+          {
+            "body": null,
+            "card_id": null,
+            "category": "architecture-principles",
+            "content_hash": "83fc7282b494333658c7c7d3c0ded1bae26dec68a6b8f32d2322ea2d6c477629",
+            "content_type": "text/markdown",
+            "created_at": "2026-11-17T14:01:22.766621Z",
+            "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+            "created_by_name": "FR Test",
+            "external_ref": null,
+            "id": "01a1e9cf-f6c3-745f-8cfe-69a178d287b5",
+            "kind": "document",
+            "meta": {
+              "artefact": true,
+              "artifact_type": "principles_catalog",
+              "category": "architecture-principles",
+              "content_type": "text/markdown",
+              "owner": "architect",
+              "phase": "Preliminary",
+              "plateau": "psa",
+              "sha256": "83fc7282b494333658c7c7d3c0ded1bae26dec68a6b8f32d2322ea2d6c477629",
+              "size_bytes": 1384,
+              "unit": "P0"
+            },
+            "parent_document_id": null,
+            "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+            "publish_requested_at": null,
+            "publishable": true,
+            "published_at": "2026-11-29T14:03:37.905988Z",
+            "published_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+            "published_by_name": "conveyor-e2e",
+            "size_bytes": 1384,
+            "status": "active",
+            "title": "Architecture principles",
+            "unit": "P0",
+            "updated_at": "2026-11-29T14:03:37.905988Z",
+            "updated_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+            "updated_by_name": "conveyor-e2e",
+            "version": 4
+          },
+          {
+            "body": null,
+            "card_id": null,
+            "category": "architecture-principles",
+            "content_hash": "927afb1f62d20767347c3e446bacefef4b53e298722b954ee174ac59139ca3f8",
+            "content_type": "text/markdown",
+            "created_at": "2026-11-19T08:12:02.655362Z",
+            "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+            "created_by_name": "FR Test",
+            "external_ref": null,
+            "id": "01a1f2dc-db53-7729-b0f1-686bcf81a1e4",
+            "kind": "document",
+            "meta": {
+              "category": "architecture-principles",
+              "content_type": "text/markdown",
+              "sha256": "927afb1f62d20767347c3e446bacefef4b53e298722b954ee174ac59139ca3f8",
+              "size_bytes": 4112,
+              "unit": "#387"
+            },
+            "parent_document_id": null,
+            "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+            "publish_requested_at": null,
+            "publishable": true,
+            "published_at": "2026-11-28T21:37:46.593959Z",
+            "published_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+            "published_by_name": "conveyor-e2e",
+            "size_bytes": 4112,
+            "status": "active",
+            "title": "Architecture principles",
+            "unit": "#387",
+            "updated_at": "2026-11-28T21:37:46.593959Z",
+            "updated_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+            "updated_by_name": "conveyor-e2e",
+            "version": 3
+          }
+        ]
+      }
+    },
+    {
+      "action": "architecture.board_list",
+      "input": {
+        "kind": "architecture_board"
+      },
+      "output": {
+        "items": [
+          {
+            "charter": "The board governs the conveyor programme's architecture. It adopts the principles catalogue and the tailored ADM profile, approves architecture contracts, and accepts or rejects waivers. It cannot approve a gate it requested and cannot waive a deviation it owns. It meets at each tranche review and on a contract request. Quorum: the chair. Every decision is recorded with the evidence it was taken on.",
+            "commissioning_authority": "The programme owner (the sponsor and decision-maker; P0's governance row)",
+            "decision_limits": {
+              "approves": [
+                "principles_catalog",
+                "adm_profile",
+                "architecture_contract",
+                "architecture_waiver"
+              ],
+              "cannot": [
+                "approve a gate it requested",
+                "waive a deviation it owns"
+              ],
+              "quorum": "the chair"
+            },
+            "id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+            "key": "conveyor-architecture-board",
+            "kind": "architecture_board",
+            "meeting_type_key": null,
+            "members": {
+              "chair": "programme owner",
+              "note": "positions, not persons; the programme architect position is held by the maintainer sessions under the owner's authority",
+              "positions": [
+                "programme architect",
+                "domain architect",
+                "delivery lead"
+              ]
+            },
+            "name": "Conveyor Architecture Board",
+            "status": "active",
+            "version": 2
+          },
+          {
+            "charter": "Decides the T19F live-gate subject in a sitting.",
+            "commissioning_authority": "",
+            "decision_limits": {},
+            "id": "01a210c8-579b-7808-bc32-aef8899b0b7a",
+            "key": "t19f-live-gate-board",
+            "kind": "architecture_board",
+            "meeting_type_key": "t19f_live_gate_forum",
+            "members": [],
+            "name": "T19F live-gate board",
+            "status": "active",
+            "version": 2
+          }
+        ]
+      }
+    },
+    {
+      "action": "architecture.artifacts_supersede",
+      "approval_id": "01a26183-157d-7eab-8c25-e83e2fd48b4f",
+      "input": {
+        "_version": 3,
+        "id": "01a2024a-b65e-7ac0-85ae-9d5faa632ab0"
+      },
+      "output": {
+        "artifact_kind": "principles_catalog",
+        "artifact_type_id": "01a1f2c1-1399-75fe-b9ec-33018daf4067",
+        "artifact_version": 3,
+        "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "change_initiative": "The conveyor programme's ADM capability adoption (T9)",
+        "contract_id": null,
+        "document_id": "01a2024a-c166-744e-8934-e64f6027c08a",
+        "id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+        "meta": {
+          "author": "programme architect (maintainer sessions)",
+          "related_initiative": "T9 capability adoption",
+          "review_date": "pending board decision",
+          "reviewer": "the Architecture Board",
+          "status": "draft for board approval",
+          "version": 1
+        },
+        "phase_code": "preliminary",
+        "plateau": "psa",
+        "project_id": null,
+        "purpose": "The principles every delivery project designs under, adopted by the Architecture Board.",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "scope": "The conveyor programme and every project in it; the estate services it absorbs.",
+        "stakeholders": {
+          "consumers": [
+            "every delivery project's inception"
+          ],
+          "owner": "programme architect",
+          "reviewer": "the Architecture Board"
+        },
+        "status": "draft",
+        "superseded_by_id": null,
+        "supersedes_id": "01a2024a-b65e-7ac0-85ae-9d5faa632ab0",
+        "title": "Conveyor architecture principles \u2014 PF-1",
+        "version": 1
+      }
+    },
+    {
+      "action": "architecture.artifacts_update",
+      "approval_id": "01a26183-157d-7eab-8c25-e83e2fd48b4f",
+      "input": {
+        "_version": 1,
+        "document_id": "01a1e9cf-f6c3-745f-8cfe-69a178d287b5",
+        "id": "01a2618d-3b2b-7f17-a5e9-71499e5278db"
+      },
+      "output": {
+        "artifact_kind": "principles_catalog",
+        "artifact_type_id": "01a1f2c1-1399-75fe-b9ec-33018daf4067",
+        "artifact_version": 3,
+        "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "change_initiative": "The conveyor programme's ADM capability adoption (T9)",
+        "contract_id": null,
+        "document_id": "01a1e9cf-f6c3-745f-8cfe-69a178d287b5",
+        "entries": [
+          {
+            "artifact_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+            "axis_a": "P1",
+            "axis_b": "One model, one store, one action registry",
+            "id": "01a2618d-3b31-75c5-9295-b17b051d5eed",
+            "position": 0,
+            "value": {
+              "evidence": "crates/actions/src/lib.rs; migrations/*.sql; crates/actions/tests/registry.rs",
+              "implications": "A new capability is a table plus actions in this workspace, not a new service; no feature keeps a private file or cache as its record of truth.",
+              "rationale": "The estate's pain is distributed fragments of one model; one registry makes permission, audit and replay uniform, and its exact set is asserted by its own test.",
+              "statement": "A programme, its projects, their work, their decisions and their evidence are rows in one Postgres database written through one action registry; a concept has one table and one set of actions."
+            },
+            "version": 1
+          },
+          {
+            "artifact_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+            "axis_a": "P2",
+            "axis_b": "Every mutation is an action; the database is not the API",
+            "id": "01a2618d-3b31-79a5-8d9e-ab6bcb990ee8",
+            "position": 1,
+            "value": {
+              "evidence": "crates/actions/src/invoke.rs; the registry test committed_action_dump_matches_the_registry",
+              "implications": "A new write is an action with a schema, a scope and a test; a read-only probe is BEGIN READ ONLY.",
+              "rationale": "RFC 9457 errors, If-Match/_version preconditions, revision history and audit hang off the action envelope; a SQL write bypasses every one of them.",
+              "statement": "A write goes through an action with its scope, tenant, precondition and event; no handler, UI or script writes rows by SQL."
+            },
+            "version": 1
+          },
+          {
+            "artifact_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+            "axis_a": "P3",
+            "axis_b": "Tenant isolation is structural, not a filter",
+            "id": "01a2618d-3b31-7a35-aa8e-fc4532304cce",
+            "position": 2,
+            "value": {
+              "evidence": "crates/store/src/scope.rs; crates/actions/tests/registry.rs a_foreign_tenant_parent_id_resolves_to_404_never_to_a_write",
+              "implications": "A new table ships with its policy in the same migration and a foreign-tenant 404 test; a session-level GUC through a pooler is forbidden.",
+              "rationale": "The store's begin_scoped is the only path that sets the tenant GUC; a filtered query is one forgotten predicate away from a leak.",
+              "statement": "Every tenant-owned table has RLS enabled and forced, and every query runs under the tenant's scope; a cross-tenant id resolves to 404."
+            },
+            "version": 1
+          },
+          {
+            "artifact_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+            "axis_a": "P4",
+            "axis_b": "Publication is a decision, never a side effect",
+            "id": "01a2618d-3b31-7aab-967c-14fbe17a1c8b",
+            "position": 3,
+            "value": {
+              "evidence": "crates/actions/src/documents/revisions.rs; crates/render/src/markdown.rs",
+              "implications": "A new public surface filters on the public bit and carries the tenant; preview uses the same renderer as the public page.",
+              "rationale": "The executor never approves its own work; documents.publish is the only action that moves the public bit, and the renderer neutralises raw HTML.",
+              "statement": "A row is public only when an admin's publish decision makes it public; an author's write never publishes and author markup is never executable on the public page."
+            },
+            "version": 1
+          },
+          {
+            "artifact_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+            "axis_a": "P5",
+            "axis_b": "Every output is versioned, attributable and reversible",
+            "id": "01a2618d-3b32-7417-9f84-b39f4f316e60",
+            "position": 4,
+            "value": {
+              "evidence": "migrations/0042_document_workflow.sql; crates/store/src/document.rs",
+              "implications": "A new aggregate that holds work products reuses the document model or carries the same provenance; deletion is a tombstone.",
+              "rationale": "The programme is judged on its intermediate work products; an output a reviewer cannot trace to author, version and evidence is not auditable.",
+              "statement": "A text output carries its author, a content hash and a revision history; every edit is versioned and a restore copies a version forward."
+            },
+            "version": 1
+          },
+          {
+            "artifact_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+            "axis_a": "P6",
+            "axis_b": "Programme truth is computed, never hand-written",
+            "id": "01a2618d-3b32-74bb-aa75-5b4e4db61f94",
+            "position": 5,
+            "value": {
+              "evidence": "scripts/build-coverage.py; scripts/build-programme-seed.py; scripts/check-output-standard.py",
+              "implications": "A new programme fact gets a generator and a --check gate; a document may explain the truth but may not be its only home.",
+              "rationale": "A hand-written status is the first thing to rot; the standard generates every project's expected set and the pack is built from the tree.",
+              "statement": "A project's status, units, dependencies and expected outputs come from measured sources and are regenerated by scripts; a checklist is derived from the standard."
+            },
+            "version": 1
+          },
+          {
+            "artifact_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+            "axis_a": "P7",
+            "axis_b": "Gates refuse; a gate that never refuses is broken",
+            "id": "01a2618d-3b32-75ad-ae17-856d614997bf",
+            "position": 6,
+            "value": {
+              "evidence": "crates/actions/tests/authoring_standard.rs; the 409 blocked_by gate in crates/actions/src/programme.rs",
+              "implications": "A gate names what is missing and offers the next step; a refusal is covered at the boundary the caller uses.",
+              "rationale": "The programme's publish and dependency gates exist because a publish without evidence happened; a refusal is the product, not an error path.",
+              "statement": "A quality gate is a refusal with an actionable reason, exercised by a test that proves the refusal; a gate that never refused in a full cycle is treated as broken."
+            },
+            "version": 1
+          },
+          {
+            "artifact_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+            "axis_a": "P8",
+            "axis_b": "Typed dependencies, explicit gates",
+            "id": "01a2618d-3b32-7632-a151-4a829fac9a79",
+            "position": 7,
+            "value": {
+              "evidence": "migrations/0044_plan_spine.sql; crates/actions/tests/plan_spine.rs",
+              "implications": "A project's inception names its dependencies and the contract it sits under; a deviation is a decision record.",
+              "rationale": "Untyped coupling hides the order the programme actually needs; the gate answers 409 blocked_by naming the open dependency.",
+              "statement": "A dependency between projects is typed and the programme gate enforces the blocking kind; a tranche review is a programme decision on evidence."
+            },
+            "version": 1
+          },
+          {
+            "artifact_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+            "axis_a": "P9",
+            "axis_b": "Secrets never leave their boundary",
+            "id": "01a2618d-3b32-76b1-858a-aeed1547fcab",
+            "position": 8,
+            "value": {
+              "evidence": "crates/actions/src/documents/secrets.rs; scripts/ci/no-private-refs.sh",
+              "implications": "A credential is referenced, never printed; a public output and the snapshot are scanned before publication.",
+              "rationale": "The repository is public, so a leak is permanent; the secret aggregate stores only a sealed form.",
+              "statement": "A secret is write-only; no action returns its value, and no secret, token or private host enters the public repository or a published output."
+            },
+            "version": 1
+          },
+          {
+            "artifact_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+            "axis_a": "P10",
+            "axis_b": "The estate is one deployable service per concept, absorbed not duplicated",
+            "id": "01a2618d-3b32-772b-a48f-9f1bc7097e80",
+            "position": 9,
+            "value": {
+              "evidence": "docs/decisions/0005-absorption-sequence-and-repo-scope.md; crates/actions/src/ops/",
+              "implications": "A new integration adds an action and a client in this workspace; a retired service's data is migrated, not forked.",
+              "rationale": "ADR 0005 fixes the absorption sequence; the public repository cannot carry a hidden dependency on a private host.",
+              "statement": "A service the organisation depends on is either this workspace's own code or an absorbed, contract-tested module behind an action; a second deployment of the same concept is retired."
+            },
+            "version": 1
+          }
+        ],
+        "id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+        "meta": {
+          "author": "programme architect (maintainer sessions)",
+          "related_initiative": "T9 capability adoption",
+          "review_date": "pending board decision",
+          "reviewer": "the Architecture Board",
+          "status": "draft for board approval",
+          "version": 1
+        },
+        "phase_code": "preliminary",
+        "plateau": "psa",
+        "project_id": null,
+        "purpose": "The principles every delivery project designs under, adopted by the Architecture Board.",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "scope": "The conveyor programme and every project in it; the estate services it absorbs.",
+        "stakeholders": {
+          "consumers": [
+            "every delivery project's inception"
+          ],
+          "owner": "programme architect",
+          "reviewer": "the Architecture Board"
+        },
+        "status": "draft",
+        "superseded_by_id": null,
+        "supersedes_id": "01a2024a-b65e-7ac0-85ae-9d5faa632ab0",
+        "title": "Conveyor architecture principles \u2014 PF-1",
+        "version": 2
+      }
+    },
+    {
+      "action": "architecture.artifacts_approve",
+      "approval_id": "01a26183-157d-7eab-8c25-e83e2fd48b4f",
+      "input": {
+        "_version": 2,
+        "id": "01a2618d-3b2b-7f17-a5e9-71499e5278db"
+      },
+      "output": {
+        "artifact_kind": "principles_catalog",
+        "artifact_type_id": "01a1f2c1-1399-75fe-b9ec-33018daf4067",
+        "artifact_version": 3,
+        "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "change_initiative": "The conveyor programme's ADM capability adoption (T9)",
+        "contract_id": null,
+        "document_id": "01a1e9cf-f6c3-745f-8cfe-69a178d287b5",
+        "id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+        "meta": {
+          "author": "programme architect (maintainer sessions)",
+          "related_initiative": "T9 capability adoption",
+          "review_date": "pending board decision",
+          "reviewer": "the Architecture Board",
+          "status": "draft for board approval",
+          "version": 1
+        },
+        "phase_code": "preliminary",
+        "plateau": "psa",
+        "project_id": null,
+        "purpose": "The principles every delivery project designs under, adopted by the Architecture Board.",
+        "reviewed_at": "2026-12-10T20:02:56.560614Z",
+        "reviewer_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "scope": "The conveyor programme and every project in it; the estate services it absorbs.",
+        "stakeholders": {
+          "consumers": [
+            "every delivery project's inception"
+          ],
+          "owner": "programme architect",
+          "reviewer": "the Architecture Board"
+        },
+        "status": "approved",
+        "superseded_by_id": null,
+        "supersedes_id": "01a2024a-b65e-7ac0-85ae-9d5faa632ab0",
+        "title": "Conveyor architecture principles \u2014 PF-1",
+        "version": 3
+      }
+    },
+    {
+      "action": "architecture.board_decide",
+      "approval_id": "01a26183-157d-7eab-8c25-e83e2fd48b4f",
+      "input": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "decision": "approved",
+        "evidence": {
+          "artifact_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+          "document_id": "01a1e9cf-f6c3-745f-8cfe-69a178d287b5",
+          "supersedes_id": "01a2024a-b65e-7ac0-85ae-9d5faa632ab0"
+        },
+        "subject_id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+        "subject_kind": "artifact"
+      },
+      "output": {
+        "approval_id": "01a2618d-41b9-79dd-aa87-5e0339b67c83"
+      }
+    },
+    {
+      "action": "architecture.artifacts_get",
+      "input": {
+        "id": "01a2618d-3b2b-7f17-a5e9-71499e5278db"
+      },
+      "output": {
+        "artifact_kind": "principles_catalog",
+        "artifact_type_id": "01a1f2c1-1399-75fe-b9ec-33018daf4067",
+        "artifact_version": 3,
+        "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "change_initiative": "The conveyor programme's ADM capability adoption (T9)",
+        "contract_id": null,
+        "document_id": "01a1e9cf-f6c3-745f-8cfe-69a178d287b5",
+        "id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+        "meta": {
+          "author": "programme architect (maintainer sessions)",
+          "related_initiative": "T9 capability adoption",
+          "review_date": "pending board decision",
+          "reviewer": "the Architecture Board",
+          "status": "draft for board approval",
+          "version": 1
+        },
+        "phase_code": "preliminary",
+        "plateau": "psa",
+        "project_id": null,
+        "purpose": "The principles every delivery project designs under, adopted by the Architecture Board.",
+        "reviewed_at": "2026-12-10T20:02:56.560614Z",
+        "reviewer_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "scope": "The conveyor programme and every project in it; the estate services it absorbs.",
+        "stakeholders": {
+          "consumers": [
+            "every delivery project's inception"
+          ],
+          "owner": "programme architect",
+          "reviewer": "the Architecture Board"
+        },
+        "status": "approved",
+        "superseded_by_id": null,
+        "supersedes_id": "01a2024a-b65e-7ac0-85ae-9d5faa632ab0",
+        "title": "Conveyor architecture principles \u2014 PF-1",
+        "version": 3
+      }
+    }
+  ],
+  "approval": {
+    "decided_actor": "conveyor-approver",
+    "id": "01a26183-157d-7eab-8c25-e83e2fd48b4f"
+  },
+  "mode": "pf1",
+  "read_back": {
+    "artifact": {
+      "artifact_kind": "principles_catalog",
+      "artifact_type_id": "01a1f2c1-1399-75fe-b9ec-33018daf4067",
+      "artifact_version": 3,
+      "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "change_initiative": "The conveyor programme's ADM capability adoption (T9)",
+      "contract_id": null,
+      "document_id": "01a1e9cf-f6c3-745f-8cfe-69a178d287b5",
+      "id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+      "meta": {
+        "author": "programme architect (maintainer sessions)",
+        "related_initiative": "T9 capability adoption",
+        "review_date": "pending board decision",
+        "reviewer": "the Architecture Board",
+        "status": "draft for board approval",
+        "version": 1
+      },
+      "phase_code": "preliminary",
+      "plateau": "psa",
+      "project_id": null,
+      "purpose": "The principles every delivery project designs under, adopted by the Architecture Board.",
+      "reviewed_at": "2026-12-10T20:02:56.560614Z",
+      "reviewer_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "scope": "The conveyor programme and every project in it; the estate services it absorbs.",
+      "stakeholders": {
+        "consumers": [
+          "every delivery project's inception"
+        ],
+        "owner": "programme architect",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a2024a-b65e-7ac0-85ae-9d5faa632ab0",
+      "title": "Conveyor architecture principles \u2014 PF-1",
+      "version": 3
+    },
+    "principles_document_id": "01a1e9cf-f6c3-745f-8cfe-69a178d287b5"
+  },
+  "status": "ok",
+  "tenant": "nonagentic",
+  "timestamp": "2026-12-10T20:02:57Z"
+}
