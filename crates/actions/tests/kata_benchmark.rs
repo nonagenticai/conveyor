@@ -452,3 +452,90 @@ async fn an_inconclusive_verdict_is_flat_and_never_reverts() {
     );
     running.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_promoted_conveyor_baseline_is_accepted() {
+    // The suite's promoted baseline is a conveyor run (the trend and screen read it); the store
+    // must accept it as the measurement's baseline side, not only a `baseline`-arm run.
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let seed_sha = "a".repeat(64);
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let baseline = graded_run(&pg, &anchor.seeded, suite, "conveyor", 0, agent).await;
+    let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 8, agent).await;
+    record_verdict(
+        &pg,
+        &anchor.seeded,
+        candidate,
+        baseline,
+        "keep",
+        "p = 0.0078 with a positive delta (8 candidate-only vs 0)",
+    )
+    .await;
+
+    let running = support::Running::start(&pg).await;
+    let kata = proposed_kata(
+        &running,
+        &anchor,
+        suite,
+        &seed_sha,
+        "benchmark-promoted-baseline",
+    )
+    .await;
+    let (status, measured) = running
+        .invoke(
+            "kata.measure",
+            anchor.token,
+            json!({"kata_id": kata, "candidate_run_id": candidate, "baseline_run_id": baseline}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{measured}");
+    assert_eq!(
+        output(&measured)["measurement"]["verdict"],
+        "improved",
+        "{measured}"
+    );
+    running.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_control_baseline_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let seed_sha = "a".repeat(64);
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let gold = graded_run(&pg, &anchor.seeded, suite, "gold", 0, agent).await;
+    let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 8, agent).await;
+
+    let running = support::Running::start(&pg).await;
+    let kata = proposed_kata(
+        &running,
+        &anchor,
+        suite,
+        &seed_sha,
+        "benchmark-control-baseline",
+    )
+    .await;
+    let (status, refused) = running
+        .invoke(
+            "kata.measure",
+            anchor.token,
+            json!({"kata_id": kata, "candidate_run_id": candidate, "baseline_run_id": gold}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert!(
+        refused["errors"][0]["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("neither the promoted conveyor run"),
+        "the refusal names the arm: {refused}"
+    );
+    running.shutdown().await;
+}
