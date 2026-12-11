@@ -110,11 +110,11 @@ def self_test(today: date) -> int:
             failures += 1
             print(f"FAIL {label}{': ' + detail if detail else ''}")
 
-    live = {"reason": "fixture", "owner": "#1925", "review_at": "2026-12-10"}
-    closed = {"reason": "fixture", "owner": "#9001", "review_at": "2026-12-10"}
-    expired = {"reason": "fixture", "owner": "#1925", "review_at": "2026-12-08"}
+    live = {"reason": "fixture", "owner": "#1925", "review_at": "2099-12-31"}
+    closed = {"reason": "fixture", "owner": "#9001", "review_at": "2099-12-31"}
+    expired = {"reason": "fixture", "owner": "#1925", "review_at": "2020-01-01"}
     undated = {"reason": "fixture", "owner": "#1925"}
-    malformed = {"reason": "fixture", "owner": "1925", "review_at": "2026-12-10"}
+    malformed = {"reason": "fixture", "owner": "1925", "review_at": "2099-12-31"}
     states = {1925: "OPEN", 9001: "CLOSED"}
 
     ok, lines, problems = check({"decision": live}, states.get, today)
