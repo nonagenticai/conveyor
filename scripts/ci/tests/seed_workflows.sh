@@ -66,6 +66,22 @@ PY
     echo "    bash ${BASH_SOURCE[0]##*/} --router-rehearsal" >&2
     exit 3
     ;;
+  # The record-backed SEED checks live in `scripts/ci/check_seed_workflows.py`; these modes are
+  # the one suite that executes every SEED scenario, so the tags below are the bindings.
+  # @verify=SEED.2 — a built claim resolves to a commit and a test/evidence, or is refused.
+  --ledger) shift; exec python3 -I "$ROOT/scripts/ci/check_seed_workflows.py" --ledger "${1:-v1-s13-1}" ;;
+  # @verify=SEED.5 — each map question resolves to a recorded decision id.
+  --map-decisions) exec python3 -I "$ROOT/scripts/ci/check_seed_workflows.py" --map-decisions ;;
+  # @verify=SEED.9 — the absent sandbox proof is carried by a named gap, never claimed met.
+  --sandbox) exec python3 -I "$ROOT/scripts/ci/check_seed_workflows.py" --sandbox ;;
+  # @verify=SEED.11 — the zero procedure default and the two-process gate are recorded.
+  --procedure-defaults) exec python3 -I "$ROOT/scripts/ci/check_seed_workflows.py" --procedure-defaults ;;
+  # @verify=SEED.12 — the plan's refusal codes and migration reference match the tree.
+  --plan-drift) exec python3 -I "$ROOT/scripts/ci/check_seed_workflows.py" --plan-drift ;;
+  # @verify=SEED.13 — the S15 arm and the Tranche 6 authorisation are recorded decisions.
+  --decisions) exec python3 -I "$ROOT/scripts/ci/check_seed_workflows.py" --decisions ;;
+  # @verify=SEED.7 — the reproduction validates, hashes and writes its byte-comparison receipt.
+  --byte-compare) exec python3 -I "$ROOT/tools/seed-benchmark/reproduce.py" --byte-compare ;;
   *)
     echo "unknown mode: $MODE" >&2
     exit 2
