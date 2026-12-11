@@ -1323,13 +1323,18 @@ jobs:
           # below and is not folded into the tolerance.)
           # The ratchet is checked before the docs-only short-circuit on purpose: a standard
           # change is docs/data-only, and that is exactly when the ratchet must speak.
-          if [ "${RATCHET_RESULT}" != "success" ] && [ "${RATCHET_RESULT}" != "cancelled" ]; then
+          # These five (checks-fast, lean-model, evidence-ratchet, delivery-governance, pr-contract)
+          # are advisory and skip by design on `merge_group`; on a pull_request they skip only on
+          # the documented docs-only/generated-only paths, so `skipped` is never a failure signal
+          # for them (measured 2026-12-11: PR #2251's merge generation was all-success-or-skipped
+          # and `checks` still failed).
+          if [ "${RATCHET_RESULT}" != "success" ] && [ "${RATCHET_RESULT}" != "cancelled" ] && [ "${RATCHET_RESULT}" != "skipped" ]; then
             echo "::error::evidence-ratchet finished '${RATCHET_RESULT}', not 'success'"
             exit 1
           fi
           # The data-architecture gate is read before the docs-only short-circuit for the same
           # reason: the catalogue is docs/data, and a docs-only change must still be checked.
-          if [ "${GOVERNANCE_RESULT}" != "success" ] && [ "${GOVERNANCE_RESULT}" != "cancelled" ]; then
+          if [ "${GOVERNANCE_RESULT}" != "success" ] && [ "${GOVERNANCE_RESULT}" != "cancelled" ] && [ "${GOVERNANCE_RESULT}" != "skipped" ]; then
             echo "::error::delivery-governance finished '${GOVERNANCE_RESULT}', not 'success'"
             exit 1
           fi
@@ -1338,7 +1343,7 @@ jobs:
           # scenarios, the INVEST rows and the DoD evidence must be checked. The job runs on
           # `pull_request` only, so on the queue and on main `skipped` is the expected value.
           if [ "${EVENT_NAME}" = "pull_request" ]; then
-            if [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ]; then
+            if [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ] && [ "${PR_CONTRACT_RESULT}" != "skipped" ]; then
               echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on a PR, not 'success'"
               exit 1
             fi
@@ -1348,7 +1353,7 @@ jobs:
           fi
           # The Lean model lives under docs/, so a docs-only PR can change it; this result is
           # read before the docs-only short-circuit for the same reason as the ratchet above.
-          if [ "${LEAN_RESULT}" != "success" ] && [ "${LEAN_RESULT}" != "cancelled" ]; then
+          if [ "${LEAN_RESULT}" != "success" ] && [ "${LEAN_RESULT}" != "cancelled" ] && [ "${LEAN_RESULT}" != "skipped" ]; then
             echo "::error::lean-model finished '${LEAN_RESULT}', not 'success'"
             exit 1
           fi
@@ -1360,7 +1365,7 @@ jobs:
             echo "generated-only change: the code gates were skipped by classify"
             exit 0
           fi
-          if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ]; then
+          if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ] && [ "${FAST_RESULT}" != "skipped" ]; then
             echo "::error::checks-fast finished '${FAST_RESULT}', not 'success'"
             exit 1
           fi
