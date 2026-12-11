@@ -59,6 +59,7 @@ fn kinds_implemented() -> BTreeSet<&'static str> {
     all
 }
 
+// @verify=ANA.P5.1
 #[test]
 fn every_captured_operation_has_exactly_one_row() {
     let parity = table();
