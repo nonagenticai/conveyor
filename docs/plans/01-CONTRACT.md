@@ -615,6 +615,13 @@ grade, compare, display. There is no Python in the product, no external runner a
   or prompt differ — **not the pipeline, which is what is being compared** — or when either run is a control
   that missed. Missing pairs are reported (`missing_in_one`), never silently dropped; a differing model is
   disclosed, not refused.
+
+  A benchmark run may declare its verdict metric before it starts: `verdict_metric = graded | all_cases`
+  (default `graded`, declared only on a candidate started with `baseline_run_id`, and `all_cases` is refused
+  over a subset). `all_cases` pairs every suite instance: `resolved` is the grader's `resolved`; any other
+  terminal outcome — including a producer `no_attempt` from the run's own turn/tool/attempt limits — is
+  unresolved; only a grader `infra_error` is excluded and reported. The graded pairing (CONTRACT §19's existing
+  one) is unchanged and remains the default (owner 2026-12-11).
 - **One driver.** `benchmark.run.poll` is the only writer of a run's progress — it starts up to `concurrency`
   cases, polls running sandbox Jobs, captures logs, grades and finalises, then re-enqueues the next tick as a
   new job (`max_attempts = 1`, per-tick dedupe key). `benchmark.reap` fails a run whose
