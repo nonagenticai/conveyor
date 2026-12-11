@@ -413,6 +413,93 @@ pub async fn calls_in_last_minute(
     Ok(count)
 }
 
+/// Reserve one call against the binding's trailing-minute window, atomically (TOOL.16).
+///
+/// A bare `count(*)` is not enough under concurrency: two sessions can both read a below-limit
+/// count and both dispatch. This takes a **transaction-scoped advisory lock keyed on the grant**,
+/// then counts, then inserts a `reserved` ledger row. Concurrent admissions for the same binding
+/// serialise on the lock; because each session commits its reservation before this transaction
+/// ends, the next session's count (a fresh snapshot under READ COMMITTED) sees every committed
+/// reservation. The caller must COMMIT this transaction **before** dispatch so the slot is durable
+/// and no lock is held across the destination call.
+///
+/// Returns `Ok(None)` when the window is full; the caller turns that into `429
+/// rate_limit_exceeded` before any network call. `binding_id` is required — an unbound call is not
+/// rate limited.
+pub async fn reserve_call(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    call: &NewToolCall<'_>,
+    limit: i32,
+) -> Result<Option<Uuid>, ToolStoreError> {
+    let Some(binding_id) = call.binding_id else {
+        return Ok(None);
+    };
+    // The lock is keyed on the binding (a unique uuid), so unrelated grants never contend; a
+    // 64-bit hash collision can only over-serialise, never under-serialise.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(binding_id.to_string())
+        .execute(&mut *conn)
+        .await?;
+    let calls = calls_in_last_minute(conn, tenant, binding_id).await?;
+    if calls >= i64::from(limit) {
+        return Ok(None);
+    }
+    let (id,): (Uuid,) = sqlx::query_as(
+        "INSERT INTO tool_call (tenant_id, run_id, run_step_id, card_id, tool_id, binding_id,
+                                tool_key, toolkit_key, toolkit_version, input_hash, status,
+                                latency_ms)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'reserved', 0)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(call.run_id)
+    .bind(call.run_step_id)
+    .bind(call.card_id)
+    .bind(call.tool_id)
+    .bind(binding_id)
+    .bind(call.tool_key)
+    .bind(call.toolkit_key)
+    .bind(call.toolkit_version)
+    .bind(call.input_hash)
+    .fetch_one(conn)
+    .await?;
+    Ok(Some(id.0))
+}
+
+/// Finalise a [`reserve_call`] reservation with the call's outcome, in place.
+///
+/// The identity columns (`tool_id`, `binding_id`, `input_hash`, `created_at`) are left as the
+/// reservation wrote them: `created_at` is the admission instant the rate window counts from.
+pub async fn finalize_call(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    call: &NewToolCall<'_>,
+) -> Result<(), ToolStoreError> {
+    sqlx::query(
+        "UPDATE tool_call
+            SET status = $3, http_status = $4, latency_ms = $5, request_bytes = $6,
+                response_bytes = $7, cost = $8, error_class = $9, error_message = $10,
+                resume_token = $11
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(call.status)
+    .bind(call.http_status)
+    .bind(call.latency_ms)
+    .bind(call.request_bytes)
+    .bind(call.response_bytes)
+    .bind(call.cost)
+    .bind(call.error_class)
+    .bind(call.error_message)
+    .bind(call.resume_token)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 /// The pending call a resume token names, when the token is live.
 pub async fn pending_call_by_token(
     conn: &mut PgConnection,

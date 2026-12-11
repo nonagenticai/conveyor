@@ -19,9 +19,11 @@
 //!    destination, a URL or a credential: the action's own `HandlerRef::External` is the one
 //!    dispatch path, and its base URL is configuration (§11.3 step 5, the SSRF rule);
 //! 6. **normalise and redact** the result (declared fields replaced, 1 MiB cap);
-//! 7. **record** exactly one `tool_call` row on the pool — after the handler transaction, so a
-//!    failed call still leaves its evidence — with its `cost` derived from the handler's priced
-//!    ledger rows, and one `tool.called` event. The call is never a card transition.
+//! 7. **record** exactly one `tool_call` row on the pool — reserved before dispatch when the
+//!    binding is rate-limited (so a simultaneous burst cannot overrun the limit), finalised after
+//!    the handler transaction, so a failed call still leaves its evidence — with its `cost`
+//!    derived from the handler's priced ledger rows, and one `tool.called` event. The call is
+//!    never a card transition.
 //!
 //! A ledger write that fails after the destination answered is logged and does not turn a real
 //! call into a fake one; the target action's own `action_invocation` row is still the audit of
@@ -99,34 +101,59 @@ fn rate_limit_exceeded(detail: String) -> ActionError {
     ActionError::new(429, "rate_limit_exceeded", detail)
 }
 
-/// Refuse a call when its granting binding has already used its per-minute allowance.
+/// Reserve one call against the granting binding's per-minute ceiling (TOOL.16).
 ///
 /// The limit is a property of the grant (`tool_binding.rate_limit_per_min`), not the run or the
 /// tool, and the window is the trailing sixty seconds over the binding's own `tool_call` rows. A
-/// grant that declares no limit is unthrottled. The check runs before dispatch, so a refusal
-/// writes neither a ledger row nor a charge.
-async fn check_rate_limit(
+/// grant that declares no limit is unthrottled (`Ok(None)`).
+///
+/// A count alone cannot hold under concurrency, so the store takes a per-binding lock and writes a
+/// `reserved` ledger row; the caller commits that row before dispatch. A full window is the typed
+/// `429 rate_limit_exceeded`, refused before any destination call and before any charge.
+async fn reserve_rate_limit(
     conn: &mut sqlx::PgConnection,
     tenant: conveyor_domain::TenantId,
+    run: &store::tool::RunToolContext,
     tool: &store::tool::ResolvedTool,
-) -> Result<(), ActionError> {
+    call: &ToolCallIn,
+    input_hash: &str,
+) -> Result<Option<Uuid>, ActionError> {
     let Some(limit) = tool.rate_limit_per_min else {
-        return Ok(());
+        return Ok(None);
     };
-    let calls = store::tool::calls_in_last_minute(conn, tenant, tool.binding_id)
+    let row = store::tool::NewToolCall {
+        run_id: Some(run.run_id),
+        run_step_id: run.run_step_id,
+        card_id: run.card_id,
+        tool_id: tool.tool_id,
+        binding_id: Some(tool.binding_id),
+        tool_key: &call.tool,
+        toolkit_key: &tool.toolkit_key,
+        toolkit_version: tool.toolkit_version,
+        input_hash,
+        status: "reserved",
+        http_status: None,
+        latency_ms: 0,
+        request_bytes: None,
+        response_bytes: None,
+        cost: None,
+        error_class: None,
+        error_message: None,
+        resume_token: None,
+    };
+    match store::tool::reserve_call(conn, tenant, &row, limit)
         .await
         .map_err(|error| {
-            tracing::error!(%error, binding = %tool.binding_id, "broker: read the rate window");
+            tracing::error!(%error, binding = %tool.binding_id, "broker: reserve the rate window");
             ActionError::internal()
-        })?;
-    if calls >= i64::from(limit) {
-        return Err(rate_limit_exceeded(format!(
-            "binding {} allows {} calls per minute for {}; {} were made in the last minute, so \
-             the call was refused before dispatch",
-            tool.binding_id, limit, tool.tool_key, calls
-        )));
+        })? {
+        Some(id) => Ok(Some(id)),
+        None => Err(rate_limit_exceeded(format!(
+            "binding {} allows {} calls per minute for {}; the window is full, so the call was \
+             refused before dispatch",
+            tool.binding_id, limit, tool.tool_key
+        ))),
     }
-    Ok(())
 }
 
 /// Refuse a `spend` call whose run has no budget or has already spent it.
@@ -497,12 +524,9 @@ async fn invoke_call(
         check_spend_budget(&mut tx, ctx.tenant, &run).await?;
     }
 
-    // TOOL.16: the grant's per-minute ceiling, counted over its committed ledger rows in the
-    // trailing minute. This is the same pre-dispatch gate; a refusal leaves no ledger row.
-    check_rate_limit(&mut tx, ctx.tenant, &tool).await?;
-
-    // The transaction was read-only; close it before the network call so no lock or connection
-    // is held across the destination's latency.
+    // The transaction was read-only; close it before the network call so no lock or connection is
+    // held across the destination's latency. TOOL.16's rate reservation is taken in its own short
+    // transaction immediately before dispatch (below), so it is never stranded by a check here.
     let _ = tx.rollback().await;
 
     // ── 5: the one external dispatch path ─────────────────────────────────────────────────
@@ -628,6 +652,30 @@ async fn invoke_call(
         credential_alias: tool.credential_alias.clone(),
     };
 
+    // TOOL.16: reserve the binding's per-minute slot immediately before dispatch. A bare count is
+    // not enough under concurrency — two sessions can both read a below-limit count and both
+    // dispatch. Admission therefore takes a per-binding lock and COMMITS a `reserved` ledger row;
+    // that committed row is what the next session's count sees. The transaction is short and
+    // commits here, so no lock or connection is held across the destination's latency.
+    let input_hash = crate::spec::sha256_hex(&serde_json::to_vec(&call.input).unwrap_or_default());
+    let reservation = if tool.rate_limit_per_min.is_some() {
+        let mut rate_tx = store::begin_scoped(pool, ctx.tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "broker: begin the rate reservation transaction");
+                ActionError::internal()
+            })?;
+        let reservation =
+            reserve_rate_limit(&mut rate_tx, ctx.tenant, &run, &tool, &call, &input_hash).await?;
+        rate_tx.commit().await.map_err(|error| {
+            tracing::error!(%error, "broker: commit the rate reservation");
+            ActionError::internal()
+        })?;
+        reservation
+    } else {
+        None
+    };
+
     let started = Instant::now();
     // `invoke` dispatches the broker when it sees `HandlerRef::Broker`, so this edge is recursion
     // the compiler cannot size. Boxing the callee is the standard indirection; the depth counter
@@ -645,7 +693,16 @@ async fn invoke_call(
     {
         Ok(result) => result,
         Err(_) => {
-            return pending_call(pool, &ctx, &run, &tool, &call, destination_timeout).await;
+            return pending_call(
+                pool,
+                &ctx,
+                &run,
+                &tool,
+                &call,
+                destination_timeout,
+                reservation,
+            )
+            .await;
         }
     };
     let latency_ms = i32::try_from(started.elapsed().as_millis()).unwrap_or(i32::MAX);
@@ -735,7 +792,6 @@ async fn invoke_call(
     // ── 7: the ledger and the event, after the call ──────────────────────────────────────
     // The cost is the handler's own priced ledger rows, read at the same derived-cost formula
     // every report uses (D52). A replay has no new invocation and therefore no new charge.
-    let input_hash = crate::spec::sha256_hex(&serde_json::to_vec(&call.input).unwrap_or_default());
     let call_id = store::tool::NewToolCall {
         run_id: Some(run.run_id),
         run_step_id: run.run_step_id,
@@ -762,7 +818,7 @@ async fn invoke_call(
         .as_ref()
         .ok()
         .and_then(|outcome| outcome.invocation_id);
-    match write_ledger(pool, ctx.tenant, &call_id, invocation_id).await {
+    match write_ledger(pool, ctx.tenant, reservation, &call_id, invocation_id).await {
         Ok(id) => tracing::debug!(
             tool = %call.tool, run = %run.run_id, call = %id, status, latency_ms,
             "broker: call ledgered"
@@ -784,6 +840,7 @@ async fn pending_call(
     tool: &store::tool::ResolvedTool,
     call: &ToolCallIn,
     timeout: Duration,
+    reservation: Option<Uuid>,
 ) -> Result<InvokeOutcome, ActionError> {
     let token = Uuid::now_v7().to_string();
     let input_hash = crate::spec::sha256_hex(&serde_json::to_vec(&call.input).unwrap_or_default());
@@ -808,7 +865,7 @@ async fn pending_call(
         error_message: Some("the destination exceeded the tool timeout"),
         resume_token: Some(&token),
     };
-    let call_id = match write_ledger(pool, ctx.tenant, &row, None).await {
+    let call_id = match write_ledger(pool, ctx.tenant, reservation, &row, None).await {
         Ok(id) => Some(id),
         Err(error) => {
             tracing::error!(%error, tool = %call.tool, "broker: write the pending ledger row");
@@ -935,6 +992,7 @@ async fn invoke_resume(
 async fn write_ledger(
     pool: &PgPool,
     tenant: conveyor_domain::TenantId,
+    reservation: Option<Uuid>,
     call: &store::tool::NewToolCall<'_>,
     invocation_id: Option<Uuid>,
 ) -> Result<Uuid, String> {
@@ -953,9 +1011,18 @@ async fn write_ledger(
                 .await
                 .map_err(|error| error.to_string())?;
     }
-    let call_id = store::tool::insert_call(&mut tx, tenant, &call)
-        .await
-        .map_err(|error| error.to_string())?;
+    let call_id = match reservation {
+        // The row was committed before dispatch to hold the rate slot; finalise it in place.
+        Some(id) => {
+            store::tool::finalize_call(&mut tx, tenant, id, &call)
+                .await
+                .map_err(|error| error.to_string())?;
+            id
+        }
+        None => store::tool::insert_call(&mut tx, tenant, &call)
+            .await
+            .map_err(|error| error.to_string())?,
+    };
     let event = store::NewEvent {
         topic: format!("tool:{}", call.tool_id),
         event_type: TOOL_CALLED.to_owned(),

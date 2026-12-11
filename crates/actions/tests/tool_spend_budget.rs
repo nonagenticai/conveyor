@@ -274,3 +274,70 @@ async fn a_burst_over_the_binding_rate_limit_is_refused_with_429() {
         "a refusal before dispatch writes no ledger row"
     );
 }
+
+/// @verify=TOOL.16-CONCURRENT
+///
+/// A simultaneous burst is the case a bare pre-dispatch count cannot hold: every caller reads the
+/// window before any of them has written its ledger row, so all of them see "below the limit". The
+/// admission must instead commit a reservation before dispatch, so exactly `LIMIT_PER_MIN`
+/// callers are admitted and the rest are refused with `429 rate_limit_exceeded` — with no backend
+/// hit for a refused call and no ledger row for it either.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_simultaneous_burst_admits_exactly_the_limit() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Arc::new(Fixture::new().await);
+
+    const K: usize = 6;
+    let limit = usize::try_from(LIMIT_PER_MIN).expect("a small limit");
+    assert!(
+        K > limit,
+        "the burst must exceed the limit to exercise the race"
+    );
+
+    // Release every caller at the same instant, so they all reach the admission gate together.
+    let barrier = Arc::new(tokio::sync::Barrier::new(K));
+    let mut set = tokio::task::JoinSet::new();
+    for _ in 0..K {
+        let fixture = Arc::clone(&fixture);
+        let barrier = Arc::clone(&barrier);
+        set.spawn(async move {
+            barrier.wait().await;
+            fixture.call_echo().await
+        });
+    }
+
+    let mut admitted = 0usize;
+    let mut refused = 0usize;
+    while let Some(joined) = set.join_next().await {
+        match joined.expect("a call task panicked") {
+            Ok(outcome) => {
+                assert_eq!(outcome.status, 200, "{}", outcome.body);
+                admitted += 1;
+            }
+            Err(error) => {
+                assert_eq!(
+                    error.status, 429,
+                    "a call over the limit is a rate refusal: {error:?}"
+                );
+                assert_eq!(error.code, "rate_limit_exceeded", "{error:?}");
+                refused += 1;
+            }
+        }
+    }
+
+    assert_eq!(
+        admitted, limit,
+        "exactly the limit is admitted under the burst"
+    );
+    assert_eq!(refused, K - limit, "every call over the limit is refused");
+    assert_eq!(
+        fixture.router.hits(),
+        limit,
+        "only admitted calls reach the backend; a refusal happens before dispatch"
+    );
+    assert_eq!(
+        fixture.ledger_rows().await,
+        i64::from(LIMIT_PER_MIN),
+        "one admitted call, one ledger row; a refusal writes none"
+    );
+}
