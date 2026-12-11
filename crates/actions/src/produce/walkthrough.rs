@@ -1128,7 +1128,7 @@ async fn poll_otp_gate(
             tracing::error!(%error, %approval_id, "walkthrough: scope the gate read");
             ActionError::internal()
         })?;
-    let record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval_id)
+    let record = store::approval::get_approval_tx(&mut tx, ctx.tenant, approval_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, %approval_id, "walkthrough: read the one-time-code gate");
@@ -1154,7 +1154,7 @@ async fn poll_otp_gate(
             }
             "approved" => {
                 let decisions = store::approval::list_decisions_for_approvals_tx(
-                    &mut *tx,
+                    &mut tx,
                     ctx.tenant,
                     &[approval_id],
                 )
@@ -1218,7 +1218,7 @@ async fn seal_otp_answer(
             ActionError::internal()
         })?;
     match store::secret::create_secret_tx(
-        &mut *tx,
+        &mut tx,
         ctx.tenant,
         name,
         document.as_bytes(),

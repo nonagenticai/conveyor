@@ -1954,7 +1954,7 @@ async fn crossfade_join(
     let mut filters = Vec::new();
     let mut offset = plan.shots[0].duration - duration;
     let mut video_label = "[0:v]".to_string();
-    for index in 1..parts.len() {
+    for (index, shot) in plan.shots.iter().enumerate().take(parts.len()).skip(1) {
         let next = if index == parts.len() - 1 {
             "[v]".to_string()
         } else {
@@ -1966,7 +1966,7 @@ async fn crossfade_join(
             seconds_text(offset)
         ));
         video_label = next;
-        offset += plan.shots[index].duration - duration;
+        offset += shot.duration - duration;
     }
     args.push("-filter_complex".to_string());
     args.push(filters.join(";"));

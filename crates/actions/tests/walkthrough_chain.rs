@@ -970,7 +970,7 @@ fn spawn_otp_worker(
                             .await
                             .expect("scope the decision");
                         conveyor_store::approval::record_decision_tx(
-                            &mut *tx,
+                            &mut tx,
                             tenant,
                             approval_id,
                             &decision,
@@ -987,7 +987,7 @@ fn spawn_otp_worker(
                     let mut tx = conveyor_store::begin_scoped(&pool, tenant)
                         .await
                         .expect("scope the answer read");
-                    match conveyor_store::secret::take_named_tx(&mut *tx, tenant, &otp_name).await {
+                    match conveyor_store::secret::take_named_tx(&mut tx, tenant, &otp_name).await {
                         Ok(bytes) => {
                             let document: Value =
                                 serde_json::from_slice(&bytes).expect("the answer document");
