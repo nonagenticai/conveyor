@@ -334,6 +334,21 @@ class ProjectProbe(unittest.TestCase):
                 statuses[row_id],
                 f"{row_id}: claimed_status is not the static measurement",
             )
+        # The row source is the seed: a seed carrying M5V (the #1749 lane) gets its row on the
+        # next project-probe run without a full --build, and without a hand edit.
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "seed").mkdir()
+            (root / "seed" / "programme.json").write_text(
+                json.dumps({"projects": [{"key": "M5V", "name": "Video editing studio"}]}),
+                encoding="utf-8",
+            )
+            fixture = {"schema": "claims/v1", "evidence_window_days": 30, "rows": []}
+            added = module.enumerate_project_claims(fixture, root)
+        self.assertEqual(added, 1)
+        self.assertEqual([row["id"] for row in fixture["rows"]], ["project:M5V"])
+        self.assertEqual(fixture["rows"][0]["verdict"], "UNPROVEN")
 
     # @verify=PRJ.5
     def test_a_recorded_claim_keeps_the_probes_time(self) -> None:

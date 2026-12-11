@@ -297,6 +297,25 @@ def measured_statuses(root: pathlib.Path) -> dict[str, str]:
 # --------------------------------------------------------------------------- the ledger
 
 
+def enumerate_project_claims(ledger: dict, root: pathlib.Path) -> int:
+    """Add a blank row for every seed project the ledger does not yet carry.
+
+    The seed is the project claim source. `--build` enumerates everything, but it also needs the
+    built design pack (the publish-derived outputs index) to avoid pruning output observations,
+    so a project registration that lands without that pack would otherwise wait for a full
+    rebuild. The project probe owns its own row set: it adds the missing row and never drops one,
+    so the next `--projects` run records its receipt. A vanished source row is still `--build`'s
+    prune, not the probe's.
+    """
+    existing = {row.get("id") for row in ledger["rows"]}
+    added = 0
+    for claim in project_claims(root):
+        if claim["id"] not in existing:
+            ledger["rows"].append(blank_row(claim, "unrecorded"))
+            added += 1
+    return added
+
+
 def refresh_claims(ledger: dict, root: pathlib.Path, kinds: tuple[str, ...]) -> None:
     """Refresh each existing row's declaration and static status, in place.
 
@@ -1263,13 +1282,17 @@ def main() -> None:
         return
 
     if args.projects:
+        added = enumerate_project_claims(ledger, ROOT)
         unproven = probe_projects(ledger, ROOT)
         # The probe owns the rows it observed: its declaration (the manifest and receipt, not a
         # SPEC_V2 prose command) and the static status the downgrade is measured against.
         refresh_claims(ledger, ROOT, ("project",))
         written = sum(1 for row in ledger["rows"] if row["kind"] == "project")
         write_ledger(ledger)
-        print(f"claims: project probe read {written} receipts; {unproven} unproven")
+        print(
+            f"claims: project probe read {written} receipts ({added} added); "
+            f"{unproven} unproven"
+        )
         return
 
     if args.screens:
