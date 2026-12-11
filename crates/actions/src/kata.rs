@@ -1736,8 +1736,7 @@ async fn benchmark_measure(
     if baseline.arm == "conveyor" {
         let suite = store::benchmark::get_suite_tx(&mut *tx, ctx.tenant, suite_id)
             .await
-            .map_err(|error| crate::benchmark::benchmark_error(error, action))?
-            .ok_or_else(|| ActionError::resource_not_found("benchmark suite"))?;
+            .map_err(|error| crate::benchmark::benchmark_error(error, action))?;
         if suite.baseline_run_id != Some(baseline.id) {
             return Err(ActionError::new(
                 409,
