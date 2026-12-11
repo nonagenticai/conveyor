@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The Gemba Walk — client and architecture specification · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-gemba-walk--client-and-architecture-specification">The Gemba Walk — client and architecture specification</h1>
+<p>Status: Proposed · Date: 2026-11-26 · Amended: 2026-12-01 · Owner direction: 2026-11-26; amended 2026-12-01 (two permanent clients; the nine-floor building) · ADR: 0021, superseded in part by 0025 and 0026 Normative siblings: SPEC_V2 §10.5, §10.5.11, §15.1 D64/D66/D67 · Plan: <code>docs/plans/GEMBA-WALK.md</code></p>
+<p>This document specifies the conveyor's second client — a game-style, spatial interface — which the owner fixed on 2026-12-01 as a permanent UI beside the Leptos app, for a different audience and with the same core feature set (ADR 0025). It is written so a future session can build it without reading the local single-file mock, and so a reviewer can tell a real state from a designed one. It is a specification, not an implementation claim: every destination starts <code>absent</code> and is credited only by a route, a spec and the parity instrument.</p>
+<h2 id="1-status-and-relationship-to-appsweb">1. Status and relationship to <code>apps/web</code></h2>
+<ul>
+<li><strong>Two permanent clients, one contract.</strong> <code>apps/web</code> is the Leptos operator UI; the walk is the game UI. They serve different audiences with the same core feature set, the same server contract and the same read models (ADR 0025, owner direction 2026-12-01). There is no primacy decision and no retirement: neither client replaces the other.</li>
+<li>The walk is a <strong>separate client</strong> served at <code>https://game.nonagentic.ai/</code>, at the root, from the same image and service (ADR 0024). <code>/walk/</code> survives only as the no-host development/CI shape. It adds no port, no table, no action and no event.</li>
+<li>A V2 destination is measured, for D65, from <code>apps/web</code>'s route table and its Playwright spec; the walk is measured by its own instrument (§11). The completeness gate (§13) proves the walk reaches every destination and action — it does not make the walk primary.</li>
+<li>The design pack at <code>/design/</code> keeps its role as the public programme site and reviewed reference. The walk is not a pack page and never ships inside <code>/design/</code>.</li>
+</ul>
+<h2 id="2-experience-model">2. Experience model</h2>
+<p><strong>The game UI is Bevy-only; the Leptos app is the normal web UI.</strong> The Bevy application renders the building, the figures and the state, and it also renders the work: the record sheets, lists, tables, schema forms, confirmations, refusals, the HUD, the palette and the floor directory (ADR 0027). The Leptos operator app (<code>apps/web</code>) is the normal web UI and the accessible product path. There is no DOM game client or fallback; the JS walk client is the porting source and is retired at parity. No capability exists only in the world.</p>
+<ul>
+<li><strong>The building</strong> — the world is a nine-level building; the strategic → operational levels of the conveyor map top-down (§4.1). Strategic 2 holds the C-level and the strategy artefacts (Business Model Canvas, Operating Model, Go-To-Market); Strategic 1 the senior operations leadership and enterprise architecture; Tactical 2 the senior staff management and the central change machinery (the PMOs and the Kata Office); Tactical 1 the staff groups, programme management and Kata Management; Operations 2 the IT operations groups and the Kanban project organisations; Operations 1 the working groups and the work packages; Basements −1/−2/−3 the conveyor application, cluster and hardware intelligence. Every level below the top is split into an <strong>Operations side</strong> and a <strong>Change Management side</strong>; the Kata tower runs from the Tactical 2 Kata Office down to the basements, where Kata projects act.</li>
+<li><strong>Entrance</strong> — <code>/</code> on the game host is the arrival surface and the lobby on Operations 1: the floor directory, the assumed role, the queues that need a decision, and a fast path to every floor. It is usable with no pointer and no walk. (The no-host development shape serves the same tree at <code>/walk/</code>.)</li>
+<li><strong>Wings become floors and rooms.</strong> The seven navigation groups of SPEC_V2 §10.5.1 keep their routes; each destination has one home room on a floor (§4.1). A room is a destination; a desk inside a room is a tab or a sub-screen; a sheet is a record or a task. The nine-floor mock at <code>docs/design/game.html</code> is the visual reference, never the client.</li>
+<li><strong>Vertical circulation</strong> — stairs connect adjacent levels and are walked; lifts stop at all nine levels and are ridden (a tick-based transit, never a wall-clock teleport). The Kata tower has its own lift. First/third person is the only camera; there is no building or floor overview mode. The accessible map is the DOM floor directory (§8), never a camera.</li>
+<li><strong>Andon</strong> — a red cord hangs on the Change Management side of every floor. Any agent or player can pull it (<code>andon.engage</code>); the cord stops the change machinery tenant-wide (<code>runs.create</code> refuses, and the worker claims nothing except the exemptions). A Kanban Coach inspects the interruption and a Kata addresses a systemic cause; only a person may release it (<code>andon.release</code>, §5).</li>
+<li><strong>Players and roles</strong> — the walk is multi-player: several principals of the tenant work the same building and the same server truth. A player assumes any role configured in the tenant; the role changes the avatar, the default floor and the HUD emphasis, never a permission (§3).</li>
+<li><strong>HUD</strong> — the principal, the active tenant, connection/stream state, the approval and meeting queues, the command palette, the floor directory, the camera control and help. The HUD is always reachable by keyboard; it is the shortest path to any deep link.</li>
+<li><strong>Movement</strong> — pointer-drag or arrow keys to look, <code>WASD</code>/arrows to move, first/third person toggle with a labelled button and <code>V</code>, wheel zoom, stairs walked and lifts ridden, and a boom that shortens near walls rather than clipping. The camera is a preference, never a requirement.</li>
+<li><strong>Fast travel</strong> — the floor directory and the palette move focus to any floor, room or record. A user can complete an entire task through links, the palette and sheets without ever moving the avatar.</li>
+</ul>
+<h2 id="3-roles-and-authority">3. Roles and authority</h2>
+<ul>
+<li>The principal and memberships come from <code>GET /api/me</code>; the active tenant is sent as <code>X-Active-Tenant</code> on every call.</li>
+<li><strong>A player assumes a role; a role is a view preset, not a privilege.</strong> The catalogue is the tenant's own configuration of departments and roles (<code>departments.list</code>, <code>positions.*</code>, <code>roles.policy_get</code> where the manifest exposes them). The fixed core roles are the strategic (C-level), staff (Finance, HR, Marketing, IT Operations, Sales, Procurement, R&amp;D Management, Product Management, Legal), change-management (portfolio, programme, project), Kanban Coach and Kata roles; every other role is researched, defined and hired through the staff roles (HR) with the owning slice's actions. Assuming a role selects the avatar's title, default floor and emphasis. It never changes a permission: the server's manifest, scopes and refusal are the only authority. A control whose action is absent from the manifest is not rendered.</li>
+<li>The mock's Customer seat is <strong>not</strong> carried over. Customer care is out of conveyor's scope (D48); the external stakeholder reads the public pack at <code>/design/</code>, not a role in the walk.</li>
+<li>The walk never infers a position, signs for a user, or pre-selects an approval. It presents the server's gate and the signed-in principal's own choice, exactly as §10.5.4 requires.</li>
+</ul>
+<h2 id="4-information-architecture-and-routing">4. Information architecture and routing</h2>
+<p><strong>Route parity by construction.</strong> Every <code>apps/web</code> path is the walk's path on the game host: <code>/portfolio</code> → <code>/portfolio</code>, <code>/board/:board_id</code> → <code>/board/:board_id</code>, <code>/design/adm</code> → <code>/design/adm</code>. <code>/</code> is the entrance (the app's <code>/</code>). The parity instrument is therefore a set equality. <code>conveyor.nonagentic.ai/walk/*</code> returns a 308 to the game host with the <code>/walk</code> prefix stripped; the <code>/walk/</code> sub-site remains only as the no-host dev/CI shape (ADR 0024).</p>
+<h3 id="41-the-building-map">4.1 The building map</h3>
+<p>Nine levels, top-down. Every census route has exactly one <strong>home room</strong>; a record sheet may open from another floor (a run detail opened from a work package), but the room below is where it lives. A room whose slice is not built renders the not-yet-live gate naming the missing slice.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Operations side</th>
+<th>Change Management side</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strategic 2</td>
+<td>C-level; Business Model Canvas, Operating Model and Go-To-Market rooms — no route yet (the strategy slices are pending; honest gate)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Strategic 1</td>
+<td>Enterprise architecture and knowledge: <code>/architecture</code>, <code>/design/adm</code>, <code>/design/requirements</code>, <code>/design/requirements/:id</code>, <code>/design/models</code>, <code>/design/models/:model_id</code>, <code>/copilot</code>, <code>/knowledge</code>, <code>/knowledge/sources</code>, <code>/knowledge/memory</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Tactical 2</td>
+<td>Senior staff management: <code>/organisation</code>, <code>/jobs</code>, <code>/project-types</code>, <code>/agents</code>, <code>/tools</code></td>
+<td>Central change management office and PMOs: <code>/portfolio</code>, <code>/portfolio/:programme_id</code>; Kata Office: <code>/improve</code>, <code>/evals</code>, <code>/evals/:eval_id</code>, <code>/evals/:eval_id/:tab</code>, <code>/evals/improvement</code>, <code>/evals/benchmarks</code>, <code>/evals/benchmarks/run/:run_id</code></td>
+</tr>
+<tr>
+<td>Tactical 1 (Staff)</td>
+<td>Staff groups: <code>/settings/members</code>, <code>/settings/roles</code></td>
+<td>Programme management and PGMO: <code>/programme</code>, <code>/plan</code>, <code>/validation</code>, <code>/execution</code>, <code>/decisions</code>, <code>/runs</code>, <code>/meetings</code>, <code>/meetings/:id</code>; procedures and authoring: <code>/procedures</code>, <code>/build/processes</code>, <code>/build/processes/:process_id</code>, <code>/build/process-map</code>, <code>/build/process-map/:map_id</code>, <code>/authoring</code>; Kata Management: <code>/measure</code>, <code>/measure/usage</code>, <code>/measure/prompt-audit</code>, <code>/metering</code></td>
+</tr>
+<tr>
+<td>Operations 2</td>
+<td>IT operations groups (security, incidents, requests, monitoring and standards, domain and solution architecture): <code>/operations</code></td>
+<td>Kanban project organisations: <code>/boards</code>, <code>/board/:board_id</code></td>
+</tr>
+<tr>
+<td>Operations 1</td>
+<td>Lobby and service: <code>/</code>, <code>/search</code>, <code>/approvals</code>, <code>/feedback</code></td>
+<td>Work packages: <code>/card/:card_id</code>, <code>/runs/:run_id</code></td>
+</tr>
+<tr>
+<td>Basement −1</td>
+<td>Conveyor application intelligence: <code>/platform</code>, <code>/settings/admin</code>, <code>/settings/inference</code></td>
+<td>Kata projects may act</td>
+</tr>
+<tr>
+<td>Basement −2</td>
+<td>Cluster intelligence — no read exists (honest gate)</td>
+<td>Kata projects may act</td>
+</tr>
+<tr>
+<td>Basement −3</td>
+<td>Hardware and OS intelligence — no read exists (honest gate)</td>
+<td>Kata projects may act</td>
+</tr>
+</tbody>
+</table>
+<p>The nine levels are Strategic 2, Strategic 1, Tactical 2, Tactical 1, Operations 2, Operations 1, Basement −1, Basement −2 and Basement −3. The Kata tower is a vertical shaft with its own lift from the Tactical 2 Kata Office through Kata Management to the three basements; a Kata project's sheet is opened from its tower room, and its work may act on any level.</p>
+<h3 id="42-the-wings-and-their-route-families">4.2 The wings and their route families</h3>
+<table>
+<thead>
+<tr>
+<th>Wing</th>
+<th>Rooms (destination routes on the game host)</th>
+<th>Read path (families)</th>
+<th>Write path (families)</th>
+<th>Spec</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Portfolio &amp; plan</td>
+<td><code>/portfolio</code>, <code>/portfolio/:programme_id</code>, <code>/programme</code>, <code>/plan</code>, <code>/validation</code>, <code>/execution</code>, <code>/decisions</code>, <code>/runs</code>, <code>/runs/:run_id</code>, <code>/meetings</code>, <code>/meetings/:id</code></td>
+<td>portfolio read models, <code>programmes.*</code>, <code>benefits.*</code>, <code>tranches.*</code>, <code>wbs.*</code>, <code>baselines.*</code>, <code>registers.*</code>, <code>meetings.*</code>, <code>approvals.*</code>, <code>runs.*</code>, <code>metrics.programme</code></td>
+<td><code>programmes.*</code>, <code>benefits.*</code>, <code>tranches.*</code>, <code>wbs.*</code>, <code>baselines.take</code>, <code>registers.*</code>, <code>meetings.*</code>, <code>approvals.decide</code>, <code>runs.cancel</code></td>
+<td><code>portfolio</code>, <code>programme</code>, <code>plan</code>, <code>validation</code>, <code>execution</code>, <code>meetings</code>, <code>run-queue</code>, <code>run-detail</code></td>
+</tr>
+<tr>
+<td>Organisation</td>
+<td><code>/organisation</code>, <code>/organisation/chart</code>, <code>/organisation/raci</code>, <code>/organisation/positions/:id</code>, <code>/jobs</code>, <code>/agents</code>, <code>/tools</code>, <code>/project-types</code></td>
+<td><code>industries.list</code>, <code>departments.list</code>, <code>jobs.*</code>, <code>job_releases.*</code>, <code>job_bindings.*</code>, <code>approval_policies.*</code>, <code>decision_policies.*</code>, <code>refinements.*</code>, <code>laya_configs.*</code>, <code>ladder.list</code>, <code>positions.*</code>, <code>authority.*</code>, <code>raci.*</code>, <code>tools.*</code>, <code>toolkits.*</code>, <code>tool_bindings.*</code>, <code>tool_calls.*</code></td>
+<td>the create/update/release/retire verbs those families expose; <code>tools.probe|call|publish|retire</code>, <code>toolkits.*</code>, <code>tool_bindings.*</code>, <code>tool_authoring.*</code></td>
+<td><code>organisation</code>, <code>org-chart</code>, <code>raci</code>, <code>jobs</code>, <code>agents</code>, <code>tools</code>, <code>project-types</code></td>
+</tr>
+<tr>
+<td>Procedures &amp; authoring</td>
+<td><code>/procedures</code>, <code>/build/processes</code>, <code>/build/processes/:process_id</code>, <code>/build/process-map</code>, <code>/build/process-map/:map_id</code>, <code>/authoring</code></td>
+<td><code>procedures.*</code>, <code>capabilities.*</code>, <code>processes.*</code>, <code>approvals.list</code>, <code>authoring.assets</code></td>
+<td><code>procedures.*</code>, <code>procedures.ingest_*</code>, <code>authoring.*</code></td>
+<td><code>procedures</code>, <code>processes</code>, <code>process-map</code>, <code>authoring</code></td>
+</tr>
+<tr>
+<td>Govern &amp; design</td>
+<td><code>/design/adm</code>, <code>/architecture</code>, <code>/design/requirements</code>, <code>/design/requirements/:id</code>, <code>/design/models</code>, <code>/design/models/:model_id</code>, <code>/copilot</code></td>
+<td><code>architecture.*</code>, <code>repository_search</code>, <code>contracts_list</code>, <code>profile_get</code>, requirements/models reads, <code>trace_links.list</code>, <code>requirements.compare</code></td>
+<td><code>artifacts_*</code>, <code>contracts_*</code>, <code>phases_advance</code>, <code>reviews_*</code>, <code>board_*</code></td>
+<td><code>adm</code>, <code>trace-architecture</code>, <code>requirements</code>, <code>editor</code>, <code>copilot</code></td>
+</tr>
+<tr>
+<td>Knowledge &amp; memory</td>
+<td><code>/knowledge</code></td>
+<td>the knowledge/memory reads of the owning slice; the route renders <strong>not yet live</strong> until they exist</td>
+<td>the owning slice's writes</td>
+<td><code>knowledge</code></td>
+</tr>
+<tr>
+<td>Measure &amp; improve</td>
+<td><code>/improve</code>, <code>/evals</code>, <code>/evals/:eval_id</code>, <code>/evals/benchmarks</code>, <code>/evals/benchmarks/run/:run_id</code>, <code>/measure/usage</code>, <code>/measure/prompt-audit</code>, <code>/metering</code></td>
+<td>coach queue, <code>kata.*</code>, lessons, evals/benchmarks reads, metering reads</td>
+<td><code>coach.*</code>, <code>kata.*</code>, <code>lessons.*</code></td>
+<td><code>improve</code>, <code>evals</code>, <code>benchmarks</code>, <code>inference-usage</code>, <code>prompt-audit</code>, <code>metering</code></td>
+</tr>
+<tr>
+<td>Operations</td>
+<td><code>/operations</code></td>
+<td>incidents, runbooks, on-call reads</td>
+<td><code>ops.*</code> (gated)</td>
+<td><code>operations</code></td>
+</tr>
+<tr>
+<td>Utilities</td>
+<td><code>/search</code>, <code>/platform</code>, <code>/settings/members</code>, <code>/settings/roles</code>, <code>/settings/inference</code>, <code>/settings/admin</code>, <code>/approvals</code></td>
+<td>the corresponding reads</td>
+<td>the corresponding writes</td>
+<td><code>search</code>, <code>platform</code>, <code>members</code>, <code>roles</code>, <code>inference</code>, <code>admin</code>, <code>shell</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>/</code> is the entrance and lobby on Operations 1 (§4.1); its first sheet is Today, so the wing table does not list it as a second home. The wing table is the route-family list — the home room of every route is the §4.1 placement.</p>
+<p>The table is the map, not a substitute for §10.5's contracts: the read/write families, states and refusals are §10.5.2's and the owning slice's. A destination whose slice is not built renders the same <strong>not yet live</strong> gate as <code>apps/web</code>, naming the missing action or slice, and keeps its route.</p>
+<p><strong>Measured state (2026-12-02).</strong> The inventory at <code>docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md</code> (#1246) reconciles these families against the 658-action registry. Basement −2 has the <code>ops.pods</code>, <code>deployments</code>, <code>events</code>, <code>logs</code>, <code>flux_status</code> and <code>ci_status</code> reads and the four gated writes; Basement −3 has the host reads (<code>ops.host_status</code>, <code>host_logs</code>, <code>host_restart_unit</code>) and lacks CPU, memory, disk and OS metrics; the Operations wing's incident, runbook and on-call reads are absent (incidents are cards, runbooks are published procedures); the Measure &amp; improve coach queue and lesson reads are absent; and <code>/organisation/chart</code> and <code>/organisation/raci</code> are walk routes with no <code>apps/web</code> route. The contract intent is unchanged; the measured state and the proposed units are the inventory's.</p>
+<p><strong>Routing rules</strong></p>
+<ul>
+<li>Clean URLs (the app path, e.g. <code>/portfolio</code>), HTML5 history. On the game host the server serves <code>walk/index.html</code> for a non-asset path (see §10); on a no-host dev origin it serves the same tree under <code>/walk/</code>. Without the host rule a walk deep link would fall through to the operator app.</li>
+<li>Query strings are preserved and are part of the deep link. A sheet that represents a record uses a path or query the server can be linked to; a purely visual camera state is never a URL requirement.</li>
+<li>Back/forward restores the room and the sheet. Closing a sheet returns focus to its opener.</li>
+<li>A signed-out deep link is a sign-in gate that returns to the same path.</li>
+</ul>
+<h2 id="5-data-and-action-contract">5. Data and action contract</h2>
+<p>The walk is a contract-faithful client of the existing server; it invents nothing.</p>
+<ul>
+<li><strong>Manifest.</strong> <code>GET /api/actions</code> returns the role-filtered manifest (<code>name</code>, <code>version</code>, <code>kind</code>, <code>spec_hash</code>, <code>scopes</code>, <code>idempotent</code>, <code>timeout_ms</code>). The walk caches it per session and renders a control only when the action is present. A manifest refresh after a 403 is allowed; a control is never shown on a guess.</li>
+<li><strong>Describe.</strong> <code>actions.describe {name}</code> returns <code>input</code> and <code>output</code> JSON Schema plus <code>effect</code> (<code>read | write | destructive</code>), <code>confirm</code> (<code>none | card | card-typed</code>), <code>tenancy</code>, <code>spec_hash</code> and the scope list. This is what makes a generic action sheet possible: the form is generated from the schema, and the effect/confirm/tenancy drive the confirmation and approval UX.</li>
+<li><strong>Reads.</strong> The same read contract as <code>apps/web</code>: a literal <code>GET</code> where one exists (§10.5.2), and otherwise the owning read action invoked with the standard envelope — <code>programmes.list</code> is one (<code>apps/web/src/screens/v2.rs:161-175</code>). <code>next_cursor</code> pagination. No GraphQL, no ad-hoc read endpoint, no published snapshot as the app's source.</li>
+<li><strong>Writes.</strong> <code>POST /api/actions/{name}/invocations</code> with <code>{"input": …}</code> and, for a destructive call, <code>{"input": …, "approval_id": "…"}</code>. Headers: <code>Authorization: Bearer</code>, <code>X-Active-Tenant</code>, <code>If-Match: &lt;version&gt;</code> on an update, <code>Idempotency-Key</code> on a create. No optimistic mutation: after a write the screen refetches its read model.</li>
+<li><strong>Errors.</strong> RFC 9457 <code>application/problem+json</code> mapped by status: 401 sign-in, 403 permission, 404 absent, 409 conflict/gate, 412 precondition (refetch; never guess a new version), 422 invalid (field errors shown verbatim), 5xx with <code>request_id</code>. The server's refusal is shown, not replaced by a client rule.</li>
+<li><strong>Dual control.</strong> A gated decision names its approval; the walk never decides on the principal's behalf and never auto-acquires an approval. The approval and meeting queues are read views; the act is the principal's.</li>
+<li><strong>Andon.</strong> <code>andon.engage {reason}</code> (any actor, scopes <code>andon:write</code>, effect <code>write</code>, confirm <code>none</code>) stops the change machinery tenant-wide: <code>runs.create</code> returns <code>409 andon-engaged</code> and the worker claims nothing except the recorded exemptions. <code>andon.release</code> is a person's act; a machine caller gets <code>403 person_required</code>. The cord's state is server truth (<code>andon.engaged</code> and <code>andon.released</code> on the tenant topic); the world renders the mirrored state and never fabricates or optimistically flips it. A second pull in the same state is a <code>409</code> shown verbatim.</li>
+<li><strong>Presence.</strong> The building is shared: every principal of the tenant works the same server truth. Rendering other players' avatars needs a presence stream the server does not expose today; until it does, the walk renders its own avatar and the mirrored agents, and the absence is an explicit gate, never a fabricated crowd.</li>
+<li><strong>Live updates.</strong> SSE topics (board, card, run, approval) via <code>fetch</code> + <code>ReadableStream</code> because <code>EventSource</code> cannot carry the bearer. A screen without a topic polls and says so. The stream is cancelled on navigation.</li>
+<li><strong>Cancellation.</strong> Every screen load is abortable; a slow response for a left screen is discarded.</li>
+</ul>
+<h2 id="6-client-architecture">6. Client architecture</h2>
+<h3 id="61-modules">6.1 Modules</h3>
+<pre><code>apps/walk/
+  index.html
+  src/main.js                 bootstrap: config, auth, manifest, router, shell, world
+  src/auth/                   config load, PKCE, dev login, token in memory, /api/me
+  src/api/                    fetch client, problem mapping, manifest cache, describe cache, SSE
+  src/forms/                  JSON Schema -&gt; fields; validation; unsupported schema fallback
+  src/router/registry.js      composes the per-wing route files; holds no destination rows
+  src/router/routes/          one file per delivery sibling:
+    core.js                     shell, entrance, Portfolio (the parent&#39;s exemplar)
+    portfolio-organisation.js   S1&#39;s rows
+    procedures-governance.js    S2&#39;s rows
+    measure-operations-utilities.js  S3&#39;s rows
+    v1.js                       S4&#39;s retained V1 rows
+  src/shell/                  HUD, palette, floor directory, notifications, sheet host, toasts
+  src/world/port.js           the WorldView interface and 3D scene types (JSDoc)
+  src/world/canvas2d/         the retained baseline: painter&#39;s projection, depth sort, figures
+  src/world/adapter3d/        the 3D renderer target: WebGL2 scene graph, camera, picking, lifts
+  src/world/building/         the nine-floor building graph and the per-floor scene derivation
+  src/world/ecs/              the bevy_ecs wasm loader and the FrameView bridge
+  src/world/bevy/             the Bevy game&#39;s wasm loader during the porting-source transition (P8;
+                              the game is `crates/walk-game`, not a DOM client)
+  src/destinations/           one module per destination; read views + curated flows
+  src/state/                  session store, per-screen stores, per-viewer prefs
+  src/a11y/                   focus management, skip link, shortcuts, announcements
+  e2e/&lt;wing&gt;/                 one Playwright spec per destination + shell/auth/parity
+  dev-server.mjs              static + same-origin proxy to :8930
+  playwright.config.ts</code></pre>
+<p>Each route file exports an array of <code>{walk, app, room, spec, load}</code> rows, where <code>load</code> is a lazy <code>import()</code> of the destination module; <code>registry.js</code> concatenates the rows in a fixed order. The parent creates all five files as empty arrays, so a delivery sibling adds rows to its own file and never edits a shared one.</p>
+<p>P8 adds the Bevy-only game client: <code>crates/walk-game</code>, a Rust/Bevy workspace member (the world, the UI framework and the 49 destinations) compiled to wasm and loaded by the game host. <code>apps/walk</code> is the porting source and the comparison; it is retired at parity. The Leptos app (<code>apps/web</code>) is the normal web UI and is unchanged. The game and the porting source share the server contract and the parity matrix until retirement, and a change to a contract updates both.</p>
+<p>Dependency rule: <code>destinations</code> may import <code>api</code>, <code>forms</code>, <code>shell</code> and <code>router</code>; <code>shell</code> may import <code>api</code>, <code>router</code>, <code>world/port</code>; <code>world/*</code> imports only <code>world/port</code> and pure helpers. No destination imports another destination. A route file may lazily load only its own wing's destination modules, never another wing's. No engine module fetches, decides or stores authority.</p>
+<p><strong>Shared seams</strong> (parent-owned; siblings consume, never edit):</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Responsibility</th>
+<th>Minimum API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>auth</code></td>
+<td>PKCE, dev login, token, <code>/api/me</code></td>
+<td><code>signIn()</code>, <code>signOut()</code>, <code>token()</code>, <code>principal()</code></td>
+</tr>
+<tr>
+<td><code>api</code></td>
+<td>same-origin fetch, headers, problems</td>
+<td><code>request(path, opts)</code>, <code>invoke(name, input, opts)</code></td>
+</tr>
+<tr>
+<td><code>manifest</code></td>
+<td>role-filtered action set</td>
+<td><code>load()</code>, <code>has(name)</code>, <code>scopes(name)</code></td>
+</tr>
+<tr>
+<td><code>forms</code></td>
+<td>JSON Schema → fields</td>
+<td><code>render(schema, value) -&gt; {element, value, errors}</code></td>
+</tr>
+<tr>
+<td><code>router</code></td>
+<td>path ↔︎ room/sheet, history</td>
+<td><code>navigate(path)</code>, <code>current()</code>, <code>onChange(fn)</code></td>
+</tr>
+<tr>
+<td><code>shell/sheet-host</code></td>
+<td>sheet lifecycle, focus</td>
+<td><code>open(spec)</code>, <code>close()</code>, <code>toast(problem)</code></td>
+</tr>
+<tr>
+<td><code>world/port</code></td>
+<td>engine-neutral scene</td>
+<td><code>mount</code>, <code>setScene</code>, <code>setCamera</code>, <code>setHighlight</code>, <code>on</code>, <code>resize</code>, <code>dispose</code></td>
+</tr>
+<tr>
+<td><code>sse</code></td>
+<td>token-bearing stream</td>
+<td><code>subscribe(topic, fn) -&gt; unsubscribe</code></td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>session + per-viewer prefs</td>
+<td><code>session</code>, <code>prefs</code>, <code>subscribe(fn)</code></td>
+</tr>
+</tbody>
+</table>
+<p>The exact parameter objects are the implementation's; the names and the responsibilities are not. <code>src/api</code> owns the header set (<code>Authorization</code>, <code>X-Active-Tenant</code>, <code>If-Match</code>, <code>Idempotency-Key</code>, <code>approval_id</code>) and the problem mapping; a destination never constructs them.</p>
+<h3 id="62-the-worldview-port">6.2 The <code>WorldView</code> port</h3>
+<p>The world is replaceable. The contract (JSDoc-typed; the exact names are the implementation's):</p>
+<ul>
+<li><code>mount(container, options): Promise&lt;void&gt;</code></li>
+<li><code>setScene(scene)</code> — the building's floors, rooms, doors, stairs, lift shafts, figures and state badges as 3D nodes, derived from read models by the shell.</li>
+<li><code>setCamera({mode, focus, zoom})</code> — first/third, floor and room focus, zoom.</li>
+<li><code>setHighlight({roomId, recordId})</code> — selection from a sheet or the palette.</li>
+<li><code>on(event, handler)</code> — <code>enter-room</code>, <code>enter-floor</code>, <code>select</code>, <code>hover</code>, <code>escape</code>; returns an unsubscribe.</li>
+<li><code>resize()</code>, <code>dispose()</code>.</li>
+</ul>
+<p>The port's producer is the world simulation: <code>crates/walk-world</code> (ADR 0022) emits a <code>FrameView</code> 3D scene list and the adapter draws it. The real game UI's primary producer is the Rust/Bevy wasm (ADR 0027); the JS adapters remain the fallback and comparison. The adapter never mutates the world — it returns input, and <code>setScene</code> carries the scene the simulation derived from the records.</p>
+<p>Constraints for every implementation: no text input, no tables, no long-form content; all scene text is a short label duplicated in the DOM; the canvas is labelled and never traps focus; a pure-DOM map/list view exposes the same rooms and records; no network access; no authority.</p>
+<h3 id="63-renderer">6.3 Renderer</h3>
+<p>The <strong>simulation is decided</strong>: <code>bevy_ecs 0.20.1</code> in <code>crates/walk-world</code> (ADR 0022), compiled to <code>wasm32-unknown-unknown</code> and loaded behind the port. The first draft's problem is the renderer, not the simulation.</p>
+<p>The <strong>renderer must be 3D.</strong> The 2026-12-01 direction fixes a nine-floor, first/third-person building; ADR 0023's canvas-2D selection was measured on a six-room flat scene and is superseded in part by ADR 0026. A painter's projection has no depth buffer, and floors, lift shafts and occlusion across nine levels are exactly where it fails.</p>
+<ul>
+<li><strong>Baseline — canvas 2D pseudo-3D</strong> (the delivered draft). Retained as the fallback and the comparison vector; never deleted.</li>
+<li><strong>Target — the full Bevy UI</strong> (ADR 0027). The real game UI is a Bevy application (<code>bevy_render</code>/<code>bevy_winit</code>/<code>bevy_asset</code> plus the UI framework) compiled to wasm; it hosts the deterministic <code>bevy_ecs</code> simulation and renders the nine-floor world <strong>and</strong> the work surfaces: record sheets, lists, tables, schema forms, confirmations, refusals, the HUD, the palette and the floor directory. There is no DOM game client or fallback: the Leptos app (<code>apps/web</code>) is the accessible product path, and the JS walk client is the porting source and the comparison, retired at parity. The full UI is 75–121 person-weeks (ADR 0027).</li>
+<li><strong>Fallback and comparison — WebGL2 adapter.</strong> The same scene through a depth-tested WebGL2 layer behind the port; it remains the funded path if the Bevy wasm misses the budgets.</li>
+<li><strong>Porting source — the JS walk client.</strong> The 49-destination HTML client is the porting source and the comparison until the Bevy game reaches parity; it is then retired, not kept as a DOM fallback inside the game.</li>
+</ul>
+<p>ADR 0026 (amended by 0027) records the nine-floor spike and the selection process; ADR 0027 records the owner direction, the scope and the effort (75–121 person-weeks). Until F-UI0 passes the budgets, the canvas adapter remains the shipped renderer and the Bevy world is the target, not a claim.</p>
+<p>The engine rule is narrowed, not removed: <code>bevy_render</code>, <code>bevy_winit</code>, <code>bevy_asset</code> and the UI framework are admitted only in <code>crates/walk-game</code>, the sibling crate ADR 0027 defines; the native simulation crate stays a simulation and has none of them.</p>
+<h3 id="64-state">6.4 State</h3>
+<ul>
+<li><strong>Server state</strong> — fetched per screen, held in memory, refetched after a write; never written to storage.</li>
+<li><strong>Session</strong> — token in memory; PKCE verifier in <code>sessionStorage</code>; tenant, membership and the assumed role in memory.</li>
+<li><strong>Per-viewer preferences</strong> — last floor and room, camera mode, assumed role, reduced-motion override and help-dismissed, under a <code>conveyor.walk.*</code> key in <code>localStorage</code>. Preferences are conveniences and the app renders correctly when storage is empty or throws.</li>
+<li><strong>No programme store.</strong> The mock's <code>conveyor.gemba.v1</code> object (walls, cards, issues, decisions, reports) is not carried over. A client-side copy of programme state is a fixture by another name.</li>
+</ul>
+<h3 id="65-sheets-and-forms">6.5 Sheets and forms</h3>
+<ul>
+<li>A sheet is one of: record, list/table, form, confirmation, refusal, history. It has a title, a close control, focus capture and return, and a URL that can be reloaded.</li>
+<li>In the Bevy-only game UI the sheets, lists, tables and forms are Bevy-rendered; the schema, effect, confirmation, refusal and focus rules apply. The Leptos app is the normal web UI; there is no DOM game fallback. An unsupported schema falls back to a labelled JSON editor in the Bevy UI.</li>
+<li>The schema form renderer maps JSON Schema to labelled fields (string, number, boolean, enum, array, object, date-time), shows required fields and descriptions, validates before sending where the schema allows, and always lets the server be the authority. An unsupported construct falls back to a labelled JSON editor with parse validation, so <strong>no action is unreachable</strong> because of a widget.</li>
+<li>A write shows the effect class: a <code>write</code> confirms once; a <code>destructive</code> action shows the approval requirement and, when the server refuses for a missing approval, the refusal verbatim.</li>
+<li>A 412 refetches the record and shows both versions' <code>version</code>; it never retries with a guessed <code>If-Match</code>.</li>
+</ul>
+<h2 id="7-design-system">7. Design system</h2>
+<p>The walk carries the mock's validated warm palette, embedded as tokens (no external stylesheet):</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Value</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--paper</code> / <code>--paper-2</code> / <code>--paper-3</code></td>
+<td><code>#f8efd9</code> / <code>#fffaee</code> / <code>#efdfc0</code></td>
+<td>sheet grounds, highlights, recesses</td>
+</tr>
+<tr>
+<td><code>--wood</code> / <code>--wood-2</code> / <code>--wood-3</code></td>
+<td><code>#6d4726</code> / <code>#8a5a30</code> / <code>#ab7744</code></td>
+<td>game bar, rails, controls</td>
+</tr>
+<tr>
+<td><code>--teal</code> / <code>--teal-2</code> / <code>--teal-3</code></td>
+<td><code>#2f8070</code> / <code>#1f5e53</code> / <code>#4aa38f</code></td>
+<td>navigation, active states</td>
+</tr>
+<tr>
+<td><code>--plumb</code> / <code>--plumb-2</code></td>
+<td><code>#8fd14f</code> / <code>#c4f07c</code></td>
+<td>the active figure, moodlets</td>
+</tr>
+<tr>
+<td><code>--amber</code> / <code>--amber-2</code></td>
+<td><code>#e9a83f</code> / <code>#f7cd72</code></td>
+<td>focus, warnings</td>
+</tr>
+<tr>
+<td><code>--coral</code></td>
+<td><code>#d96a5a</code></td>
+<td>refusal and destructive accents</td>
+</tr>
+<tr>
+<td><code>--ink</code> / <code>--muted</code> / <code>--line</code></td>
+<td><code>#3b2d1e</code> / <code>#7b6851</code> / <code>#dcc8a1</code></td>
+<td>text and rules</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Type</strong> — Fraunces for display headings (embedded WOFF2, SIL OFL, licence text retained), and a rounded system stack (<code>ui-rounded, "SF Pro Rounded", "Trebuchet MS", system-ui</code>) for UI text.</li>
+<li><strong>Shape</strong> — radii 12–22 px, layered warm shadows with inset highlights, glossy pill buttons, parchment sheets with ribbon headers, stitched document borders, round wooden controls, amber focus rings.</li>
+<li><strong>Components</strong> — game bar, play tabs, tools bar, identity card with moodlets, committee card, floor directory, wall dock, sheet, role list, agenda, case file, report document, minute, empty/loading/error/refusal panels, wall desk panels, cards, metric tiles, grid table, world overlays (location, keybar, pad), the andon cord.</li>
+<li><strong>Motion</strong> — short easing, no parallax or spin when <code>prefers-reduced-motion: reduce</code>; the plumbob and camera animations are decorative only.</li>
+<li><strong>Density</strong> — the game chrome yields to the sheet: at a narrow width or 200% zoom, the sheet is full-screen and the world is optional.</li>
+</ul>
+<h2 id="8-accessibility-and-responsive-behaviour">8. Accessibility and responsive behaviour</h2>
+<ul>
+<li><strong>The Leptos app is the accessible product path.</strong> Every destination, record, form and decision is reachable by keyboard, screen reader and 200% zoom in <code>apps/web</code>; the game UI is Bevy-only and is not a screen-reader path. The game's canvas limitation is recorded (ADR 0027); its own keyboard path, visible focus and keyboard-reachable floor directory are required.</li>
+<li>The Bevy canvas is not screen-reader accessible; the game's floor directory and controls are keyboard-reachable, and no capability requires riding a lift or walking stairs to complete a task through the game's palette and sheets. The accessible equivalent is the Leptos app.</li>
+<li>Sheets manage focus (capture, escape, return), have labelled headings and form fields, and announce refusals with a live region. Tables have captions and header scopes.</li>
+<li>Contrast meets WCAG 2.2 AA for ink-on-paper and cream-on-wood; focus is always visible.</li>
+<li>200% zoom and 390 px width: no horizontal page scroll, 16 px gutters, sheets full-screen, controls at least 44 px.</li>
+<li>Reduced motion is honoured; autoplay, audio and timed interactions are absent.</li>
+</ul>
+<h2 id="9-performance-and-security">9. Performance and security</h2>
+<p><strong>Performance budgets</strong> (provisional; ADR 0022 fixes any engine-specific number from the spike):</p>
+<ul>
+<li>First load of the shell + entrance: ≤ 250 KB gzip of JS/HTML/CSS, excluding an optional wasm engine; a destination module lazy-loads on first visit.</li>
+<li>World: 60 fps target on an M-series laptop at the nine-floor reference scene; no frame over 50 ms after the first two; degrade labels/effects rather than drop input. The renderer's own budget (adapter bytes, draw calls, GPU requirement) is set by ADR 0026's spike; the simulation wasm budget is unchanged.</li>
+<li>Sheets: virtualise any table above 200 rows; one read per screen plus its stream, not per row.</li>
+<li>Memory: a 5-minute soak with a stream and repeated navigation stays within 1.5× the first-load heap; a leaked interval or subscription is a defect.</li>
+<li>Whichever renderer ADR 0026 selects, its release bytes and cold interactive time are measured under the same protocol as the baseline; a wasm engine is a lazy asset, never part of the sign-in path's critical budget. For the Bevy-only game (ADR 0027), F-UI0 records the wasm bytes (world + UI), cold load, frame p50/p95, UI frame and heap; a miss keeps the JS client (the porting source) rather than shipping an unbudgeted wasm. There is no DOM fallback to carry the budget.</li>
+</ul>
+<p><strong>Security</strong></p>
+<ul>
+<li>Access token in memory only; PKCE verifier in <code>sessionStorage</code>; never a token in <code>localStorage</code>, a URL or a log. The walk follows <code>apps/web/src/auth.rs</code>'s model.</li>
+<li>Every server string is rendered as text; schema-generated labels and descriptions are escaped. No <code>innerHTML</code> of server data; no <code>eval</code>; no third-party script, font or image origins.</li>
+<li>The client is same-origin with the API; it sends no request to <code>/api</code> when signed out and holds no embedded credentials.</li>
+<li>The game has its own public client <code>conveyor-game</code> in the <code>conveyor</code> realm. The API accepts exactly the two first-party <code>azp</code> values (<code>conveyor-web</code>, <code>conveyor-game</code>) against the <code>conveyor</code> audience; an unknown or missing <code>azp</code> is rejected (ADR 0024).</li>
+<li>A refusal is displayed with its action code and the server's message; a toast never claims a success the server did not return.</li>
+<li>The walk adds no CSP weakening. If a strict policy is introduced, it must work under it (no inline script injection, no remote assets).</li>
+</ul>
+<h2 id="10-deployment-and-operational-contract">10. Deployment and operational contract</h2>
+<ul>
+<li><strong>Host.</strong> The game is served at <code>https://game.nonagentic.ai/</code>, at the root; the same image and service as the API. <code>conveyor.nonagentic.ai/walk</code> and <code>/walk/*</code> return a 308 to the game host with the prefix stripped. The <code>/walk/</code> sub-site remains only as the no-host dev/CI shape.</li>
+<li><strong>Static tree.</strong> <code>apps/walk</code>'s files (the entry, <code>src/</code>, <code>data/</code>, the wasm <code>pkg/</code>) are copied to <code>/out/site/walk</code> in the image. On the game host the static handler maps a request path into that tree at the root; a missing asset is a 404, never the SPA entry. The same tree is base-relative, so it also works under <code>/walk/</code> on a no-host dev origin.</li>
+<li><strong>Host boundary.</strong> The server normalises the <code>Host</code> (lowercase, port stripped) and dispatches before any operator surface. On a game host it serves only the walk tree, <code>/config.json</code> and the API; a router-level middleware refuses <code>/mcp</code> and <code>/design</code> (404) before those routes run, and the static handler never serves the operator index. <code>/api</code>, <code>/health</code> and <code>/metrics</code> are unaffected.</li>
+<li><strong>Deep links.</strong> On the game host a non-asset path serves <code>walk/index.html</code>; on the operator host <code>/walk</code> and <code>/walk/*</code> 308 to <code>CONVEYOR_GAME_PUBLIC_URL</code> (configuration, never the request <code>Host</code>) preserving the remainder and query. The redirect is evaluated before the directory-index branch. Rust tests assert the host matrix, the 404 for a missing asset, the operator surfaces' 404 on the game host, and the operator origin's unchanged behaviour.</li>
+<li><strong>Local development.</strong> <code>apps/walk/dev-server.mjs</code> serves the walk at the root on port 8932 and proxies <code>/api</code>, <code>/health</code>, <code>/config.json</code> and <code>/__dev/login</code> to <code>127.0.0.1:8930</code> with <code>Host: game.nonagentic.ai</code> so the server answers with the game client id. Playwright uses <code>http://127.0.0.1:8932</code> as its base URL.</li>
+<li><strong>Identity.</strong> A dedicated <strong>public client <code>conveyor-game</code></strong> in the existing realm <code>conveyor</code>: standard flow, PKCE S256, redirect <code>https://game.nonagentic.ai/*</code>, web origin <code>https://game.nonagentic.ai</code>, the <code>conveyor</code> audience mapper, and the same default/optional scopes as <code>conveyor-web</code>. The API accepts the two-client <code>azp</code> allowlist and keeps the <code>conveyor</code> audience. The client is managed by the git-driven realm-patch ConfigMap and its manual Job; the live proof is a real sign-in as <code>conveyor-e2e</code>, never a redirect-only claim.</li>
+<li><strong>Configuration.</strong> <code>/config.json</code> is served per host: the game client id on the game host, the operator client id elsewhere; the same <code>issuer</code>, <code>client_id</code> and <code>dev_auth</code> fields.</li>
+<li><strong>Caching.</strong> The entry document is not cached as a stale build (<code>no-store</code> or the site's existing behaviour); assets may be cached with a content hash or a version query. No new CDN or cache layer.</li>
+<li><strong>No new port in production.</strong> The production entry is the game host on the existing service; port 8932 is local development only. Port 8000 is never used.</li>
+<li><strong>The wasm build.</strong> <code>crates/walk-world</code> is built for <code>wasm32-unknown-unknown</code> with the pinned wasm-bindgen in the image stage and in CI, never on a local machine; the output lands in the same static tree and is a lazy asset, not part of the sign-in critical path.</li>
+</ul>
+<h2 id="11-verification">11. Verification</h2>
+<ul>
+<li><strong>Unit (<code>node:test</code>)</strong> — projection, collision, depth sort, scene derivation, route mapping, schema-to-field mapping, problem mapping. Pure modules only; no DOM.</li>
+<li><strong>Type check</strong> — <code>tsc --noEmit</code> over JSDoc-typed modules; a type error fails the walk workflow.</li>
+<li><strong>Playwright, one spec per destination under <code>e2e/&lt;wing&gt;/</code></strong> — empty, error, happy and one refusal (or one write where the destination owns a write), plus manifest gating (a control absent when its action is absent) and the headers on a write (<code>If-Match</code>, <code>Idempotency-Key</code>, <code>approval_id</code> where applicable).</li>
+<li><strong>Auth</strong> — dev login, deep-link gate, sign-out, and a 401 path; the deployed OIDC project performs one real PKCE sign-in as <code>conveyor-e2e</code>, captures the memory-only token from the first <code>/api</code> request and asserts the Portfolio read. A redirect that only reaches Keycloak is not acceptance.</li>
+<li><strong>Host matrix (Rust)</strong> — game entry, deep link, asset, missing asset 404, per-host <code>/config.json</code>, no operator index, <code>/mcp</code> and <code>/design</code> 404 on the game host, the operator origin unchanged, the <code>/walk</code> 308 with the query preserved, and a hostile <code>Host</code> cannot change the redirect target.</li>
+<li><strong>Parity instrument</strong> — <code>scripts/build-walk-coverage.py</code> compares the frozen census, the composed route registry (<code>src/router/registry.js</code> fed by <code>src/router/routes/*.js</code>) and the walk specs; it emits the coverage as a build output (on main the walk workflow publishes it to the rolling <code>walk-live</code> ref; branches never commit it) and exits non-zero on a missing destination, an expired exemption or a reachability gap. Exemptions live in <code>docs/evidence/walk-exemptions.json</code>. The census schema and gate are in <code>docs/plans/GEMBA-WALK.md</code> §6.</li>
+<li><strong>Building map</strong> — a check that every census route has exactly one home room in the §4.1 map, on one of the nine levels.</li>
+<li><strong>Accessibility</strong> — a keyboard-only navigation spec; focus/name assertions; a manual screen-reader pass per wing; contrast checked from computed styles.</li>
+<li><strong>Performance</strong> — the budgets in §9, measured in CI where stable and recorded in the plan's evidence otherwise; the engine protocol in §12 is separate and feeds ADR 0022.</li>
+</ul>
+<h2 id="12-the-renderer-decision-protocol-p0-re-run-adr-0026">12. The renderer decision protocol (P0 re-run, ADR 0026)</h2>
+<p>The nine-floor spike runs the same reference scene in three implementations — the canvas-2D baseline, the WebGL2 adapter and the Bevy-render wasm — on the same machine class, cold cache, five runs, median reported with min–max, under 4× CPU throttling and Slow 4G for load metrics. The reference scene is the nine-floor building: nine levels, the stairs and lifts (including one lift transit), every room, the figures and their labels, and one moving figure. It records:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>release bytes (gzip) and request count</td>
+<td>first-load budget; wasm is lazy but must be bounded</td>
+</tr>
+<tr>
+<td>cold load → first interactive world (ms)</td>
+<td>whether the walk opens like a page or like a game</td>
+</tr>
+<tr>
+<td>steady frame p50/p95 and long tasks</td>
+<td>whether the world is smooth at the reference scene</td>
+</tr>
+<tr>
+<td>heap after 5 minutes and after 20 room changes</td>
+<td>leaks decide long-session viability</td>
+</tr>
+<tr>
+<td>browser requirements (WebGL2/WebGPU, fallback)</td>
+<td>whether low-end and remote users are excluded</td>
+</tr>
+<tr>
+<td>CI build time and reproducibility</td>
+<td>the no-local-Rust rule makes CI the only build</td>
+</tr>
+<tr>
+<td>DOM-overlay input/focus and screen-reader path</td>
+<td>the engine must not own the work surface</td>
+</tr>
+</tbody>
+</table>
+<p>ADR 0026 (amended by 0027) records the measured budgets and selects the renderer. The owner direction of 2026-12-02 makes the <strong>Bevy-only game UI</strong> the target (ADR 0027): the world and the work surfaces in the engine; the Leptos app is the normal web UI; the JS client is the porting source and retires at parity; the WebGL2 adapter and canvas baseline remain the renderer fallbacks. F-UI0 must pass the budgets before P8 starts; if it misses, the JS client stays and the Bevy build stops. The effort assessment (75–121 person-weeks, 90–145 with contingency; the 10–14 day agent schedule under the part map) is the input to that decision, not a substitute for the measurement.</p>
+<h2 id="13-completeness-gate-two-clients-no-primacy">13. Completeness gate (two clients, no primacy)</h2>
+<p>The walk is complete for its audience when all of these are true and recorded:</p>
+<ol type="1">
+<li>Every §10.5 destination and every retained V1 route in <code>apps/web/src/app.rs</code> has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write.</li>
+<li>Every action in the frozen census is present in the manifest path, describable, and renderable by the schema form (or its JSON fallback); every destination's named write flows round-trip with the correct headers and a refusal path.</li>
+<li>The parity instrument reports no missing row and no expired exemption.</li>
+<li>The accessibility and performance budgets are met and recorded.</li>
+<li>The building map (§4.1) assigns every census route to a home room on one of the nine levels.</li>
+<li>The owner signs the result as the game UI's acceptance.</li>
+</ol>
+<p>The Bevy game must reach every destination; the JS client is the parity reference until it is retired at parity; the Leptos app remains the normal web UI and the accessible product. <code>apps/web</code> remains the operator UI; neither client is frozen or retired by this gate (ADR 0025).</p>
+<h2 id="14-do-not-list">14. Do-Not list</h2>
+<ul>
+<li>Do not invent a REST endpoint, a read model or an action. Reads use the app's read contract — a literal <code>GET</code> where one exists, otherwise the owning read action (e.g. <code>programmes.list</code>); writes are actions.</li>
+<li>Do not hardcode which actions exist. The manifest is the contract.</li>
+<li>Do not use the published snapshot, a seed, a fixture or <code>localStorage</code> as the app's programme state.</li>
+<li>Do not omit <code>Authorization</code>, <code>X-Active-Tenant</code>, <code>If-Match</code> or <code>Idempotency-Key</code>, or send a destructive action without its approval id.</li>
+<li>Do not add a DOM game client or a DOM fallback inside the game: the game is Bevy-only and the Leptos app is the normal web UI. Do not claim the game UI is screen-reader accessible; the accessible path is the Leptos app.</li>
+<li>Do not make walking mandatory for a capability; no building- or floor-overview camera substitutes for the DOM floor directory.</li>
+<li>Do not invent strategy (BMC/OM/GTM), cluster or hardware reads; their rooms render the honest not-yet-live gate until the owning slice names the action.</li>
+<li>Do not embed the design pack or copy its 4.7 MB payload; link to <code>/design/</code>.</li>
+<li>Do not add a table, an action, an event, a decision store or a SPEC_V2 §12 T-row for the walk.</li>
+<li>Do not infer, pre-select or auto-approve a position; the server's refusal is the UI's answer.</li>
+<li>Do not put a token in storage or a URL; do not add a third-party origin.</li>
+<li>Do not claim a destination is implemented from its mock page or its route alone.</li>
+</ul>
+<h2 id="15-non-goals-and-revisit-triggers">15. Non-goals and revisit triggers</h2>
+<p><strong>Non-goals</strong> — a second backend; a second decision store; native mobile apps; free-form chat, audio or video (agent interaction is the agent's record sheet and its manifest actions); customer care (D48); replacing <code>/design/</code>; SSR; a public unauthenticated mode in v1; pixel parity with the mock; primacy of either client.</p>
+<p><strong>Revisit triggers</strong> — the building needs new backend surface (presence, strategy, cluster or hardware reads); the renderer spike misses the budgets with every candidate; two-client maintenance exceeds the value; the operator app's architecture changes enough that the shared contract or the census must be re-baselined.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/design/GEMBA-WALK-SPEC.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Content studio — Lean4 determination · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/studio/lean4-determination.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="content-studio--lean4-determination">Content studio — Lean4 determination</h1>
+<p>Status: determination, 2026-12-07. Subject: the "Content studio" unit (<code>/studio</code> + <code>/studio/:tool</code> panes over existing actions; two tenant-scoped <code>GET /api/jobs/{job_id}/artefacts[/{name}]</code> read routes; a store read). No commit or publish beyond this file.</p>
+<h2 id="verdict">Verdict</h2>
+<p><strong>Not required.</strong> No clause in this repository attaches a Lean4 proof obligation to a UI or route unit, and no changed file makes a formal claim the Lean corpus models.</p>
+<h2 id="the-clauses-relied-on">The clauses relied on</h2>
+<ul>
+<li><code>docs/spec/lean/README.md</code> — a Lean certificate re-checks a statement about <strong>recorded delivery facts</strong> (a delivered slice, work package, delivery unit or programme release). It is explicitly not a proof of the running system or of the implementation ("refinement … is a different tool's job").</li>
+<li><code>crates/actions/src/development.rs</code> and the unit-proof gate — the delivery-unit certificate is policy-driven (<code>proof_policy</code>, advisory by default). Nothing makes it mandatory for a normal delivery; a project charter that sets <code>proof_policy.required=true</code> would owe one, and that is a unit-record question, not a code-proof obligation.</li>
+<li><code>docs/SPEC_V2.md</code> — <code>lean4_prover</code> is an available tool "where a claim needs formal checking" during SOP conversion; it is discretionary.</li>
+<li><code>CLAUDE.md</code> — the prover's source of record is a separate public repository; this repository is an HTTP client only and holds no proof corpus for its web or API code.</li>
+</ul>
+<h2 id="what-the-changed-code-actually-claims">What the changed code actually claims</h2>
+<p>The Studio and its read routes claim behavioural invariants — tenant scoping on every store read, "a foreign tenant reads no bytes", "the storage key is never published", no fixture row, a refusal shown verbatim — and each is enforced by a test (<code>crates/api/tests/job_routes.rs</code>, the pane and route tests). None is a mathematical or algorithmic claim of the kind the Lean corpus covers.</p>
+<h2 id="open-record-question">Open record question</h2>
+<p>If the unit's charter is registered with <code>proof_policy.required=true</code>, the delivery-unit certificate is owed at closure. That is recorded against the unit, not authored here.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/studio/lean4-determination.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

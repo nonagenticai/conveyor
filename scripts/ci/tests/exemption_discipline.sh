@@ -9,6 +9,7 @@
 #
 #   @verify=STD5B.P3.3 a closed owning issue fails the exemption check
 #   @verify=STD5B.P3.4 the checks fire on a successful design-pack publish, not only a schedule
+#   @verify=EXEMPTDATE.1 the self-test's live fixtures stay live on any calendar date (#2214)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
