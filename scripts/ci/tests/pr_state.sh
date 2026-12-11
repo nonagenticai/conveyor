@@ -4,6 +4,8 @@
 #   pr-state.1  every visible check green, the code-scanning rule's CodeQL still pending
 #   pr-state.2  a ruleset-required context has no check run on the head (ABSENT)
 #               plus an armed PR with no queue entry, and a queued PR (position/state)
+#   pr-state.3  the head ref was deleted (compare 404, no ls-remote ref): every other section
+#               still prints and the blocker names the deleted ref
 #   prwait.1    --wait is ONE bounded check: it returns 0 when a pending context clears, 1 on a
 #               blocker waiting cannot clear, 124 at the deadline, and prints one report
 # Shape follows scripts/ci/tests/pr_contract.sh: mktemp, ok/bad, one fixture per case.
@@ -37,11 +39,29 @@ case "$args" in
     else
       cat "$FIXTURE_DIR/check_runs.json"
     fi ;;
-  "api repos/"*"/compare/"*) cat "$FIXTURE_DIR/compare.json" ;;
+  "api repos/"*"/compare/"*)
+    if [ -f "$FIXTURE_DIR/compare_404" ]; then
+      echo "gh: Not Found (HTTP 404)" >&2
+      exit 1
+    fi
+    cat "$FIXTURE_DIR/compare.json" ;;
   *) echo "fake gh: unsupported call: $args" >&2; exit 99 ;;
 esac
 FAKE
 chmod +x "$tmp/bin/gh"
+# Fake git: the deleted-ref fixture answers `ls-remote` with no ref, keeping the matrix offline.
+# Any other git call falls through to the real binary.
+cat >"$tmp/bin/git" <<'FAKEGIT'
+#!/usr/bin/env bash
+if [ "$1" = "ls-remote" ]; then
+  if [ -f "${FIXTURE_DIR:-}/head_ref_deleted" ]; then exit 0; fi
+  if [ -f "${FIXTURE_DIR:-}/head_ref_present" ]; then
+    printf 'deadbeef\trefs/heads/head\n'; exit 0
+  fi
+fi
+exec /usr/bin/git "$@"
+FAKEGIT
+chmod +x "$tmp/bin/git"
 export PATH="$tmp/bin:$PATH"
 
 # fixture DIR CODEQL_STATUS CODEQL_CONCLUSION INCLUDE_CHECKS GRAPHQL_PR AUTO_MERGE
@@ -102,6 +122,7 @@ human() { # NAME FIXTURE GREP
   fi
 }
 
+# @verify=PRSTATE.3
 # @verify=pr-state.1
 # Every visible check green, CodeQL still pending (the invisible blocker).
 d="$tmp/codeql-pending"
@@ -131,6 +152,24 @@ fixture "$d" "completed" '"success"' 1 '{"position":2,"state":"AWAITING_CHECKS",
 check "a queued PR reports position and state" "$d" \
   'r["merge_queue"]["queued"] is True and r["merge_queue"]["position"] == 2 and r["merge_queue"]["state"] == "AWAITING_CHECKS" and r["verdict"] == "queued"'
 human "the human report shows the queue position" "$d" "merge queue: position 2"
+
+# @verify=PRSTATE.1
+# @verify=PRSTATE.2
+# @verify=pr-state.3
+# The head branch was deleted while the PR was open: compare 404s and ls-remote has no ref.
+# Every other section still prints; the blocker names the deleted ref and the restore command.
+d="$tmp/deleted-head-ref"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+: >"$d/compare_404"
+: >"$d/head_ref_deleted"
+check "pr-state.3 a deleted head ref is named and the rest of the report still prints" "$d" \
+  'r["head_ref_deleted"] is True and r["verdict"] == "blocked" and len(r["required_contexts"]) == 3 and r["code_scanning"]["state"] == "success" and any("is deleted" in b and "issue/42-x" in b and "git push origin" in b for b in r["blockers"])'
+human "pr-state.3 the human report names the deleted head ref and its restore command" "$d" "head ref issue/42-x is deleted"
+if FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --gate >/dev/null 2>&1; then
+  bad "--gate exits 0 on a deleted head ref"
+else
+  ok "--gate exits 1 on a deleted head ref"
+fi
 
 # --gate is opt-in: non-zero only when a blocker is named.
 d="$tmp/missing-context"
