@@ -333,10 +333,19 @@ async fn trim_end_speed_and_dead_time_are_applied() {
     });
     let result = produce(&params, &config).await.expect("the edits apply");
     // 2.0 s source, 0.5 s trimmed from the end, the 0.2 s silent gap removed, then 2x speed:
-    // (2.0 - 0.5 - 0.2) / 2 = 0.65 s.
-    assert_eq!(result["duration_seconds"], json!(0.65), "{result}");
+    // (2.0 - 0.5 - 0.2) / 2 = 0.65 s. The detected silence edges move the exact value by a few
+    // milliseconds, so the assertion is within a frame rather than on the microsecond.
+    let duration = result["duration_seconds"].as_f64().expect("a duration");
+    assert!(
+        (duration - 0.65).abs() <= 0.04,
+        "computed {duration:.3}s, expected 0.65s within a frame: {result}"
+    );
     let shots = result["shots"].as_array().expect("a timeline");
-    assert_eq!(shots[0]["end"], json!(0.65), "{result}");
+    let end = shots[0]["end"].as_f64().expect("a shot end");
+    assert!(
+        (end - 0.65).abs() <= 0.04,
+        "timeline end {end:.3}s, expected 0.65s within a frame: {result}"
+    );
 
     let (duration, width, height) = probe(&output(&config)).await;
     assert!(
