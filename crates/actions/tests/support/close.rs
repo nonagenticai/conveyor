@@ -511,7 +511,13 @@ pub async fn publish_output_as(
 /// The 2026-12-11 ruling: a review carrying any open item is not a closure. A test that wants the
 /// server to see one publishes this second review after the clean set, so the newest published
 /// review is the one under test.
-pub async fn publish_closure_review(running: &super::Running, project: &str, open_items: &str) {
+pub async fn publish_closure_review(
+    pg: &super::Pg,
+    tenant: TenantId,
+    running: &super::Running,
+    project: &str,
+    open_items: &str,
+) {
     let body = format!(
         "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
          ## Open items\n\n{open_items}\n\n## Decision\n\nClose.\n"
@@ -534,6 +540,8 @@ pub async fn publish_closure_review(running: &super::Running, project: &str, ope
     assert_eq!(status, 201, "{body}");
     let document = text(output(&body), "id");
     let version = output(&body)["version"].as_i64().expect("a version");
+    // #2083: the publish is a decision; the fixture's approved gate is for this document.
+    super::publish_gate(pg, tenant, &document).await;
     let (status, body) = running
         .invoke(
             "documents.publish",

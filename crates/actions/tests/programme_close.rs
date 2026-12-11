@@ -832,7 +832,14 @@ async fn reviews_get_reads_the_review_with_its_delegation() {
 async fn close_refuses_open_item() {
     let (pg, running, seeded) = fixture().await;
     let project = closable_project(&pg, &running, &seeded).await;
-    publish_closure_review(&running, &project, "1. the sandbox proof has no receipt").await;
+    publish_closure_review(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "1. the sandbox proof has no receipt",
+    )
+    .await;
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 409, "{body}");
@@ -846,7 +853,7 @@ async fn close_refuses_open_item() {
 async fn closure_review_with_no_open_items_passes() {
     let (pg, running, seeded) = fixture().await;
     let project = closable_project(&pg, &running, &seeded).await;
-    publish_closure_review(&running, &project, "No open items.").await;
+    publish_closure_review(&pg, seeded.tenant, &running, &project, "No open items.").await;
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
@@ -866,7 +873,14 @@ async fn close_request_refuses_open_item() {
     review(&running, &project, &contract, &delegation).await;
     satisfy_mandatory_set(&pg, &running, &seeded, &project, Some("closure-review")).await;
     satisfy_closure_completeness(&pg, &seeded, &project).await;
-    publish_closure_review(&running, &project, "1. the seed row is stale").await;
+    publish_closure_review(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "1. the seed row is stale",
+    )
+    .await;
 
     let (status, body) = running
         .invoke(
