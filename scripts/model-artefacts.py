@@ -102,6 +102,8 @@ NOTATION_BY_KEY = {
     "benefits_diagram": "archimate",
     "business_use_case": "uml",
     "application_use_case": "uml",
+    "class_diagram": "uml",
+    "sequence_diagram": "uml",
     "process_flow": "bpmn",
 }
 

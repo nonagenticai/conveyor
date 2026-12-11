@@ -219,16 +219,16 @@ jobs:
     runs-on: ubuntu-latest
     # The runner has no GPU, so Chrome renders on ANGLE/SwiftShader: protocol calls cost 5–20 s
     # and the full suite needs 2.5–4 h with three interaction specs still timing out at 20x
-    # (measured 2026-12-04, runs 47343118647 and 47356343823). A push therefore runs the
-    # render/boot smoke profile (~15 min, green in every measured run); a dispatch runs the full
-    # suite and is bounded for it.
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 240 || 60 }}
+    # (measured 2026-12-04, runs 47343118647 and 47356343823). A push runs the render/boot smoke
+    # profile; a dispatch runs the full suite and is bounded for it. The smoke's two building
+    # specs reached the last floor (8) and were killed at the 720 s budget (run 48745932864), so
+    # the push scale is 20x (1200 s/test) and the push job is capped at 90 min.
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 240 || 90 }}
     env:
       # The suite's budgets scale with the renderer (timeouts.ts); SwiftShader is the factor.
-      # 12 is measured with headroom: the LOOK-3 scene (#1457, merged 2026-12-04) roughly doubled
-      # the per-frame cost, and the building specs passed at 3.9 min before it and needed more
-      # than the 6x budget (360 s) after it.
-      E2E_TIMEOUT_SCALE: "12"
+      # 20 restores headroom: the building specs passed at 3.9 min, needed more than the 6x budget
+      # after LOOK-3, and one reached the last floor at the 12x budget (720 s, run 48745932864).
+      E2E_TIMEOUT_SCALE: "20"
       APP_ENV: development
       CONVEYOR_DEV_AUTH: "1"
       BIND_ADDR: 127.0.0.1:8930

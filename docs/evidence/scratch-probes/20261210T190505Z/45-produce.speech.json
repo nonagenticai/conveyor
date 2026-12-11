@@ -1,0 +1,18 @@
+{
+  "action": "produce.speech",
+  "approval": "none",
+  "approval_id": null,
+  "class": "spend",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": null,
+  "mode": "residual",
+  "note": null,
+  "proven": false,
+  "read_back": null,
+  "residual": "no executor is configured for the kind: produce.speech is served directly by the speech host with no dry run (integrations/audio.rs), so it cannot be exercised without spending on an external host",
+  "setup": [],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}
