@@ -66,8 +66,11 @@ jobs:
   # `classify` before anything is skipped.
   classify:
     if: ${{ !github.event.repository.private }}
-    # A same-repo PR and every push/merge_group run the trusted pool; a fork PR stays on GitHub-hosted because a fork can edit `runs-on`.
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-medium' || 'ubuntu-latest' }}
+    # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
+    # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
+    # so a queued fork would put untrusted code on the estate runners (the public-repo rule at the
+    # head of this file). The merge-gate cost of staying on GitHub-hosted is the price of that rule.
+    runs-on: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-medium' || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -1291,8 +1294,11 @@ jobs:
   checks:
     needs: [classify, checks-fast, checks-shard, checks-merge, evidence-ratchet, delivery-governance, pr-contract, lean-model, lint, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
-    # A same-repo PR and every push/merge_group run the trusted pool; a fork PR stays on GitHub-hosted because a fork can edit `runs-on`.
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-medium' || 'ubuntu-latest' }}
+    # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
+    # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
+    # so a queued fork would put untrusted code on the estate runners (the public-repo rule at the
+    # head of this file). The merge-gate cost of staying on GitHub-hosted is the price of that rule.
+    runs-on: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-medium' || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read
