@@ -275,7 +275,7 @@ async fn the_backfill_reclassifies_a_terminal_run() {
 /// @verify=RESA.2
 #[test]
 fn the_turn_budget_decision_is_recorded() {
-    let decisions = include_str!("../../../docs/decisions/0034-closure-residue-decisions.md");
+    let decisions = include_str!("../../../docs/evidence/closure-residue-decisions.md");
     for needle in ["34 `no_attempt` cases", "20-turn", "accept"] {
         assert!(
             decisions.contains(needle),

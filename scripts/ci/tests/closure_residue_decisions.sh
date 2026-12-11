@@ -8,10 +8,10 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$root"
 
-grep -rq 'the design pack is read-only' docs/decisions \
+grep -rq 'the design pack is read-only' docs/evidence/closure-residue-decisions.md \
   || { echo "closure_residue_decisions: the pack-write decision is not recorded" >&2; exit 1; }
 
-adr=docs/decisions/0034-closure-residue-decisions.md
+adr=docs/evidence/closure-residue-decisions.md
 if [ ! -f "$adr" ]; then
   echo "closure_residue_decisions: $adr is missing" >&2
   exit 1

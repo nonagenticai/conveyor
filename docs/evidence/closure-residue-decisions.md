@@ -1,12 +1,12 @@
-# 0034 — Closure residue decisions (issue #2233, the T9/T10/T13, S06/S18 and T19/S16 residue)
+# Closure residue decisions (issue #2233: the T9/T10/T13, S06/S18 and T19/S16 residue)
 
 **Status:** Accepted · Date: 2026-12-11
 - **Delivery:** the #2233 closure-residue unit; the live halves are recorded NEEDS-LIVE in
   `docs/evidence/live-legs-2237.md` and are never claimed here
 - **Scope:** the four decisions the residue turns on — the design pack's write surface, the broker
   as the only job path, the S18 turn budget, and the v1-p116-1 closure
-- **Checks:** `scripts/ci/tests/closure_residue_decisions.sh` (the pack-write decision and ADR
-  0034's four headings); `scripts/ci/tests/gate_text.sh` (`@verify=RESA.1`);
+- **Checks:** `scripts/ci/tests/closure_residue_decisions.sh` (the pack-write decision and this
+  record's four headings); `scripts/ci/tests/gate_text.sh` (`@verify=RESA.1`);
   `scripts/ci/tests/seed_status_drift.sh` (`@verify=RESA.3`)
 
 ## Context
