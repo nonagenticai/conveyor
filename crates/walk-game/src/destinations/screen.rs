@@ -439,23 +439,29 @@ fn spawn(
     match status {
         runtime::Status::SignedIn if runtime::manifest_len() > 0 => {}
         runtime::Status::Booting => {
-            style::spawn_line(
+            let line = style::spawn_line(
                 commands,
                 root,
                 tokens,
                 TextRole::Hint,
                 "Loading your session…".to_string(),
             );
+            commands
+                .entity(line)
+                .insert(UiKey::new("dest.gate.booting"));
             return;
         }
         runtime::Status::SignedOut => {
-            style::spawn_line(
+            let line = style::spawn_line(
                 commands,
                 root,
                 tokens,
                 TextRole::Hint,
                 "Sign in to load this workspace.".to_string(),
             );
+            commands
+                .entity(line)
+                .insert(UiKey::new("dest.gate.signed-out"));
             let sign_in = button::spawn_button(
                 commands,
                 root,
@@ -472,13 +478,14 @@ fn spawn(
             return;
         }
         runtime::Status::TenantRequired => {
-            style::spawn_line(
+            let line = style::spawn_line(
                 commands,
                 root,
                 tokens,
                 TextRole::Label,
                 "Choose a tenant".to_string(),
             );
+            commands.entity(line).insert(UiKey::new("dest.gate.tenant"));
             for m in runtime::memberships() {
                 // The key carries the slug (the readable name); the click carries the id,
                 // because `choose_tenant` re-checks the id against the caller's own rows
@@ -507,13 +514,14 @@ fn spawn(
             return;
         }
         runtime::Status::Error => {
-            style::spawn_line(
+            let line = style::spawn_line(
                 commands,
                 root,
                 tokens,
                 TextRole::Label,
                 runtime::error_message().unwrap_or_else(|| "The session failed.".to_string()),
             );
+            commands.entity(line).insert(UiKey::new("dest.gate.error"));
             let retry = button::spawn_button(
                 commands,
                 root,
@@ -544,7 +552,7 @@ fn spawn(
         }
         runtime::Status::SignedIn => {
             let who = runtime::principal_label().unwrap_or_else(|| "a signed-in user".to_string());
-            style::spawn_line(
+            let line = style::spawn_line(
                 commands,
                 root,
                 tokens,
@@ -553,6 +561,7 @@ fn spawn(
                     "Signed in as {who}. Loading this workspace's actions — if nothing appears, sign in again or ask your administrator."
                 ),
             );
+            commands.entity(line).insert(UiKey::new("dest.gate.empty"));
             return;
         }
     }

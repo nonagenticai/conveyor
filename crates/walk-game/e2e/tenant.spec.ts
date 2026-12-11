@@ -339,9 +339,11 @@ test("@verify=GATE.1 a signed-out destination offers one way in and reads nothin
   await waitForStatus(page, "signed-out");
   await openDestination(page, "/jobs", 2);
   await waitForNode(page, "dest.signin");
+  await waitForNode(page, "dest.gate.signed-out");
 
   const nodes = await uiNodes(page);
   expect(nodes["dest.signin"]).toBeDefined();
+  expect(nodes["dest.gate.signed-out"]).toBeDefined();
   expect(nodes["dest.read.0"]).toBeUndefined();
   expect(nodes["dest.read.1"]).toBeUndefined();
   expect(nodes["dest.read.2"]).toBeUndefined();
@@ -365,6 +367,7 @@ test("@verify=GATE.2 a multi-tenant destination asks before its manifest", async
   await waitForStatus(page, "tenant-required");
   await openDestination(page, "/jobs", 2);
 
+  await waitForNode(page, "dest.gate.tenant");
   await waitForNode(page, "dest.tenant.nonagentic");
   await waitForNode(page, "dest.tenant.demo");
   // The gate holds: no manifest is read before the tenant is chosen.
@@ -418,9 +421,11 @@ test("@verify=GATE.3 a failed session read is an error, not a denial", async ({ 
   await waitForStatus(page, "error");
   await openDestination(page, "/jobs", 2);
   await waitForNode(page, "dest.retry");
+  await waitForNode(page, "dest.gate.error");
 
   const nodes = await uiNodes(page);
   expect(nodes["dest.retry"]).toBeDefined();
+  expect(nodes["dest.gate.error"]).toBeDefined();
   expect(nodes["dest.read.0"]).toBeUndefined();
   expect(nodes["dest.write"]).toBeUndefined();
   const bridge = await platform(page);
@@ -445,7 +450,9 @@ test("@verify=GATE.4 a signed-in session with no actions says so once", async ({
   expect(bridge.manifestCount).toBe(0);
 
   await openDestination(page, "/jobs", 2);
+  await waitForNode(page, "dest.gate.empty");
   const nodes = await uiNodes(page);
+  expect(nodes["dest.gate.empty"]).toBeDefined();
   expect(nodes["dest.read.0"]).toBeUndefined();
   expect(nodes["dest.write"]).toBeUndefined();
   const state = await destinationState(page);
@@ -470,9 +477,11 @@ test("@verify=GATE.5 a failed manifest after the tenant choice is an error", asy
   await clickKey(page, "dest.tenant.demo");
   await waitForStatus(page, "error");
   await waitForNode(page, "dest.retry");
+  await waitForNode(page, "dest.gate.error");
 
   const nodes = await uiNodes(page);
   expect(nodes["dest.retry"]).toBeDefined();
+  expect(nodes["dest.gate.error"]).toBeDefined();
   expect(nodes["dest.read.0"]).toBeUndefined();
   expect(nodes["dest.write"]).toBeUndefined();
   const bridge = await platform(page);
@@ -497,11 +506,13 @@ test("@verify=GATE.6 a 401 with a credential is readable", async ({ page }) => {
   await waitForStatus(page, "error");
   await openDestination(page, "/jobs", 2);
   await waitForNode(page, "dest.retry");
+  await waitForNode(page, "dest.gate.error");
 
   // Same Error state as GATE.3: the model records the screen's reads as denied, but the panel
   // draws neither the read nor the write block — only the retry control.
   const nodes = await uiNodes(page);
   expect(nodes["dest.retry"]).toBeDefined();
+  expect(nodes["dest.gate.error"]).toBeDefined();
   expect(nodes["dest.read.0"]).toBeUndefined();
   expect(nodes["dest.write"]).toBeUndefined();
   const bridge = await platform(page);

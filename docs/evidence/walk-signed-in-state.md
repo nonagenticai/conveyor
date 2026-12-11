@@ -31,8 +31,10 @@ the panel did not gate. Three code paths produced it at `a1c2463f22`:
 - `screen.rs`: a status gate before every read/write path — `Booting` line, `SignedOut` one sign-in
   control (`dest.signin`), `TenantRequired` the inline picker (`dest.tenant.<slug>`), `Error` the
   message plus retry/sign-in (`dest.retry`, `dest.signin`), `SignedIn` with an empty manifest one
-  honest line, and `SignedIn` with a manifest unchanged. The panel's rebuild tuple now includes the
-  session status and message, and a door change bypasses the typing/read rebuild guard.
+  honest line, and `SignedIn` with a manifest unchanged. Every gate line carries a key
+  (`dest.gate.booting` / `.signed-out` / `.tenant` / `.error` / `.empty`) so the suite asserts what
+  the player reads, not only the buttons. The panel's rebuild tuple now includes the session status
+  and message, and a door change bypasses the typing/read rebuild guard.
 - `runtime.rs`: `choose_tenant` makes the choice the session (`SignedIn`, which is what lets
   `session_key` permit the `/api/actions` call) and ends in `Error` with the message — manifest
   cleared — when the load fails; a 401 with any credential presented is `Error` with a readable
@@ -51,12 +53,12 @@ jobs **native success · wasm success · e2e success**.
 
 | Scenario | Command / test | Result |
 |---|---|---|
-| GATE.1 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.1` | PASS 31.5 s — 1 control drawn, no read/write nodes, reads denied, no `/api/actions` |
+| GATE.1 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.1` | PASS 31.5 s — the keyed sign-in hint and 1 control, no read/write nodes, reads denied, no `/api/actions` |
 | GATE.2 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.2` | PASS 2.5 min — no manifest before the choice; the choice names the tenant and the three reads settle |
-| GATE.3 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.3` | PASS 1.6 min — error state, retry control, no read/write nodes |
-| GATE.4 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.4` | PASS 1.6 min — signed-in with 0 manifest entries draws the honest line, no read/write nodes |
-| GATE.5 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.5` | PASS 2.4 min — failed manifest ends in error, retry control, no read/write nodes |
-| GATE.6 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.6` | PASS 1.8 min — 401 with a credential is an error the player can read |
+| GATE.3 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.3` | PASS 1.6 min — the keyed error line + retry control, no read/write nodes |
+| GATE.4 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.4` | PASS 1.6 min — signed-in with 0 manifest entries draws the keyed honest line (`dest.gate.empty`), no read/write nodes |
+| GATE.5 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.5` | PASS 2.4 min — the keyed error line + retry control, no read/write nodes |
+| GATE.6 | `crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.6` | PASS 1.8 min — the keyed error line is drawn for a 401 with a credential |
 
 The **deployed receipt** is post-merge and is not an acceptance id: the 2026-12-11 measurement
 above, plus a happy-path re-run (`conveyor-e2e` → `#/floor/2/dest/jobs`) once the image that
