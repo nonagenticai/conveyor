@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-11",
-    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
+    "git_sha": "0119e591b0",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -17,8 +17,8 @@
   },
   "provenance": {
     "app_sha256": "d0d19b592b6a3c3f813ff8a30b70e017e924b596eca03d15457afc08cfc589c9",
-    "actions_sha256": "92d090cec40af25c8a200753141fef454321565a4f65892d541c51e0f3ed04e4",
-    "actions_json_sha256": "4ccef84858a0cd9ccd63505d1e0d1c5bce6ab74b3cf0d445a4114d5a075c300b",
+    "actions_sha256": "5095b7d7d011fd486ff2d13b385d3c5d48ce656a7daf85b52d115e1e33a23651",
+    "actions_json_sha256": "d5b951cf1e0752a4503eac07f151c837c1f69a4ea13410d999767e1d98415fdb",
     "scope_map_entries": 80
   },
   "routes": [
@@ -12218,21 +12218,6 @@
       "status": "absent"
     },
     {
-      "name": "tool_authoring.publish",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "tools:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
       "name": "tool_authoring.review",
       "source": "attr",
       "kind": "internal",
@@ -12507,6 +12492,21 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 60000,
+      "scopes": [
+        "tools:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tools.publish",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
       "scopes": [
         "tools:write"
       ],

@@ -708,6 +708,12 @@ mod tests {
                 // the running -> complete review that scores it (0165_app_review.sql; renumbered
                 // from 0164 after conveyor#2042 took 0164 on main).
                 (165, "app review".to_owned()),
+                // #1811: the publication gate's approval_policy row moves from the old key
+                // `tool_authoring.publish` to the documented `tools.publish`
+                // (0166_tools_publish_gate.sql; renumbered from 0164 behind main's
+                // 0164_capability_max_iterations_32 and 0165_app_review set; the ledger
+                // is gapless, so no buffer number is possible).
+                (166, "tools publish gate".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
