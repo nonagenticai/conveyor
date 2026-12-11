@@ -9,9 +9,10 @@ use axum::extract::{Form, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use chrono::{DateTime, Utc};
-use conveyor_auth::licence::{LicenceSyncClient, SyncError, Verdict, evaluate};
+use conveyor_auth::licence::{LicenceRefusal, LicenceSyncClient, SyncError, Verdict, evaluate};
 use conveyor_auth::oauth::ClientCredentials;
 use conveyor_domain::TenantId;
+use conveyor_store::licence::LicenceRow;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use tokio::net::TcpListener;
@@ -226,6 +227,70 @@ fn a_malformed_base_url_is_refused_at_construction() {
         Err(SyncError::BaseUrl(_))
     ));
     assert!(LicenceSyncClient::new("http://licences.example.com:8080/").is_ok());
+}
+
+/// A row shaped like the ones `licence.sync` writes, with the age and expiry relative to now.
+fn row(status: &str, checked_age_secs: i64, expires_in_secs: Option<i64>) -> LicenceRow {
+    let now = Utc::now();
+    LicenceRow {
+        tenant_id: tenant().as_uuid(),
+        app_key: "conveyor".into(),
+        status: status.into(),
+        expires_at: expires_in_secs.map(|secs| now + chrono::Duration::seconds(secs)),
+        checked_at: now - chrono::Duration::seconds(checked_age_secs),
+        raw: serde_json::json!({}),
+    }
+}
+
+// @verify=LICROUTE.1 — the stale refusal names the resync job, its schedule and the runbook.
+#[test]
+fn stale_refusal_names_the_resync_route() {
+    let detail = LicenceRefusal::Stale {
+        checked_age_secs: 9656,
+    }
+    .detail();
+    println!("stale -> {detail}");
+    for needle in [
+        "licence.sync",
+        "5 minutes",
+        "licence-resync",
+        "9656",
+        "3600",
+    ] {
+        assert!(
+            detail.contains(needle),
+            "the stale refusal must name {needle:?}: {detail}"
+        );
+    }
+}
+
+// @verify=LICROUTE.3 — the resync wording is confined to the stale arm: every other refusal
+// keeps its own text and `evaluate` still refuses each.
+#[test]
+fn other_refusals_are_unchanged() {
+    let now = Utc::now();
+    let cases: [(Option<LicenceRow>, LicenceRefusal); 5] = [
+        (None, LicenceRefusal::Absent),
+        (Some(row("active", 0, Some(-1))), LicenceRefusal::Expired),
+        (Some(row("expired", 0, None)), LicenceRefusal::Expired),
+        (Some(row("revoked", 0, None)), LicenceRefusal::Revoked),
+        (
+            Some(row("bogus", 0, None)),
+            LicenceRefusal::Unknown("bogus".into()),
+        ),
+    ];
+    for (row, expected) in cases {
+        let verdict = evaluate(row.as_ref(), now);
+        assert_eq!(verdict, Verdict::Refused(expected));
+        let Verdict::Refused(reason) = verdict else {
+            unreachable!("the assertion above holds only for a refusal");
+        };
+        assert!(
+            !reason.detail().contains("licence.sync"),
+            "{reason:?}'s detail must not name the resync job: {}",
+            reason.detail()
+        );
+    }
 }
 
 /// A stub for the mint: answers `/licenses/{id}/tokens` and records the `X-Tenant-Id` it saw.

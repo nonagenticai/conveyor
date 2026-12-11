@@ -79,7 +79,9 @@ impl LicenceRefusal {
             }
             LicenceRefusal::Stale { checked_age_secs } => format!(
                 "the conveyor entitlement was last confirmed {checked_age_secs}s ago, which is \
-                 older than {LICENCE_MAX_AGE_SECS}s; it must be re-synced"
+                 older than {LICENCE_MAX_AGE_SECS}s; the `licence.sync` job (scheduled every \
+                 5 minutes) must re-sync it; see docs/runbooks/licence-resync.md for the manual \
+                 trigger"
             ),
         }
     }
