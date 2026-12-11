@@ -1,6 +1,10 @@
+//! @verify=P9.2.3 @verify=P9.4.1 @verify=P9.4.2
+//!
 //! #1802 P3 — the publish half of the walkthrough chain: the declared consent scope, the
 //! upload's result on the job row, the blueprint phase that binds it, and the typed refusal when
-//! no channel is connected.
+//! no channel is connected. #2116 adds the publish procedure: a published process whose two
+//! steps deliver the manifest and then upload the rendered video, with both ids in the run's
+//! recorded step outputs.
 //!
 //! The Google boundary is the stub provider installed once per binary, the same seam the #182
 //! suites use; the worker itself (`apps/server/src/youtube_upload.rs`, which reads the document
@@ -14,7 +18,7 @@ use std::sync::{Mutex, Once, OnceLock};
 
 use chrono::{DateTime, Utc};
 use conveyor_actions::youtube::{
-    CONSENT_ENDPOINT, ProviderFuture, SCOPES, TokenSet, UploadRequest, YouTubeProvider,
+    CONSENT_ENDPOINT, ProviderFuture, SCOPES, TokenSet, UploadRequest, VideoState, YouTubeProvider,
     access_token, consent_url, install_provider, installed_provider,
 };
 use serde_json::{Value, json};
@@ -119,6 +123,17 @@ impl YouTubeProvider for StubProvider {
 
     fn retract<'a>(&'a self, _access_token: &'a str, _video_id: &'a str) -> ProviderFuture<'a, ()> {
         Box::pin(async move { Ok(()) })
+    }
+
+    fn video_state<'a>(
+        &'a self,
+        _access_token: &'a str,
+        video_id: &'a str,
+    ) -> ProviderFuture<'a, Option<VideoState>> {
+        let state = (video_id == STUB_VIDEO).then(|| VideoState {
+            privacy: "unlisted".into(),
+        });
+        Box::pin(async move { Ok(state) })
     }
 }
 
@@ -469,6 +484,314 @@ async fn a_missing_channel_is_a_typed_refusal() {
             .await
             .expect("count the tenant's upload jobs");
     assert_eq!(count, 0, "a refused publish enqueues nothing");
+
+    running.shutdown().await;
+}
+
+// ── #2116 P4.2: the publish procedure ─────────────────────────────────────────────────────
+
+/// A project with its template board, and that board's `active` lane.
+async fn board_and_lane(running: &support::Running) -> (String, String) {
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Publish procedure {}", uuid::Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = output(&created)["id"]
+        .as_str()
+        .expect("the project id")
+        .to_owned();
+
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = output(&view)["boards"][0]["id"]
+        .as_str()
+        .expect("the template board")
+        .to_owned();
+
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let lane = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .unwrap_or_else(|| panic!("no active lane in {board}"));
+    let lane_id = lane["list"]["id"]
+        .as_str()
+        .expect("the active lane id")
+        .to_owned();
+    (board_id, lane_id)
+}
+
+/// One active document in the tenant, as the rendered video and its snippet are.
+async fn seed_document(pg: &support::Pg, tenant_id: uuid::Uuid, title: &str) -> uuid::Uuid {
+    let id = uuid::Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO document (id, tenant_id, kind, title, status, meta)
+         VALUES ($1, $2, 'document', $3, 'active',
+                 '{\"content_type\":\"video/mp4\",\"size_bytes\":42}'::jsonb)",
+    )
+    .bind(id)
+    .bind(tenant_id)
+    .bind(title)
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed an active document");
+    id
+}
+
+/// One run step's recorded output.
+async fn run_step_output(
+    pool: &sqlx::PgPool,
+    tenant_id: uuid::Uuid,
+    run_id: uuid::Uuid,
+    position: i32,
+) -> Value {
+    let output: Value = sqlx::query_scalar(
+        "SELECT output FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = $3 AND attempt = 1",
+    )
+    .bind(tenant_id)
+    .bind(run_id)
+    .bind(position)
+    .fetch_one(pool)
+    .await
+    .expect("the run step's output");
+    output
+}
+
+/// P9.4.2: the publish procedure is a published process whose two computed steps are judged by
+/// the two `procedures.*` rows. Step 1 delivers the manifest over the rendered video and the
+/// snippet; step 2 uploads the rendered video. The run's own step outputs carry both ids.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_publish_procedure_delivers_then_uploads() {
+    install_stub();
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+
+    // The tenant's channel and the two documents the procedure consumes.
+    configure_client(&running).await;
+    let (status, body) = connect(&running).await;
+    assert_eq!(status, 200, "{body}");
+    let video = seed_document(&pg, seeded.tenant_id, "The rendered demo").await;
+    let snippet = seed_document(&pg, seeded.tenant_id, "The growth snippet").await;
+
+    let (board, lane) = board_and_lane(&running).await;
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": board,
+                "list_id": lane,
+                "name": format!("Publish card {}", uuid::Uuid::now_v7().simple()),
+                "card_type_code": "feature",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = output(&card)["id"]
+        .as_str()
+        .expect("the card id")
+        .to_owned();
+
+    // Two stage procedures, through the existing `procedures.*` API.
+    let render_sop = support::publish_sop(&running, "merqi.demo_video.render_manifest").await;
+    let publish_sop = support::publish_sop(&running, "merqi.demo_video.publish").await;
+
+    let process_key = "merqi.demo_video.deliver_and_publish";
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            "dev:alice",
+            json!({
+                "key": process_key,
+                "title": "Deliver the rendered video, then publish it",
+                "card_type_code": "feature",
+                "steps": [
+                    {
+                        "action": "produce.deliver",
+                        "procedure_id": render_sop,
+                        "input_template": {
+                            "documents": [
+                                "{{run.inputs.video_document}}",
+                                "{{run.inputs.snippet_document}}"
+                            ],
+                            "title": "Demo delivery"
+                        },
+                        "on_result": "fail",
+                        "max_attempts": 1
+                    },
+                    {
+                        "action": "youtube.upload",
+                        "procedure_id": publish_sop,
+                        "input_template": {
+                            "document_id": "{{run.inputs.video_document}}",
+                            "title": "A published demo",
+                            "privacy": "unlisted"
+                        },
+                        "on_result": "fail",
+                        "max_attempts": 1
+                    }
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let process_id = output(&body)["id"]
+        .as_str()
+        .expect("the process id")
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            "dev:alice",
+            json!({"process_id": process_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, started) = running
+        .invoke(
+            "process_runs.start",
+            "dev:alice",
+            json!({
+                "card_id": card_id,
+                "process_key": process_key,
+                "inputs": {
+                    "video_document": video.to_string(),
+                    "snippet_document": snippet.to_string()
+                }
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{started}");
+    let run_id = uuid::Uuid::parse_str(output(&started)["id"].as_str().expect("the run id"))
+        .expect("a uuid");
+
+    // Drive the two computed steps exactly as the executor's job does.
+    for position in 1..=2 {
+        conveyor_actions::process::step::execute_step(
+            &pg.runtime,
+            seeded.tenant,
+            "conveyor",
+            run_id,
+            position,
+            1,
+        )
+        .await
+        .unwrap_or_else(|failure| panic!("step {position} failed: {}", failure.message));
+    }
+
+    // ── the run's recorded outputs: the manifest, then the upload job ──────────────────────
+    let delivered = run_step_output(&pg.super_pool, seeded.tenant_id, run_id, 1).await;
+    let published = run_step_output(&pg.super_pool, seeded.tenant_id, run_id, 2).await;
+
+    let manifest_id = uuid::Uuid::parse_str(
+        delivered["manifest_document_id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("step 1 recorded no manifest id: {delivered}")),
+    )
+    .expect("a uuid");
+    let job_id = uuid::Uuid::parse_str(
+        published["job_id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("step 2 recorded no upload job id: {published}")),
+    )
+    .expect("a uuid");
+
+    // `produce.deliver` stored one `delivery-manifest` export naming both documents.
+    let (kind, category, body): (String, Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT kind, category, body FROM document WHERE id = $1 AND tenant_id = $2",
+    )
+    .bind(manifest_id)
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the manifest document");
+    assert_eq!(kind, "export");
+    assert_eq!(category.as_deref(), Some("delivery-manifest"));
+    let manifest: Value =
+        serde_json::from_str(&body.expect("the manifest body")).expect("a JSON manifest");
+    let entries: Vec<String> = manifest["entries"]
+        .as_array()
+        .expect("the manifest entries")
+        .iter()
+        .filter_map(|entry| entry["document_id"].as_str())
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(
+        entries,
+        vec![video.to_string(), snippet.to_string()],
+        "the manifest names the rendered video and the snippet, in order: {manifest}"
+    );
+
+    // `youtube.upload` enqueued one job for the rendered document, with the validated privacy.
+    let (kind, payload): (String, Value) =
+        sqlx::query_as("SELECT kind, payload FROM job WHERE id = $1 AND tenant_id = $2")
+            .bind(job_id)
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the upload job");
+    assert_eq!(kind, "youtube.upload");
+    assert_eq!(payload["params"]["document_id"], video.to_string().as_str());
+    assert_eq!(payload["params"]["title"], "A published demo");
+    assert_eq!(payload["params"]["privacy"], "unlisted");
+
+    // The chain closed the run as succeeded.
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM run WHERE id = $1 AND tenant_id = $2")
+            .bind(run_id)
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the run status");
+    assert_eq!(status, "succeeded");
 
     running.shutdown().await;
 }
