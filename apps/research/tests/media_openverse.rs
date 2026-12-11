@@ -73,6 +73,7 @@ fn adapter(base: &str) -> Openverse {
         .expect("openverse is configured for the test")
 }
 
+// @verify=MEDIAIMG-1
 #[tokio::test]
 async fn search_maps_two_images_with_attribution_tags() {
     let adapter = adapter(upstream());
@@ -121,6 +122,7 @@ async fn search_maps_two_images_with_attribution_tags() {
     assert!(second.tags.get("foreign_landing_url").is_none());
 }
 
+// @verify=MEDIAIMG-2
 #[tokio::test]
 async fn a_video_filter_returns_empty_without_calling_upstream() {
     let adapter = adapter(&format!("{}/count", upstream()));
@@ -139,6 +141,7 @@ async fn a_video_filter_returns_empty_without_calling_upstream() {
     );
 }
 
+// @verify=MEDIAIMG-4
 #[tokio::test]
 async fn an_upstream_error_lands_in_sources_failed() {
     let config = configured(&format!("{}/fail", upstream()));
@@ -152,6 +155,7 @@ async fn an_upstream_error_lands_in_sources_failed() {
     assert!(federated.unknown.is_empty());
 }
 
+// @verify=MEDIAIMG-3
 #[tokio::test]
 async fn health_is_true_on_two_hundred_and_false_on_failure() {
     let healthy = adapter(&format!("{}/health", upstream()));
