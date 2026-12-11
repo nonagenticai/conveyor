@@ -12,10 +12,12 @@
 #   TENANT=nonagentic GENERATED_AT=2026-11-12T00:00:00Z docs/design/scripts/publish-data.sh
 #   CONVEYOR_BIN=/path/to/conveyor SNAPSHOT_DATABASE_URL=postgres://… docs/design/scripts/publish-data.sh --data-only
 #
-# --data-only writes the database-derived half as a bundle directory (BUNDLE_DIR, default a
-# fresh temp dir): the snapshot's data files plus their manifest.json. It never reads or writes
-# the homepage checkout. It prints the staging-ref push and the publisher dispatch; the live ref
-# is still written only by that one leased writer, never by this script.
+# --data-only writes the database-derived halves as a bundle directory (BUNDLE_DIR, default a
+# fresh temp dir): the snapshot's data files, its generated docs/ pages, and their manifest.json
+# (the pages are named `../docs/…`). Both halves come from the same snapshot, so the publisher
+# installs them together. It never reads or writes the homepage checkout. It prints the
+# staging-ref push and the publisher dispatch; the live ref is still written only by that one
+# leased writer, never by this script.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -89,11 +91,10 @@ else
   echo "publish-data: warning: origin/main is not fetched; cannot prove HEAD $head is on main" >&2
 fi
 snapshot_args=(snapshot --tenant "$tenant" --out "$tmp/data" --issues "$tmp/data/issues.json")
-# The platform output pages are the docs half. `--data-only` bundles the data half alone, so it
-# writes no pages and its manifest names no `../docs/…` entry the installer could not verify.
-if [ "$data_only" = 0 ]; then
-  snapshot_args+=(--outputs-dir "$tmp/docs")
-fi
+# The platform output pages are the docs half. Both modes generate them: the full publish installs
+# them into the pack and the homepage mirror; `--data-only` stages them beside data/ in the bundle
+# the publisher installs, so the served pack's pages follow the same snapshot as its data.
+snapshot_args+=(--outputs-dir "$tmp/docs")
 snapshot_args+=(--git-sha "$head")
 if [ -n "${SNAPSHOT_DATABASE_URL:-}" ]; then
   snapshot_args+=(--database-url "$SNAPSHOT_DATABASE_URL")
@@ -103,9 +104,9 @@ if [ -n "${GENERATED_AT:-}" ]; then
 fi
 "$conveyor" "${snapshot_args[@]}"
 
-# 1a. `--data-only`: the database-derived half as a verified bundle, offline and homepage-free.
-#     The live ref stays the one writer's (the publisher); this path writes a directory and the
-#     two operator commands that install it through that writer.
+# 1a. `--data-only`: the database-derived halves as a verified bundle, offline and homepage-free.
+#     The live ref stays the one writer's (the publisher); this path writes a directory carrying
+#     data/ and docs/ and the two operator commands that install it through that writer.
 if [ "$data_only" = 1 ]; then
   # The tracked action registry is part of the index too (the installer keeps the branch's copy).
   if [ -f "$data/actions.json" ]; then
@@ -125,6 +126,7 @@ import sys
 from pathlib import Path
 
 data = Path(sys.argv[1])
+docs = data.parent / "docs"
 
 
 def refuse(path: str, reason: str) -> None:
@@ -142,12 +144,29 @@ entries = manifest.get("files")
 if not isinstance(entries, list) or not entries:
     refuse("manifest.json", "files is empty")
 listed = set()
+docs_listed = set()
 for entry in entries:
     path = entry.get("path") if isinstance(entry, dict) else None
     if not isinstance(path, str):
         refuse("manifest.json", "carries an entry with no path")
-    if path.startswith("/") or ".." in path.split("/"):
-        refuse(path, "the data bundle must not name a file outside docs/design/data")
+    if path.startswith("/"):
+        refuse(path, "the bundle must not name an absolute path")
+    parts = path.split("/")
+    if ".." in parts:
+        # The snapshot names its platform pages `../docs/<file>` relative to the data directory.
+        if len(parts) < 3 or parts[0] != ".." or parts[1] != "docs" or ".." in parts[2:]:
+            refuse(path, "the docs half must be named ../docs/<file>")
+        rel = "/".join(parts[2:])
+        target = docs / rel
+        if not target.is_file():
+            refuse(path, "is listed but absent from the bundle's docs half")
+        raw = target.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != entry.get("sha256"):
+            refuse(path, "sha256 does not match the manifest")
+        if entry.get("bytes") != len(raw):
+            refuse(path, "byte length does not match the manifest")
+        docs_listed.add(rel)
+        continue
     target = data / path
     if not target.is_file():
         refuse(path, "is listed but absent from the bundle")
@@ -157,17 +176,31 @@ for entry in entries:
     if entry.get("bytes") != len(raw):
         refuse(path, "byte length does not match the manifest")
     listed.add(path)
+if not docs_listed:
+    refuse(
+        "manifest.json",
+        "names no ../docs/... page; the snapshot generated no docs half",
+    )
 for path in sorted(data.rglob("*")):
     if path.is_file():
         rel = path.relative_to(data).as_posix()
         if rel != "manifest.json" and rel not in listed:
             refuse(rel, "is not listed in manifest.json")
-print(f"publish-data: the bundle manifest verifies over {len(listed)} file(s)")
+for path in sorted(docs.rglob("*")):
+    if path.is_file():
+        rel = path.relative_to(docs).as_posix()
+        if rel not in docs_listed:
+            refuse("../docs/" + rel, "is not listed in manifest.json")
+print(
+    f"publish-data: the bundle manifest verifies over {len(listed)} data file(s) "
+    f"and {len(docs_listed)} docs page(s)"
+)
 PY
 
   bundle="${BUNDLE_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/design-pack-data-bundle.XXXXXX")}"
-  mkdir -p "$bundle/docs/design/data"
+  mkdir -p "$bundle/docs/design/data" "$bundle/docs/design/docs"
   cp -a "$tmp/data/." "$bundle/docs/design/data/"
+  cp -a "$tmp/docs/." "$bundle/docs/design/docs/"
   bundle="$(cd "$bundle" && pwd)"
 
   # A commit of exactly this directory. Creating the object updates no ref, and the push stays
@@ -176,7 +209,7 @@ PY
   rm -f "$index_file"
   (
     cd "$bundle"
-    find docs/design/data -type f -print | sort | while IFS= read -r path; do
+    find docs/design/data docs/design/docs -type f -print | sort | while IFS= read -r path; do
       blob="$(git -C "$root" hash-object -w -- "$bundle/$path")"
       printf '100644 %s\t%s\n' "$blob" "$path"
     done >"$tmp/bundle-index-lines"
@@ -191,7 +224,7 @@ PY
     git -C "$root" commit-tree "$tree" \
     -m "design-pack-data: snapshot bundle ${STAMP:-$(date -u +%Y%m%dT%H%M%SZ)}")"
 
-  echo "publish-data: data bundle written to $bundle (the homepage was not read)"
+  echo "publish-data: design-pack bundle (data + docs) written to $bundle (the homepage was not read)"
   echo "publish-data: push the bundle to its staging ref (never the live ref; the publisher owns that):"
   echo "  git -C \"$root\" push origin \"$commit:refs/heads/design-pack-data\""
   echo "publish-data: a staging ref that already exists needs --force-with-lease=<its sha from git ls-remote origin refs/heads/design-pack-data>"
