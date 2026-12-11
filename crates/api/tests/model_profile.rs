@@ -765,6 +765,7 @@ async fn a_dangling_relationship_is_a_finding_naming_its_id_after_the_mutation_c
 
 // ── conveyor#1587: a relationship's endpoints and a connection's ends are editable ──────
 
+// @verify=IC.3.1 conveyor#2192: the regenerated lock matches the served document.
 // @verify=endpoint-lock-match
 #[test]
 fn the_served_spec_lock_matches_the_document() {

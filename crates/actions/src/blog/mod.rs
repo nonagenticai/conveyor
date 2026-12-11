@@ -974,6 +974,16 @@ fn merged_rows(dossier: &Dossier) -> Result<MergedRows, ActionError> {
 /// `blog.dossier_validate` input.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(extend("anyOf" = [
+    {
+        "required": ["dossier"],
+        "properties": {"dossier": {"required": ["document_id"]}}
+    },
+    {
+        "required": ["dossier"],
+        "properties": {"dossier": {"required": ["toml"]}}
+    }
+]))]
 pub struct DossierValidateIn {
     /// The dossier.
     pub dossier: DossierRef,
@@ -2294,6 +2304,11 @@ fn review_decision_kind(actor_kind: &str) -> &'static str {
 /// `blog.metrics` — the blog programme's five measures, composed from the ledgers.
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(extend("anyOf" = [
+    {"required": ["project_id"]},
+    {"required": ["programme_id"]},
+    {"required": ["tranche_id"]}
+]))]
 pub struct BlogMetricsIn {
     /// The article project's id; the cost grain and the rework denominator.
     #[serde(default)]

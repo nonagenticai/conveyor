@@ -794,6 +794,11 @@ pub async fn card_project_tx(
 ///
 /// The history rows (`revision`) record content, not the public bit; the state change is an
 /// outbox event plus these columns. Published rows therefore keep their content version.
+///
+/// `gate` is the approving approval the publish was decided by (`documents.publish`); `Some`
+/// merges its id into `meta.gate` in the same UPDATE as the public bit, so the row can never be
+/// public without naming the decision that put it there. `None` (an unpublish) leaves `meta`
+/// untouched. Compose never calls this (#2083): a composed row is always a draft.
 pub async fn set_publishable_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -801,6 +806,7 @@ pub async fn set_publishable_tx(
     expected_version: Version,
     publish: bool,
     actor: Uuid,
+    gate: Option<Uuid>,
 ) -> Result<DocumentRecord, DocumentStoreError> {
     let current = lock_document_tx(&mut *conn, tenant, id).await?;
     if current.version != expected_version {
@@ -814,6 +820,14 @@ pub async fn set_publishable_tx(
                 published_at = CASE WHEN $3 THEN now() ELSE NULL END,
                 published_by = CASE WHEN $3 THEN $4 ELSE NULL END,
                 publish_requested_at = NULL,
+                meta = CASE
+                         WHEN $5::text IS NULL THEN meta
+                         ELSE jsonb_set(
+                             coalesce(meta, '{{}}'::jsonb),
+                             '{{gate}}',
+                             to_jsonb($5::text),
+                             true)
+                       END,
                 updated_at = now()
           WHERE tenant_id = $1 AND id = $2
           RETURNING {DOCUMENT_COLUMNS}"
@@ -823,6 +837,7 @@ pub async fn set_publishable_tx(
         .bind(id)
         .bind(publish)
         .bind(actor)
+        .bind(gate.map(|id| id.to_string()))
         .fetch_one(&mut *conn)
         .await?;
     Ok(row.into())

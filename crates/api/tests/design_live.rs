@@ -11,6 +11,7 @@
 mod support;
 
 use base64::Engine as _;
+use conveyor_domain::TenantId;
 use serde_json::json;
 use uuid::Uuid;
 
@@ -112,11 +113,20 @@ async fn the_standards_route_serves_the_snapshot_and_its_version_lag() {
 #[tokio::test(flavor = "multi_thread")]
 async fn published_attachments_are_served_safely_and_leave_with_the_parent() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
     let running =
         support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
 
-    let parent = compose(&running, "dev:alice", "Evidence", "# Evidence", true).await;
+    let parent = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Evidence",
+        "# Evidence",
+        true,
+    )
+    .await;
     let png_bytes = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
     let png = base64::engine::general_purpose::STANDARD.encode(png_bytes);
     let (status, attachment) = running
@@ -271,11 +281,20 @@ async fn published_attachments_are_served_safely_and_leave_with_the_parent() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_publishable_but_unpublished_parent_serves_no_attachment() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
     let running =
         support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
 
-    let parent = compose(&running, "dev:alice", "Evidence", "# Evidence", false).await;
+    let parent = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Evidence",
+        "# Evidence",
+        false,
+    )
+    .await;
     let png = base64::engine::general_purpose::STANDARD
         .encode([0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]);
     let (status, attachment) = running
@@ -329,6 +348,8 @@ async fn a_publishable_but_unpublished_parent_serves_no_attachment() {
     assert!(!index.contains(&attachment_id), "{index}");
 
     // Publishing the parent enters both; no category means no template gate to fail.
+    // #2083: entering the public window is a decision for exactly this document.
+    support::publish_gate(&pg, seeded.tenant, &parent).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -349,6 +370,8 @@ async fn a_publishable_but_unpublished_parent_serves_no_attachment() {
 }
 
 async fn compose(
+    pg: &support::Pg,
+    tenant: TenantId,
     running: &support::Running,
     token: &str,
     title: &str,
@@ -368,6 +391,8 @@ async fn compose(
     assert_eq!(status, 201, "{document}");
     let id = document["output"]["id"].as_str().expect("id").to_owned();
     if publish {
+        // #2083: the publish transition reads an approved gate for exactly this document.
+        support::publish_gate(pg, tenant, &id).await;
         // `publishable` alone is not publication: the public window reads `published_at`.
         let (status, published) = running
             .invoke(
@@ -387,15 +412,42 @@ async fn compose(
 #[tokio::test(flavor = "multi_thread")]
 async fn the_live_window_serves_published_rows_and_hides_the_rest() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
-    support::seed(&pg, "other", "bob", "Bob").await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let other = support::seed(&pg, "other", "bob", "Bob").await;
     let running =
         support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
 
     let body = "# Programme note\n\nA decision recorded from the console.";
-    let published = compose(&running, "dev:alice", "Design note", body, true).await;
-    let private = compose(&running, "dev:alice", "Private note", body, false).await;
-    let foreign = compose(&running, "dev:bob", "Other tenant", body, true).await;
+    let published = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Design note",
+        body,
+        true,
+    )
+    .await;
+    let private = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        "Private note",
+        body,
+        false,
+    )
+    .await;
+    let foreign = compose(
+        &pg,
+        other.tenant,
+        &running,
+        "dev:bob",
+        "Other tenant",
+        body,
+        true,
+    )
+    .await;
 
     // The snapshot is live and names the configured tenant and the deployed sha.
     let response = get(&running, "/design/data/snapshot.js").await;
@@ -487,7 +539,7 @@ async fn the_live_window_serves_published_rows_and_hides_the_rest() {
 #[tokio::test(flavor = "multi_thread")]
 async fn public_bytes_are_redacted_and_inert() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
     let running =
         support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
 
@@ -497,7 +549,16 @@ async fn public_bytes_are_redacted_and_inert() {
         "# Unsafe\n\n<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n\
          [click](javascript:alert(1))\n\nalice@example.com\n\n{token}\n"
     );
-    let id = compose(&running, "dev:alice", &format!("note {token}"), &body, true).await;
+    let id = compose(
+        &pg,
+        seeded.tenant,
+        &running,
+        "dev:alice",
+        &format!("note {token}"),
+        &body,
+        true,
+    )
+    .await;
 
     let page = get(&running, &format!("/design/docs/output-{id}.html"))
         .await
@@ -620,7 +681,7 @@ async fn a_closed_pool_is_a_503_not_a_placeholder() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_published_byte_backed_document_is_a_public_output() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
     let running =
         support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
 
@@ -650,6 +711,8 @@ async fn a_published_byte_backed_document_is_a_public_output() {
         "an unpublished byte row is not public"
     );
 
+    // #2083: the byte-backed row's publish is a decision for exactly this document.
+    support::publish_gate(&pg, seeded.tenant, &svg_id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -729,6 +792,7 @@ async fn a_published_byte_backed_document_is_a_public_output() {
         .await;
     assert_eq!(status, 201, "{created}");
     let png_id = created["output"]["id"].as_str().expect("png id").to_owned();
+    support::publish_gate(&pg, seeded.tenant, &png_id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -769,6 +833,7 @@ async fn a_published_byte_backed_document_is_a_public_output() {
         .await;
     assert_eq!(status, 201, "{created}");
     let pdf_id = created["output"]["id"].as_str().expect("pdf id").to_owned();
+    support::publish_gate(&pg, seeded.tenant, &pdf_id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",

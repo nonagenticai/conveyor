@@ -958,6 +958,46 @@ pub async fn approved_card_gate_meta_tx(
     .await
 }
 
+/// The latest approved gate named `gate` whose `meta.target` is exactly `target`, with at least
+/// one approving decision: the decision that authorises a transition on the object `target` names.
+///
+/// `not_before` is the gated row's last write (`document.updated_at`): a decision opened before
+/// that version judged older content and authorises nothing, so an edit after the approval — or
+/// an unpublish followed by a republish — cannot reuse a stale decision. A tie accepts: an
+/// approval opened at the same instant as the write is not older than it.
+///
+/// `documents.publish` and the `documents.update` transition into public read this before they
+/// flip the public bit: the approval is the decision, and its id is what the public row records
+/// as `meta.gate` (the pack renders it as the output's Gate). A gate that is pending, rejected or
+/// expired — or one approved with no approving decision — authorises nothing.
+pub async fn approved_for_target_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    target: &str,
+    not_before: DateTime<Utc>,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT a.id
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.gate = $2 AND a.status = 'approved'
+            AND a.meta->>'target' = $3
+            AND a.created_at >= $4
+            AND EXISTS (
+                SELECT 1 FROM approval_decision d
+                 WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                   AND d.decision = 'approve')
+          ORDER BY a.created_at DESC, a.id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(gate)
+    .bind(target)
+    .bind(not_before)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
 /// Whether an approval resolved `approved` with at least one approving decision, and the card it
 /// gates. `None` when the row is absent in the tenant.
 ///
