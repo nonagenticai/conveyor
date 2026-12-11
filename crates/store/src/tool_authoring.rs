@@ -34,7 +34,7 @@ use crate::governance::{GOVERNED_ASSET_ENTITY_TYPE, SnapshotRevision, write_snap
 pub const DRAFT_KIND: &str = "tool_draft";
 
 /// The gate every publication request cites and every decision resolves.
-pub const PUBLISH_GATE: &str = "tool_authoring.publish";
+pub const PUBLISH_GATE: &str = "tools.publish";
 
 /// The `approval.kind` a publication gate carries (the one index that keeps it single).
 pub const GATE_KIND: &str = "authoring";
