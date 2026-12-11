@@ -201,10 +201,10 @@ async fn authorisation_and_review_evidence_are_typed() {
         "SELECT t.id, t.authorisation_review_id
            FROM programme_tranche t
            JOIN project p ON p.tenant_id = t.tenant_id AND p.programme_id = t.programme_id
-          WHERE p.id = $1 AND t.number = 1",
+          WHERE p.id = $1 AND t.tenant_id = $2 AND t.number = 1",
     )
-    .bind(seeded.tenant_id)
     .bind(project_id)
+    .bind(seeded.tenant_id)
     .fetch_one(&pg.super_pool)
     .await
     .expect("the project's tranche");
