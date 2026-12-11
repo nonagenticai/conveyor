@@ -1779,9 +1779,18 @@ jobs:
     # 48572140768: five of seven service images were cancelled ~1 s after creation and never
     # built; only two ran, strictly serialised with a 10 s hand-off; and the run's `cancelled`
     # conclusion is the aggregation of those never-started jobs. `cancel-in-progress: false`
-    # protects the running job, never a pending one. The row key is what makes it per service.
+    # protects the running job, never a pending one.
+    #
+    # ⛔ THE ROW KEY MUST BE UNIQUE PER ROW, not per package (measured 2026-12-11, run 48864673091):
+    # `matrix.package` is `conveyor-research` for THREE rows (research, research-media,
+    # research-discovery) and `conveyor-media` for the two executors. `conveyor-research-media` was
+    # cancelled while pending only because its sibling held the group, and the run aggregated to
+    # `cancelled` while `checks-shard (1)` `(2)` `(3)` were failing — a red main read as cancelled.
+    # `matrix.image` is one per row by construction (the classifier's ROWS declares a distinct image
+    # for every binary), so it is the key; the guard `scripts/ci/tests/publish_matrix_concurrency.sh`
+    # refuses a key that renders two rows equal.
     concurrency:
-      group: publish-${{ github.ref }}-${{ github.sha }}-${{ matrix.package }}
+      group: publish-${{ github.ref }}-${{ github.sha }}-${{ matrix.image }}
       cancel-in-progress: false
     # One cold Rust build per matrix entry; the server `image` job above allows 60.
     timeout-minutes: 45

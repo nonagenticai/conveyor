@@ -285,6 +285,10 @@ DATA=(
   "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
+  # #2303: the publish matrix's concurrency key is unique per row. Three rows share the
+  # `conveyor-research` package; a package-keyed group cancelled one of them and made run
+  # 48864673091 read `cancelled` while three checks shards failed.
+  "bash scripts/ci/tests/publish_matrix_concurrency.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
   # Verify, and the read-only live re-probe (a named SKIP without the documented kubectl access).
   "bash scripts/ci/tests/scientific_cutover.sh"
