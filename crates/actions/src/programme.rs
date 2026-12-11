@@ -1259,7 +1259,10 @@ fn is_met(status: &str) -> bool {
 mod tests {
     use serde_json::json;
 
-    use super::{architecture_track, closure_outputs, dependency_keys};
+    use super::{
+        architecture_track, closure_outputs, closure_review_items_are_none,
+        closure_review_open_items, dependency_keys,
+    };
 
     #[test]
     fn the_adm_track_follows_the_owner_tailoring() {
