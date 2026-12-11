@@ -142,7 +142,7 @@ pub(in crate::destinations) fn sync(
     // A door change is the player's answer (signed out → signed in, a tenant choice, a
     // rejected credential), so it repaints at once — the typing/read guards below protect a
     // form the session is not replacing.
-    let door_moved = (*last).3 != status || (*last).4 != error;
+    let door_moved = last.3 != status || last.4 != error;
     let stale = existing.is_empty() && open
         || !existing.is_empty() && !open
         || *last != (revision, manifest, open, status, error.clone())
