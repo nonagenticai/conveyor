@@ -1,7 +1,7 @@
 ---
 slice: S06
 title: Control plane — claims, runs, approvals, andon, comms and notifications
-status: planned
+status: unproven
 depends_on: [S03, S04, S05]
 spec_sections: ["§4.5", "§5.6", "§5.8", "§6", "§7", "§8 S6"]
 adds_tables: [channel_binding, channel_preference, message, delivery]

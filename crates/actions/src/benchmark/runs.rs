@@ -49,6 +49,33 @@ fn sandbox_configured() -> bool {
         .unwrap_or(false)
 }
 
+/// Validate a run's declared tool-call ceiling (1–[`conveyor_workflow::MAX_TOOL_CALLS`]).
+///
+/// Only the conveyor arm spends tool calls: the baseline reports `no_attempt` before any call and
+/// the controls carry their patch. A declared ceiling on any other arm is a caller error, not a
+/// silently ignored field.
+fn declared_max_tool_calls(arm: &str, calls: Option<u32>) -> Result<Option<u32>, ActionError> {
+    let Some(calls) = calls else {
+        return Ok(None);
+    };
+    if arm != "conveyor" {
+        return Err(invalid(
+            "max_tool_calls",
+            "invalid_value",
+            "only a conveyor run spends tool calls",
+        ));
+    }
+    let ceiling = u32::from(conveyor_workflow::MAX_TOOL_CALLS);
+    if !(1..=ceiling).contains(&calls) {
+        return Err(invalid(
+            "max_tool_calls",
+            "invalid_value",
+            format!("max_tool_calls must be between 1 and {ceiling}"),
+        ));
+    }
+    Ok(Some(calls))
+}
+
 /// One page of suites, newest first.
 #[crate::action(
     name = "benchmark_suites.list",
@@ -244,6 +271,10 @@ async fn benchmark_runs_start(
             format!("concurrency must be between 1 and {MAX_CONCURRENCY}"),
         ));
     }
+    // The tool-call ceiling is the conveyor arm's lever (measured 2026-12-11: at 32 turns the
+    // agent hit the fixed 24 before the turn cap). It is bounded by the workflow agent's own
+    // wire bound, and only a conveyor run spends tool calls.
+    let max_tool_calls = declared_max_tool_calls(&input.arm, input.max_tool_calls)?;
     if !sandbox_configured() {
         return Err(ActionError::new(
             503,
@@ -292,6 +323,9 @@ async fn benchmark_runs_start(
         "only": input.only,
         "with_failing_test": input.with_failing_test,
     });
+    if let Some(calls) = max_tool_calls {
+        options["max_tool_calls"] = json!(calls);
+    }
     if let Some(snapshot) = agent_snapshot {
         options["agent_snapshot"] = snapshot;
     }
@@ -528,4 +562,42 @@ async fn benchmark_runs_promote(
         .await
         .map_err(|error| benchmark_error(error, ACTION))?;
     Ok(HandlerOutput::ok(suite_view(&suite)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::declared_max_tool_calls;
+
+    /// @verify=S18DEF.5 — the run's declared tool budget is validated at start.
+    #[test]
+    fn a_declared_tool_budget_is_validated_at_start() {
+        assert_eq!(
+            declared_max_tool_calls("conveyor", None).expect("absent"),
+            None
+        );
+        assert_eq!(
+            declared_max_tool_calls("conveyor", Some(40)).expect("declared"),
+            Some(40)
+        );
+        assert_eq!(
+            declared_max_tool_calls("conveyor", Some(1)).expect("the floor"),
+            Some(1)
+        );
+        assert!(
+            declared_max_tool_calls("conveyor", Some(0)).is_err(),
+            "zero is not a budget"
+        );
+        assert!(
+            declared_max_tool_calls("conveyor", Some(51)).is_err(),
+            "the workflow's wire bound is the ceiling"
+        );
+        assert!(
+            declared_max_tool_calls("baseline", Some(40)).is_err(),
+            "only the conveyor arm spends tool calls"
+        );
+        assert!(
+            declared_max_tool_calls("gold", Some(24)).is_err(),
+            "a control carries its patch, never a tool budget"
+        );
+    }
 }
