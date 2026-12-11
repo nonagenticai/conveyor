@@ -326,33 +326,38 @@ test("@verify=TENANT.3 a single-membership sign-in still picks automatically", a
 // 2, three reads and one write) while the platform is not live must issue no tenant-scoped read;
 // the panel offers one way forward per state and the manifest is the contract.
 
-test("@verify=GATE.1 a signed-out destination offers one way in and reads nothing", async ({
+test("@verify=GATE.1 a signed-out destination offers one way in and no API traffic", async ({
   page,
 }) => {
   test.setTimeout(t(120_000));
   const apiRequests: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/api/actions")) apiRequests.push(request.url());
+    if (request.url().includes("/api/")) apiRequests.push(request.url());
   });
 
   await page.goto("/");
   await waitForStatus(page, "signed-out");
   await openDestination(page, "/jobs", 2);
   await waitForNode(page, "dest.signin");
-  await waitForNode(page, "dest.gate.signed-out");
+  // #2265 makes the signed-out screen a labelled demo: the CTA stays, the rows come from the
+  // in-memory store, and nothing is requested. (The old "no control, nothing drawn" gate is
+  // kept in `screen.rs` for a build without demo data; it is unreachable here.)
+  await waitForNode(page, "dest.demo.label");
+  await waitForNode(page, "dest.write");
 
   const nodes = await uiNodes(page);
   expect(nodes["dest.signin"]).toBeDefined();
-  expect(nodes["dest.gate.signed-out"]).toBeDefined();
-  expect(nodes["dest.read.0"]).toBeUndefined();
-  expect(nodes["dest.read.1"]).toBeUndefined();
-  expect(nodes["dest.read.2"]).toBeUndefined();
-  expect(nodes["dest.write"]).toBeUndefined();
+  expect(nodes["dest.demo.label"]).toBeDefined();
+  expect(nodes["dest.read.0"]).toBeDefined();
+  expect(nodes["dest.read.1"]).toBeDefined();
+  expect(nodes["dest.read.2"]).toBeDefined();
+  expect(nodes["dest.write"]).toBeDefined();
 
-  // The model stays honest: one read entry per screen read, each denied; the panel draws none.
+  // The model is the demo store: one entry per read, each ready, and no request at all.
   const state = await destinationState(page);
   expect(state.reads).toHaveLength(3);
-  expect(state.reads.every((read) => read.status === "denied")).toBe(true);
+  expect(state.reads.every((read) => read.status === "ready")).toBe(true);
+  expect(state.reads.some((read) => read.rows > 0)).toBe(true);
   expect(apiRequests).toHaveLength(0);
 });
 

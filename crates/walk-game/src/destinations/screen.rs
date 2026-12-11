@@ -649,10 +649,11 @@ fn spawn(
     if spec.console {
         spawn_console(commands, root, tokens, forms, preserved);
     }
-    if spec
-        .planned
-        .iter()
-        .any(|name| !runtime::granted(name.as_str()))
+    if !state::is_demo()
+        && spec
+            .planned
+            .iter()
+            .any(|name| !runtime::granted(name.as_str()))
     {
         spawn_planned(commands, root, tokens, spec);
     }
@@ -1291,7 +1292,9 @@ fn spawn_write(
         TextRole::Label,
         format!("Write · {}", write.action),
     );
-    if !runtime::granted(&write.action) {
+    // The demo answers the actions it models without a manifest, so the grant gate is the live
+    // path's own: a demo action the store does not model already says so in its describe.
+    if !state::is_demo() && !runtime::granted(&write.action) {
         style::spawn_line(
             commands,
             section,
