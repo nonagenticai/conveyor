@@ -624,6 +624,16 @@ fn reconciliation_verdict(
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct UsageIn {
     /// `tenant | department | programme | project | job | run | step | call`.
+    #[schemars(extend("enum" = [
+        "tenant",
+        "department",
+        "programme",
+        "project",
+        "job",
+        "run",
+        "step",
+        "call"
+    ]))]
     pub level: String,
     /// The row to scope to, where the level supports one.
     pub id: Option<Uuid>,
@@ -961,6 +971,10 @@ async fn metrics_predictability(
 
 /// `metrics.job` — the job's metering and, with a run id, its step/call drill-down.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("anyOf" = [
+    {"required": ["job_binding_id"]},
+    {"required": ["run_id"]}
+]))]
 pub struct JobIn {
     pub job_binding_id: Option<Uuid>,
     pub run_id: Option<Uuid>,

@@ -20,10 +20,12 @@ const ACTION: &str = "analyse.content";
 
 /// What the caller asks for: the pages to analyse, in report order.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("required" = ["document_ids"]))]
 pub struct AnalyseContentIn {
     /// The stored pages to read. An empty list is a `422`; a document with no stored bytes is a
     /// `404`.
     #[serde(default)]
+    #[schemars(extend("minItems" = 1))]
     pub document_ids: Vec<Uuid>,
 }
 

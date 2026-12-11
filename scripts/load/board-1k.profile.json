@@ -1,0 +1,16 @@
+{
+  "profile": "board-1k/v1",
+  "script": "tests/load/board.js",
+  "cards": 1000,
+  "pages": 5,
+  "page_size": 200,
+  "rate_rps": 20,
+  "thresholds": {
+    "http_req_duration{name:board_cards} p(95) ms": 120,
+    "five_page_ms max": 500,
+    "http_req_failed{name:board_cards} rate": 0
+  },
+  "env": ["BASE_URL", "BOARD_ID", "DEV_AUTH_TOKEN"],
+  "receipt": "docs/evidence/load/board-1k-<stamp>.json",
+  "run": "bash scripts/ci/tests/load_receipt.sh"
+}
