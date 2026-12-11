@@ -1619,7 +1619,16 @@ fn read_archimate(root: &Node) -> Result<ImportedModel, RenderError> {
                 continue;
             };
             let xmi_type = node.attribute("type").unwrap_or("");
-            let Some(kind) = reverse(ARCHIMATE_RELATIONSHIP_TYPES, bare_type(xmi_type)) else {
+            // The exchange XSD names the relationship types without a suffix, but documents
+            // written by older Archi releases (and this repository's own fixtures) spell the
+            // prose name `ServingRelationship`. Accept both: export the schema name, import
+            // either, so a round trip does not silently drop a relationship.
+            let local = bare_type(xmi_type);
+            let Some(kind) = reverse(ARCHIMATE_RELATIONSHIP_TYPES, local).or_else(|| {
+                local
+                    .strip_suffix("Relationship")
+                    .and_then(|bare| reverse(ARCHIMATE_RELATIONSHIP_TYPES, bare))
+            }) else {
                 unsupported.push(Unsupported {
                     construct: "relationship",
                     id: raw,

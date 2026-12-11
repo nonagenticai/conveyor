@@ -246,7 +246,9 @@ try {
   const v2 = fs.readFileSync(path.join(pack, "v2.js"), "utf8");
   if (!v2.includes('N("documents", "Documents"')) bad("v2.js has no Documents nav entry");
   else ok("v2.js registers the Documents nav entry");
-  if (!v2.includes("documents: () => window.DocsPack.page(api)"))
+  // #2165: the documents factory composes a snapshot declaration before DocsPack.page(api),
+  // so the call is multi-line; match the factory through to its DocsPack page call.
+  if (!/documents:\s*\(\)\s*=>[\s\S]{0,600}?window\.DocsPack\.page\(api\)/.test(v2))
     bad("v2.js has no documents page factory");
   else ok("v2.js registers the documents page");
   if (!v2.includes('documents: "Documents"')) bad("v2.js has no documents title");

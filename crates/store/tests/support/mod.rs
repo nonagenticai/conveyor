@@ -1,7 +1,7 @@
 //! Shared fixtures for the S03 store tests.
 //!
 //! The harness is `apps/server/tests/common/mod.rs` by `#[path]`: one ephemeral
-//! `postgres:18` per test binary on an OS-assigned port, one fresh migrated database per
+//! `postgres:19` per test binary on an OS-assigned port, one fresh migrated database per
 //! test, roles created exactly as `scripts/db-roles.sql` does. A second copy of that harness
 //! is how two test suites drift apart.
 //!

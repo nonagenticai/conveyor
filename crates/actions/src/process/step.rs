@@ -666,6 +666,7 @@ async fn build_template_ctx(
         // An SOP step is not a loop body: the namespace is empty so a stray reference resolves
         // to nothing rather than to a stale iteration (conveyor#1720).
         loops: json!({}),
+        nodes: serde_json::json!({}),
         position: position.max(0) as usize,
     })
 }
@@ -2631,6 +2632,29 @@ pub async fn resolve_gate(
     tenant: TenantId,
     approval_id: Uuid,
 ) -> Result<(), StepFailure> {
+    resolve_gate_inner(conn, tenant, approval_id, false).await
+}
+
+/// Resolve a gate whose decision was `rework` (#2181 P1).
+///
+/// The step is recorded failed and re-runs through the retry chain whatever its `on_result`
+/// says: the person asked for the work again, so a step declared `fail` or `continue` cannot
+/// turn that into a closed or skipped run. `approvals.decide` refuses rework on every gate kind
+/// but `process`, so no other caller reaches this.
+pub async fn resolve_rework(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<(), StepFailure> {
+    resolve_gate_inner(conn, tenant, approval_id, true).await
+}
+
+async fn resolve_gate_inner(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    rework: bool,
+) -> Result<(), StepFailure> {
     let Some(gate) = store::approval::process_gate_tx(conn, tenant, approval_id)
         .await
         .map_err(|error| StepFailure::retryable(format!("database: {error}")))?
@@ -2719,12 +2743,19 @@ pub async fn resolve_gate(
                     return Err(StepFailure::retryable(format!("database: {error}")));
                 }
             }
-            let status = if step.on_result == "continue" {
+            // A rework re-runs the step: it is recorded failed (never skipped) and the retry is
+            // forced below, so `on_result` cannot swallow the person's "do it again".
+            let status = if step.on_result == "continue" && !rework {
                 "skipped"
             } else {
                 "failed"
             };
-            let reason = if gate.status == "expired" {
+            let reason = if rework {
+                format!(
+                    "process.gate_rework: gate {} was sent back for rework",
+                    gate.gate
+                )
+            } else if gate.status == "expired" {
                 format!("process.gate_expired: gate {} expired", gate.gate)
             } else {
                 format!("process.gate_rejected: gate {} was rejected", gate.gate)
@@ -2751,6 +2782,27 @@ pub async fn resolve_gate(
                 &recorded.status,
             )
             .await?;
+            // Forced retry (#2181 P1): the same append-and-enqueue the `on_result = retry` arm
+            // performs, reached regardless of the step's own policy. At the attempt cap the
+            // ordinary chain below runs and closes the run honestly.
+            if rework {
+                let cap = step.max_attempts.clamp(1, 10);
+                if recorded.attempt < cap {
+                    let next = store::process::append_attempt_tx(conn, tenant, recorded.id)
+                        .await
+                        .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
+                    store::process::enqueue_process_step_tx(
+                        conn,
+                        tenant,
+                        context.id,
+                        next.position,
+                        next.attempt,
+                    )
+                    .await
+                    .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
+                    return Ok(());
+                }
+            }
             chain_after_record(conn, tenant, &context, &step, &recorded, next_position).await
         }
         _ => Ok(()),
