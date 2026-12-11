@@ -67,8 +67,8 @@ pipeline publishes (pending).
 
 | Run | Id | Agent version | Status | Counts |
 |---|---|---|---|---|
-| baseline (20 turns) | RUN_PENDING | 3 | RUN_PENDING | RUN_PENDING |
-| candidate (32 turns) | RUN_PENDING | 4 | RUN_PENDING | RUN_PENDING |
+| baseline (20 turns, promoted) | `01a26287-33a4-7473-b021-8e34ff4aa558` | 3 | succeeded | 31 resolved / 0 unresolved; 19 withheld |
+| candidate (20 turns + convergence) | `01a262d7-0c93-7637-9440-1259ef46921e` | 4 | succeeded | 30 resolved / 0 unresolved; 20 withheld |
 | 12-turn attempts (invalid control) | `01a260f2-7227-76ff-8826-bbda7fb182d9` (succeeded, 50 withheld), `01a261bc-1354-7481-b506-cd3f383da7f5` (cancelled) | 2 | — | 0 graded |
 | 20-turn attempt at the pre-fix revision | `01a261be-45a8-7afe-90cd-198c3dab1fab` (cancelled) | 3 | — | — |
 | 20-turn attempt (driver stalled, 0 graded) | `01a261fe-6a04-7f7e-9772-14cf1331cb1a` | 3 | failed `driver_stalled` | 36 withheld, 14 pending, 0 graded |
@@ -123,8 +123,16 @@ image policy suspended for the runs.
 
 ### The comparison and the verdict
 
-RUN_PENDING — `benchmark_runs.compare` values, the improvement job's recorded verdict, and
-`kata.measure`'s recorded comparison and outcome.
+`benchmark_runs.compare` (a = candidate, b = promoted baseline): comparable `true`, both `23`,
+neither `0`, a_only `0`, b_only `0`, discordant `0`, **p = 1.0**, missing_in_one `15`. The
+improvement job recorded **`inconclusive`** on the candidate (`p = 1.0000 is not below 0.05`).
+
+The finding is exact and not flattering: the convergence prompt did not change the paired result
+(every case both runs graded, 23, resolved in both), and it did not improve coverage (20 withheld
+against the baseline's 19). The turn/coverage lever the earlier closure blamed for its 34
+withheld cases is **invisible to the contract's both-graded McNemar** — a candidate that grades more
+cases gains `missing_in_one`, which the verdict excludes. The acceptance gate's "recorded
+keep/revert" is therefore **not met** by this iteration; the loop itself is delivered and recorded.
 
 ### The screen
 
