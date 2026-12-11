@@ -47,6 +47,7 @@ Current requests:
 | CR-M5T-006 | a second renumber is required before the S14 PR: `origin/main` now carries `0151_run_step_provenance` through `0155_music_track` (and #1804's `0154_storyboard` has merged), so the lane's `tenant_service_endpoint` and `drop_tenant_inference_view` move from 0151/0152 to the next free 0156/0157 in the files, the embedded ledger, the data-architecture catalogue and the lane documents. The approved contract bodies (SoAW P6, delivery-contract C6, compliance F6/F17) cite 0151/0152 and are immutable, so this renumber changes what they cite | `gate-affected.sh` check 3 refuses a migration number added on both HEAD and origin/main; the approved bodies are immutable | decided (owner, 2026-12-07) — a **new contract version** is opened; the Board re-approves before the S14 PR, and this lane executes the renumber, the new-version request and the S14 gate/PR. Approved 2026-12-08: delivery contract `01a25730-263d-7575-965f-363c6d85a716` (approval `01a25730-52e1-7c57-8f6e-ee6ad66d5f07`) by `conveyor-approver` under the standing delegation `01a2021d-cca2-757c-bfc2-21bd4e4b6d85` |
 | CR-M5T-007 | a third renumber is required before the merge: `origin/main` now carries `0156_review_item` (#1821 U3, merged via #1958), colliding with the lane's 0156, so the lane's migrations move 0156/0157 → **0157/0158** in the files, the embedded ledger, the data-architecture catalogue and the lane documents. The approved contract bodies cite pre-change numbers and are immutable | `gate-affected.sh` check 3; the migration ledger | recorded (session, 2026-12-09) — implementation-level, the CR-M5T-005 precedent; the next contract version carries the final numbers and the Board decides the version question |
 | CR-M5T-008 | the tenant-registered GPU-service lane (#2030): `service_endpoint.test` probes a registered connection live, the registration carries closed per-service provider settings (additive migration 0162, renumbered from 0160 through main's 0160_benchmark_case_note.sql and 0161_storyboard_branch.sql at the 2026-12-10 merges), `service_endpoint.set` clears a credential without deleting the destination, the probe's transport refuses the SSRF address classes, and the services screen proves/tunes/clears the connection; the cluster's TTS, ASR and image-gen routes are proven through a tenant registration, video-gen stays blocked with evidence | owner direction 2026-12-10 (#2030): tenants register their own URLs and tokens for the cluster GPU services | decided (owner, 2026-12-10) — recorded in issue #2030; delivery under CR-M5T-008 |
+| CR-M5T-009 | the BYO connections lane (#2106): `vlm` and `ocr` join the eight registrable services (label, environment variable, closed `model` setting, no platform hint until a route is verified), `video_gen`'s closed settings gain the provider dialect (kling, runway, veo, sora, seedance; an unknown value refused by the field error naming the key) and `model`, the services screen and its e2e show the eight rows and the video dialect/model inputs, and the gated live probe records `vlm`/`ocr` NOT-RUN until their routes answer and `video_gen` NOT-RUN with the exact command; the tenant row stays the destination and the probe/precedence/clear semantics are unchanged, so no migration, action or transport is added | owner direction 2026-12-10 (#2106): every GPU service is always a BYO registration; the owner's rows may use `https://api.nonagentic.ai/<service>` where verified; `vlm`/`ocr` join the vocabulary; video provider dialects/options are part of the video registration; no local video service, the live leg stays blocked with evidence | decided (owner, 2026-12-10) — recorded in issue #2106; delivery under CR-M5T-009 |
 
 New requests are registered in this table and in the live record when they are raised; none is
 invented here.
@@ -117,6 +118,25 @@ decision is signed; a change does not retroactively approve work done before it.
 | Contract | no contract change: this is delivery under the approved M5T contract at CR-M5T-008; the design gate and Phase-G review are not re-opened. |
 | Architecture | no deviation from D2, D10, D7's amendment, D8 or ADR 0007: no new crate, no second secret store, no second scheduler; the one HTTP client is the declared service-endpoint transport on the egress allowlist. |
 
+### CR-M5T-009 impact
+
+Owner decision, 2026-12-10 (#2106):
+
+> "Every GPU service is **always** stored in the BYO registration database; the owner's own rows
+> may be `https://api.nonagentic.ai/<service>`; `vlm` and `ocr` join the vocabulary; video
+> provider dialects/options are part of the video registration; no local video service, the live
+> leg stays blocked with evidence."
+
+| Dimension | Impact |
+|---|---|
+| Scope | adds the `vlm` and `ocr` rows to the static service vocabulary (`key`, `label`, `env_var`, the closed `model` setting; no platform hint until the route is verified) and widens `video_gen`'s closed settings from `["model"]` to `["provider", "model"]` with the five-value dialect set and a value-level refusal in `crates/actions/src/service_endpoint/`; extends the registration/probe/engine suites, the services screen and its e2e to the eight rows and the video dialect/model inputs. No P1–P9 item is removed; no migration, action, input schema, registry or transport is added (the 0157 service-shape check and the 0162 open `settings` object already carry both keys). |
+| Schedule | one lane (issue #2106) inside the M5T window; it lands before M5V (#1749) consumes the registered video_gen destination. The M5T S-series sequence is unchanged. |
+| Cost | no new runtime, service, host, action or migration; one PR, two full CI runs plus at most one fix run; no token-spend KPI. |
+| Benefit | enabling: a tenant can register vision, OCR and a video provider dialect with its own URL and token, so a content job reaches its own destination or refuses visibly before it spends. The M5A/M5B content baselines stay `unmeasured`. |
+| Risk | the two new keys are registrable but carry no verified public route at the baseline, so the live probe records NOT-RUN with the exact command rather than a fake pass; an unknown dialect is a 422 by name; the probe, precedence and credential-clear semantics are unchanged and re-proved by their suites; `video_gen` stays blocked with evidence (D10). No new R-M5T rows. |
+| Contract | no contract change: delivery under the approved M5T contract at CR-M5T-009; the design gate and Phase-G review are not re-opened. |
+| Architecture | no deviation from D2, D10, D7's amendment, D8 or ADR 0007: the provider dialects stay mapping data over the one submit/poll transport, with no new crate, no second secret store, no second scheduler and no local video service. |
+
 ## Decisions
 
 | ID | Decision | Decider | Date | Record |
@@ -128,6 +148,7 @@ decision is signed; a change does not retroactively approve work done before it.
 | CR-M5T-005 | accepted: the S14 migration renumbering is an implementation-level change; the approved bodies' pre-change references are snapshots; no new contract version | owner | 2026-12-07 | this request; `registers.md` I-M5T-07 |
 | CR-M5T-006 | approved: the second migration renumber opens a new delivery-contract version; the Board re-approves before the S14 PR | owner | 2026-12-07 | this request; #1725; `registers.md` I-M5T-08; executed 2026-12-08: contract `01a25730-263d-7575-965f-363c6d85a716`, approval `01a25730-52e1-7c57-8f6e-ee6ad66d5f07` |
 | CR-M5T-008 | approved: the tenant-registered GPU-service lane — the live probe, closed provider settings, credential clear, the SSRF-refusing transport and the screen path, proven through the cluster TTS/ASR/image-gen routes | owner | 2026-12-10 | #2030; this request; `tool-estate-spec.md` §2/§5 |
+| CR-M5T-009 | approved: every GPU service is a BYO registration; `vlm`/`ocr` join the vocabulary and the video registration carries its provider dialect and model, with the live video leg blocked with evidence | owner | 2026-12-10 | #2106; this request; `tool-estate-spec.md` §2/§5/§8 |
 
 Rules:
 

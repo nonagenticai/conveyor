@@ -2974,7 +2974,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "tool_authoring.validate"
         | "tool_authoring.test"
         | "tool_authoring.review"
-        | "tool_authoring.publish" => {
+        | "tools.publish" => {
             let draft = seed_tool_draft(pg, ctx).await;
             ctx.push(sample.name, draft);
         }
@@ -4717,6 +4717,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("annotations.dismiss", json!({}), None),
         plain("annotations.list", json!({}), None),
         plain("annotations.update", json!({}), None),
+        plain("app_review.capture", json!({}), None),
+        plain("app_review.report", json!({}), None),
+        plain("app_review.start", json!({}), None),
         plain("blog.check", json!({}), None),
         plain("blog.check_merge_plan", json!({}), None),
         plain("blog.check_shape", json!({}), None),
@@ -8485,9 +8488,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         },
         // The default policy opens one human gate; round B opens one for its own fresh draft.
         {
-            let mut sample = plain("tool_authoring.publish", json!({}), None);
-            sample.input =
-                Box::new(|ctx: &Ctx| json!({"draft_id": ctx.pop("tool_authoring.publish")}));
+            let mut sample = plain("tools.publish", json!({}), None);
+            sample.input = Box::new(|ctx: &Ctx| json!({"draft_id": ctx.pop("tools.publish")}));
             sample.prepare = true;
             expecting(sample, 200)
         },
