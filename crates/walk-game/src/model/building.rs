@@ -272,6 +272,26 @@ pub fn carpet_colour(colour: [f32; 4], dims: bool) -> [f32; 4] {
     ]
 }
 
+/// The zone chips' key prefix. Each chip is `floor.zone.<slug>`; the bridge-visible fact of
+/// its toggle is the keyed line `floor.zone.<slug>.state`, which reads `on` or `off`. The
+/// decision and the keys live here, natively tested; the wasm shell only spawns the buttons.
+pub const ZONE_CHIP_PREFIX: &str = "floor.zone";
+
+/// A chip's stable key.
+pub fn zone_chip_key(zone: &str) -> String {
+    format!("{ZONE_CHIP_PREFIX}.{zone}")
+}
+
+/// The keyed line publishing whether a chip is the one that is on.
+pub fn zone_chip_state_key(zone: &str) -> String {
+    format!("{ZONE_CHIP_PREFIX}.{zone}.state")
+}
+
+/// The state line's value for a chip: the bridge-visible fact of the toggle, `on` or `off`.
+pub fn chip_state_value(on: bool) -> &'static str {
+    if on { "on" } else { "off" }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -416,6 +436,33 @@ mod tests {
         let dimmed = carpet_colour(own, true);
         for index in 0..3 {
             assert!(dimmed[index] < own[index]);
+        }
+    }
+
+    #[test]
+    fn the_chip_keys_are_the_ones_the_bridge_reads() {
+        assert_eq!(zone_chip_key("ops"), "floor.zone.ops");
+        assert_eq!(zone_chip_state_key("ops"), "floor.zone.ops.state");
+    }
+
+    #[test]
+    fn the_state_value_is_on_or_off() {
+        assert_eq!(chip_state_value(true), "on");
+        assert_eq!(chip_state_value(false), "off");
+    }
+
+    /// Every zone in the real palette produces its `floor.zone.<id>` chip key — the keys are
+    /// grounded in the building data the chips are rendered from, not invented strings.
+    #[test]
+    fn every_palette_zone_has_its_chip_key() {
+        let building = Building::load();
+        assert_eq!(building.zones.len(), 6);
+        for zone in &building.zones {
+            assert_eq!(zone_chip_key(&zone.id), format!("floor.zone.{}", zone.id));
+            assert_eq!(
+                zone_chip_state_key(&zone.id),
+                format!("floor.zone.{}.state", zone.id)
+            );
         }
     }
 }
