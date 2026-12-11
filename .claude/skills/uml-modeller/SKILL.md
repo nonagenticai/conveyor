@@ -119,6 +119,8 @@ exactly one owning skill):
 |---|---|
 | `business_use_case` | `use_case` |
 | `application_use_case` | `use_case` |
+| `class_diagram` | `class` |
+| `sequence_diagram` | `sequence` |
 
 ## Procedure
 
@@ -126,7 +128,8 @@ exactly one owning skill):
    project's phase and plateau with `artifact_kind="diagram"` whose key names a software-structure
    subject. The adopted `artifact_requirements` is the **mandatory** set, not the allowed set: a
    non-mandatory row is usable, a row at another phase/plateau is not. The seeded UML keys are
-   `business_use_case` and `application_use_case` (both B/HLD); `conceptual_data`, `logical_data`,
+   `business_use_case` and `application_use_case` (both B/HLD), and `class_diagram` and
+   `sequence_diagram` (both C/HLD, non-mandatory); `conceptual_data`, `logical_data`,
    `data_dissemination`, `application_communication`, `process_application_realization`,
    `application_migration` and `software_distribution` are ArchiMate subjects — hand those to
    `archimate-modeller`. If no row at the project's phase/plateau names a UML subject, stop and

@@ -61,9 +61,12 @@ SLICE_EVIDENCE = {
     # main, which turned `design-pack` red on every branch (measured 2026-11-17).
     "P0": {
         "status": "built",
+        # Evidence is the tracked source, never its render: `build-docs.py` writes the HTML into
+        # the gitignored `docs/design/docs/`, so citing the page reds the checker (and the
+        # `--self-test` ahead of it) on any checkout where the pack has not been built —
+        # measured 2026-12-11.
         "evidence": [
             "docs/plans/P0-programme-definition.md",
-            "docs/design/docs/plans/P0-programme-definition.html",
             "seed/programme.json",
         ],
         "gap": None,
@@ -73,11 +76,12 @@ SLICE_EVIDENCE = {
         # definition set is published; it declares no tables/actions/modules of its own. The row
         # was `planned` only because the closed unit left it with no open unit — measured
         # 2026-12-06 when the M5T registration refreshed the design pack.
+        # Evidence is the tracked source, never its render (see P0): the gitignored page
+        # `docs/design/docs/plans/merqi/M0-programme-registration.html` is a build output.
         "status": "built",
         "evidence": [
             "docs/plans/merqi/M0-programme-registration.md",
             "docs/plans/merqi/M0/projects-dossier.md",
-            "docs/design/docs/plans/merqi/M0-programme-registration.html",
         ],
         "gap": None,
     },

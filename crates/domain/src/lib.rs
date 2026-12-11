@@ -97,6 +97,9 @@ pub mod prompt;
 // S16: the prompt audit's statuses, decisions, cadence policy and finding vocabulary.
 pub mod prompt_audit;
 pub mod quality;
+// B03 (#1715, #2013): the eight `research.*` inputs — the one schema source the action
+// registry and the `blog.research` researcher tools both project.
+pub mod research_evidence;
 mod run;
 // T7 (SPEC_V2 §5.8, D69): the work-package spec — the BDD story, the Gherkin acceptance
 // scenarios and their stable keys, the INVEST readiness gate and the derived acceptance DoD.
