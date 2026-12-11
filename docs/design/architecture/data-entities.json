@@ -4319,6 +4319,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "programme_cadence",
+          "kind": "foreign_key"
+        },
+        {
           "to": "project",
           "kind": "foreign_key"
         },

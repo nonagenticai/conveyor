@@ -15,7 +15,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 # @verify=CLOSURE-RECERT.1
 dir=docs/evidence/standards-authoring/closure-review
-expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
+expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F T4"
 
 fail=0
 ok() { echo "ok: $1"; }
