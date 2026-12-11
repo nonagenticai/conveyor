@@ -122,6 +122,7 @@ human() { # NAME FIXTURE GREP
   fi
 }
 
+# @verify=PRSTATE.3
 # @verify=pr-state.1
 # Every visible check green, CodeQL still pending (the invisible blocker).
 d="$tmp/codeql-pending"
@@ -152,6 +153,8 @@ check "a queued PR reports position and state" "$d" \
   'r["merge_queue"]["queued"] is True and r["merge_queue"]["position"] == 2 and r["merge_queue"]["state"] == "AWAITING_CHECKS" and r["verdict"] == "queued"'
 human "the human report shows the queue position" "$d" "merge queue: position 2"
 
+# @verify=PRSTATE.1
+# @verify=PRSTATE.2
 # @verify=pr-state.3
 # The head branch was deleted while the PR was open: compare 404s and ls-remote has no ref.
 # Every other section still prints; the blocker names the deleted ref and the restore command.
