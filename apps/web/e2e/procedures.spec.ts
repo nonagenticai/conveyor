@@ -1,6 +1,48 @@
-import { expect, test } from "./fixture";
+import { expect, test, type Page } from "./fixture";
 
 import { invoke } from "./helpers";
+
+// #2095 UI.5 — the four-state case. The reads the Procedures screen makes are action pages; the
+// empty and error states are the server's own shapes (an empty page and a problem document),
+// never a rendered fixture.
+const PROCEDURE_READS = [
+  "procedures.list",
+  "processes.list",
+  "capabilities.list",
+  "approvals.list",
+];
+
+async function stubProcedureReads(page: Page, status: number, body: unknown) {
+  for (const name of PROCEDURE_READS) {
+    await page.route(`**/api/actions/${name}/invocations`, (route) =>
+      route.fulfill({
+        status,
+        contentType: status === 200 ? "application/json" : "application/problem+json",
+        body: JSON.stringify(body),
+      }),
+    );
+  }
+}
+
+test("[four-state][empty] an empty tenant says so, never a fixture", async ({ page }) => {
+  await stubProcedureReads(page, 200, { output: { items: [], next_cursor: null } });
+  await page.goto("/procedures");
+  await expect(page.getByRole("heading", { name: "Procedures" })).toBeVisible();
+  await expect(page.getByText(/No procedure in this tenant yet/)).toBeVisible();
+  await expect(page.locator("p.empty").first()).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("[four-state][error] a failed procedures read is the error panel, with a retry", async ({
+  page,
+}) => {
+  await stubProcedureReads(page, 500, { detail: "forced by the spec" });
+  await page.goto("/procedures");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+});
 
 // T18-3 P1: the T16 intake and both publication gates. The screen reads the tenant's rows and
 // writes only through the owning actions; a converted draft is not publishable until its source
@@ -29,7 +71,7 @@ const BPMN = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmn:process>
 </bpmn:definitions>`;
 
-test("an unreviewed source cannot publish", async ({ page, request }) => {
+test("[four-state][refusal] an unreviewed source cannot publish", async ({ page, request }) => {
   const stamp = Date.now();
   const key = `e2e-proc-${stamp}`;
   const ingest = await invoke<{ procedure_id: string; process_id?: string | null }>(
@@ -111,7 +153,7 @@ test("a PDDL step the parser rejects refuses and names the step", async ({ page,
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
-test("@verify=D1.procedure.1 the workspace and the capability catalogue read the tenant's rows", async ({
+test("@verify=D1.procedure.1 [four-state][happy] the workspace and the capability catalogue read the tenant's rows", async ({
   page,
   request,
 }) => {
