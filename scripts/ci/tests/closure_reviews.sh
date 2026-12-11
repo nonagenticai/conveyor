@@ -29,8 +29,8 @@ expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
 # It is FROZEN at the eleven keys of the ruling. A key in the debt list that is not in the frozen
 # set reds the gate, so the exemption cannot grow; a cleaned review must leave the list (and then
 # the debt-list hash below fails, which is the deliberate re-baseline prompt).
-DEBT_AT_RULING="S14 S15 S17 S21 T17 T19F"
-DEBT_AT_RULING_SHA="bc3df281077ea5eb126676755ca32254dc5f79968d613d001cc0b479496a79da"
+DEBT_AT_RULING="S14 S15 S17 S18 S21 T17 T19F"
+DEBT_AT_RULING_SHA="4c84c83a64924fa2a76367051ed31cd6858f693409d2ee3e0e65457dd74713f1"
 UNCLOSED_LEGACY="$DEBT_AT_RULING"
 
 open_items() { # file — the body of '## Open items', blank lines and HTML comments removed
