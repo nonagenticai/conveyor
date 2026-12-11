@@ -751,7 +751,8 @@ async fn architecture_artifacts_retire(
     timeout_ms = 30000,
     effect = "destructive",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    approval_target = "target_artifacts_delete",
 )]
 async fn architecture_artifacts_delete(
     tx: &mut PgConnection,
@@ -774,6 +775,12 @@ async fn architecture_artifacts_delete(
     .map_err(|error| arch_error(error, ctx.action))?;
     bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(artifact_out(&record)))
+}
+
+/// The approval target of `architecture.artifacts_delete`: the artefact row the call removes.
+/// An approval for one artefact can never authorise deleting another.
+fn target_artifacts_delete(input: &ArtifactIdIn) -> Result<String, String> {
+    Ok(format!("artifact/{}", input.id))
 }
 
 /// `architecture.artifacts_link`.

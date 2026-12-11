@@ -1121,19 +1121,25 @@ fn the_remedy_matrix_classifies_every_cell() {
                 "({triage}, {remedy}) resolves to its recorded cell"
             );
             match *remedy {
-                // `ask` and `note` never act; `move` is a bounded card placement. All are
-                // lawful whatever the class. `ask`/`note` are the documented Default of
-                // `project_decision`/`external`, so that one cell is Default, not Allowed.
-                "ask" | "note" if documented == *remedy => assert_eq!(
-                    cell,
-                    RemedyCell::Default,
-                    "({triage}, {remedy}) is the class's documented Default"
-                ),
-                "ask" | "note" | "move" => assert_eq!(
-                    cell,
-                    RemedyCell::Allowed,
-                    "({triage}, {remedy}) is a bounded remedy and must be Allowed"
-                ),
+                // `ask` and `note` never act; `move` is a bounded card placement. All three are
+                // lawful whatever the class — but `ask` and `note` are also the documented
+                // `Default` of `project_decision` and `external`, so in their own row they are
+                // the `Default` rather than merely `Allowed`.
+                "ask" | "note" | "move" => {
+                    if *remedy == documented {
+                        assert_eq!(
+                            cell,
+                            RemedyCell::Default,
+                            "({triage}, {remedy}) is the class's documented default"
+                        );
+                    } else {
+                        assert_eq!(
+                            cell,
+                            RemedyCell::Allowed,
+                            "({triage}, {remedy}) is a bounded remedy and must be Allowed"
+                        );
+                    }
+                }
                 // A fault instrument belongs to exactly one class: Default there, Refused
                 // everywhere else.
                 instrument => {

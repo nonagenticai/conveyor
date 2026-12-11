@@ -748,11 +748,81 @@ async fn an_owner_is_typed_and_a_tranche_baseline_is_approved() {
         "a distinct approver approves the baseline: {body}"
     );
 
+    // Citing the baseline is moving it, and the trunk's re-baseline rule requires the approved
+    // change request that authorises the move (T10): a project in the programme, the project's
+    // own scope baseline, and a `change` register item whose gate an approver decided.
+    let (status, body) = running
+        .invoke(
+            "projects.create",
+            alice,
+            json!({
+                "title": "Baseline change",
+                "key": format!("PC-{}", Uuid::now_v7().simple()),
+                "programme_id": programme,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let change_project = body["output"]["id"]
+        .as_str()
+        .expect("a project id")
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "baselines.take",
+            alice,
+            json!({"project_id": change_project, "kind": "scope"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let project_baseline = body["output"]["id"]
+        .as_str()
+        .expect("a project baseline id")
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "registers.create",
+            alice,
+            json!({
+                "project_id": change_project,
+                "kind": "change",
+                "title": "Move the programme baseline",
+                "baseline_ref": project_baseline,
+                "meta": {"impact": {"scope": "the tranche cites a new baseline"}},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let change = body["output"]["id"]
+        .as_str()
+        .expect("a change id")
+        .to_owned();
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by, meta)
+         VALUES ($1, $2::uuid, 'change', 'pm', 'approved', $3, $4)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&change_project)
+    .bind(seeded.user_id)
+    .bind(json!({"change_id": change}))
+    .execute(&pg.super_pool)
+    .await
+    .expect("approve the change gate");
+
     let (status, body) = running
         .invoke(
             "tranches.update",
             alice,
-            json!({"id": tranche, "baseline_ref": baseline}),
+            json!({"id": tranche, "baseline_ref": baseline, "change_ref": change}),
             Some(etag.as_str()),
             None,
             None,

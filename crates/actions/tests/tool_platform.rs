@@ -140,6 +140,33 @@ impl Fixture {
             effect,
             ceiling,
             input_schema,
+            "none",
+            None,
+            0,
+        )
+        .await
+    }
+
+    /// [`Fixture::new`] with a toolkit that requires a credential (`auth_adapter = "bearer"`).
+    /// A published toolkit version is immutable (0170), so the adapter is the value the seed
+    /// publishes; it is never edited onto the row afterwards.
+    async fn new_with_auth_adapter(
+        toolkit_key: &str,
+        tool_key: &str,
+        handler_action: &str,
+        effect: &str,
+        ceiling: &str,
+        input_schema: Value,
+        auth_adapter: &str,
+    ) -> Fixture {
+        Fixture::build(
+            toolkit_key,
+            tool_key,
+            handler_action,
+            effect,
+            ceiling,
+            input_schema,
+            auth_adapter,
             None,
             0,
         )
@@ -165,6 +192,7 @@ impl Fixture {
             effect,
             ceiling,
             input_schema,
+            "none",
             None,
             delay_ms,
         )
@@ -190,6 +218,7 @@ impl Fixture {
             effect,
             ceiling,
             input_schema,
+            "none",
             Some(reply),
             0,
         )
@@ -204,6 +233,7 @@ impl Fixture {
         effect: &str,
         ceiling: &str,
         input_schema: Value,
+        auth_adapter: &str,
         reply: Option<Value>,
         delay_ms: u64,
     ) -> Fixture {
@@ -227,6 +257,7 @@ impl Fixture {
             effect,
             ceiling,
             input_schema,
+            auth_adapter,
             run_id,
         )
         .await;
@@ -328,23 +359,6 @@ impl Fixture {
         .await
         .expect("set the binding's credential alias");
         tx.commit().await.expect("commit the credential alias");
-    }
-
-    /// Declare the toolkit's auth adapter (§11.8). The fixture seeds `none` — a destination that
-    /// needs no tenant credential; `bearer` marks one that a binding must credential.
-    async fn set_auth_adapter(&self, adapter: &str) {
-        let mut tx = begin_scoped(&self.pg.owner, self.tenant)
-            .await
-            .expect("a scoped write");
-        sqlx::query(
-            "UPDATE toolkit SET auth_adapter = $2, updated_at = now() WHERE tenant_id = $1",
-        )
-        .bind(self.tenant.as_uuid())
-        .bind(adapter)
-        .execute(&mut *tx)
-        .await
-        .expect("set the toolkit's auth adapter");
-        tx.commit().await.expect("commit the auth adapter");
     }
 
     /// Declare the result fields the broker redacts (§11.3). The fixture seeds `[]` — the
@@ -452,6 +466,7 @@ async fn seed_tool(
     effect: &str,
     ceiling: &str,
     input_schema: Value,
+    auth_adapter: &str,
     run_id: Uuid,
 ) {
     let mut tx = begin_scoped(&pg.owner, tenant)
@@ -460,12 +475,13 @@ async fn seed_tool(
     let toolkit_id: Uuid = sqlx::query_scalar(
         "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter,
                               owner, status)
-         VALUES ($1, $2, 1, $3, $4, 'none', 'platform', 'published') RETURNING id",
+         VALUES ($1, $2, 1, $3, $4, $5, 'platform', 'published') RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(toolkit_key)
     .bind(format!("{toolkit_key} toolkit"))
     .bind(toolkit_key)
+    .bind(auth_adapter)
     .fetch_one(&mut *tx)
     .await
     .expect("insert the toolkit");
@@ -1472,17 +1488,17 @@ async fn a_call_uses_the_bindings_sealed_credential() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_binding_without_a_credential_cannot_call_a_credentialed_toolkit() {
     let _serial = SERIAL.lock().await;
-    let fixture = Fixture::new(
+    // The toolkit requires a credential; the binding (as seeded) carries no alias.
+    let fixture = Fixture::new_with_auth_adapter(
         "coding",
         "jobs.create",
         "coding_jobs.create",
         "write",
         "write",
         coding_schema(),
+        "bearer",
     )
     .await;
-    // The toolkit requires a credential; the binding (as seeded) carries no alias.
-    fixture.set_auth_adapter("bearer").await;
     let before = fixture.stub.hits();
 
     let (status, body) = fixture

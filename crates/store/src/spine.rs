@@ -2134,11 +2134,9 @@ pub async fn update_tranche_tx(
                 PlanError::TrancheBaselineNotApproved { kind },
             ));
         }
-        // A re-baseline is a change, never an edit: replacing an existing baseline cites an
-        // approved change request of a project in the same programme (SPEC §8.3's tranche rule).
-        // The FIRST citation establishes the baseline the tranche is managed against; the
-        // approval check above is the whole rule for it.
-        if current.baseline_ref.is_some() && current.baseline_ref != Some(baseline_ref) {
+        // A re-baseline is a change, never an edit: the new baseline cites an approved change
+        // request of a project in the same programme (SPEC §8.3's tranche rule).
+        if current.baseline_ref != Some(baseline_ref) {
             let change_ref = patch
                 .change_ref
                 .ok_or(PlanStoreError::Illegal(PlanError::RebaselineRequiresChange))?;
