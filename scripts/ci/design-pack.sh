@@ -243,6 +243,9 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #2285: the database-derived data bundle — verified install, refusals, the no-input carry and
+  # the --data-only producer — plus the PACK_DATA_REF materialisation order.
+  "bash scripts/ci/tests/design_pack_data.sh"
   # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
   # walk/publish scope and the sanctioned publisher dispatch.
   "bash scripts/ci/tests/pre_merge_validation.sh"
@@ -516,6 +519,17 @@ run_parallel_list() {
 
 build_pack() {
   [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
+  # PACK_DATA_REF — the publish dispatch's `data_ref` (#2285) — installs the database-derived
+  # bundle between the carried ref's fetch and the source-derived build. The fetch runs here
+  # (rather than inside build-design-pack.sh) so the installer layers the bundle on exactly the
+  # ref it read; --no-fetch then builds without a second network read. Push and schedule runs
+  # carry no PACK_DATA_REF and keep the byte-identical single-build path.
+  if [ -n "${PACK_DATA_REF:-}" ]; then
+    bash scripts/ci/fetch-design-pack.sh
+    bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"
+    bash scripts/ci/build-design-pack.sh --no-fetch
+    return 0
+  fi
   bash scripts/ci/build-design-pack.sh
 }
 
