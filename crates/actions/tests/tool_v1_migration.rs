@@ -36,6 +36,22 @@ fn read_json(path: &Path) -> serde_json::Value {
         .unwrap_or_else(|error| panic!("{} is not JSON: {error}", path.display()))
 }
 
+/// The answer shape `retrieval.query` actually returned, field by field, from the
+/// committed 2026-11-26 receipt — not merely "some object is non-empty".
+fn answer_shape_matches(receipt: &serde_json::Value) -> bool {
+    receipt["providers"].is_object()
+        && receipt["timings_by_model"].is_array()
+        && receipt["results"]
+            .as_array()
+            .is_some_and(|results| results.is_empty())
+        && receipt["routing"]["mode_used"].as_str() == Some("hybrid")
+        && receipt["routing"]["laya_consulted"].as_bool() == Some(false)
+        && receipt["routing"]["leaves"]
+            .as_array()
+            .is_some_and(|leaves| leaves.is_empty())
+        && receipt["timings_ms"]["total"].as_u64() == Some(20)
+}
+
 #[test]
 fn a_v1_external_action_migrates_and_runs_live() {
     let provenance: serde_json::Value =
@@ -82,13 +98,11 @@ fn a_v1_external_action_migrates_and_runs_live() {
     );
     let called = days.iter().any(|day| {
         let path = day.join("14-call-retrieval.json");
-        path.exists()
-            && read_json(&path)
-                .as_object()
-                .is_some_and(|object| !object.is_empty())
+        path.exists() && answer_shape_matches(&read_json(&path))
     });
     assert!(
         called,
-        "the migrated retrieval.query carries no non-empty live-call receipt"
+        "the migrated retrieval.query carries no live-call receipt with the returned answer \
+         shape (empty results, routing.mode_used=hybrid, timings_ms.total=20)"
     );
 }

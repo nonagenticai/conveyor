@@ -41,26 +41,62 @@ if "LIVE PROOF" not in result:
     raise SystemExit(f"FAILED: receipt result is not a live proof: {result!r}")
 
 publish = receipt.get("publish")
-if not isinstance(publish, dict) or not any(
-    row.get("key") == "scientific" for row in publish.get("toolkits", [])
-):
-    raise SystemExit("FAILED: toolkits.publish did not record the scientific toolkit")
+published = [
+    row
+    for row in publish.get("toolkits", [])
+    if isinstance(row, dict) and row.get("key") == "scientific"
+] if isinstance(publish, dict) else []
+if not published or published[0].get("status") != "published" or published[0].get(
+    "toolkit_version"
+) != 1:
+    raise SystemExit(
+        f"FAILED: toolkits.publish did not publish scientific v1: {published!r}"
+    )
 
 probe = receipt.get("probe")
-if not isinstance(probe, dict) or not any(
-    row.get("key") == "scientific" and row.get("probe") == "live"
+observed = [
+    row
     for row in probe.get("toolkits", [])
+    if isinstance(row, dict) and row.get("key") == "scientific"
+] if isinstance(probe, dict) else []
+if (
+    not observed
+    or observed[0].get("probe") != "live"
+    or observed[0].get("http_status") != 200
+    or observed[0].get("latency_ms") != 186
 ):
-    raise SystemExit("FAILED: tools.probe did not observe scientific live")
-
-if "pooled_effect" not in json.dumps(receipt.get("call")):
     raise SystemExit(
-        f"FAILED: the call is not the scientific.meta_analysis answer: {receipt.get('call')!r}"
+        f"FAILED: tools.probe did not observe scientific live at HTTP 200 in 186 ms: {observed!r}"
+    )
+
+call = receipt.get("call")
+if not isinstance(call, dict):
+    raise SystemExit(f"FAILED: the receipt carries no call object: {call!r}")
+for field, value in {
+    "pooled_effect": 0.3,
+    "ci_lower": 0.022819,
+    "ci_upper": 0.577181,
+    "heterogeneity_i_squared": 0.4444,
+    "method": "random",
+}.items():
+    if call.get(field) != value:
+        raise SystemExit(
+            f"FAILED: scientific.meta_analysis returned {field}={call.get(field)!r}, not {value!r}"
+        )
+for field in ("pooled_se", "heterogeneity_q", "computation_time_ms"):
+    if not isinstance(call.get(field), (int, float)):
+        raise SystemExit(f"FAILED: the answer has no numeric {field}: {call.get(field)!r}")
+weights = call.get("study_weights")
+if not isinstance(weights, list) or len(weights) != 2:
+    raise SystemExit(
+        f"FAILED: the answer carries no two-study weight vector: {weights!r}"
     )
 
 for leg in ("scale_up", "scale_back"):
-    if "scaled" not in str(receipt.get(leg, "")):
-        raise SystemExit(f"FAILED: the {leg} leg did not record a scale: {receipt.get(leg)!r}")
+    if receipt.get(leg) != "deployment.apps/scientific-processor scaled":
+        raise SystemExit(
+            f"FAILED: the {leg} leg did not record the scientific-processor scale: {receipt.get(leg)!r}"
+        )
 
 print("OK: live publish/probe/call/scale recorded; scientific.meta_analysis answered")
 PY
