@@ -544,6 +544,19 @@ async fn studio_preview_render(
     }))
 }
 
+/// The panel's render state for a durable job status.
+///
+/// `render_status` and the finalize refusal speak these names; the raw ledger column (`pending`)
+/// is an implementation detail and must not leak into either the status action or a problem body.
+fn render_state(status: &str) -> &'static str {
+    match status {
+        "pending" => "queued",
+        "running" => "rendering",
+        "succeeded" => "succeeded",
+        _ => "failed",
+    }
+}
+
 /// Project a job row as the panel's render state (§5.2 action 14).
 #[crate::action(
     name = "studio.render_status",
@@ -568,13 +581,7 @@ async fn studio_render_status(
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("such job"))?;
-    let state = match job.status.as_str() {
-        "pending" => "queued",
-        "running" => "rendering",
-        "succeeded" => "succeeded",
-        _ => "failed",
-    }
-    .to_owned();
+    let state = render_state(&job.status).to_owned();
     let result = job.payload.get("result");
     let total = result
         .and_then(|result| result.get("segments"))
@@ -1656,7 +1663,7 @@ async fn studio_render_finalize(
     if job.status != "succeeded" {
         return Err(render_not_ready(format!(
             "the render job is {}; finalize runs only after it succeeds",
-            job.status
+            render_state(&job.status)
         )));
     }
     let result = job
