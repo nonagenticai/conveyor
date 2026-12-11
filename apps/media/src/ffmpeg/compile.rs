@@ -60,8 +60,10 @@ use crate::common::{CapabilityError, Config, process};
 /// The kind slug this module implements.
 pub const KIND: &str = "media.compile_video";
 
-/// The stable refusal codes. Each names one capability this port does not implement, so a caller
-/// can branch on the code instead of reading a sentence.
+/// The stable refusal codes. A request that uses a branch this port does not render refuses with
+/// one of these, so a caller can branch on the code instead of reading a sentence. Codes for
+/// branches this unit made renderable are retained: a caller may still branch on them, but no
+/// request is refused under them any more.
 pub mod code {
     pub const GRADING: &str = "grading_not_supported";
     pub const CAPTIONS: &str = "captions_not_supported";
