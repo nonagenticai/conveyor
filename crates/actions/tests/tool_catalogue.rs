@@ -232,6 +232,8 @@ async fn the_ledger_reads_back_one_call() {
 /// same bound, so a default-step call could never reach the action's budget. The assertion is
 /// against the registry rather than a remembered number, so the row and the action cannot drift
 /// apart silently.
+///
+/// @verify=imagegen-published-timeout-1200
 #[tokio::test]
 async fn the_published_tool_timeout_equals_its_actions_budget() {
     let fixture = Fixture::new().await;

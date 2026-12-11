@@ -57,6 +57,13 @@ fn every_shared_host_budget_outlasts_its_host() {
 }
 
 /// P4: the budgets a schema or S09 §5.5 bounds stay where their bound puts them.
+///
+/// @verify=imagegen-default-step-admissible
+/// @verify=imagegen-default-step-live
+///
+/// The second id's live receipt is deployment-gated: the tag binds the admissibility predicate a
+/// default-step call depends on (both budgets outlast the host), while the recorded live call is
+/// carried as NOT-RUN in #2312's Definition of done with its deployment prerequisite.
 #[test]
 fn a_budget_never_exceeds_the_cap_its_own_callers_enforce() {
     // The tool version's own timeout is 1..=1,200 s (migrations/0169), and the broker carries the
