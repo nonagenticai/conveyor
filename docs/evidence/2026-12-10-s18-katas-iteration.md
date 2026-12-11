@@ -48,11 +48,13 @@ human-only gate and was not used to fake one.
   served 20-turn cap.
 - Agent: `01a26142-3a0d-760f-93a4-faf3bad8f2d6` (`s18-kata-baseline`); version 3 = 20 turns
   (baseline), version 4 = the same 20 turns plus the convergence role text (candidate).
-- The turn-budget lever at 32 is separately blocked: #2042 is merged (`dbd4344f`), but
-  `:latest` cannot publish because main's design-pack check is red (`M2: no recorded UML/BPMN
-  determination`), owned by #2190 / PR #2198. The pipeline fix itself is #2193 / PR #2196, also
-  queued behind that red. The served cap is 20; the acceptance iteration runs within it, and the
-  32 measurement is recorded as blocked by a named estate red, not deferred by S18.
+- The turn-budget lever at 32 was measured after the estate published a revision carrying #2042
+  (`97b5d93f2b`, after #2215's store fix merged as `a04b044f6e`): agent version 5 keeps the
+  convergence text at `max_iterations: 32`, and run `01a26383…` measured it. The lever is
+  **not** the turn ceiling: the producer's tool-call ceiling is a fixed 24, and at 32 turns the
+  agent hits it before the turn cap (11 of the 25 withheld cases name `agent.tool_limit: the
+  agent asked for 25 tool calls with 24 allowed`). Raising turns alone cannot move coverage; the
+  tool budget became a declared run option in #2257.
 - Two lower-turn attempts stay recorded: the #2042 lane's 12-turn run (`01a260f2…`) finished
   `succeeded` with all 50 withheld, and a 12-turn attempt here was cancelled on the same pattern.
   A sub-20-turn baseline grades nothing and cannot be a McNemar control.
@@ -62,13 +64,17 @@ human-only gate and was not used to fake one.
 Two baselines were cancelled deliberately rather than allowed to span a revision change: a
 12-turn attempt (`01a261bc…`) after the other 12-turn run proved a sub-20 baseline grades 0/50,
 and a 20-turn attempt (`01a261be…`) because the image pipeline repair below would have deployed a
-new revision before its candidate ran. The pair below is to run entirely at the revision the repaired
-pipeline publishes (pending).
+new revision before its candidate ran. The 20-turn pair below ran at the repaired revision; the
+32-turn candidate ran after the #2215 store fix deployed, and the producer code is byte-identical
+across the two revisions (`git diff 1f18529e..origin/main -- crates/actions/src/benchmark
+crates/actions/src/executor crates/domain/src/benchmark crates/store/src/benchmark.rs
+apps/server/src/benchmark_improvement.rs` is empty).
 
 | Run | Id | Agent version | Status | Counts |
 |---|---|---|---|---|
-| baseline (20 turns, promoted) | `01a26287-33a4-7473-b021-8e34ff4aa558` | 3 | succeeded | 31 resolved / 0 unresolved; 19 withheld |
+| baseline (20 turns, promoted) | `01a26287-33a4-7473-b021-8e34ff4aa558` | 3 | succeeded | 31 resolved / 0 unresolved; 19 withheld (15 turn-limit, 4 budget) |
 | candidate (20 turns + convergence) | `01a262d7-0c93-7637-9440-1259ef46921e` | 4 | succeeded | 30 resolved / 0 unresolved; 20 withheld |
+| candidate (32 turns + convergence) | `01a26383-627d-7f03-92d3-d039f98a6b67` | 5 | succeeded | 25 resolved / 0 unresolved; 25 withheld (11 tool-limit, 14 session-not-ready) |
 | 12-turn attempts (invalid control) | `01a260f2-7227-76ff-8826-bbda7fb182d9` (succeeded, 50 withheld), `01a261bc-1354-7481-b506-cd3f383da7f5` (cancelled) | 2 | — | 0 graded |
 | 20-turn attempt at the pre-fix revision | `01a261be-45a8-7afe-90cd-198c3dab1fab` (cancelled) | 3 | — | — |
 | 20-turn attempt (driver stalled, 0 graded) | `01a261fe-6a04-7f7e-9772-14cf1331cb1a` | 3 | failed `driver_stalled` | 36 withheld, 14 pending, 0 graded |
@@ -134,16 +140,56 @@ withheld cases is **invisible to the contract's both-graded McNemar** — a cand
 cases gains `missing_in_one`, which the verdict excludes. The acceptance gate's "recorded
 keep/revert" is therefore **not met** by this iteration; the loop itself is delivered and recorded.
 
+### The 32-turn candidate and the lever it actually found
+
+Run `01a26383` (agent version 5, 32 turns, convergence text kept) against the same promoted
+baseline completed `succeeded`: 25 graded, all 25 resolved, 25 withheld. The improvement job
+recorded `inconclusive` (`p = 1.0000 is not below 0.05`) with `improvement_of_run_id`
+`01a26287…`. `benchmark_runs.compare` (a = candidate, b = baseline): `comparable:true`, both 23,
+a_only 0, b_only 0, **p = 1.0**, `missing_in_one` 10.
+
+The withheld cases are the finding: 11 are `agent.tool_limit: the agent asked for 25 tool calls
+with 24 allowed` — the producer's tool-call ceiling is a fixed 24, and a 32-turn agent reaches it
+before the turn cap — and 14 are `the producer attempt budget is spent; last attempt: the case
+session …` (the session could not start). Coverage stayed 25 of 50, **below** the 20-turn
+baseline's 31, so more turns made the arm worse while the paired result stayed identical. A
+coverage sensitivity view (counting a withheld case as unresolved on both sides) is 23 both,
+17 neither, 2 candidate-only, 8 baseline-only: exact McNemar p = 0.109, still not significant.
+
+### The run's operational defects, repaired and fixed
+
+The 32-turn run exposed four defects, measured in its rows and fixed in #2257:
+
+- Four terminal `no_attempt` cases (`pydata__xarray-6461`, `pylint-dev__pylint-7277`,
+  `pytest-dev__pytest-5787`, `pytest-dev__pytest-7982`) kept a `session_ref` after a pod roll
+  between the terminal record and the cleanup; the driver counted each as in flight, so six slots
+  ran as two. The live run was repaired (4 orphaned session Jobs deleted, 4 bindings cleared,
+  `UPDATE 4`); the store now clears the binding in the terminal write and the driver never counts
+  a `no_attempt` case as running.
+- The improvement job re-checked a live candidate every 60 s with no cap — 281 succeeded rows on
+  this one candidate. It now carries a tick and stops at 720 (12 h), recording `inconclusive`
+  with the reason.
+- `kata.measure` accepted any conveyor run as the baseline; it now requires the suite's promoted
+  `baseline_run_id`.
+- `benchmark_runs.start` had no way to declare the tool-call budget the run actually spends; it
+  accepts `max_tool_calls` (1–50) and the producer passes it to the step input.
+
 ### The screen
 
-Live `/evals/improvement` in tenant `kata` (screenshot `/tmp/s14-kata-final.png`, captured
-2026-12-11T03:3xZ under the browser lease, deployed `c9c01c03`): Baseline tile `01a26287`, Points
-6, Comparable 5/6, Regressions 0. The baseline row is `31/31 · 100%` ("this is the baseline");
-the candidate row `01a262d7` is `30/30 · 100%`, verdict pill **INCONCLUSIVE**, `a-only 0 · b-only
-0 · p 1.000` (tooltip "p = 1.0000 not below 0.05"). The screen agrees with `benchmark_runs.get`
-and `compare`.
+Live `/evals/improvement` in tenant `kata` (screenshot `/tmp/s14-kata-v5.png`, captured
+2026-12-11T08:49Z under the browser lease, deployed `97b5d93f2b`): Baseline tile `01a26287` (the
+suite's promoted run), Points 7, Comparable 6/7, Regressions 0. The rows agree with the API:
+`01a26287` is `31/31 · 100%` ("this is the baseline"); `01a262d7` is `30/30 · 100%`, pill
+**INCONCLUSIVE**, `a-only 0 · b-only 0 · p 1.000`; `01a26383` (v5, 32 turns) is `25/25 · 100%`,
+pill **INCONCLUSIVE**, `a-only 0 · b-only 0 · p 1.000`. An earlier capture at `c9c01c03`
+(`/tmp/s14-kata-final.png`) shows the same agreement on the 20-turn pair. The screen agrees with
+`benchmark_runs.get` and `compare` for both candidates.
 
 ## The corrected record
 
-RUN_PENDING — the reopened and re-closed S18, its published corrected closure review, and the
-verify-project result.
+The 2026-12-08 closure is superseded by `docs/evidence/standards-authoring/closure-review/S18.md`
+(corrected, 2026-12-10), which states the gate outcome honestly: **not met** under the current
+verdict contract, with the two measured comparisons (20-turn pair: p = 1.0; 32-turn pair:
+p = 1.0) and the one owner decision — whether CONTRACT §19's both-graded pairing should count a
+`missing_in_one` case. S18 stays open; the loop, the tenant and the record are delivered. No
+closure is claimed on an unmet gate.
