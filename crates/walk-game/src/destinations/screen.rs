@@ -452,30 +452,58 @@ fn spawn(
             return;
         }
         runtime::Status::SignedOut => {
-            let line = style::spawn_line(
-                commands,
-                root,
-                tokens,
-                TextRole::Hint,
-                "Sign in to load this workspace.".to_string(),
-            );
-            commands
-                .entity(line)
-                .insert(UiKey::new("dest.gate.signed-out"));
-            let sign_in = button::spawn_button(
-                commands,
-                root,
-                tokens,
-                &ButtonSpec {
-                    key: "dest.signin".to_string(),
-                    label: "Sign in".to_string(),
-                    kind: ButtonKind::Ghost,
-                },
-            );
-            commands.entity(sign_in).observe(|_: On<Activate>| {
-                runtime::sign_in();
-            });
-            return;
+            // A demo store can answer without a session, so the signed-out screen labels it as
+            // demo data and falls through to the note/reads/writes/console. When the demo cannot
+            // answer (the data is absent), the gate below is kept exactly: a hint, a sign-in
+            // button, and nothing else drawn from the un-signed-in store.
+            if state::is_demo() {
+                let line = style::spawn_line(
+                    commands,
+                    root,
+                    tokens,
+                    TextRole::Label,
+                    "Demo data — sign in for your tenant".to_string(),
+                );
+                commands.entity(line).insert(UiKey::new("dest.demo.label"));
+                let sign_in = button::spawn_button(
+                    commands,
+                    root,
+                    tokens,
+                    &ButtonSpec {
+                        key: "dest.signin".to_string(),
+                        label: "Sign in".to_string(),
+                        kind: ButtonKind::Ghost,
+                    },
+                );
+                commands.entity(sign_in).observe(|_: On<Activate>| {
+                    runtime::sign_in();
+                });
+            } else {
+                let line = style::spawn_line(
+                    commands,
+                    root,
+                    tokens,
+                    TextRole::Hint,
+                    "Sign in to load this workspace.".to_string(),
+                );
+                commands
+                    .entity(line)
+                    .insert(UiKey::new("dest.gate.signed-out"));
+                let sign_in = button::spawn_button(
+                    commands,
+                    root,
+                    tokens,
+                    &ButtonSpec {
+                        key: "dest.signin".to_string(),
+                        label: "Sign in".to_string(),
+                        kind: ButtonKind::Ghost,
+                    },
+                );
+                commands.entity(sign_in).observe(|_: On<Activate>| {
+                    runtime::sign_in();
+                });
+                return;
+            }
         }
         runtime::Status::TenantRequired => {
             let line = style::spawn_line(

@@ -199,6 +199,39 @@ pub(super) fn touch() {
     with(|state| state.revision += 1);
 }
 
+/// Which source the open screen reads from: the live bridge, or the signed-out demo store.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    Live,
+    Demo,
+}
+
+pub fn source() -> Source {
+    if crate::platform::runtime::status() == crate::platform::runtime::Status::SignedOut {
+        Source::Demo
+    } else {
+        Source::Live
+    }
+}
+
+pub fn is_demo() -> bool {
+    source() == Source::Demo
+}
+
+/// Whether the open screen's reads were settled by the live path while the demo now answers.
+/// A deep link opens during `Booting` (not yet `SignedOut`), so its reads arrive denied; once
+/// the boot settles the demo must load them, not leave the denial state behind the banner.
+pub fn demo_pending() -> bool {
+    is_demo()
+        && with(|state| {
+            state.open.is_some()
+                && state
+                    .reads
+                    .iter()
+                    .any(|read| matches!(read, ReadStatus::Denied))
+        })
+}
+
 /// The open destination's instance path, if one is open.
 pub fn open_path() -> Option<String> {
     with(|state| state.open.as_ref().map(|open| open.path.clone()))
@@ -371,12 +404,57 @@ pub fn load_reads(generation: u64) {
         state.revision += 1;
         state.read_request
     });
+    let demo = is_demo();
     spawn_local(async move {
         let mut outputs: Vec<Option<Value>> = vec![None; specs.len()];
         for (index, spec) in specs.iter().enumerate() {
             if stale(generation) || with(|state| state.read_request) != request || session_changed()
             {
                 return;
+            }
+            if demo {
+                if spec.is_action() {
+                    match super::demo::read_output(&spec.action) {
+                        // The read model holds the action's OUTPUT, exactly as `invoke` unwraps
+                        // the live `{"output": …}` envelope; the demo store keeps the envelope.
+                        Some(value) => {
+                            let output = value.get("output").cloned().unwrap_or(value);
+                            set_read(generation, request, index, ReadStatus::Ready(output));
+                        }
+                        None => set_read(
+                            generation,
+                            request,
+                            index,
+                            ReadStatus::Failed(format!("the demo has no rows for {}", spec.action)),
+                        ),
+                    }
+                    continue;
+                }
+                let path = spec
+                    .get
+                    .as_deref()
+                    .and_then(|template| screens::resolve_path(template, &params));
+                let Some(path) = path else {
+                    set_read(
+                        generation,
+                        request,
+                        index,
+                        ReadStatus::Failed(
+                            "this read's path parameter is not in the link".to_string(),
+                        ),
+                    );
+                    continue;
+                };
+                match super::demo::read_get(&path) {
+                    Some(value) => set_read(generation, request, index, ReadStatus::Ready(value)),
+                    None => set_read(
+                        generation,
+                        request,
+                        index,
+                        ReadStatus::Failed(format!("the demo has no rows for {}", path)),
+                    ),
+                }
+                continue;
             }
             let result = if spec.is_action() {
                 if !runtime::granted(&spec.action) {
@@ -499,6 +577,28 @@ fn action_form(action: &str) -> ActionForm {
 
 /// Describes the destination's primary write and builds its schema form.
 fn describe_write(write: WriteSpec, generation: u64) {
+    if is_demo() {
+        let mut form = action_form(&write.action);
+        if let Some(answer) = super::demo::describe(&write.action) {
+            form.fields = fields_from_schema(answer.get("input").unwrap_or(&Value::Null));
+            form.effect = answer
+                .get("effect")
+                .and_then(Value::as_str)
+                .unwrap_or("write")
+                .to_string();
+            form.destructive = write.destructive;
+            form.describe = DescribeStatus::Ready;
+        } else {
+            form.describe =
+                DescribeStatus::Failed("the demo does not model this action".to_string());
+        }
+        with(|state| {
+            state.write = Some(form);
+            state.revision += 1;
+        });
+        touch();
+        return;
+    }
     if !runtime::granted(&write.action) {
         return;
     }
@@ -609,6 +709,24 @@ pub fn submit_write(mut object: Value) {
         ));
         return;
     }
+    if is_demo() {
+        with(|state| {
+            if let Some(form) = state.write.as_mut() {
+                form.attempts += 1;
+                form.outcome = None;
+            }
+        });
+        match super::demo::submit(&write.action, &object) {
+            Ok(_) => {
+                set_outcome(Some(
+                    "Demo data — the change is in memory only.".to_string(),
+                ));
+                refetch();
+            }
+            Err(message) => set_outcome(Some(message)),
+        }
+        return;
+    }
     // No revision bump: a submit keeps the typed values on screen until the server answers (a
     // refusal must not clear the form). The outcome line is painted in place.
     with(|state| {
@@ -694,6 +812,10 @@ fn initial_prefill(spec: &ActionSpec, row: &Value, row_id: &str) -> Value {
 
 /// Opens a card's or lane's action: the lane picker for a move, the schema sheet otherwise.
 pub fn board_action(spec: &ActionSpec, row: &Value) {
+    if is_demo() {
+        set_board_outcome(Some("The demo does not model this action.".to_string()));
+        return;
+    }
     if !runtime::granted(&spec.action) {
         return;
     }
@@ -827,6 +949,10 @@ pub fn board_pick_lane(lane_id: &str) {
 /// Submits the open schema action: the id comes from the row; a destructive action needs an
 /// approval id before any request is sent, and a stale `If-Match` refetches the board.
 pub fn board_submit(mut object: Value) {
+    if is_demo() {
+        set_board_outcome(Some("The demo does not model this action.".to_string()));
+        return;
+    }
     let Some(board) = board_action_state() else {
         return;
     };
@@ -915,6 +1041,16 @@ pub fn console_select(action: &str) {
     if action.is_empty() {
         return;
     }
+    if is_demo() {
+        let mut form = action_form(action);
+        form.describe = DescribeStatus::Failed("The demo does not model this action.".to_string());
+        with(|state| {
+            state.console = Some(form);
+            state.revision += 1;
+        });
+        touch();
+        return;
+    }
     with(|state| {
         state.console = Some(action_form(action));
         state.revision += 1;
@@ -961,6 +1097,10 @@ pub fn console_state() -> Option<ActionForm> {
 
 /// Submits the console's selected action (any manifest action, schema-rendered).
 pub fn console_submit(mut object: Value) {
+    if is_demo() {
+        console_outcome(Some("The demo does not model this action.".to_string()));
+        return;
+    }
     let Some(form) = console_state() else {
         return;
     };
@@ -1021,6 +1161,17 @@ fn console_outcome(outcome: Option<String>) {
 /// JSON read through the same session headers as an action; a 404 or 503 is kept verbatim. The
 /// generation guard keeps a slow read from landing on a screen the player has left.
 fn load_artefacts(job_id: String) {
+    if is_demo() {
+        with(|state| {
+            state.artefacts = Some(Artefacts {
+                job_id,
+                status: ArtefactsStatus::Failed("the demo has no artefacts".to_string()),
+            });
+            state.revision += 1;
+        });
+        touch();
+        return;
+    }
     let Some(generation) = with(|state| state.open.as_ref().map(|open| open.generation)) else {
         return;
     };

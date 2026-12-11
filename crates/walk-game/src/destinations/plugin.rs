@@ -159,6 +159,11 @@ fn route_sync(
         && state::session_changed()
     {
         state::open(&path);
+    } else if state::demo_pending() {
+        // The link opened during `Booting`; the demo answers now, so the reads load again.
+        if let Some(path) = state::open_path() {
+            state::open(&path);
+        }
     } else if state::is_open() && runtime::manifest_len() != state::manifest_len() {
         state::manifest_changed();
     }
