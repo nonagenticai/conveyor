@@ -10,6 +10,7 @@ tested.
   python3 scripts/session-review.py --since 2026-12-01 # sessions touched on/after a date
   python3 scripts/session-review.py --json | jq .
   python3 scripts/session-review.py --self-test        # fixture transcripts; no host data
+  python3 scripts/session-review.py --inventory        # every declared card, zeros included
 
 Tables: hook refusals, skill loads, agent dispatches, wait shapes, repeat-command runaways, the
 top tool errors that are not refusals, and how the sessions ended. A transcript line is parsed
@@ -33,6 +34,9 @@ import time
 from pathlib import Path
 
 DEFAULT_ROOT = os.path.expanduser("~/.claude/projects/*conveyor*")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_SKILLS = REPO_ROOT / ".claude" / "skills"
+DEFAULT_AGENTS = REPO_ROOT / ".claude" / "agents"
 POLL = re.compile(r"\bfor\s+\w+\s+in\s+\$\(\s*(?:/usr/bin/)?seq\b")
 SLEEP_FILLER = re.compile(r"^\s*sleep\s+\d+\s*;\s*(?:echo|true|date)\b")
 UNTIL = re.compile(r"\buntil\b.*\bdo\s+sleep\b")
@@ -250,6 +254,48 @@ def analyse(files: list[str]) -> dict:
     }
 
 
+def inventory(data: dict, skills_dir: str, agents_dir: str) -> dict:
+    """Join observed loads to the cards this repo declares, zeros included.
+
+    Top-N tables show only what fired, which makes an unloaded card indistinguishable from a
+    working one. This table lists every declared skill and agent so the next review can say
+    whether a card's reachability moved. Names observed but not declared here (the estate's
+    global skills and agents) are reported separately, never dropped.
+    """
+    skills = dict(data["skills"])
+    agents = dict(data["agents"])
+    declared_skills = sorted(path.parent.name for path in Path(skills_dir).glob("*/SKILL.md"))
+    declared_agents = sorted(path.stem for path in Path(agents_dir).glob("*.md"))
+    return {
+        "skills": [
+            {"name": name, "loads": skills.get(name, 0)} for name in declared_skills
+        ],
+        "agents": [
+            {"name": name, "dispatches": agents.get(name, 0)} for name in declared_agents
+        ],
+        "unknown_dispatches": agents.get("?", 0),
+        "not_declared": sorted(
+            name
+            for name in set(skills) | set(agents)
+            if name != "?"
+            and name not in declared_skills
+            and name not in declared_agents
+        ),
+    }
+
+
+def print_inventory(inv: dict) -> None:
+    print("\n== SKILL INVENTORY (declared in this repo)")
+    for row in inv["skills"]:
+        print(f"  {row['loads']:6d}  {row['name']}")
+    print("\n== AGENT INVENTORY (declared in this repo)")
+    for row in inv["agents"]:
+        print(f"  {row['dispatches']:6d}  {row['name']}")
+    print(f"\n  unknown subagent_type dispatches: {inv['unknown_dispatches']}")
+    if inv["not_declared"]:
+        print(f"  observed but not declared here: {', '.join(inv['not_declared'])}")
+
+
 def print_report(data: dict, commands: bool = False) -> None:
     print(f"sessions {data['files']}  |  Bash {data['bash_calls']}  |  "
           f"agent dispatches {data['agent_calls']}  |  skill loads {data['skill_calls']}  |  "
@@ -339,9 +385,20 @@ def self_test() -> int:
                  "input": {"command": "bash scripts/ci/gate-affected.sh"}}
             ]}},
         ]
+        # A malformed dispatch (no subagent_type) must count as unknown, never vanish.
+        lines += [
+            {"message": {"content": [{"type": "tool_use", "name": "Agent", "input": {}}]}},
+        ]
         path.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
         data = analyse([str(path)])
         follows = {row["refusal"]: row for row in data["commands"]["follow_through"]}
+        skills_dir = Path(tmp) / "skills"
+        (skills_dir / "issue-pickup").mkdir(parents=True)
+        (skills_dir / "issue-pickup" / "SKILL.md").write_text("fixture\n", encoding="utf-8")
+        (skills_dir / "unloaded").mkdir()
+        (skills_dir / "unloaded" / "SKILL.md").write_text("fixture\n", encoding="utf-8")
+        inv = inventory(data, str(skills_dir), str(Path(tmp) / "agents"))
+        zero = {row["name"]: row["loads"] for row in inv["skills"]}
         checks = {
             "files": data["files"] == 1,
             "bash": data["bash_calls"] == 12,
@@ -359,6 +416,8 @@ def self_test() -> int:
             "no_gate": data["commands"]["sessions_without_gate"] == 0,
             "follow_bare_cargo": follows["bare-cargo"]["next_command_sanctioned"] == 0,
             "follow_masked_exit": follows["masked-exit"]["next_command_sanctioned"] == 1,
+            "inventory_zero": zero == {"issue-pickup": 1, "unloaded": 0},
+            "inventory_unknown": inv["unknown_dispatches"] == 1,
         }
         failed = [name for name, passed in checks.items() if not passed]
         if failed:
@@ -380,6 +439,15 @@ def main() -> int:
         help="also print command families, non-zero exit codes, refusal follow-through and "
              "the sessions with no local gate run",
     )
+    parser.add_argument(
+        "--inventory", action="store_true",
+        help="list every skill and agent this repository declares with its observed count, "
+             "zeros included, plus the malformed (no subagent_type) dispatches",
+    )
+    parser.add_argument("--skills-dir", default=str(DEFAULT_SKILLS),
+                        help="skills inventory root (default: this repository's)")
+    parser.add_argument("--agents-dir", default=str(DEFAULT_AGENTS),
+                        help="agents inventory root (default: this repository's)")
     args = parser.parse_args()
 
     if args.self_test:
@@ -390,10 +458,14 @@ def main() -> int:
         print(f"session-review: no transcripts under {args.root}", file=sys.stderr)
         return 1
     data = analyse(files)
+    if args.inventory:
+        data["inventory"] = inventory(data, args.skills_dir, args.agents_dir)
     if args.json:
         print(json.dumps(data, indent=2))
     else:
         print_report(data, commands=args.commands)
+        if args.inventory:
+            print_inventory(data["inventory"])
     return 0
 
 

@@ -13,7 +13,7 @@ name: conveyor
 
 services:
   db:
-    image: pgvector/pgvector:0.8.7-pg18
+    image: pgvector/pgvector:0.8.7-pg19
     command: ["postgres", "-p", "5439"]
     environment:
       POSTGRES_USER: postgres
@@ -144,7 +144,7 @@ services:
   # host) can run the ignored live tests over the LAN. It is token-protected.
   strata-db:
     profiles: ["strata"]
-    image: pgvector/pgvector:0.8.7-pg18
+    image: pgvector/pgvector:0.8.7-pg19
     command: ["postgres", "-p", "5440"]
     environment:
       POSTGRES_USER: strata_rag

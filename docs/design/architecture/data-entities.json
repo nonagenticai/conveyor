@@ -85,6 +85,21 @@
       ]
     },
     {
+      "table": "app_capture",
+      "context": "knowledge",
+      "created_in": "0165_app_review.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "app_licence",
       "context": "licensing",
       "created_in": "0001_platform.sql",
@@ -93,6 +108,25 @@
       "core": false,
       "notes": "",
       "relationships": []
+    },
+    {
+      "table": "app_review",
+      "context": "work",
+      "created_in": "0165_app_review.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_capture",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
     },
     {
       "table": "app_user",
@@ -665,6 +699,89 @@
           "to": "benefit_profile",
           "kind": "foreign_key"
         },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "blog_artefact",
+      "context": "knowledge",
+      "created_in": "0167_blog_evidence.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "blog_claim",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "blog_article_evidence",
+      "context": "knowledge",
+      "created_in": "0167_blog_evidence.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "blog_claim",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "blog_claim",
+      "context": "knowledge",
+      "created_in": "0167_blog_evidence.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "blog_open_question",
+      "context": "knowledge",
+      "created_in": "0167_blog_evidence.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "blog_review",
+      "context": "knowledge",
+      "created_in": "0167_blog_evidence.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
         {
           "to": "tenant",
           "kind": "foreign_key"

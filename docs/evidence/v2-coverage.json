@@ -720,7 +720,7 @@
         "actions: tool_calls.* found (tool_calls.list)",
         "actions: toolkits.* found (toolkits.import_openapi, toolkits.publish, toolkits.list)",
         "actions: tools.* found (tools.list, tools.get, tools.probe…)",
-        "actions: tools.* missing (tools.call, tools.publish)"
+        "actions: tools.* missing (tools.call)"
       ]
     },
     {

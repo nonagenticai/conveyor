@@ -43,6 +43,7 @@ fn ctx() -> TemplateCtx {
         board: json!({}),
         process: json!({"key": "wf", "version": 1}),
         loops: json!({}),
+        nodes: serde_json::json!({}),
         position: 1,
     }
 }
