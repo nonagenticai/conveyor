@@ -21,7 +21,7 @@ const REVIEWER: &str = "dev:reviewer";
 const OTHER: &str = "dev:bob";
 
 struct Fixture {
-    pg: support::Pg,
+    _pg: support::Pg,
     running: support::Running,
     seeded: support::Seeded,
     industry: Uuid,
@@ -70,7 +70,7 @@ async fn fixture() -> Fixture {
         (industry.id, department.id)
     };
     Fixture {
-        pg,
+        _pg: pg,
         running,
         seeded,
         industry,
@@ -206,8 +206,8 @@ async fn jobs_create_creates_the_catalogue_position() {
         fixture.department.to_string(),
         "{read}"
     );
-    assert_eq!(out["departments"][0]["ordinal"], 1, "{read}");
-    assert_eq!(out["departments"][0]["is_primary"], true, "{read}");
+    assert_eq!(out["departments"][0]["ordinal"], json!(1), "{read}");
+    assert_eq!(out["departments"][0]["is_primary"], json!(true), "{read}");
 
     // A duplicate key is the store's 409, never a second row.
     let (status, duplicate) = fixture
