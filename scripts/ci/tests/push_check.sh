@@ -128,4 +128,17 @@ case "$out" in
   *) fail "unmerged index: missing refusal line: $out" ;;
 esac
 
+# --- the same unmerged index refuses with NO resolvable range ----------------
+# The check runs before the range resolution, so an unresolved index is never
+# waved through as "(no range resolved)". The hook has the same order.
+gitq branch --unset-upstream
+out=''
+rc=0
+if out="$(run_check)"; then rc=0; else rc=$?; fi
+[ "$rc" -eq 1 ] || fail "unmerged/no-range: expected exit 1, got $rc: $out"
+case "$out" in
+  *'Refused: the index has unmerged paths'*) ;;
+  *) fail "unmerged/no-range: missing refusal line: $out" ;;
+esac
+
 printf 'ok: @verify=push.1 push-check denies wip/fixup subjects and an unmerged index, and allows clean slices and empty claim markers\n'

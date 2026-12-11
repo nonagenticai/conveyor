@@ -20,7 +20,12 @@ expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
 # Reopen debt: closed under the old rule, not a closure under the 2026-12-11 ruling. This list is
 # an explicit literal ON PURPOSE: it must be decoupled from `expected`, or a review newly added to
 # `expected` would also be classified as debt and its open items would never red the gate.
-UNCLOSED_LEGACY="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
+# It is FROZEN at the eleven keys of the ruling. A key in the debt list that is not in the frozen
+# set reds the gate, so the exemption cannot grow; a cleaned review must leave the list (and then
+# the debt-list hash below fails, which is the deliberate re-baseline prompt).
+DEBT_AT_RULING="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
+DEBT_AT_RULING_SHA="8b1c6d54d1f145755c6ccae551b74f902db00daf4f6c146f9f574ece7452e493"
+UNCLOSED_LEGACY="$DEBT_AT_RULING"
 
 open_items() { # file — the body of '## Open items', blank lines and HTML comments removed
   awk '
@@ -38,8 +43,8 @@ fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1" >&2; fail=1; }
 
-check_reviews() { # root expected legacy
-  local root="$1" keys="$2" legacy="$3" key file body
+check_reviews() { # root expected legacy frozen
+  local root="$1" keys="$2" legacy="$3" frozen="${4:-$3}" key file body
   for key in $keys; do
     file="$root/$key.md"
     if [ ! -s "$file" ]; then bad "$key.md is missing or empty"; continue; fi
@@ -51,7 +56,14 @@ check_reviews() { # root expected legacy
     fi
     case " $legacy " in
       *" $key "*)
-        echo "NOT A CLOSURE (2026-12-11 ruling): $key carries open items; it is reopen debt, not a closure." >&2
+        case " $frozen " in
+          *" $key "*)
+            echo "NOT A CLOSURE (2026-12-11 ruling): $key carries open items; it is reopen debt, not a closure." >&2
+            ;;
+          *)
+            bad "$key is listed as reopen debt but is not in the frozen 2026-12-11 set — the exemption may not grow"
+            ;;
+        esac
         ;;
       *)
         bad "$key.md carries an open item — that is not a closure (owner ruling 2026-12-11)"
@@ -84,9 +96,17 @@ self_test() { # a fixture review with an open item fails; an explicit None. pass
     return 1
   }
   fail=0
-  check_reviews "$tmp" "A" "A" >/dev/null 2>&1
+  check_reviews "$tmp" "A" "A" "A" >/dev/null 2>&1
   [ "$fail" -eq 0 ] || {
     echo "FAIL: self-test — a listed legacy review's open item should warn, not red" >&2
+    return 1
+  }
+  # The exemption may not grow: a key added to both `expected` and the debt list, but not in the
+  # frozen set, still reds.
+  fail=0
+  check_reviews "$tmp" "A C" "A C" "A" >/dev/null 2>&1
+  [ "$fail" -eq 1 ] || {
+    echo "FAIL: self-test — a debt-list key outside the frozen set did not red the gate" >&2
     return 1
   }
   fail=0
@@ -109,7 +129,13 @@ actual="$(git ls-files "$dir" | sed -n "s|^$dir/||p" | sed 's/\.md$//' | sort | 
 [ "$actual" = "$expected" ] && ok "every closure review is tracked" \
   || bad "expected '$expected', got '$actual'"
 
-check_reviews "$dir" "$expected" "$UNCLOSED_LEGACY"
+check_reviews "$dir" "$expected" "$UNCLOSED_LEGACY" "$DEBT_AT_RULING"
+
+# The frozen baseline is hashed: an edit to it must be a deliberate re-baseline, not a quiet way
+# to widen the exemption. The shrink path re-baselines this hash on purpose.
+debt_sha="$(python3 -c 'import hashlib,sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest())' "$DEBT_AT_RULING")"
+[ "$debt_sha" = "$DEBT_AT_RULING_SHA" ] \
+  || bad "the frozen reopen-debt baseline changed (sha256 $debt_sha) — the exemption may not grow; re-baseline deliberately"
 
 if [ "$fail" -eq 0 ]; then
   echo "closure reviews: every new review carries no open item; the reopen debt is named"

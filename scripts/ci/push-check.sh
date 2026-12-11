@@ -16,6 +16,15 @@ root="$(git rev-parse --show-toplevel)"
 branch="$(git -C "$root" rev-parse --abbrev-ref HEAD)"
 sha="$(git -C "$root" rev-parse HEAD)"
 
+# A push off the end of a half-resolved merge is never right, whatever the
+# commit subjects say — this is checked before the range, so an unresolved
+# index refuses even when no range resolves (the hook does the same).
+unmerged="$(git -C "$root" ls-files -u)"
+if [ -n "$unmerged" ]; then
+  printf '%s\n' 'Refused: the index has unmerged paths — resolve the merge before pushing.' >&2
+  exit 1
+fi
+
 outgoing_range=""
 if git -C "$root" rev-parse --verify --quiet '@{u}' >/dev/null 2>&1; then
   outgoing_range='@{u}..HEAD'
@@ -24,14 +33,6 @@ elif git -C "$root" rev-parse --verify --quiet 'origin/main' >/dev/null 2>&1; th
 else
   printf 'PUSH OK %s %s (no range resolved)\n' "$branch" "$sha"
   exit 0
-fi
-
-# A push off the end of a half-resolved merge is never right, whatever the
-# commit subjects say.
-unmerged="$(git -C "$root" ls-files -u)"
-if [ -n "$unmerged" ]; then
-  printf '%s\n' 'Refused: the index has unmerged paths — resolve the merge before pushing.' >&2
-  exit 1
 fi
 
 # Word boundaries are spelled ([^[:alnum:]_]|$) rather than \b so the patterns
