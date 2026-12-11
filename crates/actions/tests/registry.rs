@@ -1704,7 +1704,8 @@ fn committed_action_dump_matches_the_registry() {
 ///
 /// Regression measured at the post-merge head: every input to `registers.list` was refused
 /// 422 ("the input does not match the action schema"), which blocked the promotion replay and
-/// every check that reads the register.
+/// every check that reads the register. The harness always sends a scope; a bare `{}` is
+/// refused by the same rule the handler enforces (see `registers_list_schema_names_exactly_one_scope`).
 #[test]
 fn registers_list_accepts_its_filters() {
     let spec = registry()
@@ -1712,7 +1713,7 @@ fn registers_list_accepts_its_filters() {
         .expect("registers.list is registered");
     let schema = spec.input_schema();
     for input in [
-        json!({}),
+        json!({"project_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac"}),
         json!({"programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac"}),
     ] {
         let errors = validate_input(&schema, &input);
