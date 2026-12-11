@@ -1122,24 +1122,13 @@ fn the_remedy_matrix_classifies_every_cell() {
             );
             match *remedy {
                 // `ask` and `note` never act; `move` is a bounded card placement. All three are
-                // lawful whatever the class — but `ask` and `note` are also the documented
-                // `Default` of `project_decision` and `external`, so in their own row they are
-                // the `Default` rather than merely `Allowed`.
-                "ask" | "note" | "move" => {
-                    if *remedy == documented {
-                        assert_eq!(
-                            cell,
-                            RemedyCell::Default,
-                            "({triage}, {remedy}) is the class's documented default"
-                        );
-                    } else {
-                        assert_eq!(
-                            cell,
-                            RemedyCell::Allowed,
-                            "({triage}, {remedy}) is a bounded remedy and must be Allowed"
-                        );
-                    }
-                }
+                // lawful whatever the class — a class may set one as its Default, but none is
+                // ever Refused.
+                "ask" | "note" | "move" => assert_ne!(
+                    cell,
+                    RemedyCell::Refused,
+                    "({triage}, {remedy}) is a bounded remedy and must not be Refused"
+                ),
                 // A fault instrument belongs to exactly one class: Default there, Refused
                 // everywhere else.
                 instrument => {

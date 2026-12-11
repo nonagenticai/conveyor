@@ -748,17 +748,15 @@ async fn an_owner_is_typed_and_a_tranche_baseline_is_approved() {
         "a distinct approver approves the baseline: {body}"
     );
 
-    // Citing the baseline is moving it, and the trunk's re-baseline rule requires the approved
-    // change request that authorises the move (T10): a project in the programme, the project's
-    // own scope baseline, and a `change` register item whose gate an approver decided.
+    // A baseline change cites an approved change request, never a bare edit (SPEC §8.3).
     let (status, body) = running
         .invoke(
             "projects.create",
             alice,
             json!({
-                "title": "Baseline change",
-                "key": format!("PC-{}", Uuid::now_v7().simple()),
-                "programme_id": programme,
+                "title": "Baseline change project",
+                "project_type_code": "delivery",
+                "programme_id": programme
             }),
             None,
             None,
@@ -766,7 +764,7 @@ async fn an_owner_is_typed_and_a_tranche_baseline_is_approved() {
         )
         .await;
     assert_eq!(status, 201, "{body}");
-    let change_project = body["output"]["id"]
+    let project = body["output"]["id"]
         .as_str()
         .expect("a project id")
         .to_owned();
@@ -774,49 +772,52 @@ async fn an_owner_is_typed_and_a_tranche_baseline_is_approved() {
         .invoke(
             "baselines.take",
             alice,
-            json!({"project_id": change_project, "kind": "scope"}),
+            json!({"project_id": project, "kind": "scope"}),
             None,
             None,
             None,
         )
         .await;
     assert_eq!(status, 201, "{body}");
-    let project_baseline = body["output"]["id"]
+    let scope_baseline = body["output"]["id"]
         .as_str()
-        .expect("a project baseline id")
+        .expect("a scope baseline")
         .to_owned();
-    let (status, body) = running
-        .invoke(
-            "registers.create",
-            alice,
-            json!({
-                "project_id": change_project,
-                "kind": "change",
-                "title": "Move the programme baseline",
-                "baseline_ref": project_baseline,
-                "meta": {"impact": {"scope": "the tranche cites a new baseline"}},
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 201, "{body}");
-    let change = body["output"]["id"]
-        .as_str()
-        .expect("a change id")
-        .to_owned();
-    sqlx::query(
-        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by, meta)
-         VALUES ($1, $2::uuid, 'change', 'pm', 'approved', $3, $4)",
+    let change: Uuid = sqlx::query_scalar(
+        "INSERT INTO project_register_item
+            (tenant_id, project_id, kind, title, impact, baseline_ref, meta)
+         VALUES ($1, $2::uuid, 'change', 'Change the tranche baseline', 3, $3::uuid,
+                 '{\"impact\": {\"cost\": 3}}'::jsonb)
+         RETURNING id",
     )
     .bind(seeded.tenant_id)
-    .bind(&change_project)
-    .bind(seeded.user_id)
-    .bind(json!({"change_id": change}))
-    .execute(&pg.super_pool)
+    .bind(&project)
+    .bind(&scope_baseline)
+    .fetch_one(&pg.super_pool)
     .await
-    .expect("approve the change gate");
+    .expect("change row");
+    let approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, required_decisions, meta)
+         VALUES ($1, $2::uuid, 'change', 'pm', 1, $3)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project)
+    .bind(json!({"change_id": change.to_string(), "description": "Approve the change"}))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("approval row");
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            reviewer,
+            json!({"approval_id": approval, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
 
     let (status, body) = running
         .invoke(

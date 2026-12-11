@@ -545,8 +545,6 @@ async fn a_lesson_without_evidence_opens_a_kata_candidate() {
             "dev:alice",
             json!({
                 "statement": "The retry budget is too small",
-                // No evidence refs: an empty array is the documented "fewer than two" shape
-                // the action refuses with `lesson_evidence_insufficient`.
                 "evidence": [],
                 "meta": handover,
             }),

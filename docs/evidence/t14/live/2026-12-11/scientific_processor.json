@@ -1,115 +1,36 @@
 {
-  "call": {
-    "ci_lower": 0.022819,
-    "ci_upper": 0.577181,
-    "computation_time_ms": 0.64,
-    "heterogeneity_i_squared": 0.4444,
-    "heterogeneity_q": 1.8,
-    "method": "random",
-    "pooled_effect": 0.3,
-    "pooled_se": 0.141421,
-    "study_weights": [
-      33.333333,
-      16.666667
-    ]
-  },
   "command": "printf '<input>' | ssh -i \"$CONVEYOR_SSH_KEY\" -o ConnectTimeout=10 -T \"$CONVEYOR_HOST\" 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor exec -i -c conveyor deploy/conveyor -- conveyor admin action invoke --tenant nonagentic --name <action> --input /dev/stdin'",
-  "mode": "execute",
-  "observed_at": "2026-12-11T11:30:07Z",
-  "probe": {
-    "dry_run": true,
-    "toolkits": [
-      {
-        "bindings_disabled": 0,
-        "bindings_restored": 0,
-        "http_status": 200,
-        "key": "scientific",
-        "latency_ms": 186,
-        "probe": "live",
-        "service": "scientific",
-        "toolkit_version": 1
-      }
-    ]
-  },
-  "publish": {
-    "toolkits": [
-      {
-        "key": "coding",
-        "outcome": "unchanged",
-        "status": "published",
-        "toolkit_version": 2
-      },
-      {
-        "key": "speech",
-        "outcome": "unchanged",
-        "status": "published",
-        "toolkit_version": 2
-      },
-      {
-        "key": "transcription",
-        "outcome": "unchanged",
-        "status": "published",
-        "toolkit_version": 2
-      },
-      {
-        "key": "image_gen",
-        "outcome": "unchanged",
-        "status": "published",
-        "toolkit_version": 2
-      },
-      {
-        "key": "retrieval",
-        "outcome": "unchanged",
-        "status": "published",
-        "toolkit_version": 2
-      },
-      {
-        "key": "scientific",
-        "outcome": "unchanged",
-        "status": "published",
-        "toolkit_version": 1
-      },
-      {
-        "key": "webscraper",
-        "outcome": "unchanged",
-        "status": "published",
-        "toolkit_version": 2
-      },
-      {
-        "key": "lean4",
-        "outcome": "unchanged",
-        "status": "published",
-        "toolkit_version": 2
-      },
-      {
-        "key": "media_discovery",
-        "outcome": "version_bumped",
-        "status": "published",
-        "toolkit_version": 3
-      },
-      {
-        "key": "discovery",
-        "outcome": "unchanged",
-        "status": "published",
-        "toolkit_version": 2
-      },
-      {
-        "key": "ops",
-        "outcome": "unchanged",
-        "status": "published",
-        "toolkit_version": 1
-      },
-      {
-        "key": "unlimited_svg",
-        "outcome": "unchanged",
-        "status": "draft",
-        "toolkit_version": 1
-      }
-    ]
-  },
-  "result": "LIVE PROOF: publish, probe, one live call and scale-up/scale-back executed",
-  "scale_back": "deployment.apps/scientific-processor scaled",
-  "scale_up": "deployment.apps/scientific-processor scaled",
+  "mode": "read-only",
+  "observed_at": "2026-12-11T14:18:46Z",
+  "published": true,
+  "result": "READ-ONLY: published row observed; publish/probe/call/scale remain unexecuted (NEEDS-LIVE)",
   "toolkit": "scientific",
-  "toolkit_input": "scientific_processor"
+  "toolkit_input": "scientific_processor",
+  "tools": [
+    {
+      "status": "published",
+      "tool": "confidence_interval",
+      "toolkit_version": 1
+    },
+    {
+      "status": "published",
+      "tool": "meta_analysis",
+      "toolkit_version": 1
+    },
+    {
+      "status": "published",
+      "tool": "translate",
+      "toolkit_version": 1
+    },
+    {
+      "status": "published",
+      "tool": "trend",
+      "toolkit_version": 1
+    },
+    {
+      "status": "published",
+      "tool": "verify",
+      "toolkit_version": 1
+    }
+  ]
 }
