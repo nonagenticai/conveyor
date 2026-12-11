@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+"""closure-open-items.py — every open item a published closure review records is carried.
+
+A closed project may leave work behind; the closure record names it under `Open items`.  That
+work is carried only when it resolves to exactly one of:
+
+  issue:<n>         a tracked GitHub issue (open or closed) — named by the issue's References
+                    for this review, or cited by the item's own text;
+  decision:<id>     a recorded decision;
+  historical:<why>  an explicit historical disposition, with the reason the review itself gives.
+
+The carrier ledger is `docs/evidence/closure-open-items.json`; it is generated from the published
+outputs (`--seed-out`) and then checked against them (`--check`).  A ledger row whose item text no
+longer matches the published review fails, so an edit to a review cannot silently drop its carrier.
+
+    python3 scripts/closure-open-items.py --check
+    python3 scripts/closure-open-items.py --check --seed docs/evidence/closure-open-items.json
+    python3 scripts/closure-open-items.py --check --outputs /path/to/docs/design/docs
+    python3 scripts/closure-open-items.py --seed-out docs/evidence/closure-open-items.json \
+        --issues /tmp/open-issues.json --outputs /path/to/docs/design/docs
+
+`--outputs` defaults to `docs/design/docs` (the built design pack).  When the pack is absent the
+seed's own structure is still validated and a named SKIP says the text match could not run; in the
+design-pack CI job the pack is present and the full check runs.
+
+Exit: 0 all carried; 1 a review or item is uncarried; 2 usage/input error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import glob
+import html
+import json
+import os
+import re
+import sys
+
+DEFAULT_SEED = os.path.join("docs", "evidence", "closure-open-items.json")
+DEFAULT_OUTPUTS = os.path.join("docs", "design", "docs")
+SCHEMA = 1
+
+# A carrier is exactly one token.  No concatenation, no empty reason.
+CARRIER_RE = re.compile(
+    r"^(?:issue:[1-9][0-9]*"
+    r"|decision:[A-Za-z0-9][A-Za-z0-9._/-]*"
+    r"|historical:\S(?:.*\S)?)$"
+)
+
+# The reviews the sweep established as already closed or unrecoverable: their published output id
+# -> the short reason taken from the review's own text.  These are used only when the item text
+# names no issue.  A review that is neither named by an issue nor listed here refuses to seed.
+HISTORICAL = {
+    "output-01a1ff31-9ce6-76cb-8bfc-1812a99646e3": (
+        "Metrics 5-7 are not recoverable: metric 5 was captured once for CSR and never for SSR, "
+        "metric 6 was skipped by the time-box, and metric 7's SSR set is stated, not averaged; "
+        "re-running the spike would be a new project (review text)."
+    ),
+    "output-01a1ff39-b527-7056-a57f-300ed217f58d": (
+        "The samples are dated 2026-11-07/08 and the live sources have moved on; a re-measurement "
+        "is not recoverable from the estate and is not claimed (review text)."
+    ),
+    "output-01a21219-ccba-7349-ad69-53093e798c8c": (
+        "No open delivery item is named by the issue record; the tranche authorisation is the #526 "
+        "programme chain's separate act (review text)."
+    ),
+    "output-01a2121c-2155-7444-a8b9-842dff28cf56": (
+        "Project closure is deferred to the tranche-6 review; this review closes the rework project, "
+        "not the programme row (review Decision)."
+    ),
+    "output-01a219fb-d3d1-771a-b03c-345e9e6e8ebe": (
+        "None owned by T3; the B3 benefit profile waits on T6's approved baseline (review text)."
+    ),
+    "output-01a21a10-2c1d-72de-8de6-52a6b55bfb09": (
+        "The nine work packages are planning rows, not outstanding scope; the v1 verdict's 36 absent "
+        "slices are the programme's backlog, carried on the rework board (review text)."
+    ),
+    "output-01a21a17-6427-71c1-af30-f74e08021058": (
+        "None owned by T16; the tranche-4 review and the programme-level benefits are recorded "
+        "separately (review text)."
+    ),
+    "output-01a2275d-7b31-765b-abb0-76da467e57c3": (
+        "The review records the owner's decision D-S4-3: primacy is not claimed and the walk remains "
+        "an alternative client (review text)."
+    ),
+    "output-01a2290d-6eb5-7392-93e1-450e2f0eca22": (
+        "None in this project's scope; the push channel, progress percentage and statusMessage are "
+        "separate units by the slice plan's boundary (review text)."
+    ),
+    "output-01a22b5b-bd8c-71af-be64-03ffb4a1c219": (
+        "None in code; the two closure packages clear at the factory's steps 3, 8 and 11, and the "
+        "tranche authorisation is the programme review's separate act (review text)."
+    ),
+    "output-01a22b68-5487-736e-a9f0-1b0cbe2e31cc": (
+        "The open findings are a tracked P1 residue rather than a re-opening; the receipt is green "
+        "once the cited packages land (review Decision)."
+    ),
+}
+
+CODE_RE = re.compile(r"<code[^>]*>(.*?)</code>", re.S)
+TAG_RE = re.compile(r"<[^>]+>")
+
+
+def normalise(fragment: str) -> str:
+    """Strip markup and collapse whitespace, keeping inline code legible."""
+    fragment = CODE_RE.sub(
+        lambda m: "`" + html.unescape(TAG_RE.sub("", m.group(1))) + "`", fragment
+    )
+    return re.sub(r"\s+", " ", html.unescape(TAG_RE.sub(" ", fragment))).strip()
+
+
+def extract_section(source: str, heading: str) -> str | None:
+    match = re.search(
+        r"<h2[^>]*>\s*" + re.escape(heading) + r"\s*</h2>(.*?)(?=<h2|\Z)",
+        source,
+        re.IGNORECASE | re.S,
+    )
+    return match.group(1) if match else None
+
+
+def extract_items(body: str) -> list[str]:
+    """The section's items, in document order: list items, else table rows, else paragraphs."""
+    items = [normalise(m) for m in re.findall(r"<li[^>]*>(.*?)</li>", body, re.S)]
+    items = [item for item in items if item]
+    if items:
+        return items
+    rows = [
+        normalise(row)
+        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", body, re.S)
+        if "<td" in row  # skip a header row
+    ]
+    rows = [row for row in rows if row]
+    if rows:
+        return rows
+    paragraphs = [normalise(m) for m in re.findall(r"<p[^>]*>(.*?)</p>", body, re.S)]
+    return [paragraph for paragraph in paragraphs if paragraph]
+
+
+def load_reviews(outputs_dir: str) -> list[dict]:
+    """Every published closure-review output, with its open items."""
+    reviews: list[dict] = []
+    pattern = os.path.join(outputs_dir, "output-*.html")
+    for path in sorted(glob.glob(pattern)):
+        with open(path, encoding="utf-8") as handle:
+            source = handle.read()
+        if 'data-provenance-kind="closure-review"' not in source:
+            continue
+        title_match = re.search(r"<h1[^>]*>(.*?)</h1>", source, re.S)
+        if title_match:
+            title = normalise(title_match.group(1))
+        else:
+            doc_title = re.search(r"<title[^>]*>(.*?)</title>", source, re.S)
+            title = normalise(doc_title.group(1)) if doc_title else ""
+            title = re.sub(r"\s*·\s*conveyor documents$", "", title)
+        body = extract_section(source, "Open items")
+        items = extract_items(body) if body is not None else []
+        reviews.append(
+            {
+                "review": os.path.splitext(os.path.basename(path))[0],
+                "title": title,
+                "items": items,
+            }
+        )
+    return reviews
+
+
+def carrier_error(carrier: object) -> str | None:
+    if not isinstance(carrier, str) or not carrier:
+        return "no carrier"
+    if not CARRIER_RE.match(carrier):
+        return f"carrier {carrier!r} is not issue:<n>, decision:<id> or historical:<reason>"
+    return None
+
+
+def load_seed(path: str) -> dict:
+    with open(path, encoding="utf-8") as handle:
+        seed = json.load(handle)
+    if not isinstance(seed, dict) or not isinstance(seed.get("reviews"), list):
+        raise ValueError(f"{path}: expected an object with a 'reviews' list")
+    return seed
+
+
+def check(seed_path: str, outputs_dir: str | None, explicit_seed: bool) -> int:
+    try:
+        seed = load_seed(seed_path)
+    except (OSError, ValueError) as exc:
+        print(f"FAIL: carrier ledger unreadable: {exc}", file=sys.stderr)
+        return 1
+
+    errors: list[str] = []
+    rows: dict[str, dict] = {}
+    for row in seed["reviews"]:
+        review = row.get("review") if isinstance(row, dict) else None
+        if not isinstance(review, str) or not review:
+            errors.append("FAIL: a ledger row has no 'review' id")
+            continue
+        if review in rows:
+            errors.append(f"FAIL: {review} :: duplicate ledger row")
+            continue
+        rows[review] = row
+
+    reviews = (
+        load_reviews(outputs_dir)
+        if outputs_dir and os.path.isdir(outputs_dir)
+        else []
+    )
+    published = {review["review"]: review for review in reviews}
+    with_items = {key: value for key, value in published.items() if value["items"]}
+
+    # The tracked tree carries docs/design/docs' source half but not the built output-*.html
+    # pages; no output is a named SKIP, never a ledger full of stale rows.
+    if reviews:
+        for review, published_row in with_items.items():
+            row = rows.get(review)
+            if row is None:
+                errors.append(
+                    f"FAIL: {review} :: has {len(published_row['items'])} open items "
+                    "but no carrier ledger row"
+                )
+                continue
+            seeded = row.get("items")
+            if not isinstance(seeded, list):
+                errors.append(f"FAIL: {review} :: ledger row has no items list")
+                continue
+            texts = [normalise(entry.get("text", "")) for entry in seeded]
+            if len(texts) != len(published_row["items"]):
+                errors.append(
+                    f"FAIL: {review} :: ledger has {len(texts)} items, "
+                    f"the review has {len(published_row['items'])}"
+                )
+            for position, (text, item) in enumerate(
+                zip(texts, published_row["items"]), start=1
+            ):
+                if text != normalise(item):
+                    errors.append(
+                        f"FAIL: {review} :: item {position} text no longer matches the "
+                        f"review: ledger {text!r} vs review {normalise(item)!r}"
+                    )
+        for review in sorted(set(rows) - set(with_items)):
+            if review in published:
+                errors.append(
+                    f"FAIL: {review} :: ledger row exists but the review has no open items"
+                )
+            else:
+                errors.append(f"FAIL: {review} :: ledger row has no published review")
+    else:
+        print(
+            f"SKIP: no built closure-review outputs at {outputs_dir or DEFAULT_OUTPUTS}; "
+            "the ledger's item text is not compared with the published outputs"
+        )
+
+    item_count = 0
+    for review, row in rows.items():
+        seeded = row.get("items")
+        if not isinstance(seeded, list):
+            errors.append(f"FAIL: {review} :: ledger row has no items list")
+            continue
+        if not seeded:
+            errors.append(f"FAIL: {review} :: ledger row carries no items")
+        for position, entry in enumerate(seeded, start=1):
+            item_count += 1
+            if not isinstance(entry, dict):
+                errors.append(f"FAIL: {review} :: item {position} is not an object")
+                continue
+            text = entry.get("text")
+            label = normalise(text) if isinstance(text, str) else f"item {position}"
+            problem = carrier_error(entry.get("carrier"))
+            if problem:
+                errors.append(f"FAIL: {review} :: {label} :: {problem}")
+
+    for line in errors:
+        print(line, file=sys.stderr)
+    if errors:
+        print(
+            f"closure open items: {len(errors)} failure(s) across "
+            f"{len(rows)} seeded reviews",
+            file=sys.stderr,
+        )
+        return 1
+
+    if explicit_seed:
+        print(f"{len(rows)} seeded reviews, {item_count} items, 0 unclassified")
+    else:
+        print(
+            f"closure open items: {item_count} items carried across {len(rows)} reviews"
+        )
+    return 0
+
+
+def issue_qualifications(issues: list[dict], review_id: str) -> list[tuple[int, int]]:
+    """The issues whose body names `review_id`, best first.
+
+    A reference row is the issue's declared input when its Kind is `Document`; a `Doc` or `Live`
+    row is a citation.  Prefer the declared input, then the lowest issue number, so the choice is
+    deterministic and reproducible.
+    """
+    qualified: list[tuple[int, int]] = []
+    for issue in issues:
+        body = issue.get("body") or ""
+        if review_id not in body:
+            continue
+        kinds = set()
+        for line in body.splitlines():
+            if review_id in line and "|" in line:
+                cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+                if cells:
+                    kinds.add(cells[0])
+        rank = 2 if "Document" in kinds else 1 if "Doc" in kinds else 0
+        qualified.append((rank, int(issue["number"])))
+    qualified.sort(key=lambda pair: (-pair[0], pair[1]))
+    return qualified
+
+
+def build_seed(outputs_dir: str, issues_path: str | None) -> tuple[dict, list[str]]:
+    reviews = load_reviews(outputs_dir)
+    issues: list[dict] = []
+    if issues_path:
+        with open(issues_path, encoding="utf-8") as handle:
+            issues = json.load(handle)
+        if not isinstance(issues, list):
+            raise ValueError(f"{issues_path}: expected a JSON list of issues")
+
+    uncarried: list[str] = []
+    rows: list[dict] = []
+    for review in reviews:
+        if not review["items"]:
+            continue
+        review_id = review["review"]
+        qualified = issue_qualifications(issues, review_id)
+        numbers = [number for _, number in qualified]
+        ranks = {number: rank for rank, number in qualified}
+        items: list[dict] = []
+        for text in review["items"]:
+            citations = [int(number) for number in re.findall(r"#(\d+)", text)]
+            if numbers:
+                chosen = next((n for n in citations if n in numbers), numbers[0])
+                if chosen in citations:
+                    evidence = f"the item text cites issue #{chosen}"
+                else:
+                    rank = ranks[chosen]
+                    kind = {2: "Document", 1: "Doc"}.get(rank, "table")
+                    evidence = f"issue #{chosen}'s {kind} References name {review_id}"
+                carrier = f"issue:{chosen}"
+            elif citations:
+                carrier = f"issue:{citations[0]}"
+                evidence = f"the item text cites issue #{citations[0]}"
+            elif review_id in HISTORICAL:
+                reason = HISTORICAL[review_id]
+                carrier = f"historical:{reason}"
+                evidence = "the review text records no actionable carrier"
+            else:
+                uncarried.append(f"UNCARRIED {review_id} :: {text}")
+                continue
+            items.append({"text": text, "carrier": carrier, "evidence": evidence})
+        if not items:
+            continue
+        rows.append(
+            {
+                "review": review_id,
+                "title": review["title"],
+                "items": items,
+            }
+        )
+    seed = {
+        "schema": SCHEMA,
+        "generated_from": (
+            "the published closure-review outputs in docs/design/docs; carriers from the "
+            "package-A issue References and each review's own text (2026-12-10)"
+        ),
+        "reviews": rows,
+    }
+    return seed, uncarried
+
+
+def seed_out(path: str, outputs_dir: str, issues_path: str | None) -> int:
+    if not os.path.isdir(outputs_dir):
+        print(f"FAIL: no design pack at {outputs_dir}", file=sys.stderr)
+        return 2
+    try:
+        seed, uncarried = build_seed(outputs_dir, issues_path)
+    except (OSError, ValueError) as exc:
+        print(f"FAIL: cannot build the ledger: {exc}", file=sys.stderr)
+        return 2
+    if uncarried:
+        for line in uncarried:
+            print(line, file=sys.stderr)
+        print(
+            f"FAIL: {len(uncarried)} open item(s) have no evidence-backed carrier; "
+            "nothing was written",
+            file=sys.stderr,
+        )
+        return 1
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(seed, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+    items = sum(len(row["items"]) for row in seed["reviews"])
+    print(f"wrote {path}: {len(seed['reviews'])} reviews, {items} items")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="check the carrier ledger")
+    parser.add_argument("--seed", help=f"the ledger to check (default {DEFAULT_SEED})")
+    parser.add_argument(
+        "--outputs",
+        default=None,
+        help=f"the built design pack (default {DEFAULT_OUTPUTS}; a missing pack is a named SKIP)",
+    )
+    parser.add_argument("--seed-out", help="write the ledger from the published outputs")
+    parser.add_argument(
+        "--issues",
+        help="a JSON list of {number, body} for the issues that carry reviews (--seed-out)",
+    )
+    args = parser.parse_args(argv)
+
+    if not args.check and not args.seed_out:
+        parser.error("one of --check or --seed-out is required")
+
+    outputs_dir = args.outputs if args.outputs is not None else DEFAULT_OUTPUTS
+
+    if args.seed_out:
+        if not os.path.isdir(outputs_dir):
+            print(f"FAIL: no design pack at {outputs_dir}", file=sys.stderr)
+            return 2
+        return seed_out(args.seed_out, outputs_dir, args.issues)
+
+    seed_path = args.seed or DEFAULT_SEED
+    return check(seed_path, outputs_dir, explicit_seed=args.seed is not None)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

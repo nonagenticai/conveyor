@@ -56,6 +56,10 @@ PY
 cp "$repo/docs/design/scripts/publish-standards.sh" "$tmp/docs/design/scripts/"
 # The carry case (#2000) reaches the manifest rehash, which the refusal case never did.
 cp "$repo/docs/design/scripts/repin-manifest.py" "$tmp/docs/design/scripts/"
+# The fixture consumes the pack build-design-pack.sh produces, so it copies the whole
+# rendered docs tree — the manifest lists every page it carries, and a partial copy makes
+# repin-manifest refuse pages that are present in the pack the test claims to consume.
+cp -a "$repo/docs/design/docs/." "$tmp/docs/design/docs/"
 for f in outputs.js documents.json documents.js; do
   [ -f "$repo/docs/design/docs/$f" ] && cp "$repo/docs/design/docs/$f" "$tmp/docs/design/docs/"
 done
@@ -78,6 +82,9 @@ while IFS= read -r page; do
   mkdir -p "$tmp/docs/design/docs/$(dirname "$page")"
   cp "$repo/docs/design/docs/$page" "$tmp/docs/design/docs/$page"
 done < "$tmp/.pinned-pages"
+# The standards pages are the refused publish's own output; the fixture starts without them so
+# "wrote artefact pages" stays a real assertion (the manifest does not list them).
+rm -rf "$tmp/docs/design/docs/standards"
 cp "$repo/docs/evidence/v1-conformance-findings.json" "$tmp/docs/evidence/"
 for d in 3 4 5; do
   cp "$repo/docs/evidence/record-w$d/deep-review-findings.json" "$tmp/docs/evidence/record-w$d/"

@@ -1730,6 +1730,29 @@ async fn benchmark_measure(
             "the baseline is neither the promoted conveyor run nor a baseline-arm run",
         ));
     }
+    // A conveyor baseline must be the suite's promoted run (measured 2026-12-11): any conveyor
+    // run was accepted as the baseline side, so a measurement could name a pair nobody promoted
+    // while the trend and screen read the promoted one.
+    if baseline.arm == "conveyor" {
+        let suite = store::benchmark::get_suite_tx(&mut *tx, ctx.tenant, suite_id)
+            .await
+            .map_err(|error| crate::benchmark::benchmark_error(error, action))?;
+        if suite.baseline_run_id != Some(baseline.id) {
+            return Err(ActionError::new(
+                409,
+                "benchmark_baseline_not_promoted",
+                format!(
+                    "{action}: the conveyor baseline run {} is not the suite's promoted run ({}); \
+                     promote it first so the measurement names the baseline of record",
+                    baseline.id,
+                    suite
+                        .baseline_run_id
+                        .map(|id| id.to_string())
+                        .unwrap_or_else(|| "none".to_owned()),
+                ),
+            ));
+        }
+    }
     let Some(recorded) = candidate.improvement_verdict.as_deref() else {
         return Err(ActionError::new(
             409,

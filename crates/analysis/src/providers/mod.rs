@@ -49,7 +49,11 @@
 //! - Width and height are not part of [`Submission`], so the source's base default 1920×1080 is
 //!   baked into Runway's `ratio`, Sora's `size` and Seedance's `width`/`height`; the OpenAI body
 //!   carries the source's `DalleImageSettings` defaults (`1792x1024`, `high`, `auto`, `png`).
-//! - **Status poll paths** are not part of this surface: `build` describes the submission only.
+//! - **Status poll paths** were not captured by the source because its service owned the poll;
+//!   [`status_path`] supplies the route each provider's own API pairs with its submit route, so
+//!   the one transport can poll a dialect without a second mapping table. The job handle is
+//!   escaped as one path segment; Veo's operation name keeps its `models/…/operations/…`
+//!   segments, and a traversing handle is refused rather than joined.
 //! - A successful status response with an empty-string locator publishes `None`, matching the
 //!   source's `publishable_video_url` rule that an un-fetchable handle is not a URL.
 
@@ -101,6 +105,23 @@ impl Provider {
             Self::Seedance => "seedance",
             Self::Sora => "sora",
             Self::OpenAi => "openai_images",
+        }
+    }
+
+    /// The video transport dialect a tenant registration may name (conveyor#2110).
+    ///
+    /// The five HTTP video providers are the closed set the `video_gen` registration accepts
+    /// (`service_endpoint/service.rs`). `generic` is the absence of a dialect — the v1 wire
+    /// contract — not a row here. WAN is a local pipeline and OpenAI images is synchronous;
+    /// neither has a job to poll, so neither is a transport dialect.
+    pub fn from_dialect(key: &str) -> Option<Self> {
+        match key {
+            "kling" => Some(Self::Kling),
+            "runway" => Some(Self::Runway),
+            "veo" => Some(Self::Veo),
+            "sora" => Some(Self::Sora),
+            "seedance" => Some(Self::Seedance),
+            _ => None,
         }
     }
 }
@@ -297,6 +318,74 @@ pub fn parse_status(provider: Provider, body: &Value) -> ProviderStatus {
         Provider::Sora => sora_status(body),
         Provider::OpenAi => openai_status(body),
     }
+}
+
+/// The status route a submitted job is polled at, relative to the provider's base URL
+/// (conveyor#2110).
+///
+/// Each provider's own HTTP API pairs its submit route with a status route under the same base:
+///
+/// | provider | submit | status |
+/// |---|---|---|
+/// | Kling | `POST /videos/text2video` | `GET /videos/text2video/{task_id}` |
+/// | Runway | `POST /image_to_video` | `GET /image_to_video/{id}` |
+/// | Veo | `POST /models/{model}:predictLongRunning` | `GET /{operation_name}` |
+/// | Seedance | `POST /generations` | `GET /generations/{task_id}` |
+/// | Sora | `POST /video/generations` | `GET /video/generations/{id}` |
+///
+/// The handle is untrusted input from the provider's submit answer: it is escaped as one path
+/// segment ([`escaped_segment`]), except for Veo where the operation name's own
+/// `models/…/operations/…` segments are preserved and each is escaped. A handle that cannot be a
+/// safe path publishes `None` instead of being joined. WAN has no HTTP poll (it is a local
+/// pipeline) and OpenAI images is synchronous, so both publish `None`.
+pub fn status_path(provider: Provider, job_id: &str) -> Option<String> {
+    match provider {
+        Provider::Kling => status_under("/videos/text2video/", job_id),
+        Provider::Runway => status_under("/image_to_video/", job_id),
+        Provider::Veo => escaped_path(job_id).map(|name| format!("/{name}")),
+        Provider::Seedance => status_under("/generations/", job_id),
+        Provider::Sora => status_under("/video/generations/", job_id),
+        Provider::Wan | Provider::OpenAi => None,
+    }
+}
+
+/// `{prefix}{one escaped segment}`; `None` for an empty handle.
+fn status_under(prefix: &str, job_id: &str) -> Option<String> {
+    escaped_segment(job_id).map(|id| format!("{prefix}{id}"))
+}
+
+/// Percent-encode one path segment, leaving RFC 3986's unreserved set readable.
+fn escaped_segment(value: &str) -> Option<String> {
+    if value.is_empty() {
+        return None;
+    }
+    let mut out = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            out.push(char::from(byte));
+        } else {
+            out.push('%');
+            out.push_str(&format!("{byte:02X}"));
+        }
+    }
+    Some(out)
+}
+
+/// Escape each segment of a slash-delimited handle, preserving the separators. Empty, dot and
+/// dot-dot segments are refused so a provider handle cannot walk the base URL's path.
+fn escaped_path(value: &str) -> Option<String> {
+    let value = value.trim().trim_matches('/');
+    if value.is_empty() {
+        return None;
+    }
+    let mut segments = Vec::new();
+    for segment in value.split('/') {
+        if segment.is_empty() || segment == "." || segment == ".." {
+            return None;
+        }
+        segments.push(escaped_segment(segment)?);
+    }
+    Some(segments.join("/"))
 }
 
 // ---------------------------------------------------------------------------
@@ -1096,5 +1185,67 @@ mod tests {
                 "{provider}"
             );
         }
+    }
+
+    /// conveyor#2110 — the five video dialects are the registration's closed set; WAN and OpenAI
+    /// images are not transport dialects (one is local, the other synchronous).
+    #[test]
+    fn only_the_five_video_providers_are_transport_dialects() {
+        assert_eq!(Provider::from_dialect("kling"), Some(Provider::Kling));
+        assert_eq!(Provider::from_dialect("runway"), Some(Provider::Runway));
+        assert_eq!(Provider::from_dialect("veo"), Some(Provider::Veo));
+        assert_eq!(Provider::from_dialect("sora"), Some(Provider::Sora));
+        assert_eq!(Provider::from_dialect("seedance"), Some(Provider::Seedance));
+        for refused in ["", "Kling", "wan", "openai_images", "midjourney", "generic"] {
+            assert_eq!(
+                Provider::from_dialect(refused),
+                None,
+                "{refused:?} is not one of the five transport dialects"
+            );
+        }
+    }
+
+    /// conveyor#2110 — every polling dialect has the status route its API pairs with the submit
+    /// route; the handle is one escaped segment (Veo keeps its operation segments).
+    #[test]
+    fn each_polling_dialect_has_its_status_path() {
+        assert_eq!(
+            status_path(Provider::Kling, "task-1").as_deref(),
+            Some("/videos/text2video/task-1")
+        );
+        assert_eq!(
+            status_path(Provider::Runway, "id-1").as_deref(),
+            Some("/image_to_video/id-1")
+        );
+        assert_eq!(
+            status_path(Provider::Veo, "models/veo-3/operations/op-1").as_deref(),
+            Some("/models/veo-3/operations/op-1")
+        );
+        assert_eq!(
+            status_path(Provider::Sora, "gen-1").as_deref(),
+            Some("/video/generations/gen-1")
+        );
+        assert_eq!(
+            status_path(Provider::Seedance, "task-9").as_deref(),
+            Some("/generations/task-9")
+        );
+        assert_eq!(status_path(Provider::Wan, "task-9"), None);
+        assert_eq!(status_path(Provider::OpenAi, "url"), None);
+    }
+
+    /// A provider handle is untrusted: it cannot add a path segment, a query or a traversal.
+    #[test]
+    fn a_status_handle_cannot_escape_its_route() {
+        assert_eq!(
+            status_path(Provider::Kling, "a/b").as_deref(),
+            Some("/videos/text2video/a%2Fb")
+        );
+        assert_eq!(
+            status_path(Provider::Sora, "id?x=1#y").as_deref(),
+            Some("/video/generations/id%3Fx%3D1%23y")
+        );
+        assert_eq!(status_path(Provider::Veo, "models/a/../../admin"), None);
+        assert_eq!(status_path(Provider::Veo, "models//operations/x"), None);
+        assert_eq!(status_path(Provider::Kling, ""), None);
     }
 }

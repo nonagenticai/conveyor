@@ -105,6 +105,7 @@ fn request(user_id: Uuid, input: Value) -> InvokeRequest {
 }
 
 /// P1.1 — one render produces one object, one document row and one `inference_call`.
+/// @verify=M5A-SV-1.1 — one render stores one tenant document and reports a spend effect.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn generate_image_writes_one_object() {
     let pg = support::Pg::fresh().await;
@@ -225,7 +226,7 @@ async fn an_unknown_field_is_refused() {
     assert_eq!(hits.load(Ordering::SeqCst), 0, "refused before the call");
 }
 
-/// P1.2 — a size the host cannot serve is refused before any render is spent.
+/// @verify=M5A-SV-1.2 — a size the host cannot serve is refused before any render is spent.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_invalid_size_is_refused_before_the_call() {
     let pg = support::Pg::fresh().await;

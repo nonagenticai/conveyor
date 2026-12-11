@@ -288,3 +288,23 @@ test("@verify=D1.4 stakeholder profiles render with their sheet", async ({ page,
     }),
   ).toHaveCount(1);
 });
+
+// #2095 UI.10 — the manifest result is read from the live response. The shell loads
+// `GET /api/actions`; the Programme destination offers exactly the actions that manifest carries,
+// so the test reads the same live response the screen consumed and asserts it.
+test("@verify=UI.10 the programme manifest result is read from the live response and asserted", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/api/actions", { headers: authFor() });
+  expect(response.ok()).toBe(true);
+  const manifest = (await response.json()) as { actions?: { name: string }[] };
+  const names = (manifest.actions ?? []).map((action) => action.name);
+  expect(names).toContain("programmes.list");
+  expect(names).toContain("programmes.create");
+
+  await page.goto("/programme");
+  await expect(page.getByRole("heading", { name: "Programme", exact: true })).toBeVisible();
+  // Rendered from that live manifest: the rows or the honest empty state, never a problem panel.
+  await expect(page.locator(".problem")).toHaveCount(0);
+});

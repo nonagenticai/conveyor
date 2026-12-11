@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "./fixture";
+import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
 import {
   answerWaiverPrompt,
@@ -57,7 +57,52 @@ async function position(
   return row.id;
 }
 
-test("the organisation renders the tenant's positions", async ({ page, request }) => {
+// #2095 UI.1 — the four-state case beside the happy path. The reads the Organisation screen makes
+// are action pages; both the empty and the error state are the server's own shapes (an empty page
+// and a problem document), never a rendered fixture.
+const ORG_READS = [
+  "industries.list",
+  "departments.list",
+  "job_catalogue.list",
+  "approval_policies.list",
+  "decision_policies.list",
+  "refinements.list",
+  "laya_configs.list",
+  "ladder.list",
+];
+
+async function stubOrgReads(page: Page, status: number, body: unknown) {
+  for (const name of ORG_READS) {
+    await page.route(`**/api/actions/${name}/invocations`, (route) =>
+      route.fulfill({
+        status,
+        contentType: status === 200 ? "application/json" : "application/problem+json",
+        body: JSON.stringify(body),
+      }),
+    );
+  }
+}
+
+test("[four-state][empty] an empty tenant says so, never a fixture", async ({ page }) => {
+  await stubOrgReads(page, 200, { output: { items: [], next_cursor: null } });
+  await page.goto("/organisation");
+  await expect(page.getByRole("heading", { name: "Organisation" })).toBeVisible();
+  await expect(page.getByText(/No .+ in this tenant yet\./).first()).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("[four-state][error] a failed organisation read is the error panel, with a retry", async ({
+  page,
+}) => {
+  await stubOrgReads(page, 500, { detail: "forced by the spec" });
+  await page.goto("/organisation");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("@verify=UI.1 [four-state][happy] the organisation renders the tenant's positions", async ({ page, request }) => {
   const industryName = unique("e2e industry");
   const industryId = await industry(request, `e2e_industry_${Date.now()}`, industryName);
   const departmentName = unique("e2e department");
@@ -118,7 +163,7 @@ test("the organisation group's other destinations render", async ({ page }) => {
   }
 });
 
-test("a self-approval is refused", async ({ page, request }) => {
+test("[four-state][refusal] a self-approval is refused", async ({ page, request }) => {
   await invoke(request, "approval_policies.set", {
     action: "cards.archive",
     approval: "required",
