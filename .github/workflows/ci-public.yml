@@ -420,8 +420,22 @@ jobs:
       # builds the binary with the same `checks` rust-cache the clippy step just warmed.
       # A stale served-spec.lock.json must red the PR, not deploy-block every unit behind it.
       # #1354 measures adoption of this gate.
-      - name: served-spec lock (a stale lock must not merge)
-        run: cargo run --locked -q -p conveyor-server --bin conveyor -- --print-openapi --check-lock >/dev/null
+      # #2201: the check is now a WRITER. It regenerates the lock from the built binary through the
+      # one shared command (scripts/ci/served-spec-lock.sh) that gate-affected.sh and gate.sh also
+      # run, and fails when the committed file differs. The regenerated file is uploaded so a lane
+      # whose schema change moved the contract can commit it without a local compile.
+      - name: build the conveyor binary for the served-spec lock
+        run: cargo build --locked -q -p conveyor-server --bin conveyor
+      - name: served-spec lock (regenerated from the sources; a stale lock must not merge)
+        id: served_spec_lock
+        run: bash scripts/ci/served-spec-lock.sh --binary target/debug/conveyor --check
+      - name: upload the regenerated lock for a lane that cannot compile locally
+        if: steps.served_spec_lock.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: served-spec-lock
+          path: served-spec.lock.json
+          if-no-files-found: ignore
 
   # DCO 1.1. Every contributor commit in the PR carries a `Signed-off-by:` trailer; GitHub's own
   # merge commit is not a contributor commit (`--no-merges`). A failure names each offending sha.

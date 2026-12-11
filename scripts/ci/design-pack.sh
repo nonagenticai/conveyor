@@ -238,6 +238,10 @@ DATA=(
   # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
   # walk/publish scope and the sanctioned publisher dispatch.
   "bash scripts/ci/tests/pre_merge_validation.sh"
+  # #2201: the served-spec lock writer — one shared command that CI and both local gates call.
+  # The fixture proves a stale lock is refused with the named operation, a write regenerates from
+  # a provided binary without a compile, and the workflow carries no inline lock command.
+  "bash scripts/ci/tests/served_spec_lock.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -248,6 +252,10 @@ DATA=(
   # mutation test proves each check fails by naming its page.
   "node docs/design/scripts/check-seo.cjs"
   "bash scripts/ci/tests/design_page_seo.sh"
+  # #2165: the studio screens' offline half — the probe records exercised controls and their
+  # API outcomes, the verifier proves only from one or a declared snapshot, the static
+  # destinations are labelled, meetings reads the tenant, and the toast-only controls are gone.
+  "bash scripts/ci/tests/screen_truth.sh"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
