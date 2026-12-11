@@ -255,6 +255,20 @@
       "phase_code": "b",
       "plateau": "hld",
       "mandatory": false
+    },
+    {
+      "key": "class_diagram",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "sequence_diagram",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
     }
   ]
 }
