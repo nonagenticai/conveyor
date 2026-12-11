@@ -953,34 +953,38 @@ fn spawn_otp_worker(
                     .fetch_optional(&pool)
                     .await
                     .expect("the stub reads the gate");
-                    if let Some((approval_id, status)) = gate {
-                        assert_eq!(
-                            status, "pending",
-                            "the gate must be open when it is answered"
-                        );
-                        let decision = conveyor_domain::Decision {
-                            approver_id: reviewer,
-                            kind: conveyor_domain::DecisionKind::Approve,
-                            note: "123456".to_owned(),
-                            decided_by_kind: conveyor_domain::DeciderKind::Human,
-                            via: None,
-                            item_decisions: None,
-                        };
-                        let mut tx = conveyor_store::begin_scoped(&pool, tenant)
-                            .await
-                            .expect("scope the decision");
-                        conveyor_store::approval::record_decision_tx(
-                            &mut tx,
-                            tenant,
-                            approval_id,
-                            &decision,
-                            false,
-                        )
+                    let Some((approval_id, status)) = gate else {
+                        // The composer has not opened the gate yet; a pod must not finish the
+                        // recording before the challenge is answered.
+                        tokio::time::sleep(Duration::from_millis(25)).await;
+                        continue;
+                    };
+                    assert_eq!(
+                        status, "pending",
+                        "the gate must be open when it is answered"
+                    );
+                    let decision = conveyor_domain::Decision {
+                        approver_id: reviewer,
+                        kind: conveyor_domain::DecisionKind::Approve,
+                        note: "123456".to_owned(),
+                        decided_by_kind: conveyor_domain::DeciderKind::Human,
+                        via: None,
+                        item_decisions: None,
+                    };
+                    let mut tx = conveyor_store::begin_scoped(&pool, tenant)
                         .await
-                        .expect("the reviewer answers the one-time-code gate");
-                        tx.commit().await.expect("commit the answer");
-                        decided = true;
-                    }
+                        .expect("scope the decision");
+                    conveyor_store::approval::record_decision_tx(
+                        &mut tx,
+                        tenant,
+                        approval_id,
+                        &decision,
+                        false,
+                    )
+                    .await
+                    .expect("the reviewer answers the one-time-code gate");
+                    tx.commit().await.expect("commit the answer");
+                    decided = true;
                 }
                 if decided {
                     // The pod's own read: serve and delete in one transaction.
