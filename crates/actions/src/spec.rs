@@ -1545,6 +1545,19 @@ fn validate_at(
                 }
             }
             if !any_ok {
+                // Name the fields each accepted shape requires, so a refusal at the root still
+                // tells the caller which selector or vocabulary member was expected.
+                let mut named: Vec<String> = Vec::new();
+                for branch in branches {
+                    let branch = merged(root, branch);
+                    if let Some(required) = branch.get("required").and_then(Value::as_array) {
+                        for field in required.iter().filter_map(Value::as_str) {
+                            if !named.iter().any(|existing| existing == field) {
+                                named.push(field.to_owned());
+                            }
+                        }
+                    }
+                }
                 errors.push(FieldError {
                     field: if path.is_empty() {
                         "body".into()
@@ -1552,7 +1565,14 @@ fn validate_at(
                         path.to_owned()
                     },
                     code: "invalid_value".into(),
-                    detail: "does not match any accepted shape".into(),
+                    detail: if named.is_empty() {
+                        "does not match any accepted shape".into()
+                    } else {
+                        format!(
+                            "does not match any accepted shape (expected one of: {})",
+                            named.join(", ")
+                        )
+                    },
                 });
             }
             return;
