@@ -8,7 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test schema_contract`.
 
-use conveyor_actions::ops::stack::{DependenciesOut, DependencySummaryOut};
+use conveyor_actions::ops::stack::{DependenciesOut, DependencySummaryOut, StackPodsOut};
 use conveyor_actions::registry;
 use serde_json::json;
 
@@ -33,6 +33,44 @@ fn an_empty_dependencies_list_is_always_serialised() {
         Some(&json!([])),
         "an empty list must still be present: the output schema requires it"
     );
+}
+
+/// @verify=PODS.1 — the tenant tier withholds the pod list, and the section still carries the
+/// required `items` member as an empty list. The output schema marks `items` required, so
+/// omitting it when empty would return a 2xx body its own contract calls impossible (the same
+/// residual #2173 fixed for `dependencies`).
+#[test]
+fn pods_withheld_section_always_serialises_items() {
+    let out = StackPodsOut {
+        state: "withheld".to_owned(),
+        namespace: None,
+        count: None,
+        reason: Some("no cluster credential in this process".to_owned()),
+        items: Vec::new(),
+    };
+    let body = serde_json::to_value(&out).expect("StackPodsOut serialises");
+    assert_eq!(body.get("state"), Some(&json!("withheld")));
+    assert_eq!(
+        body.get("items"),
+        Some(&json!([])),
+        "a withheld section must still carry items: the output schema requires it"
+    );
+}
+
+/// @verify=PODS.2 — the platform tier's non-empty list is unchanged: `items` still serialises
+/// as the returned pods.
+#[test]
+fn pods_platform_list_still_serialises_items() {
+    let items = vec![json!({"metadata": {"name": "conveyor-1"}})];
+    let out = StackPodsOut {
+        state: "ok".to_owned(),
+        namespace: Some("conveyor".to_owned()),
+        count: Some(1),
+        reason: None,
+        items: items.clone(),
+    };
+    let body = serde_json::to_value(&out).expect("StackPodsOut serialises");
+    assert_eq!(body.get("items"), Some(&json!(items)));
 }
 
 /// @verify=SCH.2 — a passthrough action accepts a list. `GET /api/search/sources` and
