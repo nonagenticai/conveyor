@@ -145,3 +145,125 @@ async fn a_declared_tool_budget_is_accepted_and_bounded() {
     assert_eq!(status, 422, "{refused}");
     running.shutdown().await;
 }
+
+/// @verify=S18DEF.6 — a candidate declares `verdict_metric` (`graded | all_cases`) against a
+/// baseline; it is pinned on the run's options, and the illegal combinations refuse.
+#[tokio::test]
+async fn a_declared_verdict_metric_needs_a_baseline_and_a_complete_suite() {
+    let pg = support::Pg::fresh().await;
+    let (anchor, suite, agent) = fixture(&pg).await;
+    unsafe {
+        std::env::set_var("SANDBOX_NAMESPACE", "swe-bench");
+    }
+    let running = support::Running::start(&pg).await;
+
+    let candidate = |label: &str, extra: Value| {
+        let mut body = json!({
+            "suite_id": suite,
+            "arm": "conveyor",
+            "subject_kind": "capability_agent",
+            "capability_agent_id": agent,
+            "label": label,
+        });
+        if let Value::Object(extra) = extra {
+            for (key, value) in extra {
+                body[key] = value;
+            }
+        }
+        body
+    };
+
+    // A declared metric without a baseline is not a comparison.
+    let (status, refused) = running
+        .invoke(
+            "benchmark_runs.start",
+            anchor.token,
+            candidate(
+                "verdict-metric-no-baseline",
+                json!({"verdict_metric": "graded"}),
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+
+    // `all_cases` measures the complete suite; `only` would shrink its denominator.
+    let (status, refused) = running
+        .invoke(
+            "benchmark_runs.start",
+            anchor.token,
+            candidate(
+                "verdict-metric-with-only",
+                json!({
+                    "baseline_run_id": Uuid::nil(),
+                    "verdict_metric": "all_cases",
+                    "only": ["repo__a-1"],
+                }),
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+
+    // Only two metrics exist.
+    let (status, refused) = running
+        .invoke(
+            "benchmark_runs.start",
+            anchor.token,
+            candidate(
+                "verdict-metric-unknown",
+                json!({
+                    "baseline_run_id": Uuid::nil(),
+                    "verdict_metric": "both",
+                }),
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+
+    // A candidate against a real baseline records the metric on its options.
+    let (status, started) = running
+        .invoke(
+            "benchmark_runs.start",
+            anchor.token,
+            candidate("verdict-metric-base", json!({})),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{started}");
+    let baseline = output(&started)["id"].clone();
+    assert!(baseline.is_string(), "the baseline run id: {started}");
+
+    let (status, started) = running
+        .invoke(
+            "benchmark_runs.start",
+            anchor.token,
+            candidate(
+                "verdict-metric-all",
+                json!({
+                    "baseline_run_id": baseline,
+                    "verdict_metric": "all_cases",
+                }),
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{started}");
+    assert_eq!(
+        output(&started)["options"]["verdict_metric"],
+        json!("all_cases"),
+        "the declared metric is pinned on the run: {started}"
+    );
+    running.shutdown().await;
+}
