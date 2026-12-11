@@ -237,9 +237,9 @@ async fn produce_run(
     .await
     {
         Ok(published) if published.definition == document => published,
-        Ok(_) => publish_new(&mut *tx, &ctx, blueprint, &key, &document).await?,
+        Ok(_) => publish_new(&mut *tx, &ctx, &blueprint, &key, &document).await?,
         Err(WorkflowStoreError::NotFound) => {
-            publish_new(&mut *tx, &ctx, blueprint, &key, &document).await?
+            publish_new(&mut *tx, &ctx, &blueprint, &key, &document).await?
         }
         Err(error) => return Err(workflow_error(error, ACTION)),
     };
