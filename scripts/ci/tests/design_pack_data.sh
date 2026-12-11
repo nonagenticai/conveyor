@@ -19,6 +19,10 @@
 #                  the same bundle commit, homepage-free; both halves come from one snapshot.
 # @verify=DOCS.2 — the installer installs docs/design/docs/** from the same ref as data/**, and a
 #                  ref that carries no docs half is refused by name, changing nothing.
+# @verify=DOCS.3 — the four live closure reviews contribute no row and no item once the writer's
+#                  pages are on the served pack. Its executable evidence is the recorded live
+#                  record-worker snapshot in #2308 (this harness cannot read the live database):
+#                  the #2306 parser yields 0 reviews/0 items, the base parser `['None.']`/exit 1.
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
