@@ -30,6 +30,8 @@ const RECORD_KIND: &str = "media.record_browser";
 const COMPILE_KIND: &str = "media.compile_video";
 const MUX_KIND: &str = "media.mux_video";
 const UPLOAD_KIND: &str = "youtube.upload";
+/// The gate name the composer opens for a one-time-code challenge.
+const OTP_GATE: &str = "media.record_browser";
 
 /// How the stub worker treats the composed jobs it finds.
 #[derive(Clone, Copy)]
@@ -299,6 +301,8 @@ async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     tx.commit().await.expect("commit the licence token");
 }
 
+/// @verify=M5A-BC-5.2 — a sealed tenant session records one page, the recording compiles into a
+/// stored `video/mp4` document, and the cookie value appears in no job payload or document.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn composes_recording_to_video() {
     let _serial = SERIAL.lock().await;
@@ -871,6 +875,313 @@ async fn a_failed_step_is_typed() {
 // ── media.mux_video: the narration mux as its own action ──────────────────────────────────
 
 /// Store one document through the ordinary document writer, so the bytes and hash are real.
+/// The OTP worker: it announces the pause the executor would report, answers the gate as the
+/// fixture's reviewer, consumes the sealed answer exactly as the pod's byte route does, and then
+/// finishes the record job. Every other composed job succeeds normally.
+fn spawn_otp_worker(
+    pg: &support::Pg,
+    tenant_id: Uuid,
+    otp_name: String,
+    reviewer: Uuid,
+) -> tokio::task::JoinHandle<()> {
+    let pool = pg.super_pool.clone();
+    tokio::spawn(async move {
+        let tenant = conveyor_domain::TenantId::from_uuid(tenant_id).expect("non-nil tenant");
+        let mut announced = false;
+        let mut decided = false;
+        loop {
+            // The compile leg is the ordinary finished-with-an-artefact case.
+            let compile_jobs: Vec<(Uuid, String)> = sqlx::query_as(
+                "SELECT id,
+                        coalesce(payload -> 'outputs' -> 0 ->> 'name', 'walkthrough-video.mp4')
+                   FROM job
+                  WHERE tenant_id = $1
+                    AND kind = $2
+                    AND status IN ('pending', 'running')
+                  ORDER BY created_at, id",
+            )
+            .bind(tenant_id)
+            .bind(COMPILE_KIND)
+            .fetch_all(&pool)
+            .await
+            .expect("the OTP stub reads the compile jobs");
+            for (job_id, name) in compile_jobs {
+                finish_with_artefact(&pool, tenant_id, job_id, &name).await;
+            }
+
+            let record: Option<(Uuid,)> = sqlx::query_as(
+                "SELECT id
+                   FROM job
+                  WHERE tenant_id = $1
+                    AND kind = $2
+                    AND status IN ('pending', 'running')
+                  ORDER BY created_at, id
+                  LIMIT 1",
+            )
+            .bind(tenant_id)
+            .bind(RECORD_KIND)
+            .fetch_optional(&pool)
+            .await
+            .expect("the OTP stub reads the record job");
+            if let Some((job_id,)) = record {
+                if !announced {
+                    sqlx::query(
+                        "INSERT INTO runner_run
+                             (tenant_id, job_id, attempt, image, namespace, job_name, instruction,
+                              status, progress)
+                         VALUES ($1, $2, 1, 'stub-media', 'stub', 'stub-job', $3, 'running', $4)",
+                    )
+                    .bind(tenant_id)
+                    .bind(job_id)
+                    .bind(json!({"params": {"otp_secret": otp_name}}))
+                    .bind(json!({"capability": "awaiting_otp"}))
+                    .execute(&pool)
+                    .await
+                    .expect("the stub reports the one-time-code pause");
+                    announced = true;
+                }
+                if !decided {
+                    let gate: Option<(Uuid, String)> = sqlx::query_as(
+                        "SELECT id, status
+                           FROM approval
+                          WHERE tenant_id = $1 AND gate = $2 AND kind = 'otp'
+                          ORDER BY created_at DESC, id DESC
+                          LIMIT 1",
+                    )
+                    .bind(tenant_id)
+                    .bind(OTP_GATE)
+                    .fetch_optional(&pool)
+                    .await
+                    .expect("the stub reads the gate");
+                    let Some((approval_id, status)) = gate else {
+                        // The composer has not opened the gate yet; a pod must not finish the
+                        // recording before the challenge is answered.
+                        tokio::time::sleep(Duration::from_millis(25)).await;
+                        continue;
+                    };
+                    assert_eq!(
+                        status, "pending",
+                        "the gate must be open when it is answered"
+                    );
+                    let decision = conveyor_domain::Decision {
+                        approver_id: reviewer,
+                        kind: conveyor_domain::DecisionKind::Approve,
+                        note: "123456".to_owned(),
+                        decided_by_kind: conveyor_domain::DeciderKind::Human,
+                        via: None,
+                        item_decisions: None,
+                    };
+                    let mut tx = conveyor_store::begin_scoped(&pool, tenant)
+                        .await
+                        .expect("scope the decision");
+                    conveyor_store::approval::record_decision_tx(
+                        &mut tx,
+                        tenant,
+                        approval_id,
+                        &decision,
+                        false,
+                    )
+                    .await
+                    .expect("the reviewer answers the one-time-code gate");
+                    tx.commit().await.expect("commit the answer");
+                    decided = true;
+                }
+                if decided {
+                    // The pod's own read: serve and delete in one transaction.
+                    let mut tx = conveyor_store::begin_scoped(&pool, tenant)
+                        .await
+                        .expect("scope the answer read");
+                    match conveyor_store::secret::take_named_tx(&mut tx, tenant, &otp_name).await {
+                        Ok(bytes) => {
+                            let document: Value =
+                                serde_json::from_slice(&bytes).expect("the answer document");
+                            assert_eq!(document["code"], json!("123456"));
+                            tx.commit().await.expect("consume the answer");
+                        }
+                        Err(conveyor_store::secret::SecretError::NotFound) => {
+                            let _ = tx.rollback().await;
+                            tokio::time::sleep(Duration::from_millis(25)).await;
+                            continue;
+                        }
+                        Err(error) => panic!("the stub pod could not read the answer: {error}"),
+                    }
+                }
+
+                // The pod succeeds: the announced attempt becomes succeeded with its artefact and
+                // the record job finishes.
+                let mut tx = pool.begin().await.expect("the stub's finish");
+                let run_id: Uuid = sqlx::query_scalar(
+                    "UPDATE runner_run
+                        SET status = 'succeeded', finished_at = now()
+                      WHERE tenant_id = $1 AND job_id = $2 AND attempt = 1
+                      RETURNING id",
+                )
+                .bind(tenant_id)
+                .bind(job_id)
+                .fetch_one(&mut *tx)
+                .await
+                .expect("the announced attempt succeeds");
+                sqlx::query(
+                    "INSERT INTO runner_artefact
+                         (tenant_id, run_id, name, sha256, bytes, content_type, object_key)
+                     VALUES ($1, $2, 'walkthrough.mp4', $3, 4096, 'video/mp4', $4)",
+                )
+                .bind(tenant_id)
+                .bind(run_id)
+                .bind("ab".repeat(32))
+                .bind(format!(
+                    "tenant/{tenant_id}/jobs/{job_id}/1/walkthrough.mp4"
+                ))
+                .execute(&mut *tx)
+                .await
+                .expect("the recording artefact");
+                sqlx::query(
+                    "UPDATE job
+                        SET status = 'succeeded', last_error = NULL, updated_at = now()
+                      WHERE id = $1",
+                )
+                .bind(job_id)
+                .execute(&mut *tx)
+                .await
+                .expect("the stub finishes the record job");
+                tx.commit().await.expect("commit the record finish");
+                announced = false;
+                decided = false;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+}
+
+/// @verify=M5A-BC-7.3 — the chain pauses once on a one-time-code challenge, a person answers the
+/// approval gate, the recording resumes, and the answer is served exactly once with no credential
+/// or code in the job payload or the result.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_otp_login_pauses_and_the_answer_is_sealed_once() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let project_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, meta)
+         VALUES ($1, $2, 'OTP walkthrough', '{}'::jsonb) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("OTP-{}", Uuid::now_v7().simple()))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the gate's project");
+
+    let otp_name = format!("media.otp.{}", Uuid::now_v7());
+    let worker = spawn_otp_worker(&pg, seeded.tenant_id, otp_name.clone(), reviewer);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "url": "https://app.example.test/app",
+                "login": {
+                    "url": "https://app.example.test/login",
+                    "username": "alice",
+                    "password": "SECRET-LOGIN-PASSWORD",
+                    "username_selector": "#email",
+                    "password_selector": "#password",
+                    "submit_selector": "#submit",
+                    "otp": {
+                        "otp_selector": "#code",
+                        "submit_selector": "#verify",
+                        "wait_ms": 60000
+                    }
+                },
+                "gate": {"project_id": project_id},
+                "record": {"duration_ms": 500},
+            }),
+        ),
+    )
+    .await
+    .expect("the composer succeeds once the code is answered");
+    worker.abort();
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert!(
+        outcome.body["output"]["document_id"].as_str().is_some(),
+        "the walkthrough stored its video: {}",
+        outcome.body
+    );
+
+    // One gate, bound to the project, marked as requiring the person's answer; its description
+    // names the site host only.
+    let (gate, status, kind, meta): (String, String, String, Value) = sqlx::query_as(
+        "SELECT gate, status, kind, meta
+           FROM approval
+          WHERE tenant_id = $1
+          ORDER BY created_at, id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("exactly one gate");
+    assert_eq!(
+        (gate.as_str(), status.as_str(), kind.as_str()),
+        ("media.record_browser", "approved", "otp")
+    );
+    assert_eq!(meta["requires_answer"], json!(true), "{meta}");
+    let description = meta["description"].as_str().expect("a description");
+    assert!(description.contains("app.example.test"), "{description}");
+    assert!(!description.contains("alice"), "{description}");
+    assert!(
+        !description.contains("SECRET-LOGIN-PASSWORD"),
+        "{description}"
+    );
+
+    // The person's answer is the decision note, recorded once.
+    let decisions: Vec<(String, String)> = sqlx::query_as(
+        "SELECT decision, note FROM approval_decision WHERE tenant_id = $1 ORDER BY created_at",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the recorded decisions");
+    assert_eq!(decisions.len(), 1, "{decisions:?}");
+    assert_eq!(decisions[0].0, "approve");
+    assert_eq!(decisions[0].1, "123456");
+
+    // The pod consumed the sealed answer; the one-shot row is gone.
+    let remaining: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM secret WHERE tenant_id = $1 AND name = $2")
+            .bind(seeded.tenant_id)
+            .bind(&otp_name)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the secret count");
+    assert_eq!(remaining, 0, "the answer is served once and deleted");
+
+    // No job payload carries the code, the password or the login object.
+    let payloads: Vec<Value> = sqlx::query_scalar("SELECT payload FROM job WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_all(&pg.super_pool)
+        .await
+        .expect("the composed job payloads");
+    assert!(!payloads.is_empty());
+    for payload in payloads {
+        let rendered = payload.to_string();
+        for secret in ["123456", "SECRET-LOGIN-PASSWORD"] {
+            assert!(
+                !rendered.contains(secret),
+                "a job payload carries {secret:?}: {rendered}"
+            );
+        }
+    }
+    let rendered_outcome = outcome.body.to_string();
+    assert!(!rendered_outcome.contains("123456"), "{rendered_outcome}");
+    assert!(
+        !rendered_outcome.contains("SECRET-LOGIN-PASSWORD"),
+        "{rendered_outcome}"
+    );
+}
+
 async fn create_document(
     running: &support::Running,
     title: &str,

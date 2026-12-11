@@ -250,6 +250,45 @@ impl Session {
         self.settle("navigate").await
     }
 
+    /// Poll the page until `selector` resolves to an element, or `timeout` elapses.
+    ///
+    /// A navigation in flight destroys the execution context, so an evaluate that fails is the
+    /// "not committed yet" answer, not a verdict; `timeout` is the caller's own bound. Used by the
+    /// login flow, which must wait for a form the server renders after load.
+    pub async fn wait_for(
+        &mut self,
+        selector: &str,
+        timeout: Duration,
+    ) -> Result<(), CapabilityError> {
+        let literal = serde_json::to_string(selector).unwrap_or_else(|_| "\"\"".to_owned());
+        let expression = format!("document.querySelector({literal}) !== null");
+        let started = Instant::now();
+        loop {
+            if let Ok(value) = self.evaluate(&expression, "wait_for").await
+                && value.as_bool() == Some(true)
+            {
+                return Ok(());
+            }
+            if started.elapsed() >= timeout {
+                return Err(step_failed(
+                    "wait_for",
+                    format!(
+                        "no element matched the selector {selector:?} within {} ms",
+                        timeout.as_millis()
+                    ),
+                ));
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    }
+
+    /// The page's current `location.href`; an in-flight navigation is its own error.
+    pub async fn current_url(&mut self) -> Result<String, CapabilityError> {
+        self.evaluate("location.href", "url")
+            .await
+            .map(|value| value.as_str().unwrap_or_default().to_owned())
+    }
+
     /// Click the element `selector` resolves to: a real mouse move, press and release at its
     /// centre, after scrolling it into view.
     pub async fn click(&mut self, selector: &str) -> Result<(), CapabilityError> {

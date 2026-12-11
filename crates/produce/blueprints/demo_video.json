@@ -4,7 +4,19 @@
   "family": "production",
   "phases": [
     { "id": "brief", "action": "produce.brief", "params": {} },
-    { "id": "screen_capture", "action": "media.record_browser", "params": {} },
+    {
+      "id": "screen_capture",
+      "action": "media.record_browser",
+      "params": {
+        "url": "{{ run.inputs.phases.screen_capture.url }}",
+        "session": "{{ run.inputs.phases.screen_capture.session }}",
+        "duration_ms": "{{ run.inputs.phases.screen_capture.duration_ms }}",
+        "fps": "{{ run.inputs.phases.screen_capture.fps }}",
+        "width": "{{ run.inputs.phases.screen_capture.width }}",
+        "height": "{{ run.inputs.phases.screen_capture.height }}",
+        "allow_network": true
+      }
+    },
     { "id": "narration", "action": "produce.speech", "params": {} },
     { "id": "render", "action": "media.compile_video", "params": {} },
     { "id": "publish", "action": "youtube.upload", "params": {} }

@@ -8,10 +8,34 @@
     { "id": "script", "action": "produce.script", "params": {} },
     { "id": "storyboard", "action": "produce.storyboard", "params": {} },
     { "id": "asset_search", "action": "media_discovery.search", "params": {} },
-    { "id": "site_capture", "action": "media.record_browser", "params": {} },
+    {
+      "id": "site_capture",
+      "action": "media.record_browser",
+      "params": {
+        "url": "{{ run.inputs.phases.site_capture.url }}",
+        "session": "{{ run.inputs.phases.site_capture.session }}",
+        "duration_ms": "{{ run.inputs.phases.site_capture.duration_ms }}",
+        "fps": "{{ run.inputs.phases.site_capture.fps }}",
+        "width": "{{ run.inputs.phases.site_capture.width }}",
+        "height": "{{ run.inputs.phases.site_capture.height }}",
+        "allow_network": true
+      }
+    },
     { "id": "stills", "action": "media.generate_image", "params": {} },
     { "id": "generated_video", "action": "media.produce_video", "params": {} },
-    { "id": "motion_graphics", "action": "media.record_browser", "params": {} },
+    {
+      "id": "motion_graphics",
+      "action": "media.record_browser",
+      "params": {
+        "url": "{{ run.inputs.phases.motion_graphics.url }}",
+        "session": "{{ run.inputs.phases.motion_graphics.session }}",
+        "duration_ms": "{{ run.inputs.phases.motion_graphics.duration_ms }}",
+        "fps": "{{ run.inputs.phases.motion_graphics.fps }}",
+        "width": "{{ run.inputs.phases.motion_graphics.width }}",
+        "height": "{{ run.inputs.phases.motion_graphics.height }}",
+        "allow_network": true
+      }
+    },
     { "id": "narration", "action": "produce.speech", "params": {} },
     { "id": "render", "action": "media.compile_video", "params": {} }
   ],

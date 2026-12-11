@@ -32,10 +32,25 @@
 //!
 //! ## Declared deviations
 //!
-//! * **Catalogue references are refused, not embedded.** `preset`, `template`/`template_id`,
-//!   `theme_name` and the animation `quality_preset` need catalogue rows the executor does not
-//!   carry (the reference's drop table gives them to the config/ledger store). The executor takes
-//!   explicit `fps`, `crf`, canvas and colours instead.
+//! * **Catalogue references resolve from the caller's own document.** `preset`, `template`/
+//!   `template_id` and `theme_name` resolve from a `catalogue` object the request carries
+//!   (`catalogue.presets.<name>`, `.templates.<name>`, `.themes.<name>`); the executor carries no
+//!   catalogue rows of its own, so a reference without a matching entry is refused by name. The
+//!   animation `quality_preset` stays a refusal: it is a separate captured shape.
+//! * **Recording order is request data.** `recording_order` (top-level or
+//!   `shot_list.recording_order`) lists recorded part ids in assembly order; the listed shots come
+//!   first in that order and any unlisted recorded shots follow in shot-list order. An id that
+//!   names no recorded part is a typed 422 and no output is written.
+//! * **Edits are applied before assembly.** `trim_start_s` (the in-point), `trim_end_s` (dropped
+//!   from the recording's end), `speed_factor` (constant-rate video re-time; the source audio is
+//!   dropped and the shot carries silence unless it keeps its rate) and `remove_dead_time`
+//!   (silent intervals detected on the audio track are cut out). With any of the latter three,
+//!   the shot's occupancy is the computed duration; an edit that consumes the recording is a
+//!   typed 422 naming `trim_end_s` and the shot index.
+//! * **Look.** `transition_type`/`xfade_transition` with `crossfade_duration` render an ffmpeg
+//!   `xfade` join (the captured `cut`/`fade`/`smart` names included); `subtitles` burns (libass)
+//!   or embeds a caption track; `watermark` overlays an image with the requested position,
+//!   scale and opacity.
 //! * **Title-card layout is this port's own.** The capture pins the request schema, the theme field
 //!   set and the catalogue's default theme values, not the card's pixels. The mapping used here is
 //!   documented at [`card_html`]: background from `gradient_start`/`gradient_end` (or
@@ -75,6 +90,10 @@ pub mod code {
     pub const PRESET: &str = "preset_not_supported";
     pub const TEMPLATE: &str = "template_not_supported";
     pub const THEME: &str = "theme_not_supported";
+    /// A catalogue reference was supplied with no catalogue document in the request.
+    pub const CATALOGUE: &str = "catalogue_required";
+    /// The request's catalogue document carries no entry under the referenced name.
+    pub const CATALOGUE_ENTRY: &str = "catalogue_entry_missing";
     pub const RECORDING_ORDER: &str = "recording_order_not_supported";
     pub const TRANSITION: &str = "transition_not_supported";
     pub const EFFECTS: &str = "effects_not_supported";
@@ -206,7 +225,11 @@ struct ShotPlan {
     fps: u32,
     crf: u32,
     name: String,
+    /// The shots in assembly order (after `recording_order`).
     shots: Vec<Shot>,
+    transition: Transition,
+    subtitles: Option<Subtitles>,
+    watermark: Option<Watermark>,
 }
 
 /// One shot, its source and the duration it occupies on the timeline.
@@ -217,9 +240,50 @@ struct Shot {
     source: ShotSource,
 }
 
+/// How one supplied recording is edited before assembly. `trim_start` keeps its original meaning
+/// (the in-point); the other three change the shot's occupancy and are resolved from the source.
+#[derive(Clone, Copy)]
+struct VideoEdit {
+    trim_start: f64,
+    trim_end: f64,
+    speed: f64,
+    remove_dead_time: bool,
+}
+
+impl Default for VideoEdit {
+    fn default() -> Self {
+        Self {
+            trim_start: 0.0,
+            trim_end: 0.0,
+            speed: 1.0,
+            remove_dead_time: false,
+        }
+    }
+}
+
+impl VideoEdit {
+    /// Whether the edit changes the shot's duration, as opposed to only its in-point.
+    fn computes_duration(&self) -> bool {
+        self.trim_end > f64::EPSILON
+            || (self.speed - 1.0).abs() > f64::EPSILON
+            || self.remove_dead_time
+    }
+}
+
+/// The kept source segments and the duration they produce after a re-time.
+#[derive(Clone, Debug)]
+struct ComputedCut {
+    segments: Vec<(f64, f64)>,
+    speed: f64,
+}
+
 enum ShotSource {
-    /// A supplied clip read from `in_seconds` for `shot.duration` seconds.
-    Video { path: PathBuf, in_seconds: f64 },
+    /// A supplied clip. `cut` is `Some` once an edit that changes the duration is resolved.
+    Video {
+        path: PathBuf,
+        edit: VideoEdit,
+        cut: Option<ComputedCut>,
+    },
     /// A supplied still, held for `shot.duration`.
     Image(PathBuf),
     /// Title-card text painted by this image's Chromium. Boxed: the card carries the theme's
@@ -227,40 +291,220 @@ enum ShotSource {
     Card(Box<Card>),
 }
 
+/// The shot-list join: a hard cut (the concat demuxer) or an ffmpeg `xfade`.
+#[derive(Clone, Debug)]
+enum Transition {
+    Cut,
+    Crossfade { duration: f64, name: String },
+}
+
+impl Transition {
+    fn parse(
+        kind: Option<String>,
+        xfade: Option<String>,
+        duration: Option<f64>,
+    ) -> Result<Self, CapabilityError> {
+        if let Some(duration) = duration
+            && !(0.0..=10.0).contains(&duration)
+        {
+            return Err(CapabilityError::Invalid(
+                "crossfade_duration must be a number in [0, 10]".to_string(),
+            ));
+        }
+        let name = match xfade {
+            Some(name) => Some(name),
+            None => match kind.as_deref() {
+                None => None,
+                Some("cut") => return Ok(Self::Cut),
+                Some("fade") | Some("smart") => Some("fade".to_owned()),
+                Some(other) => Some(other.to_owned()),
+            },
+        };
+        match name {
+            None => match duration {
+                Some(duration) if duration > 0.0 => Ok(Self::Crossfade {
+                    duration,
+                    name: "fade".to_owned(),
+                }),
+                _ => Ok(Self::Cut),
+            },
+            Some(name) => {
+                if !XFADE_NAMES.contains(&name.as_str()) {
+                    return Err(refuse(
+                        code::TRANSITION,
+                        format!(
+                            "transition {name:?} is not one of {}",
+                            XFADE_NAMES.join(", ")
+                        ),
+                    ));
+                }
+                let duration = duration.unwrap_or(DEFAULT_CROSSFADE);
+                if duration <= 0.0 {
+                    Ok(Self::Cut)
+                } else {
+                    Ok(Self::Crossfade { duration, name })
+                }
+            }
+        }
+    }
+
+    fn overlap(&self) -> f64 {
+        match self {
+            Self::Cut => 0.0,
+            Self::Crossfade { duration, .. } => *duration,
+        }
+    }
+}
+
+/// The ffmpeg `xfade` transition names this port accepts.
+const XFADE_NAMES: [&str; 17] = [
+    "fade",
+    "dissolve",
+    "wipeleft",
+    "wiperight",
+    "wipeup",
+    "wipedown",
+    "slideleft",
+    "slideright",
+    "slideup",
+    "slidedown",
+    "circleopen",
+    "circleclose",
+    "pixelize",
+    "radial",
+    "smoothleft",
+    "smoothright",
+    "smoothup",
+];
+
+/// The crossfade duration when a fade is requested with none named (the captured "standard"
+/// preset's own value).
+const DEFAULT_CROSSFADE: f64 = 0.5;
+
+/// How a caption track is applied to the assembled video.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum SubtitleMode {
+    Burn,
+    Embed,
+}
+
+/// The validated caption track.
+struct Subtitles {
+    path: PathBuf,
+    mode: SubtitleMode,
+    font_size: u32,
+    /// The ASS `PrimaryColour` value.
+    colour: String,
+    position: String,
+}
+
+impl Subtitles {
+    /// The libass style the burn path applies. The alignment values are SRT's: 2 bottom, 6 top,
+    /// 10 center.
+    fn style(&self) -> String {
+        let alignment = match self.position.as_str() {
+            "top" => 6,
+            "center" => 10,
+            _ => 2,
+        };
+        format!(
+            "FontSize={},PrimaryColour={},Alignment={},MarginV=24",
+            self.font_size, self.colour, alignment
+        )
+    }
+}
+
+/// The validated watermark overlay.
+struct Watermark {
+    path: PathBuf,
+    opacity: f64,
+    position: String,
+    scale: f64,
+}
+
+/// A caller-supplied catalogue document: names the request may resolve `preset`, `template` and
+/// `theme_name` against. The executor carries no catalogue of its own.
+#[derive(Default)]
+struct Catalogue {
+    presets: HashMap<String, Value>,
+    templates: HashMap<String, Value>,
+    themes: HashMap<String, Value>,
+}
+
+impl Catalogue {
+    fn parse(value: Option<&Value>) -> Result<Option<Self>, CapabilityError> {
+        let Some(value) = value.filter(|value| !value.is_null()) else {
+            return Ok(None);
+        };
+        let map = value.as_object().ok_or_else(|| {
+            CapabilityError::Invalid("catalogue must be a JSON object".to_string())
+        })?;
+        let mut catalogue = Self::default();
+        for (key, entry) in map {
+            let target = match key.as_str() {
+                "presets" => &mut catalogue.presets,
+                "templates" => &mut catalogue.templates,
+                "themes" => &mut catalogue.themes,
+                other => {
+                    return Err(CapabilityError::Invalid(format!(
+                        "catalogue: unknown section {other:?}; expected presets, templates or \
+                         themes"
+                    )));
+                }
+            };
+            let entries = entry.as_object().ok_or_else(|| {
+                CapabilityError::Invalid(format!("catalogue.{key} must be an object of entries"))
+            })?;
+            for (name, document) in entries {
+                target.insert(name.clone(), document.clone());
+            }
+        }
+        Ok(Some(catalogue))
+    }
+
+    /// Resolve one named entry, or refuse by name. With no catalogue document the refusal code is
+    /// [`code::CATALOGUE`]; with one but no entry it is [`code::CATALOGUE_ENTRY`]. Both name the
+    /// catalogue path the caller must supply.
+    fn entry<'a>(
+        catalogue: Option<&'a Catalogue>,
+        kind: &str,
+        field: &str,
+        name: &str,
+    ) -> Result<&'a Value, CapabilityError> {
+        let Some(catalogue) = catalogue else {
+            return Err(refuse(
+                code::CATALOGUE,
+                format!(
+                    "{field} {name:?} needs the request's `catalogue` document with \
+                     catalogue.{kind}.{name}"
+                ),
+            ));
+        };
+        let entries = match kind {
+            "presets" => &catalogue.presets,
+            "templates" => &catalogue.templates,
+            _ => &catalogue.themes,
+        };
+        entries.get(name).ok_or_else(|| {
+            refuse(
+                code::CATALOGUE_ENTRY,
+                format!("{field} {name:?} is not in catalogue.{kind}"),
+            )
+        })
+    }
+}
+
 impl ShotPlan {
     fn parse(map: &Map<String, Value>, work_dir: &Path) -> Result<Self, CapabilityError> {
         // The refusal pass runs before anything is resolved, so a request carrying an
         // unsupported stage is named as such even when its files are missing.
-        let mut theme = Theme::default();
         for (key, value) in map {
             match key.as_str() {
                 "shot_list" | "recordings" | "target_width" | "target_height"
-                | "edit_decisions" | "crf" | "name" | "fps" => {}
-                "preset" => non_null_refuse(value, code::PRESET, "preset")?,
-                "template" => non_null_refuse(value, code::TEMPLATE, "template")?,
-                "theme_name" => non_null_refuse(value, code::THEME, "theme_name")?,
-                "theme" => {
-                    if !value.is_null() {
-                        theme = Theme::parse(value)?;
-                    }
-                }
-                "recording_order" => {
-                    if !value.is_null() && !is_empty_list(value) {
-                        return Err(refuse(
-                            code::RECORDING_ORDER,
-                            "recording_order is not implemented; the shot list's own order is used",
-                        ));
-                    }
-                }
-                "transition_type" | "xfade_transition" => {
-                    non_null_refuse(value, code::TRANSITION, key)?
-                }
-                "crossfade_duration" => {
-                    non_null_refuse(value, code::TRANSITION, "crossfade_duration")?
-                }
+                | "edit_decisions" | "crf" | "name" | "fps" | "theme" | "recording_order"
+                | "transition_type" | "xfade_transition" | "crossfade_duration" | "subtitles"
+                | "watermark" | "catalogue" | "preset" | "template" | "theme_name" => {}
                 "color_correction" => non_null_refuse(value, code::EFFECTS, "color_correction")?,
-                "subtitles" => non_null_refuse(value, code::EFFECTS, "subtitles")?,
-                "watermark" => non_null_refuse(value, code::EFFECTS, "watermark")?,
                 "clips_dir" => non_null_refuse(value, code::CLIPS_DIR, "clips_dir")?,
                 "narration_audio_dir" => {
                     non_null_refuse(value, code::NARRATION, "narration_audio_dir")?;
@@ -275,11 +519,110 @@ impl ShotPlan {
             }
         }
 
-        let width = dimension(map, "target_width", DEFAULT_WIDTH)?;
-        let height = dimension(map, "target_height", DEFAULT_HEIGHT)?;
-        let fps = cadence(map, 120)?;
-        let crf = crf(map)?;
+        // ── catalogue resolution: explicit request > template > preset > defaults ────────────
+        let catalogue = Catalogue::parse(map.get("catalogue"))?;
+        let mut preset_name = optional_text(map, "preset")?;
+        let template_name = optional_text(map, "template")?;
+        let mut theme_name = optional_text(map, "theme_name")?;
+        let mut transition_type = optional_text(map, "transition_type")?;
+        let xfade_transition = optional_text(map, "xfade_transition")?;
+        let mut crossfade_duration = optional_number(map, "crossfade_duration")?;
+        let mut catalogue_width = None;
+        let mut catalogue_height = None;
+        let mut catalogue_fps = None;
+        let mut catalogue_crf = None;
+
+        if let Some(name) = &template_name {
+            let entry = Catalogue::entry(catalogue.as_ref(), "templates", "template", name)?;
+            if preset_name.is_none() {
+                preset_name = entry
+                    .get("preset_name")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
+            }
+            if theme_name.is_none() {
+                theme_name = entry
+                    .get("theme_name")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
+            }
+            if transition_type.is_none() {
+                transition_type = entry
+                    .get("transition_type")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
+            }
+            if crossfade_duration.is_none() {
+                crossfade_duration = entry.get("crossfade_duration").and_then(Value::as_f64);
+            }
+        }
+        if let Some(name) = &preset_name {
+            let entry = Catalogue::entry(catalogue.as_ref(), "presets", "preset", name)?;
+            catalogue_width = unsigned_field(entry, "target_width")?;
+            catalogue_height = unsigned_field(entry, "target_height")?;
+            catalogue_fps = unsigned_field(entry, "fps")?;
+            catalogue_crf = unsigned_field(entry, "crf")?;
+            if transition_type.is_none() {
+                transition_type = entry
+                    .get("transition_type")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
+            }
+            if crossfade_duration.is_none() {
+                crossfade_duration = entry.get("crossfade_duration").and_then(Value::as_f64);
+            }
+        }
+
+        let mut theme = Theme::default();
+        if let Some(name) = &theme_name {
+            let entry = Catalogue::entry(catalogue.as_ref(), "themes", "theme_name", name)?;
+            theme = Theme::parse(entry)?;
+        }
+        if let Some(value) = map.get("theme").filter(|value| !value.is_null()) {
+            theme = Theme::parse_with(value, theme)?;
+        }
+
+        let explicit = |key: &str| map.get(key).filter(|value| !value.is_null()).is_some();
+        let width = if explicit("target_width") {
+            dimension(map, "target_width", DEFAULT_WIDTH)?
+        } else {
+            check_even("target_width", catalogue_width.unwrap_or(DEFAULT_WIDTH))?
+        };
+        let height = if explicit("target_height") {
+            dimension(map, "target_height", DEFAULT_HEIGHT)?
+        } else {
+            check_even("target_height", catalogue_height.unwrap_or(DEFAULT_HEIGHT))?
+        };
+        let fps = if explicit("fps") {
+            cadence(map, 120)?
+        } else {
+            match catalogue_fps {
+                Some(0) | None => DEFAULT_CADENCE,
+                Some(fps) if fps <= 120 => fps,
+                Some(fps) => {
+                    return Err(CapabilityError::Invalid(format!(
+                        "catalogue preset fps {fps} is outside [1, 120]"
+                    )));
+                }
+            }
+        };
+        let crf = if explicit("crf") {
+            crf(map)?
+        } else {
+            match catalogue_crf {
+                Some(crf) if crf <= 51 => crf,
+                Some(crf) => {
+                    return Err(CapabilityError::Invalid(format!(
+                        "catalogue preset crf {crf} is outside [0, 51]"
+                    )));
+                }
+                None => DEFAULT_CRF,
+            }
+        };
         let name = output_name(map)?;
+        let transition = Transition::parse(transition_type, xfade_transition, crossfade_duration)?;
+        let subtitles = parse_subtitles(map.get("subtitles"), work_dir)?;
+        let watermark = parse_watermark(map.get("watermark"), work_dir)?;
 
         let shot_list = map
             .get("shot_list")
@@ -287,18 +630,9 @@ impl ShotPlan {
         let shot_list = shot_list.as_object().ok_or_else(|| {
             CapabilityError::Invalid("shot_list: Input should be a valid dictionary".to_string())
         })?;
-        for (key, value) in shot_list {
+        for key in shot_list.keys() {
             match key.as_str() {
-                "parts" => {}
-                "recording_order" => {
-                    if !value.is_null() && !is_empty_list(value) {
-                        return Err(refuse(
-                            code::RECORDING_ORDER,
-                            "shot_list.recording_order is not implemented; the parts' own order \
-                             is used",
-                        ));
-                    }
-                }
+                "parts" | "recording_order" => {}
                 other => {
                     return Err(CapabilityError::Invalid(format!(
                         "shot_list: unknown field {other:?}"
@@ -347,14 +681,19 @@ impl ShotPlan {
                             spec.index, spec.id
                         ))
                     })?;
-                    let in_seconds = edits.remove(&spec.id).unwrap_or(0.0);
-                    ShotSource::Video { path, in_seconds }
+                    let edit = edits.remove(&spec.id).unwrap_or_default();
+                    ShotSource::Video {
+                        path,
+                        edit,
+                        cut: None,
+                    }
                 }
                 PartKind::Image => {
                     if edits.remove(&spec.id).is_some() {
                         return Err(CapabilityError::Invalid(format!(
-                            "shot_list.parts[{}]: an in-point is only read for a supplied video",
-                            spec.index
+                            "shot_list.parts[{}]: an edit decision only reads a supplied video \
+                             (trim_start_s and the other edits); part {:?} is an image",
+                            spec.index, spec.id
                         )));
                     }
                     ShotSource::Image(process::resolve_input(
@@ -365,8 +704,9 @@ impl ShotPlan {
                 PartKind::Card => {
                     if edits.remove(&spec.id).is_some() {
                         return Err(CapabilityError::Invalid(format!(
-                            "shot_list.parts[{}]: an in-point is only read for a supplied video",
-                            spec.index
+                            "shot_list.parts[{}]: an edit decision only reads a supplied video; \
+                             part {:?} is a title card",
+                            spec.index, spec.id
                         )));
                     }
                     ShotSource::Card(Box::new(Card {
@@ -395,6 +735,10 @@ impl ShotPlan {
             )));
         }
 
+        if let Some(order) = recording_order(map, shot_list)? {
+            apply_recording_order(&mut shots, &order)?;
+        }
+
         Ok(Self {
             width,
             height,
@@ -402,8 +746,85 @@ impl ShotPlan {
             crf,
             name,
             shots,
+            transition,
+            subtitles,
+            watermark,
         })
     }
+}
+
+/// The request's recording order, from the top level or `shot_list`, never both disagreeing.
+fn recording_order(
+    map: &Map<String, Value>,
+    shot_list: &Map<String, Value>,
+) -> Result<Option<Vec<String>>, CapabilityError> {
+    let top = order_list(map.get("recording_order"), "recording_order")?;
+    let nested = order_list(
+        shot_list.get("recording_order"),
+        "shot_list.recording_order",
+    )?;
+    match (top, nested) {
+        (None, None) => Ok(None),
+        (Some(order), None) | (None, Some(order)) => Ok(Some(order)),
+        (Some(one), Some(other)) if one == other => Ok(Some(one)),
+        (Some(_), Some(_)) => Err(CapabilityError::Invalid(
+            "recording_order and shot_list.recording_order disagree; pass one order".to_string(),
+        )),
+    }
+}
+
+fn order_list(value: Option<&Value>, field: &str) -> Result<Option<Vec<String>>, CapabilityError> {
+    let Some(value) = value.filter(|value| !value.is_null()) else {
+        return Ok(None);
+    };
+    let items = value.as_array().ok_or_else(|| {
+        CapabilityError::Invalid(format!("{field}: Input should be a valid list"))
+    })?;
+    if items.is_empty() {
+        return Ok(None);
+    }
+    let mut order = Vec::with_capacity(items.len());
+    for (index, item) in items.iter().enumerate() {
+        let id = item.as_str().filter(|id| !id.is_empty()).ok_or_else(|| {
+            CapabilityError::Invalid(format!("{field}[{index}]: must be a non-empty part id"))
+        })?;
+        order.push(id.to_owned());
+    }
+    Ok(Some(order))
+}
+
+/// Reorder the recorded shots: the listed ids first, in that order, then the unlisted shots in
+/// shot-list order. An id that names no recorded shot is the typed 422 the acceptance names.
+fn apply_recording_order(shots: &mut Vec<Shot>, order: &[String]) -> Result<(), CapabilityError> {
+    let total = shots.len();
+    let mut chosen: Vec<usize> = Vec::with_capacity(order.len());
+    for (position, id) in order.iter().enumerate() {
+        if chosen.iter().any(|index| &shots[*index].id == id) {
+            return Err(CapabilityError::Invalid(format!(
+                "recording_order[{position}]: id {id:?} is listed twice"
+            )));
+        }
+        let index = shots
+            .iter()
+            .position(|shot| &shot.id == id && matches!(&shot.source, ShotSource::Video { .. }))
+            .ok_or_else(|| {
+                CapabilityError::Invalid(format!(
+                    "recording_order[{position}]: id {id:?} names no recorded part; \
+                     recording_order selects supplied recordings only"
+                ))
+            })?;
+        chosen.push(index);
+    }
+    let rest: Vec<usize> = (0..total).filter(|index| !chosen.contains(index)).collect();
+    let mut slots: Vec<Option<Shot>> = shots.drain(..).map(Some).collect();
+    let mut reordered = Vec::with_capacity(total);
+    for index in chosen.into_iter().chain(rest) {
+        if let Some(shot) = slots[index].take() {
+            reordered.push(shot);
+        }
+    }
+    *shots = reordered;
+    Ok(())
 }
 
 /// One shot-list part after its refusal/schema pass, before its source is resolved.
@@ -446,12 +867,15 @@ impl PartSpec {
                 | "bullet_points" => {}
                 "strip_ai_audio" => match value.as_bool() {
                     None if value.is_null() => {}
-                    Some(true) => {}
-                    Some(false) => {
+                    // This port generates no AI audio, so the flag describes a state the render
+                    // already holds; accepting either value would be a silent ignore. Both are
+                    // refused by the field's own stable code.
+                    Some(_) => {
                         return Err(refuse(
                             code::AI_AUDIO,
                             format!(
-                                "shot_list.parts[{index}].strip_ai_audio=false is not implemented"
+                                "shot_list.parts[{index}].strip_ai_audio is not implemented: this \
+                                 port generates no AI audio to strip or keep"
                             ),
                         ));
                     }
@@ -628,6 +1052,13 @@ impl PartSpec {
                 "shot_list.parts[{index}].bullet_points is only painted by a title_card part"
             )));
         }
+        // `title` reaches the result timeline for every part; `subtitle` is only painted by a
+        // title card, so accepting it elsewhere would be a silent ignore.
+        if !matches!(kind, PartKind::Card) && !subtitle.is_empty() {
+            return Err(CapabilityError::Invalid(format!(
+                "shot_list.parts[{index}].subtitle is only painted by a title_card part"
+            )));
+        }
 
         Ok(Self {
             index,
@@ -706,8 +1137,10 @@ fn parse_recordings(
     Ok(clips)
 }
 
-/// The only edit decision this port honours: an in-point (`trim_start_s`) per supplied video.
-fn parse_edit_decisions(value: Option<&Value>) -> Result<HashMap<String, f64>, CapabilityError> {
+/// The per-shot edit decisions: the in-point plus the three edits that change occupancy.
+fn parse_edit_decisions(
+    value: Option<&Value>,
+) -> Result<HashMap<String, VideoEdit>, CapabilityError> {
     let mut edits = HashMap::new();
     let Some(value) = value.filter(|value| !value.is_null()) else {
         return Ok(edits);
@@ -721,57 +1154,49 @@ fn parse_edit_decisions(value: Option<&Value>) -> Result<HashMap<String, f64>, C
                 "edit_decisions[{index}]: Input should be a valid dictionary"
             ))
         })?;
-        let mut trim_start = 0.0;
+        let mut edit = VideoEdit::default();
         for (key, value) in map {
             match key.as_str() {
                 "part_id" => {}
                 "trim_start_s" => {
-                    trim_start = number_or_default(
+                    edit.trim_start = number_or_default(
                         value,
                         0.0,
                         &format!("edit_decisions[{index}].trim_start_s"),
                     )?;
-                    if trim_start < 0.0 {
+                    if edit.trim_start < 0.0 {
                         return Err(CapabilityError::Invalid(format!(
                             "edit_decisions[{index}].trim_start_s: must be non-negative"
                         )));
                     }
                 }
                 "trim_end_s" => {
-                    let trim_end = number_or_default(
+                    edit.trim_end = number_or_default(
                         value,
                         0.0,
                         &format!("edit_decisions[{index}].trim_end_s"),
                     )?;
-                    if trim_end.abs() > f64::EPSILON {
-                        return Err(refuse(
-                            code::TRIM_END,
-                            format!("edit_decisions[{index}].trim_end_s is not implemented"),
-                        ));
+                    if edit.trim_end < 0.0 {
+                        return Err(CapabilityError::Invalid(format!(
+                            "edit_decisions[{index}].trim_end_s: must be non-negative"
+                        )));
                     }
                 }
                 "speed_factor" => {
-                    let speed = number_or_default(
+                    edit.speed = number_or_default(
                         value,
                         1.0,
                         &format!("edit_decisions[{index}].speed_factor"),
                     )?;
-                    if (speed - 1.0).abs() > f64::EPSILON {
-                        return Err(refuse(
-                            code::SPEED_CHANGE,
-                            format!("edit_decisions[{index}].speed_factor is not implemented"),
-                        ));
+                    if !(0.1..=10.0).contains(&edit.speed) {
+                        return Err(CapabilityError::Invalid(format!(
+                            "edit_decisions[{index}].speed_factor: must be a number in [0.1, 10]"
+                        )));
                     }
                 }
                 "remove_dead_time" => match value.as_bool() {
                     None if value.is_null() => {}
-                    Some(true) => {
-                        return Err(refuse(
-                            code::DEAD_TIME,
-                            format!("edit_decisions[{index}].remove_dead_time is not implemented"),
-                        ));
-                    }
-                    Some(false) => {}
+                    Some(remove) => edit.remove_dead_time = remove,
                     None => {
                         return Err(CapabilityError::Invalid(format!(
                             "edit_decisions[{index}].remove_dead_time: must be a boolean"
@@ -793,7 +1218,7 @@ fn parse_edit_decisions(value: Option<&Value>) -> Result<HashMap<String, f64>, C
                 CapabilityError::Invalid(format!("edit_decisions[{index}].part_id: Field required"))
             })?
             .to_string();
-        if edits.insert(part_id.clone(), trim_start).is_some() {
+        if edits.insert(part_id.clone(), edit).is_some() {
             return Err(CapabilityError::Invalid(format!(
                 "edit_decisions[{index}].part_id: {part_id:?} has two decisions"
             )));
@@ -802,15 +1227,414 @@ fn parse_edit_decisions(value: Option<&Value>) -> Result<HashMap<String, f64>, C
     Ok(edits)
 }
 
+/// Resolve each edited recording against its real source: probe the duration, split out silent
+/// intervals when dead-time removal is asked for, and compute the shot's occupancy. Runs before
+/// any encode, so an edit that consumes the recording writes no output.
+async fn resolve_video_edits(plan: &mut ShotPlan) -> Result<(), CapabilityError> {
+    for (index, shot) in plan.shots.iter_mut().enumerate() {
+        let ShotSource::Video { path, edit, cut } = &mut shot.source else {
+            continue;
+        };
+        if !edit.computes_duration() {
+            continue;
+        }
+        let source = probe_duration(path).await?;
+        let start = edit.trim_start;
+        let end = source - edit.trim_end;
+        let frame = 1.0 / f64::from(plan.fps);
+        if end <= start + frame {
+            return Err(CapabilityError::Invalid(format!(
+                "shot_list.parts[{index}].edit_decisions.trim_end_s: trim_end_s {} consumes \
+                 recording {:?} (source {source:.3}s, kept {:.3}s); an edit cannot remove the \
+                 whole shot",
+                edit.trim_end,
+                shot.id,
+                (end - start).max(0.0)
+            )));
+        }
+        let mut segments = vec![(start, end)];
+        if edit.remove_dead_time && has_audio(path).await? {
+            let silent = silence_intervals(path, start, end).await?;
+            segments = subtract_segments(segments, &silent);
+        }
+        let kept: f64 = segments.iter().map(|(a, b)| b - a).sum();
+        if kept <= 0.0 {
+            return Err(CapabilityError::Invalid(format!(
+                "shot_list.parts[{index}].edit_decisions: the edits remove every frame of part \
+                 {:?}",
+                shot.id
+            )));
+        }
+        let duration = kept / edit.speed;
+        shot.duration = duration;
+        *cut = Some(ComputedCut {
+            segments,
+            speed: edit.speed,
+        });
+    }
+    Ok(())
+}
+
+/// The source's real duration, read back with ffprobe.
+async fn probe_duration(path: &Path) -> Result<f64, CapabilityError> {
+    let args = strings(&[
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "default=noprint_wrappers=1:nokey=1",
+        &path.display().to_string(),
+    ]);
+    let finished = process::run("ffprobe", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Invalid(format!(
+            "recordings: ffprobe could not read {:?}: {}",
+            path,
+            finished.tail()
+        )));
+    }
+    let text = String::from_utf8_lossy(&finished.stdout);
+    text.trim().parse().map_err(|_| {
+        CapabilityError::Invalid(format!(
+            "recordings: ffprobe reported no duration for {path:?}: {:?}",
+            text.trim()
+        ))
+    })
+}
+
+/// The silent intervals ffmpeg detects on the source's audio track, clamped to `[start, end]`.
+async fn silence_intervals(
+    path: &Path,
+    start: f64,
+    end: f64,
+) -> Result<Vec<(f64, f64)>, CapabilityError> {
+    let args = strings(&[
+        "-hide_banner",
+        "-nostdin",
+        "-i",
+        &path.display().to_string(),
+        "-af",
+        "silencedetect=noise=-30dB:d=0.15",
+        "-f",
+        "null",
+        "-",
+    ]);
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "silence detection failed on {path:?}: {}",
+            finished.tail()
+        )));
+    }
+    let mut intervals = Vec::new();
+    let mut open: Option<f64> = None;
+    for line in finished.stderr.lines() {
+        if let Some(rest) = line.split("silence_start: ").nth(1) {
+            if let Ok(time) = rest.trim().parse::<f64>() {
+                open = Some(time);
+            }
+        } else if let Some(rest) = line.split("silence_end: ").nth(1) {
+            let time = rest
+                .split_whitespace()
+                .next()
+                .and_then(|value| value.parse::<f64>().ok());
+            if let (Some(from), Some(to)) = (open.take(), time) {
+                intervals.push((from, to));
+            }
+        }
+    }
+    if let Some(from) = open {
+        intervals.push((from, end.max(from)));
+    }
+    Ok(intervals
+        .into_iter()
+        .filter_map(|(from, to)| {
+            let from = from.max(start);
+            let to = to.min(end);
+            (to > from).then_some((from, to))
+        })
+        .collect())
+}
+
+/// Subtract each silent interval from the kept segments.
+fn subtract_segments(kept: Vec<(f64, f64)>, cuts: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    let mut out = kept;
+    for (cut_start, cut_end) in cuts {
+        let mut next = Vec::new();
+        for (start, end) in out {
+            if *cut_end <= start || *cut_start >= end {
+                next.push((start, end));
+            } else {
+                if *cut_start > start {
+                    next.push((start, *cut_start));
+                }
+                if *cut_end < end {
+                    next.push((*cut_end, end));
+                }
+            }
+        }
+        out = next;
+    }
+    out
+}
+
+/// Parse the caption track. `file_path` is read from the job's work directory, never a URL.
+fn parse_subtitles(
+    value: Option<&Value>,
+    work_dir: &Path,
+) -> Result<Option<Subtitles>, CapabilityError> {
+    let Some(value) = value.filter(|value| !value.is_null()) else {
+        return Ok(None);
+    };
+    let map = value
+        .as_object()
+        .ok_or_else(|| CapabilityError::Invalid("subtitles must be an object".to_string()))?;
+    for key in map.keys() {
+        if !matches!(
+            key.as_str(),
+            "file_path" | "mode" | "font_size" | "font_color" | "position"
+        ) {
+            return Err(CapabilityError::Invalid(format!(
+                "subtitles: unknown field {key:?}"
+            )));
+        }
+    }
+    let file_path = map
+        .get("file_path")
+        .and_then(Value::as_str)
+        .filter(|path| !path.is_empty())
+        .ok_or_else(|| {
+            CapabilityError::Invalid("subtitles.file_path: Field required".to_string())
+        })?;
+    refuse_remote(file_path, "subtitles.file_path")?;
+    let path = process::resolve_input(work_dir, file_path)?;
+    let mode = match map.get("mode").and_then(Value::as_str).unwrap_or("embed") {
+        "embed" => SubtitleMode::Embed,
+        "burn" => SubtitleMode::Burn,
+        other => {
+            return Err(CapabilityError::Invalid(format!(
+                "subtitles.mode: {other:?} is not one of embed, burn"
+            )));
+        }
+    };
+    let font_size = match map.get("font_size").filter(|value| !value.is_null()) {
+        None => 24,
+        Some(value) => value
+            .as_u64()
+            .and_then(|raw| u32::try_from(raw).ok())
+            .filter(|size| (8..=200).contains(size))
+            .ok_or_else(|| {
+                CapabilityError::Invalid(
+                    "subtitles.font_size must be an integer in [8, 200]".to_string(),
+                )
+            })?,
+    };
+    let colour = match map.get("font_color").filter(|value| !value.is_null()) {
+        None => "&H00FFFFFF".to_string(),
+        Some(value) => {
+            let text = value.as_str().ok_or_else(|| {
+                CapabilityError::Invalid("subtitles.font_color must be a string".to_string())
+            })?;
+            ass_colour(text)?
+        }
+    };
+    let position = match map.get("position").filter(|value| !value.is_null()) {
+        None => "bottom".to_string(),
+        Some(value) => match value.as_str() {
+            Some("bottom" | "top" | "center") => value.as_str().unwrap_or("bottom").to_string(),
+            _ => {
+                return Err(CapabilityError::Invalid(
+                    "subtitles.position: must be one of bottom, top, center".to_string(),
+                ));
+            }
+        },
+    };
+    Ok(Some(Subtitles {
+        path,
+        mode,
+        font_size,
+        colour,
+        position,
+    }))
+}
+
+/// Parse the watermark overlay. `image_path` is read from the job's work directory.
+fn parse_watermark(
+    value: Option<&Value>,
+    work_dir: &Path,
+) -> Result<Option<Watermark>, CapabilityError> {
+    let Some(value) = value.filter(|value| !value.is_null()) else {
+        return Ok(None);
+    };
+    let map = value
+        .as_object()
+        .ok_or_else(|| CapabilityError::Invalid("watermark must be an object".to_string()))?;
+    for key in map.keys() {
+        if !matches!(
+            key.as_str(),
+            "image_path" | "opacity" | "position" | "scale"
+        ) {
+            return Err(CapabilityError::Invalid(format!(
+                "watermark: unknown field {key:?}"
+            )));
+        }
+    }
+    let image_path = map
+        .get("image_path")
+        .and_then(Value::as_str)
+        .filter(|path| !path.is_empty())
+        .ok_or_else(|| {
+            CapabilityError::Invalid("watermark.image_path: Field required".to_string())
+        })?;
+    refuse_remote(image_path, "watermark.image_path")?;
+    let path = process::resolve_input(work_dir, image_path)?;
+    let opacity = match map.get("opacity").filter(|value| !value.is_null()) {
+        None => 0.7,
+        Some(value) => value
+            .as_f64()
+            .filter(|opacity| (0.0..=1.0).contains(opacity))
+            .ok_or_else(|| {
+                CapabilityError::Invalid("watermark.opacity must be a number in [0, 1]".to_string())
+            })?,
+    };
+    let position = match map.get("position").filter(|value| !value.is_null()) {
+        None => "bottom-right".to_string(),
+        Some(value) => match value.as_str() {
+            Some("top-left" | "top-right" | "bottom-left" | "bottom-right" | "center") => {
+                value.as_str().unwrap_or("bottom-right").to_string()
+            }
+            _ => {
+                return Err(CapabilityError::Invalid(
+                    "watermark.position: must be one of top-left, top-right, bottom-left, \
+                     bottom-right, center"
+                        .to_string(),
+                ));
+            }
+        },
+    };
+    let scale = match map.get("scale").filter(|value| !value.is_null()) {
+        None => 0.15,
+        Some(value) => value
+            .as_f64()
+            .filter(|scale| *scale > 0.0 && *scale <= 1.0)
+            .ok_or_else(|| {
+                CapabilityError::Invalid("watermark.scale must be a number in (0, 1]".to_string())
+            })?,
+    };
+    Ok(Some(Watermark {
+        path,
+        opacity,
+        position,
+        scale,
+    }))
+}
+
+/// A CSS/SRT colour as libass's `PrimaryColour` (`&H00BBGGRR`).
+fn ass_colour(value: &str) -> Result<String, CapabilityError> {
+    let lowered = value.trim().to_ascii_lowercase();
+    let (red, green, blue) = match lowered.as_str() {
+        "white" => (255, 255, 255),
+        "black" => (0, 0, 0),
+        "yellow" => (255, 255, 0),
+        "red" => (255, 0, 0),
+        "green" => (0, 128, 0),
+        "blue" => (0, 0, 255),
+        other => {
+            let digits = other.strip_prefix('#').ok_or_else(|| {
+                CapabilityError::Invalid(format!(
+                    "subtitles.font_color: {value:?} is not a #rrggbb colour or a known name"
+                ))
+            })?;
+            let digits = match digits.len() {
+                3 => digits.chars().flat_map(|c| [c, c]).collect::<String>(),
+                6 => digits.to_owned(),
+                8 => digits[..6].to_owned(),
+                _ => {
+                    return Err(CapabilityError::Invalid(format!(
+                        "subtitles.font_color: {value:?} must be #rgb, #rrggbb or a known name"
+                    )));
+                }
+            };
+            if !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+                return Err(CapabilityError::Invalid(format!(
+                    "subtitles.font_color: {value:?} is not a hex colour"
+                )));
+            }
+            let channel =
+                |range: std::ops::Range<usize>| u8::from_str_radix(&digits[range], 16).unwrap_or(0);
+            (channel(0..2), channel(2..4), channel(4..6))
+        }
+    };
+    Ok(format!("&H00{blue:02X}{green:02X}{red:02X}"))
+}
+
+/// An optional non-empty string; `null` is the captured default.
+fn optional_text(map: &Map<String, Value>, key: &str) -> Result<Option<String>, CapabilityError> {
+    match map.get(key).filter(|value| !value.is_null()) {
+        None => Ok(None),
+        Some(value) => value
+            .as_str()
+            .filter(|text| !text.is_empty())
+            .map(|text| Some(text.to_owned()))
+            .ok_or_else(|| CapabilityError::Invalid(format!("{key} must be a non-empty string"))),
+    }
+}
+
+fn optional_number(map: &Map<String, Value>, key: &str) -> Result<Option<f64>, CapabilityError> {
+    match map.get(key).filter(|value| !value.is_null()) {
+        None => Ok(None),
+        Some(value) => value
+            .as_f64()
+            .map(Some)
+            .ok_or_else(|| CapabilityError::Invalid(format!("{key} must be a number"))),
+    }
+}
+
+/// One integer field of a catalogue entry.
+fn unsigned_field(entry: &Value, key: &str) -> Result<Option<u32>, CapabilityError> {
+    match entry.get(key).filter(|value| !value.is_null()) {
+        None => Ok(None),
+        Some(value) => value
+            .as_u64()
+            .and_then(|raw| u32::try_from(raw).ok())
+            .map(Some)
+            .ok_or_else(|| {
+                CapabilityError::Invalid(format!(
+                    "catalogue entry {key:?}: must be a non-negative integer"
+                ))
+            }),
+    }
+}
+
 /// Assemble a shot list into one encoded video.
 async fn produce_shot_list(
     map: &Map<String, Value>,
     config: &Config,
 ) -> Result<Value, CapabilityError> {
-    let plan = ShotPlan::parse(map, &config.work_dir)?;
+    let mut plan = ShotPlan::parse(map, &config.work_dir)?;
+    // Edit validation runs before any encode, so an over-trimmed shot writes no output at all.
+    resolve_video_edits(&mut plan).await?;
     make_directories(config)?;
 
-    // One intermediate per shot, all encoded with identical parameters, so the join is the
+    if let Transition::Crossfade { duration, .. } = &plan.transition
+        && plan.shots.len() > 1
+    {
+        let shortest = plan
+            .shots
+            .iter()
+            .map(|shot| shot.duration)
+            .fold(f64::INFINITY, f64::min);
+        let total: f64 = plan.shots.iter().map(|shot| shot.duration).sum();
+        if *duration >= shortest || *duration * ((plan.shots.len() - 1) as f64) >= total {
+            return Err(CapabilityError::Invalid(format!(
+                "crossfade_duration {duration} is longer than the shortest shot ({shortest:.3}s) \
+                 or the timeline ({total:.3}s)"
+            )));
+        }
+    }
+
+    // One intermediate per shot, all encoded with identical parameters, so a cut join is the
     // reference's concat-demuxer stream copy rather than a second re-encode.
     let mut parts = Vec::with_capacity(plan.shots.len());
     for (index, shot) in plan.shots.iter().enumerate() {
@@ -818,49 +1642,34 @@ async fn produce_shot_list(
         encode_shot(shot, &plan, &part, config).await?;
         parts.push(part);
     }
-    let list = config.work_dir.join("produce-concat.txt");
-    let mut listing = String::new();
-    for part in &parts {
-        listing.push_str("file '");
-        listing.push_str(&part.to_string_lossy().replace('\'', "'\\''"));
-        listing.push_str("'\n");
+    let joined = config.work_dir.join("produce-assembly.mp4");
+    match &plan.transition {
+        Transition::Crossfade { .. } if plan.shots.len() > 1 => {
+            crossfade_join(&parts, &plan, &joined).await?;
+        }
+        _ => concat_join(&parts, &joined, config).await?,
     }
-    std::fs::write(&list, listing).map_err(|error| {
-        CapabilityError::Failed(format!("cannot write the concat list {list:?}: {error}"))
-    })?;
 
     let output = config.out_dir.join(&plan.name);
-    let args = strings(&[
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        &list.display().to_string(),
-        "-c",
-        "copy",
-        "-movflags",
-        "+faststart",
-        "-f",
-        "mp4",
-        &output.display().to_string(),
-    ]);
-    let finished = process::run("ffmpeg", &args).await?;
-    if !finished.ok() {
-        return Err(CapabilityError::Failed(format!(
-            "ffmpeg could not join the shots: {}",
-            finished.tail()
-        )));
+    if plan.subtitles.is_some() || plan.watermark.is_some() {
+        apply_look(&joined, &output, &plan, config).await?;
+        let _ = std::fs::remove_file(&joined);
+    } else {
+        std::fs::rename(&joined, &output).map_err(|error| {
+            CapabilityError::Failed(format!(
+                "cannot move the assembled video into place at {output:?}: {error}"
+            ))
+        })?;
     }
     let bytes = read_output(&output)?;
 
+    let overlap = plan.transition.overlap();
     let mut elapsed = 0.0_f64;
     let mut timeline = Vec::with_capacity(plan.shots.len());
-    for shot in &plan.shots {
+    for (index, shot) in plan.shots.iter().enumerate() {
+        if index > 0 {
+            elapsed -= overlap;
+        }
         let start = elapsed;
         elapsed += shot.duration;
         timeline.push(json!({
@@ -871,6 +1680,10 @@ async fn produce_shot_list(
             "end": round(elapsed),
         }));
     }
+    let transition = match &plan.transition {
+        Transition::Cut => "cut",
+        Transition::Crossfade { name, .. } => name.as_str(),
+    };
     Ok(json!({
         "status": "completed",
         "mode": "shot_list",
@@ -881,6 +1694,7 @@ async fn produce_shot_list(
         "width": plan.width,
         "height": plan.height,
         "fps": plan.fps,
+        "transition": transition,
         "duration_seconds": round(elapsed),
         "shots": timeline,
     }))
@@ -892,6 +1706,31 @@ fn shot_kind(source: &ShotSource) -> &'static str {
         ShotSource::Image(_) => "image",
         ShotSource::Card(_) => "title_card",
     }
+}
+
+/// The video encoder parameters every intermediate and join shares.
+fn video_codec_args(plan: &ShotPlan) -> Vec<String> {
+    strings(&[
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        &plan.crf.to_string(),
+        "-pix_fmt",
+        "yuv420p",
+        "-r",
+        &plan.fps.to_string(),
+    ])
+}
+
+/// The full (video + audio) encoder parameters an intermediate or a cut join shares.
+fn encoder_args(plan: &ShotPlan) -> Vec<String> {
+    let mut args = video_codec_args(plan);
+    args.extend(strings(&[
+        "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+    ]));
+    args
 }
 
 /// Encode one shot into an intermediate whose codec parameters are identical across shots.
@@ -907,21 +1746,74 @@ async fn encode_shot(
     let chain = video_chain(plan, shot.duration);
 
     match &shot.source {
-        ShotSource::Video { path, in_seconds } => {
-            args.push("-ss".to_string());
-            args.push(seconds_text(*in_seconds));
-            args.push("-t".to_string());
-            args.push(seconds_text(shot.duration));
+        ShotSource::Video { path, edit, cut } => {
             args.push("-i".to_string());
             args.push(path.display().to_string());
-            filters.push(format!("[0:v]{chain}[v]"));
-            maps.push("[v]".to_string());
-            if has_audio(path).await? {
-                filters.push("[0:a]aformat=sample_fmts=fltp:channel_layouts=stereo[a]".to_string());
-                maps.push("[a]".to_string());
-            } else {
-                push_silence(&mut args, shot.duration);
-                maps.push("1:a".to_string());
+            match cut {
+                None => {
+                    let start = edit.trim_start;
+                    let end = start + shot.duration;
+                    filters.push(format!(
+                        "[0:v]trim=start={}:end={},setpts=PTS-STARTPTS,{chain}[v]",
+                        seconds_text(start),
+                        seconds_text(end)
+                    ));
+                    maps.push("[v]".to_string());
+                    if has_audio(path).await? {
+                        // The same window as the video, padded so every intermediate carries an
+                        // audio stream of exactly the shot's length.
+                        filters.push(format!(
+                            "[0:a]atrim=start={}:end={},asetpts=PTS-STARTPTS,                             apad=whole_dur={},aformat=sample_fmts=fltp:channel_layouts=stereo[a]",
+                            seconds_text(start),
+                            seconds_text(end),
+                            seconds_text(shot.duration)
+                        ));
+                        maps.push("[a]".to_string());
+                    } else {
+                        push_silence(&mut args, shot.duration);
+                        maps.push("1:a".to_string());
+                    }
+                }
+                Some(cut) => {
+                    let segments = &cut.segments;
+                    for (index, (start, end)) in segments.iter().enumerate() {
+                        filters.push(format!(
+                            "[0:v]trim=start={}:end={},setpts=PTS-STARTPTS[cv{index}]",
+                            seconds_text(*start),
+                            seconds_text(*end)
+                        ));
+                    }
+                    let mut current = join_video_segments(&mut filters, segments.len());
+                    if (cut.speed - 1.0).abs() > f64::EPSILON {
+                        filters.push(format!(
+                            "{current}setpts=PTS/{}[vsp]",
+                            seconds_text(cut.speed)
+                        ));
+                        current = "[vsp]".to_string();
+                    }
+                    filters.push(format!("{current}{chain}[v]"));
+                    maps.push("[v]".to_string());
+                    let keep_audio =
+                        (cut.speed - 1.0).abs() <= f64::EPSILON && has_audio(path).await?;
+                    if keep_audio {
+                        for (index, (start, end)) in segments.iter().enumerate() {
+                            filters.push(format!(
+                                "[0:a]atrim=start={}:end={},asetpts=PTS-STARTPTS[ca{index}]",
+                                seconds_text(*start),
+                                seconds_text(*end)
+                            ));
+                        }
+                        let audio = join_audio_segments(&mut filters, segments.len());
+                        filters.push(format!(
+                            "{audio}apad=whole_dur={},aformat=sample_fmts=fltp:                             channel_layouts=stereo[a]",
+                            seconds_text(shot.duration)
+                        ));
+                        maps.push("[a]".to_string());
+                    } else {
+                        push_silence(&mut args, shot.duration);
+                        maps.push("1:a".to_string());
+                    }
+                }
             }
         }
         ShotSource::Image(path) => {
@@ -952,26 +1844,7 @@ async fn encode_shot(
     }
     args.push("-t".to_string());
     args.push(seconds_text(shot.duration));
-    args.push("-r".to_string());
-    args.push(plan.fps.to_string());
-    args.extend(strings(&[
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        &plan.crf.to_string(),
-        "-pix_fmt",
-        "yuv420p",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "128k",
-        "-ar",
-        "48000",
-        "-ac",
-        "2",
-    ]));
+    args.extend(encoder_args(plan));
     args.push(output.display().to_string());
 
     let finished = process::run("ffmpeg", &args).await?;
@@ -983,6 +1856,351 @@ async fn encode_shot(
         )));
     }
     Ok(())
+}
+
+/// Concatenate the video segments (already trimmed into `[cvN]` inputs) into one stream label.
+fn join_video_segments(filters: &mut Vec<String>, count: usize) -> String {
+    if count == 1 {
+        return "[cv0]".to_string();
+    }
+    let inputs: String = (0..count).map(|index| format!("[cv{index}]")).collect();
+    filters.push(format!("{inputs}concat=n={count}:v=1:a=0[vcat]"));
+    "[vcat]".to_string()
+}
+
+/// Concatenate the audio segments (already trimmed into `[caN]` inputs) into one stream label.
+fn join_audio_segments(filters: &mut Vec<String>, count: usize) -> String {
+    if count == 1 {
+        return "[ca0]".to_string();
+    }
+    let inputs: String = (0..count).map(|index| format!("[ca{index}]")).collect();
+    filters.push(format!("{inputs}concat=n={count}:v=0:a=1[acat]"));
+    "[acat]".to_string()
+}
+
+/// The concat demuxer join: every intermediate carries identical codec parameters, so the join is
+/// a stream copy.
+async fn concat_join(
+    parts: &[PathBuf],
+    output: &Path,
+    config: &Config,
+) -> Result<(), CapabilityError> {
+    let list = config.work_dir.join("produce-concat.txt");
+    let mut listing = String::new();
+    for part in parts {
+        listing.push_str("file '");
+        listing.push_str(&part.to_string_lossy().replace('\'', "'\\''"));
+        listing.push_str("'\n");
+    }
+    std::fs::write(&list, listing).map_err(|error| {
+        CapabilityError::Failed(format!("cannot write the concat list {list:?}: {error}"))
+    })?;
+
+    let args = strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        &list.display().to_string(),
+        "-c",
+        "copy",
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4",
+        &output.display().to_string(),
+    ]);
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not join the shots: {}",
+            finished.tail()
+        )));
+    }
+    Ok(())
+}
+
+/// The crossfade join: the video `xfade` chain and the audio `acrossfade` chain are built in
+/// **separate** invocations and muxed, because ffmpeg 4.4's `xfade` produces a hard cut when an
+/// `acrossfade` output shares the graph (measured: the transition frames vanish and the output
+/// gains a frame). Each pass is the same filter the reference composes, and the mux is a stream
+/// copy. The offsets account for each overlap: shot *i* starts where the previous shot ends, less
+/// the transition duration.
+async fn crossfade_join(
+    parts: &[PathBuf],
+    plan: &ShotPlan,
+    output: &Path,
+) -> Result<(), CapabilityError> {
+    let Transition::Crossfade { duration, name } = &plan.transition else {
+        return Err(CapabilityError::Invalid(
+            "crossfade_join was called for a cut join".to_string(),
+        ));
+    };
+    let directory = output.parent().unwrap_or(Path::new("."));
+    let video = directory.join("produce-crossfade-video.mp4");
+    let audio = directory.join("produce-crossfade-audio.m4a");
+
+    // ── video ──────────────────────────────────────────────────────────────────────────────
+    let mut args = strings(&["-y", "-hide_banner", "-loglevel", "error"]);
+    for part in parts {
+        args.push("-i".to_string());
+        args.push(part.display().to_string());
+    }
+    let mut filters = Vec::new();
+    let mut offset = plan.shots[0].duration - duration;
+    let mut video_label = "[0:v]".to_string();
+    for (index, shot) in plan.shots.iter().enumerate().take(parts.len()).skip(1) {
+        let next = if index == parts.len() - 1 {
+            "[v]".to_string()
+        } else {
+            format!("[vx{index}]")
+        };
+        filters.push(format!(
+            "{video_label}[{index}:v]xfade=transition={name}:duration={}:offset={}{next}",
+            seconds_text(*duration),
+            seconds_text(offset)
+        ));
+        video_label = next;
+        offset += shot.duration - duration;
+    }
+    args.push("-filter_complex".to_string());
+    args.push(filters.join(";"));
+    args.extend(strings(&["-map", "[v]", "-an"]));
+    args.extend(video_codec_args(plan));
+    args.push(video.display().to_string());
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not crossfade the shots: {}",
+            finished.tail()
+        )));
+    }
+
+    // ── audio ──────────────────────────────────────────────────────────────────────────────
+    let mut args = strings(&["-y", "-hide_banner", "-loglevel", "error"]);
+    for part in parts {
+        args.push("-i".to_string());
+        args.push(part.display().to_string());
+    }
+    let mut filters = Vec::new();
+    let mut audio_label = "[0:a]".to_string();
+    for index in 1..parts.len() {
+        let next = if index == parts.len() - 1 {
+            "[a]".to_string()
+        } else {
+            format!("[ax{index}]")
+        };
+        filters.push(format!(
+            "{audio_label}[{index}:a]acrossfade=d={}:c1=tri:c2=tri{next}",
+            seconds_text(*duration)
+        ));
+        audio_label = next;
+    }
+    args.push("-filter_complex".to_string());
+    args.push(filters.join(";"));
+    args.extend(strings(&[
+        "-map", "[a]", "-vn", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+    ]));
+    args.push(audio.display().to_string());
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not crossfade the shots' audio: {}",
+            finished.tail()
+        )));
+    }
+
+    // ── mux ────────────────────────────────────────────────────────────────────────────────
+    let args = strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        &video.display().to_string(),
+        "-i",
+        &audio.display().to_string(),
+        "-map",
+        "0:v",
+        "-map",
+        "1:a",
+        "-c",
+        "copy",
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4",
+        &output.display().to_string(),
+    ]);
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not mux the crossfaded join: {}",
+            finished.tail()
+        )));
+    }
+    let _ = std::fs::remove_file(&video);
+    let _ = std::fs::remove_file(&audio);
+    Ok(())
+}
+
+/// Apply the requested look to the assembled video: burned or embedded captions and a watermark.
+/// The video is re-encoded only when a video filter (burn or overlay) needs it.
+async fn apply_look(
+    assembly: &Path,
+    output: &Path,
+    plan: &ShotPlan,
+    config: &Config,
+) -> Result<(), CapabilityError> {
+    let mut args = strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        &assembly.display().to_string(),
+    ]);
+    let mut filters: Vec<String> = Vec::new();
+    let mut video = "[0:v]".to_string();
+    let mut embed_subtitles: Option<usize> = None;
+    let mut next_input = 1usize;
+
+    if let Some(watermark) = &plan.watermark {
+        args.push("-i".to_string());
+        args.push(watermark.path.display().to_string());
+        let width = ((f64::from(plan.width) * watermark.scale).round() as u32).max(2);
+        let (x, y) = overlay_xy(&watermark.position);
+        filters.push(format!(
+            "[{next_input}:v]scale={width}:-2,format=rgba,colorchannelmixer=aa={}[wm]",
+            seconds_text(watermark.opacity)
+        ));
+        filters.push(format!("{video}[wm]overlay={x}:{y}[vwm]"));
+        video = "[vwm]".to_string();
+        next_input += 1;
+    }
+
+    if let Some(subtitles) = &plan.subtitles {
+        match subtitles.mode {
+            SubtitleMode::Burn => {
+                let staged = stage_subtitles(subtitles, config)?;
+                filters.push(format!(
+                    "{video}subtitles=filename='{}':force_style='{}'[vsub]",
+                    filter_path(&staged),
+                    subtitles.style()
+                ));
+                video = "[vsub]".to_string();
+            }
+            SubtitleMode::Embed => {
+                args.push("-i".to_string());
+                args.push(subtitles.path.display().to_string());
+                embed_subtitles = Some(next_input);
+            }
+        }
+    }
+
+    let reencode = !filters.is_empty();
+    if reencode {
+        args.push("-filter_complex".to_string());
+        args.push(filters.join(";"));
+        args.push("-map".to_string());
+        args.push(video);
+    } else {
+        args.push("-map".to_string());
+        args.push("0:v".to_string());
+    }
+    args.push("-map".to_string());
+    args.push("0:a".to_string());
+    if let Some(index) = embed_subtitles {
+        args.push("-map".to_string());
+        args.push(format!("{index}:s"));
+        args.extend(strings(&["-c:s", "mov_text"]));
+    }
+    if reencode {
+        args.extend(strings(&[
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            &plan.crf.to_string(),
+            "-pix_fmt",
+            "yuv420p",
+            "-r",
+            &plan.fps.to_string(),
+        ]));
+    } else {
+        args.extend(strings(&["-c:v", "copy"]));
+    }
+    args.extend(strings(&[
+        "-c:a",
+        "copy",
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4",
+        &output.display().to_string(),
+    ]));
+
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not apply the requested look: {}",
+            finished.tail()
+        )));
+    }
+    Ok(())
+}
+
+/// Copy a burn-mode caption track to a fixed, filter-safe work-directory name. The extension
+/// selects the subtitle demuxer, so it is validated rather than invented.
+fn stage_subtitles(subtitles: &Subtitles, config: &Config) -> Result<PathBuf, CapabilityError> {
+    let extension = subtitles
+        .path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    if !matches!(extension.as_str(), "srt" | "vtt" | "ass" | "ssa") {
+        return Err(CapabilityError::Invalid(
+            "subtitles.file_path: must have an .srt, .vtt, .ass or .ssa extension".to_string(),
+        ));
+    }
+    let staged = config
+        .work_dir
+        .join(format!("produce-subtitles.{extension}"));
+    std::fs::copy(&subtitles.path, &staged).map_err(|error| {
+        CapabilityError::Failed(format!(
+            "cannot stage the caption track at {staged:?}: {error}"
+        ))
+    })?;
+    Ok(staged)
+}
+
+/// Escape a path for an ffmpeg filter argument.
+fn filter_path(path: &Path) -> String {
+    path.to_string_lossy()
+        .replace('\\', "\\\\")
+        .replace(':', "\\:")
+        .replace('\'', "\\'")
+        .replace(',', "\\,")
+        .replace('[', "\\[")
+        .replace(']', "\\]")
+}
+
+/// The overlay's `x:y` for a named corner.
+fn overlay_xy(position: &str) -> (&'static str, &'static str) {
+    match position {
+        "top-left" => ("16", "16"),
+        "top-right" => ("main_w-overlay_w-16", "16"),
+        "bottom-left" => ("16", "main_h-overlay_h-16"),
+        "center" => ("(main_w-overlay_w)/2", "(main_h-overlay_h)/2"),
+        _ => ("main_w-overlay_w-16", "main_h-overlay_h-16"),
+    }
 }
 
 /// Fit/scale/pad a frame onto the canvas, then hold it long enough that the intermediate is
@@ -1081,10 +2299,17 @@ impl Theme {
     /// Parse an explicit `ThemeInput`. A catalogue name, a font file, a logo or a background image
     /// is refused by name; explicit colours are taken as given.
     fn parse(value: &Value) -> Result<Self, CapabilityError> {
+        Self::parse_with(value, Self::default())
+    }
+
+    /// Parse an explicit `ThemeInput` on top of a base theme (a resolved catalogue entry). Fields
+    /// the request does not name keep the base value, so a catalogue theme and an explicit
+    /// override compose instead of one silently replacing the other.
+    fn parse_with(value: &Value, base: Self) -> Result<Self, CapabilityError> {
         let map = value
             .as_object()
             .ok_or_else(|| CapabilityError::Invalid("theme must be an object".to_string()))?;
-        let mut theme = Self::default();
+        let mut theme = base;
         let mut solid = false;
         let mut gradient = false;
         for (key, value) in map {
@@ -1877,10 +3102,6 @@ fn refuse(code: &str, message: impl Into<String>) -> CapabilityError {
     CapabilityError::refused(code, message)
 }
 
-fn is_empty_list(value: &Value) -> bool {
-    value.as_array().is_some_and(|items| items.is_empty())
-}
-
 /// A file name that must stay a bare name: the executor writes it under `out_dir`.
 fn output_name(map: &Map<String, Value>) -> Result<String, CapabilityError> {
     let name = match map.get("name").filter(|value| !value.is_null()) {
@@ -2403,9 +3624,11 @@ mod tests {
     }
 
     // Shot-list mode.
+    // A catalogue reference without the caller's catalogue document names the missing document;
+    // a document without the entry names the missing entry.
     refused_by_name!(
-        a_catalogue_preset_is_refused_by_name,
-        code::PRESET,
+        a_catalogue_preset_without_a_catalogue_is_refused_by_name,
+        code::CATALOGUE,
         json!({
             "shot_list": {"parts": [{"id": "s1"}]},
             "recordings": [],
@@ -2413,8 +3636,8 @@ mod tests {
         })
     );
     refused_by_name!(
-        a_catalogue_template_is_refused_by_name,
-        code::TEMPLATE,
+        a_catalogue_template_without_a_catalogue_is_refused_by_name,
+        code::CATALOGUE,
         json!({
             "shot_list": {"parts": [{"id": "s1"}]},
             "recordings": [],
@@ -2422,8 +3645,8 @@ mod tests {
         })
     );
     refused_by_name!(
-        a_catalogue_theme_is_refused_by_name,
-        code::THEME,
+        a_catalogue_theme_without_a_catalogue_is_refused_by_name,
+        code::CATALOGUE,
         json!({
             "shot_list": {"parts": [{"id": "s1"}]},
             "recordings": [],
@@ -2431,20 +3654,13 @@ mod tests {
         })
     );
     refused_by_name!(
-        a_recording_order_is_refused_by_name,
-        code::RECORDING_ORDER,
-        json!({
-            "shot_list": {"parts": [{"id": "s1"}], "recording_order": ["s1"]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        transitions_are_refused_by_name,
-        code::TRANSITION,
+        a_catalogue_entry_that_is_absent_is_refused_by_name,
+        code::CATALOGUE_ENTRY,
         json!({
             "shot_list": {"parts": [{"id": "s1"}]},
             "recordings": [],
-            "crossfade_duration": 0.5
+            "catalogue": {"presets": {"standard": {"target_width": 1280}}},
+            "preset": "quick-preview"
         })
     );
     refused_by_name!(
@@ -2498,33 +3714,6 @@ mod tests {
             "shot_list": {"parts": [{"id": "s1"}]},
             "recordings": [],
             "webhook_url": "https://example.test/hook"
-        })
-    );
-    refused_by_name!(
-        a_trim_end_is_refused_by_name,
-        code::TRIM_END,
-        json!({
-            "shot_list": {"parts": [{"id": "s1"}]},
-            "recordings": [],
-            "edit_decisions": [{"part_id": "s1", "trim_end_s": 0.5}]
-        })
-    );
-    refused_by_name!(
-        a_speed_change_is_refused_by_name,
-        code::SPEED_CHANGE,
-        json!({
-            "shot_list": {"parts": [{"id": "s1"}]},
-            "recordings": [],
-            "edit_decisions": [{"part_id": "s1", "speed_factor": 2.0}]
-        })
-    );
-    refused_by_name!(
-        dead_time_removal_is_refused_by_name,
-        code::DEAD_TIME,
-        json!({
-            "shot_list": {"parts": [{"id": "s1"}]},
-            "recordings": [],
-            "edit_decisions": [{"part_id": "s1", "remove_dead_time": true}]
         })
     );
 
@@ -2622,6 +3811,14 @@ mod tests {
         code::AI_AUDIO,
         json!({
             "shot_list": {"parts": [{"id": "s1", "strip_ai_audio": false}]},
+            "recordings": []
+        })
+    );
+    refused_by_name!(
+        stripping_ai_audio_is_refused_by_name,
+        code::AI_AUDIO,
+        json!({
+            "shot_list": {"parts": [{"id": "s1", "strip_ai_audio": true}]},
             "recordings": []
         })
     );

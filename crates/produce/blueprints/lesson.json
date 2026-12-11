@@ -8,7 +8,19 @@
     { "id": "stills", "action": "media.generate_image", "params": {} },
     { "id": "narration", "action": "produce.speech", "params": {} },
     { "id": "animate", "action": "decks.animate", "params": {} },
-    { "id": "record", "action": "media.record_browser", "params": {} },
+    {
+      "id": "record",
+      "action": "media.record_browser",
+      "params": {
+        "url": "{{ run.inputs.phases.record.url }}",
+        "session": "{{ run.inputs.phases.record.session }}",
+        "duration_ms": "{{ run.inputs.phases.record.duration_ms }}",
+        "fps": "{{ run.inputs.phases.record.fps }}",
+        "width": "{{ run.inputs.phases.record.width }}",
+        "height": "{{ run.inputs.phases.record.height }}",
+        "allow_network": true
+      }
+    },
     { "id": "compile", "action": "media.compile_video", "params": {} }
   ],
   "unresolved": []

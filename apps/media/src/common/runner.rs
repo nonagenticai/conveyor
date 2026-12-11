@@ -8,7 +8,10 @@
 //!    instruction the contract itself rejects, a deadline that has already passed, a kind this
 //!    image does not implement);
 //! 2. fetch every declared input through conveyor's byte route, verifying the declared hash
-//!    before the capability ever sees the bytes;
+//!    before the capability ever sees the bytes — and, for a login that declares a one-time-code
+//!    challenge, start the LATE transfer: watch for the executor's `otp.pending` marker, report
+//!    `awaiting_otp` on the progress route, and poll the sealed answer into the work directory
+//!    while the capability holds the challenge open;
 //! 3. run the capability through the same [`Dispatch`] table the CLI uses;
 //! 4. upload every declared output through conveyor's own route, reporting the hash the route
 //!    returned rather than one computed here — the route is the writer, so its hash is the record;
@@ -36,7 +39,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::common::entry::Dispatch;
-use crate::common::{CapabilityError, Config};
+use crate::common::{CapabilityError, Config, OTP_PENDING_FILE};
 
 /// The environment variable the pod's job token arrives in. Never argv: a process listing is a
 /// second, unmanaged place a credential would live.
@@ -207,10 +210,11 @@ pub async fn execute_with(
         }
     }
 
-    // The write-only session input (`media.record_browser`): declared in params rather than in
-    // `inputs`, because conveyor holds it as a sealed job secret, not a document. The byte route
-    // opens and deletes the secret as it serves it; this write is the only copy the pod keeps.
-    if let Some(file) = session_input(&instruction.params) {
+    // The write-only job inputs (`media.record_browser`): declared in params rather than in
+    // `inputs`, because conveyor holds each one as a sealed job secret, not a document. The byte
+    // route opens and deletes the secret as it serves it; this write is the only copy the pod
+    // keeps. The order is fixed (session, then login) so materialisation is deterministic.
+    for file in secret_inputs(&instruction.params) {
         let Some(path) = safe_file(&inputs_dir, file) else {
             return session
                 .fail(
@@ -230,13 +234,61 @@ pub async fn execute_with(
         }
     }
 
-    match (dispatch.call)(
+    // The late write-only input: a one-time code is declared as `params.otp` /
+    // `params.otp_secret` exactly like the session and login, but the secret does NOT exist at
+    // dispatch — it is sealed only after a person answers the challenge. So it is not fetched
+    // here. The runner watches for the executor's pod-local marker, reports `awaiting_otp` on the
+    // progress route, and only then polls the input route until the answer is sealed or the
+    // instruction's deadline passes. The capability is the failure authority: an answer that never
+    // comes ends in its typed `otp_timeout`, never in a runner failure of its own.
+    let late_otp = match otp_pair(&instruction.params) {
+        None => None,
+        Some((file, secret)) => {
+            let Some(path) = safe_file(&inputs_dir, file) else {
+                return session
+                    .fail(
+                        instruction,
+                        started,
+                        info(
+                            ErrorClass::Input,
+                            "input_unsafe_name",
+                            format!("otp input name {file:?} is not a plain file name"),
+                        ),
+                    )
+                    .await;
+            };
+            Some(tokio::spawn(
+                LateOtp {
+                    client: session.client.clone(),
+                    base: session.base.clone(),
+                    job_id: session.job_id,
+                    token: token.to_owned(),
+                    service: config.service.clone(),
+                    pending: config.work_dir.join(OTP_PENDING_FILE),
+                    path,
+                    file: file.to_owned(),
+                    secret: secret.to_owned(),
+                    deadline_unix_ms: instruction.deadline_unix_ms,
+                }
+                .serve(),
+            ))
+        }
+    };
+
+    let dispatched = (dispatch.call)(
         instruction.kind.clone(),
         instruction.params.clone(),
         config.clone(),
     )
-    .await
-    {
+    .await;
+    // The capability has returned, so a pause it may have signalled is over: the watcher must not
+    // outlive the dispatch that owns it (its late write is atomic, so an abort cannot leave a
+    // half-file the capability would read).
+    if let Some(watcher) = late_otp {
+        watcher.abort();
+    }
+
+    match dispatched {
         Ok(_) => {}
         Err(error) => {
             // A capability that fails may still have written its verdict: the gherkin executor
@@ -698,6 +750,9 @@ pub fn classify(error: &CapabilityError) -> ErrorInfo {
         CapabilityError::Failed(message) => {
             info(ErrorClass::Transient, "capability_failed", message.clone())
         }
+        CapabilityError::Permanent(message) => {
+            info(ErrorClass::Permanent, "capability_failed", message.clone())
+        }
     }
 }
 
@@ -754,18 +809,213 @@ fn safe_file(root: &Path, name: &str) -> Option<PathBuf> {
         .map(|file| root.join(file))
 }
 
-/// The work-directory file a request declares as its write-only session input.
+/// The late one-time-code transfer, owned so it can run on its own task beside the capability.
+///
+/// The executor (a capability with only a work directory, no token) creates `otp.pending` in the
+/// work directory when the site's challenge appears. The runner — this struct — waits for that
+/// marker, posts `{"capability":"awaiting_otp"}` on `PUT /api/jobs/{id}/progress` so the composer
+/// can open the approval gate, then polls `GET /api/jobs/{id}/inputs/{file}` at a one-second
+/// cadence until the answer is sealed. The route is the same serve-and-delete arm the session and
+/// login use, so the bytes land in the work directory exactly once and the row is gone.
+struct LateOtp {
+    client: reqwest::Client,
+    base: String,
+    job_id: Uuid,
+    token: String,
+    service: String,
+    /// The marker the executor writes when the challenge appears.
+    pending: PathBuf,
+    /// Where the served answer is written — `inputs/<file>`, the path the executor polls.
+    path: PathBuf,
+    /// The declared input name, one safe path segment.
+    file: String,
+    /// The secret name the composer seals the answer under.
+    secret: String,
+    /// The instruction's own deadline: the wait cannot outlive it.
+    deadline_unix_ms: i64,
+}
+
+impl LateOtp {
+    /// Wait for the challenge, report it, then serve the answer — or stop at the deadline.
+    async fn serve(self) {
+        if !self.wait_for_challenge().await {
+            return;
+        }
+        self.post_awaiting().await;
+        match self.fetch_when_ready().await {
+            Ok(bytes) => eprintln!(
+                "{}: the one-time code was served ({} bytes) for job {}",
+                self.service, bytes, self.job_id
+            ),
+            Err(error) => eprintln!("{}: {}", self.service, error.message),
+        }
+    }
+
+    /// Poll the work directory for the executor's marker. `false` means the deadline passed first.
+    async fn wait_for_challenge(&self) -> bool {
+        loop {
+            if self.pending.exists() {
+                return true;
+            }
+            if past_deadline(self.deadline_unix_ms) {
+                return false;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    }
+
+    /// `PUT /api/jobs/{id}/progress` with `{"capability":"awaiting_otp"}`.
+    ///
+    /// This post is the composer's signal to open the approval gate, so a lost one would fail a
+    /// job a person would have answered; a short retry ladder is the cheap defence. A final
+    /// failure is logged and the executor's `otp_timeout` is the verdict — never a runner failure
+    /// the capability did not report.
+    async fn post_awaiting(&self) {
+        let progress = json!({"capability": "awaiting_otp"});
+        for attempt in 1..=3 {
+            match self
+                .client
+                .put(format!("{}/api/jobs/{}/progress", self.base, self.job_id))
+                .bearer_auth(&self.token)
+                .json(&progress)
+                .send()
+                .await
+            {
+                Ok(response) if response.status().is_success() => return,
+                Ok(response) => eprintln!(
+                    "{}: the awaiting_otp progress was refused with HTTP {} (attempt {attempt})",
+                    self.service,
+                    response.status().as_u16()
+                ),
+                Err(error) => eprintln!(
+                    "{}: the awaiting_otp progress could not be posted: {error} (attempt {attempt})",
+                    self.service
+                ),
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    }
+
+    /// Poll the input route until the answer is sealed or the deadline passes, then write it.
+    ///
+    /// A `404` is the ordinary "not sealed yet": the person has not answered. The file is written
+    /// to a sibling part file and renamed into place, so the executor's poll can never read a
+    /// half-written document.
+    async fn fetch_when_ready(&self) -> Result<usize, ErrorInfo> {
+        loop {
+            if past_deadline(self.deadline_unix_ms) {
+                return Err(info(
+                    ErrorClass::Input,
+                    "deadline_passed",
+                    format!(
+                        "the one-time code (secret {:?}) was not sealed before the instruction's \
+                         deadline",
+                        self.secret
+                    ),
+                ));
+            }
+            let url = format!(
+                "{}/api/jobs/{}/inputs/{}",
+                self.base, self.job_id, self.file
+            );
+            match self.client.get(url).bearer_auth(&self.token).send().await {
+                Ok(response) if response.status().is_success() => {
+                    let bytes = response.bytes().await.map_err(|error| {
+                        info(
+                            ErrorClass::Transient,
+                            "input_fetch_failed",
+                            format!("the one-time code body could not be read: {error}"),
+                        )
+                    })?;
+                    let part = self.path.with_file_name(format!(".{}.part", self.file));
+                    std::fs::write(&part, &bytes).map_err(|error| {
+                        info(
+                            ErrorClass::Permanent,
+                            "work_dir_unavailable",
+                            format!("cannot write {part:?}: {error}"),
+                        )
+                    })?;
+                    std::fs::rename(&part, &self.path).map_err(|error| {
+                        info(
+                            ErrorClass::Permanent,
+                            "work_dir_unavailable",
+                            format!("cannot move {part:?} into place: {error}"),
+                        )
+                    })?;
+                    return Ok(bytes.len());
+                }
+                // The ordinary first answer: the answer has not been sealed yet.
+                Ok(response) if response.status() == StatusCode::NOT_FOUND => {}
+                Ok(response) if response.status() == StatusCode::FORBIDDEN => {
+                    return Err(info(
+                        ErrorClass::Permanent,
+                        "job_token_refused",
+                        "conveyor refused the job token while serving the one-time code",
+                    ));
+                }
+                Ok(response) => {
+                    return Err(info(
+                        ErrorClass::Permanent,
+                        "input_fetch_failed",
+                        format!(
+                            "conveyor answered {} for the one-time code",
+                            response.status().as_u16()
+                        ),
+                    ));
+                }
+                // Unreachable conveyor is worth retrying until the deadline: the answer may still
+                // be sealed once the connection recovers.
+                Err(error) => {
+                    eprintln!("{}: the one-time code fetch failed: {error}", self.service)
+                }
+            }
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+    }
+}
+
+fn past_deadline(deadline_unix_ms: i64) -> bool {
+    Utc::now().timestamp_millis() >= deadline_unix_ms
+}
+
+/// The one-time-code declaration: `params.otp` (the `inputs/<file>` the executor waits for) and
+/// `params.otp_secret` (the sealed row's name). Both, or the request declares no late transfer —
+/// the same pair-is-the-declaration rule as [`secret_inputs`].
+fn otp_pair(params: &Value) -> Option<(&str, &str)> {
+    let file = params
+        .get("otp")
+        .and_then(Value::as_str)
+        .and_then(|value| value.strip_prefix("inputs/"))?;
+    let secret = params.get("otp_secret").and_then(Value::as_str)?;
+    (!file.is_empty() && !secret.is_empty()).then_some((file, secret))
+}
+
+/// The work-directory files a request declares as its write-only job inputs.
 ///
 /// The pair is the declaration: `media.record_browser` writes `session` (the `inputs/<name>` path
 /// the executor's capability reads) and `session_secret` (the sealed secret behind it) together,
-/// only when it sealed a payload. A params object carrying neither is an ordinary request.
-fn session_input(params: &Value) -> Option<&str> {
-    let file = params.get("session")?.as_str()?.strip_prefix("inputs/")?;
-    let secret = params.get("session_secret")?.as_str()?;
-    if file.is_empty() || secret.is_empty() {
-        return None;
+/// or `login` / `login_secret`, only when it sealed a payload. A params object carrying neither
+/// pair is an ordinary request. The order is fixed so the materialisation is deterministic.
+fn secret_inputs(params: &Value) -> Vec<&str> {
+    const SECRET_PAIRS: [(&str, &str); 2] =
+        [("session", "session_secret"), ("login", "login_secret")];
+    let mut files = Vec::new();
+    for (file_key, secret_key) in SECRET_PAIRS {
+        let Some(file) = params
+            .get(file_key)
+            .and_then(Value::as_str)
+            .and_then(|value| value.strip_prefix("inputs/"))
+        else {
+            continue;
+        };
+        let Some(secret) = params.get(secret_key).and_then(Value::as_str) else {
+            continue;
+        };
+        if !file.is_empty() && !secret.is_empty() {
+            files.push(file);
+        }
     }
-    Some(file)
+    files
 }
 
 fn elapsed_ms(started: DateTime<Utc>) -> i64 {
@@ -792,7 +1042,7 @@ mod tests {
     use axum::extract::{Path as AxumPath, State};
     use axum::http::{HeaderMap, StatusCode as HttpStatus, header};
     use axum::response::{IntoResponse, Response};
-    use axum::routing::{get, post};
+    use axum::routing::{get, post, put};
     use conveyor_domain::runner::Limits;
     use futures_util::future::BoxFuture;
     use serde_json::Value as JsonValue;
@@ -808,6 +1058,17 @@ mod tests {
         input: Vec<u8>,
         /// The body served for the write-only session input.
         session: Vec<u8>,
+        /// The body served for the write-only login input.
+        login: Vec<u8>,
+        /// The body served for the late one-time-code input, once its misses are exhausted. A
+        /// `Mutex` because serving it is a take: the real route deletes the row as it serves.
+        otp: Mutex<Vec<u8>>,
+        /// How many OTP fetches answer the ordinary 404 before the answer is "sealed".
+        otp_misses: AtomicUsize,
+        /// Every OTP fetch, so a test can prove the cadence and that the pair is not pre-fetched.
+        otp_hits: AtomicUsize,
+        /// Every progress document the pod posted.
+        progress: Mutex<Vec<JsonValue>>,
         hits: AtomicUsize,
         outputs: Mutex<Vec<(String, Vec<u8>)>>,
         results: Mutex<Vec<JsonValue>>,
@@ -844,8 +1105,27 @@ mod tests {
         if !authorized(&headers, &stub.token) {
             return HttpStatus::FORBIDDEN.into_response();
         }
+        if name.ends_with("otp.json") {
+            // The late transfer: the route answers the ordinary 404 until the composer seals a
+            // person's answer, and serves it once — the same serve-and-delete rule as the real
+            // route.
+            stub.otp_hits.fetch_add(1, Ordering::SeqCst);
+            if stub.otp_misses.load(Ordering::SeqCst) > 0 {
+                stub.otp_misses.fetch_sub(1, Ordering::SeqCst);
+                return HttpStatus::NOT_FOUND.into_response();
+            }
+            let body = std::mem::take(&mut *stub.otp.lock().expect("otp"));
+            return (
+                HttpStatus::OK,
+                [(header::CONTENT_TYPE, "application/json")],
+                Body::from(body),
+            )
+                .into_response();
+        }
         let body = if name.ends_with("session.storage-state.json") {
             stub.session.clone()
+        } else if name.ends_with("login.json") {
+            stub.login.clone()
         } else {
             stub.input.clone()
         };
@@ -855,6 +1135,19 @@ mod tests {
             Body::from(body),
         )
             .into_response()
+    }
+
+    async fn stub_progress(
+        State(stub): State<Arc<Stub>>,
+        headers: HeaderMap,
+        axum::Json(value): axum::Json<JsonValue>,
+    ) -> HttpStatus {
+        stub.hits.fetch_add(1, Ordering::SeqCst);
+        if !authorized(&headers, &stub.token) {
+            return HttpStatus::FORBIDDEN;
+        }
+        stub.progress.lock().expect("progress").push(value);
+        HttpStatus::ACCEPTED
     }
 
     async fn stub_output(
@@ -904,6 +1197,7 @@ mod tests {
         let app = Router::new()
             .route("/api/jobs/{id}/inputs/{name}", get(stub_input))
             .route("/api/jobs/{id}/outputs/{name}", post(stub_output))
+            .route("/api/jobs/{id}/progress", put(stub_progress))
             .route("/api/jobs/{id}/result", post(stub_result))
             .with_state(stub);
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -1105,6 +1399,234 @@ mod tests {
         server.abort();
     }
 
+    /// The login is the same transfer as the session: `params.login` names the work-directory
+    /// file and `params.login_secret` declares the sealed row behind it, and both pairs are
+    /// materialised when one request declares both.
+    #[tokio::test]
+    async fn a_declared_login_secret_is_materialised_into_the_work_dir() {
+        let login_body =
+            br#"{"url":"https://app.example.test/login","username":"u","password":"p"}"#.to_vec();
+        let mut stub = Stub::new(b"hello");
+        stub.session = br#"{"cookies":[],"origins":[]}"#.to_vec();
+        stub.login = login_body.clone();
+        let stub = Arc::new(stub);
+        let (base, server) = start_stub(stub.clone()).await;
+        let config = config();
+        let mut instruction = instruction(&base, future_deadline(), hex(&Sha256::digest(b"hello")));
+        instruction.params = json!({
+            "html": "<p>hi</p>",
+            "session": "inputs/session.storage-state.json",
+            "session_secret": "media.session.test",
+            "login": "inputs/login.json",
+            "login_secret": "media.login.test",
+        });
+
+        let result = execute_with(
+            &instruction,
+            &config,
+            table(renders),
+            "test-token",
+            Utc::now(),
+        )
+        .await;
+
+        assert_eq!(result.status, Status::Succeeded, "{:?}", result.error);
+        assert_eq!(
+            std::fs::read(config.work_dir.join("inputs/login.json"))
+                .expect("the login file is materialised"),
+            login_body,
+            "the executor writes the login secret's bytes into the work directory"
+        );
+        server.abort();
+    }
+
+    /// The executor's side of the OTP pause: announce the challenge on the pod-local marker, then
+    /// wait for the runner to serve `inputs/otp.json` and read it exactly as the real capability
+    /// does.
+    fn challenge_then_wait(
+        _kind: String,
+        _params: JsonValue,
+        config: Config,
+    ) -> BoxFuture<'static, Result<JsonValue, CapabilityError>> {
+        Box::pin(async move {
+            std::fs::create_dir_all(&config.out_dir).expect("out dir");
+            std::fs::write(config.out_dir.join("page.png"), b"recorded").expect("write output");
+            std::fs::write(config.work_dir.join(OTP_PENDING_FILE), b"awaiting\n")
+                .expect("write the pause marker");
+            let path = config.work_dir.join("inputs/otp.json");
+            for _ in 0..200 {
+                if path.exists() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            assert!(path.exists(), "the runner served the late one-time code");
+            let body = std::fs::read(&path).expect("read the served code");
+            assert_eq!(
+                body,
+                br#"{"code":"123456"}"#.to_vec(),
+                "the sealed answer is written verbatim"
+            );
+            Ok(json!({"otp_served": true}))
+        })
+    }
+
+    /// An executor that announces the challenge and waits for the answer far longer than the
+    /// instruction's deadline: the runner must stop fetching at the deadline, not at the wait.
+    fn challenge_then_give_up(
+        _kind: String,
+        _params: JsonValue,
+        config: Config,
+    ) -> BoxFuture<'static, Result<JsonValue, CapabilityError>> {
+        Box::pin(async move {
+            std::fs::create_dir_all(&config.out_dir).expect("out dir");
+            std::fs::write(config.out_dir.join("page.png"), b"recorded").expect("write output");
+            std::fs::write(config.work_dir.join(OTP_PENDING_FILE), b"awaiting\n")
+                .expect("write the pause marker");
+            tokio::time::sleep(Duration::from_millis(2000)).await;
+            Ok(json!({"otp_served": false}))
+        })
+    }
+
+    /// The late pair is declared like the session and login but NOT fetched at dispatch: the
+    /// secret does not exist until a person answers. The runner reports `awaiting_otp` once the
+    /// executor's marker appears and then polls the input route — the ordinary 404 until the
+    /// answer is sealed — until it serves the code once.
+    #[tokio::test]
+    async fn a_declared_otp_is_fetched_only_after_the_challenge_is_announced() {
+        let mut stub = Stub::new(b"hello");
+        stub.otp = Mutex::new(br#"{"code":"123456"}"#.to_vec());
+        stub.otp_misses = AtomicUsize::new(2);
+        let stub = Arc::new(stub);
+        let (base, server) = start_stub(stub.clone()).await;
+        let config = config();
+        let mut instruction = instruction(&base, future_deadline(), hex(&Sha256::digest(b"hello")));
+        instruction.params = json!({
+            "html": "<p>hi</p>",
+            "otp": "inputs/otp.json",
+            "otp_secret": "media.otp.test",
+        });
+
+        let result = execute_with(
+            &instruction,
+            &config,
+            table(challenge_then_wait),
+            "test-token",
+            Utc::now(),
+        )
+        .await;
+
+        assert_eq!(result.status, Status::Succeeded, "{:?}", result.error);
+        assert_eq!(
+            *stub.progress.lock().expect("progress"),
+            vec![json!({"capability": "awaiting_otp"})],
+            "the pod reports the pause exactly once"
+        );
+        assert_eq!(
+            std::fs::read(config.work_dir.join("inputs/otp.json")).expect("the answer is served"),
+            br#"{"code":"123456"}"#.to_vec(),
+            "the executor reads the served answer"
+        );
+        assert_eq!(
+            stub.otp_hits.load(Ordering::SeqCst),
+            3,
+            "two ordinary 404s, then the served answer"
+        );
+        assert_eq!(
+            stub.otp.lock().expect("otp").len(),
+            0,
+            "the stub models serve-once: the answer is taken"
+        );
+        server.abort();
+    }
+
+    /// A login that never pauses (the executor writes no marker) fetches no OTP and posts no
+    /// progress: the pair is a declaration of a possible transfer, not a pre-fetch.
+    #[tokio::test]
+    async fn an_otp_pair_with_no_challenge_fetches_nothing_and_reports_nothing() {
+        let mut stub = Stub::new(b"hello");
+        stub.otp = Mutex::new(br#"{"code":"123456"}"#.to_vec());
+        let stub = Arc::new(stub);
+        let (base, server) = start_stub(stub.clone()).await;
+        let config = config();
+        let mut instruction = instruction(&base, future_deadline(), hex(&Sha256::digest(b"hello")));
+        instruction.params = json!({
+            "html": "<p>hi</p>",
+            "otp": "inputs/otp.json",
+            "otp_secret": "media.otp.test",
+        });
+
+        let result = execute_with(
+            &instruction,
+            &config,
+            table(renders),
+            "test-token",
+            Utc::now(),
+        )
+        .await;
+
+        assert_eq!(result.status, Status::Succeeded, "{:?}", result.error);
+        assert!(stub.progress.lock().expect("progress").is_empty());
+        assert_eq!(
+            stub.otp_hits.load(Ordering::SeqCst),
+            0,
+            "an unpaused login never touches the late transfer"
+        );
+        server.abort();
+    }
+
+    /// The wait is bounded by the instruction's deadline: an answer that never comes stops the
+    /// fetch instead of outliving the job's wall clock.
+    #[tokio::test]
+    async fn the_late_otp_fetch_stops_at_the_instruction_deadline() {
+        let mut stub = Stub::new(b"hello");
+        stub.otp_misses = AtomicUsize::new(1000);
+        let stub = Arc::new(stub);
+        let (base, server) = start_stub(stub.clone()).await;
+        let config = config();
+        let started = std::time::Instant::now();
+        let mut instruction = instruction(
+            &base,
+            Utc::now().timestamp_millis() + 1200,
+            hex(&Sha256::digest(b"hello")),
+        );
+        instruction.params = json!({
+            "html": "<p>hi</p>",
+            "otp": "inputs/otp.json",
+            "otp_secret": "media.otp.test",
+        });
+
+        let result = execute_with(
+            &instruction,
+            &config,
+            table(challenge_then_give_up),
+            "test-token",
+            Utc::now(),
+        )
+        .await;
+
+        assert_eq!(result.status, Status::Succeeded, "{:?}", result.error);
+        assert_eq!(
+            stub.progress.lock().expect("progress").len(),
+            1,
+            "the pause was reported before the deadline"
+        );
+        let hits = stub.otp_hits.load(Ordering::SeqCst);
+        assert!(
+            (1..=6).contains(&hits),
+            "the poll stops at the deadline instead of running forever: {hits} fetches"
+        );
+        assert!(
+            !config.work_dir.join("inputs/otp.json").exists(),
+            "an answer nobody sealed is never written"
+        );
+        assert!(
+            started.elapsed() < Duration::from_secs(6),
+            "the watcher does not outlive the dispatch"
+        );
+        server.abort();
+    }
+
     /// A failed capability keeps the artefact it wrote: the report is how a failed run says
     /// *what* failed, and the server validates artefacts on a failed result too. Losing it here
     /// left a failed gherkin run with no durable verdict.
@@ -1242,5 +1764,13 @@ mod tests {
         let failed = classify(&CapabilityError::Failed("the browser died".to_owned()));
         assert_eq!(failed.class, ErrorClass::Transient);
         assert_eq!(failed.code, "capability_failed");
+
+        // #2109 (measured 2026-12-10): a browser that exits 0 without a frame is deterministic,
+        // so the runner must not retry it 2/2.
+        let permanent = classify(&CapabilityError::Permanent(
+            "the browser reported success but wrote no frame".to_owned(),
+        ));
+        assert_eq!(permanent.class, ErrorClass::Permanent);
+        assert_eq!(permanent.code, "capability_failed");
     }
 }

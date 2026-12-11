@@ -79,6 +79,43 @@ pub const SESSION_DOCUMENT: &str = "session.storage-state.json";
 /// dispatches leaves a **sealed** row behind: the store has no expiry, no route reveals a value,
 /// and an operator can find (`scope = "job"`) and delete it by name with `secrets.delete`.
 pub const SESSION_SECRET_PREFIX: &str = "media.session.";
+/// The one work-directory name a `media.record_browser` login is resolved to.
+///
+/// The login (username, password and the selectors the executor drives) is a write-only payload
+/// sealed exactly like the session: the job carries only the secret's NAME (`login_secret`), and
+/// the byte route opens and deletes the row as the pod materialises `inputs/<name>`. The
+/// credentials never enter the job params, the action's schema, the document store or a log line
+/// (owner requirement 2026-12-10: real sites with real authentication).
+pub const LOGIN_DOCUMENT: &str = "login.json";
+/// The reserved prefix of the generated secret a login payload is sealed under.
+///
+/// Every request gets its own name (`media.login.<uuid>`); the row exists only for the
+/// enqueue→materialise transfer and is deleted by the byte route, so the credentials live for one
+/// job. Like a session row, a login that never dispatches is left **sealed** (`scope = "job"`) and
+/// an operator can delete it by name.
+pub const LOGIN_SECRET_PREFIX: &str = "media.login.";
+/// The one work-directory name a `media.record_browser` one-time code is resolved to.
+///
+/// The code is the answer to a site's 2FA challenge. It crosses exactly like the login — a sealed
+/// job secret whose name only enters the job — but it is sealed LATER: the action reserves the
+/// name (`otp_secret`) at enqueue with no row, the pod reports `awaiting_otp`, a person answers
+/// the approval gate, and the composer seals the answer under the reserved name. The pod's late
+/// read is the same serve-and-delete route, so the code lives for one read, is never a job
+/// parameter and never a tenant document (#2109, owner requirement 2026-12-10).
+pub const OTP_DOCUMENT: &str = "otp.json";
+/// The reserved prefix of the generated secret name an OTP answer is sealed under.
+///
+/// Every request gets its own name (`media.otp.<uuid>`); it is generated and declared at enqueue
+/// but the row does not exist until the answer is sealed. An answer nobody collects is a sealed
+/// `scope = "job"` row an operator can find and delete by name, exactly like a session.
+pub const OTP_SECRET_PREFIX: &str = "media.otp.";
+/// The longest a pod may wait for a person's one-time code, in milliseconds.
+///
+/// The default runner wall clock is 900 s (`apps/server/src/runner_dispatch.rs`), and the wait is
+/// capped strictly inside it so an unanswered challenge fails the job typed (`otp_timeout`)
+/// instead of wedging it. The executor enforces the same bound on the login document
+/// (`apps/media/src/browser/record.rs`).
+pub const OTP_WAIT_MAX_MS: u64 = 600_000;
 /// The secret scope of a job-transfer secret, distinct from tenant credentials.
 const SESSION_SECRET_SCOPE: &str = "job";
 /// A native Gherkin feature executed against one page.
@@ -1032,6 +1069,40 @@ pub struct ProduceVideoIn {
     /// Shot-list mode: the request's own shot definitions and supplied recordings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shot_list: Option<Value>,
+    /// Shot-list mode: the supplied recordings (the capture's `RecordingInput` list), carried
+    /// verbatim for the executor's strict validation. A `video_path` names a work-directory input
+    /// the job's `documents` map materialises (`inputs/<name>`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recordings: Option<Value>,
+    /// Shot-list mode: the per-shot edit decisions (`trim_start_s`, `trim_end_s`, `speed_factor`,
+    /// `remove_dead_time`), carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edit_decisions: Option<Value>,
+    /// Shot-list mode: the recorded part ids in assembly order (the top-level spelling; the
+    /// captured `shot_list.recording_order` is equally accepted by the executor).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recording_order: Option<Value>,
+    /// Shot-list mode: `cut`, `fade`/`smart`, or an ffmpeg `xfade` name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition_type: Option<String>,
+    /// Shot-list mode: an explicit ffmpeg `xfade` transition name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub xfade_transition: Option<String>,
+    /// Shot-list mode: the crossfade length in seconds (0 is a cut).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crossfade_duration: Option<f64>,
+    /// Shot-list mode: the caption track (`file_path`, `mode`, `font_size`, `font_color`,
+    /// `position`), carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitles: Option<Value>,
+    /// Shot-list mode: the watermark overlay (`image_path`, `opacity`, `position`, `scale`),
+    /// carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watermark: Option<Value>,
+    /// Shot-list mode: the caller's catalogue document for `preset`/`template`/`theme_name`
+    /// (`{presets?, templates?, themes?}`), carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalogue: Option<Value>,
     /// Animation mode: the part identifier (also the output stem).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part_id: Option<String>,
@@ -1124,6 +1195,20 @@ pub struct RecordBrowserIn {
     #[serde(default, skip_serializing)]
     #[schemars(extend("x-secret" = true))]
     pub session: Option<Value>,
+    /// The tenant's login: a JSON object `{url, username, password, username_selector,
+    /// password_selector, submit_selector, success_selector?, timeout_ms?, otp?}` the executor
+    /// drives over CDP before the first frame. `otp` — `{otp_selector, submit_selector?,
+    /// wait_ms}` — declares a one-time-code challenge; the code itself never travels in this
+    /// object: the job reserves an `inputs/otp.json` transfer and a `media.otp.<uuid>` secret
+    /// NAME, the pod reports `awaiting_otp`, and a person's answer is sealed under that name and
+    /// served once. Write-only and never a tenant document — the action seals the login in the
+    /// tenant secret store under a generated [`LOGIN_SECRET_PREFIX`] name, and only that NAME
+    /// (plus the work-directory path `login: "inputs/login.json"`) reaches the job. The pod
+    /// materialises the file from the byte route, which deletes the secret as it serves it, and
+    /// the executor deletes the work-directory copy as it reads it.
+    #[serde(default, skip_serializing)]
+    #[schemars(extend("x-secret" = true))]
+    pub login: Option<Value>,
     /// The page, as inline HTML. Pass exactly one page source.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub html: Option<String>,
@@ -1148,6 +1233,11 @@ pub struct RecordBrowserIn {
     /// The deployment's explicit permission to reach an `http(s)` URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_network: Option<bool>,
+    /// The in-estate/test spelling for a deliberate private, loopback or link-local capture. The
+    /// owner's public-capture grant excludes those ranges; the executor refuses them unless this
+    /// flag is set, and a link-local metadata endpoint stays refused with either flag.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_private_network: Option<bool>,
 }
 
 /// The session is a secret: no `{:?}`, log line or error may print a cookie.
@@ -1156,6 +1246,7 @@ impl std::fmt::Debug for RecordBrowserIn {
         f.debug_struct("RecordBrowserIn")
             .field("documents", &self.documents)
             .field("session", &self.session.as_ref().map(|_| "[redacted]"))
+            .field("login", &self.login.as_ref().map(|_| "[redacted]"))
             .field("html", &self.html)
             .field("input", &self.input)
             .field("url", &self.url)
@@ -1165,6 +1256,7 @@ impl std::fmt::Debug for RecordBrowserIn {
             .field("width", &self.width)
             .field("height", &self.height)
             .field("allow_network", &self.allow_network)
+            .field("allow_private_network", &self.allow_private_network)
             .finish()
     }
 }
@@ -1205,15 +1297,76 @@ impl RecordBrowserIn {
                 "must be the Playwright storageState JSON object",
             ));
         }
-        // The executor receives the session as a work-directory file the pod materialises from
-        // the sealed job secret — never the payload, never the secret's bytes.
+        if let Some(login) = &self.login
+            && !login.is_object()
+        {
+            return Err(invalid(
+                "login",
+                "must be the login object the executor drives",
+            ));
+        }
+        // An OTP block is validated to the depth the enqueue side owns — an object with a
+        // `wait_ms` the pod may wait inside the job's wall clock. The executor validates the
+        // rest of the document (selectors, unknown fields) when the pod reads it.
+        let otp = login_otp(self.login.as_ref())?.is_some();
+        // The executor receives the session, the login and the one-time code as work-directory
+        // files the pod materialises from the sealed job secrets — never the payloads, never the
+        // secrets' bytes.
         let session = self.session.is_some();
+        let login = self.login.is_some();
         let mut params = serde_json::to_value(self).map_err(|_| ActionError::internal())?;
         if session {
             params["session"] = Value::String(format!("inputs/{SESSION_DOCUMENT}"));
         }
+        if login {
+            params["login"] = Value::String(format!("inputs/{LOGIN_DOCUMENT}"));
+        }
+        if otp {
+            // The declaration the pod waits on: the work-directory file the executor reads once a
+            // person has answered. The generated secret NAME (`otp_secret`) is added at enqueue,
+            // not here — this builder carries no generated name.
+            params["otp"] = Value::String(format!("inputs/{OTP_DOCUMENT}"));
+        }
         Ok(params)
     }
+}
+
+/// The OTP block a login declares, or `None` when it declares none.
+///
+/// The action owns exactly one rule here — the wait is capped inside the job's wall clock
+/// ([`OTP_WAIT_MAX_MS`]) — because the reservation below depends on the declaration and an
+/// uncapped wait would let a job outlive the dispatcher's own clock. The block's full shape
+/// (the challenge and submit selectors, the refusal of unknown fields) is validated by the
+/// executor when it reads the login document.
+fn login_otp(login: Option<&Value>) -> Result<Option<&Value>, ActionError> {
+    let Some(otp) = login
+        .and_then(|login| login.get("otp"))
+        .filter(|otp| !otp.is_null())
+    else {
+        return Ok(None);
+    };
+    let Some(object) = otp.as_object() else {
+        return Err(invalid(
+            "login",
+            "otp must be the object {otp_selector, submit_selector?, wait_ms}",
+        ));
+    };
+    let wait = object
+        .get("wait_ms")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| {
+            invalid(
+                "login",
+                format!("otp.wait_ms is required and must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
+            )
+        })?;
+    if !(1..=OTP_WAIT_MAX_MS).contains(&wait) {
+        return Err(invalid(
+            "login",
+            format!("otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
+        ));
+    }
+    Ok(Some(otp))
 }
 
 // ── media.run_gherkin ───────────────────────────────────────────────────────────────────
@@ -1630,20 +1783,26 @@ async fn media_record_browser(
     ctx: HandlerCtx,
     input: RecordBrowserIn,
 ) -> Result<MediaJobOut, ActionError> {
-    // The work-directory name the executor reads is reserved for the sealed session. A document
-    // routed to it would be a second, tenant-readable way to pass a session — exactly what this
-    // action removed.
-    if input
-        .documents
-        .as_ref()
-        .is_some_and(|documents| documents.contains_key(SESSION_DOCUMENT))
-    {
-        return Err(invalid(
-            "documents",
-            format!("{SESSION_DOCUMENT:?} is reserved for the session input"),
-        ));
+    // The work-directory names the executor reads are reserved for the sealed session, login and
+    // one-time code. A document routed to one would be a second, tenant-readable way to pass a
+    // credential — exactly what this action removed.
+    for reserved in [SESSION_DOCUMENT, LOGIN_DOCUMENT, OTP_DOCUMENT] {
+        if input
+            .documents
+            .as_ref()
+            .is_some_and(|documents| documents.contains_key(reserved))
+        {
+            return Err(invalid(
+                "documents",
+                format!("{reserved:?} is reserved for a sealed input"),
+            ));
+        }
     }
     let session = input.session.clone();
+    let login = input.login.clone();
+    // Whether the login pauses on a site's one-time-code challenge. `params()` validated the
+    // block's wait; the declaration is what reserves the late transfer below.
+    let otp = login_otp(input.login.as_ref())?.is_some();
     let documents = input.documents.clone();
     let mut params = input.params()?;
     if let Some(session) = session {
@@ -1656,6 +1815,24 @@ async fn media_record_browser(
             .await
             .map_err(|error| crate::documents::secret_error(error, RECORD_BROWSER))?;
         params["session_secret"] = Value::String(name);
+    }
+    if let Some(login) = login {
+        // The same transfer for the login: a per-request sealed secret, the name in the job, the
+        // byte route opens and deletes it as the pod materialises `inputs/login.json`.
+        let name = format!("{LOGIN_SECRET_PREFIX}{}", Uuid::now_v7());
+        let bytes = serde_json::to_vec(&login).map_err(|_| ActionError::internal())?;
+        store::secret::create_secret_tx(&mut *tx, ctx.tenant, &name, &bytes, SESSION_SECRET_SCOPE)
+            .await
+            .map_err(|error| crate::documents::secret_error(error, RECORD_BROWSER))?;
+        params["login_secret"] = Value::String(name);
+    }
+    if otp {
+        // The late transfer: `params()` declared the file the pod waits for; here the secret NAME
+        // the answer will be sealed under is reserved. No row exists yet. The pod reports
+        // `awaiting_otp`, a person answers the approval gate, and the composer seals the answer
+        // under this name; the pod's fetch of `inputs/otp.json` is the same serve-and-delete
+        // route the session and login ride.
+        params["otp_secret"] = Value::String(format!("{OTP_SECRET_PREFIX}{}", Uuid::now_v7()));
     }
     enqueue_job(tx, &ctx, RECORD_BROWSER, params, documents).await
 }
@@ -1705,6 +1882,170 @@ mod tests {
             "a Debug line printed the session: {printed}"
         );
         assert!(printed.contains("[redacted]"), "{printed}");
+    }
+
+    #[test]
+    fn the_input_debug_never_prints_the_login() {
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "login": {
+                "url": "https://app.example.test/login",
+                "username": "user@example.test",
+                "password": "password-secret-value",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "button[type=submit]",
+            },
+        }))
+        .expect("a valid record_browser input");
+        let printed = format!("{input:?}");
+        assert!(
+            !printed.contains("password-secret-value") && !printed.contains("user@example.test"),
+            "a Debug line printed the login: {printed}"
+        );
+        assert!(printed.contains("[redacted]"), "{printed}");
+    }
+
+    #[test]
+    fn the_params_carry_the_login_path_never_the_credentials() {
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "login": {
+                "url": "https://app.example.test/login",
+                "username": "user@example.test",
+                "password": "password-secret-value",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "button[type=submit]",
+            },
+        }))
+        .expect("a valid record_browser input");
+        let params = input.params().expect("the input serialises");
+        assert_eq!(params["login"], json!("inputs/login.json"), "{params}");
+        let serialised = params.to_string();
+        assert!(
+            !serialised.contains("password-secret-value")
+                && !serialised.contains("user@example.test")
+                && !serialised.contains("\"password\""),
+            "the credentials reached the params: {serialised}"
+        );
+    }
+
+    fn login_with_otp(wait_ms: u64) -> serde_json::Value {
+        json!({
+            "url": "https://app.example.test/login",
+            "username": "user@example.test",
+            "password": "password-secret-value",
+            "username_selector": "#email",
+            "password_selector": "#password",
+            "submit_selector": "button[type=submit]",
+            "otp": {
+                "otp_selector": "#code",
+                "submit_selector": "#verify",
+                "wait_ms": wait_ms,
+            },
+        })
+    }
+
+    #[test]
+    fn the_params_declare_the_otp_pair_when_the_login_asks_for_a_code() {
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "login": login_with_otp(120_000),
+        }))
+        .expect("a valid record_browser input");
+        let params = input.params().expect("the input serialises");
+        assert_eq!(params["login"], json!("inputs/login.json"), "{params}");
+        assert_eq!(params["otp"], json!("inputs/otp.json"), "{params}");
+        // The pair is the declaration: the action reserves the file and the secret NAME, and the
+        // name is not yet a row (the composer seals the answer under it later).
+        assert!(
+            params.get("otp_secret").is_none(),
+            "the params() shape carries no generated name; the action adds it at enqueue: {params}"
+        );
+        let serialised = params.to_string();
+        assert!(
+            !serialised.contains("123456") && !serialised.contains("password-secret-value"),
+            "no credential or code may reach the params: {serialised}"
+        );
+
+        // A login without `otp` declares no late transfer at all.
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "login": {
+                "url": "https://app.example.test/login",
+                "username": "user@example.test",
+                "password": "password-secret-value",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "button[type=submit]",
+            },
+        }))
+        .expect("a valid record_browser input");
+        let params = input.params().expect("the input serialises");
+        assert!(params.get("otp").is_none(), "{params}");
+        assert!(params.get("otp_secret").is_none(), "{params}");
+    }
+
+    #[test]
+    fn an_otp_wait_outside_the_wall_clock_is_refused_before_the_job_exists() {
+        // The default runner wall clock is 900 s; an uncapped wait would outlive it and the
+        // dispatcher would reclaim the job while the browser still held the challenge.
+        for otp in [
+            json!({"otp_selector": "#code", "wait_ms": OTP_WAIT_MAX_MS + 1}),
+            json!({"otp_selector": "#code", "wait_ms": 0}),
+            json!({"otp_selector": "#code"}),
+            json!(true),
+        ] {
+            let input: RecordBrowserIn = serde_json::from_value(json!({
+                "html": "<p>a page</p>",
+                "duration_ms": 1000,
+                "width": 1280,
+                "height": 720,
+                "login": {
+                    "url": "https://app.example.test/login",
+                    "username": "user@example.test",
+                    "password": "password-secret-value",
+                    "username_selector": "#email",
+                    "password_selector": "#password",
+                    "submit_selector": "button[type=submit]",
+                    "otp": otp,
+                },
+            }))
+            .expect("the outer login shape is valid");
+            let error = input.params().expect_err("the otp block is refused");
+            assert_eq!(error.status, 422, "{otp}: {}", error.detail);
+            // The field-level message rides `errors[]` (#2164): `detail` is the shared schema
+            // refusal, so the block's own name is asserted where it is carried.
+            assert!(
+                error
+                    .errors
+                    .iter()
+                    .any(|field| field.detail.contains("otp")),
+                "the refusal names the block: {otp}: {:?}",
+                error.errors
+            );
+            assert!(
+                error
+                    .errors
+                    .iter()
+                    .all(|field| !field.detail.contains("password-secret-value")),
+                "no refusal may echo the password: {:?}",
+                error.errors
+            );
+        }
     }
 
     fn spec(name: &str) -> &'static crate::spec::ActionSpec {
