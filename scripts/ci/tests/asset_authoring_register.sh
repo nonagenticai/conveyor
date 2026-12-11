@@ -48,5 +48,22 @@ python3 -I scripts/model-artefacts.py --coverage --report --format md --out "$pa
 if bash "$guard" >/dev/null 2>&1; then restored=0; else restored=1; fi
 chk "a regenerated copy passes" "$restored" "0"
 
+# ── P1.3 / STD.3: the publish path re-checks depends_on ───────────────────────────────────────
+# @verify=STD.3 — an asset whose `depends_on` names an asset that is not published is
+#   refused at publish, not only at the draft attempt; the fixture proves the re-check and
+#   the recorded order (draft check, then the publish re-check).
+real=crates/store/src/authoring.rs
+if python3 -I scripts/check-claims.py --publish-order "$real" >/dev/null 2>&1; then publish=0; else publish=1; fi
+chk "the publish path re-checks an unpublished dependency" "$publish" "0"
+
+bad="$tmp/publish_no_recheck.rs"
+cat > "$bad" <<'RS'
+fn ensure_dependencies_published() {}
+pub async fn asset_publish_tx() { todo!() }
+// DependencyUnpublished
+RS
+if python3 -I scripts/check-claims.py --publish-order "$bad" >/dev/null 2>&1; then no_recheck=0; else no_recheck=1; fi
+chk "a publish without the re-check is refused" "$no_recheck" "1"
+
 echo "asset_authoring_register: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]
