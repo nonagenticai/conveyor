@@ -353,6 +353,69 @@ async fn list_is_tenant_scoped_and_filters_by_target() {
     );
 }
 
+/// @verify=TOOL.13
+///
+/// The production writer, not a fixture: `tool_bindings.create` persists the row through
+/// `conveyor_store::tool::insert_binding` (v1-p111-1 raised that every insert was a test
+/// fixture), and the row reads back both directly and through the service.
+#[tokio::test]
+async fn the_production_path_writes_a_binding() {
+    let fixture = Fixture::new().await;
+    let toolkit_id = fixture.toolkit_id("coding").await;
+    let run_id = fixture.pinned_run(None).await;
+
+    let (status, created) = fixture
+        .invoke(
+            "tool_bindings.create",
+            json!({
+                "run_id": run_id,
+                "toolkit_id": toolkit_id,
+                "effect_ceiling": "read",
+                "credential_alias": "coding.tenant",
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "create: {created}");
+    let binding_id = created["output"]["id"].as_str().expect("id").to_owned();
+
+    // The written row is in `tool_binding` itself — the production writer's own output, not a
+    // projection that could be assembled in memory — and it is scoped to the caller's tenant.
+    let (tenant_id, stored_toolkit, enabled): (Uuid, Uuid, bool) =
+        sqlx::query_as("SELECT tenant_id, toolkit_id, enabled FROM tool_binding WHERE id = $1")
+            .bind(
+                binding_id
+                    .parse::<Uuid>()
+                    .expect("the binding id is a uuid"),
+            )
+            .fetch_one(&fixture.pg.super_pool)
+            .await
+            .expect("the production writer's row");
+    assert_eq!(
+        tenant_id,
+        fixture.tenant.as_uuid(),
+        "the row is tenant-scoped"
+    );
+    assert_eq!(
+        stored_toolkit, toolkit_id,
+        "the row pins the published toolkit"
+    );
+    assert!(enabled, "a fresh binding is enabled");
+
+    let (status, page) = fixture
+        .invoke(
+            "tool_bindings.list",
+            json!({ "run_id": run_id, "page": { "limit": 10 } }),
+        )
+        .await;
+    assert_eq!(status, 200, "{page}");
+    let rows = page["output"]["items"].as_array().expect("output.items");
+    assert!(
+        rows.iter()
+            .any(|row| row["id"].as_str() == Some(binding_id.as_str())),
+        "the written row does not read back through the service: {page}"
+    );
+}
+
 /// @verify=AGLW.1.2
 ///
 /// One target, three shapes. The agent is accepted alone (a project-kind run names no job
