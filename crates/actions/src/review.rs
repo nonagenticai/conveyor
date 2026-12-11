@@ -304,7 +304,10 @@ async fn review_artifacts(
             project_name: row.project_name,
             title: row.title,
             created_at: row.created_at,
-            age_seconds: (now - row.created_at).num_seconds().max(0),
+            age_seconds: now
+                .signed_duration_since(row.created_at)
+                .num_seconds()
+                .max(0),
             document_id: row.document_id.map(|id| id.to_string()),
             run_id: row.run_id.map(|id| id.to_string()),
             item_id: row.item_id.map(|id| id.to_string()),
