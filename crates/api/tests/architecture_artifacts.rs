@@ -733,6 +733,29 @@ async fn a_duplicate_is_deleted_and_the_superseded_row_retained() {
     .await;
     let successor_id = arch::id_of(&successor);
 
+    // `architecture.artifacts_delete` is destructive and declares its target, so a direct call
+    // needs the gate satisfied. This test exercises the artefact lifecycle, not the gate, so it
+    // seeds the earned waiver the same way the MCP task fixture does for `projects.close`.
+    let mut tx = conveyor_store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scope the policy write");
+    sqlx::query(
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions, expires_at)
+         VALUES ($1, 'architecture.artifacts_delete', 'waived', 'forbidden', 'auto',
+                 '{\"max_reverts\": 0}'::jsonb, now() + interval '1 day')
+         ON CONFLICT (tenant_id, action) DO UPDATE
+            SET approval = 'waived',
+                approver_kind = 'auto',
+                conditions = '{\"max_reverts\": 0}'::jsonb,
+                expires_at = now() + interval '1 day'",
+    )
+    .bind(f.seeded.tenant_id)
+    .execute(&mut *tx)
+    .await
+    .expect("seed the waiver for architecture.artifacts_delete");
+    tx.commit().await.expect("commit the waiver");
+
     // Delete the duplicate outright.
     let deleted = arch::ok(
         &f.running,
