@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+# Acceptance (#2101): @verify=RIVER.5, @verify=RIVER.6
+"""Offline unit tests for the queue_heal guardrails and class table.
+
+No network, no GitHub token: every guardrail is a pure function over a PR snapshot or a step
+name. Run: python3 scripts/ci/tests/queue-heal.py
+"""
+
+import sys
+import contextlib
+import importlib.util
+import io
+import os
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+
+
+def load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    # ⛔ Register BEFORE exec: python 3.14's dataclasses reads sys.modules[cls.__module__]
+    # while creating the class, and an unregistered dynamic module makes that None on the
+    # runner (AttributeError: 'NoneType' object has no attribute '__dict__', job 149303...).
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+heal = load("queue_heal", ROOT / "scripts" / "ci" / "queue_heal.py")
+
+
+class ClassTableTest(unittest.TestCase):
+    def test_served_spec_lock_is_the_exact_step(self):
+        entry = heal.class_for_step("served-spec lock (a stale lock must not merge)")
+        self.assertIsNotNone(entry)
+        self.assertEqual(entry.name, "served-spec-lock")
+        self.assertEqual(entry.fix, ["cargo", "run", "-p", "conveyor-server", "--",
+                                     "--print-openapi", "--write-lock"])
+
+    def test_served_spec_gate_follows_the_test_if_it_exists(self):
+        expected = (["python3", "scripts/ci/tests/served-spec-lock.py"]
+                    if (ROOT / "scripts/ci/tests/served-spec-lock.py").is_file()
+                    else ["bash", "scripts/ci/gate-affected.sh"])
+        entry = heal.class_for_step("served-spec lock (a stale lock must not merge)")
+        self.assertEqual(entry.gate, expected)
+
+    def test_fmt_matches_a_cargo_fmt_step(self):
+        for step in ("cargo fmt", "check 5: cargo fmt", "cargo fmt --check"):
+            with self.subTest(step=step):
+                entry = heal.class_for_step(step)
+                self.assertIsNotNone(entry)
+                self.assertEqual(entry.name, "fmt")
+                self.assertEqual(entry.fix, ["cargo", "fmt", "--all"])
+                self.assertEqual(entry.gate, ["cargo", "fmt", "--all", "--", "--check"])
+
+    def test_generated_data_matches_a_generated_set_path(self):
+        for step in ("docs/design/data/coverage.json", "docs/design/docs/index.html",
+                     "design-pack", "pack's data and claims", "documents index"):
+            with self.subTest(step=step):
+                entry = heal.class_for_step(step)
+                self.assertIsNotNone(entry)
+                self.assertEqual(entry.name, "generated-data")
+                self.assertEqual(entry.fix,
+                                 ["bash", "scripts/ci/build-design-pack.sh", "--no-fetch"])
+
+    def test_seed_programme_alone_is_not_healed(self):
+        # The CI generated set names seed/programme.json, but the design-pack list has no
+        # generator that writes it; the class is deliberately narrower, never a wrong fix.
+        self.assertIsNone(heal.class_for_step("seed/programme.json"))
+
+    def test_an_unknown_step_is_unclassified(self):
+        self.assertIsNone(heal.class_for_step("checks-shard (2)"))
+        self.assertIsNone(heal.class_for_step(""))
+
+    def test_plan_prints_class_command_and_one_commit(self):
+        entry = heal.class_for_step("cargo fmt")
+        text = heal.plan(entry)
+        self.assertIn("class: fmt", text)
+        self.assertIn("command: cargo fmt --all", text)
+        self.assertIn("one commit", text)
+
+    def test_classify_step_cli(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = heal.main(["--classify-step", "cargo fmt --all -- --check"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(out.getvalue().strip(), "fmt")
+        self.assertEqual(heal.main(["--classify-step", "checks-shard (2)"]), 1)
+
+
+class HeadGuardTest(unittest.TestCase):
+    def state(self, **overrides):
+        base = {"state": "OPEN", "isCrossRepository": False,
+                "headRefName": "issue/2101-queue-heal", "baseRefName": "main"}
+        base.update(overrides)
+        return base
+
+    def test_open_same_repo_issue_head_is_allowed(self):
+        self.assertIsNone(heal.head_guard(self.state(), 2101))
+
+    def test_closed_pr_is_refused(self):
+        self.assertIn("not open", heal.head_guard(self.state(state="CLOSED"), 2101))
+
+    def test_fork_is_refused(self):
+        self.assertIn("fork", heal.head_guard(self.state(isCrossRepository=True), 2101))
+
+    def test_main_is_refused(self):
+        self.assertIn("default branch", heal.head_guard(self.state(headRefName="main"), 2101))
+
+    def test_a_non_issue_head_is_refused(self):
+        self.assertIn("issue/2101-*",
+                      heal.head_guard(self.state(headRefName="feature/x"), 2101))
+
+
+class OncePerHeadTest(unittest.TestCase):
+    def test_marker_refuses_a_repeat(self):
+        sha = "a" * 40
+        bodies = ["hello", f"<!-- queue-heal:{sha} -->\nhealed"]
+        self.assertTrue(heal.already_healed(bodies, sha))
+        self.assertFalse(heal.already_healed(bodies, "b" * 40))
+        self.assertFalse(heal.already_healed([], sha))
+        self.assertFalse(heal.already_healed(bodies, ""))
+
+    def test_stale_head_is_detected(self):
+        state = {"headRefOid": "NEW5678"}
+        self.assertTrue(heal.stale_head(state, "old1234"))
+        self.assertFalse(heal.stale_head(state, "new5678"))
+        self.assertFalse(heal.stale_head(state, ""))
+
+
+class LockDelegateTest(unittest.TestCase):
+    """The lock heal's own invocation can actually run at all.
+
+    It could not: the delegation passed `--apply` and nothing else, and `served-spec-lock.py`'s
+    argparse refuses anything without `--event` (exit 2) before any apply runs, so the one heal
+    that regenerates the lock never regenerated it.
+
+    ⛔ It deliberately claims no verify id. The lock scenario is already bound by the test file
+    beside this one, and a second file tagging the same id makes the binding AMBIGUOUS: the PR
+    contract then refuses the pull request outright ("the tag appears in 2"), because it cannot
+    tell which test would execute. These cases still run in this suite; they just do not claim it.
+    The literal tag is absent here on purpose — writing it, even in a comment, is what the scanner
+    counts.
+    """
+
+    class Args:
+        pr = 2025
+        repo = "nonagenticai/conveyor"
+
+    def argv(self):
+        return heal._lock_argv(self.Args(), {"headRefName": "issue/2025-lock"},
+                               Path("scripts/ci/served-spec-lock.py"))
+
+    def test_the_argv_carries_the_event_the_script_requires(self):
+        argv = self.argv()
+        self.assertIn("--apply", argv)
+        self.assertIn("--event", argv)
+        self.assertEqual(argv[argv.index("--event") + 1], "pull_request")
+
+    def test_the_argv_names_the_head_and_the_pr(self):
+        argv = self.argv()
+        self.assertEqual(argv[argv.index("--head-ref") + 1], "issue/2025-lock")
+        self.assertEqual(argv[argv.index("--pr") + 1], "2025")
+        self.assertEqual(argv[argv.index("--repo") + 1], "nonagenticai/conveyor")
+
+    def test_the_app_token_wins_over_the_repo_token(self):
+        with mock.patch.dict(os.environ, {"HEAL_TOKEN": "app-token",
+                                          "GH_TOKEN": "repo-token"}):
+            self.assertEqual(heal._lock_env()["GH_TOKEN"], "app-token")
+
+    def test_without_a_heal_token_the_ambient_token_is_kept(self):
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "repo-token"}, clear=True):
+            self.assertEqual(heal._lock_env()["GH_TOKEN"], "repo-token")
+
+
+class MarkerFailureTest(unittest.TestCase):
+    """@verify=RIVER.5 — a heal whose one-heal marker cannot be posted says so.
+
+    The marker comment is the only thing that stops this head being healed again, so a 403 on it
+    used to look identical to a clean heal ("pushed") while every later run re-healed the same
+    head. The push itself succeeded, so the exit stays 0 — the run summary carries the warning.
+    """
+
+    class Args:
+        pr = 2101
+        repo = "nonagenticai/conveyor"
+        root = "/tmp/unused"
+
+    class CP:
+        def __init__(self, rc=0, out="", err=""):
+            self.returncode, self.stdout, self.stderr = rc, out, err
+
+    def run_heal(self, comment_rc, comment_err):
+        sha = "a" * 40
+
+        def fake_sh(cmd, cwd=None, stdin=None, timeout=300):
+            if cmd[:3] == ["gh", "pr", "comment"]:
+                return self.CP(rc=comment_rc, err=comment_err)
+            if cmd[:2] == ["git", "-C"] and "rev-parse" in cmd:
+                return self.CP(out=sha)
+            return self.CP()
+
+        entry = heal.class_for_step("cargo fmt")
+        self.assertIsNotNone(entry)
+        original, heal.sh = heal.sh, fake_sh
+        try:
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = heal.commit_and_push(
+                    self.Args(), {"headRefName": "issue/2101-queue-heal"}, entry, "cargo fmt")
+        finally:
+            heal.sh = original
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_a_failed_marker_is_a_warning_not_a_clean_success(self):
+        rc, out, err = self.run_heal(1, "HTTP 403: Resource not accessible by integration")
+        self.assertEqual(rc, 0)
+        self.assertIn("::warning", out)
+        self.assertIn("403", out)
+        self.assertNotIn("queue_heal: pushed " + "a" * 40 + "\n", out)
+        self.assertIn("marker not posted", err)
+
+    def test_a_posted_marker_is_a_clean_success(self):
+        rc, out, err = self.run_heal(0, "")
+        self.assertEqual(rc, 0)
+        self.assertNotIn("::warning", out)
+        self.assertIn("queue_heal: pushed " + "a" * 40, out)
+        self.assertEqual(err, "")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

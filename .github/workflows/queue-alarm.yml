@@ -10,18 +10,26 @@
 #
 # WHAT IT DOES
 # ------------
-#  * `workflow_run` (ci completed, merge_group, failure): `scripts/ci/queue_alarm.py` names the
-#    failed jobs and the first nextest `FAIL` test on the PR whose `gh-readonly-queue/.../pr-<n>-`
-#    ref the run carries, and on that PR's closing issue. When the PR's own diff touches the
-#    failing crate's package directory it is labelled `queue-red`; the green-PR janitor treats
-#    that label as a blocking label, so the same unchanged head is never re-enqueued.
-#  * `pull_request: synchronize` (same-repo PRs only): a new head removes `queue-red` from the
-#    PR — the quarantine is per head, and pushing a fix clears it without a human step.
+#  * `workflow_run` (ci completed, merge_group): `scripts/ci/queue_alarm.py` classifies the
+#    failure. An `infra` flake (apt lock, DNS, a 429/502/503, a runner shutdown, a full /tmp…)
+#    costs the PR no commit: it applies `queue-infra`, re-runs the failed jobs ONCE, and — when
+#    the re-run is green — clears the label and enqueues the same head once. A still-red re-run
+#    switches to `queue-red` and is not enqueued. A `red` failure keeps the original behaviour:
+#    it names the failed jobs and the first nextest `FAIL` test on the PR whose
+#    `gh-readonly-queue/.../pr-<n>-` ref the run carries, and labels `queue-red` when the PR's
+#    diff touches the failing crate's package directory (the janitor blocks on that label).
+#  * the same `workflow_run`: for a mechanical `red` whose failing step is in queue_heal's closed
+#    table (`served-spec-lock`, `cargo fmt`, `generated-data`), `scripts/ci/queue_heal.py`
+#    regenerates the fix, runs the class's local gate, and pushes ONE commit to the same-repo
+#    `issue/<n>-*` head — never to `main`, never to a fork, at most once per head sha.
+#  * `pull_request: synchronize` (same-repo PRs only): a new head removes `queue-red` and
+#    `queue-infra` — both quarantines are per head, and pushing a fix clears them without a human.
 #  * `workflow_dispatch` (run_id, dry_run): replays a past failed run for verification without
 #    posting anything; this is the DoD command on #1275.
 #
-# INVARIANT: this workflow never merges, never arms auto-merge and never approves a review. It
-# comments, and it applies exactly one label (`queue-red`) that the janitor already honours.
+# INVARIANT: this workflow never merges and never approves a review. Its writes are: a comment,
+# the `queue-red` / `queue-infra` labels, one `gh run rerun --failed` per run, one enqueue of the
+# same head after a green infra re-run, and — for a closed-table mechanical red — one heal commit.
 
 name: queue-alarm
 
@@ -51,22 +59,37 @@ permissions:
 
 concurrency:
   group: queue-alarm-${{ github.event.workflow_run.id || github.event.pull_request.number || inputs.run_id }}
-  cancel-in-progress: false
+  # The group is per run/PR id, so a cancellation only ever supersedes an older run of the same event — never another PR's alarm or a merge-group run.
+  cancel-in-progress: true
 
 jobs:
   alarm:
     if: >-
       (github.event_name == 'workflow_run'
         && github.event.workflow_run.event == 'merge_group'
+        && (github.event.workflow_run.conclusion == 'failure'
+          || github.event.workflow_run.conclusion == 'success'))
+      || (github.event_name == 'workflow_run'
+        && github.event.workflow_run.event == 'pull_request'
         && github.event.workflow_run.conclusion == 'failure')
       || github.event_name == 'workflow_dispatch'
       || (github.event_name == 'pull_request'
         && github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # This job executes only the default branch's own script (`workflow_run` checks out the base repository and a fork head is never fetched), so it runs on the trusted self-hosted pool
+    # instead of competing with the suites it polices. Evidence: 6 alarm runs queued 21:20Z, oldest pool wait 110 min.
+    runs-on: arc-small
+    # The heal class that matters most (`served-spec-lock`) runs `cargo run` to regenerate the
+    # lock, which is a cold compile on a GitHub-hosted runner. 20 was the pre-heal cap, then 45 —
+    # and 45 is STILL below the one measured cold `checks-merge` (49-51 min), so the only heal that
+    # regenerates a lock was being cancelled before its own gate could finish and push. 120 is the
+    # value `checks-merge` carries for the same compile. The alarm's own work is seconds; this cap
+    # bounds a hang, not a cold build.
+    timeout-minutes: 120
     permissions:
-      contents: read
-      actions: read
+      # `contents: write` is the repo token's write for the merge-queue enqueue call; the heal's
+      # push does NOT use it — see the app-token step below.
+      contents: write
+      actions: write         # `gh run rerun --failed` for an infra flake
       pull-requests: write
       issues: write
     steps:
@@ -90,17 +113,84 @@ jobs:
             gh pr edit "$n" -R "$GITHUB_REPOSITORY" --remove-label queue-red
             echo "removed queue-red from #$n (new head)"
           fi
+          if grep -qx queue-infra < <(gh pr view "$n" -R "$GITHUB_REPOSITORY" --json labels \
+               --jq '.labels[].name'); then
+            gh pr edit "$n" -R "$GITHUB_REPOSITORY" --remove-label queue-infra
+            echo "removed queue-infra from #$n (new head)"
+          fi
+
+      # ⛔ The heal's push must go out as the ci-bot App, not as `github.token`: a push made with
+      # the repo token does NOT start a workflow run, so the head would move and the PR would carry
+      # no checks at its new sha — a self-inflicted unmergeable PR. The App's push starts the fresh
+      # `ci` run that proves the healed head. Scoped to contents: write only (never issues, never
+      # actions), exactly as `design-pack-publish.yml` mints it — the heal's observations, labels
+      # and marker comment run as the job's repo token, which already holds them; only the push
+      # needs the App.
+      - name: mint the ci-bot App token (an App push starts the run a repo-token push would not)
+        if: github.event_name != 'pull_request'
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them), and this job is their third consumer
+          # beside the two publish jobs.
+          app-id: ${{ secrets.CI_BOT_APP_ID }}
+          # zizmor: ignore[secrets-outside-env] — same credential, same reason as `app-id` above.
+          private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
+          permission-contents: write
 
       - name: alarm
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAL_TOKEN: ${{ steps.app-token.outputs.token }}
           RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.run_id || github.event.workflow_run.id }}
+          RUN_EVENT: ${{ github.event_name == 'workflow_dispatch' && 'merge_group' || github.event.workflow_run.event }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           set -euo pipefail
-          args=(--run "$RUN_ID")
-          if [ "${DRY_RUN:-false}" = "true" ]; then
-            args+=(--dry-run)
+          # `queue_alarm.py` reads a merge-queue ref (`gh-readonly-queue/main/pr-<n>-<sha>`); a
+          # `pull_request` run carries a plain branch name, so the alarm's report is queue-only
+          # and the PR-run path goes straight to the heal below. Catching the red on the PR run is
+          # the point: the fix lands before the PR ever reaches the queue.
+          if [ "${RUN_EVENT}" = "merge_group" ]; then
+            args=(--run "$RUN_ID")
+            if [ "${DRY_RUN:-false}" = "true" ]; then
+              args+=(--dry-run)
+            fi
+            python3 scripts/ci/queue_alarm.py "${args[@]}"
           fi
-          python3 scripts/ci/queue_alarm.py "${args[@]}"
+          # The alarm above handled the infra re-run and the plain-red report. A mechanical red
+          # whose failing step is in queue_heal's closed table gets ONE fix commit, with the
+          # class's own local gate run before the push. queue_heal refuses an unclassified step,
+          # a fork, a non-issue/* head, a repeat of the same head, and a closed PR.
+          if [ "${DRY_RUN:-false}" = "true" ]; then
+            exit 0
+          fi
+          log="$RUNNER_TEMP/queue-alarm-failed.log"
+          gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --log-failed > "$log" 2>/dev/null || true
+          classified="$(python3 scripts/ci/queue_alarm.py --classify "$log" 2>/dev/null | head -n1 || true)"
+          kind="${classified%%$'\t'*}"
+          step="${classified#*$'\t'}"
+          if [ "$step" = "$kind" ]; then
+            step=""
+          fi
+          if [ "$kind" = "red" ] && python3 scripts/ci/queue_heal.py --classify-step "$step" >/dev/null 2>&1; then
+            # ⛔ TWO CREDENTIALS, deliberately. Everything the healer OBSERVES and writes on the
+            # PR — the failed run, `gh pr view`, the label, the `queue-heal:<sha>` marker comment —
+            # runs as the job's own repo token, which the `permissions:` block above already grants
+            # exactly those four scopes. Only the PUSH needs the App, because a repo-token push
+            # starts no run.
+            #
+            # `gh auth setup-git` cannot express that split: the helper it installs resolves its
+            # token from GH_TOKEN at push time, so a healer running under the repo token would push
+            # as the repo token too and the healed head would get no checks. Rewriting the github.com
+            # URL instead puts the App token in the remote itself, so `git push` never consults the
+            # helper — and GH_TOKEN below stays the repo token.
+            git config --global \
+              url."https://x-access-token:${HEAL_TOKEN}@github.com/".insteadOf \
+              "https://github.com/"
+            if ! python3 scripts/ci/queue_heal.py --run "$RUN_ID" --repo "$GITHUB_REPOSITORY" --apply; then
+              echo "::warning::queue_heal did not push a fix; see its message above"
+            fi
+          fi
