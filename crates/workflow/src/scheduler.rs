@@ -353,6 +353,7 @@ pub fn plan(
 fn bound_ctx(ctx: &TemplateCtx, engine: &Engine) -> TemplateCtx {
     let mut bound = ctx.clone();
     bound.loops = engine.loop_bindings();
+    bound.nodes = engine.completed_outputs();
     bound
 }
 

@@ -666,6 +666,7 @@ async fn build_template_ctx(
         // An SOP step is not a loop body: the namespace is empty so a stray reference resolves
         // to nothing rather than to a stale iteration (conveyor#1720).
         loops: json!({}),
+        nodes: serde_json::json!({}),
         position: position.max(0) as usize,
     })
 }
