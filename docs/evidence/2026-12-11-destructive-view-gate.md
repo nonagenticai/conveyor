@@ -25,7 +25,7 @@ not part of the branch.
 ## The run
 
 ```
-CONVEYOR_SSH_KEY=~/.ssh/strato-vps CONVEYOR_HOST=admin@100.81.177.99 TENANT=nonagentic \
+CONVEYOR_SSH_KEY=<operator key> CONVEYOR_HOST=<operator host> TENANT=nonagentic \
   python3 -I scripts/model-artefacts.py --apply --project BLOG-PROGRAMME
 ```
 
