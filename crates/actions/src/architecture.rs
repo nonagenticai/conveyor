@@ -735,6 +735,10 @@ async fn architecture_artifacts_retire(
     Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
 }
 
+fn target_artifacts_delete(input: &ArtifactIdIn) -> Result<String, String> {
+    Ok(format!("artifact/{}", input.id))
+}
+
 /// `architecture.artifacts_delete` — hard-deletes a duplicate artefact row.
 ///
 /// The delete half of delete-or-supersede: a row that is evidence is kept (usually as
@@ -752,7 +756,7 @@ async fn architecture_artifacts_retire(
     effect = "destructive",
     confirm = "none",
     tenancy = "tenant",
-    approval_target = "target_artifacts_delete",
+    approval_target = "target_artifacts_delete"
 )]
 async fn architecture_artifacts_delete(
     tx: &mut PgConnection,
@@ -775,12 +779,6 @@ async fn architecture_artifacts_delete(
     .map_err(|error| arch_error(error, ctx.action))?;
     bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(artifact_out(&record)))
-}
-
-/// The approval target of `architecture.artifacts_delete`: the artefact row the call removes.
-/// An approval for one artefact can never authorise deleting another.
-fn target_artifacts_delete(input: &ArtifactIdIn) -> Result<String, String> {
-    Ok(format!("artifact/{}", input.id))
 }
 
 /// `architecture.artifacts_link`.

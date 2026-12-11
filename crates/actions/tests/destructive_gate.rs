@@ -163,6 +163,7 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
             json!({ "version_id": other, "id": id }),
         ),
         ("trace_links.delete", json!({ "id": id })),
+        ("architecture.artifacts_delete", json!({ "id": id })),
         // ── #283: the rest of the registry, each naming its own object ──────────────────────
         ("benefits.delete", json!({ "id": id })),
         ("benefits.unlink", json!({ "id": id })),
