@@ -269,6 +269,19 @@ CASES = [
         True,
     ),
     ("checks-shard", "a private repository selects nothing", True, "false", "false", "pull_request", False),
+    # #2101: a red design data check skips the shards — `checks` is already red for that PR
+    # through the skipped-shard branch.
+    (
+        "checks-shard",
+        "a red design-pack skips the shards",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        False,
+        "success",
+        "failure",
+    ),
     # #1885: the compile-once gate is the queue's alone.
     ("checks-merge", "a merge_group selects checks-merge", False, "false", "false", "merge_group", True),
     ("checks-merge", "a pull request skips checks-merge", False, "false", "false", "pull_request", False),
@@ -290,6 +303,10 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         # contract must leave the shard's selection alone. The value is still modelled, with the
         # per-event default, so the matrix would fail if the clause were ever re-added.
         "needs.pr-contract.result": contract[0] if contract else ("success" if event == "pull_request" else "skipped"),
+        # `design-pack` is a shard need since #2101 (c0d5edf): a red design data check must skip
+        # the shards, because `checks` is already red for those PRs through the skipped-shard
+        # branch.
+        "needs.design-pack.result": contract[1] if len(contract) > 1 else "success",
         "needs.lint.result": "success",
         "needs.no-private-refs.result": "success",
     }
