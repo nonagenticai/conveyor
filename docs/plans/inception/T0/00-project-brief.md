@@ -79,7 +79,7 @@ Verify:
 - `crates/store/tests/organisation.rs::release_hash_is_deterministic_and_publish_is_idempotent`
 - `crates/store/tests/organisation.rs::a_run_pins_its_binding_and_a_retired_or_mismatched_pin_is_refused`
 - `crates/actions/tests/sop_ingestion.rs::a_bound_job_runs_the_pddl_steps`
-- `crates/domain/src/executor.rs::executor::tests::a_third_kind_registers_without_touching_the_builtins`
+- `crates/domain/src/executor.rs::a_third_kind_registers_without_touching_the_builtins`
 - `crates/store/tests/organisation.rs::third_executor_kind_registers_without_editing_the_run_path`
 
 The gate manifest is `acceptance/programme/T0.toml`.
