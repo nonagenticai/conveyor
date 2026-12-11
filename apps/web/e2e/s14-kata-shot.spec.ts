@@ -10,7 +10,15 @@ test("screen 14 in the kata tenant shows the baseline, the candidate and the ver
   test.skip(!process.env.E2E_SHOT, "live screenshot only (E2E_SHOT unset)");
 
   await page.goto("/evals/improvement");
-  await expect(page.getByRole("heading", { name: "Improvement", exact: true })).toBeVisible();
+  // A cold context can outlive the default 10s expect on the first load (run 2, 2026-12-10).
+  // Retry the navigation once, then allow a longer window; the assertion itself is unchanged.
+  const heading = page.getByRole("heading", { name: "Improvement", exact: true });
+  try {
+    await expect(heading).toBeVisible({ timeout: 20_000 });
+  } catch {
+    await page.goto("/evals/improvement");
+    await expect(heading).toBeVisible({ timeout: 30_000 });
+  }
 
   // The approver holds two memberships; the app's Active tenant select picks `kata` by id.
   // Wait for the kata tenant's own trend response (the app stamps `x-active-tenant` on every
@@ -30,12 +38,28 @@ test("screen 14 in the kata tenant shows the baseline, the candidate and the ver
     await tenant.selectOption(KATA);
     await kataTrend;
   }
-  await expect(page.getByRole("heading", { name: "Improvement", exact: true })).toBeVisible();
+  await expect(heading).toBeVisible();
 
-  // The four tiles render only on an Ok trend. Before the S18 iteration the kata tenant has no
-  // succeeded run, so there is no table row — the empty message is the "before" evidence.
+  // The Suite picker's DOM value defaults to its first option before the app's own suite signal
+  // is set, so a capture taken here races the trend: the tiles can still show the empty
+  // `suite = None` state (run 3, 2026-12-11). Pin the suite with a change event and wait until
+  // the Baseline tile leaves "none" — the screenshot must not capture the pre-fetch state.
+  const suite = page.getByLabel("Suite");
+  const firstSuite = suite.locator("option").first();
+  await expect(firstSuite).toBeAttached({ timeout: 20_000 });
+  const kataSuite = await firstSuite.getAttribute("value");
+  if (kataSuite) await suite.selectOption(kataSuite);
+  await page.waitForFunction(
+    () => {
+      const tile = document.querySelector(".tiles .tile");
+      return tile !== null && !tile.textContent?.includes("none");
+    },
+    undefined,
+    { timeout: 30_000 },
+  );
+
   await expect(page.locator(".tiles .tile").first()).toBeVisible({ timeout: 20_000 });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1_000);
   await page.screenshot({
     path: process.env.SHOT_PATH ?? "/tmp/s14-kata.png",
     fullPage: true,

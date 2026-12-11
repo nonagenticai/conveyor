@@ -136,8 +136,12 @@ keep/revert" is therefore **not met** by this iteration; the loop itself is deli
 
 ### The screen
 
-RUN_PENDING — `/evals/improvement` in tenant `kata`, showing the baseline, the candidate point,
-the p-value and the verdict; the screenshot and the API values must agree.
+Live `/evals/improvement` in tenant `kata` (screenshot `/tmp/s14-kata-final.png`, captured
+2026-12-11T03:3xZ under the browser lease, deployed `c9c01c03`): Baseline tile `01a26287`, Points
+6, Comparable 5/6, Regressions 0. The baseline row is `31/31 · 100%` ("this is the baseline");
+the candidate row `01a262d7` is `30/30 · 100%`, verdict pill **INCONCLUSIVE**, `a-only 0 · b-only
+0 · p 1.000` (tooltip "p = 1.0000 not below 0.05"). The screen agrees with `benchmark_runs.get`
+and `compare`.
 
 ## The corrected record
 
