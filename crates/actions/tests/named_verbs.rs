@@ -23,7 +23,7 @@ const OTHER: &str = "dev:bob";
 struct Fixture {
     _pg: support::Pg,
     running: support::Running,
-    seeded: support::Seeded,
+    _seeded: support::Seeded,
     industry: Uuid,
     department: Uuid,
 }
@@ -72,7 +72,7 @@ async fn fixture() -> Fixture {
     Fixture {
         _pg: pg,
         running,
-        seeded,
+        _seeded: seeded,
         industry,
         department,
     }
