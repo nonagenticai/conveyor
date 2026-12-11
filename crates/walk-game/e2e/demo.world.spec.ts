@@ -98,6 +98,25 @@ test("@verify=WALK-DEMO.2 the published game walks down the stairwell and physic
   expect(onStairs.loadedLevels).toContain(6);
   expect(onStairs.avatarY).toBeGreaterThan(start.floorBase - 3.6);
   await page.screenshot({ path: testInfo.outputPath("stairs.png") });
+
+  // The shared rail band pins an on-flight lateral push: for the 0.32 body radius the flight
+  // admits x in 9.22..=11.78, the same clamp the native `stairs` and `fixed_traversal` suites
+  // assert. Pressing into the right-hand rail must stop the body there and keep it on the
+  // flight, never let it leave sideways.
+  const railEnd = 12.1 - 0.32;
+  expect(onStairs.avatar[0]).toBeLessThan(railEnd);
+  await page.keyboard.down("KeyD");
+  await page.waitForTimeout(1_200);
+  await page.keyboard.up("KeyD");
+  const pinned = await state(page);
+  expect(pinned.onStairs).toBe(true);
+  expect(pinned.avatar[0]).toBeLessThanOrEqual(railEnd + 0.001);
+  expect(pinned.avatar[0]).toBeGreaterThan(railEnd - 0.3);
+  // Drift back toward the middle of the flight so the rest of the route is the measured one.
+  await page.keyboard.down("KeyA");
+  await page.waitForTimeout(400);
+  await page.keyboard.up("KeyA");
+
   await walkUntil(page, "KeyS", current => current.onStairs && current.avatarY > onStairs.avatarY + 0.45);
   await walkUntil(page, "KeyW", current => current.floor === 6 && current.avatar[1] < 1.29, 15_000);
   await expect(page).toHaveURL(/#\/floor\/6$/);
