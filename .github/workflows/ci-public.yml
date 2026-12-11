@@ -326,6 +326,21 @@ jobs:
       - name: T9 live-proof judges and receipts
         run: bash scripts/ci/tests/ops_live_proof.sh
 
+      - name: package B design-review evidence
+        run: bash scripts/ci/tests/package_b_review.sh
+
+      - name: T16 delivery-contract record (LIFE.16)
+        run: bash scripts/ci/tests/governance_chain_t16.sh
+
+      - name: estate toolkit live receipt and probe (TOOL.18)
+        run: bash scripts/ci/tests/estate_toolkit_probe.sh
+
+      - name: toolkit census divergence (TOOL.20)
+        run: bash scripts/ci/tests/toolkit_census.sh
+
+      - name: coach workspace suites (COACH.21)
+        run: bash scripts/ci/tests/test_coach_workspace.sh
+
       - name: BDD-gap census fixtures
         run: bash scripts/ci/tests/classify_bdd_gaps.sh
 
