@@ -181,8 +181,9 @@ use serde_json::{Value, json};
 /// (`capture`, `start`, `report`), and #1979 (R09) adds seven internal blog actions
 /// (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|review_plan|
 /// review_converge`). #2188 adds the internal `storyboards.export` read; #2122 adds the
-/// internal `review.artifacts` read. The merged head:
-/// **872 actions, 835 internal + 37 external**.
+/// internal `review.artifacts` read; #2318 adds the six §10.4 named verbs
+/// (`jobs.create|update|release|retire`, `programme_config.get|set`). The merged head:
+/// **878 actions, 841 internal + 37 external**.
 const EXPECTED: [&str; 878] = [
     "actions.available",
     "actions.describe",
@@ -1215,7 +1216,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // tool_authoring.publish gate to the internal tools.publish. Main's later lanes reach 823
     // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
     // #1979 (R09) adds seven internal blog actions; #2188 adds the internal `storyboards.export`
-    // read and #2122 the internal `review.artifacts` read: 835 internal + 37 external = 872.
+    // read and #2122 the internal `review.artifacts` read; #2318 adds the six §10.4 named verbs:
+    // 841 internal + 37 external = 878.
     assert_eq!((internal, external), (841, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",

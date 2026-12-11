@@ -475,7 +475,8 @@ mod tests {
         // `app_review.*` actions: 860 -> 863, and #1811 renames the old `tool_authoring.publish`
         // gate to the internal `tools.publish` (net 0). #1979 (R09) adds the seven internal
         // `blog.*` actions: 863 -> 870; #2188 adds the internal `storyboards.export` read:
-        // 870 -> 871; #2122 adds the internal `review.artifacts` read: 871 -> 872.
+        // 870 -> 871; #2122 adds the internal `review.artifacts` read: 871 -> 872; #2318 adds the
+        // six §10.4 named verbs (`jobs.*`, `programme_config.*`): 872 -> 878.
         assert_eq!(
             registry.len(),
             878,
