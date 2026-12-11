@@ -118,7 +118,7 @@ export async function render(ctx) {
     for (const [label, name] of [
       ["Draft a tool", "tool_authoring.draft"],
       ["Review a draft", "tool_authoring.review"],
-      ["Publish a draft", "tool_authoring.publish"],
+      ["Publish a draft", "tools.publish"],
       ["Test a draft", "tool_authoring.test"],
       ["Validate a draft", "tool_authoring.validate"],
       ["Promote a draft", "tool_authoring.promote"],
