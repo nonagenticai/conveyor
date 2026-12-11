@@ -15,6 +15,14 @@
 #                      gated on workflow_dispatch, and the lease/push site is the baseline's.
 # @verify=SNAPDATA.4 — publish-data.sh --data-only runs with no homepage, verifies the bundle
 #                      manifest, writes the bundle, and prints the staging-ref push and dispatch.
+# @verify=DOCS.1 — publish-data.sh --data-only stages the generated docs/ pages beside data/ in
+#                  the same bundle commit, homepage-free; both halves come from one snapshot.
+# @verify=DOCS.2 — the installer installs docs/design/docs/** from the same ref as data/**, and a
+#                  ref that carries no docs half is refused by name, changing nothing.
+# @verify=DOCS.3 — the four live closure reviews contribute no row and no item once the writer's
+#                  pages are on the served pack. Its executable evidence is the recorded live
+#                  record-worker snapshot in #2308 (this harness cannot read the live database):
+#                  the #2306 parser yields 0 reviews/0 items, the base parser `['None.']`/exit 1.
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -115,13 +123,35 @@ PY
 # bundle_dir DIR — what publish-data.sh --data-only writes: the snapshot outputs plus copies of
 # the tracked inputs, and a manifest over exactly those bytes.
 bundle_dir() {
-  mkdir -p "$1/docs/design/data"
+  mkdir -p "$1/docs/design/data" "$1/docs/design/docs"
   printf 'fresh snapshot\n' >"$1/docs/design/data/snapshot.json"
   printf 'fresh msp\n' >"$1/docs/design/data/msp.json"
   printf 'bundle actions\n' >"$1/docs/design/data/actions.json"
   printf 'bundle issues\n' >"$1/docs/design/data/issues.json"
+  printf '<html>fresh page</html>\n' >"$1/docs/design/docs/output-fresh.html"
   python3 -I "$tmp/manifest.py" "$1/docs/design/data" \
     '{"tenant": "nonagentic", "generated_at": "2026-12-11T00:00:00Z"}'
+  python3 -I - "$1/docs/design/data" "$1/docs/design/docs/output-fresh.html" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+data, page = Path(sys.argv[1]), Path(sys.argv[2])
+manifest = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
+raw = page.read_bytes()
+manifest["files"].append(
+    {
+        "path": "../docs/output-fresh.html",
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "bytes": len(raw),
+        "records": 0,
+    }
+)
+(data / "manifest.json").write_text(
+    json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+)
+PY
 }
 
 # push_bundle WORKDIR ORIGIN REF — commit the bundle's data directory and push it as REF.
@@ -157,6 +187,10 @@ cmp -s "$work/docs/design/data/msp.json" "$sandbox/docs/design/data/msp.json" ||
   fail "SNAPDATA.1: issues.json was replaced instead of kept"
 [ "$(cat "$sandbox/docs/design/data/old.json")" = "older half" ] ||
   fail "SNAPDATA.1: a carried file was touched"
+cmp -s "$work/docs/design/docs/output-fresh.html" "$sandbox/docs/design/docs/output-fresh.html" ||
+  fail "SNAPDATA.1: the docs half was not installed from the bundle"
+[ ! -e "$sandbox/docs/design/docs/output-old.html" ] ||
+  fail "SNAPDATA.1: a retired database-derived page survived the install"
 python3 -I - "$sandbox/docs/design/data/manifest.json" <<'PY'
 import json
 import sys
@@ -171,9 +205,10 @@ for path in (
     "actions.json",
     "issues.json",
     "old.json",
-    "../docs/output-old.html",
+    "../docs/output-fresh.html",
 ):
     assert path in paths, f"the installed manifest lost {path}"
+assert "../docs/output-old.html" not in paths, "the stale page kept its manifest entry"
 PY
 # The ref commit the publisher builds is made from this tree: it must carry the installed bytes.
 git -C "$sandbox" add -f -A docs/design/data docs/design/docs
@@ -182,6 +217,9 @@ commit="$(git -C "$sandbox" commit-tree "$tree" -m "sandbox: the built ref")"
 git -C "$sandbox" cat-file -p "$commit:docs/design/data/snapshot.json" |
   cmp -s - "$work/docs/design/data/snapshot.json" ||
   fail "SNAPDATA.1: the built ref commit does not carry the installed data"
+git -C "$sandbox" cat-file -p "$commit:docs/design/docs/output-fresh.html" |
+  cmp -s - "$work/docs/design/docs/output-fresh.html" ||
+  fail "SNAPDATA.1: the built ref commit does not carry the installed docs page"
 echo "design_pack_data: a valid bundle installs exactly its files and the ref commit carries them (SNAPDATA.1)"
 
 # ── SNAPDATA.2 — a bundle that disagrees with its manifest is refused by name, changing nothing ─
@@ -231,7 +269,28 @@ push_bundle "$work_missing" "$origin_missing" refs/heads/design-pack-data-missin
 refuse_case missing "$origin_missing" refs/heads/design-pack-data-missing msp.json
 [ ! -e "$tmp/refuse-missing/docs/design/data/msp.json" ] ||
   fail "SNAPDATA.2: a missing file was installed"
-echo "design_pack_data: a mismatched, unlisted or missing file is refused by name (SNAPDATA.2)"
+
+# A ref that carries no docs/design/docs half at all: always refused, never a mixed pack.
+origin_nodocs="$tmp/origin-nodocs.git"
+git init -q --bare "$origin_nodocs"
+work_nodocs="$tmp/bundle-nodocs"
+make_repo "$work_nodocs"
+bundle_dir "$work_nodocs"
+rm -rf "$work_nodocs/docs/design/docs"
+push_bundle "$work_nodocs" "$origin_nodocs" refs/heads/design-pack-data-nodocs
+refuse_case nodocs "$origin_nodocs" refs/heads/design-pack-data-nodocs "docs/design/docs"
+
+# A docs page that disagrees with its manifest entry.
+origin_docsbad="$tmp/origin-docsbad.git"
+git init -q --bare "$origin_docsbad"
+work_docsbad="$tmp/bundle-docsbad"
+make_repo "$work_docsbad"
+bundle_dir "$work_docsbad"
+printf 'tampered page\n' >"$work_docsbad/docs/design/docs/output-fresh.html"
+push_bundle "$work_docsbad" "$origin_docsbad" refs/heads/design-pack-data-docsbad
+refuse_case docsbad "$origin_docsbad" refs/heads/design-pack-data-docsbad output-fresh.html
+
+echo "design_pack_data: a mismatched, unlisted, missing or docs-less bundle is refused by name (SNAPDATA.2, DOCS.2)"
 
 # ── SNAPDATA.3 — no input: one build call, the previous half carried; the lease is the baseline's ─
 wire="$tmp/wire"
@@ -297,11 +356,13 @@ set -euo pipefail
 shift
 manifest_only=0
 out=""
+outputs=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --manifest-only) manifest_only=1; shift ;;
     --out) out="$2"; shift 2 ;;
-    --issues|--tenant|--git-sha|--database-url|--generated-at|--outputs-dir) shift 2 ;;
+    --outputs-dir) outputs="$2"; shift 2 ;;
+    --issues|--tenant|--git-sha|--database-url|--generated-at) shift 2 ;;
     *) echo "stub conveyor: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -309,27 +370,55 @@ done
 if [ "$manifest_only" = 0 ]; then
   printf '{"schema":"design-snapshot/v1","record":"fresh"}\n' >"$out/snapshot.json"
   printf '{"msp":"fresh"}\n' >"$out/msp.json"
+  if [ -n "$outputs" ]; then
+    mkdir -p "$outputs"
+    printf '<html>fixture page</html>\n' >"$outputs/output-fixture.html"
+  fi
 fi
-exec python3 -I - "$out" <<'PY'
+exec python3 -I - "$out" "$outputs" "$manifest_only" <<'PY'
 import hashlib
 import json
 import sys
 from pathlib import Path
 
 data = Path(sys.argv[1])
+docs = Path(sys.argv[2]) if sys.argv[2] else None
+manifest_only = sys.argv[3] == "1"
+
+
+def entry(path: str, raw: bytes) -> dict:
+    return {
+        "path": path,
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "bytes": len(raw),
+        "records": 0,
+    }
+
+
 files = []
-for path in sorted(data.rglob("*")):
-    if path.is_dir() or path.name == "manifest.json":
-        continue
-    raw = path.read_bytes()
-    files.append(
-        {
-            "path": path.relative_to(data).as_posix(),
-            "sha256": hashlib.sha256(raw).hexdigest(),
-            "bytes": len(raw),
-            "records": 0,
-        }
-    )
+if manifest_only:
+    # The real --manifest-only rehashes the tree: every data file now present (the tracked inputs
+    # were copied in after the snapshot) plus the docs pages the manifest already names, resolved
+    # relative to --out. It must not drop the docs half.
+    for path in sorted(data.rglob("*")):
+        if path.is_dir() or path.name == "manifest.json":
+            continue
+        files.append(entry(path.relative_to(data).as_posix(), path.read_bytes()))
+    old = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
+    for row in old["files"]:
+        if ".." in row["path"]:
+            files.append(entry(row["path"], (data / row["path"]).resolve().read_bytes()))
+else:
+    for path in sorted(data.rglob("*")):
+        if path.is_dir() or path.name == "manifest.json":
+            continue
+        files.append(entry(path.relative_to(data).as_posix(), path.read_bytes()))
+    if docs is not None and docs.is_dir():
+        for path in sorted(docs.rglob("*")):
+            if path.is_file():
+                files.append(
+                    entry("../docs/" + path.relative_to(docs).as_posix(), path.read_bytes())
+                )
 manifest = {
     "schema": "design-snapshot/v1",
     "tenant": "nonagentic",
@@ -360,6 +449,11 @@ git -C "$pub" cat-file -e "$bundle_commit:docs/design/data/snapshot.json" ||
 git -C "$pub" cat-file -p "$bundle_commit:docs/design/data/snapshot.json" |
   cmp -s - "$tmp/pub-bundle/docs/design/data/snapshot.json" ||
   fail "SNAPDATA.4: the pushed bundle commit does not carry the generated bytes"
+git -C "$pub" cat-file -e "$bundle_commit:docs/design/docs/output-fixture.html" ||
+  fail "DOCS.1: the pushed bundle commit does not carry the generated docs page"
+git -C "$pub" cat-file -p "$bundle_commit:docs/design/docs/output-fixture.html" |
+  cmp -s - "$tmp/pub-bundle/docs/design/docs/output-fixture.html" ||
+  fail "DOCS.1: the pushed bundle commit does not carry the generated page bytes"
 [ ! -e "$pub/docs/design/data/snapshot.json" ] ||
   fail "SNAPDATA.4: --data-only wrote the checkout's data dir instead of a bundle"
 python3 -I - "$tmp/pub-bundle/docs/design/data/manifest.json" <<'PY'
@@ -370,7 +464,13 @@ from pathlib import Path
 
 manifest = json.loads(open(sys.argv[1], encoding="utf-8").read())
 paths = {entry["path"] for entry in manifest["files"]}
-for path in ("snapshot.json", "msp.json", "actions.json", "issues.json"):
+for path in (
+    "snapshot.json",
+    "msp.json",
+    "actions.json",
+    "issues.json",
+    "../docs/output-fixture.html",
+):
     assert path in paths, f"the bundle manifest does not name {path}"
 data = Path(sys.argv[1]).parent
 for entry in manifest["files"]:
@@ -378,5 +478,6 @@ for entry in manifest["files"]:
     assert hashlib.sha256(raw).hexdigest() == entry["sha256"], entry["path"]
 PY
 echo "design_pack_data: --data-only runs without a homepage and prints the push and dispatch (SNAPDATA.4)"
+echo "design_pack_data: --data-only stages data and docs from one snapshot, homepage-free (DOCS.1)"
 
 echo "design_pack_data: all scenarios passed"
