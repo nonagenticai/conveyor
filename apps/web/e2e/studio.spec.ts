@@ -260,6 +260,7 @@ test("@verify=studio-design-1 the design pane is either the planned state naming
   }
 });
 
+// @verify=M5A-DK-5.1
 test("@verify=studio-decks-1 the decks pane renders the prefilled example to a PDF and offers the download", async ({
   page,
 }) => {
@@ -286,6 +287,7 @@ test("@verify=studio-decks-1 the decks pane renders the prefilled example to a P
   await expect(page.getByTestId("studio-decks-no-bytes")).toBeHidden();
 });
 
+// @verify=M5A-DK-5.2
 test("@verify=studio-decks-2 a refused deck is the server's own field error, verbatim", async ({ page }) => {
   await page.goto("/studio/decks");
   const json = page.getByTestId("studio-decks-json");
