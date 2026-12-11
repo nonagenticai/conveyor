@@ -132,11 +132,11 @@ pub fn compare(
 
 /// The all-cases pairing (S18, #2274): every suite instance counts.
 ///
-/// The union of the two maps' keys is walked. A `None` on either side is a grader `infra_error`
-/// and is counted in `excluded`, never in the table. Otherwise `Some(true)` is resolved and
-/// `Some(false)` — which includes an ungraded `pending` case and a producer `no_attempt` — is
-/// unresolved. The p-value is the same exact two-sided McNemar over `a_only + b_only` as
-/// [`compare`].
+/// The union of the two maps' keys is walked. A `None` on either side is excluded from the table
+/// and counted in `excluded` — that is a grader `infra_error` or a non-terminal `pending` case,
+/// which the caller maps to `None`. `Some(true)` is resolved; `Some(false)` — a terminal
+/// non-resolved verdict or a producer `no_attempt` — is unresolved. The p-value is the same exact
+/// two-sided McNemar over `a_only + b_only` as [`compare`].
 pub fn compare_all_cases(
     a_arm: Arm,
     b_arm: Arm,

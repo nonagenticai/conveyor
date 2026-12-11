@@ -358,10 +358,20 @@ async fn insert_benchmark_run(
     label: &str,
     instance_ids: &[String],
 ) -> Uuid {
+    insert_benchmark_run_with_options(pg, tenant, suite_id, label, instance_ids, &json!({})).await
+}
+
+async fn insert_benchmark_run_with_options(
+    pg: &support::Pg,
+    tenant: TenantId,
+    suite_id: Uuid,
+    label: &str,
+    instance_ids: &[String],
+    options: &serde_json::Value,
+) -> Uuid {
     let mut tx = begin_scoped(&pg.owner, tenant)
         .await
         .expect("scope the run");
-    let options = json!({});
     let run = store::benchmark::create_run_tx(
         &mut tx,
         tenant,
@@ -375,7 +385,7 @@ async fn insert_benchmark_run(
             process_id: None,
             subject_version: None,
             label,
-            options: &options,
+            options,
             instance_ids,
         },
     )
@@ -474,6 +484,62 @@ async fn benchmark_compare_returns_the_graded_and_all_cases_tables() {
     assert!(
         out.get("all_cases_reason").is_none(),
         "a complete suite carries no reason: {body}"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=S18COV.2 — the compare-time guard refuses the all-cases view when either run was
+/// started with `only`, even when both runs carry the same case count and a complete row set for
+/// the subset they measured: the denominator would silently be a partial suite. Removing the
+/// `subset` guard greens every other test in this file and reddens only this one.
+#[tokio::test]
+async fn all_cases_refuses_a_subset_run_even_at_equal_size() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let tenant = seeded.tenant;
+    let only_ids: Vec<String> = vec!["repo__a-1".to_owned()];
+
+    let mut tx = begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope the suite");
+    let (suite, _) = store::benchmark::seed_suite_tx(&mut tx, tenant, &all_cases_seed())
+        .await
+        .expect("seed the suite");
+    tx.commit().await.expect("commit the suite");
+
+    let only = json!({ "only": ["repo__a-1"] });
+    let a = insert_benchmark_run_with_options(&pg, tenant, suite.id, "subset-a", &only_ids, &only)
+        .await;
+    let b = insert_benchmark_run_with_options(&pg, tenant, suite.id, "subset-b", &only_ids, &only)
+        .await;
+    set_case_outcome(&pg, a, "repo__a-1", "ok", "resolved").await;
+    set_case_outcome(&pg, b, "repo__a-1", "ok", "resolved").await;
+
+    let running = support::Running::start(&pg).await;
+    let (status, body) = running
+        .invoke(
+            "benchmark_runs.compare",
+            TOKEN,
+            json!({ "a_run_id": a, "b_run_id": b }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let out = &body["output"];
+    assert_eq!(
+        out["comparable"], true,
+        "the graded table still compares: {body}"
+    );
+    assert!(
+        out["all_cases"].is_null(),
+        "a subset run has no all-cases view: {body}"
+    );
+    let reason = out["all_cases_reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("complete suite"),
+        "the refusal names the complete-suite requirement: {body}"
     );
     running.shutdown().await;
 }
