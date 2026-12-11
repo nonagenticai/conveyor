@@ -90,14 +90,44 @@ pub enum DecisionKind {
     Approve,
     /// Resolves the gate immediately.
     Reject,
+    /// Sends the gated work back: a process gate records its step for a retry. It resolves the
+    /// gate like a rejection, but the step re-runs rather than closing the run (#2181 P1).
+    Rework,
+    /// The decision is taken under a published decision document (`delegation_ref`): recorded
+    /// as a rule acting under that document and counted towards the quorum like an approval
+    /// (#2181 P2).
+    Delegate,
 }
 
 impl DecisionKind {
-    /// The stored `approval_decision.decision`.
+    /// Every kind — the server's decision vocabulary (`allowed_decisions` is checked against it).
+    pub const ALL: [DecisionKind; 4] = [
+        DecisionKind::Approve,
+        DecisionKind::Reject,
+        DecisionKind::Rework,
+        DecisionKind::Delegate,
+    ];
+
+    /// The decision's the server offers and accepts — the `as_str` set.
     pub fn as_str(self) -> &'static str {
         match self {
             DecisionKind::Approve => "approve",
             DecisionKind::Reject => "reject",
+            DecisionKind::Rework => "rework",
+            DecisionKind::Delegate => "delegate",
+        }
+    }
+
+    /// The value stored in `approval_decision.decision`.
+    ///
+    /// The column's CHECK (`0002_domain.sql`) admits only the two quorum values and this unit
+    /// carries no migration: a rework is the rejection it resolves to and a delegate is the
+    /// approval it counts towards. The offered kind stays on the row in `via.decision`.
+    pub fn stored(self) -> DecisionKind {
+        match self {
+            DecisionKind::Rework => DecisionKind::Reject,
+            DecisionKind::Delegate => DecisionKind::Approve,
+            other => other,
         }
     }
 }
@@ -269,8 +299,10 @@ impl Approval {
             return Err(ApprovalError::InvalidRequirement);
         }
         match d.kind {
-            DecisionKind::Reject => self.status = ApprovalStatus::Rejected,
-            DecisionKind::Approve => {
+            DecisionKind::Reject | DecisionKind::Rework => {
+                self.status = ApprovalStatus::Rejected;
+            }
+            DecisionKind::Approve | DecisionKind::Delegate => {
                 // `d` is one of the approvals counted; `self.approvals` is the count before it.
                 let approvals = self.approvals.saturating_add(1);
                 self.approvals = approvals;

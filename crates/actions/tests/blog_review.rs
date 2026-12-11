@@ -21,6 +21,14 @@ use uuid::Uuid;
 const ROW: &str = "B-042";
 const SLUG: &str = "rework-is-the-only-measure-that-matters";
 
+/// The dossier bytes a certified pass records: the review row derives its content-addressed id
+/// and sha256 from these exact bytes (R09.7).
+const CERTIFIED_DOSSIER: &str = r#"
+[meta]
+slug = "rework-is-the-only-measure-that-matters"
+title = "Rework is the only measure that matters"
+"#;
+
 struct Fixture {
     pg: support::Pg,
     seeded: support::Seeded,
@@ -160,7 +168,8 @@ async fn b06_3_failed_review_is_counted_as_rework() {
                 "verdict": "fail",
                 "quote": "the transfer section maps the framework but never states what does not transfer",
                 "reason": "the transfer boundary is missing"
-            }
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1}
         }),
     )
     .await
@@ -276,7 +285,9 @@ async fn b06_3_failed_review_is_counted_as_rework() {
                 "verdict": "pass",
                 "quote": "the transfer section now states what does not transfer",
                 "reason": "the boundary is named"
-            }
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "dossier_toml": CERTIFIED_DOSSIER
         }),
     )
     .await
@@ -293,4 +304,73 @@ async fn b06_3_failed_review_is_counted_as_rework() {
         .await
         .expect("count the approvals");
     assert_eq!(after, before, "a PASS writes no rejection");
+
+    // An absent convergence cannot bypass the fact gate — a PASS verdict without one is refused
+    // through the same review.reject path (row C5), never certified.
+    let missing = call(
+        &fixture,
+        "blog.review_certify",
+        json!({
+            "writer_run": run_id.to_string(),
+            "verifier_run": Uuid::now_v7().to_string(),
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "the transfer section now states what does not transfer",
+                "reason": "the boundary is named"
+            }
+        }),
+    )
+    .await
+    .expect("an absent convergence is a recorded rejection, not a 500");
+    assert_eq!(
+        missing.body["output"]["accepted"].as_bool(),
+        Some(false),
+        "{}",
+        missing.body
+    );
+    let (absent_row, absent_status): (String, String) = sqlx::query_as(
+        "SELECT meta ->> 'checklist_row', status
+           FROM approval
+          WHERE tenant_id = $1 AND run_id = $2 AND gate = 'blog.review'
+          ORDER BY created_at DESC
+          LIMIT 1",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("the absent-convergence rejection");
+    assert_eq!(absent_status, "rejected");
+    assert_eq!(absent_row, "C5", "the fact gate owns the refusal");
+}
+
+/// `blog.split_refuse` is a real action, not only a graph topology: invoked through the action
+/// harness it returns a typed 422 with the named code, so the engine records `Failed` rather than
+/// `Succeeded` when the false branch reaches it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn split_refuse_returns_the_named_typed_error() {
+    let fixture = fixture().await;
+
+    // The default (absent code) is the authoring plan's split.
+    let needs_split = call(
+        &fixture,
+        "blog.split_refuse",
+        json!({"kind": "missing_slice", "sentences": ["a sentence with no slice"]}),
+    )
+    .await
+    .expect_err("blog.split_refuse never succeeds");
+    assert_eq!(needs_split.status, 422, "{needs_split:?}");
+    assert_eq!(needs_split.code, "needs_split", "{needs_split:?}");
+
+    // The merge guard's false branch names `merge_disqualified` and carries its result as detail.
+    let merge = call(
+        &fixture,
+        "blog.split_refuse",
+        json!({"code": "merge_disqualified", "detail": {"ok": false, "reasons": ["boundary_missing"]}}),
+    )
+    .await
+    .expect_err("a merge refusal never succeeds");
+    assert_eq!(merge.status, 422, "{merge:?}");
+    assert_eq!(merge.code, "merge_disqualified", "{merge:?}");
 }

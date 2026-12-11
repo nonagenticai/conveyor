@@ -869,10 +869,21 @@ def resume_live_process(live: Live, binding: dict):
         process = next((p for p in processes
                         if p.get("key") == binding["process_key"]
                         and p.get("source_asset_id") == asset_id), None)
-        if process:
-            return {"procedure_id": str(procedure["id"]), "process_id": process["id"],
-                    "source_asset_id": asset_id,
-                    "converter_version": process.get("converter_version")}
+        # A human-task BPMN derives the SOP and no process (#1639), so a matched procedure IS
+        # the ingest even when no process row exists. Requiring one here made a re-run ingest a
+        # second time and collide on the sop_source key: measured 2026-12-10 on the
+        # BLOG-PROGRAMME publish-verify SOP after its BPMN changed, where the draft procedure
+        # for the new source already existed.
+        if process is None and not procedure.get("status") in ("draft", "published"):
+            continue
+        # The process row carries the converter version; a process-less SOP has none, and the
+        # ingested sop_source asset's meta is the authority the ingest itself wrote.
+        converter = ((process or {}).get("converter_version")
+                     or (asset.get("meta") or {}).get("converter_version"))
+        return {"procedure_id": str(procedure["id"]),
+                "process_id": process["id"] if process else None,
+                "source_asset_id": asset_id,
+                "converter_version": converter}
     return None
 
 
@@ -3517,23 +3528,30 @@ def self_test() -> int:
     # acceptance criteria, no process_id in either meta, and `verify` must accept the row.
     class ProcesslessLive:
         def __init__(self, procedure: dict, *, status: str, documents: dict | None = None,
-                     rows: list | None = None, own_entries: list | None = None):
+                     rows: list | None = None, own_entries: list | None = None,
+                     listed: list | None = None, asset_sha: str | None = None):
             self.journal_path = Path(tempfile.mkdtemp()) / "absent.jsonl"
             self.procedure = {**procedure, "status": status}
             self.documents = documents or {}
             self.rows = rows or []
             self.own_entries = own_entries
+            self.listed = listed or []
+            self.asset_sha = asset_sha
             self.reads: list = []
             self.writes: list = []
 
         def read(self, action, payload):
             self.reads.append((action, payload))
-            if action in ("procedures.list", "processes.list"):
+            if action == "procedures.list":
+                return {"items": self.listed}
+            if action == "processes.list":
                 return {"items": []}
             if action == "procedures.get":
                 return self.procedure
             if action == "governed_assets.get":
-                return {"id": "asset-1", "status": "pending"}
+                meta = ({"sha256": self.asset_sha, "converter_version": "bpmn@2"}
+                        if self.asset_sha else {})
+                return {"id": "asset-1", "status": "pending", "meta": meta}
             if action == "architecture.artifacts_list":
                 return {"items": self.rows}
             if action == "architecture.artifacts_entries":
@@ -3640,6 +3658,34 @@ def self_test() -> int:
                   file=sys.stderr)
             return 1
         print("  self-test: SOPNP.1 a process-less SOP applies and verifies without a process")
+
+        # SOPNP.3: a second apply over a process-less SOP resumes the procedure the first
+        # ingest made. Requiring a process row made the resume return None, so the re-run
+        # ingested again and collided on the sop_source key — measured 2026-12-10 on the
+        # BLOG-PROGRAMME publish-verify SOP.
+        resumed_live = ProcesslessLive(
+            {**processless_procedure,
+             "description": "Converted from source asset-1 by bpmn@2."},
+            status="draft",
+            listed=[{"id": "proc-2", "key": "human_sop", "status": "draft",
+                     "source_asset_id": "asset-1"}],
+            asset_sha=hashlib.sha256(processless_xml.read_bytes()).hexdigest())
+        apply_process(resumed_live, processless_binding, "project-h",
+                      {"process_flow": {"id": "t-bpmn", "phase_code": "c", "plateau": "hld",
+                                        "artifact_kind": "diagram"}},
+                      "approval-1")
+        resumed_writes = [action for action, _payload in resumed_live.writes]
+        if "procedures.ingest_process" in resumed_writes:
+            print("FAIL: SOPNP.3 a re-apply ingested a process-less SOP a second time",
+                  file=sys.stderr)
+            return 1
+        resumed_create = next(payload for action, payload in resumed_live.writes
+                              if action == "architecture.artifacts_create")
+        if resumed_create["meta"].get("converter_version") != "bpmn@2":
+            print(f"FAIL: SOPNP.3 the resumed converter version is "
+                  f"{resumed_create['meta'].get('converter_version')!r}", file=sys.stderr)
+            return 1
+        print("  self-test: SOPNP.3 a re-apply resumes the process-less SOP without a second ingest")
 
         # A predecessor whose entry keys this source no longer draws (the old process marked
         # positions 4/8/12 as `gate`; the process-less set is all `computed`). The store's

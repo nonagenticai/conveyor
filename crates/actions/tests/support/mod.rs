@@ -1,8 +1,8 @@
 #![allow(dead_code)]
-//! Shared integration-test harness: an ephemeral Postgres 18, a real HTTP server and a real
+//! Shared integration-test harness: an ephemeral Postgres 19, a real HTTP server and a real
 //! external stub.
 //!
-//! CONTRACT §10: tests start their **own** `postgres:18` container on an OS-assigned port
+//! CONTRACT §10: tests start their **own** `postgres:19` container on an OS-assigned port
 //! and remove it at teardown; the compose database is never used, and a container that
 //! cannot start FAILS the test. `TEST_DATABASE_URL` (a SUPERUSER URL) short-circuits the
 //! container.
@@ -38,7 +38,7 @@ use sqlx::{AssertSqlSafe, PgPool};
 use tokio::sync::OnceCell;
 use uuid::Uuid;
 
-const IMAGE: &str = "postgres:18";
+const IMAGE: &str = "postgres:19";
 
 const ROLES_SQL: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -73,7 +73,7 @@ async fn server() -> &'static Server {
 fn image() -> String {
     match std::env::var("TEST_PG_REGISTRY") {
         Ok(registry) if !registry.trim().is_empty() => {
-            format!("{}/postgres:18", registry.trim_end_matches('/'))
+            format!("{}/postgres:19", registry.trim_end_matches('/'))
         }
         _ => IMAGE.to_owned(),
     }

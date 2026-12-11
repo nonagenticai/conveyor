@@ -1,7 +1,7 @@
 //! Shared integration-test harness: an ephemeral Postgres 18 and a fresh database per test.
 //!
 //! The estate's test-DB standard:
-//! - `TEST_DATABASE_URL` (a superuser URL) short-circuits; otherwise one throwaway `postgres:18`
+//! - `TEST_DATABASE_URL` (a superuser URL) short-circuits; otherwise one throwaway `postgres:19`
 //!   container per test binary on an OS-assigned host port.
 //! - Every test gets a FRESH database on that server.
 //! - A container that cannot start FAILS the test; it never skips.
@@ -19,7 +19,7 @@ use sqlx::postgres::PgPoolOptions;
 use sqlx::{AssertSqlSafe, PgPool};
 use tokio::sync::OnceCell;
 
-const IMAGE: &str = "postgres:18";
+const IMAGE: &str = "postgres:19";
 
 /// Disambiguates databases created in the same clock tick.
 ///
@@ -65,7 +65,7 @@ async fn server() -> &'static Server {
 fn image() -> String {
     match std::env::var("TEST_PG_REGISTRY") {
         Ok(registry) if !registry.trim().is_empty() => {
-            format!("{}/postgres:18", registry.trim_end_matches('/'))
+            format!("{}/postgres:19", registry.trim_end_matches('/'))
         }
         _ => IMAGE.to_owned(),
     }

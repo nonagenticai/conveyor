@@ -1,0 +1,46 @@
+{
+  "schema": "t0-project-brief/v1",
+  "issue": 2150,
+  "closure_review": "01a1ff47-7d5c-7431-9a56-63b73c739d92",
+  "residual": "the T0 expected project-brief output has no published document at the snapshot",
+  "doc_id": "01a1e008-0d4f-7170-8a5e-0e89861340fe",
+  "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+  "title": "T0 \u2014 Model and contracts",
+  "category": "project-brief",
+  "unit": "T0",
+  "version": 3,
+  "published_at": "2026-12-11T05:20:17.079423Z",
+  "body_sha256": "7747bbeb899130806a9c87ddc949261fd93d2c2cc1e4a4e06c28ae5150a459e2",
+  "body_source": "docs/plans/inception/T0/00-project-brief.md",
+  "outputs_index_contains": true,
+  "outputs_index_entries": 1,
+  "outputs_index_id_occurrences": 2,
+  "outputs_index_url": "https://conveyor.nonagentic.ai/design/docs/outputs.js",
+  "output_page": "/design/docs/output-01a1e008-0d4f-7170-8a5e-0e89861340fe.html",
+  "live_checks": {
+    "outputs_index_http": 200,
+    "output_page_http": 200,
+    "output_page_bytes": 10988,
+    "page_headings": [
+      "Outcome",
+      "Boundary",
+      "Reuse sources",
+      "Inception units",
+      "Dependencies",
+      "Acceptance",
+      "Capabilities",
+      "Plan",
+      "Risks",
+      "Links"
+    ]
+  },
+  "commands": {
+    "read_before": "conveyor admin action invoke --tenant nonagentic --name documents.list --input <project=T0,category=project-brief>",
+    "update": "conveyor admin action invoke --tenant nonagentic --name documents.update --input <id,body> --if-match <live version>",
+    "publish": "conveyor admin action invoke --tenant nonagentic --name documents.publish --input <id,publish=true> --if-match 2",
+    "read_after": "conveyor admin action invoke --tenant nonagentic --name documents.get --input <id>",
+    "live_probe": "bash scripts/ci/tests/t0_project_brief.sh --live"
+  },
+  "read_at": "2026-12-11T05:56:50Z",
+  "note": "The live /design routes read the published rows from Postgres (crates/api/src/design.rs, 5 s TTL). The static design-pack-live ref carries the same row at the next owner-gated DB-half install; that install is not required for the live page, which already serves the document."
+}

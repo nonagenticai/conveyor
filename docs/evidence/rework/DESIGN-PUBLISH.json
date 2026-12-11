@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a1ff3c-7aad-7dda-820e-1c7d85fe70a8 approved by board decision 01a1ff3c-8f0f-7326-b8a7-2de4d2eb6597 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a23cf3-58d8-7a01-a1f6-870ebf5da705 approved by board decision 01a23cf3-6af1-75bb-91b4-9c8dd7d33180 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "DESIGN-PUBLISH-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a1ff3f-2d51-7091-bacb-e7a5cb7b016c (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a2420d-3ea0-7076-aed9-677acf35efaf (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
       "id": "DESIGN-PUBLISH-review",
       "kind": "snapshot",
       "result": "pass",
@@ -115,7 +115,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "9 mandatory artefact package(s) open: std-togaf-benefits-diagram-design-publish:DESIGN-PUBLISH, std-togaf-candidate-solutions-design-publish:DESIGN-PUBLISH, std-togaf-project-context-diagram-design-publish:DESIGN-PUBLISH, std-pmp-project-registers-design-publish:DESIGN-PUBLISH, std-togaf-architecture-artifact-design-publish:DESIGN-PUBLISH, std-togaf-gap-analysis-design-publish:DESIGN-PUBLISH, std-togaf-phase-e-design-publish-e:DESIGN-PUBLISH, std-togaf-phase-f-design-publish-f:DESIGN-PUBLISH, +1 more",
+      "detail": "5 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a249be-51c9-7856-a334-571ce5ec8e2f:DESIGN-PUBLISH, std-togaf-architecture-artifact-instance-01a249bf-9224-7122-9586-c716a0b091ee:DESIGN-PUBLISH, std-togaf-architecture-artifact-instance-01a249c1-7163-7a88-a517-76af70766f28:DESIGN-PUBLISH, std-togaf-architecture-artifact-instance-01a249c4-3167-791a-ba77-e89e8a1817e3:DESIGN-PUBLISH, std-togaf-architecture-artifact-instance-01a249c5-7beb-7783-8b7a-c6b1e3065688:DESIGN-PUBLISH",
       "id": "DESIGN-PUBLISH-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -124,16 +124,16 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): std-togaf-benefits-diagram-design-publish:DESIGN-PUBLISH (P1), std-togaf-candidate-solutions-design-publish:DESIGN-PUBLISH (P1), std-togaf-project-context-diagram-design-publish:DESIGN-PUBLISH (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "DESIGN-PUBLISH-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass",
+      "detail": "the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -150,21 +150,20 @@
     }
   ],
   "failures": [
-    "DESIGN-PUBLISH-artefact-standard (P1): 9 mandatory artefact package(s) open: std-togaf-benefits-diagram-design-publish:DESIGN-PUBLISH, std-togaf-candidate-solutions-design-publish:DESIGN-PUBLISH, std-togaf-project-context-diagram-design-publish:DESIGN-PUBLISH, std-pmp-project-registers-design-publish:DESIGN-PUBLISH, std-togaf-architecture-artifact-design-publish:DESIGN-PUBLISH, std-togaf-gap-analysis-design-publish:DESIGN-PUBLISH, std-togaf-phase-e-design-publish-e:DESIGN-PUBLISH, std-togaf-phase-f-design-publish-f:DESIGN-PUBLISH, +1 more",
-    "DESIGN-PUBLISH-rework (P0): 3 unresolved P0/P1 package(s): std-togaf-benefits-diagram-design-publish:DESIGN-PUBLISH (P1), std-togaf-candidate-solutions-design-publish:DESIGN-PUBLISH (P1), std-togaf-project-context-diagram-design-publish:DESIGN-PUBLISH (P1)",
-    "gate (P0): the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass",
+    "DESIGN-PUBLISH-artefact-standard (P1): 5 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a249be-51c9-7856-a334-571ce5ec8e2f:DESIGN-PUBLISH, std-togaf-architecture-artifact-instance-01a249bf-9224-7122-9586-c716a0b091ee:DESIGN-PUBLISH, std-togaf-architecture-artifact-instance-01a249c1-7163-7a88-a517-76af70766f28:DESIGN-PUBLISH, std-togaf-architecture-artifact-instance-01a249c4-3167-791a-ba77-e89e8a1817e3:DESIGN-PUBLISH, std-togaf-architecture-artifact-instance-01a249c5-7beb-7783-8b7a-c6b1e3065688:DESIGN-PUBLISH",
+    "gate (P0): the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass",
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-11-29T08:01:54.799680+00:00",
+  "generated_at": "2026-12-11T05:44:48.748202+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",
   "project": "DESIGN-PUBLISH",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T21:46:42.497739+00:00",
-    "git_sha": "453978fc0785d03dc70969755f8d641aed261fab",
+    "generated_at": "2026-12-10T19:55:38.892775+00:00",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
     "path": "docs/design/data"
   },
   "verdict": "red",
