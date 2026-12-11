@@ -113,6 +113,11 @@ print(f"ok pubrow.3: {len(rows)} rows, {len(set(images))} distinct images")
 group = concurrency_group(job_block(WORKFLOW.read_text(), JOB))
 print(f"concurrency group: {group}")
 
+# #2086 must stay in force: without the ref and sha, two pushes share a group again.
+for constant in ("github.ref", "github.sha"):
+    if constant not in group:
+        fail(f"the concurrency group dropped {constant}; a later push could replace a pending row")
+
 # P1: the live expression gives every row its own key.
 dupes = collisions(group, rows)
 if dupes:

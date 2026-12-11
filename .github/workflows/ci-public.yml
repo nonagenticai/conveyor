@@ -1787,8 +1787,9 @@ jobs:
     # cancelled while pending only because its sibling held the group, and the run aggregated to
     # `cancelled` while `checks-shard (1)` `(2)` `(3)` were failing — a red main read as cancelled.
     # `matrix.image` is one per row by construction (the classifier's ROWS declares a distinct image
-    # for every binary), so it is the key; the guard `scripts/ci/tests/publish_matrix_concurrency.sh`
-    # refuses a key that renders two rows equal.
+    # for every binary), so it is the row key; `github.sha` stays, because without it a later push
+    # shares a group with the earlier one (#2086). The guard
+    # `scripts/ci/tests/publish_matrix_concurrency.sh` refuses a key that renders two rows equal.
     concurrency:
       group: publish-${{ github.ref }}-${{ github.sha }}-${{ matrix.image }}
       cancel-in-progress: false
