@@ -517,11 +517,11 @@ async fn a_type_can_be_created() {
     let created = arch::created(
         &f.running,
         "architecture.types_create",
-        json!({ "key": "capability-model", "name": "Capability Model" }),
+        json!({ "key": "capability_model", "name": "Capability Model" }),
         None,
     )
     .await;
-    assert_eq!(created["key"], "capability-model", "{created}");
+    assert_eq!(created["key"], "capability_model", "{created}");
     assert_eq!(created["name"], "Capability Model", "{created}");
     assert_eq!(created["artifact_kind"], "catalog", "{created}");
     assert_eq!(created["mandatory"], false, "{created}");
@@ -531,7 +531,7 @@ async fn a_type_can_be_created() {
     let rows = read["standard"].as_array().expect("the standard");
     assert!(
         rows.iter()
-            .any(|row| row["id"].as_str() == Some(id.as_str()) && row["key"] == "capability-model"),
+            .any(|row| row["id"].as_str() == Some(id.as_str()) && row["key"] == "capability_model"),
         "the created type is not in the tenant's standard: {read}"
     );
 
@@ -733,37 +733,29 @@ async fn a_duplicate_is_deleted_and_the_superseded_row_retained() {
     .await;
     let successor_id = arch::id_of(&successor);
 
-    // `architecture.artifacts_delete` is destructive and declares its target, so a direct call
-    // needs the gate satisfied. This test exercises the artefact lifecycle, not the gate, so it
-    // seeds the earned waiver the same way the MCP task fixture does for `projects.close`.
-    let mut tx = conveyor_store::begin_scoped(&f.pg.owner, f.seeded.tenant)
-        .await
-        .expect("scope the policy write");
-    sqlx::query(
-        "INSERT INTO approval_policy
-             (tenant_id, action, approval, self_approval, approver_kind, conditions, expires_at)
-         VALUES ($1, 'architecture.artifacts_delete', 'waived', 'forbidden', 'auto',
-                 '{\"max_reverts\": 0}'::jsonb, now() + interval '1 day')
-         ON CONFLICT (tenant_id, action) DO UPDATE
-            SET approval = 'waived',
-                approver_kind = 'auto',
-                conditions = '{\"max_reverts\": 0}'::jsonb,
-                expires_at = now() + interval '1 day'",
-    )
-    .bind(f.seeded.tenant_id)
-    .execute(&mut *tx)
-    .await
-    .expect("seed the waiver for architecture.artifacts_delete");
-    tx.commit().await.expect("commit the waiver");
-
-    // Delete the duplicate outright.
-    let deleted = arch::ok(
+    // Delete the duplicate outright. The action is destructive, so the call names an approved
+    // gate for exactly this object (`artifact/<id>`); the engine refuses it otherwise.
+    let gate = support::approved_gate(
+        &f.pg,
+        f.seeded.tenant,
         &f.running,
+        "dev:alice",
         "architecture.artifacts_delete",
-        json!({ "id": duplicate_id }),
-        Some("\"1\""),
+        &json!({ "id": duplicate_id }),
     )
     .await;
+    let (status, body) = f
+        .running
+        .invoke_approved(
+            "architecture.artifacts_delete",
+            "dev:alice",
+            json!({ "id": duplicate_id }),
+            Some("\"1\""),
+            gate,
+        )
+        .await;
+    assert_eq!(status, 200, "the gated delete executes: {body}");
+    let deleted = arch::output(&body);
     assert_eq!(deleted["id"], duplicate_id, "{deleted}");
 
     let (status, gone) = arch::call(
